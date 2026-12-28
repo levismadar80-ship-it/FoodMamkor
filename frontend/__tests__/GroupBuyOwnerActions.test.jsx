@@ -35,9 +35,10 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const stableUser = { id: "u1", role: "producer" };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: stableUser, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: stableUser, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 const captureMessage = vi.fn();
 // MEH-4277: app code reports through the lazy wrapper, not the SDK.
@@ -225,7 +226,7 @@ describe("the confirm dialog", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(`${A}.cancel_title`);
     fireEvent.click(screen.getByText(`${A}.back`));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("close and deliver show their own wording", async () => {
@@ -248,7 +249,7 @@ describe("the confirm dialog", () => {
   it("focus starts on «חזרה», the safe choice", async () => {
     await renderWith([groupBuy()]);
     fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
-    expect(document.activeElement).toBe(screen.getByText(`${A}.back`));
+    expect(screen.getByText(`${A}.back`)).toHaveFocus();
   });
 
   it("reopening after a 409 starts unlocked", async () => {
@@ -403,23 +404,23 @@ describe("the confirm dialog keeps and returns focus (MEH-2491)", () => {
     await open();
     const back = screen.getByText(`${A}.back`);
     const confirm = screen.getByTestId("group-buy-action-confirm");
-    expect(document.activeElement).toBe(back);
+    expect(back).toHaveFocus();
     fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(confirm);
+    expect(confirm).toHaveFocus();
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(back);
+    expect(back).toHaveFocus();
   });
 
   it("«חזרה» returns focus to the card's button", async () => {
     const trigger = await open();
     fireEvent.click(screen.getByText(`${A}.back`));
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("Escape returns focus to the card's button", async () => {
     const trigger = await open();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 });
 
@@ -438,7 +439,7 @@ describe("after a confirmed action focus lands on the card (MEH-2491)", () => {
     expect(document.contains(trigger)).toBe(false);
     // MEH-4142: focus moves in an effect after the dialog unmounts; wait for it.
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getAllByTestId("manage-group-buy-card")[1]),
+      expect(screen.getAllByTestId("manage-group-buy-card")[1]).toHaveFocus(),
     );
   });
 });

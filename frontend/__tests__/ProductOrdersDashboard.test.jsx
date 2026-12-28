@@ -27,6 +27,7 @@ import {
   localPhone,
   loadOrders,
   rangeEnds,
+  shekelsPlain,
   shekelsText,
   toPayAgorot,
 } from "@/lib/product-orders";
@@ -96,6 +97,13 @@ describe("money", () => {
   it("prints whole shekels without decimals and agorot with two", () => {
     expect(shekelsText(4000)).toBe("40");
     expect(shekelsText(4050)).toBe("40.50");
+    expect(shekelsText(184000)).toBe("1,840");
+  });
+
+  it("a money field and a file get the sum without a comma, so it reads back as a number", () => {
+    expect(shekelsPlain(184000)).toBe("1840");
+    expect(shekelsPlain(184050)).toBe("1840.50");
+    expect(shekelsPlain(undefined)).toBe("");
   });
   it("to pay = final total once set, else the estimate, plus delivery", () => {
     expect(toPayAgorot(order({ delivery_fee_agorot: 1500 }))).toBe(5500);
@@ -119,7 +127,7 @@ describe("board: 0 / 1 / many × the four lists", () => {
 
   it("0 orders: the approved empty state, no tabs", () => {
     renderBoard([]);
-    expect(screen.getByText("עוד אין הזמנות. כשתגיע הראשונה, נודיע לכם בוואטסאפ ובמייל.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "עוד אין הזמנות" })).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 
@@ -213,11 +221,12 @@ describe("settings body", () => {
     lead_time_hours: 2,
     businessId: "512345678",
   };
-  it("sends every field, an empty minimum as null", () => {
+  it("sends its own fields, an empty minimum as null, and leaves shipping alone", () => {
     expect(toBody(form).body).toEqual({
       enabled: true,
       auto_confirm: false,
       auto_confirm_slot_cap: null,
+      auto_confirm_repeats: false,
       cancel_cutoff_hours: 2,
       shabbat_observant: false,
       min_order_agorot: null,
@@ -229,11 +238,7 @@ describe("settings body", () => {
       // MEH-4389: off unless switched on, with the server's default 3 days.
       custom_requests: false,
       custom_lead_days: 3,
-      // MEH-4293: nationwide shipping, off with nothing filled in.
-      shipping_enabled: false,
-      shipping_fee_agorot: null,
-      shipping_free_above_agorot: null,
-      shipping_transit_days: null,
+      // No shipping_* key: the parcel (MEH-4293) is saved from the delivery card.
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {
@@ -336,7 +341,7 @@ describe("settings cards: open until ordering is set up, closed after", () => {
     for (const id of ["order-settings", "order-windows"]) {
       const card = screen.getByTestId(id);
       expect(card).not.toHaveAttribute("open");
-      fireEvent.click(within(card).getByRole("heading"));
+      fireEvent.click(within(card).getByRole("heading", { level: 2 }));
       expect(card).toHaveAttribute("open");
     }
   });

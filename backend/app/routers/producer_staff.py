@@ -36,15 +36,20 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, require_producer, require_verified_email
+from app.auth import (
+    get_current_user,
+    require_producer,
+    require_verified_email,
+    require_verified_producer,
+)
 from app.config import settings
 from app.database import get_db
 from app.limits import MAX_STAFF, enforce_cap
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
-from app.rate_limit import limiter
+from app.rate_limit import TOO_MANY_TODAY, limiter, within_budget
 from app.routers.producer_owner_invite import _hash_token
-from app.routers.product_orders import NO_BUSINESS_DETAIL
+from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.schemas.producer_staff import (
     StaffAcceptIn,
     StaffInviteIn,
@@ -56,7 +61,10 @@ from app.schemas.producer_staff import (
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
 from app.services.order_access import _business_has_owner, active_staff_row
+from app.services.review_conflicts import recompute_after_owner_linked  # MEH-4900
 from app.services.staff_emails import send_staff_invite_email
+from app.schemas.order_destinations import OrdersScopeChange
+from app.services.order_scope import set_scope
 
 logger = structlog.get_logger(__name__)
 
@@ -67,6 +75,8 @@ member_router = APIRouter(prefix="/users/me/staff-membership", tags=["producer-s
 INVITE_TTL = timedelta(days=7)
 _LIVE = ("pending", "active")
 
+# Every invite is an email to an address the business typed.
+INVITES_PER_DAY = "20/day"
 _OWN_ADDRESS = "זו הכתובת של החשבון שלכם. אפשר להזמין כתובת של מישהו אחר."
 _ALREADY_STAFF = "הכתובת הזאת כבר בצוות של בית העסק."
 _NOT_FOUND = "לא מצאנו את העובד הזה בצוות."
@@ -105,6 +115,8 @@ def _member_out(row: ProducerStaff, now: datetime) -> StaffMemberOut:
         email=row.invited_email,
         status=row.status,
         expired=_expired(row, now),
+        orders_scope=row.orders_scope,
+        pickup_location_id=row.pickup_location_id,
         created_at=row.created_at,
         accepted_at=row.accepted_at,
     )
@@ -159,7 +171,7 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     response: Response,
     body: StaffInviteIn,
     background_tasks: BackgroundTasks,
-    user: User = Depends(require_producer),
+    user: User = Depends(require_verified_producer),  # MEH-4900
     db: Session = Depends(get_db),
 ) -> StaffMemberOut:
     """Invite an address, or send a pending invite again with a new link.
@@ -193,6 +205,11 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     elif _expired(row, now):
         # Sending a lapsed invite again makes it count again.
         enforce_cap(_counted(rows, now), "staff")
+    if body.model_fields_set & {"orders_scope", "pickup_location_id"}:
+        set_scope(db, producer_id, row, body)
+    # Counted by the business, and not given back when an invite is withdrawn.
+    if not within_budget(INVITES_PER_DAY, "staff-invite", producer_id):
+        raise HTTPException(status_code=429, detail=TOO_MANY_TODAY)
     token = _mint_staff_token(row, now)
     business, test_cause = producer.name, bool(producer.is_test)
     db.commit()
@@ -209,16 +226,8 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     return _member_out(row, now)
 
 
-@owner_router.delete("/{staff_id}", status_code=204, response_model=None)
-@limiter.limit("30/hour")
-def remove_staff(
-    request: Request,
-    staff_id: UUID,
-    user: User = Depends(require_producer),
-    db: Session = Depends(get_db),
-) -> Response:
-    """Withdraw an invite or remove a member. Their next request is refused."""
-    producer_id = _owner_producer_id(user)
+def _live_member(db: Session, producer_id: Any, staff_id: UUID) -> ProducerStaff:
+    """The business's own live row; anything else is the same 404 (IDOR)."""
     row = (
         db.query(ProducerStaff)
         .filter(
@@ -230,14 +239,52 @@ def remove_staff(
     )
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    return row
+
+
+@owner_router.patch("/{staff_id}", response_model=StaffMemberOut)
+@limiter.limit("60/hour")
+def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
+    request: Request,
+    response: Response,
+    staff_id: UUID,
+    body: OrdersScopeChange,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> StaffMemberOut:
+    """MEH-4467: which orders this person handles, from their next request on."""
+    producer_id = _owner_producer_id(user)
+    row = _live_member(db, producer_id, staff_id)
+    set_scope(db, producer_id, row, body)
+    db.commit()
+    db.refresh(row)
+    response.headers["Cache-Control"] = "no-store"
+    return _member_out(row, _staff_now())
+
+
+@owner_router.delete("/{staff_id}", status_code=204, response_model=None)
+@limiter.limit("30/hour")
+def remove_staff(
+    request: Request,
+    staff_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Withdraw an invite or remove a member. Their next request is refused."""
+    producer_id = _owner_producer_id(user)
+    row = _live_member(db, producer_id, staff_id)
+    left = None
     if row.status == "pending":
         # A withdrawn invite leaves nothing behind: kept as `revoked`, an
         # invite-then-withdraw loop would add rows without bound (MEH-3022).
         db.delete(row)
     else:
+        left = row.user_id
         _revoke(row)
     db.commit()
     logger.info("producer_staff.removed", producer_id=str(producer_id))
+    if left:
+        recompute_after_owner_linked(db, left)  # MEH-4900
     return Response(status_code=204)
 
 
@@ -341,8 +388,10 @@ def accept_staff_invite(
     except IntegrityError as exc:  # an active row for this account appeared meanwhile
         db.rollback()
         raise HTTPException(status_code=409, detail=_STAFF_ELSEWHERE) from exc
+    user_id = locked.id
     name = db.query(Producer.name).filter(Producer.id == producer_id).scalar()
     logger.info("producer_staff.accepted", producer_id=str(producer_id))
+    recompute_after_owner_linked(db, user_id)  # MEH-4900
     return StaffOfOut(producer_id=producer_id, name=name or "")
 
 
@@ -361,6 +410,8 @@ def leave_staff(
     )
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_STAFF)
+    left = user.id
     _revoke(row)
     db.commit()
+    recompute_after_owner_linked(db, left)  # MEH-4900
     return Response(status_code=204)

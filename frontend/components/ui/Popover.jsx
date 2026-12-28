@@ -13,7 +13,9 @@ import {
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { boundaryRect, clamp } from "@/lib/panel-position";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside } from "@/lib/tab-stops";
+import useBackCloses from "@/lib/use-back-closes";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * Module:   Popover
@@ -136,7 +138,8 @@ export default function Popover({
   // paints at 0,0 for a frame before it is positioned (it renders hidden).
   const [pos, setPos] = useState(null);
   const overlayActive = open && overlay && !sheetActive;
-  const portalled = overlayActive || (open && sheetActive);
+  const sheetOpen = open && sheetActive;
+  const portalled = overlayActive || sheetOpen;
 
   // MEH-4467: the boundary is read through boundaryRect(), so the compiler
   // sees the ref object as the dependency, which is what [avoidRef] says.
@@ -245,61 +248,36 @@ export default function Popover({
   // the exact contract BadgeRow's tests assert. Esc returns focus to the
   // trigger; outside-click deliberately does NOT steal focus back (the
   // user clicked elsewhere on purpose).
+  //
+  // «Inside» also holds the panel, which overlay mode portals to <body>
+  // (MEH-1592), and the sheet's backdrop: closing on its mousedown would
+  // unmount it before its click lands, and the click would fall through onto
+  // the card underneath (MEH-2622). The backdrop closes via its own onClick.
+  useDismiss(open, [wrapRef, panelRef, backdropRef], (why) => {
+    setOpen(false);
+    if (why === "escape") triggerRef.current?.focus();
+  });
+  // MEH-1334: focus trap — sheet mode only (the sheet is modal-like; the
+  // anchored popover stays a non-modal disclosure).
   useEffect(() => {
-    if (!open) return undefined;
-    const handleClick = (e) => {
-      // MEH-1592: in overlay mode the panel is portalled to <body>, so it is no
-      // longer a descendant of wrapRef — without the second check a click on
-      // the disclosed content would read as "outside" and close the panel.
-      if (wrapRef.current?.contains(e.target)) return;
-      if (panelRef.current?.contains(e.target)) return;
-      // MEH-2622: the sheet backdrop is portalled too. A mousedown on it must
-      // not close the sheet here — that would unmount the backdrop before its
-      // click lands, and the click would fall through onto whatever card sits
-      // underneath. The backdrop closes via its own onClick.
-      if (backdropRef.current?.contains(e.target)) return;
-      setOpen(false);
-    };
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
-      // MEH-1334: focus trap — sheet mode only (the sheet is modal-like; the
-      // anchored popover stays a non-modal disclosure). Same Tab-loop idiom
-      // as LoginPromptModal.
-      if (!sheetActive || e.key !== "Tab") return;
-      const focusables = tabStops(panelRef.current);
-      if (!focusables.length) {
-        e.preventDefault();
-        return;
-      }
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      // MEH-3271: focus outside the sheet is pulled back in, both directions.
-      const outside = !panelRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("mousedown", handleClick);
-    window.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      window.removeEventListener("keydown", handleKey);
-    };
+    if (!open || !sheetActive) return undefined;
+    const onKey = (e) => keepTabInside(e, panelRef.current);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open, sheetActive]);
+
+  // MEH-4467: the sheet covers the page like any other, so the phone's Back
+  // closes it. The anchored panel does not, and Back stays the page's.
+  useBackCloses(sheetOpen, () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  });
 
   // Sheet mode: move focus INTO the sheet on open so the trap has a subject;
   // Esc (above) returns it to the trigger.
   useEffect(() => {
-    if (open && sheetActive) panelRef.current?.focus?.();
-  }, [open, sheetActive]);
+    if (sheetOpen) panelRef.current?.focus?.();
+  }, [sheetOpen]);
 
   // Deliberate exception (MEH-4467): react-hooks/refs reads any ref handed to
   // a function as a render-time read, and cloneElement only attaches it. A
@@ -375,7 +353,9 @@ export default function Popover({
           ? // MEH-2622: select-none + no touch-callout — on iOS a long press
             // on the sheet selected it and the page behind it, painting the
             // whole screen in the blue selection tint (Sapir's screenshots).
-            `vv-pin enter-sheet fixed inset-x-0 bottom-0 z-popover-sheet block select-none [-webkit-touch-callout:none] rounded-t-xl border-t border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
+            // MEH-4467: a long list, or enlarged text, scrolls inside: the
+            // sheet used to grow past the top of the screen with its ✕.
+            `vv-pin enter-sheet fixed inset-x-0 bottom-0 z-popover-sheet block max-h-[85dvh] overflow-y-auto overscroll-contain select-none [-webkit-touch-callout:none] rounded-t-xl border-t border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
           : overlayActive
             ? // Same visual as the anchored panel; `fixed` + measured offsets
               // replace `absolute` + the placement classes. z unchanged at 800
@@ -414,7 +394,7 @@ export default function Popover({
   // MEH-2622: the sheet's backdrop. Portalled with the panel (see below).
   // z per the app ledger: sheet family above the global header (1050),
   // below Toaster (2000) — matches FilterSheet.
-  const backdrop = open && sheetActive && (
+  const backdrop = sheetOpen && (
     <span
       ref={backdropRef}
       aria-hidden="true"

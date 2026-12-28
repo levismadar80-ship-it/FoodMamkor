@@ -48,7 +48,7 @@ export default function WhatsThis({ content, label, className = "", testId }) {
       <div
         id={panelId}
         hidden={!open}
-        className="mb-2 max-w-prose rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
+        className="mb-2 max-w-read rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
       >
         {content}
       </div>

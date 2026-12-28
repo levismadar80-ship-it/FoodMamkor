@@ -5,7 +5,7 @@
  *           path so an attacker-supplied param can't bounce the user off-site.
  * Does NOT: parse or validate full URLs — it deliberately only accepts paths
  *           that begin with a single "/". Anything else falls back.
- * Related:  app/[locale]/login/LoginClient.jsx:63 and
+ * Related:  app/[locale]/login/LoginClient.jsx and
  *           app/[locale]/register/RegisterClient.jsx (consumers).
  * History:  MEH-810 (creation) — open-redirect hardening; sibling of MEH-805;
  *           MEH-837 (added /register OAuth-success as a second consumer).
@@ -28,7 +28,39 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
  */
 export function safeInternalRedirect(raw, fallback = "/") {
   if (typeof raw !== "string" || raw === "") return fallback;
-  return INTERNAL_PATH.test(raw) && !CONTROL_CHARS.test(raw) ? raw : fallback;
+  return isInternalPath(raw) ? raw : fallback;
+}
+
+/**
+ * One of our own paths, also after the browser resolves it: "/x/..//name" reads
+ * as internal and ends as "//name", another site (MEH-4900).
+ * @param {string} path
+ */
+function isInternalPath(path) {
+  if (!INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path)) return false;
+  try {
+    return INTERNAL_PATH.test(new URL(path, "http://internal.invalid").pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * MEH-4467: where /login and /register send a reader once she is signed in: the
+ * clamped `?redirect=`, in the language of the page she signed in on. Links
+ * into /login carry the address with or without "/en" (a shared link, an email,
+ * a sign-up step), and next/navigation's router adds none, so the language is
+ * settled here, once, and not by every link that points at /login.
+ *
+ * @param {unknown} raw       the `redirect` value
+ * @param {string}  [fallback]  where she lands with no usable value
+ * @returns {string} an internal path; under English always with its "/en"
+ */
+export function landingPath(raw, fallback = "/") {
+  const path = safeInternalRedirect(raw, fallback);
+  const onEnglish = typeof window !== "undefined" && /^\/en(?=\/|$)/.test(window.location.pathname);
+  if (!onEnglish || /^\/en(?=[/?#]|$)/.test(path)) return path;
+  return `/en${path.replace(/^\/(?=[?#]|$)/, "")}`;
 }
 
 /**
@@ -74,7 +106,7 @@ const NO_RETURN =
  *          the home page, the auth screens and the token flows.
  */
 export function loginLinkFor(path, localePrefix = "") {
-  if (typeof path !== "string" || !INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path) || NO_RETURN.test(path)) return "/login";
+  if (typeof path !== "string" || !isInternalPath(path) || NO_RETURN.test(path)) return "/login";
   return `/login?redirect=${encodeURIComponent(localePrefix + path)}`;
 }
 
@@ -92,7 +124,7 @@ const TOKEN_PAGES =
  * @returns {boolean}
  */
 export function isReturnablePath(path) {
-  if (typeof path !== "string" || !INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path)) return false;
+  if (typeof path !== "string" || !isInternalPath(path)) return false;
   const stripped = path.replace(/^\/(?:he|en)(?=\/|$|\?)/, "");
   const bare = stripped.startsWith("/") ? stripped : `/${stripped}`;
   return !NO_RETURN.test(bare) && !TOKEN_PAGES.test(bare);

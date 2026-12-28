@@ -20,16 +20,15 @@ vi.mock("next-intl", () => ({
       checklist_todo: "עדיין חסר",
       "steps.image": "תמונות",
       "steps.location": "קטגוריות ומיקום",
-      "steps.products": "מוצר ראשון בקטלוג",
       "steps.contact": "פרטי קשר",
       "steps.phone_verified": "אימות וואטסאפ",
       "steps.hours": "שעות פתיחה",
       "steps.owner_photo": "תמונה שלך",
       "draft_steps.details": "פרטי העסק",
       "draft_steps.image": "תמונה של העסק או המוצרים",
-      "draft_steps.product": "מוצר ראשון",
       email_resend: "שלחו לי שוב",
       // dashboard.producer.draft.missing (shared with the banner, MEH-3657)
+      product: "מוצר ראשון או סדנה",
       phone_verified: "אימות מספר הוואטסאפ",
       location: "מיקום או אזורי משלוח",
       email_verified: "אישור כתובת האימייל",
@@ -46,8 +45,8 @@ const put = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { post: (...a) => post(...a), put: (...a) => put(...a) } }));
 
 vi.mock("@/components/PhoneVerifyCard", () => ({
-  default: ({ onVerified }) => (
-    <button type="button" data-testid="phone-verify-card" onClick={onVerified}>
+  default: ({ onVerified, secondary = false }) => (
+    <button type="button" data-testid="phone-verify-card" data-secondary={String(secondary)} onClick={onVerified}>
       otp
     </button>
   ),
@@ -210,7 +209,7 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
   it("recommended items never appear in draft — hours / owner photo / contact are not rows", () => {
     render(
       <ProfileCompletenessCard
-        producer={{ ...draft, opening_hours: "", owner_photo_url: null, phone: null, short_description: "" }}
+        producer={{ ...draft, by_arrangement: true, opening_hours: "", owner_photo_url: null, phone: null, short_description: "" }}
       />,
     );
     expect(screen.getByText("הכול מוכן")).toBeInTheDocument();
@@ -347,6 +346,31 @@ const dismissRow = (/** @type {string} */ key) => {
   fireEvent.click(screen.getByRole("menuitem", { name: "not_relevant" }));
 };
 
+describe("ProfileCompletenessCard — one filled button on a draft (visual review on #8046, 27/12)", () => {
+  it("an earlier step and an unverified phone: the step holds the filled button, the WhatsApp code is secondary and still there", () => {
+    render(<ProfileCompletenessCard producer={{ ...draft, images: [], phone_verified: false }} />);
+    expect(screen.getByTestId("completeness-open-image").dataset.first).toBe("true");
+    expect(screen.getByTestId("completeness-open-phone_verified").dataset.first).toBe("false");
+    expect(screen.getByTestId("phone-verify-card").dataset.secondary).toBe("true");
+    expect(screen.getByTestId("completeness-open-cta-image")).toBeInTheDocument();
+  });
+
+  it("only the phone left: its code button is the filled one", () => {
+    render(<ProfileCompletenessCard producer={{ ...draft, phone_verified: false }} />);
+    expect(screen.getByTestId("completeness-open-phone_verified").dataset.first).toBe("true");
+    expect(screen.getByTestId("phone-verify-card").dataset.secondary).toBe("false");
+  });
+
+  it("the assistant line sits inside the card while steps are left, and not once it is ready", () => {
+    const line = <p data-testid="assistant-line">line</p>;
+    const { unmount } = render(<ProfileCompletenessCard producer={{ ...draft, images: [] }} assistant={line} />);
+    expect(within(screen.getByTestId("profile-completeness-card")).getByTestId("assistant-line")).toBeInTheDocument();
+    unmount();
+    render(<ProfileCompletenessCard producer={draft} assistant={line} />);
+    expect(screen.queryByTestId("assistant-line")).toBeNull();
+  });
+});
+
 describe("ProfileCompletenessCard — not relevant", () => {
   it("hours: the button saves on the server, the row leaves the count, «ביטול» is offered", async () => {
     put.mockReset();
@@ -383,11 +407,9 @@ describe("ProfileCompletenessCard — not relevant", () => {
     cleanup();
   });
 
-  it("«להחזיר את מה שהסתרתם» sends one PUT per hidden key and shows everything again", async () => {
+  it("«להחזיר את מה שהסתרתם» brings back its own rows; a hidden question is the questions card's", async () => {
     put.mockReset();
-    put
-      .mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: [] } })
-      .mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["payment"] } });
+    put.mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: [] } });
     render(
       <ProfileCompletenessCard
         producer={{ ...base, opening_hours: "", dismissed_hints: ["checklist:hours", "question:payment"], customer_questions_missing: [] }}
@@ -395,11 +417,8 @@ describe("ProfileCompletenessCard — not relevant", () => {
     );
     expect(screen.queryByTestId("completeness-open-hours")).toBeNull();
     fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
-    expect(await screen.findByTestId("customer-question-payment")).toBeInTheDocument();
-    expect(put).toHaveBeenCalledTimes(2);
-    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false });
-    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:payment", dismissed: false });
-    expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument();
+    expect(await screen.findByTestId("completeness-open-hours")).toBeInTheDocument();
+    expect(put.mock.calls).toEqual([["/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false }]]);
     expect(screen.queryByTestId("dismissed-hints-restore")).toBeNull();
     cleanup();
   });

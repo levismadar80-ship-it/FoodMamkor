@@ -39,6 +39,7 @@ import OwnerRow from "@/components/OwnerRow";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import { ContactCircle, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4692
 import { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import SaveButton from "@/components/SaveButton"; // MEH-2558
 import ShareButton from "@/components/ShareButton";
 import Seed from "@/components/brand/Seed"; // MEH-2844
@@ -46,15 +47,17 @@ import Breadcrumb from "@/components/Breadcrumb"; // MEH-3080: one trail owner
 import { seedColorFor } from "@/lib/brand-seeds";
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540
 import { MAX_SERVINGS, MIN_SERVINGS, clampServings, scaleRecipeLine } from "@/lib/recipe-scale"; // MEH-3121
-import { formatPriceRange, priceLabelText } from "@/lib/utils";
+import { hasNumericPrice } from "@/lib/product-price";
+import { priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import SectionHeading from "@/components/ui/SectionHeading";
-import BackLink from "@/components/ui/BackLink";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { toggleInSet } from "@/lib/toggle-in-set";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -87,7 +90,7 @@ function ServingsStepper({ value, onChange, t }) {
   const atMin = value <= MIN_SERVINGS;
   const atMax = value >= MAX_SERVINGS;
   return (
-    <div className="mb-2 flex items-center justify-between gap-3" data-testid="servings-stepper">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-3" data-testid="servings-stepper">
       <span className="text-base font-medium text-text">{t("servings_stepper_label")}</span>
       <div className="flex items-center gap-2">
         <IconButton
@@ -146,13 +149,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const shownIngredients = scaled
     ? ingredients.map((line) => scaleRecipeLine(line, servings / baseServings))
     : ingredients;
-  const toggleIngredient = (i) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  const toggleIngredient = (i) => setChecked((prev) => toggleInSet(prev, i));
 
   const facts = [
     recipe.prep_time_min && {
@@ -190,7 +187,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
           className="absolute top-3 end-3 md:top-9 md:end-7 z-10 flex items-center gap-2"
           data-testid="recipe-hero-actions"
         >
-          <SaveButton itemType="recipe" itemId={recipe.id} />
+          <SaveButton itemType="recipe" itemId={recipe.id} itemName={recipe.title} />
           <ShareButton
             variant="overlay"
             subject="recipe"
@@ -263,9 +260,9 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
           )}
         </header>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
           {ingredients.length > 0 && (
-            <section className="lg:sticky lg:top-24 bg-surface-card border border-border rounded-lg p-5">
+            <Card as="section" padding="lg" className={SIDE_CARD_STICKY}>
               <SectionHeading size="content" className="mb-3">
                 {t("ingredients_heading")}
               </SectionHeading>
@@ -304,10 +301,11 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                   {t("servings_note", { n: servings })}
                 </p>
               )}
-            </section>
+            </Card>
           )}
 
-          <div className="min-w-0">
+          {/* lg:pt-5: level with the heading inside the padded ingredients card (MEH-4467). */}
+          <div className={`min-w-0 ${ingredients.length > 0 ? "lg:pt-5" : ""}`}>
             {steps.length > 0 && (
               <section>
                 <SectionHeading size="content" className="mb-4">
@@ -322,7 +320,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                       >
                         {i + 1}
                       </span>
-                      <p className="text-lg leading-relaxed text-text/90 whitespace-pre-line pt-0.5">
+                      <p className="text-lg leading-relaxed text-text/90 whitespace-pre-line pt-0.5" lang={hebrewLang(step)}>
                         {step}
                       </p>
                     </li>
@@ -345,8 +343,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                       legacy price_range, so any product priced via price_min
                       showed no price at all. */}
                   {relatedProducts.map((p) => {
-                    const numericPrice =
-                      p.price_min != null ? formatPriceRange(p.price_min, p.price_max) : null;
+                    const numericPrice = hasNumericPrice(p);
                     return (
                     <li key={p.id}>
                     <Link
@@ -374,14 +371,14 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="font-medium text-text truncate">{p.name}</p>
+                        <p className="font-medium text-text truncate own-direction">{p.name}</p>
                         {numericPrice ? (
-                          <p className="text-sm text-accent font-medium"><ProductPrice product={p} /></p>
+                          <p className="text-sm text-text font-medium"><ProductPrice product={p} /></p>
                         ) : p.price_range ? (
                           <p className="text-xs text-fg-muted">{priceLabelText(p.price_range)}</p>
                         ) : null}
                       </div>
-                      <CaretLeft size={14} className="ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
+                      <CaretLeft size={14} className="ltr:rotate-180 ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
                     </Link>
                     </li>
                     );
@@ -403,7 +400,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                     contact steps into the round icon beside it, as on the
                     business page (MEH-4001). */}
                 {takesSiteOrdersFirst(producer) ? (
-                  <div className="flex items-center gap-3 w-full" data-testid="recipe-site-order-row">
+                  <div className="flex flex-wrap items-center gap-3 w-full" data-testid="recipe-site-order-row">
                     <ContactCircle producer={producer} testId="recipe-site-order-contact" />
                     <Link
                       href={`/${producer.slug}#section-products`}
@@ -420,14 +417,12 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                 )}
                 <Link
                   href={`/${producer.slug}`}
-                  className={`text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current ${LINK_FOCUS}`}
+                  className={`inline-flex items-center min-h-touch md:min-h-8 text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current ${LINK_FOCUS}`}
                 >
                   {t("producer_cta_link", { name: producer.name })}
                 </Link>
               </div>
             </section>
-
-            <BackLink href={`/${producer.slug}`} label={t("back_to_producer")} className="mt-8" />
 
             {/* MEH-4182: last, small and grey. Signed-in only. */}
             <ReportButton kind="recipe" itemId={recipe.id} className="mt-6 block" />

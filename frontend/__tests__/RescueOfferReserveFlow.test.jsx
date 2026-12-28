@@ -290,6 +290,12 @@ describe("the bag page — the review", () => {
     expect(await screen.findByTestId("rescue-review")).toBeTruthy();
   });
 
+  it("asks for words and a photo only when the server says the rating goes public", async () => {
+    fetchMyOrders.mockResolvedValue([order({ status: "handed", review_goes_public: true })]);
+    await renderPage();
+    expect(await screen.findByTestId("rescue-review-comment")).toBeTruthy();
+  });
+
   it("handed and already reviewed does not ask again", async () => {
     fetchMyOrders.mockResolvedValue([order({ status: "handed", reviewed: true })]);
     await renderPage();
@@ -310,6 +316,8 @@ describe("the bag page — a reload keeps the order (MEH-2680)", () => {
     fetchMyOrders.mockResolvedValue([order()]);
     await renderPage(offer({ state: "sold_out", qty_left: 0 }));
     expect((await screen.findByTestId("rescue-confirmation-code")).textContent).toBe("0431");
+    // MEH-4467: the buyer of the last bag still reads the cancel rule.
+    expect(screen.getByTestId("rescue-offer-cancel")).toBeTruthy();
   });
 
   it("an order at another business is not shown here", async () => {
@@ -356,6 +364,29 @@ describe("the bag page — the business marks the bag paid (MEH-3897)", () => {
   });
 });
 
+describe("the bag page — the buyer did not come", () => {
+  const MISSED = "לא הגעתם לאסוף, ולכן השריון שלכם נסגר.";
+
+  it("says the reservation is closed, with no code and one way on", async () => {
+    fetchMyOrders.mockResolvedValue([order({ status: "no_show" })]);
+    await renderPage(offer({ state: "ended" }));
+    expect((await screen.findByTestId("rescue-missed")).textContent).toBe(MISSED);
+    expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
+    expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
+    expect(screen.getByTestId("rescue-other-bags")).toBeTruthy();
+  });
+
+  it("a code on screen gives way to it when the tab is re-read", async () => {
+    fetchMyOrders.mockResolvedValueOnce([order()]);
+    await renderPage();
+    await screen.findByTestId("rescue-confirmation");
+    fetchMyOrders.mockResolvedValueOnce([order({ status: "no_show" })]);
+    window.dispatchEvent(new Event("focus"));
+    expect((await screen.findByTestId("rescue-missed")).textContent).toBe(MISSED);
+    expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
+  });
+});
+
 describe("the bag page — the business cancelled the bag (MEH-2738)", () => {
   const byBusiness = (over = {}) => order({ status: "cancelled", cancelled_by_business: true, ...over });
   const TEXT = "בית העסק ביטל את הסל של היום, ולכן השריון שלכם בוטל. אין צורך להגיע.";
@@ -365,6 +396,32 @@ describe("the bag page — the business cancelled the bag (MEH-2738)", () => {
     await renderPage(offer({ state: "cancelled" }));
     expect((await screen.findByTestId("rescue-business-cancelled")).textContent).toBe(TEXT);
     expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
+  });
+
+  it("says it once: under the price only the way to other bags, no second box", async () => {
+    fetchMyOrders.mockResolvedValue([byBusiness()]);
+    await renderPage(offer({ state: "cancelled" }));
+    await screen.findByTestId("rescue-business-cancelled");
+    expect(screen.getByTestId("rescue-other-bags").textContent).toBe("לסלים אחרים באזור");
+    expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
+    // «אין צורך להגיע» is not followed by the address and the pickup steps.
+    expect(document.getElementById("rescue-where")).toBeNull();
+    expect(document.getElementById("rescue-how")).toBeNull();
+  });
+
+  it("with a pay-ahead link it also says whom to ask about the money", async () => {
+    fetchMyOrders.mockResolvedValue([byBusiness()]);
+    const base = offer({ state: "cancelled" });
+    await renderPage({ ...base, producer: { ...base.producer, prepay_link: "https://pay.example/x" } });
+    const notice = await screen.findByTestId("rescue-business-cancelled");
+    expect(notice.textContent).toContain("אם כבר שילמתם, הכסף עבר ישירות אל");
+    expect(screen.getByTestId("rescue-refund-note").textContent).toContain(base.producer.name);
+  });
+
+  it("a paid reservation reads it too after the business removed its link", async () => {
+    fetchMyOrders.mockResolvedValue([byBusiness({ may_have_paid: true })]);
+    await renderPage(offer({ state: "cancelled" }));
+    expect(await screen.findByTestId("rescue-refund-note")).toBeTruthy();
   });
 
   it("a code on screen gives way to the line when the tab is re-read", async () => {

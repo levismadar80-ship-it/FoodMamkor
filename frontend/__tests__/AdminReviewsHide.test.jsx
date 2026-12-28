@@ -141,7 +141,7 @@ describe("MEH-2360 hide / unhide on /admin/reviews", () => {
     fireEvent.click(within(r).getByTestId("review-unhide"));
 
     await waitFor(() => expect(within(r).queryByTestId("review-hidden-tag")).toBeNull());
-    expect(apiMock.put).toHaveBeenCalledWith("/admin/reviews/h/unhide");
+    expect(apiMock.put).toHaveBeenCalledWith("/admin/reviews/h/unhide?seen=");
     expect(within(r).getByTestId("review-hide")).toBeTruthy();
     expect(toastMock.success).toHaveBeenCalledWith("הביקורת חזרה לאתר");
   });

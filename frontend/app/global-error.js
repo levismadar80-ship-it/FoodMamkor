@@ -16,14 +16,23 @@
 import { useEffect } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { COLOR } from "@/lib/color-tokens";
+import { BRAND_NAME } from "@/lib/constants";
+import { useAgainWhenOnline } from "@/lib/lost-connection";
 import Pressable from "@/components/ui/Pressable";
 
 // Hardcoded Hebrew — next-intl is unavailable at this boundary (it replaces
 // the root layout, so no NextIntlClientProvider). Copy mirrors errors.boundary.
+const HEADING = "משהו השתבש, נסו שוב";
 const PRIMARY = COLOR.primary; // brand primary token
 const PRIMARY_DARK = "#234f3f";
 
-export default function GlobalError({ error, reset }) {
+// A full reload, as Next's own last-resort screen does: `reset` draws the same
+// broken data again and asks for nothing (MEH-4467).
+const again = () => window.location.reload();
+
+/** @param {{ error: Error }} props */
+export default function GlobalError({ error }) {
+  useAgainWhenOnline(error, again);
   useEffect(() => {
     Sentry.captureException(error);
     if (process.env.NODE_ENV === "development") {
@@ -33,6 +42,8 @@ export default function GlobalError({ error, reset }) {
 
   return (
     <html lang="he" dir="rtl">
+      {/* The layout that names the tab is gone: without this the tab is blank. */}
+      <title>{`${HEADING} | ${BRAND_NAME}`}</title>
       <body
         style={{
           margin: 0,
@@ -41,7 +52,7 @@ export default function GlobalError({ error, reset }) {
           alignItems: "center",
           justifyContent: "center",
           padding: "2rem 1rem",
-          background: "#f7f9f4",
+          background: COLOR.background,
           color: "#1f2a24",
           fontFamily:
             "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
@@ -54,10 +65,9 @@ export default function GlobalError({ error, reset }) {
               fontSize: "2rem",
               fontWeight: 700,
               margin: "0 0 0.75rem",
-              color: PRIMARY,
             }}
           >
-            משהו השתבש. נסו שוב
+            {HEADING}
           </h1>
           <p
             style={{
@@ -71,19 +81,24 @@ export default function GlobalError({ error, reset }) {
           </p>
           <div
             style={{
-              display: "flex",
-              flexWrap: "wrap",
+              // One column, one width: side by side the two labels drew two
+              // widths, and on a phone they wrapped (Sapir's button rules).
+              display: "grid",
               gap: "0.75rem",
-              justifyContent: "center",
+              maxWidth: "16rem",
+              margin: "0 auto",
             }}
           >
             <Pressable
               type="button"
-              onClick={() => reset()}
+              onClick={again}
               style={{
                 background: PRIMARY,
                 color: "#fff",
-                border: "none",
+                // The same border and line height as the link under it, so both
+                // are one height, 44px or more.
+                border: `1px solid ${PRIMARY}`,
+                lineHeight: 1.5,
                 padding: "0.75rem 1.5rem",
                 borderRadius: "9999px",
                 fontSize: "1rem",
@@ -108,6 +123,7 @@ export default function GlobalError({ error, reset }) {
               style={{
                 border: `1px solid ${PRIMARY}`,
                 color: PRIMARY,
+                lineHeight: 1.5,
                 padding: "0.75rem 1.5rem",
                 borderRadius: "9999px",
                 fontSize: "1rem",

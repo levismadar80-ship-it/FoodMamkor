@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ShareMessageActions from "@/components/ShareMessageActions";
@@ -60,8 +61,8 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
     ? weekMenuText({ menu, name: business.name, url: `${SITE_URL}${path}?src=wa`, locale, t, tUnit, now })
     : null;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+    <Card as="section"
+      className="space-y-3"
       aria-labelledby="orders-week-share-title"
       data-testid="orders-week-share"
     >
@@ -89,6 +90,6 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
           <ShareMessageActions text={text} testIdPrefix="week-share" />
         </>
       )}
-    </section>
+    </Card>
   );
 }

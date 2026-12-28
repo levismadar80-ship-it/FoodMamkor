@@ -23,6 +23,7 @@ import { getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import SeedMark from "@/components/brand/SeedMark";
 import Link from "@/components/ui/Link";
+import Card from "@/components/ui/Card";
 import FeatureTip from "@/components/join/FeatureTip";
 import GuideDetails from "@/components/GuideDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -31,6 +32,7 @@ import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import ReadingProgress from "@/components/ReadingProgress";
+import RememberGuide from "@/components/RememberGuide";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
 import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
@@ -112,7 +114,7 @@ function InlineBold({ text, idBase, refs = undefined }) {
 // after a text; `alone` on its own line, where brackets would close nothing.
 function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   return (
-    <span className="ms-1 text-sm font-normal text-text/60" data-testid="guide-term">
+    <span className="ms-1 text-sm font-normal text-fg-muted" data-testid="guide-term">
       {alone ? null : "("}
       {term.href ? (
         <Link href={term.href} target="_blank" rel="noopener noreferrer">
@@ -129,7 +131,10 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   );
 }
 
-function renderBlock(block, i) {
+// `Sub` is the tag of an "h3" block: h2 while no h2 block came before it, so a
+// guide without h2 parts does not jump from the title to a third level.
+/** @param {any} block @param {number | string} i @param {"h2" | "h3"} [Sub] */
+function renderBlock(block, i, Sub = "h3") {
   const key = `b-${i}`;
   switch (block.type) {
     case "dashboard":
@@ -154,13 +159,13 @@ function renderBlock(block, i) {
       );
     case "h3":
       return (
-        <h3
+        <Sub
           key={key}
           className="relative font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
         >
           {block.text}
           {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
-        </h3>
+        </Sub>
       );
     case "p":
       return (
@@ -211,6 +216,14 @@ function renderBlock(block, i) {
           {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis, refs: block.refs }, `${i}-list`)}
         </GuideDetails>
       );
+    // A ready-to-copy text is not a quote, so it gets a box of its own
+    // (MEH-4467). The bar below stays for words someone really said.
+    case "message":
+      return (
+        <Card key={key} className="my-5 text-base leading-[1.8] text-text">
+          <InlineBold text={block.text} idBase={key} refs={block.refs} />
+        </Card>
+      );
     case "blockquote":
       return (
         <blockquote
@@ -224,10 +237,10 @@ function renderBlock(block, i) {
       // MEH-2833 (seed layer, board 2): a section break between two parts of
       // a guide is a small centred bloom instead of a hairline — the magazine
       // dinkus. Decoration only (aria-hidden, as the card asks): a screen
-      // reader no longer hears a separator. The next part opens with an <h3>
+      // reader no longer hears a separator. The next part opens with a heading
       // in business-story, and with a bold numbered paragraph in the other
       // two guides. `[&+*]:mt-4` sets the next block's top margin to 16px
-      // (an <h3> has mt-8 of its own), so the mark sits midway: the prose
+      // (a heading has mt-8 of its own), so the mark sits midway: the prose
       // above ends with mb-4, and py-7 adds 28px on each side.
       return (
         <div key={key} aria-hidden="true" data-testid="seed-dinkus" className="flex justify-center py-7 [&+*]:mt-4">
@@ -266,12 +279,15 @@ export function GuideBlocks({ blocks }) {
   // (SectionAnchorNav watches its targets), not only the heading line.
   const out = [];
   let open = null;
+  /** @type {"h2" | "h3"} */
+  let sub = "h2";
   blocks.forEach((block, i) => {
     if (block.type === "h3" && block.id) {
       open = { id: block.id, children: [] };
       out.push({ section: open });
     }
-    const node = renderBlock(block, i);
+    if (block.type === "h2") sub = "h3";
+    const node = renderBlock(block, i, sub);
     if (open) open.children.push(node);
     else out.push({ node });
   });
@@ -334,8 +350,9 @@ export default async function GuideArticle({
     .filter(Boolean);
   return (
     <section className="min-h-svh bg-background text-text">
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <ReadingProgress />
+        {slug && <RememberGuide href={guidePath(slug)} />}
         <header className="mb-8 sm:mb-10">
           <p className="text-xs sm:text-sm mb-3 text-accent">
             {t("eyebrow", { minutes: readMinutes })}

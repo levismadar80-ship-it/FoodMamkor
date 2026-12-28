@@ -124,3 +124,23 @@ describe("orders that were not read", () => {
     expect(day).toMatchObject({ ordersRead: false, handingOver: false, quiet: false });
   });
 });
+
+// MEH-3180: the reminder about an unmarked bag sends the business here.
+describe("a past bag nobody marked", () => {
+  const YESTERDAY = "2026-12-21";
+  it("gets its own dated card, outside today's cards and counters", () => {
+    const day = read({ offers: [offer("1")], orders: [order("x", "1"), order("old", "9", { date: YESTERDAY })] });
+    expect(day.cards.map((c) => c.id)).toEqual(["1"]);
+    expect(day.counters.reserved).toBe(1);
+    expect(day.earlier).toMatchObject([{ id: "9", date: YESTERDAY, closed: true, cancellable: false }]);
+  });
+  it("is empty without one, and before the orders are read", () => {
+    expect(read({ orders: [order("x", "1")] }).earlier).toEqual([]);
+    expect(read({ orders: null }).earlier).toEqual([]);
+  });
+  it("leaves today's bag in place when midnight passes on an open screen", () => {
+    const day = read({ offers: [offer("1", { date: YESTERDAY })], orders: [order("x", "1", { date: YESTERDAY })] });
+    expect(day.earlier).toEqual([]);
+    expect(day.cards.map((c) => c.orders.length)).toEqual([1]);
+  });
+});

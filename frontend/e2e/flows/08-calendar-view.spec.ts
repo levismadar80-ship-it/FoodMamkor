@@ -71,6 +71,8 @@ test.describe("Calendar view on /events", () => {
     // Dropped on WebKit in run 51138287766: the click came before hydration.
     await hydrated(calendarTab, "the calendar tab");
     await calendarTab.click();
+    // Said on its own: in run 51896668882 (26/12, WebKit, once) the grid never came, and nothing told a lost press from a list that was not read.
+    await expect(calendarTab, "the press on the calendar tab was taken").toHaveAttribute("aria-selected", "true");
 
     const grid = page.getByRole("grid", { name: "לוח שנה" });
     await expect(grid).toBeVisible();

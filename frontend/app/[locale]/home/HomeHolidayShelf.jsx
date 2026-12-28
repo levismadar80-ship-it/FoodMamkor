@@ -47,6 +47,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
+import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
 import api from "@/lib/api";
 import useNearViewport from "@/hooks/useNearViewport";
@@ -214,9 +215,9 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       {/* The eyebrow + 32×1px gold rule of HomeCategoryGrid.jsx:65 — the
           home's one eyebrow pattern. */}
       {eyebrow && (
-        <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">
+        <span className="flex items-center gap-3 font-medium text-xs text-accent mb-1">
           {eyebrow}
-          <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
+          <span className="inline-block w-8 h-px bg-current text-accent" aria-hidden="true" />
         </span>
       )}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>
@@ -260,16 +261,11 @@ function HolidayShelfRows({ holiday, rows, result, intent }) {
   const href = pageHref ?? result.href;
   return (
     <div data-testid="home-holiday-shelf">
-      {/* A phone scrolls the row sideways (HomeWhatsOn.jsx:575); from lg it is
-          a 3-up grid like «עכשיו בעונה», and cards 4–5 stay for the phone. */}
-      {/* MEH-4547: that trim is the design, so 69-viewport-parity.spec.ts skips it. */}
-      <ul data-parity-trim className="relative mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
+      <CardRail className="mt-4" colClassName="auto-cols-[78%] sm:max-md:auto-cols-[20rem]">
         {rows.map((p) => (
-          <li key={p.id} className="w-[78%] shrink-0 snap-start sm:w-80 lg:w-auto lg:[&:nth-child(n+4)]:hidden">
-            <ProducerCard producer={p} referrer="home-holiday" />
-          </li>
+          <ProducerCard key={p.id} producer={p} referrer="home-holiday" />
         ))}
-      </ul>
+      </CardRail>
       <div className="mt-1">
         {/* DESIGN.md «Text links look tappable without hover» (MEH-2831). */}
         {/* MEH-4088: loads /producers on intent, like the category tiles. */}

@@ -17,7 +17,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/",
 }));
-vi.mock("@/components/auth/AuthSplitLayout", () => ({ default: ({ children }) => <div>{children}</div> }));
+vi.mock("@/components/auth/AuthFormLayout", () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn(() => Promise.reject(new Error("no token"))),

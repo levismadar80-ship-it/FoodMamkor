@@ -1,15 +1,16 @@
 """
 Module:   cert_badges
-Purpose:  Which certificate badges (organic, olive oil) and which «בעונה»
-          badge a business shows today, set on a page of producers in one
-          query.
+Purpose:  Which certificate badges (organic, olive oil), which supervising
+          bodies («מי משגיח», kashrut_supervision.py) and which «בעונה» badge
+          a business shows today, set on a page of producers in one query.
 Touches:  kashrut_badge_requests (read only).
 Does NOT: grant or approve a badge (backend/app/routers/admin_kashrut.py), or
           decide kashrut badges, which keep producers.kashrut_badges and the
           business's one expiry (kashrut_grant.py).
 Related:  backend/app/services/trust_tier.py (CERT_BADGE_CODES) ·
           frontend/lib/badges.js (earnsBadge: cert_*, in_season).
-History:  MEH-4159 (creation); MEH-4406 (produce by product names).
+History:  MEH-4159 (creation); MEH-4406 (produce by product names);
+          MEH-4467 (kashrut_supervision, from the same query).
 """
 
 from __future__ import annotations
@@ -23,9 +24,10 @@ from sqlalchemy.orm import Session
 
 from app.models import KashrutBadgeRequest
 from app.models.models import Category, Producer
+from app.services.kashrut_supervision import supervision_of
 from app.services.produce_season import produce_in_season, produce_in_season_clause
 from app.services.producer_queries import attach_rescue_saving
-from app.services.trust_tier import CERT_BADGE_CODES
+from app.services.trust_tier import CERT_BADGE_CODES, STANDALONE_CODES
 from app.utils.clock import israel_today
 
 # One badge per subject. A business holding both olive-oil documents shows the
@@ -52,7 +54,8 @@ def _shown_codes(codes: Iterable[str]) -> list[str]:
 
 
 def attach_cert_badges(producers: list[Any], db: Session) -> list[Any]:
-    """Set `cert_badges` (badge codes) on each producer. One query per page.
+    """Set `cert_badges` (badge codes) and `kashrut_supervision` («מי משגיח»)
+    on each producer. One query per page.
 
     A badge shows only for an approved request whose printed expiry is today
     or later, on an approved business row. A request with no expiry shows
@@ -60,6 +63,7 @@ def attach_cert_badges(producers: list[Any], db: Session) -> list[Any]:
     """
     for p in producers:
         p.cert_badges = []
+        p.kashrut_supervision = None
     eligible = [
         p
         for p in producers
@@ -70,21 +74,30 @@ def attach_cert_badges(producers: list[Any], db: Session) -> list[Any]:
         return producers
     today = israel_today()
     rows = (
-        db.query(KashrutBadgeRequest.producer_id, KashrutBadgeRequest.badge_code)
+        db.query(
+            KashrutBadgeRequest.producer_id,
+            KashrutBadgeRequest.badge_code,
+            KashrutBadgeRequest.supervisor_name,
+        )
         .filter(
             KashrutBadgeRequest.producer_id.in_([p.id for p in eligible]),
             KashrutBadgeRequest.status == "approved",
-            KashrutBadgeRequest.badge_code.in_(sorted(CERT_BADGE_CODES)),
+            KashrutBadgeRequest.badge_code.in_(sorted(STANDALONE_CODES)),
             KashrutBadgeRequest.expires_on.isnot(None),
             KashrutBadgeRequest.expires_on >= today,
         )
         .all()
     )
     held: dict[Any, set[str]] = {}
-    for producer_id, code in rows:
-        held.setdefault(producer_id, set()).add(code)
+    bodies: dict[Any, list[tuple[str, str | None]]] = {}
+    for producer_id, code, name in rows:
+        if code in CERT_BADGE_CODES:
+            held.setdefault(producer_id, set()).add(code)
+        else:
+            bodies.setdefault(producer_id, []).append((code, name))
     for p in eligible:
         p.cert_badges = _shown_codes(held.get(p.id, ()))
+        p.kashrut_supervision = supervision_of(p, bodies.get(p.id, ()))
     return producers
 
 
@@ -154,7 +167,7 @@ def in_season_now_clause(today: date | None = None) -> Any:
 
 def attach_page_badges(producers: list[Any], db: Session) -> list[Any]:
     """The computed badges of a page of businesses: «מצילים מזון» (MEH-2716),
-    the certificate badges and «בעונה» (MEH-4159). One query each."""
+    the certificate badges, «מי משגיח» and «בעונה» (MEH-4159). One query each."""
     attach_rescue_saving(producers, db)
     attach_cert_badges(producers, db)
     return attach_in_season(producers, db)

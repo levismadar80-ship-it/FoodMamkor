@@ -263,13 +263,17 @@ test.describe("my events", () => {
     expect((put?.body as Record<string, unknown>).title).toBe("יום פתוח במאפייה — מהדורת חורף");
   });
 
-  // MT:MEH-1405:3 — cancel flips tag + button at once; reactivate flips back. Each is one PUT of is_active.
+  // MT:MEH-1405:3 — cancel asks, then flips tag + button at once; reactivate flips back. Each is one PUT of is_active.
   test("cancelling flips the tag to «מבוטל» and the button to «הפעלה», and reactivating flips both back", async ({ page }) => {
     const writes: Rec[] = [];
     await stubManage(page, [A()], [], writes);
     await page.goto("/producer/dashboard/events");
     const r = row(page, "יום פתוח במאפייה");
     await pick(page, r, "יום פתוח במאפייה", "ביטול");
+    // MEH-4467: a cancel mails everyone who signed up, so it asks first.
+    await expect(page.getByTestId("ask-first")).toContainText("יום פתוח במאפייה");
+    expect(writes, "nothing is sent before the answer").toHaveLength(0);
+    await page.getByTestId("ask-first-confirm").click();
     await expect(r.getByText("מבוטל", { exact: true })).toBeVisible();
     expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["הפעלה", "מחיקה"]);
     await pick(page, r, "יום פתוח במאפייה", "הפעלה");
@@ -284,8 +288,8 @@ test.describe("my events", () => {
       .toEqual([["PUT", { is_active: false }], ["PUT", { is_active: true }]]);
   });
 
-  // MT:MEH-1405:4 — delete asks first; dismiss keeps the row and sends nothing; accept removes it.
-  test("delete asks first — dismissing keeps the row and sends nothing; accepting removes it and DELETEs", async ({ page }) => {
+  // MT:MEH-1405:4 — nobody signed up, so delete does not ask: «ביטול המחיקה» keeps the row and sends nothing; without it the DELETE leaves (MEH-4467).
+  test("delete can be undone — «ביטול המחיקה» brings the row back and sends nothing; deleting again DELETEs once the toast closes", async ({ page }) => {
     const writes: Rec[] = [];
     await stubManage(page, [A(), B()], [], writes);
     await page.goto("/producer/dashboard/events");
@@ -293,18 +297,18 @@ test.describe("my events", () => {
     await openEnded(page);
     await expect(r).toBeVisible();
 
-    const dismissed = page.waitForEvent("dialog").then((d) => { const msg = d.message(); d.dismiss(); return msg; });
     await pick(page, r, "סדנת מחמצת", "מחיקה");
-    expect(await dismissed).toContain("סדנת מחמצת");
+    await expect(r).toHaveCount(0);
+    await expect(page.getByTestId("ask-first")).toHaveCount(0);
+    await page.getByTestId("toast-action").click();
     await expect(r).toBeVisible();
-    expect(writes, "dismissing the confirm must send nothing").toHaveLength(0);
+    expect(writes, "undoing must send nothing").toHaveLength(0);
 
-    const accepted = page.waitForEvent("dialog").then((d) => d.accept());
     await pick(page, r, "סדנת מחמצת", "מחיקה");
-    await accepted;
     await expect(r).toHaveCount(0);
     await expect(row(page, "יום פתוח במאפייה")).toBeVisible();
-    expect(writes.map((w) => [w.method, w.url])).toEqual([["DELETE", `/events/${EV_B}`]]);
+    // The request leaves when the toast closes (8 s).
+    await expect.poll(() => writes.map((w) => [w.method, w.url]), { timeout: 15_000 }).toEqual([["DELETE", `/events/${EV_B}`]]);
   });
 });
 
@@ -322,7 +326,7 @@ test.describe("my experiences", () => {
   test("the experiences list shows the four status tags with edit + delete on every row — and a cancel toggle only on the approved one", async ({ page }) => {
     await stubManage(page, [], four());
     await page.goto("/producer/dashboard/experiences");
-    await expect(page.getByRole("heading", { level: 1, name: "החוויות שלי" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "הסדנאות והחוויות שלי" })).toBeVisible();
     for (const [title, tag] of [["סדנת מחמצת ביתית", "מאושרת"], ["סיור שוק בשישי", "בבדיקה"], ["ערב יין וגבינות", "נדחתה"], ["קטיף זיתים משפחתי", "נדרשים תיקונים"]] as const) {
       const r = row(page, title);
       await expect(r.getByText(tag, { exact: true })).toBeVisible();
@@ -341,18 +345,18 @@ test.describe("my experiences", () => {
     await page.goto("/producer/dashboard/experiences");
     await row(page, "סדנת מחמצת ביתית").getByRole("link", { name: "עריכה" }).click();
     await expect(page).toHaveURL(new RegExp(`/producer/dashboard/experiences/${EX.approved}/edit$`));
-    await expect(page.getByRole("heading", { level: 1, name: "עריכת חוויה" })).toBeVisible();
-    await expect(page.getByLabel(/^כותרת החוויה/)).toHaveValue("סדנת מחמצת ביתית");
+    await expect(page.getByRole("heading", { level: 1, name: "עריכת סדנה או חוויה" })).toBeVisible();
+    await expect(page.getByLabel(/^שם הסדנה או החוויה/)).toHaveValue("סדנת מחמצת ביתית");
     await expect(page.getByLabel(/^כתובת/)).toHaveValue("רחוב הגפן 3");
     await expect(page.getByLabel(/^עיר/)).toHaveValue("חיפה");
     // The debounced check (1.5 s) re-validates the prefilled content.
     await expect.poll(() => writes.filter((w) => w.url === "/experiences/validate").length, { timeout: 8_000, message: "the live moderation check never fired" }).toBeGreaterThan(0);
 
-    await page.getByLabel(/^כותרת החוויה/).fill("סדנת מחמצת ביתית — סבב חורף");
+    await page.getByLabel(/^שם הסדנה או החוויה/).fill("סדנת מחמצת ביתית — סבב חורף");
     await page.getByRole("button", { name: "שמירה" }).click();
     // MEH-4150: the stub answers the PUT with the row still `approved`, as the
     // server does when the AI really approves an edit — so the «פורסמה» toast.
-    await expect(page.getByText("החוויה פורסמה ומופיעה באתר")).toBeVisible();
+    await expect(page.getByText("הסדנה או החוויה פורסמה ומופיעה באתר")).toBeVisible();
     await expect(page).toHaveURL(/\/producer\/dashboard\/experiences$/);
     await expect(row(page, "סדנת מחמצת ביתית — סבב חורף")).toBeVisible();
     const put = writes.find((w) => w.method === "PUT");

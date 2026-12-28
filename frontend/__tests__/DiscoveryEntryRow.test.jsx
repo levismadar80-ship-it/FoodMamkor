@@ -66,9 +66,9 @@ describe("DiscoveryEntryRow", () => {
       expect(onOffer).not.toHaveBeenCalled();
     });
 
-    it("before the page is ready it holds both texts, for globals.css to choose from", () => {
+    it("before the page is ready it holds the empty label and the place for the offer", () => {
       render(ui(saved("חיפה", false)));
-      expect(screen.getByRole("button").innerHTML).toContain('data-saved-city-on="name"');
+      expect(screen.getByRole("button").innerHTML).toContain("data-saved-city-slot");
       expect(screen.getByText(L.choose_locality)).toHaveAttribute("data-saved-city-off");
     });
   });

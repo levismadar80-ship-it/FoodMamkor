@@ -35,7 +35,11 @@
  * what the dialog is about while it stays open.
  */
 import { useEffect, useEffectEvent, useLayoutEffect } from "react";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside, tabStops } from "@/lib/tab-stops";
+
+// Open traps, oldest first: only the newest holds Tab, as with Escape below.
+/** @type {symbol[]} */
+const trapStack = [];
 
 export default function useDialogFocus(ref, open, fallback) {
   useEffect(() => {
@@ -48,27 +52,15 @@ export default function useDialogFocus(ref, open, fallback) {
     const initial = ref.current?.querySelector("[data-autofocus]:not([disabled])") ?? focusables()[0];
     initial?.focus();
 
+    const token = Symbol("dialog");
+    trapStack.push(token);
     const onKey = (e) => {
-      if (e.key !== "Tab") return;
-      const els = focusables();
-      if (!els.length) {
-        e.preventDefault();
-        return;
-      }
-      const first = els[0];
-      const last = els.at(-1);
-      const inside = ref.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || !inside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (trapStack[trapStack.length - 1] === token) keepTabInside(e, ref.current);
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
+      trapStack.splice(trapStack.indexOf(token), 1);
       // A disabled trigger cannot take focus either (the duplicate-name
       // confirm starts the save, which disables the add form's submit).
       if (trigger instanceof HTMLElement && document.contains(trigger) && !trigger.disabled) {

@@ -30,13 +30,17 @@ from app.models.models import Producer
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderQuoteIn
 from app.services import mcp_apps
-from app.routers import product_orders as _orders_flag
 from app.services.mcp_directory import (
     ToolInputError,
     _optional_text,
     _reject_unknown,
     business_by_slug,
     site_url,
+)
+from app.services.mcp_business_out import price_span
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
 )
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
@@ -150,23 +154,36 @@ def _settings_if_ordering(
 ) -> ProducerOrderSettings | None:
     """The business's order settings when it takes orders now, else None —
     one answer for the flag off, ordering off and no menu, as on the site."""
-    # REUSES: app/routers/product_orders.py:53 — the one switch for the feature.
-    if not _orders_flag.product_orders_enabled():
+    if not product_orders_enabled():
         return None
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     return row if takes_orders(producer, row) else None
 
 
 def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
+    low, high = product["price_min_agorot"], product["price_max_agorot"]
+    # A size carries the price an order would store for it: with no price of its
+    # own that is the top of the product's range (unit_price), and the range is
+    # what the page shows.
+    span = price_span(
+        low,
+        high,
+        (
+            (
+                None
+                if v["price_is_estimate"] and v["price_agorot"] == max(low, high)
+                else v["price_agorot"],
+                v["in_stock"],
+            )
+            for v in product["variants"]
+        ),
+    )
+    low, high = span or (low, high)
     out = {
         "id": str(product["id"]),
         "name": product["name"],
-        "price_ils": _ils(product["price_min_agorot"]),
-        "price_max_ils": _ils(product["price_max_agorot"]),
+        "price_ils": _ils(low),
+        "price_max_ils": _ils(high),
         "price_unit": product["price_unit"],
         "price_is_estimate": product["price_is_estimate"],
         "in_stock": product["in_stock"],

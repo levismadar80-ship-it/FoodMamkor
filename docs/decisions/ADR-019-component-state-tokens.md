@@ -12,7 +12,7 @@
 
 ## Context
 
-The design system stabilized on three core foreground tokens — `--fg` (`#1C1A17`), `--fg-muted` (warm muted gray, currently `#5c584f` in `tailwind.config.js`), and the brand primary `#2e6853` — plus the cream background `--bg-cream` (`#F5F0E8`). When ProducerCard variants for **loading** and **vacation** states needed a "de-emphasized" treatment, two parallel proposals appeared:
+The design system stabilized on three core foreground tokens — `--fg` (`#1C1A17`), `--fg-muted` (warm muted gray, `#4B4840` since 24/12/2026, `docs/DESIGN.md`), and the brand primary `#2e6853` — plus the cream background `--bg-cream` (`#F5F0E8`). When ProducerCard variants for **loading** and **vacation** states needed a "de-emphasized" treatment, two parallel proposals appeared:
 
 - **Phase 2 v1:** introduce a `--slate` token (`#64748B`, Tailwind slate-500) for both loading and vacation states.
 - **Phase 2 v2:** introduce per-state background tokens — `loading-bg-brown` and `vacation-bg-grey`.

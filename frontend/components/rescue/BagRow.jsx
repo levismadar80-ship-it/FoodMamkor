@@ -4,15 +4,15 @@
 import { Link } from "@/i18n/navigation";
 import { rescueOfferPath } from "@/lib/producer-path";
 import { useTranslations } from "next-intl";
-import { Basket } from "@phosphor-icons/react";
+import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
 import OfferListMedia from "@/components/ui/OfferListMedia";
-import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
-import StruckPrice from "@/components/ui/StruckPrice";
+import { israelTime, walkingMinutes } from "@/lib/rescue";
+import RescueRowPrice from "@/components/rescue/RescueRowPrice";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
@@ -21,6 +21,9 @@ import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
+
+// The no-break space keeps the dot on the line it ends: a line never opens with one.
+const DOT = "\u00A0· ";
 
 /** True when pickup starts within the next hour (and has not started yet). */
 function startsSoon(iso, now) {
@@ -33,6 +36,9 @@ function startsSoon(iso, now) {
 
 /**
  * Module:   BagRow
+ *           `lead` (24/12/2026): the first bag of /rescue opens with its photo
+ *           large, above the row on a phone and beside it from md. Only with a
+ *           photo; a bag without one keeps the ordinary row.
  * Purpose:  One rescue bag as a row in the events-list language (#3976):
  *           a pickup-time block on the start side with the green rule, then
  *           who, what is usually inside, how much is left, price against the
@@ -48,9 +54,9 @@ function startsSoon(iso, now) {
  *           · MEH-3586 (opens the bag page, was the business page)
  *           · MEH-3823 (contents on two lines; worth read aloud with the price)
  *
- * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3" }} props
+ * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3", lead?: boolean }} props
  */
-export default function BagRow({ offer, headingTag = "h3" }) {
+export default function BagRow({ offer, headingTag = "h3", lead = false }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("rescue");
   const cityLabel = useCityLabel();
@@ -61,15 +67,14 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   // MEH-4421: a single item shows its own photo first, then the business's.
   const photo = offer?.item_image_url || producer?.image_url;
   const image = useImageLoads(
-    photo ? optimizeCloudinary(photo, { aspectRatio: "1:1", width: 160 }) : null,
+    photo ? optimizeCloudinary(photo, lead ? { aspectRatio: "16:9", width: 900 } : { aspectRatio: "1:1", width: 160 }) : null,
   );
+  const big = lead && Boolean(image);
   // MEH-4340 (Sapir 05/12): the business's logo beside its main photo, as
   // ProducerCard does (MEH-3894). A logo that fails to load is simply absent.
   const logo = useImageLoads(producer?.logo_url ? optimizeCloudinary(producer.logo_url, { width: 96 }) : null);
   if (!producer) return null;
 
-  const price = shekels(offer.price_agorot);
-  const worth = shekels(worthAgorot(offer));
   const from = israelTime(offer.pickup_start);
   const until = israelTime(offer.pickup_end);
   const soon = startsSoon(offer.pickup_start, now.getTime());
@@ -79,7 +84,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const itemName = typeof offer.item_name === "string" && offer.item_name ? offer.item_name : null;
   const reason = itemName && offer.reason ? t(`reason.${offer.reason}`) : null;
   const items = itemName
-    ? [producer.name, reason].filter(Boolean).join(" · ")
+    ? [producer.name, reason].filter(Boolean).join(DOT)
     : (offer.typical_items || []).filter(Boolean).join(", ");
   const hasDistance = offer.distance_km !== null && offer.distance_km !== undefined;
   const where = producer.location_address || cityLabel(producer.location_city || producer.city) || "";
@@ -92,27 +97,34 @@ export default function BagRow({ offer, headingTag = "h3" }) {
     <Link
       href={rescueOfferPath(offer) || "/rescue"}
       data-testid="rescue-bag-row"
-      className="relative grid grid-cols-[64px_minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[96px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      {/* Start-edge tick, full height — EventEntryRow's, same colour. */}
-      <span aria-hidden="true" className="absolute start-0 inset-y-0 w-[3px] bg-primary" />
-
-      {/* Pickup rail — the events row's date rail, with the time as the numeral. */}
+      {big && (
+        <div
+          aria-hidden="true"
+          data-testid="rescue-row-lead-photo"
+          className="col-span-full aspect-[16/9] bg-cover bg-center bg-border md:hidden"
+          style={thumbBg}
+        />
+      )}
+      {/* Pickup rail — the events row's date rail, with the time as the numeral.
+          Five figures are wider than a day number: at the events row's 64/88px
+          «17:00» ran into the name (24/12/2026). */}
       <div
-        className="py-3 sm:py-4 grid justify-items-center content-start gap-0.5"
+        className="py-3 sm:py-4 grid justify-items-start content-start gap-0.5"
         data-testid="rescue-row-pickup"
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
         {from && (
-          <span dir="ltr" className="font-headline-display font-bold text-2xl md:text-3xl leading-none text-text numeric">
+          <span dir="ltr" className="font-headline-display font-bold text-xl md:text-2xl leading-none text-text numeric" data-testid="rescue-row-from">
             {from}
           </span>
         )}
         {until && (
-          <span className="text-2xs text-fg-muted mt-0.5">{t("row.until", { time: until })}</span>
+          <span className="text-compact text-fg-muted mt-0.5">{t("row.until", { time: until })}</span>
         )}
         {soon && (
-          <span className="text-2xs font-bold text-primary" data-testid="rescue-row-soon">
+          <span className="text-compact font-bold text-primary" data-testid="rescue-row-soon">
             {t("row.soon")}
           </span>
         )}
@@ -126,12 +138,12 @@ export default function BagRow({ offer, headingTag = "h3" }) {
             contents mid-word («בער…»). */}
         <p className="text-sm text-fg-muted mt-1 line-clamp-2 break-words" data-testid="rescue-row-where">
           {keepNumbersWhole(items)}
-          {items && (hasDistance || where) ? " · " : null}
+          {items && (hasDistance || where) ? DOT : null}
           {hasDistance ? (
             <span data-testid="rescue-row-distance">
               {/* A km figure is LTR inside RTL text, or "2.4" renders reversed. */}
               <bdi dir="ltr">{offer.distance_km}</bdi> {t("row.km")}
-              {minutes !== null ? ` · ${t("row.walk", { minutes })}` : null}
+              {minutes !== null ? `${DOT}${t("row.walk", { minutes })}` : null}
             </span>
           ) : (
             // A town is one name: «הוד השרון» never splits across the two lines; a
@@ -156,32 +168,12 @@ export default function BagRow({ offer, headingTag = "h3" }) {
               {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
             </span>
           )}
-          {price !== null && (
-            <span className="ms-auto md:ms-4 flex items-baseline gap-1.5">
-              {worth !== null && (
-                // aria-hidden: read aloud as two bare prices it says nothing
-                // useful; the price actually paid is the one announced.
-                <StruckPrice className="text-xs numeric" testId="rescue-row-worth">
-                  {t("row.price", { price: worth })}
-                </StruckPrice>
-              )}
-              <span
-                dir="ltr"
-                aria-hidden={worth !== null ? "true" : undefined}
-                className="font-headline-display font-bold text-primary numeric"
-                data-testid="rescue-row-price"
-              >
-                {t("row.price", { price })}
-              </span>
-              {/* MEH-3823: a screen reader hears «שווי 45 ₪, משלמים 15 ₪», not
-                  two bare prices. */}
-              {worth !== null && (
-                <span className="sr-only" data-testid="rescue-row-worth-sr">
-                  {t("row.worth_and_price", { worth: t("row.price", { price: worth }), price: t("row.price", { price }) })}
-                </span>
-              )}
-            </span>
-          )}
+          <RescueRowPrice
+            offer={offer}
+            testId="rescue-row"
+            className="ms-auto md:ms-4"
+            priceClass="font-headline-display font-bold text-text numeric"
+          />
         </div>
       </div>
 
@@ -193,7 +185,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       <OfferListMedia variant="thumbnail"
         aria-hidden="true"
         data-testid="rescue-row-image"
-        className={`bg-cover bg-center grid place-items-center ${image ? "bg-border" : logo ? "bg-surface border border-border" : "bg-green-50 text-primary"}`}
+        className={`bg-cover bg-center place-items-center ${big ? "hidden md:grid md:!w-[400px] md:!h-[225px]" : "grid"} ${image ? "bg-border" : logo ? "bg-surface border border-border" : "bg-green-50 text-primary"}`}
         style={thumbBg}
       >
         {image && logo && (
@@ -210,7 +202,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
         {!image && logo && (
           <Avatar src={logo} size={48} fit="contain" tone="none" decorative data-testid="rescue-row-logo" />
         )}
-        {!image && !logo && <Basket size={24} weight="regular" />}
+        {!image && !logo && <ShoppingBagOpen size={24} weight="regular" />}
       </OfferListMedia>
     </Link>
   );

@@ -39,7 +39,7 @@ const ROWS = [
   ["no_show_block_at", words(TWICE, server.no_show_block_at), NO_SHOW],
   ["no_show_window_days", days(server.no_show_window_days), NO_SHOW],
   ["review_link_days", days(server.review_link_days), ["admin.producers.review_link.intro", "guides.asking_for_reviews.body.s4"]],
-  ["claim_link_days", days(server.claim_link_days), ["claim.invalid.body", "admin.producers.table.draft_claim.message", "admin.help.topics.draft_invite.steps.3"]],
+  ["claim_link_days", days(server.claim_link_days), ["claim.invalid.body", "admin.help.topics.draft_invite.steps.3"]],
   ["draft_preview_link_days", days(server.draft_preview_link_days), ["admin.producers.draft_preview.intro"]],
   ["new_rescue_alert_every_days", words(EVERY, server.new_rescue_alert_every_days), ["rescue_guide.customer_after"]],
   ["order_no_show_limit", words(TWICE, server.order_no_show_limit), ["dashboard.producer.orders.actions.no_show_lead"]],
@@ -49,6 +49,13 @@ const ROWS = [
 ];
 
 const read = (messages, key) => key.split(".").reduce((node, part) => node?.[part], messages);
+
+// A message to a business never says how long a link is valid (Sapir 30/11, STANDING_RULES).
+it.each([["he", /\d+\s*(יום|ימים)/], ["en", /\d+\s*days?/i]])("the claim message to a business states no expiry (%s)", (locale, expiry) => {
+  const text = read(locale === "he" ? he : en, "admin.producers.table.draft_claim.message");
+  expect(text).toContain("{url}");
+  expect(text).not.toMatch(expiry);
+});
 
 describe("numbers in the site's texts equal the code (MEH-4780)", () => {
   const cases = ROWS.flatMap(([name, wording, keys]) => keys.flatMap((key) => [[name, key, "he", wording.he], [name, key, "en", wording.en]]));

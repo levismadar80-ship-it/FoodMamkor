@@ -42,6 +42,7 @@ import OrderCard from "./OrderCard";
 import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
 import Pressable from "@/components/ui/Pressable";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
+import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import OrdersBulkSelect from "./OrdersBulkSelect";  // MEH-4296
 
 const Empty = /** @type {any} */ (EmptyState);
@@ -57,21 +58,9 @@ const tabKeys = (lists) => LIST_KEYS.filter((key) => key !== "proposed" || lists
 function ListTabs({ lists, current, onPick }) {
   const t = useTranslations("dashboard.producer.orders");
   const keys = tabKeys(lists);
-  // Roving tabindex (WAI-ARIA tabs): arrows move between tabs. The page is
-  // RTL, so ArrowLeft is the NEXT tab. The handler sits on each tab, the
-  // element that holds focus, not on the tablist (jsx-a11y
-  // interactive-supports-focus, MEH-4467).
-  const onKeyDown = (/** @type {React.KeyboardEvent<HTMLButtonElement>} */ e) => {
-    const at = keys.indexOf(/** @type {any} */ (current));
-    const last = keys.length - 1;
-    const moves = { ArrowLeft: at + 1, ArrowRight: at - 1, Home: 0, End: last };
-    const to = /** @type {Record<string, number>} */ (moves)[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    const key = keys[(to + keys.length) % keys.length];
-    onPick(key);
-    document.getElementById(tabId(key))?.focus();
-  };
+  // The handler sits on each tab, the element that holds focus, not on the
+  // tablist (jsx-a11y interactive-supports-focus, MEH-4467).
+  const onKeyDown = useTabsKeyboard(onPick);
   return (
     <div role="tablist" aria-label={t("tabs.aria")} className="flex gap-1 overflow-x-auto border-b border-border">
       {keys.map((key) => (
@@ -83,10 +72,11 @@ function ListTabs({ lists, current, onPick }) {
           aria-selected={current === key}
           aria-controls={PANEL_ID}
           tabIndex={current === key ? 0 : -1}
+          data-tab-value={key}
           data-testid={`orders-tab-${key}`}
           onClick={() => onPick(key)}
           onKeyDown={onKeyDown}
-          className={`flex-auto min-w-0 min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
+          className={`flex-auto min-w-min min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
             current === key ? "border-primary text-primary" : "border-transparent text-fg-muted"
           }`}
         >
@@ -196,9 +186,9 @@ function useOpenAddedOrder(lists, setCurrent) {
  * (lib/owner-tool-items.js toolLists).
  * MEH-4461: `handOver` — the staff view: each group buy and bag shows its
  * codes with «נמסר» in place, instead of a link to the owner's screen.
- * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean }} props
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean }} props
  */
-export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false }) {
+export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
@@ -223,7 +213,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   };
 
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
-    return <Empty icon={Basket} circle title={t("title")} description={t("empty")} />;
+    return <Empty icon={Basket} circle title={t("empty_title")} description={t("empty")} />;
   }
   const only = picked && picks[picked].length > 0 ? picked : null;
   const shown = lists[current];
@@ -232,7 +222,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const shownKind = kinds.includes(/** @type {any} */ (kind)) ? kind : "all";
   return (
     <section className="space-y-3" data-testid="orders-board">
-      <OrderSearchField search={search} />
+      {searchable && <OrderSearchField search={search} />}
       {search.active ? (
         <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
       ) : (
@@ -269,7 +259,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
           <ListTabs lists={counted} current={current} onPick={pick} />
           <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(current)} className="space-y-3">
             <KindFilter kinds={kinds} value={shownKind} onChange={setKind} />
-            <OrdersBulkSelect key={current} list={current} orders={shown} onChanged={onChanged}>
+            <OrdersBulkSelect key={current} list={current} orders={shown} others={shownTools.length} onChanged={onChanged}>
               {shown.length + shownTools.length === 0 ? (
                 <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
               ) : (

@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import ToolGuide from "@/components/join/ToolGuide";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /**
  * Module:   join/group-buys/page
@@ -21,6 +22,15 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  * screen.
  */
 
+/** Real screens with sample contents, phone width at 2x. */
+const SHOTS = {
+  hero: PRODUCT_SHOTS["group-buys-hero-vegetables"],
+  customer_1: PRODUCT_SHOTS["group-buys-customer-1-listed"],
+  customer_2: PRODUCT_SHOTS["group-buys-customer-2-pick-amount"],
+  customer_3: PRODUCT_SHOTS["group-buys-customer-3-confirmed"],
+  owner: PRODUCT_SHOTS["group-buys-owner-progress"],
+};
+
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   return buildSeoPageMetadata(locale, { namespace: "seo.group_buys_guide", path: GROUP_BUYS_GUIDE_PATH });
@@ -33,6 +43,7 @@ export default async function GroupBuysGuidePage({ params }) {
     <ToolGuide
       locale={locale}
       ns="group_buys_guide"
+      path={GROUP_BUYS_GUIDE_PATH}
       testId="group-buys-guide"
       ctaHref="/producer/dashboard/group-buys"
       answers={["cost", "no_goal", "too_many"]}
@@ -40,6 +51,7 @@ export default async function GroupBuysGuidePage({ params }) {
       ownerItems={["email", "codes"]}
       setupSteps={5}
       faq={["prepay", "stop", "late_cancel", "no_show", "cancel", "delivery", "receipts"]}
+      shots={SHOTS}
     />
   );
 }

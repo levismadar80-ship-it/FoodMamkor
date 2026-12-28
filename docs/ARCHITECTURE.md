@@ -51,6 +51,7 @@ mehamakor/
 | Check past decisions | `docs/decisions/README.md` (ADR index) |
 | See every scheduled job and when it runs (generated from code) | `docs/JOBS.md` |
 | See every automated check (CI workflow): what it checks, when it runs, whether it blocks a merge, who acts on a red | `docs/CI_CATALOG.md` |
+| Measure what our reviewers catch on past bugs, before changing their brief or model | `docs/evals/reviewer.md` |
 | See every status and who can move it | `docs/STATE_MACHINES.md` |
 | See every message the site sends, by channel | `docs/NOTIFICATIONS.md` |
 | See what talks to what, where data lives, what breaks first under load | `docs/SYSTEM_MAP.md` |
@@ -123,6 +124,8 @@ cause was that the existing thing could not be found.
 | Catalog sync contract (snapshot shape, open Catalog API, not served yet) | `docs/api/catalog-v1.openapi.yaml` (ADR-044) | — (reviewer question: a catalog connector or ingest change matches the spec) |
 | Who may call each API path (anyone · signed in · owner · admin), and why each open write is open | `docs/ROUTE_ACCESS.md` — generated from the mounted app; reasons in `docs/route-access-public.tsv` (MEH-4454) | `tests/test_meh4454_route_access_map.py` |
 | API path with no caller on the site | `scripts/checks/unwired-route-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
+| Field the server accepts that no screen sends | `scripts/checks/unwired-field-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
+| Which exception lists exist, and who holds each | `scripts/checks/exception-lists.tsv` | `scripts/checks/exception-lists-guard.sh` |
 | DB table | `docs/DATA.md` «DB Schema» | `tests/test_meh3604_map_of_maps.py` |
 | DB column, type, CHECK, index, privacy category | `docs/DB_SCHEMA.md` — generated (MEH-3929) | `tests/test_db_schema_doc.py` |
 | Status column and its values | `docs/STATE_MACHINES.md` | `tests/test_state_machines_doc_sync.py` (columns only, not transitions) |

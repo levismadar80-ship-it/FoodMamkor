@@ -6,7 +6,9 @@ Purpose:  Admin «ניתוק בעלים» — unlink a business from its current
           transfer path, together with the ordinary owner invite.
 Touches:  users (the owner row: role, producer_id, is_producer,
           token_version), producers (`owner_invite_accepted_at` cleared),
-          share_links (every /c/ claim code for the page expired, MEH-4106).
+          share_links (every /c/ claim code for the page expired, MEH-4106),
+          the staff, order destinations and push browsers of the business
+          (services/staff_membership.end_business_access).
           Background: services/owner_detach.send_owner_detached_email.
 Does NOT: delete the account (she keeps her favourites and reviews), touch the
           business's content or status (it stays live), or invite the new
@@ -24,7 +26,6 @@ from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -33,12 +34,17 @@ from app.models import Producer, User
 from app.models.events import Experience
 from app.rate_limit import limiter
 from app.schemas.owner_detach import OwnerDetachIn
+from app.services import admin_passkey
 from app.services.account_guards import is_super_admin
+from app.services.date_rules import is_over
 from app.services.order_handover import forget_links  # MEH-4232
 from app.services.owner_detach import send_owner_detached_email
 from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106
+from app.services.sanitization import first_name_of
 from app.services.social_consent import set_consent  # MEH-3326
+from app.services.staff_membership import end_business_access
+from app.services.submission_gate import LIVE_EXPERIENCE_STATUSES
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger(__name__)
@@ -63,25 +69,20 @@ def _hosts_live_experiences(db: Session, owner_id: Any) -> bool:
     the former owner holding the business's upcoming experiences and their
     sign-ups, while the public pages (which join through users.producer_id)
     drop them. So a detach waits until none is live."""
-    return (
-        db.query(Experience.id)
-        .filter(
-            Experience.host_user_id == owner_id,
-            Experience.is_active.is_(True),
-            Experience.status.in_(("approved", "pending")),
-            or_(
-                Experience.event_date >= israel_today(),
-                Experience.is_recurring.is_(True),
-            ),
-        )
-        .first()
-        is not None
+    # MEH-4467: also a visit by arrangement, one sent back for changes, and a
+    # course until its last meeting. Its own date is only the first one.
+    hosted = db.query(Experience).filter(
+        Experience.host_user_id == owner_id,
+        Experience.is_active.is_(True),
+        Experience.status.in_(LIVE_EXPERIENCE_STATUSES),
     )
-
-
-def _first_name(full_name: str | None) -> str:
-    parts = (full_name or "").strip().split()
-    return parts[0] if parts else ""
+    return any(
+        ex.is_recurring
+        or ex.by_arrangement
+        or ex.event_date >= israel_today()
+        or not is_over(ex)
+        for ex in hosted
+    )
 
 
 @router.post("/{producer_id}/detach-owner", response_model=None)
@@ -131,6 +132,9 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     producer.kashrut_none_declared_at = None  # type: ignore[assignment]
     owner.role = "consumer"  # type: ignore[assignment]
     owner.is_producer = False  # type: ignore[assignment]
+    # Only a business owner signs in with a passkey alone (owner_passkey), and
+    # a consumer has no screen to remove one from.
+    admin_passkey.forget_all(db, owner)
     # Retires every access AND refresh token she holds (auth._check_token_version).
     owner.token_version = (owner.token_version or 0) + 1  # type: ignore[assignment]
     # The invite's "already handed over" stamp; cleared so the row is
@@ -152,6 +156,8 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     forget_feed(db, producer.id)
     # MEH-4232: the same for the list links she sent to a host or a driver.
     forget_links(db, producer.id)
+    # Her staff, and the inboxes and phones that got a copy of every order.
+    end_business_access(db, producer.id)
 
     email, name, business = owner.email, owner.name, producer.name
     test_cause = bool(producer.is_test or owner.is_test)
@@ -169,7 +175,7 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
         background_tasks.add_task(
             send_owner_detached_email,
             email,  # type: ignore[arg-type]
-            _first_name(name),  # type: ignore[arg-type]
+            first_name_of(name),  # type: ignore[arg-type]
             business,  # type: ignore[arg-type]
             test_cause=test_cause,
         )

@@ -24,7 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import UpdatedAt, UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -45,8 +45,8 @@ RESCUE_ORDER_STATUSES = ("reserved", "handed", "no_show", "cancelled")
 RESCUE_MAX_QTY_PER_OFFER = 20
 RESCUE_MAX_QTY_PER_ORDER = 2
 # MEH-3897: how a reservation (a bag or a group-buy join) is paid, stored when
-# it is made. "advance" / "deposit" = through the business's own link,
-# "counter" = at pickup. Read by schemas/payment_link.py.
+# it is made, or an order's when the business confirms it. "advance" /
+# "deposit" = ahead, by the business's link or without one, "counter" = at pickup. Read by schemas/payment_link.py.
 RESERVATION_TIMINGS = ("advance", "deposit", "counter")
 # MEH-4421: why a single item (or a bag) is up for grabs today — the tag
 # «הזמנה בוטלה» / «נשאר מהיום» / «הכנו יותר מדי». The business picks one from
@@ -56,14 +56,6 @@ RESCUE_REASONS = ("cancelled_order", "leftover", "made_extra")
 # MEH-4421: at most this many single items at one pickup point on one day,
 # on top of the one bag (MEH-3022: nothing grows without bound).
 RESCUE_MAX_ITEMS_PER_POINT_DAY = 10
-
-
-def _check_in(column: str, values: tuple[str, ...]) -> str:
-    """`col IN ('a', 'b')` built from one Python tuple, so the model holds a
-    single copy of the list. The revision's literal CHECK is pinned against
-    these tuples by tests/test_rescue_migration.py.
-    """
-    return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))
 
 
 class RescueOffer(UpdatedAt, Base):
@@ -95,7 +87,7 @@ class RescueOffer(UpdatedAt, Base):
     __tablename__ = "rescue_offers"
     __table_args__ = (
         CheckConstraint(
-            _check_in("status", RESCUE_OFFER_STATUSES),
+            check_in("status", RESCUE_OFFER_STATUSES),
             name="rescue_offers_status_check",
         ),
         CheckConstraint(
@@ -117,7 +109,7 @@ class RescueOffer(UpdatedAt, Base):
         Index("ix_rescue_offers_location_date", "producer_location_id", "date"),
         # MEH-4421: a reason only from the closed list.
         CheckConstraint(
-            "reason IS NULL OR " + _check_in("reason", RESCUE_REASONS),
+            "reason IS NULL OR " + check_in("reason", RESCUE_REASONS),
             name="rescue_offers_reason_check",
         ),
         # MEH-4421: an offer that names a product is a single item, and a
@@ -253,7 +245,7 @@ class RescueOrder(UpdatedAt, Base):
     __table_args__ = (
         UniqueConstraint("offer_id", "pickup_code", name="uq_rescue_orders_code"),
         CheckConstraint(
-            _check_in("status", RESCUE_ORDER_STATUSES),
+            check_in("status", RESCUE_ORDER_STATUSES),
             name="rescue_orders_status_check",
         ),
         CheckConstraint(
@@ -265,7 +257,7 @@ class RescueOrder(UpdatedAt, Base):
         ),
         CheckConstraint(
             "prepay_timing IS NULL OR "
-            + _check_in("prepay_timing", RESERVATION_TIMINGS),
+            + check_in("prepay_timing", RESERVATION_TIMINGS),
             name="rescue_orders_prepay_timing_check",
         ),
         Index("ix_rescue_orders_user_id", "user_id"),

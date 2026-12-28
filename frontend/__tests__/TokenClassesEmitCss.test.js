@@ -39,13 +39,16 @@ async function declarations(cls) {
 }
 
 const STEPS = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900"];
+const DARKER = { "danger-600": "#bb2020", "danger-700": "#a31b1b", "danger-800": "#8c1919", "warning-700": "#9a4608", "warning-800": "#82390c", "warning-900": "#6b300d" };
 const PAIRS = [
+  // The shades that carry words are darker than stock since MEH-4467, so they
+  // are compared with their own hex, not with the red / amber class.
   ...STEPS.flatMap((s) => [
-    [`bg-danger-${s}`, `bg-red-${s}`],
-    [`text-warning-${s}`, `text-amber-${s}`],
+    [`bg-danger-${s}`, DARKER[`danger-${s}`] ? `bg-[${DARKER[`danger-${s}`]}]` : `bg-red-${s}`],
+    [`text-warning-${s}`, DARKER[`warning-${s}`] ? `text-[${DARKER[`warning-${s}`]}]` : `text-amber-${s}`],
   ]),
   ["border-danger-200", "border-red-200"],
-  ["bg-danger-600/20", "bg-red-600/20"],
+  ["bg-danger-600/20", "bg-[#bb2020]/20"],
   ["bg-surface", "bg-white"],
   ["bg-surface/90", "bg-white/90"],
   ["bg-surface/95", "bg-white/95"],

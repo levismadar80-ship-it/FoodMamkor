@@ -32,6 +32,7 @@ import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import { MARKET } from "@/lib/site-region";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
 export const MAX_VARIANTS = SHARED.max_variants_per_product;
@@ -151,7 +152,7 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
         {rows.length < MAX_VARIANTS && (
           <Button type="button" variant="outlined" size="sm" onClick={add} data-testid="product-variant-add">{t("add")}</Button>
         )}
-        <Button type="button" size="sm" onClick={save} disabled={saving} data-testid="product-variant-save">{t("save")}</Button>
+        <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-variant-save">{t("save")}</Button>
       </ActionRow>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </fieldset>
@@ -168,7 +169,7 @@ function VariantRow({ row, index, last, edit, move, remove, t }) {
           onChange={(e) => edit(index, { name: e.target.value })} />
       </div>
       <div className="w-28">
-        <Input size="sm" label={t("price_label")} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
+        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
           onChange={(e) => edit(index, { price: e.target.value })} />
       </div>
       <Checkbox

@@ -230,9 +230,9 @@ describe("save button", () => {
     expect(screen.getByTestId("questions-save")).toBeEnabled();
   });
 
-  it("a new answer reaches the live list and the summary; an organizer has no such form (MEH-3506)", async () => {
+  it("a new answer reaches the live list and the summary (MEH-3506)", async () => {
     api.post.mockResolvedValue({ data: { id: "f1", question: "יש חניה?", answer: "כן" } });
-    const { unmount } = mount({ ...BASE, faqs: [] });
+    mount({ ...BASE, faqs: [] });
     await openQuestionsCard();
     const before = screen.getAllByTestId("live-question-item").length;
     const F = he.dashboard.producer.faq;
@@ -243,7 +243,9 @@ describe("save button", () => {
     expect(screen.getAllByTestId("live-question-item")).toHaveLength(before + 1);
     expect(before).toBe(1);
     expect(screen.getByTestId("accordion-questions")).toHaveTextContent("שתי שאלות");
-    unmount();
+  });
+
+  it("an organizer has no such form (MEH-3506)", async () => {
     mount({ ...BASE, kind: "organizer" });
     await screen.findByTestId("accordion-questions");
     expect(screen.queryByTestId("faq-card")).toBeNull();

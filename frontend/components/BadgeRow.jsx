@@ -168,7 +168,7 @@ export const COLOR_CLASSES = {
 // the badge as it looks — /about trust cards, /about/badges (MEH-2827) — use
 // VerifiedChip, the same face with no button and no popover.
 const VERIFIED_CHIP_CLASS =
-  "inline-flex items-center gap-1 rounded-full border border-accent/40 bg-surface-card text-accent text-xs px-2.5 py-0.5 font-medium";
+  "inline-flex items-center gap-1 rounded-full border border-accent/40 bg-surface-card text-accent text-compact px-2.5 py-0.5 font-medium";
 
 export function VerifiedChip({ label, className = "" }) {
   return (
@@ -194,7 +194,7 @@ function formatTierDate(isoDate) {
  * The retired copy ("...עובר אישור ידני ופועל ברישיון") was false for two of the
  * three doc types: an `exemption` business operates lawfully with NO licence
  * (honey, raw produce), and `cosmetics` fell through to the same claim. That put
- * the popover in direct conflict with /terms §5, which already disclaims any
+ * the popover in direct conflict with /terms §4, which already disclaims any
  * guarantee about licences.
  *
  * Exported because ImageGallery's masthead seal renders this same popover on the
@@ -314,7 +314,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
   // one-size-fits-all. MEH-1843 reverses both halves of that: the body is now
   // per-doc-type and carries the check date again. Not a regression of that
   // decision — a supersession of it, on newer grounds (copy-honesty guard +
-  // the /terms §5 conflict, since the flat "פועל ברישיון" claim was untrue for
+  // the /terms §4 conflict, since the flat "פועל ברישיון" claim was untrue for
   // exemption and cosmetics businesses). The industry pattern it now follows —
   // declared scope + a date + no promise — is Thumbtack/Airbnb/Yelp's.
   // Unchanged from MEH-1334: the verified SEAL only renders for
@@ -346,7 +346,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
           >
             {t("verified_popover_link")}
             {/* Forward chevron points LEFT in RTL (MEH-1334 revision-1 #11) */}
-            <CaretLeft size={14} aria-hidden="true" />
+            <CaretLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
           </LocaleLink>
         </Popover>
       </span>
@@ -405,7 +405,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
     >
       <span>{badge.tooltip}</span>
       {/* Forward chevron points LEFT in RTL (mirrors the verified popover). */}
-      <CaretLeft size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <CaretLeft size={14} className="ltr:rotate-180 mt-0.5 shrink-0" aria-hidden="true" />
     </LocaleLink>
   ) : (
     badge.tooltip
@@ -461,7 +461,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
-            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2" : "gap-1 px-2.5"} text-xs py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
+            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2 text-compact" : "gap-1 px-2.5 text-xs"} py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
               {/* MEH-2584: same glyph as the filter chip (lib/chip-icons.js),
                   aria-hidden — the label stays the accessible name. */}
               {icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>}

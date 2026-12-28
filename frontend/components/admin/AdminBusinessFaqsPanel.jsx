@@ -24,10 +24,11 @@ import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
 
 /**
  * @param {{ faq: { id: string, question: string, answer: string }, producerId: string, onDeleted: () => void }} props
@@ -100,12 +101,12 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
   };
 
   return (
-    <section ref={panelRef} className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-faqs">
+    <Card as="section" padding="wide" ref={panelRef} className="my-6" data-testid="admin-business-faqs">
       <Heading level={2} size={3} tabIndex={-1} data-focus="heading" variant="sans" className="mb-2 text-primary">{t("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3">{t("load_error")}</InlineMessage>
+        <ListLoadError inline message={t("load_error")} onRetry={() => mutate()} testId="admin-business-faqs-load-error" />
       )}
       {!isLoading && !error && faqs.length === 0 && (
         <p className="text-sm" data-testid="admin-business-faqs-empty">{t("empty")}</p>
@@ -117,6 +118,6 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

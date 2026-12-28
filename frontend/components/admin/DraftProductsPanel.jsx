@@ -5,17 +5,22 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import revealOnMount from "@/lib/reveal-on-mount";
 import { DraftProductSchema } from "@/lib/api-responses";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
-import { priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
+import { focusFirstError, priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
 import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
 import Input from "@/components/ui/Input";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
+import { MARKET } from "@/lib/site-region";
 
 /**
  * Module:   DraftProductsPanel
@@ -78,7 +83,10 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
     if (saving) return;
     const errors = validate(form, tErr);
     setFieldErrors(errors);
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length) {
+      focusFirstError(errors, [["name", "draft-product-name"], ["price_min", "draft-product-price-min"], ["price_max", "draft-product-price-max"]]);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -90,11 +98,12 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       // Rule 19: a row without an id could never be deleted from here.
       const parsed = DraftProductSchema.safeParse(r.data);
       if (!parsed.success) {
-        setError(tErr("save_failed"));
+        setError(tErr("saved_not_shown"));
         return;
       }
       setProducts((list) => [...list, { ...r.data, ...parsed.data }]);
       setForm(EMPTY_FORM);
+      showToast.success(tProducts("toast_added"));
     } catch (error_) {
       setError(detailToMessage(error_?.response?.data?.detail) || tErr("save_failed"));
     } finally {
@@ -110,6 +119,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       await api.delete(`/admin/producers/${producerId}/products/${productId}`);
       setProducts((list) => list.filter((p) => p.id !== productId));
       setConfirmId(null);
+      showToast.success(tProducts("toast_deleted"));
     } catch (error_) {
       setError(detailToMessage(error_?.response?.data?.detail) || tErr("delete_failed"));
     } finally {
@@ -118,11 +128,11 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
   };
 
   return (
-    <section
+    <Card as="section" padding="wide"
       data-testid="draft-products-panel"
-      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
+      className="mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{t(live ? "live_title" : "title")}</h2>
+      <Heading level={2} size={3} className="mb-2 text-primary">{t(live ? "live_title" : "title")}</Heading>
       <p className="text-sm text-muted mb-4">{t(live ? "live_intro" : "intro")}</p>
 
       {products.length === 0 ? (
@@ -135,7 +145,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
             <li
               key={p.id}
               data-testid="draft-product-row"
-              className="py-3 flex flex-wrap items-center gap-3"
+              className="py-3 flex flex-wrap items-center gap-x-2 gap-y-3"
             >
               {/* MEH-3456: with the photo button the row is three controls
                   wide; below sm the name takes its own line instead of being
@@ -153,6 +163,42 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 name={p.name}
                 onRenamed={(name) => patchRow(p.id, { name })}
               />
+              {/* Beside the other product tools: after the price row it pushed
+                  «אפשרויות» onto a row of its own on a phone. */}
+              {confirmId === p.id ? (
+                <div className="flex flex-wrap items-center gap-2" data-testid="draft-product-confirm">
+                  <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
+                  <ActionRow>
+                    <Button
+                      type="button"
+                      data-testid="draft-product-confirm-delete"
+                      onClick={() => remove(p.id)}
+                      busy={deletingId === p.id}
+                      variant="danger" size="sm"
+                    >
+                      {tConfirm("confirm")}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setConfirmId(null)}
+                      disabled={deletingId === p.id}
+                      variant="outlined" size="sm"
+                    >
+                      {tConfirm("cancel")}
+                    </Button>
+                  </ActionRow>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  data-testid="draft-product-delete"
+                  onClick={() => setConfirmId(p.id)}
+                  variant="dangerOutlined" size="sm"
+                >
+                  {tConfirm("confirm")}
+                  <span className="sr-only"> {p.name}</span>
+                </Button>
+              )}
               {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
               <AdminProductLiveControls
                 producerId={producerId}
@@ -160,38 +206,6 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 canHide={live}
                 onPatch={(patch) => patchRow(p.id, patch)}
               />
-              {confirmId === p.id ? (
-                <span className="flex items-center gap-2" data-testid="draft-product-confirm">
-                  <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
-                  <Pressable
-                    type="button"
-                    data-testid="draft-product-confirm-delete"
-                    onClick={() => remove(p.id)}
-                    disabled={deletingId === p.id}
-                    className="min-h-touch px-4 rounded-md bg-error hover:opacity-90 text-white text-sm disabled:opacity-50"
-                  >
-                    {tConfirm("confirm")}
-                  </Pressable>
-                  <Pressable
-                    type="button"
-                    onClick={() => setConfirmId(null)}
-                    disabled={deletingId === p.id}
-                    className="min-h-touch px-4 rounded-md border border-border text-sm"
-                  >
-                    {tConfirm("cancel")}
-                  </Pressable>
-                </span>
-              ) : (
-                <Pressable
-                  type="button"
-                  data-testid="draft-product-delete"
-                  onClick={() => setConfirmId(p.id)}
-                  className="min-h-touch px-4 rounded-md border border-border text-sm hover:bg-background"
-                >
-                  {tConfirm("confirm")}
-                  <span className="sr-only"> {p.name}</span>
-                </Pressable>
-              )}
               {/* Last in the row, so its editor opens under every button
                   without reordering with CSS (VisualOrderGuard, MEH-2747). */}
               <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
@@ -201,7 +215,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       )}
 
       {error && (
-        <InlineMessage className="mb-4" data-testid="draft-products-error">
+        <InlineMessage ref={revealOnMount} className="mb-4" data-testid="draft-products-error">
           {error}
         </InlineMessage>
       )}
@@ -236,6 +250,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
             type="number"
             inputMode="decimal"
             label={tForm("price_min_label")}
+            startAdornment={MARKET.currencySymbol}
             placeholder={tForm("price_min_placeholder")}
             value={form.price_min}
             onChange={set("price_min")}
@@ -246,6 +261,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
             type="number"
             inputMode="decimal"
             label={`${tForm("price_max_label")} (${tForm("price_max_optional_suffix")})`}
+            startAdornment={MARKET.currencySymbol}
             placeholder={tForm("price_max_placeholder")}
             value={form.price_max}
             onChange={set("price_max")}
@@ -262,6 +278,6 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
           {saving ? tProducts("add_submitting") : tProducts("add_submit_cta")}
         </Button>
       </form>
-    </section>
+    </Card>
   );
 }

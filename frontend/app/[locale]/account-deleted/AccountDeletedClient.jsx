@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 
 export default function AccountDeletedClient() {
   const t = useTranslations("account_deleted");
-  const nav = useTranslations("errors.producer_not_found");
+  const nav = useTranslations("errors.not_found");
   return (
     <StatusPage
       testid="account-deleted"

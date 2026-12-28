@@ -17,7 +17,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
@@ -47,7 +47,7 @@ function HistoryRows({ events }) {
           title={event.to_status === "pending" ? t("created") : tStatus(event.to_status)}
         >
           <p className="text-xs text-fg-muted" data-testid="order-history-meta">
-            {t("meta", { who: who(event, t), when: isolate(`${dayLabel(event.at, locale)} ${hhmm(event.at)}`) })}
+            {t("meta", { who: who(event, t), when: isolate(`${dayLabel(event.at, locale)}, ${hhmm(event.at)}`) })}
           </p>
         </TimelineStep>
       ))}
@@ -86,7 +86,7 @@ export default function OrderHistory({ orderId, open, panelId }) {
   return (
     <div data-testid="order-history-panel">
       <div id={panelId} className="pt-1" hidden={!open}>
-        {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
+        {open && state.failed && <ListLoadError inline message={t("failed")} onRetry={load} testId="order-history-load-error" />}
         {open && !state.failed && !state.events && (
           <SkeletonRows count={2} lines={2} rowClassName="py-1" className="" label={tA11y("loading")} />
         )}

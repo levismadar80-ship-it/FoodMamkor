@@ -15,7 +15,7 @@ from app.models.product_orders import ProductOrderItem
 from app.services import mcp_owner_orders as owner_mcp
 from app.services import owner_tomorrow_email as tomorrow
 from app.services import product_daily_stock as ds
-from app.services.product_order_outbox import item_line_text
+from app.services.product_order_copy import item_line_text
 from app.utils.clock import utc_now
 from tests import test_meh3263_order_route as route
 from tests._test_meh3263_order_route__common import Shop, stored_order
@@ -105,7 +105,7 @@ def test_a_unit_change_keeps_its_own_prep_line(db, flag_on):
 
 def _fake_order(*lines):
     items = [
-        SimpleNamespace(qty=qty, name=name, price_unit=unit, variant_name=None)
+        ProductOrderItem(qty=qty, name=name, price_unit=unit)
         for qty, name, unit in lines
     ]
     return SimpleNamespace(items=items)

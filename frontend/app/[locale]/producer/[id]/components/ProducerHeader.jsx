@@ -1,5 +1,5 @@
 // @ts-check
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Clock, MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
@@ -9,11 +9,13 @@ import BadgeRow from "@/components/BadgeRow";
 import FavoriteButton from "@/components/FavoriteButton";
 import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
+import { SupervisedBy, SupervisionSentence } from "@/components/KashrutSupervision"; // MEH-4467
 import OfferBadge from "@/components/OfferBadge";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import ShareButton from "@/components/ShareButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
+import { useBackClosesBelow } from "@/lib/use-back-closes";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
@@ -41,6 +43,8 @@ import FactLine from "@/components/ui/FactLine";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { catInk } from "@/lib/category-ink";
+import { useDismiss } from "@/lib/use-dismiss";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -52,16 +56,6 @@ const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 const KOSHER_CHIP =
   "inline-flex min-h-[28px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-sm text-text";
 
-// The «·» between facts on the one line. aria-hidden: a screen reader gets the
-// facts as separate runs already.
-function FactsSeparator() {
-  return (
-    <span aria-hidden="true" className="opacity-60">
-      ·
-    </span>
-  );
-}
-
 // The category's own glyph + colour from lib/category-registry (the same pair
 // as its map pin), 16px, before the category name. An unknown or renamed
 // category resolves to the registry fallback → render nothing rather than a
@@ -70,12 +64,15 @@ function FactsSeparator() {
 function CategoryGlyph({ category }) {
   const { glyph: Glyph, isFallback } = resolveCategoryGlyph(category);
   if (isFallback) return null;
-  const { color } = styleForProducer({ categories: [category] });
+  // textColor: the readable tint where the pin colour is too light on cream.
+  const style = styleForProducer({ categories: [category] });
+  const color = style.textColor ?? style.color;
   return (
     <Glyph
       size={16}
       weight="regular"
-      style={{ color }}
+      className="cat-ink"
+      style={catInk(color)}
       aria-hidden="true"
       data-testid="producer-header-category-glyph"
     />
@@ -98,7 +95,7 @@ function CategoryGlyph({ category }) {
  *
  * The 3-state order status lives HERE and only here (one green per page —
  * revision-2 #2): open = primary, closed = muted, vacation = gold-deep
- * (#7a5a10 on cream #f5f0e8 = 5.61:1, AA ✓; the pre-revision #8B6914 failed).
+ * (docs/DESIGN.md «Contrast targets»).
  *
  * Sits inside the main column of the two-column grid in ProducerDetail.jsx —
  * breadcrumb, gallery, and mobile tab bar live OUTSIDE the grid.
@@ -120,6 +117,7 @@ export default function ProducerHeader({
   const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations();
+  const supervision = producer.kashrut_supervision; // MEH-4467: null when nobody supervises
   const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3033: cached visitor location only — this page never asks for one.
@@ -168,25 +166,18 @@ export default function ProducerHeader({
   const alertsOpener = useRef(null);
   const panelVisible = showAlerts && alertsOpen;
   useEffect(() => {
-    if (!panelVisible) return undefined;
-    alertsOpener.current = document.activeElement;
-    const handleDown = (e) => {
-      if (!alertsPanelRef.current?.contains(e.target)) onCloseAlerts?.();
-    };
-    const handleKey = (e) => {
-      if (e.key !== "Escape") return;
-      onCloseAlerts?.();
-      alertsOpener.current?.focus?.();
-    };
-    document.addEventListener("mousedown", handleDown);
-    document.addEventListener("touchstart", handleDown, { passive: true });
-    window.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleDown);
-      document.removeEventListener("touchstart", handleDown);
-      window.removeEventListener("keydown", handleKey);
-    };
-  }, [panelVisible, onCloseAlerts]);
+    if (panelVisible) alertsOpener.current = document.activeElement;
+  }, [panelVisible]);
+  // A press, never touchstart: a swipe back that starts on the scrim closed the
+  // panel before the phone's Back arrived, and Back then left the page.
+  useDismiss(panelVisible, [alertsPanelRef], (why) => {
+    onCloseAlerts?.();
+    if (why === "escape") alertsOpener.current?.focus?.();
+  });
+
+  // MEH-4467: below lg the panel is a sheet over a dimmed page, so the phone's
+  // Back closes it. From lg it is a menu under its button.
+  useBackClosesBelow(1024, panelVisible, onCloseAlerts);
 
   // MEH-2759: «עמוס השבוע» no longer closes the page — the availability
   // choice is pause-only, so the status is vacation or the order window.
@@ -256,7 +247,7 @@ export default function ProducerHeader({
         // pull-quote — is ALSO an `a[href="#reviews"]` inside this header, so
         // an href selector resolves to two elements; the id keeps them apart.
         data-testid="trust-strip-rating"
-        className="inline-flex items-center gap-1.5 rounded text-text hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors"
+        className="relative after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] inline-flex items-center gap-1.5 rounded text-text hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors"
       >
         <Star size={18} weight="fill" className="text-accent" aria-hidden="true" />
         <span className="numeric font-headline-md text-lg font-bold" dir="ltr">
@@ -364,7 +355,7 @@ export default function ProducerHeader({
           until MEH-2562 added the third action, «קבלת עדכונים»). */}
       <div className="flex items-center flex-wrap gap-2 lg:pe-72">
         {hasImages && (
-          <PageTitle kind="page" className="me-3" lang={hebrewLang(producer.name)}>
+          <PageTitle kind="card" className="me-3" lang={hebrewLang(producer.name)}>
             {producer.name}
           </PageTitle>
         )}
@@ -377,8 +368,8 @@ export default function ProducerHeader({
           adversarial-review fix (imageless-desktop overlap). */}
       {producer.short_description && (
         // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
-          {producer.short_description}
+        <p className={`box-content max-w-read text-base lg:text-lg leading-relaxed text-fg-muted mt-1.5 lg:mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
+          <bdi>{producer.short_description}</bdi>
         </p>
       )}
 
@@ -419,22 +410,26 @@ export default function ProducerHeader({
           Rating decimal stays dir="ltr" + .numeric so RTL can't flip
           "4.8" → "8.4" (MEH-763). */}
       {facts.length > 0 && (
+        // Each fact carries its dot in the 20px before it, and the line starts
+        // 20px early inside a clipped box, so the dot shows only between two
+        // facts on one line, never where the line breaks (MEH-4467).
+        <div className="-mx-1 overflow-x-clip px-1">
         <p
           // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
           // when the Google chip arrives and leads; with min-h-7 the line
           // keeps its height, so nothing under it moves (measured: 4px).
-          className={`flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3${
+          className={`-ms-5 flex items-center flex-wrap gap-y-1 text-sm text-muted mt-1.5 lg:mt-3${
             producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
           }`}
           data-testid="producer-header-meta"
         >
-          {facts.map((fact, i) => (
-            <Fragment key={fact.key}>
-              {i > 0 && <FactsSeparator />}
+          {facts.map((fact) => (
+            <span key={fact.key} className="relative inline-flex items-center ps-5 before:absolute before:start-2 before:opacity-60 before:content-['·']">
               {fact}
-            </Fragment>
+            </span>
           ))}
         </p>
+        </div>
       )}
 
       {/* Status line — the status ALONE (Sapir, 30/10: a separate line, so a
@@ -513,6 +508,7 @@ export default function ProducerHeader({
               certs={producer.kashrut_certs}
               producerId={producer.id}
               kitchen={producer.kashrut_dairy} /* MEH-4379 */
+              supervision={supervision}
             />
           ) : isKashrutCurrent(producer, now) ? (
             /* MEH-2518: same expiry gate as the strip — this line used to check
@@ -524,10 +520,12 @@ export default function ProducerHeader({
               {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
                 <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
               )}
+              {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
             </p>
           ) : null}
         </div>
       )}
+      {supervision && !supervision.kosher_shown && <SupervisionSentence supervision={supervision} />}
 
       {/* MEH-1508 ch2 Phase B — gluten production-facility line. A sentence,
           so it stays plain text under the tags, not a tag: no badge / icon /
@@ -538,7 +536,7 @@ export default function ProducerHeader({
           (ProducerSections) — here only for a business with no products. */}
       {!(producer.products?.length > 0) && producer.gluten_free_facility === "shared" && (
         <p
-          className="text-xs text-fg-muted leading-relaxed max-w-prose mt-2"
+          className="text-xs text-fg-muted leading-relaxed max-w-read mt-2"
           data-testid="gluten-facility-shared"
         >
           {t("producer.detail.header.gluten_facility.shared")}
@@ -546,7 +544,7 @@ export default function ProducerHeader({
       )}
       {!(producer.products?.length > 0) && producer.gluten_free_facility === "dedicated" && (
         <p
-          className="text-xs text-fg-muted leading-relaxed max-w-prose mt-2"
+          className="text-xs text-fg-muted leading-relaxed max-w-read mt-2"
           data-testid="gluten-facility-dedicated"
         >
           {t("producer.detail.header.gluten_facility.dedicated")}

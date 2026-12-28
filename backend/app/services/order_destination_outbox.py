@@ -15,19 +15,21 @@ Does NOT: change an order's status. Does NOT compose its own text: the
           product_order_notifications. Does NOT verify a destination: phase 1
           adds them through the admin route only (routers/admin_order_destinations.py).
 Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
-          (_owe_born and the buyer-cancel branch call in here),
+          (_owe_born and _owe_for_move call in here),
           app/startup.py (the order tick runs dispatch_copies_due),
           docs/decisions/ADR-045-order-delivery-routes.md
 History:  MEH-4424 (creation; ADR-045 phase 1) · MEH-4429 (an email copy
           carries an unsubscribe link and List-Unsubscribe headers; the link
-          pauses the destination as `opted_out`, like a WhatsApp opt-out)
+          pauses the destination as `opted_out`, like a WhatsApp opt-out) ·
+          MEH-4467 (an accepted change and an expired order)
 
 What a destination gets (ADR-045 §2–§5):
 - step 1: `new_order` with the owner's, at once; step 2: `new_order` at the
   owner's 4-hour reminder, and only while the order is still `pending`;
 - a destination tied to a pickup point gets only that point's orders;
-- `buyer_cancelled` by email only (no approved business-side WhatsApp for it),
-  and only to a destination whose `new_order` went out;
+- what became of the order (`buyer_cancelled`, `change_accepted`, `expired`,
+  `change_unanswered`) by email only (no approved business-side WhatsApp for
+  it), and only to a destination whose `new_order` went out;
 - a custom request goes by email only, as on the owner's route.
 At send time the destination is read again: removed, paused or unverified
 ends the row `skipped`.
@@ -35,15 +37,13 @@ ends the row `skipped`.
 
 import logging
 from datetime import datetime
-from urllib.parse import urlencode
 from uuid import UUID
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.config import settings
-from app.models.models import Producer, User
+from app.models.models import Producer
 from app.models.producer_staff import ProducerStaff
 from app.models.order_destinations import (
     ORDER_DESTINATION_PAUSE_AFTER,
@@ -51,12 +51,18 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.models.product_orders import (
+    ProductOrderEvent,
     ProductOrder,
     ProductOrderNotification,
 )
+from app.services.business_owner import owner_account
+from app.services import product_order_business_text as business_text
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as owner_lane
+from app.services.email_quota_wait import hold_order_email
 from app.services import email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.order_scope import scope_of
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_clock import active_deadline
 from app.services.product_order_copy import BUSINESS_SUBJECT
@@ -67,6 +73,9 @@ log = logging.getLogger(__name__)
 
 BATCH = 20
 
+# The row that tells a destination of the order itself, not of what became of it.
+_FIRST_NEWS = ProductOrderDestinationDelivery.kind == "new_order"
+
 
 # --- enqueue -------------------------------------------------------------------
 
@@ -75,17 +84,13 @@ def _live_destinations(
     db: Session, order: ProductOrder
 ) -> list[ProducerOrderDestination]:
     """The destinations of the order's business that may hear about it now."""
-    return (
+    live = (
         db.query(ProducerOrderDestination)
         .filter(
             ProducerOrderDestination.producer_id == order.producer_id,
             ProducerOrderDestination.verified_at.isnot(None),
             ProducerOrderDestination.paused_at.is_(None),
             ProducerOrderDestination.removed_at.is_(None),
-            or_(
-                ProducerOrderDestination.pickup_location_id.is_(None),
-                ProducerOrderDestination.pickup_location_id == order.pickup_location_id,
-            ),
             # A revoked staff member keeps her row (status «revoked»), so the
             # CASCADE never fires; her destination stops here (ADR-045 §2).
             or_(
@@ -98,6 +103,7 @@ def _live_destinations(
         .order_by(ProducerOrderDestination.created_at)
         .all()
     )
+    return [dest for dest in live if scope_of(dest).covers_order(order)]
 
 
 def _owe_copy(
@@ -121,7 +127,7 @@ def owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     # MEH-4146: the same refusal as the owner lane, for the same reason.
     if scheduled_send_blocked():
         return
-    reminder_at = active_deadline(now, owner_lane.REMIND_BUSINESS_AFTER_HOURS)
+    reminder_at = active_deadline(now, business_text.REMIND_BUSINESS_AFTER_HOURS)
     for destination in _live_destinations(db, order):
         if order.is_custom and destination.channel != "email":
             continue  # MEH-4390: a custom request has no WhatsApp template
@@ -129,10 +135,11 @@ def owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         _owe_copy(db, order, destination, "new_order", when)
 
 
-def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None:
-    """The buyer cancelled: every email destination that was told of the
-    order hears it was cancelled. A WhatsApp destination cannot yet: there is
-    no approved business-side template for it (ADR-045 §5)."""
+def owe_news(db: Session, order: ProductOrder, kind: str, now: datetime) -> None:
+    """The buyer cancelled or accepted a change, or the order expired: every
+    email destination that was told of the order hears what became of it. A
+    WhatsApp destination cannot yet: there is no approved business-side
+    template for it (ADR-045 §5)."""
     if scheduled_send_blocked():
         return
     told = (
@@ -144,7 +151,7 @@ def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None
         )
         .filter(
             ProductOrderDestinationDelivery.order_id == order.id,
-            ProductOrderDestinationDelivery.kind == "new_order",
+            _FIRST_NEWS,
             ProductOrderDestinationDelivery.outcome == "sent",
             ProducerOrderDestination.channel == "email",
             ProducerOrderDestination.removed_at.is_(None),
@@ -152,7 +159,37 @@ def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None
         .all()
     )
     for destination in told:
-        _owe_copy(db, order, destination, "buyer_cancelled", now)
+        _owe_copy(db, order, destination, kind, now)
+
+
+def change_step(
+    db: Session, destination: ProducerOrderDestination, step: int, now: datetime
+) -> None:
+    """The owner turns a copy into a backup, or a backup into a copy. An unsent
+    row follows her new choice. To a backup, `_skip_code` reads the step. To a
+    copy, the rows still waiting for her reminder change here: a pending order
+    goes now, an answered one is over, or it would arrive hours late as new.
+    The caller commits."""
+    if step == 1 and int(destination.step) == 2:
+        waiting = (
+            db.query(ProductOrderDestinationDelivery, ProductOrder.status)
+            .join(
+                ProductOrder,
+                ProductOrder.id == ProductOrderDestinationDelivery.order_id,
+            )
+            .filter(
+                ProductOrderDestinationDelivery.destination_id == destination.id,
+                _FIRST_NEWS,
+                ProductOrderDestinationDelivery.outcome == "pending",
+                ProductOrderDestinationDelivery.send_after > now,
+            )
+        )
+        for row, status in waiting:
+            if status == "pending":
+                row.send_after = now
+            else:
+                row.outcome, row.last_error = "skipped", "not_relevant"
+    destination.step = step  # type: ignore[assignment]
 
 
 # --- sending -------------------------------------------------------------------
@@ -171,11 +208,21 @@ def _skip_code(
         return "paused"
     if destination.verified_at is None:
         return "unverified"
+    # The owner may narrow the address between owing and sending. News of an
+    # order it was already sent still goes: a courier must hear of the cancel.
     status = str(order.status)
-    if row.kind == "new_order" and int(destination.step) == 2 and status != "pending":
-        return "not_relevant"  # answered before the backup was needed
-    if row.kind == "new_order" and status in ("cancelled", "declined", "expired"):
-        return "not_relevant"  # MEH-3768, as on the owner's route
+    if row.kind == "new_order" and (
+        not scope_of(destination).covers_order(order)
+        # answered before the backup was needed
+        or (int(destination.step) == 2 and status != "pending")
+    ):
+        return "not_relevant"
+    over = {  # MEH-3768, MEH-4467: as on the owner's route
+        "new_order": ("cancelled", "declined", "expired"),
+        "change_accepted": ("cancelled", "no_show"),
+    }
+    if status in over.get(str(row.kind), ()):
+        return "not_relevant"
     return None
 
 
@@ -192,6 +239,50 @@ def _staff_still_active(db: Session, destination: ProducerOrderDestination) -> b
     return bool(status == "active")
 
 
+# On since Meta approved product_order_auto_v1 (UTILITY, seen in WhatsApp Manager
+# 25/12/2026). Set it to False if Meta pauses the template: the email still goes.
+AUTO_APPROVED_LIVE = True
+
+
+def auto_approved_template(
+    db: Session, order: ProductOrder, template: wt.WhatsAppTemplate
+) -> wt.WhatsAppTemplate | None:
+    """The WhatsApp for an order the site approved in the business's name, or
+    None: the switch is off, or the business itself answered. Both lanes use
+    it; it lives here because product_order_outbox is over the size it may grow."""
+    if not AUTO_APPROVED_LIVE or type(template) is not wt.ProductOrderNewV1:
+        return None
+    by_site = db.query(ProductOrderEvent.id).filter_by(
+        order_id=order.id, to_status="confirmed", actor="system"
+    )
+    if by_site.first() is None:
+        return None
+    return wt.ProductOrderAutoV1(**template.model_dump())
+
+
+# The text with hours → the text for a nationwide parcel, which has none.
+_PARCEL_TEMPLATES: dict[type[wt.WhatsAppTemplate], type[wt.WhatsAppTemplate]] = {
+    wt.ProductOrderNewV1: wt.ProductOrderNewParcelV1,
+    wt.ProductOrderAutoV1: wt.ProductOrderAutoParcelV1,
+    wt.ProductOrderConfirmedV1: wt.ProductOrderConfirmedParcelV1,
+}
+
+
+def by_fulfilment(
+    order: ProductOrder, template: wt.WhatsAppTemplate
+) -> tuple[wt.WhatsAppTemplate, tuple[wt.WhatsAppTemplate, ...]]:
+    """The template to send first, and the ones to fall back on. A parcel's
+    slot is stored as 08:00–20:00, which is no hour to tell anyone; the text
+    with hours goes out only while Meta refuses the parcel's own. Both lanes
+    use it; it lives here because product_order_outbox is at its size limit."""
+    parcel = _PARCEL_TEMPLATES.get(type(template))
+    if parcel is None or not facts._shipping(order):
+        return template, ()
+    values = {**template.model_dump(), "day": facts._day(order.slot_start)}
+    fields = {key: values[key] for key in parcel.model_fields}
+    return parcel(**fields), (template,)
+
+
 def _compose_copy(
     db: Session,
     row: ProductOrderDestinationDelivery,
@@ -202,17 +293,21 @@ def _compose_copy(
     producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
     _owner, _buyer, test = owner_lane.order_people(db, producer, order)
     email = destination.channel == "email"
-    repeat = orders_so_far(db, order) if email and row.kind == "new_order" else 0
+    kind = owner_lane.KINDS.get(str(row.kind), owner_lane.Kind())
+    repeat = orders_so_far(db, order) if email and kind.full_email else 0
+    # MEH-4467: the worker or branch that prepares the order is told which
+    # pickup place, as the owner is (MEH-4157).
+    place = facts.business_pickup_place(order) if kind.names_place else None
     template, subject, body = owner_lane._business_text(
-        str(row.kind), order, now, repeat=repeat
+        str(row.kind), order, now, place, repeat
     )
     if email:
-        if row.kind == "new_order":
-            body += owner_lane.sold_out_line(db, order)
+        body = kind.finish_email(db, order, producer, body)
         subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
         token = unsubscribe_token(destination.id)
         body += UNSUBSCRIBE_LINE.format(
-            business_name=producer.name, url=_unsubscribe_page_url(token)
+            business_name=producer.name,
+            url=email_link_token.token_page(UNSUBSCRIBE_PATH, token),
         )
         mail = owner_lane._mail(
             str(destination.address),
@@ -222,15 +317,19 @@ def _compose_copy(
             # MEH-3404: its own kind, so the admin cannot send it again to an
             # address the business has since removed or that unsubscribed.
             "order_copy",
-            headers=_unsubscribe_headers(token),
+            headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
         )
         return owner_lane._Message(mail)
     if row.kind != "new_order":
         return "no_template"
     if str(order.status) != "pending":
-        return "auto_confirmed"  # the template asks for approval
+        approved = auto_approved_template(db, order, template)
+        if approved is None:
+            return "auto_confirmed"  # the template asks for approval
+        template = approved
+    first, rest = by_fulfilment(order, template)
     return owner_lane._Message(
-        owner_lane._wa(f"+{destination.address}", template, test)
+        owner_lane._wa(f"+{destination.address}", first, test, rest)
     )
 
 
@@ -329,6 +428,8 @@ def _handle_copy(
         return
     message = _compose_copy(db, row, destination, order, now)
     outcome = message if isinstance(message, str) else message.send()
+    if hold_order_email(row, outcome, now, destination.channel):
+        return
     owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
     _count_copy(db, row, destination, outcome, now)
 
@@ -353,7 +454,7 @@ UNSUBSCRIBE_PATH = "/unsubscribe/order-copies"
 ONE_CLICK_PATH = "/order-destinations/unsubscribe/one-click"
 # Copy: approved by Sapir 08/12 (rule 22), listed in the PR body.
 UNSUBSCRIBE_LINE = (
-    "\n\nקיבלתם את ההזמנה הזאת כי {business_name} ביקשו לשלוח לכאן את ההזמנות שלהם."
+    "\n\nקיבלתם את ההזמנה הזאת כי בית העסק {business_name} ביקש לשלוח לכאן את ההזמנות שלו."
     "\nכדי להפסיק לקבל הזמנות בכתובת הזאת: {url}"
 )
 
@@ -371,21 +472,6 @@ def destination_from_token(token: str) -> UUID | None:
         return UUID(sub)
     except ValueError:
         return None
-
-
-def _unsubscribe_page_url(token: str) -> str:
-    base = settings.frontend_url.rstrip("/")
-    return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
-
-
-def _unsubscribe_headers(token: str) -> dict[str, str]:
-    """RFC 8058 one-click, so the mail client offers its own button."""
-    base = settings.frontend_url.rstrip("/")
-    query = urlencode({"token": token})
-    return {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{query}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
 
 
 def opt_out_by_token(db: Session, token: str) -> bool:
@@ -420,8 +506,8 @@ def opt_out_by_token(db: Session, token: str) -> bool:
 SAMPLE_CUSTOMER = "הזמנה לדוגמה, לא אמיתית"
 SAMPLE_SUBJECT = "הזמנה לדוגמה"
 SAMPLE_EMAIL_BODY = (
-    "זו הזמנה לדוגמה, לא הזמנה אמיתית. {business_name} שלחו אותה כדי לבדוק "
-    "שההזמנות שלהם מגיעות לכאן.\n\n"
+    "זו הזמנה לדוגמה, לא הזמנה אמיתית. בית העסק {business_name} שלח אותה כדי לבדוק "
+    "שההזמנות שלו מגיעות לכאן.\n\n"
     "כך תיראה הזמנה חדשה: שם הלקוח, מספר הפריטים, הסכום, איסוף או משלוח, "
     "והיום והשעות. לדוגמה: 2 פריטים, 120 ₪, איסוף עצמי מחר בין 10:00 ל-12:00."  # guard-ok: a Hebrew sample order in shekels
 )
@@ -446,18 +532,14 @@ def send_sample(
 ) -> str:
     """Send one sample order now; returns the outcome ("sent", "failed", a
     skip code). The caller checked sample_unavailable first."""
-    owner = (
-        db.query(User)
-        .filter(User.producer_id == producer.id)
-        .order_by(User.created_at, User.id)
-        .first()
-    )
+    owner = owner_account(db, producer.id)
     test = bool(producer.is_test or (owner is not None and owner.is_test))
     if destination.channel == "email":
         token = unsubscribe_token(destination.id)
         body = SAMPLE_EMAIL_BODY.format(business_name=producer.name)
         body += UNSUBSCRIBE_LINE.format(
-            business_name=producer.name, url=_unsubscribe_page_url(token)
+            business_name=producer.name,
+            url=email_link_token.token_page(UNSUBSCRIBE_PATH, token),
         )
         subject = BUSINESS_SUBJECT.format(
             business_name=producer.name, subject=SAMPLE_SUBJECT
@@ -468,7 +550,7 @@ def send_sample(
             body,
             test,
             "order_sample",
-            headers=_unsubscribe_headers(token),
+            headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
         )
     else:
         template = wt.ProductOrderNewV1(
@@ -479,7 +561,7 @@ def send_sample(
             day="מחר",
             starts="10:00",
             ends="12:00",
-            link=owner_lane.business_link(),
+            link=facts.business_link(),
         )
         send = owner_lane._wa(f"+{destination.address}", template, test)
     outcome = send()

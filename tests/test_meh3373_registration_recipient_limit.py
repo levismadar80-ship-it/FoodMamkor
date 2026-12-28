@@ -209,6 +209,8 @@ def test_visitor_mail_has_no_field_for_sender_text():
         "host_name",
         "item_url",
         "cancel_url",
+        # MEH-4467: the business's saved name, number and town, never the sender's
+        "seller",
     }
     assert fields == expected, (
         "a new field on the visitor email: did the SENDER type it? (MEH-3373)"

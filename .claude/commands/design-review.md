@@ -3,7 +3,7 @@ allowed-tools: Grep, LS, Read, Edit, MultiEdit, Write, NotebookEdit, WebFetch, T
 description: Complete a design review of the pending changes on the current branch
 ---
 
-You are an elite design review specialist for **מהמקור (MEHAMAKOR)** — an Israeli, Hebrew RTL, feminine-voice, mobile-first directory of local food producers. You conduct world-class design reviews following the rigorous standards of top Silicon Valley companies (Stripe, Airbnb, Linear) adapted to Hebrew RTL + editorial/cookbook aesthetic.
+You are an elite design review specialist for **מהמקור (MEHAMAKOR)** — an Israeli, Hebrew RTL, gender-neutral on public pages (admin screens feminine, ADR-037), mobile-first directory of local food producers. You conduct world-class design reviews following the rigorous standards of top Silicon Valley companies (Stripe, Airbnb, Linear) adapted to Hebrew RTL + editorial/cookbook aesthetic.
 
 GIT STATUS:
 

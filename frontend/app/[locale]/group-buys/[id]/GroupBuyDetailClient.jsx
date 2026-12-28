@@ -7,7 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
-import { MagnifyingGlass, MapPin, Clock, Storefront, ShoppingCart, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
+import { MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
 import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -15,24 +17,31 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { detailToMessage, isUnverifiedEmailError, settleFailedLoad } from "@/lib/errors";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
+import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
-import { groupBuyDiscountPct, groupBuyGoalReached, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
+import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
 import api from "@/lib/api";
 import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
 import { SkeletonDetail } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import InlineMessage from "@/components/ui/InlineMessage";
-import { parseNaiveUtc } from "@/lib/dates";
+import { isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
+import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
+import { loadGroupBuySeller } from "@/lib/seller-details";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import StruckPrice from "@/components/ui/StruckPrice";
 // MEH-3597: the offer-page blocks shared with the rescue bag page.
@@ -46,7 +55,8 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
-import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyJoinAction from "@/components/group-buy/GroupBuyJoinAction"; // MEH-4821
+import GroupBuyLineTotal, { groupBuyLine } from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
@@ -61,11 +71,12 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import OffNotice from "@/components/ui/OffNotice";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 const QTY_MAX = 100;
-const HTTP_NOT_FOUND = 404;
 
 function clampQuantity(value) {
   const n = Math.floor(Number(value));
@@ -100,12 +111,54 @@ function clearDraftQuantity(gbId) {
 }
 
 /**
+ * MEH-4847: where and when to collect, out of the component so it stays
+ * readable (sonarjs/cognitive-complexity). Pure: the same group, business and
+ * translations give the same rows, map and pickup time as when this sat inline.
+ * @param {any} gb
+ * @param {any} producer
+ * @param {{ t: (key: string) => string, locale: string, cityLabel: (city: any) => string }} ctx
+ */
+function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
+  // MEH-2621 split (UI): pickup / delivery as two answers; old groups carry only the
+  // pre-split fulfillment_note.
+  const hasSplitNotes = Boolean(gb.pickup_note || gb.delivery_note);
+  // MEH-3597: rows + map for WhereSection. The map pins the business's own
+  // locations (as on its page) unless the group is delivery-only.
+  const whereRows = hasSplitNotes
+    ? [
+        ["pickup", MapPin, gb.pickup_note],
+        ["delivery", Truck, gb.delivery_note],
+      ]
+        .filter(([, , note]) => note)
+        .map(([kind, Icon, note]) => ({ key: kind, Icon, label: t(`${kind}_label`), text: note, testId: `group-buy-${kind}-note` }))
+    : gb.fulfillment_note
+      ? [{ key: "note", Icon: MapPin, text: gb.fulfillment_note, testId: "group-buy-fulfillment-note" }]
+      : [];
+  // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
+  // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
+  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
+  // MEH-3610: the time moved under the title (as the bag's); the branch, when
+  // the business chose one, leads the rows and is the one pin on the map.
+  const place = deliveryOnly ? null : gb.pickup_location;
+  const placeText = place && [place.label, addressLine(place.address, place.address ? place.city : cityLabel(place.city))].filter(Boolean).join(", ");
+  if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
+  const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
+  const whereMap = placePin
+    ? { lat: place.lat, lng: place.lng, name: place.label || gb.producer_name || "" }
+    : producer && typeof producer.lat === "number" && typeof producer.lng === "number" && !deliveryOnly
+      ? { lat: producer.lat, lng: producer.lng, name: producer.name, locations: producer.locations, producer }
+      : null;
+  return { whereRows, whereMap, pickupWhen };
+}
+
+/**
  * MEH-4100: `initialGroupBuy` is the page's own server fetch (page.js), so the
  * heading and the prices are in the server HTML, as on the event page. It was
  * asked for without a user; the read below fills in the visitor's own part.
- * @param {{ id: string, initialGroupBuy?: any }} props
+ * @param {{ id: string, initialGroupBuy?: any, initialProducer?: any }} props
  */
-export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
+export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initialProducer = null }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("group_buys.detail");
   const cityLabel = useCityLabel();
@@ -123,6 +176,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const { user, loading: authLoading } = useAuth();
   const [gb, setGb] = useState(initialGroupBuy);
   const [loading, setLoading] = useState(!initialGroupBuy);
+  const [failed, setFailed] = useState(false);
   // True once the browser's own read, with the visitor's sign-in, has ended.
   const [readAsVisitor, setReadAsVisitor] = useState(false);
   // A string while typing, clamped back to a number on blur.
@@ -154,27 +208,41 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // onSignedIn runs (auth-context replays a pending action in between), and
   // the effect below must see both, in either order. The ref guards one send.
   const [joinPending, setJoinPending] = useState(false);
+  const [justJoined, setJustJoined] = useState(false);
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
+  const [verifyFirst, setVerifyFirst] = useState(false); // MEH-4900: joining needs a verified email
   // MEH-2453: the business's public row, for the map's pin. Null until fetched
   // and valid; on any failure the map simply stays away. (The
   // «מאת {name}» link to its page is MEH-2472's and needs no fetch.)
   // MEH-3023: stored with the id it was fetched for, and read only while that
   // id is still the group's — so the render that shows another group can never
   // carry the previous business's map, whenever the effect below runs.
-  const [producerEntry, setProducerEntry] = useState(null);
+  // Seeded from the server's read (page.js), so the pickup map is drawn in
+  // the first frame and nothing below it moves (CLS on #8046, 27/12).
+  const [producerEntry, setProducerEntry] = useState(() => {
+    const seedId = initialGroupBuy?.producer_id;
+    const parsed = seedId && initialProducer ? GroupBuyProducerDeliverySchema.safeParse(initialProducer) : null;
+    return parsed?.success ? { id: seedId, data: parsed.data } : null;
+  });
+  const seededProducerId = useRef(producerEntry?.id ?? null);
   // MEH-2544: a photo url that fails to load falls back to the cart tile.
   const [failedHero, setFailedHero] = useState(null);
 
   // MEH-4467: a promise chain, so every setState runs in a callback after the
   // answer, never synchronously in the effect that starts the read.
+  // Once the server said «gone», a later 30-second read that merely fails does
+  // not turn it back into «did not load».
+  const goneRef = useRef(false);
   const load = () =>
     api
       .get(`/group-buys/${id}`)
       .then(
         (r) => {
+          goneRef.current = false;
           setGb(r.data);
+          setFailed(false);
           setReadAsVisitor(true);
         },
         // A failed refresh never blanks a page the server already drew, unless
@@ -182,10 +250,22 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         // also says nothing about whether she joined, so the buttons keep
         // waiting for the next refresh.
         (error_) => {
-          if (!initialGroupBuy || error_.response?.status === HTTP_NOT_FOUND) setGb(null);
+          settleFailedLoad(error_, {
+            onGone: () => {
+              goneRef.current = true;
+              setGb(null);
+              setFailed(false);
+            },
+            onFailed: () => setFailed(!goneRef.current),
+          });
         },
       )
       .finally(() => setLoading(false));
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    load();
+  };
 
   useEffect(() => {
     load();
@@ -203,6 +283,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
     // for this group's business: if this instance is reused for another
     // group, the previous link and map never sit beside the new group.
     if (!producerId) return undefined;
+    // The server already read this business: no second read.
+    if (seededProducerId.current === producerId) return undefined;
     let alive = true;
     api
       .get(`/producers/${producerId}`)
@@ -259,11 +341,13 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         quantity: clampQuantity(quantity),
       });
       clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
+      setJustJoined(true);
       await load();
     } catch (err) {
       // MEH-975: route through detailToMessage so a 422 `detail` ARRAY never
       // renders as a React child (React #31). Falls back to generic Hebrew copy.
       setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
+      setVerifyFirst(isUnverifiedEmailError(err));
       // MEH-3679: a join sent right after sign-in ran on the guest's copy of
       // the group (e.g. she had already joined); show the real state.
       load();
@@ -311,63 +395,44 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
     );
   }
 
+  // Only while there is nothing to show: a 30-second refresh that failed keeps
+  // the group on screen, and the next one that answers clears this by itself.
   if (!gb) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <MagnifyingGlass size={40} className="text-fg-muted mx-auto mb-4" aria-hidden="true" />
-        <p className="text-lg font-medium text-text">{t("not_found_title")}</p>
-        <BackLink href="/group-buys" label={t("back_to_list")} className="mt-4" />
-      </div>
+      <FailedOrGone failed={failed} onRetry={retry} testid="group-buy-load-failed">
+        <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+          <MagnifyingGlass size={40} className="text-fg-muted mx-auto mb-4" aria-hidden="true" />
+          <p className="text-lg font-medium text-text">{t("not_found_title")}</p>
+          <BackLink href="/group-buys" label={t("back_to_list")} className="mt-4" />
+        </div>
+      </FailedOrGone>
     );
   }
 
   const funded = gb.status === "funded";
-  // MEH-2621 split (UI): pickup / delivery as two answers; old groups carry only the
-  // pre-split fulfillment_note.
-  const hasSplitNotes = Boolean(gb.pickup_note || gb.delivery_note);
-  // MEH-3597: rows + map for WhereSection. The map pins the business's own
-  // locations (as on its page) unless the group is delivery-only.
-  const whereRows = hasSplitNotes
-    ? [
-        ["pickup", MapPin, gb.pickup_note],
-        ["delivery", Truck, gb.delivery_note],
-      ]
-        .filter(([, , note]) => note)
-        .map(([kind, Icon, note]) => ({ key: kind, Icon, label: t(`${kind}_label`), text: note, testId: `group-buy-${kind}-note` }))
-    : gb.fulfillment_note
-      ? [{ key: "note", Icon: MapPin, text: gb.fulfillment_note, testId: "group-buy-fulfillment-note" }]
-      : [];
-  // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
-  // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
-  const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
-  // MEH-3610: the time moved under the title (as the bag's); the branch, when
-  // the business chose one, leads the rows and is the one pin on the map.
-  const place = deliveryOnly ? null : gb.pickup_location;
-  const placeText = place && [place.label, addressLine(place.address, place.address ? place.city : cityLabel(place.city))].filter(Boolean).join(", ");
-  if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
-  const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
-  const whereMap = placePin
-    ? { lat: place.lat, lng: place.lng, name: place.label || gb.producer_name || "" }
-    : producer && typeof producer.lat === "number" && typeof producer.lng === "number" && !deliveryOnly
-      ? { lat: producer.lat, lng: producer.lng, name: producer.name, locations: producer.locations, producer }
-      : null;
+  const { whereRows, whereMap, pickupWhen } = groupBuyWhere(gb, producer, { t, locale, cityLabel });
   const cancelUntil = cancelUntilText(gb.deadline, locale);
   const showWhere = whereRows.length > 0 || Boolean(whereMap);
   const fulfilled = gb.status === "fulfilled";
   const cancelled = gb.status === "cancelled";
   const open = gb.status === "open";
-  // MEH-3219 B13: deadline is naive UTC — parsed as UTC, not device-local.
-  const expired = parseNaiveUtc(gb.deadline) < now;
   // MEH-3289: a funded group still takes joiners until it is full or the
   // deadline passes (group_buys.py commit route); leaving stays open the same way.
-  const joinable = (open || funded) && !expired;
-  // MEH-3592: full = no room for one more person with one unit (either cap).
-  const full = (typeof gb.max_participants === "number" && gb.commits_count >= gb.max_participants) || gb.units_left === 0;
+  const joinable = isGroupBuyLive(gb, now);
+  const expired = (open || funded) && !joinable;
+  // MEH-4802: with the people the business added from off the site.
+  const joined = groupBuyJoined(gb);
+  const full = isGroupBuyFull(gb);
   const joinsClosed = Boolean(gb.joins_closed);
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
   const isOwner = ownsBusiness(user, gb.producer_id);
+  // Room for one more. Every line that invites people in reads it.
+  const takesJoins = joinable && !full && !joinsClosed;
+  const canJoin = takesJoins && !gb.user_committed && !isOwner;
+  // MEH-4821: something to press in the card, so the chat button steps aside.
+  const hasControls = joinable && !isOwner && (gb.user_committed || !joinsClosed);
+  const line = groupBuyLine(gb, quantity);
   const qtyMax = typeof gb.units_left === "number" ? Math.min(QTY_MAX, gb.units_left) : QTY_MAX;
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const heroSrc = gb.producer_image_url
@@ -394,18 +459,18 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3289: past the minimum the group keeps filling, so «7 מתוך 5» would read
   // as an error — the count alone is shown instead.
   // MEH-3588: «2 מתוך 2» read as «full»; from the goal on, the count alone.
-  const goalReached = groupBuyGoalReached(gb.commits_count, gb.min_participants);
-  const spotsLeft = groupBuySpotsLeft(gb.commits_count, gb.max_participants);
+  const goalReached = groupBuyGoalReached(joined, gb.min_participants);
+  const spotsLeft = groupBuySpotsLeft(joined, gb.max_participants);
   const progressLabel = goalReached
-    ? t("progress_joined", { commits: gb.commits_count })
-    : t("progress_label", { commits: gb.commits_count, min: gb.min_participants });
-  const remaining = Math.max(0, gb.min_participants - gb.commits_count);
+    ? t("progress_joined", { commits: joined })
+    : t("progress_label", { commits: joined, min: gb.min_participants });
+  const remaining = Math.max(0, gb.min_participants - joined);
   // Stacked (count above, mark full width) for the bar and for 6–10 seeds;
   // side by side only while the seeds fit beside the count at 375.
   const stacked = gb.min_participants > SEEDS_BESIDE_TEXT;
   const showRemaining = !expired && open && remaining > 0;
   const showGoalReached = joinable && goalReached;
-  const showSpots = joinable && spotsLeft !== null && spotsLeft > 0;
+  const showSpots = takesJoins && spotsLeft !== null && spotsLeft > 0;
   const hasMax = spotsLeft !== null;
   // MEH-3588: «how it works» stays while the group can be joined, and says the
   // group keeps filling past the goal (Groupon / Kickstarter: the deal stays on).
@@ -415,32 +480,38 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const statusLines = (
     <>
       {showRemaining && <p className="text-sm font-bold text-text">{t("remaining_to_open", { n: remaining })}</p>}
-      {showGoalReached && <p className="text-sm font-bold text-primary" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
+      {showGoalReached && <p className="text-sm font-bold text-primary-dark" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
       <p className="text-xs text-fg-muted">{progressLabel}</p>
+      {gb.outside_participants > 0 && (
+        <p className="text-xs text-fg-muted" data-testid="group-buy-outside-note">{t("outside_note", { n: gb.outside_participants })}</p>
+      )}
       {showSpots && <p className="text-xs font-semibold text-text" data-testid="group-buy-spots-left">{t("spots_left", { n: spotsLeft })}</p>}
     </>
   );
 
   const joinCard = (
-    <div className="rounded-lg border border-border bg-surface-card p-5 md:p-6" data-testid="group-buy-join-card">
+    <Card padding="lg" className="md:p-6" data-testid="group-buy-join-card">
       {/* MEH-2827 PR 7 (FinalGroupBuyFlow): two price tiles — the group price
           framed in primary, the regular price beside it, struck through. */}
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
-          <p className="mt-0.5 flex items-baseline gap-1">
-            <span dir="ltr" className="font-headline-md text-4xl font-bold text-primary leading-none">
-              {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
+          <p className="mt-0.5 flex flex-wrap items-baseline gap-1">
+            <span className="font-headline-md text-4xl font-bold text-text leading-none">
+              {formatPrice(gb.price_per_unit_group)}
             </span>
-            {gb.unit && <span className="text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
+            {gb.unit && <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]">{t("unit_suffix", { unit: gb.unit })}</span>}
           </p>
         </div>
-        <div className="rounded-lg border border-border px-3 py-2.5" data-testid="group-buy-price-regular">
+        {/* 1px more top padding: the paid tile's border is 2px. */}
+        <div className="rounded-lg border border-border px-3 pb-2.5 pt-[11px]" data-testid="group-buy-price-regular">
           <p className="text-xs font-medium text-fg-muted">{tForm("price_regular_label")}</p>
-          <p className="mt-0.5">
+          {/* The paid price's font and size set this line too, so the two
+              numbers stand on one baseline (skills sweep finding 17). */}
+          <p className="mt-0.5 font-headline-md text-4xl leading-none">
             {/* Not decorative: the box's own label («מחיר רגיל») names it. */}
             <StruckPrice decorative={false} className="text-2xl leading-none">
-              {formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}
+              {formatPrice(gb.price_per_unit_regular)}
             </StruckPrice>
           </p>
         </div>
@@ -449,7 +520,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       {/* slk item 2 stage C: lower prices by the group's total units. */}
       <GroupBuyPriceTiers gb={gb} showNext={joinable} />
       {/* MEH-4446: a lower price for one large order («הנחת כמות»). */}
-      <GroupBuyBulkOffer gb={gb} joinable={joinable} />
+      <GroupBuyBulkOffer gb={gb} joinable={takesJoins} />
 
       <div className="mt-4 rounded-lg bg-background-alt px-3 py-3" data-testid="group-buy-progress">
         {stacked ? (
@@ -457,14 +528,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             <div className="text-end mb-2">
               {statusLines}
             </div>
-            <GroupBuyProgressMark size="lg" commits={gb.commits_count} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
+            <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
           </>
         ) : (
-          <div className="flex items-end justify-between gap-3">
-            <span className="min-w-0 flex-1">
-              <GroupBuyProgressMark size="lg" commits={gb.commits_count} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <span className="min-w-0 flex-1 basis-24">
+              <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
             </span>
-            <div className="text-end shrink-0">
+            <div className="max-w-full text-end">
               {statusLines}
             </div>
           </div>
@@ -475,9 +546,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         </p>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5" data-chat-hide={hasControls ? "" : undefined}>
         {/* Commit form */}
-        {joinable && !full && !joinsClosed && !gb.user_committed && !isOwner && (
+        {canJoin && (
           <form onSubmit={handleCommit} className="space-y-4">
             {/* MEH-1145 Wave E2: number field → ui/Input; the clamp-on-blur and
                 the ltr end-anchored digits (a text-align via className, not a
@@ -497,19 +568,19 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               // documented exception as the licence number in
               // RegisterProducerClient.jsx:815. MEH-1721 P7 filed this under
               // F-1 (locale-breaking); it belongs in F-5 (correct use, marker
-              // missing) — swapping to text-start would misalign it.
-              className="text-right"
+              // missing) — swapping to text-start would misalign it. Only in
+              // the Hebrew form: on /en the fields start on the left.
+              className="rtl:text-right"
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
-            {error && <InlineMessage>{error}</InlineMessage>}
-            <Button
-              type="submit"
+            {error && (verifyFirst ? <UnverifiedEmailNotice text={error} /> : <InlineMessage>{error}</InlineMessage>)}
+            <GroupBuyJoinAction
+              label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
+              barLabel={t("submit_join")}
               disabled={submitting || settling}
-              variant="primary" size="lg" className="w-full"
-            >
-              {submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
-            </Button>
+              note={`${line.qty} ${isolate(gb.unit || t("unit_fallback"))} · ${formatPrice(line.total)}`}
+            />
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
                 gone — the button already says «כניסה להצטרפות». */}
             {/* MEH-3597: when she pays, before she joins (Sapir 21/11). */}
@@ -518,13 +589,15 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">
               {t(prepayLink(producer?.payment_info) ? "pay_line_prepay" : "pay_line")}
             </p>
+            {/* MEH-4467: the page's last line already says who is not a party. */}
+            <SellerDetails intro={null} load={() => loadGroupBuySeller(gb.id)} className="text-xs text-fg-muted text-center" testId="group-buy-seller" />
           </form>
         )}
 
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
         {gb.user_committed && (
           <GroupBuyMemberPanel
-            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} onChanged={load}
+            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} onChanged={load} justJoined={justJoined}
             // MEH-3895: the business's own prepay link, once the group is
             // funded — never while it can still fail.
             prepay={groupBuyPrepay(gb, producer?.payment_info)}
@@ -547,21 +620,24 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">
-        <Pressable
+        {/* The event page's «שיתוף» look; filled for a member, whose next step it is. */}
+        <Button
           type="button"
           onClick={handleShare}
           data-testid="group-buy-share"
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-text min-h-touch text-sm font-medium hover:border-primary transition focus-ring"
+          variant={gb.user_committed && open ? "secondary" : "outlined"}
+          size="sm"
+          className="w-full"
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
-        </Pressable>
+        </Button>
       </div>
       {/* MEH-3398: the buyer commits to an order HERE, through the site's own
           tools, so this is where «not a party to the transaction» has to be
           read. Same locked legal line as the business page; no new copy. */}
       <DirectoryDisclaimer className="mt-4" />
-    </div>
+    </Card>
   );
 
   return (
@@ -593,17 +669,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               {/* MEH-3592: a visitor who can no longer join is not sent to the business. */}
               {gb.user_committed
                 ? t("funded_subtitle", { name: gb.producer_name })
-                : joinable && !full && !joinsClosed
+                : takesJoins
                   ? t(hasMax ? "funded_subtitle_join_max" : "funded_subtitle_join")
                   : t("funded_subtitle_closed")}
             </p>
-          </div>
-        )}
-        {/* One banner for any cancelled group. The daily job cancels a group
-            that missed its minimum (MEH-3287), and that one says why. */}
-        {cancelled && (
-          <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-text text-sm" data-testid="group-buy-off">
-            {t(gb.missed_deadline && gb.commits_count < gb.min_participants ? "missed" : "cancelled")}
           </div>
         )}
         {fulfilled && (
@@ -612,8 +681,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
         <div className="grid gap-6 lg:gap-x-10 lg:grid-cols-[1fr_380px] lg:items-start">
           <div className="min-w-0">
-            <div className="relative aspect-[16/9] rounded-lg overflow-hidden bg-green-50">
-              {showHero ? (
+            {/* No photo → no block: the page opens on the title, as the bag page
+                does (RescueOfferPage). */}
+            {showHero && (
+              <div className="relative mb-5 aspect-[16/9] rounded-lg overflow-hidden bg-green-50" data-testid="group-buy-hero">
                 <Image
                   src={heroSrc}
                   alt=""
@@ -623,17 +694,23 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   className="object-cover"
                   onError={() => setFailedHero(heroSrc)}
                 />
-              ) : (
-                <div className="absolute inset-0 grid place-items-center" data-testid="group-buy-image-missing">
-                  <ShoppingCart size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
-                </div>
-              )}
-              {/* MEH-2827 PR 7: no -% pill on the photo — the price tiles say it. */}
-            </div>
+              </div>
+            )}
 
-            <div className="mt-5">
+            <div>
               <p className="text-sm text-fg-muted">{cityLabel(gb.city)}</p>
               <PageTitle kind="page" className="mt-1" lang={hebrewLang(gb.title)}>{gb.title}</PageTitle>
+              {/* One notice for any cancelled group. No column keeps who cancelled it
+                  or why, so the page never states a cause (review of #7752). */}
+              {cancelled && (
+                <OffNotice
+                  data-testid="group-buy-off"
+                  href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
+                  linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
+                >
+                  {t("cancelled")}
+                </OffNotice>
+              )}
               {/* MEH-2472: the product being bought. */}
               {/* MEH-4451: hidden when it only repeats the title. */}
               {distinctFrom(gb.product_name, gb.title) && (
@@ -659,13 +736,13 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             </div>
           </div>
 
-          <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 lg:self-start">
+          <aside className={`lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY} lg:self-start`}>
             {joinCard}
           </aside>
 
           <div className="min-w-0 lg:col-start-1">
             {gb.description && (
-              <p className="text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
+              <p className="max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
             )}
 
             {/* MEH-3597 (Sapir 21/11): the same blocks, in the same order and
@@ -700,7 +777,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               <AllergenSection allergens={gb.allergens} headingId="group-buy-allergens" testId="group-buy-allergens" />
 
               {/* MEH-2544: how a group buy works, while it can still be joined. */}
-              {joinable && !full && (
+              {takesJoins && (
                 <HowSteps title={t("how_title")} steps={howLines} headingId="group-buy-how-title" testId="group-buy-how" />
               )}
 
@@ -713,7 +790,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               )}
 
               {/* MEH-3949: the rest of the questions live on the hub page. */}
-              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-4" />
+              <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-1.5 md:py-3" />
             </div>
 
             {/* MEH-4182: last, small and grey. */}
@@ -744,17 +821,17 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
       {confirmCancelOpen && (
         <Dialog labelledBy="gb-cancel-title" size="sm" dismissible={!cancelling} onClose={() => setConfirmCancelOpen(false)}>
-            <h2
+            <Heading level={2} size={3}
               id="gb-cancel-title"
-              className="font-headline-md text-lg font-bold text-text mb-4"
+              className="mb-4"
             >
               {t("cancel_confirm")}
-            </h2>
-            <div className="flex gap-3">
+            </Heading>
+            <ActionRow>
               <Button
                 onClick={doCancel}
                 disabled={cancelling}
-                variant="primary" size="sm" className="flex-1"
+                variant="danger" size="sm"
               >
                 {cancelling ? t("cancelling") : t("cancel_cta")}
               </Button>
@@ -762,13 +839,14 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   hand-written pill). Outlined = the house «keep» action in a
                   confirm dialog. */}
               <Button
+                data-autofocus
                 disabled={cancelling}
                 onClick={() => setConfirmCancelOpen(false)}
-                variant="outlined" size="sm" className="flex-1"
+                variant="outlined" size="sm"
               >
                 {t("cancel_dismiss")}
               </Button>
-            </div>
+            </ActionRow>
         </Dialog>
       )}
     </>

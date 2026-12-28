@@ -46,11 +46,12 @@ from app.routers.admin_outreach import THANKABLE_STATUS
 from app.routers.producer_claim import _has_owner
 from app.routers.producer_draft_preview import _ownerless_draft
 from app.routers.producer_owner_invite import _INVITABLE_STATUSES, _email_taken
-from app.services.invite_gate import content_gaps
+from app.services.invite_gate import GAP_PHOTO, GAP_RECEIVING, content_gaps
 from app.services.leads_sync import _iso
 from app.services.mcp_directory import ToolInputError, site_url
 from app.schemas.schemas import EMAIL_MAX_LENGTH
 from app.services.producer_approval import assert_slug_decided
+from app.services.signup_race import canonical_email
 
 _EMAIL = TypeAdapter(EmailStr)
 
@@ -88,9 +89,9 @@ def _business_for_check(db: Session, arguments: dict[str, Any]) -> Producer:
 
 def _owner_section_url(producer: Producer) -> str:
     # The owner invite, the claim link and the publish-with-consent panel all
-    # sit under this anchor on the edit page (AccountLinkPanel, then
+    # sit in this tab of the edit page (AccountLinkPanel, then
     # PublishWithConsentPanel), so one link lands on each of them.
-    return site_url(f"he/admin/producers/{producer.id}/edit#edit-owner")
+    return site_url(f"he/admin/producers/{producer.id}/edit?tab=owner")
 
 
 def _business_check(
@@ -138,10 +139,10 @@ def admin_prepare_owner_invite(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         problems.append("This business already has an owner account.")
     elif producer.owner_invite_accepted_at is not None:
         problems.append("An owner invite was already accepted for this business.")
-    if content_gaps(db, producer):
+    if GAP_PHOTO in content_gaps(db, producer):
         problems.append("The page has no photo yet. Add at least one first.")
 
-    email = str(arguments.get("email") or "").strip().lower() or None
+    email = canonical_email(str(arguments.get("email") or "")) or None
     if email is not None:
         problems.extend(_email_problems(db, email))
 
@@ -236,7 +237,7 @@ def admin_prepare_publish_with_consent(
     ctx: Any, arguments: dict[str, Any]
 ) -> dict[str, Any]:
     """Mirror of publish_draft_with_consent's refusals (ownerless producer
-    draft, the photo gate, the English address), without publishing."""
+    draft, the content gates, the English address), without publishing."""
     _require_read_scope(ctx)
     db: Session = ctx.db
     producer = _business_for_check(db, arguments)
@@ -246,8 +247,15 @@ def admin_prepare_publish_with_consent(
             "Only a business draft with no owner account can be published with "
             "the owner's consent."
         )
-    if not producer.images:
+    gaps = content_gaps(db, producer)
+    if GAP_PHOTO in gaps:
         problems.append("The page has no photo yet. Add at least one first.")
+    if GAP_RECEIVING in gaps:
+        problems.append(
+            "The page does not say how customers receive the goods. Fill one: "
+            "opening hours, by_arrangement, a pickup point, a market stand, "
+            "delivery cities or partner stores. Never guess; ask the business."
+        )
     # Not stripped: the endpoint takes the query value as typed.
     raw_slug = arguments.get("slug")
     slug = str(raw_slug) if raw_slug else None
@@ -296,7 +304,7 @@ def admin_prepare_thank_suggester(
     if lead is None:
         raise ToolInputError("No lead with this id")
     problems: list[str] = []
-    email = (lead.suggested_by_email or "").strip().lower()
+    email = canonical_email(str(lead.suggested_by_email or ""))
     if not email:
         problems.append("The suggestion has no email address.")
     if not lead.suggester_wants_update:

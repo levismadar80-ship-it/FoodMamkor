@@ -28,7 +28,18 @@ export const STEP = { ACCOUNT: 1, DETAILS: 2, CATEGORY: 3, STORY: 4, CONFIRM: 5 
 // could never fire. «nothing ticked» is "" — the required gate's empty answer.
 // MEH-4423 (T9): «דוכן בשוק» is a fourth axis — it pairs with any other, and
 // alone it is a stand-only business (no place, no delivery).
-const FULFILMENT_AXES = ["onsite", "arranged", "delivery", "market"];
+// MEH-4467: «נמכר דרך חנויות אחרות» is a fifth, with the same pairing; the
+// dashboard and the admin form already had it (MEH-3977).
+// Each answer and the server field it fills; the test holds the fields equal to
+// the server's list of ways (SHARED.location_ways), so none can be missing.
+export const AXIS_FIELD = {
+  onsite: "has_physical_location",
+  arranged: "has_physical_location",
+  delivery: "offers_delivery",
+  market: "sells_at_markets",
+  stores: "partner_stores",
+};
+const FULFILMENT_AXES = Object.keys(AXIS_FIELD);
 const EXCLUSIVE = { onsite: "arranged", arranged: "onsite" };
 
 /** @param {string} value @returns {string[]} */
@@ -163,6 +174,22 @@ export function marketStandsForPayload(stands) {
       city: (s.city || "").trim(),
       opening_hours: (s.opening_hours || "").trim() || null,
     }));
+}
+
+/**
+ * MEH-4467: what stops «הבא» on the store names, as a message key. The same
+ * limits the server keeps (backend/app/schemas/partner_stores.py), said here
+ * and not two steps later.
+ * @param {string[] | null | undefined} names
+ * @returns {string | null}
+ */
+export function partnerStoresProblem(names) {
+  const list = names || [];
+  if (list.length === 0) return "partner_stores.names_missing";
+  if (list.length > SHARED.max_partner_stores) return "partner_stores.names_too_many";
+  if (list.some((name) => name.length > SHARED.max_partner_store_name)) return "partner_stores.name_too_long";
+  if (list.some((name) => (name.match(LETTER) || []).length < SHARED.min_partner_store_name)) return "partner_stores.name_letters";
+  return null;
 }
 
 /**
@@ -323,6 +350,8 @@ export const EMPTY_FORM = {
   fulfilment: "",
   // MEH-4423: the «דוכן בשוק» rows, asked only when that box is ticked.
   market_stands: [],
+  // MEH-4467: the names under «נמכר דרך חנויות אחרות», sent only when it is ticked.
+  partner_stores: [],
   // MEH-2938: the online-store / order-form link (optional, step 2).
   external_order_form: "",
   // MEH-297: filled only by the import opener (lib/signup-import.js

@@ -9,7 +9,13 @@ import { useScopedAutoComplete } from "./autofill-scope";
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
   email: { spellCheck: false, autoCapitalize: "none" },
+  // MEH-4467: an address in a Hebrew field drew as «…//:https».
+  url: { dir: "ltr" },
 };
+
+/** Room for the adornment in a compact field; an LTR input swaps sides as in `md`.
+ * @param {boolean} isLtr */
+const compactPad = (isLtr) => (isLtr ? "text-end pe-7 [html[dir=ltr]_&]:text-start [html[dir=ltr]_&]:ps-7 [html[dir=ltr]_&]:pe-2" : "ps-7");
 
 /**
  * Input — labelled text field primitive (MEH-602).
@@ -28,7 +34,7 @@ const TYPE_DEFAULTS = {
  * Sizes  : md (default, 44px, the labelled form field) | sm (px-3 py-2
  *          text-sm) | xs (px-2 py-1 text-sm, a control inside a row). sm/xs
  *          take their look from ui/field.jsx and do not support
- *          startAdornment / success / successText (ignored). A password field
+ *          success / successText (ignored). A password field
  *          with an eye toggle is components/PasswordInput.jsx, not this.
  *          `size` here is the visual size, not the native character-width
  *          attribute.
@@ -53,6 +59,9 @@ const TYPE_DEFAULTS = {
  * normally, pe-10 when dir="ltr" (the adornment stays at the page's start
  * side while an ltr input's "ps" is its left — MEH-992 ₪ parity). On an LTR
  * page (/en) both start on the left, so the pads swap back (MEH-4564).
+ * A text adornment is a unit (currency, «%»), so it is also the field's description
+ * for a screen reader; an icon stays decoration (MEH-4467). A price field shows
+ * the currency here and not in its name: PriceFieldCurrencyGuard.test.js.
  * success — primary-family tint only: DESIGN.md "success = primary" and
  * ADR-019 forbid new state-color tokens. error always wins over success.
  *
@@ -131,13 +140,19 @@ const Input = forwardRef(function Input({
   const showSuccess = !hasError && !!success;
   const successMessage = showSuccess && successText;
   const message = error || successMessage || helperText;
+  // MEH-4467: the unit written in the field is read out with it.
+  const unitId = typeof startAdornment === "string" && startAdornment ? `${inputId}-unit` : null;
+  /** @param {unknown} shown */
+  const describedBy = (shown) => [rest["aria-describedby"], shown && describedById, unitId].filter(Boolean).join(" ");
+  const unitProps = unitId ? { "aria-describedby": describedBy(message) } : {};
+  const isLtr = (rest.dir ?? typeDefaults.dir) === "ltr";
 
   // MEH-3136: the compact sizes and the inline form. The "md" block below is
   // untouched so its class string and DOM stay byte-identical.
   if (size !== "md" || inline) {
     // No success state here: an error or the helper text only.
     const compactMessage = error || helperText;
-    const compact = (
+    const compactEl = (
       <input
         ref={ref}
         id={inputId}
@@ -146,12 +161,21 @@ const Input = forwardRef(function Input({
         required={required || undefined}
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
-        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${className}`.trim()}
+        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""} ${className}`.replace(/\s+/g, " ").trim()}
         {...typeDefaults}
         {...rest}
+        {...(unitId ? { "aria-describedby": describedBy(compactMessage) } : {})}
         autoComplete={autoComplete}
       />
     );
+    const compact = startAdornment ? (
+      <span className={`relative block ${inline ? "w-fit max-w-full" : ""}`.trim()}>
+        <span id={unitId ?? undefined} aria-hidden="true" className="absolute inset-y-0 start-2 flex items-center text-sm text-fg-muted pointer-events-none">
+          {startAdornment}
+        </span>
+        {compactEl}
+      </span>
+    ) : compactEl;
     if (inline && !label && !compactMessage) return compact;
     return (
       <FieldShell id={inputId} label={label} required={required} message={compactMessage} describedById={describedById} invalid={hasError}>
@@ -174,21 +198,23 @@ const Input = forwardRef(function Input({
         // no-success class string must stay byte-identical (D1 snapshot lock).
         // Clearing pad follows the input's own dir (see header: MEH-992 parity).
         startAdornment
-          ? rest.dir === "ltr"
+          ? isLtr
             ? "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3"
             : "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text"
           : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
-        "placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring",
+        "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
         hasError
           ? "border-error"
           : showSuccess
             ? "border-primary"
             : "border-control focus:border-primary",
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
-        className,
+        // An LTR amount stands beside its unit, not across the field from it.
+        unitId && isLtr ? `text-end [html[dir=ltr]_&]:text-start ${className}` : className,
       ].join(" ")}
       {...typeDefaults}
       {...rest}
+      {...unitProps}
       autoComplete={autoComplete}
     />
   );
@@ -211,6 +237,7 @@ const Input = forwardRef(function Input({
           {/* REUSES: group-buys/page.js MEH-992 ₪ span — generalized;
               decorative only, so hidden from AT and click-through. */}
           <span
+            id={unitId ?? undefined}
             aria-hidden="true"
             className="absolute inset-y-0 start-3 flex items-center text-fg-muted pointer-events-none"
           >

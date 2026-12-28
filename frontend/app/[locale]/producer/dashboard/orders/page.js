@@ -35,6 +35,7 @@
  *           «הסתיימו»: lib/owner-tool-items.js)
  */
 
+import PageTitle from "@/components/ui/PageTitle";
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -48,9 +49,11 @@ import { SkeletonList } from "@/components/Skeleton";
 import OrderSetupChecklist from "@/components/dashboard/orders/OrderSetupChecklist";
 import OrderProductsCard from "@/components/dashboard/orders/OrderProductsCard";
 import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
+import { pageDelivery } from "@/lib/order-delivery-terms";
 import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
+import { orderGroups } from "@/lib/order-scope";
 import OrdersWaiting from "@/components/dashboard/orders/OrdersWaiting";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrdersViewSwitch from "@/components/dashboard/orders/OrdersViewSwitch";
@@ -76,14 +79,15 @@ import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 import { prepayLink } from "@/lib/payment-info"; // MEH-4199
 import { loadProductsOrdering } from "@/lib/orderable-products";
 import { loadOwnerToolItems, loadStaffToolItems, toolLists } from "@/lib/owner-tool-items"; // MEH-4464, MEH-4461
+import { loadPrepList } from "@/lib/daily-stock-owner";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
 /** MEH-3526: what order staff see — the orders, nothing the owner sets up.
  * MEH-4461: and today's bag and group-buy codes, to hand over («נמסר»). */
 async function loadStaff() {
-  const [orders, tools] = await Promise.all([loadOrders(), loadStaffToolItems()]);
-  return { staff: true, orders, tools };
+  const [orders, tools, prep] = await Promise.all([loadOrders(), loadStaffToolItems(), loadPrepList().catch(() => null)]);
+  return { staff: true, orders, tools, prep: prep && { orders, days: prep } };
 }
 
 /** Everything the page shows, in one round. `settings: null` = ordering off. */
@@ -94,13 +98,16 @@ async function loadAll() {
   // waits for their count, and when the products card fetched them itself
   // the checklist landed ~0.9 s later and pushed the tabs down (CLS 0.21,
   // mobile). A failed read leaves `products` null and the card retries it.
-  const [{ windows, deliveryPriced, pickupPoints, deliveryZones }, orders, me, products, tools] = await Promise.all([
+  const [{ windows, deliveryPriced, pickupPoints, deliveryZones }, orders, me, products, tools, prep] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
     loadProductsOrdering().catch(() => null),
     // MEH-4464: her group buys and bags on «היום» / «הסתיימו»; a failed read = none.
     loadOwnerToolItems(),
+    // «מה להכין» sits above the lists: read later, it pushed them down 0.4 s
+    // after they were drawn (CLS 0.15, mobile). A failed read = the card reads it.
+    loadPrepList().catch(() => null),
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
@@ -109,7 +116,7 @@ async function loadAll() {
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
   // MEH-4199: her prepay link, for the payment reminder on each order card.
   const payLink = prepayLink(me?.payment_info);
-  return { settings, windows, deliveryPriced, pickupPoints, deliveryZones, orders, products, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink, tools };
+  return { settings, windows, deliveryPriced, pickupPoints, deliveryZones, orders, products, orderWindow: me?.order_window ?? null, pageTerms: pageDelivery(me), setUp, business, suggested, payLink, tools, prep: prep && { orders, days: prep } };
 }
 
 export default function OrdersPage() {
@@ -195,6 +202,9 @@ export default function OrdersPage() {
   // start open; after, closed (isSetUp). Decided at load only (loadAll), so
   // saving never snaps a card shut under her hand.
   const setUp = Boolean(data?.setUp);
+  // MEH-4467: the board holds closed orders too, so empty is «no order yet»:
+  // nothing to sort or search, and before setup no month to sum up.
+  const noOrders = data?.orders?.length === 0;
   // MEH-4464: «הזמנות» holds group buys and bags too, so a business that
   // sells through those opens on its list, not on the site-ordering setup.
   const raw = data?.tools;
@@ -221,12 +231,12 @@ export default function OrdersPage() {
     <>
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
-      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} timeMode={data.settings.time_mode} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
       {/* MEH-4432: placement A (Sapir 08/12), after the setup cards. It reads
           its list only once «הגדרות» is open, so the orders page load and
           the specs that stub it gain no request. */}
-      <OrderDestinationsCard active={tabs.section === "settings"} />
+      <OrderDestinationsCard active={tabs.section === "settings"} groups={orderGroups({ windows: data.windows, points: data.pickupPoints, ships: data.settings.shipping_enabled })} />
     </>
   );
 
@@ -244,7 +254,7 @@ export default function OrdersPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-headline-md text-xl font-bold text-text">{t("title")}</h1>
+        <PageTitle kind="tool">{t("title")}</PageTitle>
         {/* Dashboard redesign (MEH-4467): two text links, not two outlined
             pills that competed with the tab pills below. */}
         {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
@@ -291,7 +301,7 @@ export default function OrdersPage() {
         <>
           <OrdersWaiting orders={data.orders} onChanged={replace}>
             {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-            <OrderPrepList orders={data.orders} onChanged={replace} />
+            <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
             <OrdersBoard orders={data.orders} onChanged={replace} tools={toolLists(data.tools)} handOver />
           </OrdersWaiting>
         </>
@@ -327,11 +337,12 @@ export default function OrdersPage() {
                 </div>
               )}
               {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-              <OrderPrepList orders={data.orders} onChanged={replace} />
+              <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
               {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
-              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
-              {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}
-              {!staffOf && <OrderMonthCard />}
+              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} bare={noOrders} />
+              {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's.
+                  Selling only group buys or bags: the orders file alone. */}
+              {!staffOf && <OrderMonthCard filesOnly={!setUp && noOrders} />}
             </OrdersWaiting>
           </SectionPanel>
           <SectionPanel value="products" current={tabs.section}>

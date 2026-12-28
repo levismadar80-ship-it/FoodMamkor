@@ -19,6 +19,7 @@
 import { useTranslations } from "next-intl";
 
 import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
@@ -33,7 +34,7 @@ import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
 export default function OrderStyleQuestion({ picked, suggested = null, onPick, filled }) {
   const t = useTranslations("dashboard.producer.orders.style");
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 pb-1 space-y-1" data-testid="order-style">
+    <Card as="section" className="pb-1 space-y-1" data-testid="order-style">
       <Heading level={2} variant="sans" id="order-style-title" className="font-bold text-lg text-text">{t("title")}</Heading>
       {/* MEH-4467: a list of answers with a radio mark, not three big
           outlined pills (at 390 the three stacked to ~290px). Still buttons
@@ -73,6 +74,6 @@ export default function OrderStyleQuestion({ picked, suggested = null, onPick, f
       </div>
       {/* Mounted always, so a screen reader announces the text when it appears. */}
       <p className="text-sm text-fg-muted empty:hidden" role="status">{filled ? t("filled") : ""}</p>
-    </section>
+    </Card>
   );
 }

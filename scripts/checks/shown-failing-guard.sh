@@ -68,7 +68,7 @@ is_test_path() { printf '%s' "$1" | grep -qE "$TEST_PATH_RE"; }
 
 # has_trailer <message> <key>  -> 0 when a line `Key: <non-blank>` exists
 has_trailer() {
-  printf '%s\n' "$1" | grep -qE "^${2}:[[:space:]]*[^[:space:]]"
+  grep -qE "^${2}:[[:space:]]*[^[:space:]]" <<<"$1"
 }
 
 # new_test_paths <rev>  -> prints the test files ADDED by <rev> vs its first

@@ -2,7 +2,8 @@
 Module:   product_order_sweeper
 Purpose:  Close the requests nobody answered in time: a `pending` or
           `change_proposed` order past its `expires_at` becomes `expired`,
-          moved by the system, and the buyer is told (through the outbox).
+          moved by the system, and the buyer and the business are told
+          (through the outbox).
 Touches:  DB table product_orders (through product_order_state) and, through
           it, product_order_events and product_order_notifications.
 Does NOT: count the 24 hours: `expires_at` is set where the order is written
@@ -10,7 +11,8 @@ Does NOT: count the 24 hours: `expires_at` is set where the order is written
           Shabbat and the festivals), so there is never anything to expire
           inside a rest window.
 Related:  app/services/product_order_state.py, app/startup.py (the job)
-History:  MEH-3296 (creation; stage 3 of MEH-3216)
+History:  MEH-3296 (creation; stage 3 of MEH-3216) · MEH-4467 (the business
+          hears of it too)
 """
 
 import logging

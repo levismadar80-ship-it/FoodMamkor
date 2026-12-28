@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import anthropic
+import httpx2
 import pytest
 
 from app.routers import health as health_mod
-from app.services import moderation_common
+from app.services import ai_client, moderation_common
 
 
 @pytest.fixture(autouse=True)
@@ -22,14 +24,24 @@ def _reset_throttle(monkeypatch):
     monkeypatch.setattr(health_mod, "_ai_probe_cache", None)
 
 
-def _fake_client(list_result=None, list_error: Exception | None = None):
+def _fake_client(
+    list_result=None,
+    list_error: Exception | None = None,
+    paid_error: Exception | None = None,
+):
     def _list(**_kw):
         if list_error:
             raise list_error
         return list_result
 
-    models = SimpleNamespace(list=_list)
-    with_options = lambda **_kw: SimpleNamespace(models=models)  # noqa: E731
+    def _create(**_kw):
+        if paid_error:
+            raise paid_error
+
+    probe = SimpleNamespace(
+        models=SimpleNamespace(list=_list), messages=SimpleNamespace(create=_create)
+    )
+    with_options = lambda **_kw: probe  # noqa: E731
     return SimpleNamespace(with_options=with_options, close=lambda: None)
 
 
@@ -64,12 +76,49 @@ def test_call_failure_is_a_503_with_the_exception_class(monkeypatch):
     assert (status, body["stage"], body["code"]) == (503, "call", "ConnectionError")
 
 
+def _refusal(status: int, message: str) -> Exception:
+    """The SDK's own error for this HTTP answer."""
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    client = anthropic.Anthropic(api_key="sk-test")
+    body = {"type": "error", "error": {"type": "x", "message": message}}
+    return client._make_status_error(
+        message, body=body, response=httpx2.Response(status, request=request)
+    )
+
+
+LOW = "Your credit balance is too low to access the Anthropic API."
+
+
+@pytest.mark.parametrize(
+    ("status", "message", "code"),
+    [
+        (400, LOW, "CreditUsedUp"),
+        (402, "billing", "CreditUsedUp"),
+        (404, "model: gone", "NotFoundError"),
+        (429, "slow down", None),
+        (529, "Overloaded", None),
+    ],
+)
+def test_a_refused_paid_call_is_a_503_and_a_busy_moment_is_not(
+    monkeypatch, status, message, code
+):
+    """MEH-4467: listing models answers also when the credit is used up."""
+    monkeypatch.setattr(health_mod.settings, "anthropic_api_key", "sk-test")
+    monkeypatch.setattr(
+        moderation_common,
+        "make_anthropic_client",
+        lambda _t: _fake_client([], paid_error=_refusal(status, message)),
+    )
+    http, body = health_mod._ai_probe()
+    assert (http, body.get("code")) == (503 if code else 200, code)
+
+
 def test_the_real_factory_gets_past_init(monkeypatch):
     """No fake here: the real make_anthropic_client with the installed SDK.
     The network call may fail in CI (no egress) — that is stage "call". What
     must never happen is stage "init": that is the #5154 failure."""
     monkeypatch.setattr(health_mod.settings, "anthropic_api_key", "sk-test")
-    monkeypatch.setattr(moderation_common.settings, "anthropic_api_key", "sk-test")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "sk-test")
     _status, body = health_mod._ai_probe()
     assert body.get("stage") != "init", body
 

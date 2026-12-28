@@ -11,7 +11,9 @@ Cells:    new product → all three NULL · the three statuses store · any
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.models import Product
+from app.services import packaging_stamp_auto as auto
 from conftest import make_producer
 
 BODY = "בד״ץ קהילת חב״ד ליובאוויטש בת חפר"
@@ -119,7 +121,7 @@ def test_approved_stamp_is_public_and_survives_an_unrelated_edit(client, db):
     ).json()["id"]
     db.get(Product, pid).packaging_stamp_status = "approved"
     db.commit()
-    assert _put(client, user, pid, name="חסה ערבית").status_code == 200
+    assert _put(client, user, pid, price="12").status_code == 200
     stamp = _public_product(client, producer.id, pid)["packaging_stamp"]
     assert stamp == {"supervisor": BODY, "stamp_url": _own_stamp(user)}
 
@@ -135,6 +137,39 @@ def test_changing_the_name_sends_an_approved_stamp_back_to_review(client, db):
     assert r.status_code == 200, r.text
     assert r.json()["packaging_stamp_status"] == "pending"
     assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
+
+
+def test_a_new_product_name_waits_for_the_admin(client, db, monkeypatch):
+    # The admin approved the stamp for the product she saw, and the photo does
+    # not say which product it is on, so nothing approves it by itself.
+    read = []
+    monkeypatch.setattr(
+        "app.services.owner_page_writes.auto_review_stamp",
+        lambda *args: read.append(args),
+    )
+    user, producer = _owner(db)
+    pid = _create(
+        client, user, packaging_supervisor=BODY, packaging_stamp_url=_own_stamp(user)
+    ).json()["id"]
+    assert len(read) == 1
+    db.get(Product, pid).packaging_stamp_status = "approved"
+    db.commit()
+    r = _put(client, user, pid, name="נקניקיות")
+    assert r.status_code == 200, r.text
+    assert r.json()["packaging_stamp_status"] == "pending"
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
+    assert len(read) == 1
+
+
+def test_a_new_name_does_not_send_a_rejected_stamp_again(client, db):
+    user, _ = _owner(db)
+    pid = _create(
+        client, user, packaging_supervisor=BODY, packaging_stamp_url=_own_stamp(user)
+    ).json()["id"]
+    db.get(Product, pid).packaging_stamp_status = "rejected"
+    db.commit()
+    r = _put(client, user, pid, name="חסה ערבית")
+    assert r.json()["packaging_stamp_status"] == "rejected"
 
 
 def test_clearing_the_photo_takes_the_stamp_off(client, db):
@@ -196,7 +231,11 @@ def _pending(client, db):
 
 def _seen(user, supervisor=BODY):
     """The approve body: what admin looked at (schema-valid, rule 6)."""
-    return {"supervisor": supervisor, "stamp_url": _own_stamp(user)}
+    return {
+        "supervisor": supervisor,
+        "stamp_url": _own_stamp(user),
+        "product_name": "לחם מחמצת כוסמין",  # what _create saves
+    }
 
 
 def test_admin_lists_only_pending_stamps(client, db):
@@ -245,13 +284,17 @@ def test_approving_twice_or_a_missing_stamp_is_404(client, db):
     admin = make_user(db, role="admin")
     assert (
         client.post(
-            f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(admin)
+            f"/admin/product-stamps/{pid}/approve",
+            json=_seen(user),
+            headers=auth_header(admin),
         ).status_code
         == 200
     )
     assert (
         client.post(
-            f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(admin)
+            f"/admin/product-stamps/{pid}/approve",
+            json=_seen(user),
+            headers=auth_header(admin),
         ).status_code
         == 404
     )
@@ -260,7 +303,9 @@ def test_approving_twice_or_a_missing_stamp_is_404(client, db):
 def test_a_business_owner_cannot_approve(client, db):
     user, _, pid = _pending(client, db)
     r = client.post(
-        f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(user)
+        f"/admin/product-stamps/{pid}/approve",
+        json=_seen(user),
+        headers=auth_header(user),
     )
     assert r.status_code == 403, r.text
     assert db.get(Product, pid).packaging_stamp_status == "pending"
@@ -280,7 +325,9 @@ def test_approval_never_touches_the_business_kashrut_badge(client, db):
     user, producer, pid = _pending(client, db)
     admin = make_user(db, role="admin")
     client.post(
-        f"/admin/product-stamps/{pid}/approve", json=_seen(user), headers=auth_header(admin)
+        f"/admin/product-stamps/{pid}/approve",
+        json=_seen(user),
+        headers=auth_header(admin),
     )
     db.refresh(producer)
     assert not producer.kashrut_badges
@@ -309,7 +356,9 @@ def test_a_photo_on_another_cloud_is_403_when_our_cloud_is_set(client, db, monke
 
     monkeypatch.setattr(settings, "cloudinary_cloud_name", "ourcloud")
     user, _ = _owner(db)
-    r = _create(client, user, packaging_supervisor=BODY, packaging_stamp_url=_own_stamp(user))
+    r = _create(
+        client, user, packaging_supervisor=BODY, packaging_stamp_url=_own_stamp(user)
+    )
     assert r.status_code == 403, r.text  # _own_stamp is on cloud "demo"
     ours = _own_stamp(user).replace("/demo/", "/ourcloud/")
     r = _create(client, user, packaging_supervisor=BODY, packaging_stamp_url=ours)
@@ -319,9 +368,16 @@ def test_a_photo_on_another_cloud_is_403_when_our_cloud_is_set(client, db, monke
 def test_approve_refuses_a_photo_swapped_after_admin_looked(client, db):
     user, producer, pid = _pending(client, db)
     seen = _seen(user)
-    assert _put(client, user, pid, packaging_stamp_url=_own_stamp(user, "swapped")).status_code == 200
+    assert (
+        _put(
+            client, user, pid, packaging_stamp_url=_own_stamp(user, "swapped")
+        ).status_code
+        == 200
+    )
     admin = make_user(db, role="admin")
-    r = client.post(f"/admin/product-stamps/{pid}/approve", json=seen, headers=auth_header(admin))
+    r = client.post(
+        f"/admin/product-stamps/{pid}/approve", json=seen, headers=auth_header(admin)
+    )
     assert r.status_code == 409, r.text
     assert r.json()["detail"]["code"] == "product_stamp_changed"
     db.expire_all()
@@ -329,17 +385,48 @@ def test_approve_refuses_a_photo_swapped_after_admin_looked(client, db):
     assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
 
 
-@pytest.mark.parametrize("name", ["כשר למהדרין", "בד״ץ כשר", "Kosher Supervision", "כשרה"])
+def test_approve_refuses_a_product_renamed_after_admin_looked(client, db):
+    """MEH-4900: the list was loaded, the owner saved a new name, then the
+    admin pressed approve. An old open page, which sends no name, reloads too."""
+    user, producer, pid = _pending(client, db)
+    seen = _seen(user)
+    assert _put(client, user, pid, name="נקניקיות").status_code == 200
+    admin = make_user(db, role="admin")
+
+    def approve(body):
+        return client.post(
+            f"/admin/product-stamps/{pid}/approve",
+            json=body,
+            headers=auth_header(admin),
+        )
+
+    no_name = {k: v for k, v in seen.items() if k != "product_name"}
+    for body in (seen, no_name):
+        r = approve(body)
+        assert r.status_code == 409, r.text
+        assert r.json()["detail"]["code"] == "product_stamp_changed"
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None
+    # control: after a reload she approves what is there now
+    assert approve({**seen, "product_name": "נקניקיות"}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "name", ["כשר למהדרין", "בד״ץ כשר", "Kosher Supervision", "כשרה"]
+)
 def test_the_word_kosher_is_refused_in_the_body_name(client, db, name):
     user, _ = _owner(db)
-    r = _create(client, user, packaging_supervisor=name, packaging_stamp_url=_own_stamp(user))
+    r = _create(
+        client, user, packaging_supervisor=name, packaging_stamp_url=_own_stamp(user)
+    )
     assert r.status_code == 422, r.text
 
 
 @pytest.mark.parametrize("name", ["ועד הכשרות ירושלים", "בד״ץ העדה החרדית", "OU"])
 def test_a_body_name_that_only_contains_kashrut_is_accepted(client, db, name):
     user, _ = _owner(db)
-    r = _create(client, user, packaging_supervisor=name, packaging_stamp_url=_own_stamp(user))
+    r = _create(
+        client, user, packaging_supervisor=name, packaging_stamp_url=_own_stamp(user)
+    )
     assert r.status_code == 201, r.text
 
 
@@ -353,3 +440,32 @@ def test_admin_cannot_approve_a_correction_that_says_kosher(client, db):
     )
     assert r.status_code == 422, r.text
     assert db.get(Product, pid).packaging_stamp_status == "pending"
+
+
+def test_a_waiting_stamp_whose_photo_can_be_replaced_is_not_approved(
+    client, db, monkeypatch
+):
+    """MEH-4899: saved before the owner's avatar stopped counting as evidence."""
+    user, producer, pid = _pending(client, db)
+    avatar = _own_stamp(user).split("/u/")[0] + f"/avatars/user_{user.id}.jpg"
+    db.get(Product, pid).packaging_stamp_url = avatar
+    db.commit()
+    admin = make_user(db, role="admin")
+    r = client.post(
+        f"/admin/product-stamps/{pid}/approve",
+        json={**_seen(user), "stamp_url": avatar},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
+    # The automatic review, which runs when the body's name changes, does not
+    # read it either; her own upload is read (control).
+    read = []
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(auto, "fetch_cert_image", read.append)
+    assert _put(client, user, pid, packaging_supervisor="OU").status_code == 200
+    assert read == []
+    own = _own_stamp(user)
+    assert _put(client, user, pid, packaging_stamp_url=own).status_code == 200
+    assert read == [own]
+    assert _public_product(client, producer.id, pid)["packaging_stamp"] is None

@@ -5,20 +5,24 @@
  * button per status × can_cancel × lines (some / all gone), the dialog closed /
  * open, «חזרה», the confirm (one cancel, then the hand-off), and a refused cancel.
  */
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-const { push, cancel } = vi.hoisted(() => ({ push: vi.fn(), cancel: vi.fn() }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+const { push, cancel, stop, auth } = vi.hoisted(() => ({ push: vi.fn(), cancel: vi.fn(), stop: vi.fn(), auth: { user: null } }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }), getPathname: ({ href }) => href, Link: ({ children }) => children }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/buyer-order", async (actual) => ({ ...(await actual()), cancelOrder: (ref) => cancel(ref) }));
+vi.mock("@/lib/order-repeat", async (actual) => ({ ...(await actual()), stopRepeatAsBuyer: (ref) => stop(ref) }));
+vi.mock("@/lib/auth-context", async (actual) => ({ ...(await actual()), useOptionalAuth: () => auth }));
 
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 import { canChangeOrder, takeOrderAgain } from "@/lib/order-again";
+import { forgetRepeat, opensRepeating } from "@/lib/repeat-mark";
 
 const SHOP = "1a000000-0000-4000-8000-000000000001";
 const BREAD = "2b000000-0000-4000-8000-000000000002";
@@ -55,10 +59,14 @@ const show = (over) =>
     </NextIntlClientProvider>,
   );
 const T = he.order_status;
+const confirm = () => act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+const stash = () => sessionStorage.getItem("meh_order_again");
 
 beforeEach(() => {
   sessionStorage.clear();
   vi.clearAllMocks();
+  forgetRepeat();
+  auth.user = null;
 });
 
 describe("the «לשנות את ההזמנה» button", () => {
@@ -116,7 +124,7 @@ describe("the dialog", () => {
     cancel.mockResolvedValue(order({ status: "cancelled", can_cancel: false }));
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(cancel).toHaveBeenCalledWith(REF);
     expect(push).toHaveBeenCalledWith(`/producer/${SHOP}`);
@@ -130,7 +138,7 @@ describe("the dialog", () => {
     cancel.mockResolvedValue(cancelled);
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(onChange).toHaveBeenCalledWith(cancelled);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     fireEvent.click(screen.getByText(T.back));
@@ -144,7 +152,7 @@ describe("the dialog", () => {
     try {
       show({});
       fireEvent.click(screen.getByTestId("order-change"));
-      await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+      await confirm();
       expect(cancel).not.toHaveBeenCalled();
       expect(push).not.toHaveBeenCalled();
       expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.change_no_storage);
@@ -157,11 +165,11 @@ describe("the dialog", () => {
     cancel.mockRejectedValue({ response: { data: { detail: "כבר אי אפשר לבטל" } } });
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(screen.getByTestId("order-change-dialog").textContent).toContain("כבר אי אפשר לבטל");
     expect(push).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem("meh_order_again")).toBeNull();
+    expect(stash()).toBeNull();
   });
 
   it("many lines, one deleted: every line is handed over, the deleted one by name only", async () => {
@@ -169,7 +177,7 @@ describe("the dialog", () => {
     cancel.mockResolvedValue(order({ status: "cancelled", can_cancel: false }));
     show({ items: [breadLine, goneLine, jam] });
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(takeOrderAgain(SHOP)?.lines).toEqual([
       { key: BREAD, qty: 2, name: "חלה" },
       { key: null, qty: 1, name: "עוגה" },
@@ -189,7 +197,7 @@ describe("the dialog", () => {
     });
     expect(cancel).toHaveBeenCalledTimes(1);
     // MEH-4332 review: the second tap must not clear what the first one stashed.
-    expect(sessionStorage.getItem("meh_order_again")).not.toBeNull();
+    expect(stash()).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByText(T.back));
     expect(screen.getByTestId("order-change-dialog")).toBeTruthy();
@@ -201,7 +209,7 @@ describe("the dialog", () => {
     cancel.mockRejectedValue(new Error("network"));
     show({});
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.failed);
     fireEvent.click(screen.getByText(T.back));
     expect(screen.queryByTestId("order-change-dialog")).toBeNull();
@@ -218,8 +226,95 @@ describe("the dialog", () => {
       </NextIntlClientProvider>,
     );
     fireEvent.click(screen.getByTestId("order-change"));
-    await act(async () => fireEvent.click(screen.getByTestId("order-change-confirm")));
+    await confirm();
     expect(changed).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
     expect(screen.queryByText(T.failed)).toBeNull();
+  });
+});
+
+describe("an order of a weekly repeat (MEH-4467)", () => {
+  const cancelled = order({ status: "cancelled", can_cancel: false, repeat: "active" });
+  /** The page around the view: it holds the order the server last returned. */
+  function Page() {
+    const [now, setNow] = useState(order({ repeat: "active" }));
+    return (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderStatusView order={now} onChange={setNow} refOf={() => REF} />
+      </NextIntlClientProvider>
+    );
+  }
+  const openWeekly = () => {
+    render(<Page />);
+    fireEvent.click(screen.getByTestId("order-change"));
+    fireEvent.click(screen.getByLabelText(T.change_weekly, { exact: false }));
+  };
+
+  it.each([null, "stopped"])("repeat %s: no question", (repeat) => {
+    show({ repeat });
+    fireEvent.click(screen.getByTestId("order-change"));
+    expect(screen.queryByTestId("order-change-scope")).toBeNull();
+  });
+
+  it("asks, with «this order only» picked; confirming leaves the repeat alone", async () => {
+    cancel.mockResolvedValue(cancelled);
+    render(<Page />);
+    fireEvent.click(screen.getByTestId("order-change"));
+    expect(/** @type {any} */ (document.getElementById("order-change-once")).checked).toBe(true);
+    await confirm();
+    expect(stop).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledTimes(1);
+    takeOrderAgain(SHOP);
+    expect(opensRepeating(SHOP)).toBe(false);
+  });
+
+  it("the coming weeks too: cancel, then stop, then the new order opens with the repeat ticked", async () => {
+    cancel.mockResolvedValue(cancelled);
+    stop.mockResolvedValue({ ...cancelled, repeat: "stopped" });
+    openWeekly();
+    await confirm();
+    expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(stop.mock.invocationCallOrder[0]);
+    expect(stop).toHaveBeenCalledWith(REF);
+    expect(push).toHaveBeenCalledTimes(1);
+    // Nothing failed, so the dialog never turned into the «try again» one.
+    expect(screen.getByTestId("order-change-confirm").textContent).toContain(T.change_go);
+    expect(takeOrderAgain(SHOP)?.reason).toBe("change");
+    expect(opensRepeating(SHOP)).toBe(true);
+    expect(opensRepeating("another")).toBe(false);
+  });
+
+  it("a refused cancel leaves the repeat as it was", async () => {
+    cancel.mockRejectedValue(new Error("network"));
+    openWeekly();
+    await confirm();
+    expect(stop).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("a failed stop says so and does not go on; the second try only stops", async () => {
+    cancel.mockResolvedValue(cancelled);
+    stop.mockRejectedValueOnce(new Error("network")).mockResolvedValue({ ...cancelled, repeat: "stopped" });
+    openWeekly();
+    await confirm();
+    expect(screen.getByTestId("order-change-dialog").textContent).toContain(T.change_repeat_failed);
+    expect(screen.getByRole("heading", { name: T.change_repeat_failed_title })).toBeInTheDocument();
+    expect(screen.queryByTestId("order-change-scope")).toBeNull();
+    expect(screen.getByTestId("order-change-confirm").textContent).toBe(he.error.retry);
+    expect(push).not.toHaveBeenCalled();
+    expect(stash()).not.toContain("repeat");
+    await confirm();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("signed out: the second choice says a login is needed for a new repeat", () => {
+    openWeekly();
+    expect(screen.getByTestId("order-change-scope").textContent).toContain(T.change_weekly_hint_guest);
+  });
+
+  it("signed in: it says the new order replaces the repeat", () => {
+    auth.user = { id: "u1" };
+    openWeekly();
+    expect(screen.getByTestId("order-change-scope").textContent).toContain(T.change_weekly_hint);
   });
 });

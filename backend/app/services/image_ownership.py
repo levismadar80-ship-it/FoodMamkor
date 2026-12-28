@@ -27,14 +27,13 @@ from urllib.parse import unquote
 
 from fastapi import HTTPException
 
-from app.cloudinary_utils import extract_public_id
+from app.cloudinary_utils import UPLOADS_NAMESPACE, extract_public_id
 from app.config import settings
 from app.market import MARKET
 from app.services import people_photos  # MEH-4837
 
-# Our assets all live under this namespace. A Cloudinary URL whose public_id is
-# outside it cannot map to one of our assets on destroy, so it is left alone.
-OUR_NAMESPACE = "mehamakor/"
+# Every upload lives under this namespace.
+OUR_NAMESPACE = UPLOADS_NAMESPACE
 
 OWN_IMAGE_DETAIL = "אפשר להוסיף רק תמונה שהעליתם בעצמכם. העלו את התמונה מחדש."
 
@@ -63,10 +62,20 @@ def owner_key(user_id: object) -> str:
     return digest[:20]
 
 
+# An avatar and an owner photo keep one address: a new upload changes the picture
+# behind it (routers/upload.py), so nothing a person approved may rest on one.
+REPLACED_IN_PLACE = ("mehamakor/avatars/user_", "mehamakor/owner/owner_")
+
+
+def _upload_folders(user: Any) -> tuple[str, str]:
+    """Her folders of one-time uploads: each file has a random id of its own."""
+    key = owner_key(user.id)
+    return f"mehamakor/u/{key}/", f"mehamakor/kashrut/u/{key}/"
+
+
 def own_prefixes(user: Any) -> tuple[str, ...]:
     """public_id prefixes (trailing slash included) and fixed ids she owns."""
-    key = owner_key(user.id)
-    owned: list[str] = [f"mehamakor/u/{key}/", f"mehamakor/kashrut/u/{key}/"]
+    owned: list[str] = list(_upload_folders(user))
     # Fixed server-side public_ids (upload.py avatar / owner-photo endpoints).
     owned.append(f"mehamakor/avatars/user_{user.id}")
     producer_id = getattr(user, "producer_id", None)
@@ -129,8 +138,15 @@ def is_allowed_new_url(user: Any, url: object, kind: str | None = None) -> bool:
     if extract_public_id(url, bypass_reserved=True) != pid:
         return False
     if not pid.startswith(OUR_NAMESPACE):
-        return True  # outside our namespace: cannot be one of our assets
+        # MEH-4899: on our own cloud, what is outside the uploads is the
+        # site's own pictures. Another cloud holds none of ours.
+        return not _on_our_cloud(url)
     return _is_owned(pid, own_prefixes(user))
+
+
+def _on_our_cloud(url: str) -> bool:
+    cloud = settings.cloudinary_cloud_name
+    return bool(cloud) and url.startswith(f"https://res.cloudinary.com/{cloud}/")
 
 
 def strict_upload_pid(url: object) -> str | None:
@@ -149,10 +165,16 @@ def strict_upload_pid(url: object) -> str | None:
     pid = match.group("pid")
     if extract_public_id(url, bypass_reserved=True) != pid:
         return None
-    cloud = settings.cloudinary_cloud_name
-    if cloud and not url.startswith(f"https://res.cloudinary.com/{cloud}/"):
+    if settings.cloudinary_cloud_name and not _on_our_cloud(url):
         return None
     return pid
+
+
+def fixed_upload_pid(url: object) -> str | None:
+    """strict_upload_pid, and the photo behind the address can never change.
+    What a person approves rests only on such a photo (MEH-4899)."""
+    pid = strict_upload_pid(url)
+    return None if pid is None or pid.startswith(REPLACED_IN_PLACE) else pid
 
 
 def is_own_upload(user: Any, url: object) -> bool:
@@ -162,10 +184,12 @@ def is_own_upload(user: Any, url: object) -> bool:
     of what is printed on a package, so it must be bytes we hold. A URL on any
     other host could be swapped after admin approved it, and next/image throws
     on a host outside next.config's list. No grandfathering, no external host,
-    no other cloud (when the cloud name is configured).
+    no other cloud (when the cloud name is configured). Her avatar and owner
+    photo do not count (MEH-4899): a new upload replaces them in place, under
+    the same address.
     """
     pid = strict_upload_pid(url)
-    return pid is not None and _is_owned(pid, own_prefixes(user))
+    return pid is not None and pid.startswith(_upload_folders(user))
 
 
 def assert_own_upload(user: Any, new: object, old: object = None) -> None:

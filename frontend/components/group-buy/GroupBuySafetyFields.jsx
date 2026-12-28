@@ -25,6 +25,7 @@
  */
 import { useTranslations } from "next-intl";
 import Select from "@/components/ui/Select";
+import ListLoadError from "@/components/ui/ListLoadError";
 import AllergenPicker from "@/components/AllergenPicker";
 import { useUserApi } from "@/lib/use-api";
 import { addressLine } from "@/lib/address-line";
@@ -37,11 +38,21 @@ function placeName(loc) {
 
 export default function GroupBuySafetyFields({ idPrefix, allergens, onAllergens, locationId, onLocation, showPlace = true }) {
   const t = useTranslations("group_buys.dashboard.safety");
-  const { data } = useUserApi(showPlace ? "/producers/me/locations" : null);
+  const tPlaces = useTranslations("settings.locations");
+  const { data, error, isValidating, mutate } = useUserApi(showPlace ? "/producers/me/locations" : null);
   const locations = Array.isArray(data) ? data : [];
   const headingId = `${idPrefix}-allergens-heading`;
   return (
     <div className="space-y-4" data-testid={`${idPrefix}-safety`}>
+      {/* No pickup place to pick is said, so she does not open the group buy without one. */}
+      {showPlace && data === undefined && error && !isValidating && (
+        <ListLoadError
+          message={tPlaces("load_failed")}
+          onRetry={() => mutate()}
+          testId={`${idPrefix}-places-error`}
+          className="py-2"
+        />
+      )}
       {showPlace && locations.length > 0 && (
         <Select
           label={t("place_label")}

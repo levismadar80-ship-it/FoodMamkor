@@ -11,25 +11,27 @@
  * Layout:   always drawn, so the header's controls are the same on the first
  *           frame and after it (rule 44, spec 57); only the badge waits for
  *           the browser, and it sits over the icon without moving anything.
- *           Phone: last in the row (the inline end), after the search field.
+ *           Phone: only on a page without the bottom bar (a business page),
+ *           last in the row. Everywhere else the bar has the cart
+ *           (components/BottomNavCart.jsx, MEH-4821).
  *           Desktop: before the account, in the action cluster.
  * Icon:     the shopping bag, the same mark as «מקבל הזמנות באתר» on the
  *           cards; the basket is the pill's «הזדמנויות» and would read as it.
  * History:  MEH-4069 follow-up 14/12/2026 (placement study: header icon over
  *           a bottom-nav tab or a floating bar, Sapir «מאשרת»); the badge
- *           moved onto the bag's corner 22/12/2026
+ *           moved onto the bag's corner 22/12/2026; on phones the cart moved
+ *           to the bottom bar 25/12/2026 (MEH-4821)
  */
 
-import { ShoppingBag } from "@phosphor-icons/react";
+import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
+import { CART_BADGE_MAX } from "@/lib/cart-badge";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
-// Bound the visible badge while the accessible label reports the full count.
-const BADGE_MAX = 99;
-
-export default function HeaderCartLink() {
+/** @param {{ className?: string }} props */
+export default function HeaderCartLink({ className = "" }) {
   // The root namespace, as every other header link reads it (NavRegistryParity
   // compares the rendered label with the registry's full key).
   const t = useTranslations();
@@ -39,7 +41,7 @@ export default function HeaderCartLink() {
       prefetch={false}
       href="/cart"
       data-testid="header-cart-link"
-      className="relative shrink-0 inline-flex items-center justify-center size-touch rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring"
+      className={`relative shrink-0 inline-flex items-center justify-center size-touch rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring ${className}`}
     >
       {/* 22/12: the badge sits on the bag's own corner (a span the size of
         the icon), not on the 44px tap box's corner, where it floated apart
@@ -50,14 +52,14 @@ export default function HeaderCartLink() {
         does not hold the badge's visible digit; the badge stays aria-hidden. */}
       <span className="sr-only">{t("nav.cart_aria", { count })}</span>
       <span className="relative inline-flex">
-        <ShoppingBag size={24} aria-hidden="true" />
+        <ShoppingCartSimple size={24} aria-hidden="true" />
         {count > 0 && (
           <span
             aria-hidden="true"
             data-testid="header-cart-count"
             className="pointer-events-none absolute -top-2 -end-2.5 min-w-[18px] min-h-[18px] px-[4px] rounded-full bg-primary text-white text-2xs font-semibold leading-tight text-center ring-2 ring-background"
           >
-            {count > BADGE_MAX ? `${BADGE_MAX}+` : count}
+            {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
           </span>
         )}
       </span>

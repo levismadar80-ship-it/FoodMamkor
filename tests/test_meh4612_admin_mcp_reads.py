@@ -113,10 +113,11 @@ def test_edit_links_point_at_sections_the_frontend_has(client, db, token):
         / "frontend/app/[locale]/admin/producers/[id]/edit/page.js"
     ).read_text(encoding="utf-8")
     assert set(links) >= {"products", "events", "orders", "owner"}
+    tabs = next(line for line in page.splitlines() if line.startswith("const TABS"))
     for section, url in links.items():
-        assert url.endswith(f"/admin/producers/{p.id}/edit#edit-{section}")
+        assert url.endswith(f"/admin/producers/{p.id}/edit?tab={section}")
         # source text on purpose: nothing runs the page here (testing.md)
-        assert f'id="edit-{section}"' in page
+        assert f'"{section}"' in tabs
 
 
 def test_queue_row_has_duplicate_missing_risk_and_resubmission(client, db, token):

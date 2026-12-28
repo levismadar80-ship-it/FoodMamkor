@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, queryAllByAttribute } from "@testing-library/react";
 import AccountSheet from "@/components/AccountSheet";
 
 // MEH-878: AccountSheet reads useTranslations() at the root (no namespace) —
@@ -50,6 +50,16 @@ describe("AccountSheet", () => {
     } finally {
       delete navigator.userAgent;
     }
+  });
+
+  // MEH-4821: a dir="rtl" of its own mirrored the whole sheet on /en.
+  it("takes its direction from the page, and points the business arrow outward there", () => {
+    render(<div dir="ltr" data-testid="page"><AccountSheet {...baseProps()} /></div>);
+    const sheet = screen.getByRole("dialog");
+    const nearestDir = queryAllByAttribute("dir", document.body, /^/).filter((el) => el.contains(sheet)).at(-1);
+    expect(nearestDir).toBe(screen.getByTestId("page"));
+    const business = screen.getByRole("link", { name: "account.sheet.biz_cta" });
+    expect(queryAllByAttribute("class", business, /(^| )ltr:-scale-x-100( |$)/)).toHaveLength(1);
   });
 
   it("guest state: shows the login row and hides logout", () => {

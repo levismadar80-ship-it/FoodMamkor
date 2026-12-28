@@ -25,6 +25,7 @@ from fastapi import HTTPException
 
 from app.allergens import ALLERGEN_CODES
 from app.cuisine_styles import CUISINE_STYLES
+from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.diet_tags import DIET_TAGS
 from app.services.offer_supply import OFFER_KEYS
 from app.services.order_date_filter import validate_order_date
@@ -89,6 +90,12 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
     "cuisine": _codes(
         CUISINE_STYLES,
         "Cooking style of prepared food; any of these.",
+    ),
+    "supervisor": _codes(
+        SUPERVISOR_CODES,
+        "Supervised by any of these private kashrut bodies, by its checked "
+        "document. NOT a kosher filter: some of these businesses have no "
+        "rabbinate certificate (see supervision.kosher in each result).",
     ),
     "service": _codes(
         tuple(SERVICE_AXES),
@@ -268,6 +275,11 @@ def _cuisine(a: dict[str, Any]) -> dict[str, Any]:
     return {"cuisine": codes} if codes else {}
 
 
+def _supervisor(a: dict[str, Any]) -> dict[str, Any]:
+    codes = _list_arg(a, "supervisor", SUPERVISOR_CODES)
+    return {"supervisor": codes} if codes else {}
+
+
 def _order_date_arg(a: dict[str, Any]) -> dict[str, Any]:
     day = _order_date(a)
     return {"order_date": day} if day else {}
@@ -287,6 +299,7 @@ PARSERS: dict[str, tuple[Parser, frozenset[str]]] = {
         frozenset({"kashrut_dairy"}),
     ),
     "cuisine": (_cuisine, frozenset({"cuisine"})),
+    "supervisor": (_supervisor, frozenset({"supervisor"})),
     "service": (_service, frozenset(SERVICE_AXES.values())),
     "delivers_to": (
         _text_filter("delivers_to", "delivery_city"),

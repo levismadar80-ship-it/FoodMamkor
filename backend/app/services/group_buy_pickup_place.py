@@ -17,8 +17,9 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models.models import ProducerLocation
+from app.models.models import GroupBuy, ProducerLocation
 from app.services.address_line import address_line  # MEH-3959
+from app.services.group_buy_pickup_text import is_delivery_only, pickup_lines
 from app.api_errors import api_error_detail
 
 LOCATION_NOT_FOUND = "נקודת האיסוף לא נמצאה"
@@ -65,7 +66,7 @@ def location_out(loc: ProducerLocation | None) -> dict[str, Any] | None:
 
 
 def place_line(loc: ProducerLocation | None) -> str:
-    """«מקום איסוף: הסניף בכרמל, הרצל 5, חיפה\\n» for an email body, as public
+    """«איפה: הסניף בכרמל, הרצל 5, חיפה\\n» for an email body, as public
     as location_out; "" without a branch."""
     out = location_out(loc)
     if out is None:
@@ -74,4 +75,20 @@ def place_line(loc: ProducerLocation | None) -> str:
     text = ", ".join(p for p in (out["label"], where) if p)
     # Free text from the business: one line in a plain-text body.
     text = " ".join(text.split())
-    return f"מקום איסוף: {text}\n" if text else ""
+    return f"איפה: {text}\n" if text else ""
+
+
+def pickup_text(gb: GroupBuy) -> str:
+    # MEH-3610: the branch first, then the time and the notes. A
+    # delivery-only group names no branch (same rule as the page).
+    place = (
+        ""
+        if is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
+        else place_line(gb.pickup_location)
+    )
+    return place + pickup_lines(
+        gb.pickup_starts_at,  # type: ignore[arg-type]
+        gb.pickup_ends_at,  # type: ignore[arg-type]
+        gb.pickup_note,  # type: ignore[arg-type]
+        gb.delivery_note,  # type: ignore[arg-type]
+    )

@@ -17,8 +17,9 @@ History:  MEH-2109 (08/12: the agent saw 4 of 28 product fields and no diet
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Any, TypeVar
 
 from app.diet_tags import DIET_TAGS
 from app.market import MARKET
@@ -27,6 +28,12 @@ from app.services.availability_validation import opening_soon  # MEH-4571
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 
 AGOROT_PER_SHEKEL = 100
+
+# MEH-4467: goes wherever a supervising body is named without a checked «כשר».
+NO_RABBINATE_NOTE = (
+    "A private supervising body. The business has no kashrut certificate from "
+    "the Chief Rabbinate."
+)
 
 # ---------------------------------------------------------------- business
 
@@ -61,7 +68,7 @@ def _shekel_text(part: str) -> str:
     # The site's canon (frontend/lib/utils.js formatPrice): the grouped number,
     # at most two decimals (rounded half up, as Intl does), then the sign.
     amount = Decimal(part).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    digits = f"{amount:,.2f}".rstrip("0").rstrip(".")
+    digits = f"{amount:,.2f}".removesuffix(".00")
     return f"{digits}{MARKET.currency_symbol}"
 
 
@@ -83,6 +90,18 @@ def price_range_text(label: str | None) -> str | None:
     return low if low == high else f"{low}–{high}"
 
 
+def supervision(card: Any) -> dict[str, Any] | None:
+    """MEH-4467 «מי משגיח»: the bodies, and the sentence that goes with them."""
+    held = card.kashrut_supervision
+    if held is None:
+        return None
+    return {
+        "bodies": [body.name for body in held.bodies],
+        "kosher": held.kosher_shown,
+        "note": None if held.kosher_shown else NO_RABBINATE_NOTE,
+    }
+
+
 def summary_extra(card: Any) -> dict[str, Any]:
     """The marks the search list carries, beside mcp_directory._summary."""
     on_break = card.availability_state == "on_vacation"
@@ -91,6 +110,7 @@ def summary_extra(card: Any) -> dict[str, Any]:
         "whole_range": whole_range(card),
         "kashrut_type": card.kashrut_dairy,
         "certificates": list(card.cert_badges),
+        "supervision": supervision(card),
         "cuisine": list(card.cuisine_styles),
         "offers": offers_now(card),
         "on_break_until": card.vacation_until.isoformat()
@@ -216,6 +236,30 @@ def product_extra(p: Any) -> dict[str, Any]:
     }
 
 
+Amount = TypeVar("Amount", int, float, Decimal)
+
+
+def price_span(
+    low: Amount | None,
+    high: Amount | None,
+    sizes: Iterable[tuple[Amount | None, bool]],
+) -> tuple[Amount, Amount | None] | None:
+    """The lowest and highest price a customer can pay for a product, or None
+    when no price is known. `sizes` is (own price, in stock) per size; a size
+    with no price of its own takes the product's; when there is none either, the
+    highest is None: only «from» the lowest is known. As on the page
+    (variantPrice, frontend/lib/product-variants.js): sizes that are out count
+    only when all of them are."""
+    every = list(sizes)
+    open_sizes = [own for own, in_stock in every if in_stock]
+    owns = open_sizes or [own for own, _ in every] or [None]
+    lows = [p for p in (low if own is None else own for own in owns) if p is not None]
+    highs = [p for p in (high if own is None else own for own in owns) if p is not None]
+    if not lows or not highs:
+        return None
+    return min(lows), max(highs) if len(highs) == len(owns) else None
+
+
 # ---------------------------------------------------------------- parity
 
 # ProducerDetailOut fields an agent reads, by where they show up.
@@ -248,6 +292,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "vegetarian_scope",
         "kashrut_dairy",
         "cert_badges",
+        "kashrut_supervision",
         "cuisine_styles",
         "rescue_today",
         "has_open_group_buy",
@@ -305,7 +350,6 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "trust_tier": "Internal ranking; verification is the public answer.",
     "is_recommended": "Editorial ranking signal, not a fact about the business.",
     "ambassador": "Internal programme flag.",
-    "report_count": "Moderation count.",
     "coverage_cta_enabled": "A page-layout switch.",
     "created_at": "Row time, not a fact for the user.",
     "updated_at": "Row time, not a fact for the user.",

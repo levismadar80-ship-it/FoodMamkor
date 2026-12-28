@@ -14,7 +14,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -22,6 +22,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 /** @param {{ onSignedIn: (me: any) => void }} props */
 export default function PasskeyRecoveryPanel({ onSignedIn }) {
   const t = useTranslations("auth.passkey");
+  const tError = useTranslations("error");
   const { loginWithRecoveryCode, cancelPasskeyStep } = useAuth();
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -36,8 +37,7 @@ export default function PasskeyRecoveryPanel({ onSignedIn }) {
     try {
       onSignedIn(await loginWithRecoveryCode(code.trim()));
     } catch (err) {
-      const anyErr = /** @type {any} */ (err);
-      setError(detailToMessage(anyErr?.response?.data?.detail) || t("error"));
+      setError(formErrorMessage(err, tError, t("error")));
     } finally {
       setBusy(false);
     }

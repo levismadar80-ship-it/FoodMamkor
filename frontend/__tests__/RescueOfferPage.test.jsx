@@ -8,7 +8,7 @@
  *   state:      available · sold_out · cancelled · ended · not found · failed
  *   typical:    0 items · 1 item · many items
  *   allergens:  not declared (null) · declared list
- *   worth:      none · one figure (struck) · a range
+ *   worth:      none · one figure (in words) · a range
  *   reservation: guest tap → login prompt · signed-in reserve → confirmation ·
  *                a reservation read back after reload
  */
@@ -161,12 +161,13 @@ describe("RescueOfferPage — an available bag", () => {
     expect(screen.getByText(lookup("rescue.offer_page.how_3"))).toBeTruthy();
   });
 
-  it("shows price, struck worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
+  it("shows price, worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");
     expect(screen.getByTestId("rescue-offer-title").textContent).toBe("מאפיית ההצלה");
     expect(screen.getByTestId("rescue-offer-price").textContent).toBe("25\u00A0₪");
-    expect(screen.getByTestId("rescue-offer-worth").textContent).toBe("50\u00A0₪");
+    expect(screen.queryByTestId("rescue-offer-worth")).toBeNull(); // not struck
+    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער 50\u00A0₪");
     expect(screen.getByTestId("rescue-offer-stock").textContent).toBe("נשארו 3 סלים");
     expect(screen.getByTestId("rescue-offer-address").textContent).toBe("הנביאים 10, חיפה");
     expect(screen.getByTestId("mini-map").dataset.lat).toBe("32.79");
@@ -189,15 +190,17 @@ describe("RescueOfferPage — an available bag", () => {
   // Mehamakor is not a party, the same line as the business page section.
   it("under the reserve button: the deal is with the business, Mehamakor is not a party", async () => {
     await renderWith(offer());
-    expect(screen.getByTestId("rescue-not-a-party").textContent).toBe(
-      "את העסקה עושים ישירות מול מאפיית ההצלה. מהמקור לא המוכרת ולא צד לעסקה.",
-    );
+    const line = screen.getByTestId("rescue-not-a-party");
+    expect(line.textContent).toMatch(/^את העסקה עושים ישירות מול מאפיית ההצלה\. מהמקור לא המוכרת ולא צד לעסקה\.פרטי המוכר/);
+    // MEH-4467: who sells, before she reserves; closed until she asks.
+    expect(screen.getByTestId("rescue-not-a-party-details")).not.toBeVisible();
   });
 
+  // The isolate keeps 50 before 70: without it the Hebrew line showed «70–50» (24/12/2026).
   it("a range of worth reads as a line, not a struck figure", async () => {
     await renderWith(offer({ value_max_agorot: 7000 }));
     expect(screen.queryByTestId("rescue-offer-worth")).toBeNull();
-    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער 50–70\u00A0₪");
+    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער \u206650–70\u2069\u00A0₪");
   });
 
   it("no worth above the price → no worth at all (never a made-up discount)", async () => {
@@ -214,6 +217,14 @@ describe("RescueOfferPage — an available bag", () => {
   it("no rating line when the business has no reviews", async () => {
     await renderWith(offer({ producer: { ...offer().producer, avg_rating: null, reviews_count: 0 } }));
     expect(screen.queryByTestId("rescue-offer-rating")).toBeNull();
+  });
+
+  // Sapir 26/12: an average only from 3 reviews, as on every card.
+  it.each([[1, "ביקורת אחת"], [2, "שתי ביקורות"], [3, null]])("%i reviews: the average shows only from 3", async (n, words) => {
+    await renderWith(offer({ producer: { ...offer().producer, avg_rating: 5, reviews_count: n } }));
+    const count = screen.queryByTestId("rescue-offer-review-count");
+    expect(Boolean(screen.queryByTestId("rescue-offer-rating"))).toBe(words === null);
+    expect(count ? count.textContent : null).toBe(words);
   });
 
   it("the business's own short description sits in its row", async () => {
@@ -235,7 +246,7 @@ describe("RescueOfferPage — pickup note (MEH-3593)", () => {
   it("a note → one line with it", async () => {
     await renderWith(offer({ pickup_note: "דלת אחורית" }));
     expect(screen.getByTestId("rescue-offer-pickup-note").textContent).toBe(
-      lookup("rescue.offer_page.pickup_note").replace("{note}", "דלת אחורית"),
+      lookup("rescue.offer_page.pickup_note").replace("{note}", "\u2068דלת אחורית\u2069"),
     );
   });
 });
@@ -309,7 +320,8 @@ describe("RescueOfferPage — what is inside and allergens", () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-offer-pickup").textContent;
     expect(line.startsWith(`${lookup("rescue.offer_page.pickup_title")} `)).toBe(true);
-    expect(line).toMatch(/\d{2}:\d{2}–\d{2}:\d{2}$/);
+    // One left-to-right run: unmarked, Hebrew draws 17:00–19:00 as 19:00–17:00.
+    expect(line).toMatch(/\u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
   });
   // MEH-3610: the bag draws the group buy's AllergenSection, which reads only
   // known codes; the bag's own copy printed whatever key the list held.
@@ -327,6 +339,8 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
     ["ended", "rescue.offer_page.state_ended"],
   ])("%s says why, offers other bags, and has no reserve button", async (state, key) => {
     await renderWith(offer({ state, qty_left: state === "sold_out" ? 0 : 2 }));
+    // Nothing to reserve, so no rule about cancelling a reservation.
+    expect(screen.queryByTestId("rescue-offer-cancel")).toBeNull();
     const box = screen.getByTestId("rescue-offer-unavailable");
     expect(box.textContent).toContain(lookup(key));
     expect(box.querySelector("a").getAttribute("href")).toBe("/rescue");
@@ -355,7 +369,7 @@ describe("RescueOfferPage — a bag that cannot be reserved", () => {
   it("a failed load says so, not «not found»", async () => {
     fetchOffer.mockRejectedValue(new Error("500"));
     render(<RescueOfferPage offerId="o1" />);
-    expect((await screen.findByRole("alert")).textContent).toBe(lookup("rescue.list.failed"));
+    expect((await screen.findByRole("alert")).textContent).toContain(lookup("rescue.list.failed"));
     expect(screen.queryByTestId("rescue-offer-not-found")).toBeNull();
   });
 });

@@ -153,3 +153,47 @@ describe("toast store — fixed id dedupe (MEH-3173)", () => {
     expect(toast.getToasts()).toHaveLength(0);
   });
 });
+
+// Apple HIG «Accessibility»: what leaves by itself must stay long enough to read.
+describe("toast store: how long a toast stays", () => {
+  const expectLives = (ms) => {
+    vi.advanceTimersByTime(ms - 1);
+    expect(toast.getToasts()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(toast.getToasts()).toHaveLength(0);
+  };
+
+  it("a confirmation leaves after 2.8 s", () => {
+    toast.showToast.success("נשמר");
+    expectLives(2800);
+  });
+
+  it("an error stays 6 s", () => {
+    toast.showToast.error("משהו השתבש, נסו שוב");
+    expectLives(6000);
+  });
+
+  it("a toast with a link or a button stays 8 s", () => {
+    toast.showToast.info("נוסף", { action: { label: "לסל", href: "/cart" } });
+    expectLives(8000);
+    toast.showToast.info("הוסר", { action: { label: "ביטול", onClick: () => {} } });
+    expectLives(8000);
+  });
+
+  it("a shorter time asked for an error or an action is raised to that", () => {
+    toast.showToast.error("שגיאה", { duration: 1000 });
+    expectLives(6000);
+    toast.showToast.info("פג", { duration: 5000, action: { label: "כניסה", href: "/login" } });
+    expectLives(8000);
+  });
+
+  it("a longer time asked for is kept", () => {
+    toast.showToast.error("שגיאה", { duration: 12000 });
+    expectLives(12000);
+  });
+
+  it("an incomplete action does not buy time", () => {
+    toast.showToast.success("x", { action: { label: "only" } });
+    expectLives(2800);
+  });
+});

@@ -23,6 +23,7 @@ import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import FarmerDeclarationCheckbox from "@/components/FarmerDeclarationCheckbox";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import CuisineStylesField from "./CuisineStylesField";
 import { useSeen } from "@/lib/use-seen";
 
@@ -56,6 +57,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [fetchError, setFetchError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   // MEH-1539 T3: CategorySelector's no-results CTA needs a destination — the
   // same request-a-category modal the register step opens
   // (RegisterProducerClient.jsx:775). Without it the CTA would be a dead link.
@@ -87,7 +89,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
     // per-render loop. (The earlier loop came from an ad-hoc test mock that
     // returned a fresh `t` each render; tests now use the real
     // NextIntlClientProvider, so the honest dependency is safe.)
-  }, [t]);
+  }, [t, attempt]);
 
   // Dirty when the selection differs from the seeded set (order-independent).
   const dirty =
@@ -148,10 +150,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
 
       {fetchError ? (
-        <InlineMessage size="xs" className="flex items-center gap-1.5">
-          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {fetchError}
-        </InlineMessage>
+        <ListLoadError inline message={fetchError} onRetry={() => { setFetchError(null); setAttempt((n) => n + 1); }} testId="categories-load-error" />
       ) : (
         <CategorySelector
           categories={allCategories}

@@ -78,10 +78,10 @@ export function DraftTwinNotice({ producer, onMerged }) {
 
   return (
     <div data-testid="draft-twin" className="flex flex-col items-start gap-1 max-w-xs">
-      <span className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-2xs font-medium">
+      <span className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-compact font-medium">
         {isDraftRow ? t("tag_on_draft") : t("tag_on_owner")}
       </span>
-      <span className="text-2xs text-muted" data-testid="draft-twin-detail">
+      <span className="text-xs text-muted" data-testid="draft-twin-detail">
         {otherName} · {reasons}
       </span>
       <Button variant="outlined" size="sm" className="whitespace-nowrap" onClick={() => setConfirming(true)}>

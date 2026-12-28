@@ -20,8 +20,8 @@ describe("formatPrice follows the market", () => {
     expect(formatPrice(35)).toBe("35\u00A0€");
   });
   it("uses the market's digit grouping", () => {
-    // de-DE groups with «.» and marks decimals with «,»; he-IL would give «1,234.5».
-    expect(formatPrice(1234.5)).toBe("1.234,5\u00A0€");
+    // de-DE groups with «.» and marks decimals with «,»; he-IL would give «1,234.50».
+    expect(formatPrice(1234.5)).toBe("1.234,50\u00A0€");
   });
   // The «from» form left formatPrice in MEH-3158 (no caller; it is copy).
   it("keeps the canon's unit form", () => {

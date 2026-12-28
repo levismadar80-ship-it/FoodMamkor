@@ -1,9 +1,10 @@
 /**
  * Module:   scripts/postinstall.mjs
  * Purpose:  Make the files this app builds from but does not keep in git:
- *           lib/copy-screens.json (scripts/build-copy-screens.mjs) and
- *           lib/generated/ (orval, from ../backend/openapi.json, MEH-4440).
- * Touches:  writes lib/copy-screens.json and lib/generated/ only.
+ *           lib/copy-screens.json (scripts/build-copy-screens.mjs),
+ *           public/third-party-licenses.txt (scripts/third-party-licenses.mjs)
+ *           and lib/generated/ (orval, from ../backend/openapi.json, MEH-4440).
+ * Touches:  writes those three only.
  *           On a local install only (no CI / VERCEL_ENV) it also runs
  *           ../scripts/check-skill-links.mjs, which only reads and warns.
  * Does NOT: regenerate backend/openapi.json (that needs the backend venv:
@@ -15,7 +16,7 @@
  *           committed, so two PRs can no longer conflict on it.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,6 +25,12 @@ const run = (args) => execFileSync(process.execPath, args, { cwd: root, stdio: "
 
 if (existsSync(join(root, "scripts/build-copy-screens.mjs"))) {
   run(["scripts/build-copy-screens.mjs"]);
+}
+
+// The licence page follows the installed libraries by itself: nobody edits it or
+// has to remember it (Sapir 26/12, MEH-4467).
+if (existsSync(join(root, "scripts/third-party-licenses.mjs"))) {
+  run(["scripts/third-party-licenses.mjs"]);
 }
 
 const spec = join(root, "../backend/openapi.json");
@@ -46,6 +53,12 @@ if (!existsSync(spec)) {
   skip("orval is not installed");
 } else {
   run([orval, "--config", "orval.config.js"]);
+  // orval logs a failed hook and still exits 0; an unsplit file builds, but every
+  // page then downloads every schema (scripts/split-generated.mjs, MEH-4467).
+  if (!readFileSync(join(root, "lib/generated/api.zod.js"), "utf8").includes('from "./operations/')) {
+    console.error("postinstall: scripts/split-generated.mjs did not split lib/generated/api.zod.js");
+    process.exit(1);
+  }
 }
 
 // 11/12/2026: on a Windows PC without Developer Mode, git writes every symlink

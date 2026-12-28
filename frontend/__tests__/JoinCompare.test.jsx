@@ -74,9 +74,9 @@ describe("JoinCompare", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 
-  it("ends by saying the page link goes in the Instagram bio", () => {
+  it("ends by saying nobody has to choose: the shop link is added to what they do today", () => {
     render(<JoinCompare />);
-    expect(screen.getByTestId("join-compare-note").textContent).toContain("בביו");
+    expect(screen.getByTestId("join-compare-note").textContent).toContain("לא צריך לבחור");
   });
 
   it("has no exclamation mark or banned brand words in its copy", () => {

@@ -1,18 +1,20 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Heart } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { SkeletonTiles } from "@/components/Skeleton";
-import { COLOR } from "@/lib/color-tokens";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
 import AdminLiquidity from "@/components/admin/AdminLiquidity";
 import AdminSiteOrders from "@/components/admin/AdminSiteOrders";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -22,24 +24,52 @@ export default function AdminAnalyticsPage() {
   // MEH-996: a failed fetch used to leave `data` null forever → permanent
   // loading text with no error signal (MEH-977 class).
   const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const loadLiquidity = useCallback(
+    () =>
+      api
+        .get("/admin/analytics/liquidity")
+        .then((r) => {
+          setLiquidity(r.data);
+          setLiquidityError(false);
+        })
+        .catch(() => setLiquidityError(true)),
+    [],
+  );
   useEffect(() => {
     // One paint for both answers: the per-business table sits on top and its
     // height depends on how many businesses had visitors, so landing after the
     // rest it moved every card below it (CLS 0.122, 23/12). It may
     // fail alone: its card then says so.
-    Promise.all([
-      api.get("/admin/analytics"),
-      api
-        .get("/admin/analytics/liquidity")
-        .then((r) => setLiquidity(r.data))
-        .catch(() => setLiquidityError(true)),
-    ])
+    Promise.all([api.get("/admin/analytics"), loadLiquidity()])
       .then(([main]) => setData(main.data))
       .catch(() => setLoadError(true));
-  }, []);
+  }, [attempt, loadLiquidity]);
 
-  if (loadError) return <div className="text-muted">{t("common.error_loading")}</div>;
-  if (!data) return <SkeletonTiles count={4} label={t("common.loading")} />;
+  const retry = () => {
+    setLoadError(false);
+    setAttempt((n) => n + 1);
+  };
+
+  // One header for every state, as on the admin home (MEH-4467).
+  const header = (
+    <div>
+      <PageTitle kind="tool">{t("analytics.title")}</PageTitle>
+      <p className="text-muted text-sm mt-1">{t("analytics.subtitle")}</p>
+    </div>
+  );
+  if (loadError || !data) {
+    return (
+      <div className="space-y-6">
+        {header}
+        {loadError ? (
+          <AdminLoadError message={t("analytics.load_error")} onRetry={retry} testId="admin-analytics-load-error" />
+        ) : (
+          <SkeletonTiles count={4} label={t("common.loading")} />
+        )}
+      </div>
+    );
+  }
 
   // Two stacked line series for monthly chart
   const months = data.monthly || [];
@@ -68,45 +98,42 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <PageTitle kind="tool">{t("analytics.title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("analytics.subtitle")}</p>
-      </div>
+      {header}
 
       {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
-      <AdminLiquidity data={liquidityError ? null : liquidity} />
+      <AdminLiquidity data={liquidityError ? null : liquidity} onRetry={loadLiquidity} />
 
       {/* Refs MEH-2109 (20/12): «were there real orders through the site?» */}
       <AdminSiteOrders orders={data.site_orders} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Monthly chart */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.monthly_growth")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.monthly_growth")}</Heading>
           <div className="flex gap-4 text-xs mb-2">
             <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5 bg-primary"></span>{t("analytics.legend_producers")}</span>
             <span className="flex items-center gap-1"><span className="inline-block w-3 border-t-2 border-dashed border-accent"></span>{t("analytics.legend_users")}</span>
           </div>
           <svg viewBox={`0 0 ${W} ${H + 20}`} className="w-full">
-            <path d={path("producers")} fill="none" stroke={COLOR.primary} strokeWidth="2" />
+            <path d={path("producers")} className="fill-none stroke-primary" strokeWidth="2" />
             {/* MEH-2554: both series were #2e6853 — the legend promised two lines the
                 eye could not tell apart. Users = accent + dashed, so the split
                 does not rest on colour alone (WCAG 1.4.1). */}
-            <path d={path("users")} fill="none" stroke={COLOR.accent} strokeWidth="2" strokeDasharray="5 4" />
+            <path d={path("users")} className="fill-none stroke-accent" strokeWidth="2" strokeDasharray="5 4" />
             {months.map((m, i) => {
               const x = pad + i * stepX;
               return (
-                <text key={m.month} x={x} y={H + 16} fontSize="10" textAnchor="middle" fill="rgb(var(--ink-muted))">
+                <text key={m.month} x={x} y={H + 16} className="text-xl md:text-xs" textAnchor="middle" fill="rgb(var(--ink-muted))">
                   {m.month.slice(5)}
                 </text>
               );
             })}
           </svg>
-        </div>
+        </Card>
 
         {/* Top categories */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.top_categories")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.top_categories")}</Heading>
           {cats.length === 0 ? (
             <p className="text-sm text-muted">{t("analytics.no_data")}</p>
           ) : (
@@ -127,11 +154,11 @@ export default function AdminAnalyticsPage() {
               ))}
             </ul>
           )}
-        </div>
+        </Card>
 
         {/* Top cities */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.top_cities")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.top_cities")}</Heading>
           {(data.by_city || []).length === 0 ? (
             <p className="text-sm text-muted">{t("analytics.no_data_display")}</p>
           ) : (
@@ -144,11 +171,11 @@ export default function AdminAnalyticsPage() {
               ))}
             </ol>
           )}
-        </div>
+        </Card>
 
         {/* Top producers */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.top_producers_favorites")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.top_producers_favorites")}</Heading>
           {topFavorited.length === 0 ? (
             <p className="text-sm text-muted">{t("analytics.no_data_display")}</p>
           ) : (
@@ -164,7 +191,7 @@ export default function AdminAnalyticsPage() {
               ))}
             </ul>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* MEH-4098: searches with no result, so missing words and businesses show. */}

@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import ToolGuide from "@/components/join/ToolGuide";
 import { RESCUE_GUIDE_PATH, rescueGuideLive } from "@/lib/tool-guides";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /**
  * Module:   join/rescue/page
@@ -20,6 +21,15 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  * rescue_bags row on /join, the dashboard «מדריכים» group, the bags screen.
  */
 
+/** Real screens of the demo bakery, phone width at 2x. */
+const SHOTS = {
+  hero: PRODUCT_SHOTS["rescue-hero-bakery"],
+  customer_1: PRODUCT_SHOTS["rescue-customer-1-bag"],
+  customer_2: PRODUCT_SHOTS["rescue-customer-2-price-line"],
+  customer_3: PRODUCT_SHOTS["rescue-customer-3-pickup-number"],
+  owner: PRODUCT_SHOTS["rescue-owner-evening"],
+};
+
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   return buildSeoPageMetadata(locale, { namespace: "seo.rescue_guide", path: RESCUE_GUIDE_PATH });
@@ -34,6 +44,7 @@ export default async function RescueGuidePage({ params }) {
     <ToolGuide
       locale={locale}
       ns="rescue_guide"
+      path={RESCUE_GUIDE_PATH}
       testId="rescue-guide"
       ctaHref="/producer/dashboard/rescue"
       answers={["cost", "nothing_left", "address"]}
@@ -42,6 +53,7 @@ export default async function RescueGuidePage({ params }) {
       setupSteps={4}
       handover={["code", "no_show", "leftover"]}
       faq={["buyer_cancel", "cancel", "no_show", "prepay", "receipts"]}
+      shots={SHOTS}
     />
   );
 }

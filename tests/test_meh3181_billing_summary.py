@@ -15,13 +15,15 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.models.billing import BILLABLE_KINDS, BillableEvent
-from app.pricing import current_price_list
+from app.pricing import PRICE_LISTS
 from app.services import billing_summary
 from app.services.billing_summary import Month
 from conftest import auth_header, make_producer, make_user
 from uuid import uuid4
 
 NOV = Month(2026, 11)
+# The list of the months these tests ask about, not of the day they run on.
+PL = PRICE_LISTS[1]
 MID_NOV = datetime(2026, 11, 14, 10, 0, tzinfo=timezone.utc)
 
 
@@ -62,16 +64,18 @@ class TestSummarize:
 
     def test_one_paid_signup(self, db):
         producer = make_producer(db)
-        _row(db, producer)
+        _row(db, producer, base=120000, fee=6000)
         s = billing_summary.summarize(db, producer.id, NOV)
-        assert (s["bookings"], s["value_agorot"]) == (1, 20000)
-        assert s["fee_without_subscription_agorot"] == 1000  # 5% of 200 ₪
+        assert (s["bookings"], s["value_agorot"]) == (1, 120000)
+        # 5% of the 200 ₪ above the threshold.
+        assert s["fee_without_subscription_agorot"] == 1000
         # 49 ₪ + 2% of 200 ₪
         assert s["fee_with_subscription_agorot"] == 4900 + 400
 
     def test_many_rows_of_every_kind(self, db):
         producer = make_producer(db)
-        _row(db, producer)
+        # The first booking uses up the threshold; every one after it pays.
+        _row(db, producer, base=100000, fee=5000, at=MID_NOV - timedelta(days=1))
         _row(db, producer, kind="experience_registration", base=12000, fee=600)
         _row(db, producer, kind="group_buy_order", base=27000, fee=1350, quantity=3)
         _row(db, producer, kind="rescue_bag", base=3000, fee=400, quantity=2)
@@ -90,10 +94,10 @@ class TestSummarize:
         # Every kind the ledger knows is in this test.
         assert set(by_kind) == set(BILLABLE_KINDS)
         assert s["bookings"] == 6
-        assert s["value_agorot"] == 70000
-        assert s["fee_without_subscription_agorot"] == 3750
-        # 2% of 670 ₪ of paid bookings = 13.40 ₪, plus 2 bags at 1 ₪, plus 49 ₪.
-        assert s["fee_with_subscription_agorot"] == 4900 + 1340 + 200
+        assert s["value_agorot"] == 150000
+        assert s["fee_without_subscription_agorot"] == 2750
+        # 2% of the 470 ₪ above the threshold = 9.40 ₪, plus 2 bags at 1 ₪, plus 49 ₪.
+        assert s["fee_with_subscription_agorot"] == 4900 + 940 + 200
 
     def test_voided_and_other_months_are_not_counted(self, db):
         producer = make_producer(db)
@@ -129,14 +133,13 @@ class TestSummarize:
 
     def test_nothing_is_charged_even_in_a_busy_month(self, db):
         producer = make_producer(db)
-        _row(db, producer)
+        _row(db, producer, base=200000, fee=10000)
         s = billing_summary.summarize(db, producer.id, NOV)
-        pl = current_price_list()
         assert s["fee_without_subscription_agorot"] > 0  # control: a fee exists
         assert (s["phase"], s["charged_agorot"]) == ("launch", 0)
         assert (s["threshold_agorot"], s["price_list_version"]) == (
-            pl.threshold_paid_bookings_agorot,
-            pl.version,
+            PL.threshold_paid_bookings_agorot,
+            PL.version,
         )
 
     def test_the_subscriber_fee_is_rounded_per_booking(self, db):
@@ -144,6 +147,7 @@ class TestSummarize:
         20 bookings of 1.25 ₪ at 2% are 2.5 agorot each → 3 each → 60, where
         rounding the month once would give 50."""
         producer = make_producer(db)
+        _row(db, producer, base=100000, fee=5000, at=MID_NOV - timedelta(days=1))
         for _ in range(20):
             _row(db, producer, base=125, fee=6)
         s = billing_summary.summarize(db, producer.id, NOV)
@@ -170,7 +174,7 @@ class TestSummarize:
 
     def test_the_threshold_is_an_amount_reached_at_exactly_its_value(self, db):
         producer = make_producer(db)
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         _row(db, producer, base=threshold - 1, fee=0)
         assert (
             billing_summary.summarize(db, producer.id, NOV)["over_threshold"] is False
@@ -242,7 +246,7 @@ class TestAdminOverview:
         _row(db, producer, at=month_start + timedelta(days=5), base=value_agorot, fee=0)
 
     def test_who_passed_the_threshold_and_for_how_long(self, client, db):
-        threshold = current_price_list().threshold_paid_bookings_agorot
+        threshold = PL.threshold_paid_bookings_agorot
         nov = datetime(2026, 11, 1, 12, tzinfo=timezone.utc)
         octo = datetime(2026, 10, 1, 12, tzinfo=timezone.utc)
         sep = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
@@ -323,11 +327,13 @@ class TestAdminOverview:
         mine = billing_summary.summarize(db, producer.id, NOV)
         assert (mine["bookings"], mine["value_agorot"]) == (4, 31500)
 
-    def test_a_month_over_the_threshold_would_pay_its_stored_fees(self, client, db):
+    def test_a_month_over_the_threshold_would_pay_only_on_the_part_above_it(
+        self, client, db
+    ):
         over = make_producer(db, name="מעל")
         under = make_producer(db, name="מתחת")
-        _row(db, over, base=90000, fee=4500)
-        _row(db, over, base=10000, fee=500)
+        _row(db, over, base=150000, fee=7500)
+        _row(db, over, base=50000, fee=2500)
         _row(db, over, status="voided", base=50000, fee=2500)
         _row(db, under, base=99999, fee=5000)
         admin = make_user(db, role="admin", email="billing-admin4@example.com")
@@ -418,14 +424,14 @@ class TestAdminOverview:
             "businesses": 1,
             "businesses_over_threshold": 1,
             "value_agorot": 120000,
-            "would_pay_total_agorot": 6000,
+            "would_pay_total_agorot": 1000,
         }
         assert by_month["2026-10"] == {
             "month": "2026-10",
             "businesses": 2,
             "businesses_over_threshold": 2,
             "value_agorot": 350000,
-            "would_pay_total_agorot": 17500,
+            "would_pay_total_agorot": 7500,
         }
         assert by_month["2026-09"] == {
             "month": "2026-09",
@@ -452,10 +458,7 @@ class TestAdminOverview:
         assert r.status_code == 200
         assert r.json()["rows"] == []
         assert r.json()["businesses_over_threshold"] == 0
-        assert (
-            r.json()["threshold_agorot"]
-            == current_price_list().threshold_paid_bookings_agorot
-        )
+        assert r.json()["threshold_agorot"] == PL.threshold_paid_bookings_agorot
 
 
 class TestMonth:

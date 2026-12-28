@@ -7,10 +7,12 @@ business keeps all its data and stays live, and the row becomes invitable
 again so the new owner can be invited (on a new or an existing account).
 """
 
+import pytest
 from datetime import timedelta
 from unittest import mock
 
-from conftest import auth_header, make_user
+from conftest import auth_header, make_producer, make_user
+from app.models.admin_passkeys import AdminPasskey
 from app.models import User
 from app.models.order_handover_links import OrderHandoverLink
 from app.routers import producer_owner_detach as pod
@@ -47,6 +49,8 @@ def _detach(client, producer, owner, admin, **over):
 def test_detach_demotes_the_owner_and_keeps_the_business(client, db):
     producer, owner, admin = _setup(db)
     tv_before = owner.token_version
+    db.add(AdminPasskey(user_id=owner.id, credential_id=b"x", public_key=b"k"))
+    db.commit()
     r, sent = _detach(client, producer, owner, admin)
     assert r.status_code == 200, r.text
     db.expire_all()
@@ -55,6 +59,7 @@ def test_detach_demotes_the_owner_and_keeps_the_business(client, db):
     assert u.producer_id is None
     assert u.role == "consumer"
     assert not u.is_producer
+    assert db.query(AdminPasskey).count() == 0, "a consumer cannot remove one"
     assert u.token_version == tv_before + 1, "every older session is retired"
     p = _row(db, producer)
     assert p.status == "approved", "the business stays live"
@@ -253,6 +258,32 @@ def test_an_owner_hosting_a_live_experience_is_not_detached(client, db):
     assert sent == []
 
 
+@pytest.mark.parametrize(
+    "extra",
+    [{"by_arrangement": True}, {"status": "changes_requested"}, {"course": True}],
+    ids=["by-arrangement", "sent-back", "course-in-the-middle"],
+)
+def test_every_live_kind_of_experience_blocks(client, db, extra):
+    """MEH-4467: only a dated or recurring one did."""
+    from datetime import timedelta
+
+    from app.utils.clock import israel_today
+    from test_experiences import _make_experience
+
+    producer, owner, admin = _setup(db)
+    kwargs = {"status": "approved", "event_date": israel_today() - timedelta(days=7)}
+    if extra == {"status": "changes_requested"}:
+        kwargs["event_date"] = israel_today() + timedelta(days=7)
+    if extra.pop("course", None):
+        kwargs["course_meetings"] = [
+            {"date": (israel_today() + timedelta(days=d)).isoformat(), "time": "18:00"}
+            for d in (-7, 7)
+        ]
+    _make_experience(db, owner, **(kwargs | extra))
+    r, _ = _detach(client, producer, owner, admin)
+    assert r.status_code == 409, r.text
+
+
 def test_a_past_or_cancelled_experience_does_not_block(client, db):
     from datetime import timedelta
 
@@ -283,3 +314,78 @@ def test_her_orders_calendar_link_dies_with_her_access(client, db):
     db.expire_all()
     assert feed.feed_for_token(db, raw) is None
     assert db.get(ProducerOrderFeed, producer.id) is None
+
+
+def test_the_people_she_let_into_the_orders_do_not_pass_to_the_next_owner(client, db):
+    # Shopify's «removed staff keep access» reports, here through a sale: while
+    # the business had no owner her staff were refused, and the next owner's
+    # orders opened to them again, with customers' names and phones.
+    from app.models.business_push import BusinessPushSubscription
+    from app.models.order_destinations import ProducerOrderDestination
+    from app.models.producer_staff import ProducerStaff
+    from app.services.order_access import active_staff_row
+    from app.services.order_destinations import list_live
+
+    producer, owner, admin = _setup(db)
+    other = make_producer(db, name="עסק אחר")
+    own(db, other, email="other-owner@example.com")
+    people = {}
+    for shop, tag in ((producer, "hers"), (other, "other")):
+        person = make_user(db, email=f"staff-{tag}@example.com")
+        people[tag] = person
+        db.add(
+            ProducerStaff(
+                producer_id=shop.id,
+                user_id=person.id,
+                invited_email=person.email,
+                status="active",
+                expires_at=utc_now() + timedelta(days=7),
+            )
+        )
+        db.add(
+            ProducerOrderDestination(
+                producer_id=shop.id,
+                channel="email",
+                address=f"desk-{tag}@example.com",
+                verified_at=utc_now(),
+            )
+        )
+        db.add(
+            BusinessPushSubscription(
+                producer_id=shop.id,
+                user_id=person.id,
+                endpoint=f"https://push.example.com/{tag}",
+                subscription={"endpoint": f"https://push.example.com/{tag}"},
+            )
+        )
+    db.add(
+        ProducerStaff(
+            producer_id=producer.id,
+            invited_email="invited@example.com",
+            status="pending",
+            token_hash="a" * 64,
+            expires_at=utc_now() + timedelta(days=7),
+        )
+    )
+    db.commit()
+    assert active_staff_row(db, people["hers"].id) is not None
+
+    r, _ = _detach(client, producer, owner, admin)
+    assert r.status_code == 200, r.text
+    own(db, producer, email="new-owner@example.com", name="נועה לוי")
+    db.expire_all()
+
+    assert active_staff_row(db, people["hers"].id) is None
+    left = db.query(ProducerStaff).filter_by(producer_id=producer.id).all()
+    assert [s.status for s in left] == ["revoked"]  # the open invite is gone
+    assert list_live(db, producer.id) == []
+    assert (
+        db.query(BusinessPushSubscription).filter_by(producer_id=producer.id).count()
+        == 0
+    )
+    # Another business's people are untouched.
+    assert active_staff_row(db, people["other"].id) is not None
+    assert len(list_live(db, other.id)) == 1
+    assert (
+        db.query(BusinessPushSubscription).filter_by(producer_id=other.id).count() == 1
+    )

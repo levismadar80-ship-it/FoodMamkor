@@ -35,7 +35,7 @@ describe("GroupBuyPriceTiers (public page)", () => {
     wrap(<GroupBuyPriceTiers gb={base} />);
     expect(screen.getAllByTestId("group-buy-tier")).toHaveLength(2);
     expect(screen.queryByText((_, el) => el?.getAttribute("data-reached") === "true")).toBeNull();
-    expect(screen.getByTestId("group-buy-next-tier").textContent).toContain("עוד 6 ק\"ג בקבוצה");
+    expect(screen.getByTestId("group-buy-next-tier").textContent).toContain("עוד 6 \u2068ק\"ג\u2069 בקבוצה");
     expect(screen.getByText(he.group_buys.detail.tiers_final_note)).toBeTruthy();
   });
 

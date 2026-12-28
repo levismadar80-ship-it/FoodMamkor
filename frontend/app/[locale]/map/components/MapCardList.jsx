@@ -3,13 +3,15 @@ import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { Leaf } from "@phosphor-icons/react";
 
+import BusinessListHeading from "@/components/BusinessListHeading";
 import MapProducerCard from "@/components/MapProducerCard";
 import { ArrangementHeading } from "@/components/WhenFilter";
 import { startsArrangement } from "@/lib/date-match";
 import MapRescueRow from "./MapRescueRow"; // MEH-3824
 import { SkeletonBlock } from "@/components/Skeleton";
-import { VisitRouteRow } from "./VisitRoute"; // MEH-4784
+import MapPickedCardPanel from "./MapPickedCardPanel";
 import ListLoadError from "@/components/ui/ListLoadError";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -46,10 +48,15 @@ export default function MapCardList({
   // MEH-4784: the pin she tapped (a branch, a pickup point), null for a pick
   // from the list. Belongs to the active row only.
   selectedLocation = null,
+  // Off in the phone's sheet, where the picked card over the map carries the
+  // same actions (Sapir 26/12). The desktop opens them under the active row.
+  pickedPanel = true,
   cardRefs,
   onCardMouseEnter,
   onCardMouseLeave,
   onCardClick,
+  // Clears the pick; the X and Escape live in MapPickedCardPanel.
+  onClosePicked = null,
   onResetAll,
   // MEH-2425: the reset button only renders when a filter is actually on —
   // "clear filters" under an unfiltered empty area offers nothing to clear.
@@ -63,7 +70,8 @@ export default function MapCardList({
   // (no flash), and a genuine empty (loading resolved) still shows the pin.
   loading = false,
   // MEH-3198: the newest load failed. An empty list then means "could not
-  // load", not "no results", so it gets its own state with «נסו שוב».
+  // load", not "no results", so it gets its own state with «נסו שוב». With no
+  // `onRetry` the host says it already (the phone's sheet) and nothing is drawn.
   loadError = false,
   onRetry = null,
 }) {
@@ -80,11 +88,14 @@ export default function MapCardList({
     );
   }
   if (loadError && visibleProducers.length === 0) {
-    return (
+    return onRetry && (
       <ListLoadError message={t("map.errors.load_failed")} onRetry={onRetry} testId="map-card-list-error" retryTestId="map-card-list-retry" />
     );
   }
   return (
+    <>
+    {/* Outside the spaced list: inside it, the first card would get a gap. */}
+    {visibleProducers.length > 0 && <BusinessListHeading />}
     <div className="space-y-3">
       {visibleProducers.map((p, i) => (
         <Fragment key={p.id}>
@@ -105,23 +116,27 @@ export default function MapCardList({
           // (category-color border + 6% tint, rendered inside MapProducerCard) —
           // the wrapper no longer paints its own active border/tint, which would
           // double up with the pin-echo. `active` is still passed to the card below.
-          className={`${hoveredProducerId === p.id ? "ring-2 ring-primary rounded-lg" : ""} transition`}
+          // The hover ring skips the active card for the same reason: a tap on a
+          // phone leaves the card hovered, and it was framed twice.
+          className={`${hoveredProducerId === p.id && activeProducerId !== p.id ? "ring-2 ring-primary rounded-lg" : ""} ${pickedPanel && activeProducerId === p.id ? "relative rounded-md bg-background shadow-lg" : ""} transition`}
         >
           <MapProducerCard
             producer={p}
             active={activeProducerId === p.id}
             onClick={onCardClick}
           />
-          {/* MEH-3824: the picked business's bag today, under its card only. */}
-          {activeProducerId === p.id && <MapRescueRow producer={p} />}
-          {activeProducerId === p.id && <VisitRouteRow producer={p} location={selectedLocation} />}
+          {/* The bag today (MEH-3824) is inside the panel; the phone's list
+              keeps it alone, under the picked card. */}
+          {activeProducerId === p.id && (pickedPanel
+            ? <MapPickedCardPanel producer={p} location={selectedLocation} onClose={onClosePicked} />
+            : <MapRescueRow producer={p} />)}
         </div>
         </Fragment>
       ))}
       {visibleProducers.length === 0 && (
         <div className="text-center py-12">
           <Leaf size={48} className="text-primary mx-auto mb-3" aria-hidden="true" />
-          <h3 className="font-headline-md text-lg font-bold text-text mb-2">{t("map.card_list.empty.heading")}</h3>
+          <SectionHeading size="tool" className="mb-2">{t("map.card_list.empty.heading")}</SectionHeading>
           <p className="text-fg-muted text-sm mb-3">{t("map.card_list.empty.body")}</p>
           {filtered && (
             <Pressable
@@ -136,5 +151,6 @@ export default function MapCardList({
         </div>
       )}
     </div>
+    </>
   );
 }

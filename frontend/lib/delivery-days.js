@@ -3,7 +3,8 @@
  * Module:   delivery-days
  * Purpose:  The canonical delivery-day vocabulary — bare Hebrew day names, the
  *           exact values the backend whitelist accepts on DeliveryArea writes.
- *           Also names a stored day in the page's language (deliveryDayText, daysText).
+ *           Also names a stored day in the page's language (deliveryDayText, daysText)
+ *           and tells a week day from an old free text (areWeekDays).
  * Does NOT: validate — the backend DeliveryDayField is the authority; this is
  *           its frontend mirror so selects offer only storable values.
  * Related:  backend/app/schemas/schemas.py (DELIVERY_DAYS + DeliveryDayField —
@@ -34,6 +35,26 @@ export function deliveryDayText(day, locale) {
   const index = DELIVERY_DAYS.indexOf(day);
   if (locale === "he" || index === -1) return day;
   return dateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(A_SUNDAY + index * DAY_MS);
+}
+
+// «ראשון», and what an old area may hold as one text: «א׳», «ראשון וחמישי», «א-ה».
+// Word by word: one pattern over the whole text backtracks (detect-unsafe-regex).
+const DAY_NAME = /^ו?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]['׳]?)$/;
+const DAY_GAP = /[\s,–-]+/;
+
+/** @param {string} day names only, a separator after each, none before the first */
+const onlyDayNames = (day) => {
+  const words = day.split(DAY_GAP);
+  if (words.at(-1) === "") words.pop(); // a separator may end the text
+  return words.length > 0 && words.every((word) => DAY_NAME.test(word));
+};
+
+/**
+ * Do these read right after «ימי» or «ביום»? Old free text («כל יום») does not.
+ * @param {string[]} days
+ */
+export function areWeekDays(days) {
+  return days.every(onlyDayNames);
 }
 
 /** «שני וחמישי» · "Monday and Thursday". @param {string[]} days @param {string} locale */

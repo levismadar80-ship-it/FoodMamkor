@@ -69,34 +69,34 @@ describe("MEH-2527 trust copy", () => {
 
   // MEH-2636: §2 denied doing exactly what §5 and /about describe. Pin the
   // absence of the blanket denial, and pin that the three surfaces agree.
-  it("terms §2 does not deny the document check that §5 and /about describe", () => {
-    const outro = he.terms.sections.licensing.outro;
+  it("business terms §1 does not deny the document check that terms §4 and /about describe", () => {
+    const outro = he.terms_business.sections.licensing.outro;
     expect(outro).not.toContain("אינה בודקת, מאמתת או מאשרת");
     expect(outro).toContain("במועד ההצגה בלבד");
     expect(outro).toContain("אינה מאמתת את המסמך מול הרשויות");
-    expect(en.terms.sections.licensing.outro).not.toContain("does not inspect, verify, or approve");
+    expect(en.terms_business.sections.licensing.outro).not.toContain("does not inspect, verify, or approve");
   });
 
   // MEH-3026: a business can join without a licence, so §2 must not say every
   // business declared it holds all of them — that is the v2 registration text
   // the declaration dropped. It names the responsibility instead, and keeps
   // "not a party", which docs/legal/2026-11-not-a-marketer.md rests on.
-  it("terms §2 matches the v3 declaration: responsibility, not a claim of holding every licence", () => {
-    const outro = he.terms.sections.licensing.outro;
+  it("business terms §1 matches the v3 declaration: responsibility, not a claim of holding every licence", () => {
+    const outro = he.terms_business.sections.licensing.outro;
     expect(outro).not.toContain("מחזיק בכל הרישיונות");
     expect(outro).toContain("אחראי לבדוק אילו רישיונות");
     expect(outro).toContain("לא יוצג לו תג «מאומת»");
     expect(outro).toContain("ואינה צד לעסקה");
-    expect(en.terms.sections.licensing.outro).not.toContain("holds all required licenses");
-    expect(en.terms.sections.licensing.outro).toContain("is not a party to the transaction");
+    expect(en.terms_business.sections.licensing.outro).not.toContain("holds all required licenses");
+    expect(en.terms_business.sections.licensing.outro).toContain("is not a party to the transaction");
   });
 
   // MEH-2636: the section-level no-supervision clause covers §5's intro and
   // declared_body too, not just the badge. Deleting it as a "duplicate" would
   // narrow the disclaimer.
-  it("terms §5 keeps its section-level no-ongoing-supervision clause", () => {
-    expect(he.terms.sections.verified.no_supervision).toContain("חובת פיקוח מתמשכת");
-    expect(en.terms.sections.verified.no_supervision).toBeTruthy();
+  it("business terms §2 keeps the no-ongoing-supervision clause (was terms §5)", () => {
+    expect(he.terms_business.sections.indemnity.no_supervision).toContain("חובת פיקוח מתמשכת");
+    expect(en.terms_business.sections.indemnity.no_supervision).toBeTruthy();
   });
 
   it("business FAQ: saving to favourites alone sends no update", () => {

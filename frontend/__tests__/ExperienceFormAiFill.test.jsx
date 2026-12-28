@@ -1,5 +1,5 @@
 /**
- * MEH-3751 follow-up (04/12) — «יש לכם מודעה על החוויה?» on the experience
+ * MEH-3751 follow-up (04/12) — «יש לכם מודעה על הסדנה או החוויה?» on the experience
  * form. The box is a matrix: closed / open × a draft with no field / one
  * field / many fields; plus not offered on edit or to an admin.
  *
@@ -98,9 +98,9 @@ beforeEach(() => {
   apiMock.post.mockClear();
 });
 
-describe("«יש לכם מודעה על החוויה?»", () => {
+describe("«יש לכם מודעה על הסדנה או החוויה?»", () => {
   it("has its title and intro in he and en", () => {
-    expect(T.fill.title).toBe("יש לכם מודעה על החוויה?");
+    expect(T.fill.title).toBe("יש לכם מודעה על הסדנה או החוויה?");
     expect(en.experiences.new.fill.title).toBe("Have a post about the experience?");
   });
 

@@ -41,6 +41,19 @@ const list = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
 /** A group buy's times are naive UTC (no zone): an ISO instant, or null. */
 const instant = (/** @type {unknown} */ v) => parseNaiveUtc(v)?.toISOString() ?? null;
 
+/** Where one group buy goes: today's list, the ended list, or neither. */
+function groupBuyItem(/** @type {any} */ gb, /** @type {string} */ today, /** @type {Date} */ now) {
+  const item = { kind: "group_buy", key: `gb-${gb.id}`, data: gb };
+  const startAt = instant(gb.pickup_starts_at);
+  const startDay = startAt ? israelDay(startAt) : null;
+  if (GROUP_BUY_LIVE.has(gb.status) && startDay === today) return { today: { ...item, at: startAt } };
+  if (!GROUP_BUY_ENDED.has(gb.status)) return {};
+  // A group buy with no pickup window ends at its deadline.
+  const endAt = instant(gb.pickup_ends_at) ?? instant(gb.deadline);
+  const recent = endAt && israelDaysBetween(new Date(endAt), now) <= ENDED_DAYS;
+  return recent ? { done: { ...item, at: endAt } } : {};
+}
+
 /**
  * Today's and ended group buys and bags, each list in the order it is shown:
  * «היום» by pickup start, «הסתיימו» newest first.
@@ -57,15 +70,9 @@ export function toolLists(raw, now = new Date()) {
 
   for (const gb of list(raw?.groupBuys)) {
     if (!gb?.id) continue;
-    const startAt = instant(gb.pickup_starts_at);
-    const startDay = startAt ? israelDay(startAt) : null;
-    if (GROUP_BUY_LIVE.has(gb.status) && startDay === today) {
-      todayItems.push({ kind: "group_buy", key: `gb-${gb.id}`, at: startAt, data: gb });
-    } else if (GROUP_BUY_ENDED.has(gb.status)) {
-      // A group buy with no pickup window ends at its deadline.
-      const endAt = instant(gb.pickup_ends_at) ?? instant(gb.deadline);
-      if (endAt && israelDaysBetween(new Date(endAt), now) <= ENDED_DAYS) doneItems.push({ kind: "group_buy", key: `gb-${gb.id}`, at: endAt, data: gb });
-    }
+    const item = groupBuyItem(gb, today, now);
+    if (item.today) todayItems.push(item.today);
+    if (item.done) doneItems.push(item.done);
   }
   for (const bag of list(raw?.bagsToday)) {
     if (!bag?.id || bag.date !== today || bag.status === "cancelled") continue;

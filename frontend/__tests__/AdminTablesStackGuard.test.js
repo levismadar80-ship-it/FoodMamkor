@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { parse } from "@babel/parser";
 
 // MEH-2426: at 375 the admin tables either clipped their actions column behind
 // `overflow-hidden` (/admin/experiences — approve/reject at x < 0, no way to
@@ -40,18 +41,70 @@ const stripComments = (src) =>
     .join("\n");
 const files = [...walk(ADMIN_DIR), ...walk(ADMIN_COMPONENTS)]
   .map((f) => ({ rel: path.relative(FRONTEND, f).split(path.sep).join("/"), src: fs.readFileSync(f, "utf8") }))
-  .filter((f) => /<table\b/.test(stripComments(f.src)));
+  .filter((f) => /<(?:table|DataTable)\b/.test(stripComments(f.src)));
 
 const count = (src, re) => (src.match(re) || []).length;
+
+// ui/DataTable gets its column names as an array: a literal one, `[…].map(…)`,
+// or a `const cols = […]` in the same file. Anything else cannot be counted, so
+// it throws instead of passing as a table with no columns.
+function dataTableColumns(src) {
+  const found = [];
+  const lists = new Map();
+  const visit = (node) => {
+    if (!node || typeof node.type !== "string") return;
+    if (node.type === "VariableDeclarator" && node.init?.type === "ArrayExpression") {
+      lists.set(node.id.name, node.init);
+    }
+    if (node.type === "JSXOpeningElement" && node.name.name === "DataTable") {
+      found.push(node.attributes.find((a) => a.name?.name === "columns")?.value?.expression);
+    }
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) value.forEach(visit);
+      else if (value && typeof value === "object") visit(value);
+    }
+  };
+  visit(parse(src, { sourceType: "module", plugins: ["jsx"] }).program);
+  return found.map((expr) => {
+    let list = expr;
+    if (list?.type === "CallExpression" && list.callee.property?.name === "map") list = list.callee.object;
+    if (list?.type === "Identifier") list = lists.get(list.name);
+    if (list?.type !== "ArrayExpression") throw new Error("ui/DataTable columns must be an array this file spells out");
+    return list.elements;
+  });
+}
+
+// On a phone the headings of a stacked table are hidden by clipping, so a
+// control in one takes the keyboard where nobody sees it (MEH-4467, the help
+// button of /admin/experiences). A heading is words only.
+const headingsWithMarkup = (src) =>
+  dataTableColumns(src).flat().filter((node) => /"type":"JSX(?:Element|Fragment)"/.test(JSON.stringify(node))).length;
 
 // Every <th> except one identity column (the row's title, which heads the
 // card) needs a labelled or actions cell. Counted per file, so one labelled
 // cell can no longer stand in for a whole table.
 function unlabelledColumns(src) {
-  const headers = count(src, /<th\b/g);
-  const tables = count(src, /<table\b/g);
+  const shared = dataTableColumns(src);
+  const headers = count(src, /<th\b/g) + shared.reduce((sum, list) => sum + list.length, 0);
+  const tables = count(src, /<table\b/g) + shared.length;
   const covered = count(src, /data-label=/g) + count(src, /data-cell="actions"/g);
   return Math.max(0, headers - tables - covered);
+}
+
+// The other way round: a cell whose name is not among the headings has none
+// above it, and every heading after it stands over the wrong column (MEH-4467:
+// the status of /admin/experiences read as Claude's opinion). Seen only on a
+// computer; on a phone the cell carries its own name.
+function cellsWithoutHeading(src) {
+  const lists = dataTableColumns(src);
+  if (lists.length === 0) return [];
+  // The last part of a message key: a page may build the keys (`columns.${name}`).
+  const texts = (value) => [...value.matchAll(/["'`]([^"'`]+)["'`]/g)].map((m) => m[1].split(".").at(-1));
+  const headings = new Set(lists.flat().flatMap((node) => (node ? texts(src.slice(node.start, node.end)) : [])));
+  return [...src.matchAll(/data-label=(\{[^}]*\}|"[^"]*")/g)]
+    .map((m) => texts(m[1]))
+    .filter((names) => names.length > 0 && !names.some((name) => headings.has(name)))
+    .map((names) => names.join(" "));
 }
 
 // An `overflow-hidden` className that reaches a <table> without an
@@ -89,6 +142,29 @@ describe("guard self-test (MEH-1619 — the checks must be able to fail)", () =>
     expect(unlabelledColumns(OLD_EXPERIENCES)).toBe(4);
   });
 
+  it("counts the columns of a shared table, in the three ways a page writes them", () => {
+    const page = (columns) => `const cols = ["a", "b", "c"];
+      const T = () => <DataTable columns={${columns}}><tbody><tr><td>x</td><td data-label="b">y</td></tr></tbody></DataTable>;`;
+    expect(unlabelledColumns(page('["a", "b", on && "c"]'))).toBe(1);
+    expect(unlabelledColumns(page('["a", "b", "c", "d"].map((c) => t(c))'))).toBe(2);
+    expect(unlabelledColumns(page("cols.map((c) => t(c))"))).toBe(1);
+    expect(() => unlabelledColumns(page("columnsFor(tab)"))).toThrow(/spells out/);
+  });
+
+  it("finds a cell that no heading names", () => {
+    const page = (columns) =>
+      `const T = () => <DataTable columns={${columns}}><tbody><tr><td>x</td><td data-label={t("status")}>y</td><td data-label="City">z</td></tr></tbody></DataTable>;`;
+    expect(cellsWithoutHeading(page('[t("title"), "City"]'))).toEqual(["status"]);
+    expect(cellsWithoutHeading(page('[t("title"), on && t("status"), "City"]'))).toEqual([]);
+  });
+
+  it("finds a control in a column heading, also behind a condition", () => {
+    const page = (cell) => `const T = () => <DataTable columns={["a", ${cell}]}><tbody /></DataTable>;`;
+    expect(headingsWithMarkup(page("<span>b<InfoTooltip /></span>"))).toBe(1);
+    expect(headingsWithMarkup(page("on && <button>b</button>"))).toBe(1);
+    expect(headingsWithMarkup(page('t("b")'))).toBe(0);
+  });
+
   it("passes a clipped-corner card whose table scrolls inside it (real file: AdminProducersTable.jsx)", () => {
     const real = fs.readFileSync(path.join(ADMIN_DIR, "producers", "AdminProducersTable.jsx"), "utf8");
     expect(real).toMatch(/overflow-hidden/);
@@ -98,10 +174,18 @@ describe("guard self-test (MEH-1619 — the checks must be able to fail)", () =>
 
 describe("admin tables stack on a phone (MEH-2426)", () => {
   it("the scan found the admin tables at all (a dead glob would pass every check below)", () => {
-    // Ten files carry a <table> today; the floor only has to prove the walk reached them.
-    expect(files.length).toBeGreaterThanOrEqual(9);
+    // Fourteen files carry a table today; the floor only has to prove the walk reached them.
+    expect(files.length).toBeGreaterThanOrEqual(13);
     expect(files.map((f) => f.rel)).toContain("app/[locale]/admin/experiences/page.js");
     expect(files.map((f) => f.rel)).toContain("components/admin/AdminLiquidity.jsx");
+  });
+
+  it.each(files.map((f) => [f.rel, f.src]))("%s: a column heading is words only", (_rel, src) => {
+    expect(headingsWithMarkup(src)).toBe(0);
+  });
+
+  it.each(files.map((f) => [f.rel, f.src]))("%s: every named cell has its heading", (_rel, src) => {
+    expect(cellsWithoutHeading(src)).toEqual([]);
   });
 
   it("the shared rule exists in globals.css, scoped below md, and is the admin default", () => {
@@ -121,7 +205,8 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
   });
 
   it("only the allowed file opts out with .table-keep", () => {
-    const keepers = files.filter((f) => /<table\b[^>]*table-keep/.test(f.src)).map((f) => f.rel);
+    // Any mention outside a comment: `<DataTable className="table-keep">` opts out too.
+    const keepers = files.filter((f) => /\btable-keep\b/.test(stripComments(f.src))).map((f) => f.rel);
     expect(keepers).toEqual(KEEP_ALLOWED);
   });
 
@@ -130,7 +215,9 @@ describe("admin tables stack on a phone (MEH-2426)", () => {
       expect(clippingWrappers(src)).toEqual([]);
     });
     // A file whose tables all opt out with `.table-keep` keeps its own phone layout.
-    if ((src.match(/<table\b[^>]*>/g) || []).every((tag) => /table-keep/.test(tag))) continue;
+    // Asked by file name, not by its <table> tags: a file with only a
+    // <DataTable> has none, and "every tag of none" is true, which skipped it.
+    if (KEEP_ALLOWED.includes(rel)) continue;
     it(`${rel}: every column but the row's title has a labelled cell`, () => {
       expect(unlabelledColumns(src)).toBe(0);
     });

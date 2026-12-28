@@ -17,7 +17,7 @@ from app.utils.clock import israel_today
 from conftest import make_user
 
 STREET = "רחוב הדקל 5"
-CITY = "בנימינה"
+CITY = "בנימינה-גבעת עדה"
 
 
 def _experience(db, *, location_type="home", address=STREET) -> Experience:

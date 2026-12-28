@@ -39,7 +39,7 @@ def sent(monkeypatch):
 
 @pytest.fixture
 def approve_all(monkeypatch):
-    import app.routers.experiences as ex_router
+    import app.services.experience_writes as ex_router
 
     verdict = {"status": "APPROVED", "reason": None, "suggestion": None}
     monkeypatch.setattr(ex_router, "validate_experience", lambda _: verdict)
@@ -205,7 +205,7 @@ def test_the_method_changed_copy(monkeypatch):
         ),
     )
     to, subject, body = out[0][:3]
-    assert subject == 'עדכון על ההרשמה ל"יום פתוח"'
-    assert 'ההרשמות ל"יום פתוח" אצל מאפיית הגליל כבר לא נעשות דרך מהמקור.' in body
+    assert subject == "ההרשמה שלכם ל«יום פתוח» בתוקף"
+    assert "ההרשמות ל«יום פתוח» אצל מאפיית הגליל כבר לא נעשות דרך מהמקור." in body
     assert "ההרשמה שלכם נשארת בתוקף" in body
     assert "https://mehamakor.co.il/registration/t" in body

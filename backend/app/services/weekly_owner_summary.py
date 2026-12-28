@@ -3,12 +3,15 @@ Module:   weekly_owner_summary
 Purpose:  Once a week, each live business owner gets a short email with the
           last 7 days of her page: views, WhatsApp clicks, other contact
           clicks and new saves to favorites, plus a link to the dashboard's
-          «תובנות» screen (MEH-3079, like Google Business / Etsy weekly stats).
-Touches:  reads producers + users; writes producers.weekly_summary_sent_at;
+          «תובנות» screen (MEH-3079, like Google Business / Etsy weekly stats),
+          and one line on products without a photo when there are any
+          (25/12/2026, MEH-4823).
+Touches:  reads producers + users + products; writes producers.weekly_summary_sent_at;
           sends through app.services.email.send_email (Resend, fail-open).
 Does NOT: count anything itself — every number comes from
           services/producer_insights.py, the same functions the dashboard
-          endpoint calls. Does not hold the scheduler (app/startup.py) and
+          endpoint calls; the photo count comes from
+          services/page_payoffs.product_photo_counts (the insights card's). Does not hold the scheduler (app/startup.py) and
           does not own the unsubscribe route (routers/marketing.py).
 Related:  backend/app/startup.py `_register_weekly_owner_summary` ·
           backend/app/routers/marketing.py `unsubscribe_weekly_summary` ·
@@ -52,24 +55,23 @@ from datetime import time as dtime
 from datetime import timedelta, timezone
 from html import escape as html_escape
 from typing import Any
-from urllib.parse import urlencode
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from joserfc import jwt as jose_jwt
-from joserfc.errors import JoseError
-from joserfc.jwk import OctKey
-from sqlalchemy import or_, update
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
 from app.config import settings
-from app.models import Producer, User
-from app.services.send_stamp import send_stamp
+from app.models import Producer
+from app.services.business_owner import verified_owner
+from app.services.send_stamp import unclaim_stamp, claim_stamp
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 from app.services.email_layout import button_table, frame
 from app.services.producer_insights import WeeklyNumbers, weekly_numbers
+from app.services.page_payoffs import product_photo_counts
+from app.services.email_link_token import sign_link, read_link, one_click_headers
 
 logger = logging.getLogger(__name__)
 
@@ -111,22 +113,13 @@ def worth_sending(n: WeeklyNumbers) -> bool:
 
 
 INSIGHTS_PATH = "/producer/dashboard/insights"
+# Products without a photo (25/12/2026, MEH-4823): the products editor.
+PRODUCTS_PATH = "/producer/dashboard/edit#profile-products"
 UNSUBSCRIBE_PATH = "/unsubscribe/weekly"
 # MEH-3212: the RFC 8058 one-click target named in the List-Unsubscribe
 # header (routers/producer_me_weekly_summary.py). Reached through the
 # frontend's /api rewrite, so the header carries our own domain.
 ONE_CLICK_PATH = "/weekly-summary/unsubscribe/one-click"
-
-
-def unsubscribe_headers(base: str, token: str) -> dict[str, str]:
-    """MEH-3212: List-Unsubscribe + RFC 8058 one-click, so a mail client can
-    offer its own «unsubscribe» button. The URL only acts on a POST; a GET of
-    it lands on the same page as the link in the body."""
-    query = urlencode({"token": token})
-    return {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{query}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
 
 
 def summary_enabled() -> bool:
@@ -151,28 +144,14 @@ def summary_enabled() -> bool:
 UNSUBSCRIBE_SCOPE = "weekly_summary_unsubscribe"
 
 
-def _key() -> OctKey:
-    return OctKey.import_key(settings.secret_key.encode())
-
-
 def create_unsubscribe_token(producer_id: UUID) -> str:
-    payload = {"sub": str(producer_id), "scope": UNSUBSCRIBE_SCOPE}
-    token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _key())
-    return token
+    return sign_link(UNSUBSCRIBE_SCOPE, str(producer_id))
 
 
 def decode_unsubscribe_token(token: str) -> UUID | None:
     """The producer id of a valid token, else None. Never raises."""
-    try:
-        claims: Any = jose_jwt.decode(
-            token, _key(), algorithms=[settings.algorithm]
-        ).claims
-    except (JoseError, ValueError):
-        return None
-    if claims.get("scope") != UNSUBSCRIBE_SCOPE:
-        return None
-    sub = claims.get("sub")
-    if not isinstance(sub, str):
+    sub = read_link(UNSUBSCRIBE_SCOPE, token)
+    if sub is None:
         return None
     try:
         return UUID(sub)
@@ -200,6 +179,48 @@ class SummaryEmail:
     numbers: WeeklyNumbers
     insights_url: str
     unsubscribe_url: str
+    # Public products, and how many of them have no photo (page_payoffs'
+    # count, the same one the insights card shows). 0 missing = no line.
+    products_total: int = 0
+    photos_missing: int = 0
+    products_url: str = ""
+
+
+def photo_line(missing: int, total: int) -> str | None:
+    """One sentence on products without a photo, or None when none is missing.
+    Hebrew counts: one / two / other, and «none of N» when all are missing
+    (wording chosen 25/12/2026; the insights card has a shorter one)."""
+    if missing <= 0 or total <= 0:
+        return None
+    if missing >= total:
+        words = {1: "למוצר שבחנות", 2: "לשני המוצרים בחנות"}
+        who = words.get(total, f"לאף אחד מ-{total} המוצרים בחנות")
+    else:
+        words = {
+            1: f"למוצר אחד מתוך {total} בחנות",
+            2: f"לשני מוצרים מתוך {total} בחנות",
+        }
+        who = words.get(missing, f"ל-{missing} מתוך {total} המוצרים בחנות")
+    return f"{who} שלכם עוד אין תמונה."
+
+
+def _photos_missing(db: Session, producer_id: UUID) -> tuple[int, int]:
+    """(public products, how many have no photo). A failed count costs the
+    email its photo line, never the email."""
+    try:
+        total, with_photo = product_photo_counts(db, producer_id)
+    except Exception:  # noqa: BLE001 — logged; the numbers still go out
+        db.rollback()
+        logger.warning(
+            "[WEEKLY-SUMMARY] producer_id=%s photo count failed",
+            producer_id,
+            exc_info=True,
+        )
+        return 0, 0
+    return total, total - with_photo
+
+
+PHOTO_LINK_TEXT = "להוספת תמונות למוצרים"
 
 
 def _rows(n: WeeklyNumbers) -> list[tuple[str, int]]:
@@ -222,15 +243,27 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
     rows = _rows(m.numbers)
     footer = "הסיכום הזה נשלח פעם בשבוע לבתי העסק במהמקור."
     stop = "להפסקת הסיכום השבועי"
+    photos = photo_line(m.photos_missing, m.products_total) if m.products_url else None
 
     plain = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{label}: {value}" for label, value in rows)
         + f"\n\nלכל הנתונים: {m.insights_url}\n\n"
-        f"{footer}\n{stop}: {m.unsubscribe_url}\n\nצוות מהמקור"
+        + (f"{photos}\n{PHOTO_LINK_TEXT}: {m.products_url}\n\n" if photos else "")
+        + f"{footer}\n{stop}: {m.unsubscribe_url}\n\nצוות מהמקור"
     )
 
     e = html_escape
+    photos_html = (
+        f"""\
+          <tr><td style="padding:0 22px 22px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.8;">
+            {e(photos)}<br>
+            <a href="{e(m.products_url)}" style="color:#2e6853;text-decoration:underline;">{e(PHOTO_LINK_TEXT)}</a>
+          </td></tr>
+"""
+        if photos
+        else ""
+    )
     rows_html = "".join(
         '<tr><td style="padding:6px 0;border-bottom:1px solid #E5DFD3;'
         f'text-align:right;">{e(label)}</td>'
@@ -248,10 +281,10 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
             {e(intro)}
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;font-size:15px;color:#1c1a17;">{rows_html}</table>
           </td></tr>
-          <tr><td style="padding:16px 22px 24px;text-align:center;">{button_table(m.insights_url, "לכל הנתונים", primary=False)}</td></tr>
-""",
+          <tr><td style="padding:16px 22px 24px;text-align:center;">{button_table(m.insights_url, "לכל הנתונים")}</td></tr>
+{photos_html}""",
         f"""{e(footer)}<br>
-        <a href="{e(m.unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">{e(stop)}</a>""",
+        <a href="{e(m.unsubscribe_url)}" style="color:#4B4840;text-decoration:underline;">{e(stop)}</a>""",
     )
     return subject, plain, html
 
@@ -259,26 +292,6 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
 # ---------------------------------------------------------------------------
 # The job.
 # ---------------------------------------------------------------------------
-
-
-def _owner(db: Session, producer_id: UUID) -> Any:
-    """The business's earliest account with a verified email (or None).
-
-    ORM rows are typed Any here: models.py is untyped, so its Column
-    attributes would read as Column[...] instead of their values.
-    """
-    owner: Any = (
-        db.query(User)
-        .filter(
-            User.producer_id == producer_id,
-            User.email.isnot(None),
-            User.email_verified.is_(True),
-            User.is_blocked.isnot(True),
-        )
-        .order_by(User.created_at.asc())
-        .first()
-    )
-    return owner
 
 
 def _is_business() -> Any:
@@ -331,12 +344,20 @@ class _Candidate:
     sent_at: Any
 
 
+def _still_due(now: datetime) -> Any:
+    """Wants the summary, and has not had one in the last 6 days."""
+    sent = Producer.weekly_summary_sent_at
+    return and_(
+        Producer.weekly_summary_opt_out.is_(False),
+        or_(sent.is_(None), sent < now - RESEND_AFTER),
+    )
+
+
 def _candidates(db: Session, now: datetime) -> list[_Candidate]:
     # Notifications audit 10/12: a Sunday that is a festival (Pesach, Shavuot,
     # Sukkot) skips the week; the numbers are in the dashboard meanwhile.
     if prefs.rest_day_today(now.astimezone(FIRE_TZ).date()):
         return []
-    cutoff = now - RESEND_AFTER
     rows: list[Any] = (
         db.query(
             Producer.id,
@@ -346,11 +367,7 @@ def _candidates(db: Session, now: datetime) -> list[_Candidate]:
         )
         .filter(
             _is_business(),
-            Producer.weekly_summary_opt_out.is_(False),
-            or_(
-                Producer.weekly_summary_sent_at.is_(None),
-                Producer.weekly_summary_sent_at < cutoff,
-            ),
+            _still_due(now),
         )
         .order_by(Producer.id)
         .all()
@@ -362,46 +379,11 @@ def _candidates(db: Session, now: datetime) -> list[_Candidate]:
 
 
 def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
-    """Atomically stamp the row for THIS run; True only for the winner.
-
-    The WHERE re-checks opt-out and the 6-day window inside the UPDATE, so a
-    second run that selected the same candidate before the first committed
-    gets zero rows back (Postgres re-evaluates the WHERE on the row the first
-    run updated). Committed at once so the other run can see it.
-    """
-    cutoff = now - RESEND_AFTER
-    stmt = (
-        update(Producer)
-        .where(
-            Producer.id == producer_id,
-            Producer.weekly_summary_opt_out.is_(False),
-            or_(
-                Producer.weekly_summary_sent_at.is_(None),
-                Producer.weekly_summary_sent_at < cutoff,
-            ),
-        )
-        .values(**send_stamp(weekly_summary_sent_at=now))  # MEH-4455: holds updated_at
-        .returning(Producer.id)
-        .execution_options(synchronize_session=False)
-    )
-    won = db.execute(stmt).first() is not None
-    db.commit()
-    return won
+    return claim_stamp(db, producer_id, _still_due(now), weekly_summary_sent_at=now)
 
 
 def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> None:
-    """Put the previous stamp back — only if it is still this run's claim."""
-    db.execute(
-        update(Producer)
-        .where(
-            Producer.id == producer_id,
-            Producer.weekly_summary_sent_at == now,
-        )
-        # MEH-4455: send_stamp holds updated_at.
-        .values(**send_stamp(weekly_summary_sent_at=previous))
-        .execution_options(synchronize_session=False)
-    )
-    db.commit()
+    unclaim_stamp(db, producer_id, "weekly_summary_sent_at", now, previous)
 
 
 def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str, int]:
@@ -431,7 +413,7 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
         counters["scanned"] += 1
         claimed = False
         try:
-            owner = _owner(db, pid)
+            owner = verified_owner(db, pid)
             if owner is None:
                 counters["no_owner"] += 1
                 continue
@@ -444,6 +426,8 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
             if not worth_sending(numbers):
                 counters["below_threshold"] += 1
                 continue
+            # Before the claim: a failed count rolls back, and must not undo it.
+            products_total, photos_missing = _photos_missing(db, pid)
             # Pause BEFORE claiming: a kill during the sleep leaves no claim.
             if not first_send:
                 _sleep(SEND_INTERVAL_SECONDS)
@@ -459,6 +443,9 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
                     numbers=numbers,
                     insights_url=f"{base}{INSIGHTS_PATH}",
                     unsubscribe_url=f"{base}{UNSUBSCRIBE_PATH}?token={token}",
+                    products_total=products_total,
+                    photos_missing=photos_missing,
+                    products_url=f"{base}{PRODUCTS_PATH}",
                 )
             )
             # send_email is fail-open and returns None on every path (its
@@ -472,7 +459,7 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
                 plain,
                 html=html,
                 test_cause=cand.test_business or owner_is_test,
-                headers=unsubscribe_headers(base, token),
+                headers=one_click_headers(ONE_CLICK_PATH, token),
                 kind="weekly_summary",
             )
             counters["sent"] += 1

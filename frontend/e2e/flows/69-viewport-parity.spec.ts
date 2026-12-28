@@ -2,6 +2,8 @@ import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 import { openAllInfoRows } from "../_info-rows";
+import { markSwipedRows, brokenRows } from "./_card-rows";
+import { readList } from "./_list-read";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -23,9 +25,7 @@ import { openAllInfoRows } from "../_info-rows";
  * every painted a[href], h1–h3, button and select in <main> is read as a key:
  * `link <path#hash>`, `h2 <text>`, `button <name>`, `select <name>`. The two
  * key sets must be equal, minus KNOWN.
- * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
- * its first three items on desktop, with a «see all» link both widths share.
- * A card's badge strip carries it too: how many pills fit depends on the
+ * A list inside [data-parity-trim] is skipped, today only a card's badge strip: how many pills fit depends on the
  * card's width, and the rest sit behind «+N» at every width.
  *
  * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
@@ -75,13 +75,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4547",
   },
   {
-    page: /^\/map$/,
-    side: "desktop",
-    key: /^h1 /,
-    reason: "On the phone the map fills the screen and the heading is the sheet's own title.",
-    card: "MEH-4547",
-  },
-  {
     page: /^\/\[slug\]$/,
     side: "desktop",
     key: /^button (הגדילו תמונה \d+|כל התמונות \(\d+\))$/,
@@ -98,19 +91,9 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/\[slug\]$/,
     side: "phone",
-    key: /^button (שתפו קישור לבית העסק|הוסיפו למועדפים)$/,
+    key: /^button (שתפו קישור לבית העסק|הוסיפו למועדפים: .+)$/,
     reason: "The phone's icon save and share buttons over the photo (see the desktop row above).",
     card: "MEH-4547",
-  },
-  {
-    page: /^\/$/,
-    side: "phone",
-    // ADR-046 row 5 (13/12): the desktop photo tiles became links to each
-    // category page, so the phone row's group chips (buttons that filter in
-    // place) no longer have a same-named button on desktop.
-    key: /^button (כל הקטגוריות|בשר ודגים|חלב וביצים|טיפוח ובית|ירקות ופירות|מאפים וקינוחים|מזווה)$/,
-    reason: "Once the photo category row scrolls away, the phone pins a compact category chip row under the header (HomeProducersGrid.jsx, useScrolledPast); desktop keeps the photo row, which holds the same choices as links to each category page (ADR-046 row 5).",
-    card: "MEH-3080",
   },
   // Mobile discovery bar (preview, MEH-3080, 15/12). Each row below was opened
   // at both widths before it was written; the reason names where the other
@@ -132,9 +115,16 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    key: /^link \/cart$/,
-    reason: "On home the phone's header row is hidden and the cart closes the search row (HomeHero.jsx, Sapir 22/12); on desktop it is in the header (site chrome, out of this spec).",
-    card: "MEH-3080",
+    key: /^link \/$/,
+    reason: "The logo joins the search row on the phone once the photo scrolls away (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
+    card: "MEH-4821",
+  },
+  {
+    page: /^\/$/,
+    side: "phone",
+    key: /^button שאלו את העוזרת$/,
+    reason: "The assistant's button sits in the phone's search row (HomeHero.jsx); on desktop it floats in the corner, and this spec skips what floats.",
+    card: "MEH-4821",
   },
   {
     page: /^\/(producers|map)$/,
@@ -151,20 +141,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
-    page: /^\/(producers|map|events|experiences|group-buys)$/,
-    side: "desktop",
-    key: /^button (בחירת עיר ואופן קבלה · )?בחרו עיר.*$/,
-    reason: "Desktop's city row (DiscoveryEntryRow); the phone opens the same LocationModal from the top bar's «עיר» button (site chrome). 66-discovery-city-parity checks that each width has exactly one.",
-    card: "MEH-3080",
-  },
-  {
-    page: /^\/(map|producers|events|experiences)$/,
-    side: "desktop",
-    key: /^button סינון( · \d+)?$/,
-    reason: "On the phone the filter sheet opens from the top bar's filter icon (site chrome, out of this spec). 76-discovery-bar-parity opens both sheets and compares what is inside.",
-    card: "MEH-3080",
-  },
-  {
     page: /^\/(map|producers)$/,
     side: "desktop",
     key: /^select מיון בתי עסק$/,
@@ -174,15 +150,8 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    key: /^button (הכל|היום|מחר|סוף השבוע|שוק|אחר)$/,
-    reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements); on desktop the time choices are in «סינון» too (MEH-3080). 76-discovery-bar-parity checks both sheets.",
-    card: "MEH-3080",
-  },
-  {
-    page: /^\/group-buys$/,
-    side: "desktop",
-    key: /^button (פתוחות להצטרפות|הגיעו ליעד|הושלמו)$/,
-    reason: "On the phone the status choices sit in the top bar's «סינון» sheet, as /events does with its categories.",
+    key: /^button (היום|מחר|סוף השבוע)$/,
+    reason: "The time choices are inside «סינון» at every width (MEH-3080); the categories stand on the row at every width (Sapir 26/12). 76-discovery-bar-parity checks both.",
     card: "MEH-3080",
   },
   {
@@ -344,7 +313,12 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
           } else {
             const named = (el.getAttribute("aria-labelledby") || "").split(/\s+/)
               .map((ref) => (ref && document.getElementById(ref)?.innerText) || "").join(" ").trim();
-            key = `button ${norm(named || el.getAttribute("aria-label") || el.innerText)}`;
+            const name = named || el.getAttribute("aria-label") || el.innerText;
+            // A card's heart names its own business. The card's heading and link
+            // already tell the cards apart, and a card another test added
+            // meanwhile is forgiven by those two keys alone (withoutTransientMapPair).
+            const isListHeart = el.matches('[data-testid="card-heart"], [data-testid^="save-"]');
+            key = `button ${norm(isListHeart ? name.split(":")[0] : name)}`;
           }
           keys.add(key);
           emitted.set(el, key);
@@ -467,13 +441,69 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
 
   test("a business page: nothing is on one width only", async ({ browser, request }) => {
     test.setTimeout(120_000);
-    const res = await request.get("/api/producers");
+    const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     const slug = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)
       .find((s): s is string => !!s);
     expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
     await expectSamePage(browser, `/${slug}`, "/[slug]");
+  });
+
+  // The shapes that shipped, drawn by hand, so the check is shown to fail
+  // whatever the catalog holds today.
+  test("the row check reports a second line and a missing card, and passes one row", async ({ page }) => {
+    const card = '<div class="c"><a href="/x">x</a><h3>x</h3></div>';
+    const row = (cls: string) => `<div class="r ${cls}" data-testid="${cls}">${card.repeat(5)}</div>`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setContent(`<style>
+      .r{display:flex;gap:16px;overflow-x:auto}.c{flex-shrink:0;width:280px}
+      @media(min-width:768px){.wraps,.hides{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.wraps .c,.hides .c{width:auto}
+        .hides .c:nth-child(n+4){display:none}}
+      </style><main>${row("wraps")}${row("hides")}${row("rail")}</main>`);
+    expect(await markSwipedRows(page)).toBe(3);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(await brokenRows(page)).toEqual({ left: 3, broken: ["wraps: 5 cards on 2 lines", "hides: 2 of 5 cards are missing"] });
+  });
+
+  test("rows of cards on the home page and a business page stay one row on a computer", async ({ browser, request }) => {
+    test.setTimeout(120_000);
+    const res = await readList(request, "/api/producers");
+    expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
+    const slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
+      .map((p) => p.slug).filter((s): s is string => !!s).slice(0, 3);
+    const ctx = await freshContext(browser, { viewport: { width: 390, height: 844 } });
+    const found: string[] = [];
+    let seen = 0;
+    try {
+      const page = await ctx.newPage();
+      for (const path of ["/", "/producers/season", ...slugs.map((s) => `/${s}`)]) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(path);
+        await page.locator("main").first().waitFor();
+        // Lazy rows mount as they come near.
+        await page.evaluate(async () => {
+          const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+          for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+            scrollTo({ top: y, behavior: "instant" });
+            for (let f = 0; f < 12; f++) await frame();
+          }
+        });
+        await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
+        const marked = await markSwipedRows(page);
+        for (const width of [1280, 1024, 768]) {
+          await page.setViewportSize({ width, height: 800 });
+          const { left, broken } = await brokenRows(page);
+          expect(left, `${path} at ${width}: a row was rebuilt on the resize and lost its mark`).toBe(marked);
+          found.push(...broken.map((b) => `${path} at ${width}: ${b}`));
+        }
+        seen += marked;
+      }
+    } finally {
+      await ctx.close();
+    }
+    expect(found, found.join("\n")).toEqual([]);
+    expect(seen, "no page had a swiped row of cards, so nothing was checked").toBeGreaterThan(0);
   });
 
   for (const kind of ["events", "group-buys"] as const) {

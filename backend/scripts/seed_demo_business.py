@@ -949,7 +949,7 @@ def _golden_new_business(db, spec: dict, category):
         has_physical_location=True,
         offers_delivery=False,
         availability_state="accepting_orders",
-        kashrut_badges=["badatz"] if is_kashrut else [],
+        kashrut_badges=["rabanut", "badatz"] if is_kashrut else [],
         kashrut_verified_at=now if is_kashrut else None,
         kashrut_expires_at=now + timedelta(days=300) if is_kashrut else None,
     )

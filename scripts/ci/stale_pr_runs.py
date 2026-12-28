@@ -127,7 +127,7 @@ def sweep(apply=False):
             failures.append(r["id"])
             print(f"::warning::Skipped {r['id']} ({type(error).__name__})")
     if pending:
-        # An always() final gate can survive normal cancellation.
+        # A run from before 25/12 (MEH-4440) or to main keeps its gate after a normal cancel.
         time.sleep(30)
         for r, pr, why in pending:
             # Stop here if a job has already started. Never interrupt active work.

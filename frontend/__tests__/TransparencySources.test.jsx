@@ -30,7 +30,7 @@ describe("kosher badge: the date the certificate was checked (MEH-4459)", () => 
   it("shows the check date when the admin stamped one", () => {
     renderHe(<KosherProbe producer={{ kashrut_verified_at: "2026-11-03T10:00:00Z" }} />);
     expect(screen.getByTestId("probe").textContent).toBe(
-      "המוצרים תחת השגחת כשרות. צוות מהמקור בדק את התעודה בתאריך 03.11.2026.",
+      "בית העסק הציג תעודת כשרות. צוות מהמקור בדק את התעודה בתאריך 03.11.2026.",
     );
   });
 

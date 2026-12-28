@@ -50,12 +50,14 @@ from app.services.email_failure_digest import (
 from app.services.email_outbox import enqueue_email
 from app.services.ops_alert import report_ops_alert
 from app.services.outbound_guard import scheduled_send_blocked
-from app.services.product_order_outbox import (
+from app.services.product_order_copy import (
+    _no_links,  # noqa: PLC2701 — a name cannot become a button in the email
+)
+from app.services.product_order_facts import (
     _day,  # noqa: PLC2701 — an order's day and hour, written one way
     _hhmm,  # noqa: PLC2701
-    _no_links,  # noqa: PLC2701 — a name cannot become a button in the email
-    order_people,
 )
+from app.services.product_order_outbox import order_people
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -83,8 +85,9 @@ _REASONS = {
     "provider": "השליחה נכשלה",
     "error": "השליחה נכשלה",
 }
-# Not a failure, and not proof that the business heard either: the WhatsApp
-# says «waiting for your approval», so an auto-confirmed order has only the email.
+# Not a failure, and not proof that the business heard either: no WhatsApp went
+# out for an order that did not wait for approval, because the business approved
+# it by hand first (or AUTO_APPROVED_LIVE is off).
 _NOT_SENT_BY_DESIGN = "auto_confirmed"
 
 SUBJECT = "מהמקור: {business} לא קיבלו הודעה על הזמנה חדשה"

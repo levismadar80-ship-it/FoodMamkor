@@ -13,8 +13,8 @@ vi.mock("next-intl", () => ({
       login_cta: "היכנסו",
       dismiss_cta: "אולי אחר כך",
       // favorites.button (chunk 4b)
-      saved_toast_first_time: "נשמר! תמצאי את המועדפים בלשונית ❤️ בתחתית",
-      saved_toast: "נשמר למועדפים ❤️",
+      saved_business_toast: "נשמר במועדפים. אפשר לבקש שם עדכונים מבית העסק.",
+      see_list: "למועדפים",
       removed_toast: "הוסר מהמועדפים",
       error_generic: "משהו השתבש, נסי שוב",
       add_aria: "הוסף למועדפים",
@@ -59,7 +59,7 @@ vi.mock("@/lib/toast", () => {
   showToast.success = vi.fn();
   showToast.error = vi.fn();
   showToast.info = vi.fn();
-  return { showToast };
+  return { showToast, dismissToast: vi.fn() };
 });
 
 // Mock Phosphor icons as spans so we can assert presence. HeartStraight/X keep
@@ -74,6 +74,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Confetti: (props) => <span data-testid="phosphor-icon" {...props} />,
   Handbag: (props) => <span data-testid="phosphor-icon" {...props} />,
   Truck: (props) => <span data-testid="phosphor-icon" {...props} />,
+  UsersThree: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-1361: the new_recipe toggle row's icon.
   CookingPot: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-2828: the new_group_buy toggle row's icon.
@@ -81,6 +82,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ChatCircle: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-4569: business update subscription row.
   Megaphone: (props) => <span data-testid="phosphor-icon" {...props} />,
+  UsersThree: (props) => <span data-testid="phosphor-icon" {...props} />,
 }));
 
 // MEH-4431: the api mock is shared by every case. Cases call through it,
@@ -343,8 +345,8 @@ describe("FavoriteButton", () => {
 
 // MEH-2535: one confirmation per save. A page that handles the save itself
 // (onFavorited — the business page opens its «קבלת עדכונים» dialog) gets no
-// toast on top of it; without the callback the toast is unchanged. The
-// first-time hint is not burned by a suppressed save.
+// toast on top of it; without the callback the toast says where the
+// saved business is.
 describe("FavoriteButton — toast vs page handoff (MEH-2535)", () => {
   beforeEach(async () => {
     await resetApiMock();
@@ -355,31 +357,33 @@ describe("FavoriteButton — toast vs page handoff (MEH-2535)", () => {
     showToast.success.mockClear();
   });
 
-  it("with onFavorited: the callback fires, no toast, the first-time hint is kept", async () => {
+  it("with onFavorited: the callback fires, no toast", async () => {
     const { showToast } = await import("@/lib/toast");
     const onFavorited = vi.fn();
     render(<FavoriteButton producerId={7} variant="quiet" onFavorited={onFavorited} />);
     fireEvent.click(screen.getByRole("button", { name: /הוסף למועדפים$/ }));
     await waitFor(() => expect(onFavorited).toHaveBeenCalledTimes(1));
     expect(showToast.success).not.toHaveBeenCalled();
-    expect(localStorage.getItem("favorite_hint_shown")).toBeNull();
   });
 
-  it("without onFavorited, first save: the first-time toast, flag written", async () => {
+  it("without onFavorited: one toast, with the way to the favorites", async () => {
     const { showToast } = await import("@/lib/toast");
     render(<FavoriteButton producerId={8} />);
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
     await waitFor(() => expect(showToast.success).toHaveBeenCalledTimes(1));
-    expect(showToast.success.mock.calls[0][0]).toBe("נשמר! תמצאי את המועדפים בלשונית ❤️ בתחתית");
-    expect(localStorage.getItem("favorite_hint_shown")).toBe("1");
+    expect(showToast.success).toHaveBeenCalledWith("נשמר במועדפים. אפשר לבקש שם עדכונים מבית העסק.",
+      expect.objectContaining({ action: { label: "למועדפים", href: "/favorites" } }));
   });
 
-  it("without onFavorited, later save: the regular toast", async () => {
+  it("MEH-4467: a save the server accepted stays saved when the browser blocks storage", async () => {
     const { showToast } = await import("@/lib/toast");
-    localStorage.setItem("favorite_hint_shown", "1");
-    render(<FavoriteButton producerId={9} />);
+    showToast.error.mockClear();
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    render(<FavoriteButton producerId={10} />);
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
     await waitFor(() => expect(showToast.success).toHaveBeenCalledTimes(1));
-    expect(showToast.success.mock.calls[0][0]).toBe("נשמר למועדפים ❤️");
+    getItem.mockRestore();
+    expect(showToast.error).not.toHaveBeenCalled();
+    expect(isFavorited(10)).toBe(true);
   });
 });

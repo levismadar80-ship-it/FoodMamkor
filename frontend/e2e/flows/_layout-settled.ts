@@ -1,4 +1,5 @@
-import type { Locator } from "@playwright/test";
+import { test, type Locator } from "@playwright/test";
+import { readdirSync, readFileSync } from "node:fs";
 
 /**
  * Module:   _layout-settled
@@ -33,15 +34,53 @@ import type { Locator } from "@playwright/test";
  * deep link finished": callers that open a deep link first wait for the URL to
  * carry `?group=` (the resolver's last navigation), then for quiet.
  */
+/**
+ * NO FRAMES (26/12, PR #7975 run, spec manual/dashboard-products row 43). A page
+ * can get no animation frame at all while its timers and scripts run. The trace
+ * showed this gate passing on the 100 ms timer only, then Playwright's click
+ * waiting 20 s for "stable": its stability check counts animation frames, so
+ * with none it never answers. Locally, stopping Chromium's GPU process (it holds
+ * the display compositor) gives exactly that log. What stops it on a CI runner
+ * is not known yet. So when a whole wait passes without one frame, the test
+ * gets an attachment «no-animation-frames» (frame and timer counts, visibility,
+ * and the state of every GPU process on the machine) and a «compositor-stall»
+ * annotation. It fails nothing by itself: the click after it still fails as
+ * before, now with the evidence that names the cause.
+ */
 export async function layoutSettled(target: Locator, frames = 10): Promise<void> {
-  await target.evaluate(
+  const r = await target.evaluate(
     (el, n) =>
-      new Promise<void>((resolve, reject) => {
+      new Promise<{ rafTicks: number; timerTicks: number; visibility: string; hasFocus: boolean }>((resolve, reject) => {
         let last = "";
         let same = 0;
-        // A timer, not a check inside tick: rAF stops on a hidden page, and the
-        // gate must then fail by name instead of waiting out the test timeout.
-        const timer = setTimeout(() => reject(new Error(`layout still moving after 10 s (last ${last})`)), 10_000);
+        let rafTicks = 0;
+        let timerTicks = 0;
+        // A timer, not a check inside tick, so the gate fails by name instead of
+        // waiting out the test timeout.
+        const timer = setTimeout(
+          () => reject(new Error(`layout still moving after 10 s (last ${last}; frames ${rafTicks}, timer ticks ${timerTicks})`)),
+          10_000,
+        );
+        // The next frame, or 100 ms when the browser draws none: on 26/12 (#7893)
+        // a page got no frame at all in 10 s, and the gate called it «moving».
+        const next = () => {
+          let done = false;
+          const once = () => {
+            if (done) return;
+            done = true;
+            tick();
+          };
+          // Every frame counts, also one that comes after the timer: a slow
+          // frame is still a frame, and only zero frames is the stall.
+          requestAnimationFrame(() => {
+            rafTicks++;
+            once();
+          });
+          setTimeout(() => {
+            if (!done) timerTicks++;
+            once();
+          }, 100);
+        };
         const tick = () => {
           const r = el.getBoundingClientRect();
           const sig = `${r.top}|${r.left}|${r.height}|${r.width}|${window.scrollY}|${document.documentElement.scrollHeight}`;
@@ -49,12 +88,55 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
           last = sig;
           if (same >= n) {
             clearTimeout(timer);
-            return resolve();
+            return resolve({ rafTicks, timerTicks, visibility: document.visibilityState, hasFocus: document.hasFocus() });
           }
-          requestAnimationFrame(tick);
+          next();
         };
-        requestAnimationFrame(tick);
+        next();
       }),
     frames,
   );
+  if (r.rafTicks === 0) await reportNoFrames(r);
+}
+
+/** What each GPU process on the machine is doing. Linux /proc only; elsewhere,
+ *  or with no GPU process, the list is empty. `threads` says what every thread
+ *  waits on (name, state, kernel wait point; «?» = not readable, «0» = not
+ *  waiting or hidden). It is what found the cause in a public report of the same
+ *  symptom (kirana-ui PR 339: the GPU main thread waited on a silent display). */
+function gpuProcesses() {
+  const read = (path: string) => {
+    try {
+      return readFileSync(path, "utf8").trim();
+    } catch {
+      return "?";
+    }
+  };
+  const list = (path: string) => {
+    try {
+      return readdirSync(path).filter((p) => /^\d+$/.test(p));
+    } catch {
+      return [];
+    }
+  };
+  const uptime = Number.parseFloat(read("/proc/uptime"));
+  return list("/proc")
+    .filter((pid) => read(`/proc/${pid}/cmdline`).includes("--type=gpu-process"))
+    .map((pid) => {
+      // Fields 3-22 of stat: state, parent pid, …, CPU ticks, start time (last).
+      const stat = (read(`/proc/${pid}/stat`).split(") ").pop() ?? "").split(" ").slice(0, 20);
+      const threads = list(`/proc/${pid}/task`).map((tid) => {
+        const t = `/proc/${pid}/task/${tid}`;
+        const state = (read(`${t}/stat`).split(") ").pop() ?? "").split(" ")[0];
+        return `${read(`${t}/comm`)} ${state} ${read(`${t}/wchan`)}`;
+      });
+      // 100 ticks a second on every Linux this runs on.
+      return { pid, ageSeconds: Math.round(uptime - Number(stat[19]) / 100), stat: stat.join(" "), threads };
+    });
+}
+
+async function reportNoFrames(r: object): Promise<void> {
+  const body = JSON.stringify({ ...r, gpu: gpuProcesses(), at: new Date().toISOString() }, null, 2);
+  await test.info().attach("no-animation-frames", { body, contentType: "application/json" });
+  test.info().annotations.push({ type: "compositor-stall", description: "0 animation frames during layoutSettled" });
 }

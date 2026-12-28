@@ -1,9 +1,11 @@
 // @ts-check
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { useInsideScreen } from "@/lib/use-inside-screen";
+import { useDismiss } from "@/lib/use-dismiss";
 
 const POSITION_CLASSES = {
   top: "bottom-full left-1/2 -translate-x-1/2 mb-2", // rtl-ok: horizontal center, direction-neutral
@@ -22,6 +24,8 @@ export default function InfoTooltip({
   const triggerLabel = label ?? t("trigger_aria");
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
+  /** @type {import("react").RefObject<HTMLSpanElement | null>} */
+  const bubbleRef = useRef(null);
   const tooltipId = useId();
   // MEH-2178: what `open` was BEFORE hover touched it, so a click can toggle
   // against the user's intent rather than against the hover state.
@@ -38,32 +42,15 @@ export default function InfoTooltip({
   // race on mobile — which is where the ⓘ is actually used.
   const isMouse = (e) => e.pointerType === "mouse";
 
-  useEffect(() => {
-    if (!open) return;
+  // This closes from OUTSIDE the trigger's own handlers, so it must clear the
+  // baseline too. Otherwise Escape-then-click computes !true === false and the
+  // click reads as a no-op (MEH-2178).
+  useDismiss(open, [wrapperRef], () => {
+    openBeforeHoverRef.current = false;
+    setOpen(false);
+  }, { press: "pointerdown" });
 
-    // Both of these close from OUTSIDE the trigger's own handlers, so they
-    // must clear the baseline too. Otherwise Escape-then-click computes
-    // !true === false and the click reads as a no-op (MEH-2178).
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        openBeforeHoverRef.current = false;
-        setOpen(false);
-      }
-    };
-    const handlePointerDown = (e) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
-        openBeforeHoverRef.current = false;
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener("keydown", handleKey);
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.removeEventListener("pointerdown", handlePointerDown);
-    };
-  }, [open]);
+  useInsideScreen(bubbleRef, open && (position === "top" || position === "bottom"), content);
 
   return (
     <span className="relative inline-block align-middle" ref={wrapperRef}>
@@ -99,9 +86,10 @@ export default function InfoTooltip({
       </Pressable>
       {open && (
         <span
+          ref={bubbleRef}
           id={tooltipId}
           role="tooltip"
-          className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 bg-text text-white text-2xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}
+          className={`pointer-events-none absolute z-tooltip whitespace-normal w-56 max-w-[calc(100vw-16px)] bg-text text-white text-xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`}
         >
           {content}
         </span>

@@ -6,12 +6,10 @@ import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
-import api from "@/lib/api";
-import { showToast } from "@/lib/toast";
+import { useHeartSave } from "@/lib/use-heart-save";
 import {
   ensureSavedLoaded,
   isSaved,
-  setSavedLocal,
   subscribeSaved,
 } from "@/lib/saved-cache";
 import {
@@ -22,6 +20,7 @@ import {
 import LoginPromptModal from "./LoginPromptModal";
 import { OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
+import { labelWithItem } from "@/lib/label-in-name";
 
 /**
  * SaveButton — the heart for a recipe, event or experience (MEH-2558,
@@ -44,9 +43,10 @@ import Pressable from "@/components/ui/Pressable";
 const PHOTO = { button: OVERLAY_ICON_BUTTON, face: OVERLAY_ICON_FACE, size: OVERLAY_ICON_SIZE };
 const VARIANT = { overlay: PHOTO, row: PHOTO };
 
-export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
+/** @param {{ itemType: "recipe" | "event" | "experience", itemId: number | string, itemName: string, variant?: "overlay" | "row" }} props */
+export default function SaveButton({ itemType, itemId, itemName, variant = "overlay" }) {
   const t = useTranslations("favorites.button");
-  const tError = useTranslations("error");
+  const save = useHeartSave();
   const { user } = useAuth();
   const isPreview = usePreviewMode();
   const [saved, setSaved] = useState(false);
@@ -81,37 +81,7 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     }
     const next = !saved;
     setLoading(true);
-    setSaved(next);
-    setSavedLocal(itemType, itemId, next);
-    try {
-      if (next) {
-        await api.post(`/users/me/saved/${itemType}/${itemId}`);
-        let firstTime = false;
-        try {
-          // eslint-disable-next-line no-restricted-syntax -- read inside a click or submit handler, after the page is on screen
-          firstTime = !localStorage.getItem("favorite_hint_shown");
-          if (firstTime) localStorage.setItem("favorite_hint_shown", "1");
-        } catch {
-          // storage blocked — fall back to the short toast
-        }
-        showToast.success(t(firstTime ? "saved_toast_first_time" : "saved_toast"), {
-          icon: <HeartStraight size={18} weight="fill" />,
-          ...(firstTime ? { duration: 4000 } : {}),
-        });
-      } else {
-        await api.delete(`/users/me/saved/${itemType}/${itemId}`);
-        showToast.success(t("removed_toast"));
-      }
-    } catch (err) {
-      // Already gone server-side (DELETE 404) — the empty heart is right.
-      if (!next && err?.response?.status === 404) {
-        setLoading(false);
-        return;
-      }
-      setSaved(!next);
-      setSavedLocal(itemType, itemId, !next);
-      showToast.error(tError("generic"));
-    }
+    await save.item(itemType, itemId, next, setSaved);
     setLoading(false);
   };
 
@@ -131,7 +101,7 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     window.scrollTo({ top: intent.scrollY });
   }, [user, pendingType, itemType, itemId]);
 
-  const label = saved ? t("remove_aria") : t("add_aria");
+  const label = labelWithItem(saved ? t("remove_aria") : t("add_aria"), itemName);
   const look = VARIANT[variant] ?? VARIANT.overlay;
   const heart = (
     <HeartStraight

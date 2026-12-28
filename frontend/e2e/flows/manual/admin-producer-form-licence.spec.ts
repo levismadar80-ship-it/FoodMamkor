@@ -300,7 +300,7 @@ async function openNewProducer(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "הוסיפו בית עסק חדש" }), "control: the new-producer page never rendered").toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("checkbox", { name: "לחמים ואפייה" })).toBeVisible();
 }
-const saveBtn = (page: Page) => page.getByRole("button", { name: "צור עסק" });
+const saveBtn = (page: Page) => page.getByRole("button", { name: "צרי עסק" });
 const typeSection = (page: Page) => page.getByTestId("business-type-section");
 const physical = (page: Page) => page.getByTestId("admin-place-onsite"); // MEH-4006: «קנייה או איסוף במקום»
 const delivery = (page: Page) => page.getByRole("checkbox", { name: "משלוחים", exact: true });
@@ -308,7 +308,7 @@ const nationwide = (page: Page) => page.getByRole("checkbox", { name: "משלו�
 /** The delivery-cities block (not the nationwide exclusion block, which has its own combobox). */
 const citiesBlock = (page: Page) => typeSection(page).getByTestId("delivery-cities-block");
 const cityInput = (page: Page) => citiesBlock(page).getByRole("combobox");
-const chip = (page: Page, city: string) => citiesBlock(page).getByRole("button", { name: `הסר ${city}` });
+const chip = (page: Page, city: string) => citiesBlock(page).getByRole("button", { name: `הסרת ${city}` });
 /**
  * Remove a city chip by keyboard. On the CI mobile runner a pointer click on the
  * 12px × was intercepted for 20 s by the chip wrapper / the chip itself (measured
@@ -362,7 +362,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     const field = licenceInput(page);
     await expect(field).toBeVisible();
     await expect(page.getByText("מספר רישיון ייצור (מומלץ)")).toBeVisible();
-    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש רישיון ייצור ממשרד הבריאות")).toBeVisible();
+    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש בדרך כלל רישיון ייצור ממשרד הבריאות")).toBeVisible();
     await expect(page.getByRole("button", { name: "יש לי רישיון ייצור ↓" })).toHaveCount(0);
     await page.getByLabel("שם העסק").fill("קצביית הכפר");
     await saveBtn(page).click();
@@ -522,7 +522,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await input.press("ArrowDown");
     await input.press("Enter");
     await expect(chip(page, "חיפה")).toBeVisible();
-    await expect(citiesBlock(page).getByRole("button", { name: /^הסר / })).toHaveText(["×", "×"]);
+    await expect(citiesBlock(page).getByRole("button", { name: /^הסרת / })).toHaveText(["×", "×"]);
     await expect(input).toHaveValue("");
     await input.press("Backspace");
     await expect(chip(page, "חיפה")).toHaveCount(0);
@@ -579,7 +579,7 @@ test.describe("/admin/producers — completeness dot for delivery-only businesse
     const yellow = dot(r, "חסרים פרטים");
     await expect(yellow).toBeVisible();
     await expect(yellow).toHaveAttribute("title", "חסרים פרטים: אזורי משלוח");
-    await expect(yellow.locator("svg")).toHaveClass(/text-warning-500/);
+    await expect(yellow.locator("svg")).toHaveClass(/text-warning-700/);
     await expect(dot(r, "שלם")).toHaveCount(0);
     // Control on the same page: the nationwide sibling is green.
     await expect(dot(page.getByRole("row", { name: /משלוחים ארציים/ }), "שלם")).toBeVisible();

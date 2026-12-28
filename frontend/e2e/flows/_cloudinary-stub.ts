@@ -87,6 +87,7 @@ import {
   stubHolidayHoursForFakeToken,
 } from "./_unstubbed-me-guard";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
+import { installMainThreadProbe, explainFailure } from "./_main-thread-probe";
 // MEH-4467: records the pages each spec opens (only when E2E_ROUTE_MAP is set).
 import { attachRouteRecorder } from "./_route-map";
 import { stateChecksInitScript } from "./_state-checks";
@@ -163,6 +164,13 @@ export async function freshContext(browser: Browser, options?: BrowserContextOpt
   return ctx;
 }
 
+/** A window that does not fit at 200% text only warns until this day, then it fails the test (MEH-4467). */
+const WINDOW_BIG_TEXT_FAILS_FROM = "2027-01-04";
+/** How long the end-of-test check waits for the page of a test that already failed (MEH-4854). */
+const STATE_CHECK_ANSWER_MS = 5000;
+/** The size is held from 375px up, as on the pages (spec 94); a narrower screen only warns. */
+const windowDoesNotFit = (problem: string) => Number(/^window-big-text (\d+)px/.exec(problem)?.[1] ?? 0) >= 375;
+
 // `page` is deliberately NOT declared in the extend generic: an empty generic is
 // how Playwright is told this OVERRIDES the built-in fixture rather than
 // declaring a new one that shadows it.
@@ -177,7 +185,8 @@ export const test = base.extend<{
   // Default from STATE_CHECKS; an option so the self-test can run the fixture in `fail` mode.
   stateChecksMode: [((process.env.STATE_CHECKS as "off" | "warn" | "fail") || "warn"), { option: true }],
   // Sapir 15/12 (MEH-3080): layout checks in the states a test reaches (a dialog
-  // just opened, a scroll at rest). See _state-checks.ts. WARN only by default;
+  // just opened, a scroll at rest). See _state-checks.ts. WARN only by default,
+  // but for a window that does not fit at 200% text (see the date above);
   // STATE_CHECKS=fail fails the test, STATE_CHECKS=off disables it. Problems come
   // through a context binding, so a navigation or a closed page loses none.
   stateChecks: [
@@ -194,18 +203,25 @@ export const test = base.extend<{
       await context.addInitScript({ content: stateChecksInitScript() });
       await use();
       // Check the state the test ended in; timers still pending are cancelled.
+      // MEH-4854: a frozen page never answers this evaluate; it waited 40 s on
+      // three editor tests and put a teardown timeout over their real error. So
+      // a test that already failed waits 5 s and moves on. A passing test waits
+      // as before: a slow page load also gives no answer, and is no fault.
+      const failed = testInfo.status !== testInfo.expectedStatus;
       for (const p of context.pages()) {
         if (p.isClosed()) continue;
-        await p
+        const ran = p
           .evaluate(() => (window as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow?.())
           .catch(() => {});
+        await (failed ? Promise.race([ran, new Promise((r) => setTimeout(r, STATE_CHECK_ANSWER_MS))]) : ran);
       }
       if (!found.size) return;
       const spec = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
       const list = [...found];
       await testInfo.attach("state-checks", { body: list.join("\n"), contentType: "text/plain" });
       for (const p of list) console.log(`::warning::state-check ${spec} ${p}`);
-      if (mode === "fail") throw new Error(`state-checks found ${list.length} problem(s):\n${list.join("\n")}`);
+      const failing = mode === "fail" ? list : new Date().toISOString() >= WINDOW_BIG_TEXT_FAILS_FROM ? list.filter(windowDoesNotFit) : [];
+      if (failing.length) throw new Error(`state-checks found ${failing.length} problem(s):\n${failing.join("\n")}`);
     },
     { auto: true },
   ],
@@ -214,6 +230,8 @@ export const test = base.extend<{
     // MEH-3809: installed before any navigation, so the first document's
     // layout shifts and errors are seen. See _load-guard.ts.
     const loadState = loadGuard === "off" ? null : await installLoadGuard(page);
+    // MEH-4854: on a failure, whether the page's own JavaScript was stuck, and where.
+    const mainThread = await installMainThreadProbe(page, browserName);
     // Keep this last-resort fake-token guard on the fixture's context so its tabs share it.
     const specFile = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
     if (!baseURL) throw new Error("The fake-token guard requires a configured Playwright baseURL");
@@ -230,6 +248,7 @@ export const test = base.extend<{
     await stubCatalogConnectionsForFakeToken(page);
     await stubImageHosts(page);
     await use(page);
+    await explainFailure(page, mainThread, testInfo);
     if (loadState) await enforceLoadGuard(page, loadState, testInfo, { browserName, mode: loadGuard });
   },
 });

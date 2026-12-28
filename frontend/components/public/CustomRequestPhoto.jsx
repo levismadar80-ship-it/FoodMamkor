@@ -17,13 +17,12 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import api from "@/lib/api";
 import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { Camera } from "@phosphor-icons/react";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
-import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import ImageWithFallback from "@/components/ImageWithFallback";
 
 const THUMB_PX = 96;
@@ -34,8 +33,8 @@ const THUMB_PX = 96;
  */
 export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn }) {
   const t = useTranslations("producer.detail.custom_request");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  const { uploading: busy, pick } = useImageUpload({ to: "orderPhoto", words: { failed: t("photo_failed") }, onError: setError });
   const icon = <Camera size={20} aria-hidden="true" />;
   if (!signedIn) {
     return (
@@ -47,29 +46,13 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
     );
   }
 
-  const upload = async (/** @type {any} */ e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await api.post("/upload/person-photo/orders", fd);
-      onChange(res.data.url);
-    } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("photo_failed"));
-    } finally {
-      setBusy(false);
-      e.target.value = "";
-    }
-  };
+  const upload = (/** @type {any} */ e) => pick(e, onChange);
 
   return (
     <div className="space-y-2" data-testid="custom-request-photo">
       <p className="text-sm font-medium text-text">{t("photo")}</p>
       {value ? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <ImageWithFallback src={value} alt={t("photo")} width={THUMB_PX} height={THUMB_PX} optimizeWidth={THUMB_PX} className="w-24 h-24 rounded-lg object-cover" />
           <Button type="button" variant="outlined" size="sm" onClick={() => onChange("")} data-testid="custom-request-photo-remove">{t("photo_remove")}</Button>
         </div>

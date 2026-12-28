@@ -62,9 +62,11 @@ describe("MEH-2298 /api pass-through", () => {
         "x-real-ip": "203.0.113.7",
         "x-edge-secret": "guess",
         "x-edge-client-ip": "1.2.3.4",
+        "x-edge-caller": "site-server",
       }),
     );
     const sent = res.init.request.headers;
+    expect(sent.get("x-edge-caller")).toBeNull();
     expect(sent.get("x-edge-secret")).toBe(SECRET);
     expect(sent.get("x-edge-client-ip")).toBe("203.0.113.7");
   });

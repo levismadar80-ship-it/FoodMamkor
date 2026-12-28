@@ -32,7 +32,7 @@ const ALLOWED = {
   // are a live region announced on insert, not read in sequence.
   "components/Toaster.jsx": { count: 1, why: "toast stack direction, live region" },
   // MEH-4417 removed four "decorative" allowances (the event-row photo band
-  // and the login / register / AuthSplitLayout photo panes). Decorative was
+  // and the login / register photo panes). Decorative was
   // not enough: an element that CSS moves BEFORE a sibling which comes earlier
   // in the HTML is drawn in the wrong place while the page is still being
   // parsed, then jumps when the rest arrives — CLS 0.400 on /forgot-password.
@@ -45,7 +45,7 @@ const ALLOWED = {
   "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx": { count: 1, why: "sidebar card, DOM order kept (MEH-3586, the event page layout)" },
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": { count: 1, why: "sidebar card, DOM order kept" },
-  "app/[locale]/events/EventsClient.jsx": { count: 2, why: "phone toolbar grid: the list/calendar switch sits on the hub tab row, the city field on the row under it; controls inside one toolbar, not a section (15/12)" },
+  "components/ExperienceSessionsField.jsx": { count: 2, why: "one session row: on a phone the date sits above the capacity and remove button; controls inside one row, not a section (MEH-4467)" },
 };
 
 function walk(dir) {

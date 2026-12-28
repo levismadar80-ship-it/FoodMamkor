@@ -28,6 +28,24 @@ def test_the_cell_carries_the_colour_and_the_space(primary, fill):
     assert CELL.findall(row) == [(fill, "https://x.example/a?b=1&amp;c=2", "לצפייה")]
 
 
+def test_buttons_that_stand_together_are_one_width_and_one_height():
+    """Two labels of different length used to give two widths, and a button
+    took its height from the text around it (24/12)."""
+    html = email_layout.text_to_html(
+        "מהמקור - נושא",
+        "שורה.\n\nלבחירת סיסמה חדשה: https://x.example/a\nליצירת קשר: https://x.example/b",
+    )
+    assert [label for _, _, label in CELL.findall(html)] == [
+        "לבחירת סיסמה חדשה",
+        "ליצירת קשר",
+    ]
+    tables = re.findall(
+        r'<table role="presentation" align="center".*?</table>', html, re.S
+    )
+    assert len(tables) == 1 and tables[0].count("display:block") == 2
+    assert html.count("line-height:22px") == 2
+
+
 # A link drawn as a button in a service's source, and what stands before it.
 BY_HAND = re.compile(r"(.{0,300})<a href=[^>]*?[;\"' ]padding:1\d", re.S)
 

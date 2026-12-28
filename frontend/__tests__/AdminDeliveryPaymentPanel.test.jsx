@@ -53,6 +53,14 @@ beforeEach(() => {
 });
 
 describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
+  it("no heading level is skipped: the delivery zones are an h3 under the section's h2", () => {
+    mount([area("חיפה")]);
+    const section = within(screen.getByTestId("admin-section-delivery"));
+    expect(section.getByRole("heading", { level: 2 })).toHaveTextContent(D.heading);
+    expect(section.getByRole("heading", { level: 3, name: D.zones_label })).toBeInTheDocument();
+    expect(section.queryByRole("heading", { level: 4 })).toBeNull();
+  });
+
   it("renders the three owner editors under their owner headings", () => {
     mount([area("חיפה")]);
     expect(screen.getByTestId("admin-section-delivery")).toHaveTextContent(D.heading);
@@ -86,6 +94,16 @@ describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
     mount([area("חיפה"), area("עכו")]);
     expect(screen.getByTestId("delivery-bulk-day")).toBeInTheDocument();
     expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
+  });
+
+  it("cities ticked, no day picked: apply waits, and the days stay (MEH-4467)", () => {
+    mount([area("חיפה", { delivery_day: "שלישי" }), area("עכו", { delivery_day: "שני" })]);
+    fireEvent.click(screen.getByTestId("delivery-bulk-city-עכו"));
+    expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("delivery-bulk-apply"));
+    expect(screen.getByTestId("delivery-day-select-עכו")).toHaveValue("שני");
+    fireEvent.change(screen.getByTestId("delivery-bulk-day-select"), { target: { value: "שלישי" } });
+    expect(screen.getByTestId("delivery-bulk-apply")).toBeEnabled();
   });
 
   it("bulk day goes to the ticked cities only and saves to the admin route", async () => {

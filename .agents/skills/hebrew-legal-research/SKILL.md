@@ -1,6 +1,6 @@
 ---
 name: hebrew-legal-research
-description: Assist with Israeli legal research including legislation lookup, case law concepts, Hebrew legal terminology, and legal document preparation guidance. Use when user asks about Israeli law, "chok", "mishpat", "bagatz", court procedures, employment law, contract law, real estate law, or needs help with Hebrew legal terms. Covers civil, commercial, employment, and administrative law. Do NOT use for providing formal legal advice — always recommend consulting a licensed Israeli attorney (orech din). Do NOT use for non-Israeli legal systems.
+description: "Research Israeli law: legislation, case law, Hebrew legal terms, court procedure, contract and employment law. Use for \"chok\", \"mishpat\", \"bagatz\". Not legal advice: a licensed attorney confirms. For privacy law, see israeli-privacy-shield; for online-store law, see israeli-ecommerce-compliance."
 license: MIT
 compatibility: Works with Claude Code, Claude.ai, Cursor. Network access helpful for legal database lookups.
 ---

@@ -20,12 +20,12 @@ from typing import Any, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.auth import verify_password
 from app.config import settings
 from app.models import User
-from app.services import oauth_verifiers
+from app.services import email_change_guard, oauth_verifiers
 
 # The admin door's texts are unchanged (MEH-2585). The self-service door gets
 # its own: the person reading it IS the admin, and she cannot demote herself
@@ -121,7 +121,6 @@ def assert_deletable(target: User, *, door: Literal["self", "admin"]) -> None:
 
 # A provider token older than this is not a fresh sign-in (MEH-3248 / D15).
 REAUTH_MAX_AGE_SECONDS = 5 * 60
-WRONG_PASSWORD = "הסיסמה הנוכחית שגויה"  # REUSES: routers/users_me.py _change_email (guard-ok: an error message, not a credential)
 # Approved string 17 (decisions doc 14/11). Also the 403 when the token fails.
 REAUTH_REQUIRED = "כדי לאשר את המחיקה, התחברו שוב עם {provider}."
 
@@ -160,6 +159,15 @@ def _fresh_match(claims: Any, linked_id: str) -> bool:
     )
 
 
+def has_fresh_provider_sign_in(user: User, id_token: str | None) -> bool:
+    """Whether ``id_token`` is a sign-in of the last 5 minutes with a Google or
+    Apple identity linked to ``user``."""
+    return bool(id_token) and any(
+        _fresh_match(verify(str(id_token)), linked_id)
+        for linked_id, verify in _linked_providers(user)
+    )
+
+
 def _reauth_error(user: User) -> HTTPException:
     provider = "Google" if user.google_id else "Apple"
     return HTTPException(
@@ -167,19 +175,22 @@ def _reauth_error(user: User) -> HTTPException:
     )
 
 
-def verify_deletion_credentials(user: User, body: AccountDeleteRequest) -> None:
+def verify_deletion_credentials(
+    db: Session, user: User, body: AccountDeleteRequest
+) -> None:
     """Raise 403 unless ``body`` proves the person holding the session is the
     account owner. Order matters: a password account is judged by its password
     only, so a provider token can never stand in for it."""
     if user.password_hash:
-        if not body.password or not verify_password(
-            body.password, str(user.password_hash)
-        ):
-            raise HTTPException(status_code=403, detail=WRONG_PASSWORD)
+        # MEH-4900: wrong tries are counted per account, together with the
+        # other steps that ask for the password again.
+        email_change_guard.lock_account(db, user)
+        email_change_guard.check_current_password(
+            user.id,  # type: ignore[arg-type]
+            str(user.password_hash),
+            body.password,
+        )
         return
-    if body.id_token and any(
-        _fresh_match(verify(body.id_token), linked_id)
-        for linked_id, verify in _linked_providers(user)
-    ):
+    if has_fresh_provider_sign_in(user, body.id_token):
         return
     raise _reauth_error(user)

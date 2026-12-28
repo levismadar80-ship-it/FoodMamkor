@@ -14,6 +14,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import { usePaged } from "@/lib/use-paged";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
@@ -22,6 +23,8 @@ import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
+import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -94,7 +97,7 @@ function ReviewBody({ text, rowId, t }) {
           aria-expanded={expanded}
           aria-controls={bodyId}
           data-testid="review-body-toggle"
-          className="mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? t("reviews.collapse") : t("reviews.expand")}
         </Pressable>
@@ -174,7 +177,9 @@ export default function AdminReviewsPage() {
     if (togglingIds.has(review.id)) return false;
     setTogglingIds((prev) => new Set(prev).add(review.id));
     try {
-      const query = seen ? `?seen=${encodeURIComponent(seen)}` : "";
+      // MEH-4467: an unhide always says what it saw, "no edit" included, so a
+      // text edited after this page loaded is not published unread.
+      const query = seen || !hide ? `?seen=${encodeURIComponent(seen ?? "")}` : "";
       await api.put(`/admin/reviews/${review.id}/${hide ? "hide" : "unhide"}${query}`);
       // MEH-2381: both endpoints clear edited_after_hidden_at server-side.
       setReviews((prev) =>
@@ -261,13 +266,13 @@ export default function AdminReviewsPage() {
         </span>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
         <Input inline size="md"
           placeholder={t("reviews.search_placeholder")}
           aria-label={t("reviews.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1"
+          className="flex-1 md:min-w-56"
         />
         <Select inline size="sm"
           value={starFilter}
@@ -299,19 +304,18 @@ export default function AdminReviewsPage() {
         showRange={false}
         className="bg-surface border border-border rounded-md overflow-hidden"
       >
-        <div className="overflow-x-auto">
-          {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack--compact w-full text-sm">
-            <thead className="bg-background">
-              <tr>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.producer")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.user")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.rating")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.content")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.date")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.actions")}</th>
-              </tr>
-            </thead>
+        <DataTable
+          compact
+          framed={false}
+          columns={[
+            t("reviews.columns.producer"),
+            t("reviews.columns.user"),
+            t("reviews.columns.rating"),
+            t("reviews.columns.content"),
+            t("reviews.columns.date"),
+            t("reviews.columns.actions"),
+          ]}
+        >
             <tbody>
               {loading && (
                 <tr>
@@ -336,7 +340,7 @@ export default function AdminReviewsPage() {
               )}
               {!loading &&
                 paging.rows.map((r) => (
-                  <tr key={r.id} className="border-t align-top">
+                  <tr key={r.id} className="align-top">
                     <td className="px-4 py-3 font-medium" data-cell="primary">{r.producer_name || "—"}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")} data-line="full">
                       {/* A phone: name and email on one line, a long address whole on its own. */}
@@ -354,7 +358,7 @@ export default function AdminReviewsPage() {
                         className="inline-flex items-center gap-1"
                         aria-label={t("reviews.stars_aria", { stars: r.stars })}
                       >
-                        <Star size={14} weight="fill" className="text-warning-500" />
+                        <Star size={14} weight="fill" className="text-accent" />
                         {r.stars}
                       </span>
                     </td>
@@ -362,7 +366,7 @@ export default function AdminReviewsPage() {
                       {r.is_hidden && (
                         <span
                           data-testid="review-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-fg-muted"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
                         >
                           {t("reviews.hidden")}
                         </span>
@@ -370,7 +374,7 @@ export default function AdminReviewsPage() {
                       {r.is_hidden && r.edited_after_hidden_at && (
                         <span
                           data-testid="review-edited-after-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-accent/10 border border-accent/30 text-gold-deep"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
                         >
                           {t("reviews.edited_after_hidden")}
                         </span>
@@ -380,18 +384,15 @@ export default function AdminReviewsPage() {
                       {r.conflict && (
                         <span
                           data-testid="review-conflict-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-fg-muted"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
                         >
                           {t(r.conflict === "owner" ? "reviews.conflict_owner" : "reviews.conflict_competitor")}
                         </span>
                       )}
                       {r.ai_moderation_status === "FLAGGED" && (
-                        <span
-                          data-testid="review-ai-flag"
-                          className="inline-block mb-1 px-2 py-0.5 rounded-full text-xs bg-warning-100 text-warning-800"
-                        >
+                        <StatePill tone="warning" className="mb-1" testId="review-ai-flag">
                           {t("reviews.ai_flagged")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.title && (
                         <div className="font-medium">{r.title}</div>
@@ -427,7 +428,7 @@ export default function AdminReviewsPage() {
                         <Pressable
                           type="button"
                           data-toggle-for={r.id}
-                          onClick={() => setHidden(r, { hide: !r.is_hidden })}
+                          onClick={() => setHidden(r, { hide: !r.is_hidden, seen: r.is_hidden ? r.edited_after_hidden_at : null })}
                           aria-disabled={togglingIds.has(r.id)}
                           data-testid={r.is_hidden ? "review-unhide" : "review-hide"}
                           className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"
@@ -465,8 +466,7 @@ export default function AdminReviewsPage() {
                   </tr>
                 ))}
             </tbody>
-          </table>
-        </div>
+        </DataTable>
       </AdminPaged>
 
       {/* Confirmation modal — mirrors content/page.js category-delete dialog (MEH-1023 Ch.B) */}
@@ -484,7 +484,7 @@ export default function AdminReviewsPage() {
                 producer: confirmDelete.producer_name || t("reviews.default_producer"),
               })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 disabled={deleting}
                 onClick={confirmRemove}
@@ -492,14 +492,14 @@ export default function AdminReviewsPage() {
               >
                 {deleting ? t("reviews.deleting") : t("reviews.delete")}
               </Button>
-              <Pressable data-autofocus
+              <Button data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>

@@ -32,6 +32,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
  * @param {import("react").ReactNode} [props.price]     the price the buyer pays
  * @param {string} [props.priceTestId]
  * @param {import("react").ReactNode} [props.worth]     struck-through regular price
+ * @param {import("react").ReactNode} [props.worthNote] in words instead, when it is an estimate and never was a price (MEH-4467)
  * @param {string} [props.worthTestId]
  * @param {import("react").ReactNode} [props.unit]      unit text after the price
  * @param {import("react").ReactNode} [props.saving]    the gold line; falsy → none
@@ -43,20 +44,24 @@ import StruckPrice from "@/components/ui/StruckPrice";
 export default function OfferCard(props) {
   const { href, testId, children } = props;
   const cls = `${CARD_SURFACE} flex flex-col gap-3 p-4`;
+  // Two shared rows (globals.css «Align within each row only»): what it is, then
+  // price, band and actions, so two offers side by side keep one price height.
   const body = (
     <>
       <OfferHead {...props} />
-      <OfferPrice {...props} />
-      <OfferBand {...props} />
-      {children}
+      <div className="flex flex-col gap-3 empty:hidden">
+        <OfferPrice {...props} />
+        <OfferBand {...props} />
+        {children}
+      </div>
     </>
   );
   return href ? (
-    <Link href={href} data-testid={testId} className={`${cls} ${CARD_SURFACE_HOVER} focus-ring`}>
+    <Link href={href} data-testid={testId} data-row-card="2" className={`${cls} ${CARD_SURFACE_HOVER} focus-ring`}>
       {body}
     </Link>
   ) : (
-    <div data-testid={testId} className={cls}>
+    <div data-testid={testId} data-row-card="2" className={cls}>
       {body}
     </div>
   );
@@ -89,12 +94,12 @@ function OfferHead({ icon, title, titleTestId, trailing, lines }) {
 }
 
 /** @param {any} props */
-function OfferPrice({ price, priceTestId, worth, worthTestId, unit, saving, savingTestId }) {
+function OfferPrice({ price, priceTestId, worth, worthNote, worthTestId, unit, saving, savingTestId }) {
   if (price === null || price === undefined) return null;
   return (
     <div>
       <p className="flex items-baseline gap-2">
-        <span dir="ltr" className="font-headline-md text-2xl font-bold text-primary leading-none numeric" data-testid={priceTestId}>
+        <span className="font-headline-md text-2xl font-bold text-text leading-none numeric" data-testid={priceTestId}>
           {price}
         </span>
         {worth !== null && worth !== undefined && (
@@ -102,6 +107,11 @@ function OfferPrice({ price, priceTestId, worth, worthTestId, unit, saving, savi
           <StruckPrice className="text-sm numeric" testId={worthTestId}>
             {worth}
           </StruckPrice>
+        )}
+        {worthNote && (
+          <span className="text-sm text-fg-muted" data-testid={worthTestId}>
+            {worthNote}
+          </span>
         )}
         {unit && <span className="text-xs text-fg-muted">{unit}</span>}
       </p>
@@ -121,8 +131,8 @@ function OfferBand({ bandStart, bandEnd }) {
   // then drops under the start side instead of overflowing.
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-background-alt px-2.5 py-2">
-      {bandStart && <span className="flex items-center gap-2 min-w-0">{bandStart}</span>}
-      {bandEnd && <span className="flex items-center gap-1 text-xs text-fg-muted shrink-0">{bandEnd}</span>}
+      {bandStart && <span className="flex flex-wrap items-center gap-2 min-w-0">{bandStart}</span>}
+      {bandEnd && <span className="flex items-center gap-1 text-xs text-fg-muted max-w-full shrink-0">{bandEnd}</span>}
     </div>
   );
 }

@@ -35,17 +35,36 @@ beforeEach(() => {
   api.put.mockResolvedValue({ data: ITEMS });
 });
 
+// Rows read as text until «עריכה» is pressed.
+async function openRows() {
+  const buttons = await screen.findAllByText("עריכה");
+  buttons.forEach((b) => fireEvent.click(b));
+}
+
 async function renderSaved() {
   render(<ChecklistSettings />);
-  await screen.findByDisplayValue("פרטים בסיסיים");
+  await openRows();
   fireEvent.click(screen.getByText(SAVE_BUTTON));
   await screen.findByText(SAVED);
 }
 
 describe("ChecklistSettings", () => {
+  it("«סיום» closes an open row and keeps what was typed for the save", async () => {
+    render(<ChecklistSettings />);
+    const before = (await screen.findAllByText("עריכה")).length;
+    expect(screen.queryByText("סיום")).toBeNull();
+    fireEvent.click(screen.getAllByText("עריכה")[0]);
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "פרטים מעודכנים" } });
+    fireEvent.click(screen.getByText("סיום"));
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    expect(screen.getByText("פרטים מעודכנים")).toBeInTheDocument();
+    expect(screen.getAllByText("עריכה")).toHaveLength(before);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
   it("loads the list including retired items", async () => {
     render(<ChecklistSettings />);
-    await screen.findByDisplayValue("פרטים בסיסיים");
+    await openRows();
     // include_inactive: an item you cannot see is an item you cannot bring back.
     expect(api.get).toHaveBeenCalledWith(
       "/admin/checklist-items?include_inactive=true",
@@ -92,7 +111,7 @@ describe("ChecklistSettings", () => {
 
   it("blocks saving while any item has an empty label", async () => {
     render(<ChecklistSettings />);
-    await screen.findByDisplayValue("תמונות");
+    await openRows();
     fireEvent.change(screen.getByDisplayValue("תמונות"), {
       target: { value: "   " },
     });
@@ -106,7 +125,7 @@ describe("ChecklistSettings", () => {
     // 422 rendered as the generic «השמירה נכשלה» naming no item. Shown red
     // against the pre-fix component on both assertions.
     render(<ChecklistSettings />);
-    await screen.findByDisplayValue("תמונות");
+    await openRows();
     fireEvent.change(screen.getByDisplayValue("תמונות"), {
       target: { value: "אב" },
     });
@@ -120,7 +139,7 @@ describe("ChecklistSettings", () => {
     // before counting, so "א1234!" carries ONE letter. A client that mirrored
     // the rule as "length >= 3" would pass this and still 422.
     render(<ChecklistSettings />);
-    await screen.findByDisplayValue("תמונות");
+    await openRows();
     fireEvent.change(screen.getByDisplayValue("תמונות"), {
       target: { value: "א1234!" },
     });
@@ -134,7 +153,7 @@ describe("ChecklistSettings", () => {
     // error is on screen, and it belongs to the row the admin broke. A global
     // message passes "an error is shown" while failing this.
     render(<ChecklistSettings />);
-    await screen.findByDisplayValue("תמונות");
+    await openRows();
     fireEvent.change(screen.getByDisplayValue("תמונות"), {
       target: { value: "אב" },
     });
@@ -155,7 +174,7 @@ describe("ChecklistSettings", () => {
     // The other side of the boundary. Without this, a guard that rejected
     // everything would pass every case above.
     render(<ChecklistSettings />);
-    await screen.findByDisplayValue("תמונות");
+    await openRows();
     fireEvent.change(screen.getByDisplayValue("תמונות"), {
       target: { value: "אבג" },
     });
@@ -167,7 +186,7 @@ describe("ChecklistSettings", () => {
   it("tells the admin to refresh when the server 404s a retired item", async () => {
     api.put.mockRejectedValue({ response: { status: 404 } });
     render(<ChecklistSettings />);
-    await screen.findByDisplayValue("תמונות");
+    await openRows();
     fireEvent.click(screen.getByText(SAVE_BUTTON));
     // Surfaced, not swallowed: a silent reload would discard what was typed.
     await screen.findByText("אחד הסעיפים כבר לא קיים. רענני את העמוד");
@@ -181,6 +200,6 @@ describe("ChecklistSettings", () => {
 
     api.get.mockResolvedValue({ data: ITEMS });
     fireEvent.click(screen.getByText("נסי שוב"));
-    expect(await screen.findByDisplayValue("פרטים בסיסיים")).toBeInTheDocument();
+    expect(await screen.findByText("פרטים בסיסיים")).toBeInTheDocument();
   });
 });

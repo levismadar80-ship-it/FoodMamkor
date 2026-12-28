@@ -45,7 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -91,6 +91,8 @@ PRODUCT_ORDER_STATUSES = (
     "expired",
     "no_show",
 )
+# MEH-4467: nothing was sold: refused, cancelled, lapsed or not collected.
+NOT_A_SALE = ("declined", "cancelled", "expired", "no_show")
 # MEH-4293 stage 0: a weekly window hands over by pickup or local delivery;
 # an order may also be «משלוח לכל הארץ» (shipping), which has no window of its
 # own (services/product_order_shipping.py makes its dispatch days). Weekly
@@ -157,17 +159,17 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
     "buyer_cant_come",  # to the business, by email: «לא מסתדר לי» (Sapir 16/12)
     "day_of",  # to the buyer, on pickup day, only if she has not answered (MEH-4772)
+    # MEH-4467, all by email:
+    "change_accepted",  # to the business: the buyer accepted its change or price
+    "expired",  # to the business: cancelled because it did not answer in time
+    "change_unanswered",  # to the business: the buyer did not answer its change
+    "change_email",  # to the buyer: the «change» WhatsApp could not reach her
+    "no_show_email",  # to the buyer, by email: marked «לא הגיע» (MEH-3180)
 )
+# MEH-3180: what the buyer may say happened with her order.
+PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
-
-
-def _check_in(column: str, values: tuple[str, ...]) -> str:
-    """`col IN ('a', 'b')` from one tuple. REUSES: app/models/models.py
-    `_check_in` — repeated here (three lines) instead of imported, so this
-    module does not import models.py and models.py can import it at its end
-    without a cycle."""
-    return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))
 
 
 # MEH-4390: a custom request («בקשה להזמנה אישית») — how many guests it is
@@ -222,7 +224,7 @@ class ProducerOrderSettings(Base):
             name="producer_order_settings_lead_time_check",
         ),
         CheckConstraint(
-            _check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
+            check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
             name="producer_order_settings_time_mode_check",
         ),
         CheckConstraint(
@@ -264,6 +266,11 @@ class ProducerOrderSettings(Base):
         Boolean, default=False, nullable=False, server_default=text("false")
     )
     auto_confirm_slot_cap = Column(Integer, nullable=True)
+    # Refs MEH-4467: with auto_confirm off, the weeks of a weekly order the
+    # business approved once are approved by themselves (product_order_repeat).
+    auto_confirm_repeats = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
     cancel_cutoff_hours = Column(
         Integer,
         default=PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
@@ -360,7 +367,7 @@ class ProducerOrderWindow(UpdatedAt, Base):
             "end_time > start_time", name="producer_order_windows_time_check"
         ),
         CheckConstraint(
-            _check_in("fulfilment", WINDOW_FULFILMENTS),
+            check_in("fulfilment", WINDOW_FULFILMENTS),
             name="producer_order_windows_fulfilment_check",
         ),
         # MEH-4157: a pickup window may name a point, a delivery window a
@@ -451,11 +458,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     __tablename__ = "product_orders"
     __table_args__ = (
         CheckConstraint(
-            _check_in("status", PRODUCT_ORDER_STATUSES),
+            check_in("status", PRODUCT_ORDER_STATUSES),
             name="product_orders_status_check",
         ),
         CheckConstraint(
-            _check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
+            check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
             name="product_orders_fulfilment_check",
         ),
         CheckConstraint(
@@ -471,7 +478,7 @@ class ProductOrder(OrderBuyerColumns, Base):
         ),
         Index("ix_product_orders_pickup_location_id", "pickup_location_id"),
         CheckConstraint(
-            _check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
+            check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
             name="product_orders_payment_status_check",
         ),
         CheckConstraint(
@@ -487,11 +494,11 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_handover_check",
         ),
         CheckConstraint(
-            _check_in("source", PRODUCT_ORDER_SOURCES),
+            check_in("source", PRODUCT_ORDER_SOURCES),
             name="product_orders_source_check",
         ),
         CheckConstraint(
-            _check_in("channel", PRODUCT_ORDER_CHANNELS),
+            check_in("channel", PRODUCT_ORDER_CHANNELS),
             name="product_orders_channel_check",
         ),
         CheckConstraint(
@@ -503,6 +510,14 @@ class ProductOrder(OrderBuyerColumns, Base):
             "(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND "
             f"{CUSTOM_REQUEST_MAX_GUESTS}) OR (NOT is_custom AND guests IS NULL)",
             name="product_orders_custom_guests_check",
+        ),
+        CheckConstraint(
+            check_in("buyer_answer", PRODUCT_ORDER_BUYER_ANSWERS),
+            name="product_orders_buyer_answer_check",
+        ),
+        CheckConstraint(
+            "(buyer_answer IS NULL) = (buyer_answer_at IS NULL)",
+            name="product_orders_buyer_answer_dated",
         ),
         Index("ix_product_orders_producer_status", "producer_id", "status"),
         Index("ix_product_orders_user_id", "user_id"),
@@ -534,6 +549,10 @@ class ProductOrder(OrderBuyerColumns, Base):
         CheckConstraint(
             "proposed_total_agorot >= 0",
             name="ck_product_orders_amounts",
+        ),
+        CheckConstraint(
+            "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
+            name="product_orders_prepay_timing_check",
         ),
     )
 
@@ -575,6 +594,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     expires_at = Column(UtcDateTime, nullable=True)
     confirmed_at = Column(UtcDateTime, nullable=True)
+    # MEH-4858: the first time the owner's or staff's board showed this order
+    # while it was still pending (never an admin). The buyer's page reads only
+    # whether it is set: «בית העסק ראה את הבקשה».
+    seen_at = Column(UtcDateTime, nullable=True)
     handed_at = Column(UtcDateTime, nullable=True)
     closed_at = Column(UtcDateTime, nullable=True)
     # MEH-3263. `status_token_hash` is sha256 of the token the buyer got once
@@ -607,6 +630,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     # the buyer to the business directly (`payment_status`, ADR-042 §5).
     # Written only by services/product_order_paid.py.
     paid_at = Column(UtcDateTime, nullable=True)
+    # Sapir 24/12/2026: how the order is paid, as the business had it set when
+    # it took the order on (models/rescue.RESERVATION_TIMINGS). NULL = not
+    # taken on, or before the column. Written only by product_order_state.
+    prepay_timing = Column(String(10), nullable=True)
     # Sapir 15/12/2026: when the buyer tapped «אני מגיע/ה לאסוף» on the
     # day-before WhatsApp; NULL = no confirmation. Written once, only by
     # services/product_order_arrival.py. Not a status: the order stays where
@@ -620,6 +647,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     # Not a cancel: the business is emailed and decides. Written only by
     # services/product_order_arrival.py.
     arrival_cant_at = Column(UtcDateTime, nullable=True)
+    # MEH-3180: what the buyer says happened, one of
+    # PRODUCT_ORDER_BUYER_ANSWERS, and when; both NULL = she said nothing.
+    # Written by services/product_order_buyer_answer.py. Not a status.
+    buyer_answer = Column(String(20), nullable=True)
+    buyer_answer_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(
@@ -634,6 +666,9 @@ class ProductOrder(OrderBuyerColumns, Base):
     # (source "site"), written once by product_order_create. Read by the
     # owner's «סיכום החודש» (services/product_order_month_report.py).
     channel = Column(String(10), nullable=True)
+    # MEH-4900: the business's cancel_cutoff_hours when the order was sent.
+    # NULL on older orders (services/product_order_actions.py::cutoff_for).
+    cancel_cutoff_hours = Column(Integer, nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.
@@ -683,7 +718,7 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
             "unit_price_agorot >= 0", name="product_order_items_price_check"
         ),
         CheckConstraint(
-            _check_in("price_unit", PRODUCT_PRICE_UNITS),
+            check_in("price_unit", PRODUCT_PRICE_UNITS),
             name="product_order_items_price_unit_check",
         ),
         Index("ix_product_order_items_order_id", "order_id"),
@@ -761,11 +796,11 @@ class ProductOrderEvent(UpdatedAt, Base):
     __tablename__ = "product_order_events"
     __table_args__ = (
         CheckConstraint(
-            _check_in("to_status", PRODUCT_ORDER_STATUSES),
+            check_in("to_status", PRODUCT_ORDER_STATUSES),
             name="product_order_events_to_status_check",
         ),
         CheckConstraint(
-            _check_in("actor", PRODUCT_ORDER_ACTORS),
+            check_in("actor", PRODUCT_ORDER_ACTORS),
             name="product_order_events_actor_check",
         ),
         # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
@@ -836,7 +871,8 @@ class OutboxRowColumns:
     send_after = Column(UtcDateTime, nullable=False)
     attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
     # A short code, never a message body or an address: "unconfigured",
-    # "provider", "no_address", "stale".
+    # "provider", "no_address", "stale", "quota" (held until the plan's daily
+    # emails are back).
     last_error = Column(String(20), nullable=True)
     sent_at = Column(UtcDateTime, nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
@@ -855,15 +891,15 @@ class ProductOrderNotification(UpdatedAt, OutboxRowColumns, Base):
     __tablename__ = "product_order_notifications"
     __table_args__ = (
         CheckConstraint(
-            _check_in("kind", PRODUCT_ORDER_NOTICE_KINDS),
+            check_in("kind", PRODUCT_ORDER_NOTICE_KINDS),
             name="product_order_notifications_kind_check",
         ),
         CheckConstraint(
-            _check_in("channel", PRODUCT_ORDER_NOTICE_CHANNELS),
+            check_in("channel", PRODUCT_ORDER_NOTICE_CHANNELS),
             name="product_order_notifications_channel_check",
         ),
         CheckConstraint(
-            _check_in("outcome", PRODUCT_ORDER_NOTICE_STATUSES),
+            check_in("outcome", PRODUCT_ORDER_NOTICE_STATUSES),
             name="product_order_notifications_outcome_check",
         ),
         Index(

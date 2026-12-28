@@ -48,7 +48,7 @@ test("Hebrew mobile: no results explains the state and clears the search", async
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const empty = page.getByTestId("producers-filter-empty");
   await expect(empty.getByRole("status").getByRole("heading")).toContainText(query);
-  const recover = empty.getByRole("button", { name: "ניקוי הכל והצגת כל בתי העסק" });
+  const recover = empty.getByRole("button", { name: "ניקוי הכול והצגת כל בתי העסק" });
   await expect(recover).toBeEnabled();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await recover.focus();
@@ -80,6 +80,8 @@ test("Hebrew mobile: heart ink stays visible and logistics do not float", async 
     divider: getComputedStyle(box).borderTopWidth,
   }));
   expect(gap.clearance).toBeLessThanOrEqual(10);
-  // Sapir 15/12: the flat white card has no rule above the logistics.
-  expect(gap.divider).toBe("0px");
+  // One thin line above the logistics: the short card Sapir picked 26/12, in
+  // place of the 15/12 card with no line (docs/DESIGN.md «Fact lines»; the
+  // same 1px is pinned on the home grid, manual/home-03).
+  expect(gap.divider).toBe("1px");
 });

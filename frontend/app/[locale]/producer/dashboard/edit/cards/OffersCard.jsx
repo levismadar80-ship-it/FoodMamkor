@@ -224,7 +224,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
             is gated — the "no offer" state is a genuinely empty card, not a
             form full of disabled inputs. */}
         {hasType && (
-          <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
+          <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
             {/* MEH-1898: hidden for `custom`. Unmounted, not disabled — a
                 disabled input still reads as "a thing this offer has, greyed
                 out", and a threshold is not a thing a custom offer has. */}

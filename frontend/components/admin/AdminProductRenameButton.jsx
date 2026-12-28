@@ -19,8 +19,10 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 import { DraftProductSchema } from "@/lib/api-responses";
 import Input from "@/components/ui/Input";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -42,6 +44,7 @@ export default function AdminProductRenameButton({ producerId, productId, name, 
     const next = value.trim();
     if (!next) {
       setError(tErr("name_required"));
+      document.getElementById(`draft-product-rename-${productId}`)?.focus();
       return;
     }
     setSaving(true);
@@ -51,6 +54,7 @@ export default function AdminProductRenameButton({ producerId, productId, name, 
       // Rule 19. A 200 that fails the schema still saved: show the name asked for.
       const parsed = DraftProductSchema.safeParse(r.data);
       onRenamed(parsed.success ? parsed.data.name : next);
+      showToast.success(tCommon("saved_check"));
       setOpen(false);
     } catch (err) {
       setError(detailToMessage(err?.response?.data?.detail) || tErr("save_failed"));
@@ -88,14 +92,14 @@ export default function AdminProductRenameButton({ producerId, productId, name, 
         required
       />
       {error && <InlineMessage data-testid="draft-product-rename-error">{error}</InlineMessage>}
-      <span className="flex gap-2">
-        <Button type="submit" variant="primary" size="sm" disabled={saving} data-testid="draft-product-rename-save">
+      <ActionRow>
+        <Button type="submit" variant="primary" size="sm" busy={saving} data-testid="draft-product-rename-save">
           {tCommon("save")}
         </Button>
-        <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => setOpen(false)}>
+        <Button type="button" variant="outlined" size="sm" disabled={saving} onClick={() => setOpen(false)}>
           {tCommon("cancel")}
         </Button>
-      </span>
+      </ActionRow>
     </form>
   );
 }

@@ -4,7 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
-import { trackEvent } from "@/lib/analytics";
+import JoinLink from "@/components/join/JoinLink";
 
 /**
  * Module:   BusinessCtaLink
@@ -73,16 +73,8 @@ export default function BusinessCtaLink({ href, className, children, trackPlacem
   // carries call-site attributes (e.g. data-testid="join-cta" on the guest
   // variant only) so producer/admin variants don't inherit them.
   return (
-    <Link
-      href={href}
-      className={className}
-      onClick={(e) => {
-        if (trackPlacement) trackEvent("join_cta_clicked", { placement: trackPlacement });
-        onClick?.(e);
-      }}
-      {...rest}
-    >
+    <JoinLink href={href} placement={trackPlacement} className={className} onClick={onClick} {...rest}>
       {children}
-    </Link>
+    </JoinLink>
   );
 }

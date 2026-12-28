@@ -24,9 +24,10 @@ import re
 
 from sqlalchemy.orm import Session
 
-from app.config import ai_fast_request_kwargs, settings
+from app.config import ai_fast_request_kwargs
 from app.models import Producer, Product
 from app.services import ai_budget, ai_text
+from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
 
 
 logger = logging.getLogger(__name__)
@@ -36,26 +37,12 @@ _client: Any = None
 
 def _get_client() -> Any:
     global _client
-    if _client is not None:
-        return _client
-    if not settings.anthropic_api_key:
-        logger.debug("[bio] ANTHROPIC_API_KEY not set — bio generation disabled")
-        return None
-    try:
-        import anthropic
-
-        # MEH-4717: the owner waits on this click. The SDK default (600 s, two
-        # retries) let one stuck call hold the request for minutes; the fast
-        # tier answers in a few seconds, so 20 s and one retry.
-        _client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=20.0),
-            max_retries=1,
+    if _client is None:
+        # MEH-4717: the owner waits on this click.
+        _client = build_client(
+            "[bio]", timeout_s=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES
         )
-        return _client
-    except Exception as e:
-        logger.warning("[BIO] Failed to init Anthropic client: %s", e)
-        return None
+    return _client
 
 
 # MEH-4229: 150 → 400. The description box holds 750 (MEH-4014) and 25 of 26

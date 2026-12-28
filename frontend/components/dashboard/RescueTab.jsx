@@ -21,19 +21,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 import { israelWallClockToIso } from "@/lib/dates";
 import {
   ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut,
   MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLocationsOut,
 } from "@/lib/generated/api.zod";
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
-import { DAY_MS } from "@/lib/rescue";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { showToast } from "@/lib/toast";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { useSeen } from "@/lib/use-seen";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import RescueLeftoverCard from "@/components/dashboard/RescueLeftoverCard";
@@ -62,10 +65,13 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const today = useIsraelToday(); // MEH-3805: «מחר» becomes «היום» at midnight without a reload
   const now = useNow().getTime();
   const t = useTranslations("rescue.dashboard");
+  const cityLabel = useCityLabel();
   const tItem = useTranslations("rescue.dashboard.item");
   const tError = useTranslations("error");
   const tSection = useTranslations("dashboard.producer.section_errors");
   const tLocations = useTranslations("settings.locations");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const emailUnverified = useOptionalAuth()?.user?.email_verified === false; // MEH-2918
   const [unverifiedHits, setUnverifiedHits] = useState(0);
 
@@ -257,25 +263,27 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     if (more) load();
   }, [day.endedToday, lists.loaded, load]);
 
-  async function act(/** @type {any} */ order, /** @type {() => Promise<unknown>} */ call, at = AT.orders) {
+  async function act(/** @type {any} */ order, /** @type {() => Promise<unknown>} */ call, at = AT.orders, asked = false) {
     setBusyId(order.id);
     clearNotice();
     try {
       await call();
       await load();
     } catch (err) {
-      setNotice(at, reason(err), at === AT.orders ? { id: String(order.offer_id) } : {});
+      // After a question in a dialog the card may be scrolled away: a toast.
+      if (asked) showToast.error(reason(err));
+      else setNotice(at, reason(err), at === AT.orders ? { id: String(order.offer_id) } : {});
     } finally {
       setBusyId(null);
     }
   }
   const mark = (/** @type {any} */ order, /** @type {"handed" | "no-show"} */ what, at = AT.orders) =>
-    act(order, () => api.post(`/rescue/orders/${order.id}/${what}`), at);
+    act(order, () => api.post(`/rescue/orders/${order.id}/${what}`), at, what === "no-show");
   /** @type {import("./RescueOrderRow").OrderActions} */
   const actions = {
     busyId,
     handOver: (o) => mark(o, "handed"),
-    noShow: (o) => mark(o, "no-show"),
+    noShow: (o) => ask({ title: tAsk("no_show.title"), body: tAsk("no_show.body_bag"), confirm: tAsk("no_show.confirm"), run: () => mark(o, "no-show") }),
     // MEH-3897: its own literal path, so the route's caller is greppable.
     markPaid: (o, paid) => act(o, () => api.post(`/rescue/orders/${o.id}/paid`, { paid })),
   };
@@ -342,7 +350,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     // MEH-3702: the day and the hours on the Israel clock, not the device's —
     // a device on another zone sent the hours off by its own offset.
     // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside publish(), a click handler after hydration
-    const date = israelToday(new Date(Date.parse(`${israelToday()}T12:00:00Z`) + dayOffset * DAY_MS));
+    const date = addDays(israelToday(), dayOffset);
     const iso = (/** @type {string} */ hhmm) => israelWallClockToIso(`${date}T${hhmm}`);
     // MEH-2722: the business picks how long before pickup free cancellation
     // ends (Sapir 6/11); half an hour is the default and the old fixed value.
@@ -464,7 +472,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     // MEH-2921 (c): exact point, but its town is not open for bags yet.
     <section className={`${RESCUE_CARD} space-y-2`} data-testid="rescue-not-in-pilot">
       <Heading level={2} size={3}>{t("publish_title")}</Heading>
-      <p className="text-sm text-text">{t("not_in_pilot", { city: exactLocation?.city || "" })}</p>
+      <p className="text-sm text-text">{t("not_in_pilot", { city: cityLabel(exactLocation?.city) || "" })}</p>
     </section>
   ) : (
     <div className="space-y-3">
@@ -508,6 +516,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
 
   return (
     <div data-testid="rescue-tab" className="space-y-6">
+      {question}
       {day.quiet && <p className="-mt-5 text-sm text-fg-muted" data-testid="rescue-lead">{t("lead")}</p>}
       {gated &&
         (producerStatus === "pending" ? (
@@ -586,6 +595,10 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
           )}
           {day.cards.map((card) => (
             <RescueTodayCard key={card.id} card={card} place={pointName(card.offer?.producer_location_id)} actions={actions} cancel={cancel} notice={notice} />
+          ))}
+          {/* MEH-3180: past bags still waiting for «אשר מסירה» or «לא הגיע». */}
+          {day.earlier.map((card) => (
+            <RescueTodayCard key={card.id} card={card} place="" actions={actions} cancel={cancel} notice={notice} />
           ))}
           {/* After today's cards, so nothing moves when it goes.
               data-route-loader: the site footer waits while this shows (MEH-3878). */}

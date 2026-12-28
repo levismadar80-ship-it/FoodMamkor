@@ -77,7 +77,7 @@ def test_kashrut_badge_code_is_a_code(client, db):
 
 
 def test_event_category_is_a_code(client, db):
-    from app.routers.events import VALID_CATEGORIES
+    from app.constants import EVENT_CATEGORY_KEYS
 
     user = _owner(db)
     payload = {
@@ -92,9 +92,9 @@ def test_event_category_is_a_code(client, db):
     assert detail == {
         "code": "invalid_event_category",
         "message": "קטגוריה לא תקינה",
-        "params": {"allowed": sorted(VALID_CATEGORIES)},
+        "params": {"allowed": sorted(EVENT_CATEGORY_KEYS)},
     }
-    _no_raw_values(detail, VALID_CATEGORIES)
+    _no_raw_values(detail, EVENT_CATEGORY_KEYS)
 
 
 def test_recipe_missing_products_is_a_code(client, db):

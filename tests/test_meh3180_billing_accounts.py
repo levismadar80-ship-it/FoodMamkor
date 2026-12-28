@@ -1,6 +1,6 @@
 """MEH-3180 stage 2: what the billing tables refuse, whoever writes them.
 
-Each rule is a promise of terms §11 or a way to charge wrongly, held by the
+Each rule is a promise of business terms §4 or a way to charge wrongly, held by the
 database so that a job that runs twice, or a later writer, cannot break it.
 """
 

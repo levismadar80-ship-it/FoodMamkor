@@ -68,6 +68,8 @@ export default async function SharedFavoritesPage({ params }) {
       ) : (
         <>
           <p className="text-base text-fg-muted mb-6">{t("shared.intro")}</p>
+          {/* The cards' names are h3s: the h2 between them and the title. */}
+          <h2 className="sr-only">{t("filter_businesses")}</h2>
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             {businesses.map((producer) => (
               <ProducerCard key={producer.id} producer={producer} />

@@ -59,7 +59,7 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     expect(byKey.meat.iconColor).toBe("#c04040");
     expect(byKey.produce.iconColor).toBe("#2e6853");
     expect(byKey.dairy.iconColor).toBe("#3b72ad");
-    expect(byKey.bread.iconColor).toBe("#896714");
+    expect(byKey.bread.iconColor).toBe("#785a12");
   });
 
   it("includes all expected toggle chip keys", () => {
@@ -304,6 +304,14 @@ describe("boundsToCenterRadius", () => {
     });
     expect(result.radius_km).toBeGreaterThan(0);
     expect(Number.isInteger(result.radius_km)).toBe(true);
+  });
+
+  it("reaches from the centre to the corner, rounded up", () => {
+    expect(boundsToCenterRadius({ north: 32.1, south: 31.7, east: 35.3, west: 34.7 }).radius_km).toBe(36);
+  });
+
+  it("never asks for more than 50 km", () => {
+    expect(boundsToCenterRadius({ north: 33.4, south: 29.4, east: 36, west: 34 }).radius_km).toBe(50);
   });
 
   it("zero-area bounds → 0 radius", () => {

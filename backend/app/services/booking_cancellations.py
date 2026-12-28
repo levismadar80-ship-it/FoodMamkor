@@ -29,11 +29,12 @@ History:  MEH-3227 (creation); MEH-3310 (leaving site_form tells registrants);
 from __future__ import annotations
 
 from datetime import date, time
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
 from fastapi import BackgroundTasks
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -48,6 +49,7 @@ from app.models import (
     User,
 )
 from app.services import billing_ledger
+from app.services.date_rules import has_started, is_over
 from app.services.email import send_email
 from app.services.group_buy_delist import cancel_live_group_buys, count_live_commits
 from app.services.registration_emails import (
@@ -63,13 +65,11 @@ from app.services.product_order_actions import (  # MEH-3768
     release_unaccepted_orders,
 )
 from app.services.rescue_emails import send_delisted_cancel_email
-from app.utils.clock import israel_today, utc_now
+from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.email_dates import day_he, day_time_he
+from app.services.producer_listing import is_business_row
 from app.services.social_post_queue import cancel_queued  # MEH-3327
-
-
-def _date_text(d: date | None) -> str:
-    return d.strftime("%d.%m.%Y") if d else ""  # routers/registrations.py
 
 
 def _time_text(t: time | None) -> str:
@@ -104,7 +104,11 @@ def _message(
         # bool(): mypy reads the comparison as a SQL expression; at runtime it is a str.
         else experience_place(item, registered=bool(reg.status == "registered"))
     )
-    past_first = _is_recurring(item) and not _is_upcoming(item)
+    # Also a course after its first meeting (MEH-4467).
+    past_first = (_is_recurring(item) or _course_began(item)) and has_started(
+        item.event_date,  # type: ignore[arg-type]
+        item.event_time,  # type: ignore[arg-type]
+    )
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked
         day, at, past_first = reg.session_date, reg.session_time, False
@@ -112,13 +116,27 @@ def _message(
         title=item.title or "",  # type: ignore[arg-type]
         # MEH-2871: a recurring experience's event_date is its FIRST occasion;
         # once that is past the email names no date rather than a past one.
-        date_text="" if past_first else _date_text(day),  # type: ignore[arg-type]
+        date_text="" if past_first else day_he(day),  # type: ignore[arg-type]
         time_text="" if past_first else _time_text(at),  # type: ignore[arg-type]
         place=place,
         host_name=host_name,
         cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
         item_url=f"{settings.frontend_url}/{_kind_path(item)}/{item.id}",
+        host_url=_host_url(item),
     )
+
+
+def _host_url(item: Event | Experience) -> str:
+    """MEH-4467: the business's public page; "" for a host without one."""
+    if isinstance(item, Event):
+        host = item.producer
+    else:
+        host = item.host.producer if item.host else None
+    if host is not None and host.kind == "organizer":  # no page without a slug
+        return f"{settings.frontend_url}/organizers/{host.slug}" if host.slug else ""
+    if not is_business_row(host):  # off the site: a 404
+        return ""
+    return f"{settings.frontend_url}/producer/{host.id}"
 
 
 def _kind_path(item: Event | Experience) -> str:
@@ -131,12 +149,21 @@ _ACTIVE_SIGNUP = ("registered", "waitlisted")
 
 
 def _not_past_date() -> Any:
-    """MEH-3441: a sign-up for a date that has passed took place — it is
+    """MEH-3441: a sign-up for a date that has started took place — it is
     neither cancelled nor mailed, and its booking stays. Shared by the cancel
-    and the admin's pre-block count (MEH-3375), so the two agree."""
+    and the admin's pre-block count (MEH-3375), so the two agree. The same
+    rule as ``date_rules.has_started``, in SQL."""
+    today = israel_today()
     return or_(
         Registration.session_date.is_(None),
-        Registration.session_date >= israel_today(),
+        Registration.session_date > today,
+        and_(
+            Registration.session_date == today,
+            or_(
+                Registration.session_time.is_(None),
+                Registration.session_time > israel_now().time(),
+            ),
+        ),
     )
 
 
@@ -169,17 +196,22 @@ def _cancel_and_queue(
 
     MEH-2871: also void its billing-ledger row. Every caller passes upcoming
     items only, so these are bookings the business never received — the same
-    rule the registrant's own cancel applies (registrations.py)."""
+    rule the registrant's own cancel applies (registrations.py). Except a
+    course that began (MEH-4467): its guests came, so the booking stays counted
+    and stopping it before the last meeting does not erase the commission."""
     now = utc_now()
     for reg, item, host_name in regs:
         message = _message(reg, item, host_name)
         reg.status = "cancelled"  # type: ignore[assignment]
         reg.cancelled_at = now  # type: ignore[assignment]
-        billing_ledger.void(
-            db,
-            kind="event_registration" if reg.event_id else "experience_registration",
-            source_id=reg.id,
-        )
+        if not _course_began(item):
+            billing_ledger.void(
+                db,
+                kind="event_registration"
+                if reg.event_id
+                else "experience_registration",
+                source_id=reg.id,
+            )
         if reg.email:
             background_tasks.add_task(sender, reg.email, message, test_cause=test_cause)
     return len(regs)
@@ -205,25 +237,40 @@ def _live_offers_query(db: Session, producer: Producer) -> Any:
 
 
 def _upcoming_items(
-    db: Session, producer: Producer
+    db: Session, producer: Producer, *, lock: bool = False
 ) -> tuple[list[Event], list[Experience]]:
-    """Events of ``producer`` from today on, and experiences its owner hosts
-    from today on (a recurring one whatever its first date, MEH-2871)."""
+    """Events of ``producer`` that did not start yet, and such experiences its
+    owner hosts (a recurring one whatever its first date, MEH-2871; a course
+    until its last meeting, MEH-4467).
+    `lock`: hold the rows, as a sign-up does, so none lands after the sign-ups
+    are read and stays with a business that left the site."""
     today = israel_today()
-    events = (
+    events_query = (
         db.query(Event)
         .filter(Event.producer_id == producer.id, Event.event_date >= today)
-        .all()
+        .order_by(Event.id)
     )
-    experiences = (
+    experiences_query = (
         db.query(Experience)
         .join(User, Experience.host_user_id == User.id)
         .filter(User.producer_id == producer.id)
         # MEH-2871: a recurring experience is live past its first date.
-        .filter(or_(Experience.event_date >= today, Experience.is_recurring.is_(True)))
-        .all()
+        .filter(
+            or_(
+                Experience.event_date >= today,
+                Experience.is_recurring.is_(True),
+                Experience.course_meetings.isnot(None),
+            )
+        )
+        .order_by(Experience.id)
     )
-    return events, experiences
+    if lock:
+        events_query = events_query.with_for_update(of=Event)
+        experiences_query = experiences_query.with_for_update(of=Experience)
+    return (
+        [e for e in events_query.all() if _signups_live(e)],
+        [x for x in experiences_query.all() if _signups_live(x)],
+    )
 
 
 def _not_own(producer: Producer) -> Any:
@@ -285,15 +332,26 @@ def _cancel_live_bags(
     if not offers:
         return 0
     offer_ids = [o.id for o in offers]
-    emails = {
-        email
-        for (email,) in db.query(User.email)
+    # Imported here: prepay_refunds -> booking_cancellations.
+    from app.services.prepay_refunds import (
+        bag_business_cancel_mails,
+        bag_may_have_paid,
+        queue_mails,
+    )
+
+    # email -> could she have paid ahead (any of her reservations)
+    emails: dict[str, bool] = {}
+    for email, order in (
+        db.query(User.email, RescueOrder)
         .join(RescueOrder, RescueOrder.user_id == User.id)
         .filter(RescueOrder.offer_id.in_(offer_ids), RescueOrder.status == "reserved")
         # The business's own users are told by the owner email instead.
         .filter(_not_own(producer))
-        if email
-    }
+    ):
+        if email:
+            emails[email] = emails.get(email, False) or bag_may_have_paid(
+                order, producer
+            )
     # MEH-3897: reservations the business marked paid, read under the same
     # lock before the cancel — each one's owners get the refund email.
     paid: list[RescueOrder] = (
@@ -321,7 +379,6 @@ def _cancel_live_bags(
     )
     for offer in offers:
         offer.status = "cancelled"  # type: ignore[assignment]
-    from app.services.prepay_refunds import bag_business_cancel_mails, queue_mails
 
     for offer in offers:
         queue_mails(
@@ -342,6 +399,7 @@ def _cancel_live_bags(
             email,
             str(producer.name or ""),
             test_cause=bool(producer.is_test),  # MEH-2952
+            may_have_paid=emails[email],
         )
     return int(cancelled or 0)
 
@@ -352,7 +410,7 @@ def _cancel_upcoming_signups(
     """Sign-ups to this business's events, and to experiences its owner
     hosts, from today on → cancelled, one email each. A recurring experience
     counts whatever its first date (MEH-2871)."""
-    events, experiences = _upcoming_items(db, producer)
+    events, experiences = _upcoming_items(db, producer, lock=True)
     by_event = {e.id: e for e in events}
     by_ex = {x.id: x for x in experiences}
     name = str(producer.name or "")
@@ -522,8 +580,16 @@ def _is_recurring(item: Event | Experience) -> bool:
     return bool(getattr(item, "is_recurring", False))
 
 
+def _course_began(item: Event | Experience) -> bool:
+    """A course whose first meeting took place (its own date is that meeting)."""
+    return bool(getattr(item, "course_meetings", None)) and has_started(
+        item.event_date,  # type: ignore[arg-type]
+        item.event_time,  # type: ignore[arg-type]
+    )
+
+
 def _is_upcoming(item: Event | Experience) -> bool:
-    return bool(item.event_date and item.event_date >= israel_today())
+    return not is_over(item)
 
 
 def _signups_live(item: Event | Experience) -> bool:
@@ -547,6 +613,16 @@ def cancel_item_signups(
     if not _signups_live(item):
         return 0
     host_name = _host_name_for(item)
+    # In one statement, before the row-by-row cancel below finds them already
+    # void: the shared `voided_at` is how billing_signals tells an item called
+    # off from people who cancelled one by one.
+    billing_ledger.void_item_registrations(
+        db,
+        item,
+        kind="event_registration"
+        if isinstance(item, Event)
+        else "experience_registration",
+    )
     regs = [
         (r, item, host_name)
         for r in _active_registrations(db, _column_for(item), [item.id])
@@ -593,17 +669,18 @@ def cancel_session_signups(
     )
 
 
-def notify_item_moved(
+def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
     db: Session,
     item: Event | Experience,
     background_tasks: BackgroundTasks,
     test_cause: bool,
     sender: Any = None,
+    was: str = "",
 ) -> int:
     """The business moved ``item``'s date or time (already applied): each
     active registrant gets the new time and her cancel link. Sign-ups stay.
     MEH-3310: the same walk with ``send_registrant_method_changed`` when the
-    business stops taking sign-ups on the site."""
+    business stops taking sign-ups on the site. ``was`` = the old day and hour."""
     if not _is_upcoming(item):
         return 0
     sender = sender or send_registrant_moved  # resolved per call (tests patch it)
@@ -624,10 +701,30 @@ def notify_item_moved(
             background_tasks.add_task(
                 sender,
                 str(reg.email),
-                _message(reg, item, host_name),
+                replace(_message(reg, item, host_name), was=was),
                 test_cause=test_cause,
             )
     return len(regs)
+
+
+def _meeting_changes(
+    old: list[dict[str, Any]], new: list[dict[str, Any]]
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """MEH-4467: (the new list, the meetings that are off). As many meetings as
+    before → meeting 2 names what meeting 2 was; otherwise a new one is marked
+    «מפגש חדש» and the ones that went are listed."""
+
+    def line(m: dict[str, Any]) -> str:
+        return f"{day_he(date.fromisoformat(str(m['date'])))}, {m['time']}"
+
+    before, after = [line(m) for m in old], [line(m) for m in new]
+    if len(before) == len(after):
+        pairs = zip(before, after, strict=True)
+        return tuple(a if a == b else f"{a} (במקום {b})" for b, a in pairs), ()
+    return (
+        tuple(x if x in before else f"{x} (מפגש חדש)" for x in after),
+        tuple(x for x in before if x not in after),
+    )
 
 
 def notify_course_changed(
@@ -637,21 +734,19 @@ def notify_course_changed(
     background_tasks: BackgroundTasks,
     test_cause: bool,
 ) -> int:
-    """MEH-3898: a course's meetings changed but its first one did not (a
-    moved first meeting is mailed by ``after_item_edit``): each registrant
-    gets the new list. Call only when that call sent nothing."""
+    """MEH-3898: a course's meetings changed: each registrant gets the new
+    list. ``after_item_edit`` calls it when the first meeting moved; the route
+    calls it when that call sent nothing."""
     new: list[dict[str, Any]] = item.course_meetings or []  # type: ignore[assignment]
     if not (item.is_active and old_meetings and new) or new == old_meetings:
         return 0
-    lines = tuple(
-        f"{_date_text(date.fromisoformat(str(m['date'])))}, {m['time']}" for m in new
-    )
+    lines, dropped = _meeting_changes(old_meetings, new)
     return notify_item_moved(
         db,
         item,
         background_tasks,
         test_cause,
-        partial(send_registrant_course_changed, meetings=lines),
+        partial(send_registrant_course_changed, meetings=lines, dropped=dropped),
     )
 
 
@@ -679,12 +774,13 @@ def item_state(item: Event | Experience) -> tuple[Any, Any, Any, Any]:
     )
 
 
-def after_item_edit(
+def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send context
     db: Session,
     item: Event | Experience,
     before: tuple[Any, Any, Any, Any],
     background_tasks: BackgroundTasks,
     test_cause: bool,
+    old_meetings: list[dict[str, Any]] | None = None,
 ) -> int:
     """Call after the edit is applied, before the commit (MEH-3227 D1b):
     active → cancelled cancels the sign-ups; a new date or time on a live
@@ -696,9 +792,25 @@ def after_item_edit(
     sent = 0
     moved = (item.event_date, item.event_time) != (old_date, old_time)
     # A past item moved forward: its registrants were for the old, past date.
-    was_upcoming = bool(old_date and old_date >= israel_today())
-    if item.is_active and moved and was_upcoming:
-        sent += notify_item_moved(db, item, background_tasks, test_cause)
+    was_upcoming = bool(old_date) and not has_started(old_date, old_time)
+    if item.is_active and moved and was_upcoming and old_meetings:
+        # A meeting added before the first one replaces nothing (MEH-4467), so
+        # a course sends its list and not «{new} במקום {old}».
+        sent += notify_course_changed(
+            db,
+            item,  # type: ignore[arg-type]  # only an experience has meetings
+            old_meetings,
+            background_tasks,
+            test_cause,
+        )
+    if item.is_active and moved and was_upcoming and not sent:
+        sent += notify_item_moved(
+            db,
+            item,
+            background_tasks,
+            test_cause,
+            was=day_time_he(old_date, old_time),
+        )
     left_site_form = (
         old_method == "site_form" and item.registration_method != "site_form"
     )

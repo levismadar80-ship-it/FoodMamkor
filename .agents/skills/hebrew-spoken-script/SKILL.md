@@ -1,6 +1,6 @@
 ---
 name: "hebrew-spoken-script"
-description: "כתיבת תסריט בעברית שספיר אומרת מול מצלמה למהמקור: רילס, טיקטוק, סרטון מייסדת, הסבר על האתר. התסריט צריך להישמע מדובר ולא כתוב ב-AI. להשתמש כשספיר מבקשת «תסריט», «מה להגיד בסרטון», «טקסט לרילס», «תכתוב לי מה לומר», או שולחת תסריט לתיקון. Use for any Hebrew spoken-word script for Mehamakor video. לא בשביל: עריכת ההקלטה לרילס גמור (mehamakor-voice-reel), תגובות ו-DM (hebrew-human-comments), כיתוב לפוסט (mehamakor-instagram-posts)."
+description: "תסריט בעברית שספיר אומרת מול מצלמה: רילס, טיקטוק, סרטון מייסדת. שיישמע מדובר, לא AI. להשתמש ב«תסריט», «מה להגיד בסרטון», «טקסט לרילס», «תכתוב לי מה לומר», או תסריט לתיקון. Use for Hebrew video scripts. לא לעריכת ההקלטה (mehamakor-voice-reel) ולא לתגובות (hebrew-human-comments)."
 ---
 
 # תסריט מדובר בעברית (מהמקור)

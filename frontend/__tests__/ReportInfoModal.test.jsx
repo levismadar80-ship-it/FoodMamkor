@@ -5,7 +5,7 @@
  * failure, Escape + backdrop close.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => {
@@ -16,7 +16,7 @@ vi.mock("next-intl", () => ({
       submit: "שליחה",
       submit_loading: "בשליחה…",
       close: "סגרו",
-      "toasts.success": "תודה, נבדוק ונעדכן בהקדם",
+      "toasts.success": "תודה, נבדוק תוך 3 ימי עסקים",
       "toasts.error": "שגיאה בשליחה. נסו שוב",
     };
     return flat[key] ?? key;
@@ -38,8 +38,12 @@ vi.mock("@/lib/api", () => ({
 
 import ReportInfoModal from "@/components/ReportInfoModal";
 import { showToast } from "@/lib/toast";
+import { forgetKeptDrafts } from "@/lib/use-kept-draft";
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  forgetKeptDrafts();
+});
 
 const SLUG = "chavat-hanisui";
 
@@ -53,6 +57,8 @@ describe("ReportInfoModal (MEH-1443)", () => {
     render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("עדכון פרטים")).toBeInTheDocument();
+    // A phone sheet, like the other forms a visitor opens (MEH-4467).
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/מה לא מדויק/)).toBeInTheDocument();
   });
 
@@ -154,10 +160,10 @@ describe("ReportInfoModal dialog contract (MEH-2039)", () => {
 
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
 
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   it("locks body scroll while open and restores it on unmount", () => {
@@ -179,6 +185,32 @@ describe("ReportInfoModal dialog contract (MEH-2039)", () => {
   });
 });
 
+describe("the page draws the window only while it is open (MEH-4467)", () => {
+  const message = () => screen.getByPlaceholderText(/^מה לא מדויק\?/);
+  const type = (text) => fireEvent.change(message(), { target: { value: text } });
+  const open = () => render(<ReportInfoModal open onClose={() => {}} producerSlug={SLUG} />);
+
+  it("closed and opened again: the text is still there", () => {
+    const { unmount: closeFirst } = open();
+    type("סגורים בשישי");
+    closeFirst();
+    open();
+    expect(message()).toHaveValue("סגורים בשישי");
+  });
+
+  it("sent: the next time it is empty", async () => {
+    apiPostSpy.mockResolvedValueOnce({ data: { ok: true } });
+    const { unmount: closeFirst } = open();
+    type("סגורים בשישי");
+    showToast.success.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "שליחה" }));
+    await waitFor(() => expect(showToast.success).toHaveBeenCalled());
+    closeFirst();
+    open();
+    expect(message()).toHaveValue("");
+  });
+});
+
 describe("MEH-3112 — a signed-in visitor's email is already in place", () => {
   afterEach(() => { mockSignedIn = null; });
 
@@ -186,11 +218,11 @@ describe("MEH-3112 — a signed-in visitor's email is already in place", () => {
     mockSignedIn = { id: 4, name: "נועה", email: "noa@example.com" };
     const { rerender } = render(<ReportInfoModal open={false} onClose={() => {}} producerSlug={SLUG} />);
     rerender(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
-    expect(screen.getByRole("dialog").querySelector("#report-info-email").value).toBe("noa@example.com");
+    expect(screen.getByLabelText(/^מייל לעדכון חוזר/)).toHaveValue("noa@example.com");
   });
 
   it("guest: the email field is empty", () => {
     render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
-    expect(screen.getByRole("dialog").querySelector("#report-info-email").value).toBe("");
+    expect(screen.getByLabelText(/^מייל לעדכון חוזר/)).toHaveValue("");
   });
 });

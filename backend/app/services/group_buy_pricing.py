@@ -92,11 +92,20 @@ def bulk_of(group_buy: Any) -> tuple[int, Decimal] | None:
         return None
 
 
+def _units_for_the_site(group_buy: Any) -> int | None:
+    """The most units the site's joins can reach: the cap less what the
+    business took off the site (MEH-4802). None = no cap."""
+    cap = getattr(group_buy, "max_units", None)
+    if cap is None:
+        return None
+    return int(cap) - int(getattr(group_buy, "outside_units", None) or 0)
+
+
 def reachable_bulk(group_buy: Any) -> tuple[int, Decimal] | None:
     """The big-buyer price as the page may promise it: hidden once the unit cap
     (which the business may lower) is below its minimum, like `next_tier`."""
     bulk = bulk_of(group_buy)
-    cap = getattr(group_buy, "max_units", None)
+    cap = _units_for_the_site(group_buy)
     if bulk is None or (cap is not None and bulk[0] > cap):
         return None
     return bulk
@@ -129,7 +138,7 @@ def next_tier(group_buy: Any, committed_units: int) -> NextTier | None:
     lower after creating) can never be reached, so it is never promised."""
     if group_buy.final_price_per_unit is not None:
         return None
-    cap = getattr(group_buy, "max_units", None)
+    cap = _units_for_the_site(group_buy)
     current = tier_price(group_buy, committed_units)
     for units, price in tiers_of(group_buy):
         if cap is not None and units > cap:

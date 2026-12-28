@@ -39,7 +39,8 @@ def test_agorot_from_shekels(shekels: Decimal, agorot: int) -> None:
         (1250, "12.50"),
         (1205, "12.05"),
         (99, "0.99"),
-        (100000, "1000"),
+        (100000, "1,000"),
+        (-150, "-1.50"),
     ],
 )
 def test_shekels_text(agorot: int, text: str) -> None:

@@ -12,7 +12,7 @@ Does NOT: decide WHEN a business leaves the site — the admin routes that
           these cancellations together.
 Also:     withdraw_user_commits — a participant deleting her account leaves her
           live group buys the way DELETE /group-buys/{id}/commit does (MEH-2503).
-Related:  group_buys._public_group_buys (MEH-2484 — why a hidden group buy
+Related:  public_group_buys_query (MEH-2484 — why a hidden group buy
           strands its participants) · group_buy_notifications
           .send_cancelled_notifications(delisted=True).
 History:  MEH-2498 (creation) · MEH-2503 (delete paths + withdraw_user_commits) ·
@@ -26,7 +26,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.services import group_buy_capacity as capacity
 from app.services.group_buy_notifications import send_cancelled_notifications
+from app.services.group_buy_state import move
 from app.utils.clock import utc_now
 
 # Statuses a participant is still waiting on. fulfilled/cancelled are final.
@@ -76,22 +78,28 @@ def cancel_live_group_buys(
     have joined her own group, and she is told about the decision separately.
     """
     # Imported here: prepay_refunds -> booking_cancellations -> this module.
-    from app.services.prepay_refunds import group_buy_cancel_mails, queue_mails
+    from app.services.prepay_refunds import (
+        group_buy_cancel_mails,
+        group_payers,
+        queue_mails,
+    )
 
     live: list[GroupBuy] = _live_query(db, producer).with_for_update().all()
     for gb in live:
         # MEH-3897: a funded group may hold payments made to the business's
         # own link; its owners are told what to return (read before the write).
         queue_mails(background_tasks, group_buy_cancel_mails(db, gb, "delisted"))
+        payers = group_payers(db, gb)
         emails = [
             email
             for (email,) in db.query(User.email)
             .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
             .filter(GroupBuyCommit.group_buy_id == gb.id)
             .filter(_not_own(producer))
+            .filter(User.email_verified.is_(True))  # MEH-4900
             .all()
         ]
-        gb.status = "cancelled"  # type: ignore[assignment]
+        move(gb, "cancelled")
         if emails:
             background_tasks.add_task(
                 send_cancelled_notifications,
@@ -101,6 +109,7 @@ def cancel_live_group_buys(
                 str(gb.id),
                 delisted=True,
                 test_cause=bool(producer.is_test),  # MEH-2952
+                payers=payers,
             )
     return len(live)
 
@@ -146,7 +155,7 @@ def withdraw_user_commits(
             )
             .scalar()
         )
-        if remaining < gb.min_participants:
-            gb.status = "open"  # type: ignore[assignment]
+        if not capacity.at_goal(gb, remaining):  # MEH-4802: counts off-site people
+            move(gb, "open")
             if gb.producer_id != user.producer_id:  # her own business goes too
                 notify_below_goal(db, gb, background_tasks, user.id)

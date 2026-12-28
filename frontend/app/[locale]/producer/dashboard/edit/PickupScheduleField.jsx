@@ -17,8 +17,9 @@
  *           point shows a pointer there instead of its own day picker).
  */
 import { useTranslations } from "next-intl";
+import { useNamesLocale } from "@/lib/place-names-context";
 import { Link } from "@/i18n/navigation";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Checkbox from "@/components/ui/Checkbox";
 import OrderCutoffPicker from "./OrderCutoffPicker"; // MEH-3511: shared with zones
 
@@ -30,6 +31,7 @@ import OrderCutoffPicker from "./OrderCutoffPicker"; // MEH-3511: shared with zo
  */
 export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromOrders = false, onChange }) {
   const t = useTranslations("settings.locations.form");
+  const namesLocale = useNamesLocale();
   /** @param {string} day */
   const toggle = (day) =>
     onChange({
@@ -56,12 +58,12 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromO
                   onChange={() => toggle(day)}
                   data-testid={`pickup-day-${day}`}
                 >
-                  {day}
+                  {deliveryDayText(day, namesLocale)}
                 </Checkbox>
               </li>
             ))}
           </ul>
-          <span className="mt-1 block text-2xs text-fg-muted">{t("pickup_days_hint")}</span>
+          <span className="mt-1 block text-xs text-fg-muted">{t("pickup_days_hint")}</span>
         </fieldset>
       )}
       <OrderCutoffPicker

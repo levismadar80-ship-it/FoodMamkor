@@ -7,10 +7,14 @@ address, the account becomes the business's owner, and every older session
 is retired.
 """
 
+from datetime import datetime, timezone
 from unittest import mock
 
-from conftest import auth_header, make_user
+import pytest
+
+from conftest import auth_header, make_producer, make_user
 from app.models import Producer, User
+from app.models.social_posts import SocialPost
 from app.routers import producer_owner_invite_existing as poe
 from test_producer_owner_invite import _row, approved, invite, own
 from app.api_errors import detail_text
@@ -108,6 +112,32 @@ def test_signed_in_consumer_becomes_the_owner(client, db):
         headers=_header(u),
     )
     assert again.status_code == 404
+
+
+@pytest.mark.parametrize(("status", "posts"), [("inactive", 1), ("approved", 0)])
+def test_a_page_it_publishes_queues_the_welcome_post(client, db, status, posts):
+    """MEH-4467: `/accept` queued it and this twin did not, so a business whose
+    owner already had an account never got its post on our Instagram."""
+    producer = make_producer(
+        db,
+        status=status,
+        images=["https://res.cloudinary.com/demo/image/upload/v1/farm.jpg"],
+        phone_verified=True,
+    )
+    producer.slug = "existing-owner-farm"
+    producer.social_consent_at = datetime(2026, 12, 9, 8, 0, tzinfo=timezone.utc)
+    producer.social_consent_source = "register"
+    db.commit()
+    r, token = invite(client, db, producer)
+    assert r.status_code == 200, r.text
+    user = _consumer(db)
+    code = _arm(client, token, user)[2]
+
+    r = _accept(client, token, user, code)
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    queued = db.query(SocialPost).filter(SocialPost.producer_id == producer.id)
+    assert queued.count() == posts
 
 
 def test_admin_account_is_refused_without_writes(client, db):

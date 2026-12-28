@@ -27,7 +27,6 @@ describe("the panel's button", () => {
     ["businesses", ["הצגת 0 בתי עסק", "הצגת בית עסק אחד", "הצגת שני בתי עסק", "הצגת 7 בתי עסק"]],
     ["events", ["הצגת 0 אירועים", "הצגת אירוע אחד", "הצגת שני אירועים", "הצגת 7 אירועים"]],
     ["experiences", ["הצגת 0 חוויות", "הצגת חוויה אחת", "הצגת שתי חוויות", "הצגת 7 חוויות"]],
-    ["group_buys", ["הצגת 0 קבוצות רכישה", "הצגת קבוצת רכישה אחת", "הצגת שתי קבוצות רכישה", "הצגת 7 קבוצות רכישה"]],
   ])("names %s with 0, 1, 2 and many", (kind, texts) => {
     expect([0, 1, 2, 7].map((n) => apply(n, kind))).toEqual(texts);
   });
@@ -39,7 +38,7 @@ describe("the panel's button", () => {
 
 it("«clear all» has one wording", () => {
   const { producers, filters } = he;
-  expect(new Set([producers.filters.clear_all, filters.sheet.clear])).toEqual(new Set(["ניקוי הכל"]));
+  expect(new Set([producers.filters.clear_all, filters.sheet.clear])).toEqual(new Set(["ניקוי הכול"]));
   // Every string of the discovery screens, not a list kept by hand.
   const strings = (/** @type {any} */ node) => (typeof node === "string" ? [node] : Object.values(node).flatMap(strings));
   const said = [he.producers, he.home.producers, he.events, he.group_buys, he.experiences, he.map, he.search, he.filters].flatMap(strings);

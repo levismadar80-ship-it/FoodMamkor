@@ -67,6 +67,26 @@ def test_another_business_no_show_never_counts(client, db, flag_on):
     assert row["no_show_count"] == 0
 
 
+def test_a_mark_the_customer_contests_is_not_counted(client, db, flag_on):
+    shop = Shop(db)
+    closed = utc_now() - timedelta(days=2)
+    after = closed + timedelta(hours=1)
+    for said in ("came", "not_received", None):
+        stored_order(
+            db,
+            shop,
+            "no_show",
+            closed_at=closed,
+            buyer_answer=said,
+            buyer_answer_at=after if said else None,
+        )
+    order = stored_order(db, shop, "pending")
+    got = _by_id(client.get(f"{URL}?limit=50", headers=shop.headers))
+    assert got[str(order.id)]["customer_no_shows"] == 2
+    (row,) = client.get(f"{URL}/customers", headers=shop.headers).json()["customers"]
+    assert row["no_show_count"] == 2
+
+
 def test_a_single_order_answer_carries_it(client, db, flag_on):
     shop = Shop(db)
     stored_order(db, shop, "no_show")

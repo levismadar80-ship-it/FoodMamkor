@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { Lightbulb } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { buildSuggestions } from "@/lib/insight-suggestions";
 
@@ -34,7 +35,7 @@ export default function SuggestionsCard({ analytics, onShare = null }) {
   if (items.length === 0) return null;
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-suggestions">
+    <Card as="section" padding="lg" data-testid="insights-suggestions">
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-3">
         <Lightbulb size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
@@ -55,6 +56,6 @@ export default function SuggestionsCard({ analytics, onShare = null }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

@@ -10,6 +10,8 @@ identity or pickup code. Each guard was shown red (PR body).
 # ruff: noqa: F811 — the flag_on fixture is injected by name.
 from datetime import datetime, time, timedelta, timezone
 
+import pytest
+
 from app.models.models import GroupBuyCommit, ProducerLocation, RescueOffer
 from app.utils.clock import ISRAEL_TZ, israel_today
 from _test_meh3263_order_route__common import Shop, flag_on  # noqa: F401
@@ -154,6 +156,16 @@ def _leaf_values(node):
             yield from _leaf_values(value)
     else:
         yield str(node)
+
+
+@pytest.mark.parametrize("on_site,total", [((2,), 9), ((), 7)])
+def test_units_sold_off_the_site_are_prepared_too(client, db, flag_on, on_site, total):
+    shop = Shop(db)
+    gb = _group(db, shop.producer, 1, units=on_site)
+    gb.outside_units = 7
+    db.commit()
+    (day,) = _prep(client, shop)
+    assert day["group_buys"][0]["units"] == total
 
 
 def test_nobody_joined_or_reserved_is_no_line(client, db, flag_on):

@@ -1,67 +1,83 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen } from "@testing-library/react";
 
-// MEH-1168 P3 + map-quality PR 3: ChatWidgetLazy suppresses the FAB on the
-// producer detail route AND on /map (all locales). usePathname (from
-// @/i18n/navigation) is locale-stripped; mock it so the wrapper can be
-// exercised per route without pulling in next-intl navigation internals.
+// ChatWidgetLazy decides, per route, between three states: the widget with its
+// desktop corner button, the widget with no button of its own (the assistant
+// button and the search rows open it), and no widget at all. usePathname (from
+// @/i18n/navigation) is locale-stripped; mocked so each route can be tried.
 const { mockUsePathname } = vi.hoisted(() => ({ mockUsePathname: vi.fn(() => "/") }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  usePathname: mockUsePathname }));
 
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
+import { openSiteChat } from "@/lib/business-chat";
 
 // Stub the heavy widget so this smoke test stays deterministic and offline —
 // we assert the lazy wrapper mounts and its `next/dynamic` import resolves,
 // not ChatWidget's internals (next-intl / api / browser APIs).
-vi.mock("@/components/ChatWidget", () => ({
-  default: ({ hideOnMobile, businessOnly }) => (
-    <div
-      data-testid="chat-widget-stub"
-      data-hide-on-mobile={hideOnMobile ? "true" : "false"}
-      data-business-only={businessOnly ? "true" : "false"}
-    />
-  ),
-}));
+vi.mock("@/components/ChatWidget", async () => {
+  const { useBusinessChatRequest } = await import("@/lib/business-chat");
+  const noop = () => {};
+  return {
+    default: function ChatWidgetStub({ launcher = true }) {
+      useBusinessChatRequest(noop, noop); // takes the request, as the real one does
+      return <div data-testid="chat-widget-stub" data-launcher={String(launcher)} />;
+    },
+  };
+});
+
+const setWidth = (wide) =>
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    matches: wide && query.includes("min-width"), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }));
 
 describe("ChatWidgetLazy", () => {
-  beforeEach(() => mockUsePathname.mockReturnValue("/"));
+  beforeEach(() => {
+    mockUsePathname.mockReturnValue("/");
+    setWidth(true);
+  });
+  afterEach(() => vi.restoreAllMocks());
 
   it("mounts and resolves the lazy ChatWidget without error", async () => {
     render(<ChatWidgetLazy />);
     expect(await screen.findByTestId("chat-widget-stub")).toBeInTheDocument();
   });
 
-  it("does NOT render the widget on /map (FAB vs legend-toggle collision)", () => {
-    mockUsePathname.mockReturnValue("/map");
-    const { container } = render(<ChatWidgetLazy />);
-    expect(container).toBeEmptyDOMElement();
-  });
+  // MEH-4821: these pages keep their corner free (MEH-1168, MEH-1203, the map's
+  // legend), but the assistant button in the header opens the chat there too.
+  // The chat's code comes with the first request: mounted with the page it held
+  // up /map, where the row that answers «קרוב אליי» then jumped into view.
+  it.each(["/producer/abc-123", "/map", "/map/whatever", "/favorites"])(
+    "on %s the widget waits for a request, and comes without a corner button",
+    async (route) => {
+      mockUsePathname.mockReturnValue(route);
+      const { container } = render(<ChatWidgetLazy />);
+      expect(container).toBeEmptyDOMElement();
+      act(() => openSiteChat("header"));
+      expect(await screen.findByTestId("chat-widget-stub")).toHaveAttribute("data-launcher", "false");
+    },
+  );
 
-  it("does NOT render on /map subroutes either", () => {
-    mockUsePathname.mockReturnValue("/map/whatever");
-    const { container } = render(<ChatWidgetLazy />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  // MEH-3489: the business page mounts the widget in businessOnly mode — no
-  // floating button (MEH-1168 stays), the page's own button opens it.
-  it("mounts the widget without a launcher on the producer detail route (/producer/[id])", async () => {
-    mockUsePathname.mockReturnValue("/producer/abc-123");
+  it.each(["/producers", "/login", "/contact", "/about"])("keeps the corner button on %s", async (route) => {
+    mockUsePathname.mockReturnValue(route);
     render(<ChatWidgetLazy />);
-    const stub = await screen.findByTestId("chat-widget-stub");
-    expect(stub).toHaveAttribute("data-business-only", "true");
+    expect(await screen.findByTestId("chat-widget-stub")).toHaveAttribute("data-launcher", "true");
   });
 
-  it("keeps the site widget a full launcher everywhere else", async () => {
-    mockUsePathname.mockReturnValue("/producers");
-    render(<ChatWidgetLazy />);
-    expect(await screen.findByTestId("chat-widget-stub")).toHaveAttribute("data-business-only", "false");
+  it("on a phone no page loads the chat before it is asked for; it then stays on the next page", async () => {
+    setWidth(false);
+    const { container, rerender } = render(<ChatWidgetLazy />);
+    expect(container).toBeEmptyDOMElement();
+    act(() => openSiteChat("header"));
+    expect(await screen.findByTestId("chat-widget-stub")).toBeInTheDocument();
+    mockUsePathname.mockReturnValue("/about");
+    rerender(<ChatWidgetLazy />);
+    expect(screen.getByTestId("chat-widget-stub")).toBeInTheDocument();
   });
 
   // MEH-3902: the owner dashboard has its own assistant (OwnerAssistant in
   // the tab row), so the site chat is off on the whole subtree, root included.
-  it.each(["/producer/dashboard", "/producer/dashboard/edit", "/producer/dashboard/events/new"])(
-    "does NOT render the site widget on the owner dashboard %s",
+  it.each(["/producer/dashboard", "/producer/dashboard/edit", "/producer/dashboard/events/new", "/admin"])(
+    "does NOT render the site widget on the owner dashboard or the admin: %s",
     (route) => {
       mockUsePathname.mockReturnValue(route);
       const { container } = render(<ChatWidgetLazy />);
@@ -73,49 +89,5 @@ describe("ChatWidgetLazy", () => {
     mockUsePathname.mockReturnValue("/producer/dashboards-help/x");
     render(<ChatWidgetLazy />);
     expect(await screen.findByTestId("chat-widget-stub")).toBeInTheDocument();
-  });
-
-  // MEH-1203: the FAB overlapped the first card of the 2-col favorites grid.
-  it("does NOT render the widget on /favorites (FAB vs first card)", () => {
-    mockUsePathname.mockReturnValue("/favorites");
-    const { container } = render(<ChatWidgetLazy />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  // MEH-2512: on phones the launcher sat over primary form buttons (login
-  // submit, register preflight, password field, contact input). Form pages
-  // ask the widget to skip mobile; desktop keeps it.
-  it.each([
-    "/login",
-    "/register",
-    "/register/producer",
-    "/forgot-password",
-    "/reset-password",
-    "/contact",
-    "/oauth/authorize",
-    "/claim/abc",
-    "/owner-invite/abc",
-    "/staff-invite/abc",
-  ])(
-    "asks the widget to hide on mobile on the form page %s",
-    async (route) => {
-      mockUsePathname.mockReturnValue(route);
-      render(<ChatWidgetLazy />);
-      expect(await screen.findByTestId("chat-widget-stub")).toHaveAttribute("data-hide-on-mobile", "true");
-    },
-  );
-
-  it("does not match a path that only shares a prefix (/contact-us/faq)", async () => {
-    // two segments: a single-segment "/contact-us" is slug-shaped and would be
-    // gated as a business page (isProducerDetail), proving nothing here.
-    mockUsePathname.mockReturnValue("/contact-us/faq");
-    render(<ChatWidgetLazy />);
-    expect(await screen.findByTestId("chat-widget-stub")).toHaveAttribute("data-hide-on-mobile", "false");
-  });
-
-  it("does not ask it on a content page (control)", async () => {
-    mockUsePathname.mockReturnValue("/about");
-    render(<ChatWidgetLazy />);
-    expect(await screen.findByTestId("chat-widget-stub")).toHaveAttribute("data-hide-on-mobile", "false");
   });
 });

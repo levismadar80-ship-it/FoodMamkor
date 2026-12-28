@@ -16,8 +16,7 @@ vi.mock("next-intl", () => ({
       title: "רוצה לשמור? 🌿",
       login_cta: "היכנסו",
       dismiss_cta: "אולי אחר כך",
-      saved_toast_first_time: "נשמר! כל המועדפים מחכים בעמוד המועדפים שבתפריט",
-      saved_toast: "נשמר למועדפים",
+      saved_toast: "נשמר במועדפים",
       removed_toast: "הוסר מהמועדפים",
       add_aria: "הוסיפו למועדפים",
       remove_aria: "הסר ממועדפים",
@@ -44,7 +43,7 @@ vi.mock("@/lib/toast", () => {
   showToast.success = vi.fn();
   showToast.error = vi.fn();
   showToast.info = vi.fn();
-  return { showToast };
+  return { showToast, dismissToast: vi.fn() };
 });
 
 vi.mock("@phosphor-icons/react", () => ({
@@ -171,6 +170,11 @@ describe("SaveButton — signed in", () => {
 
 // MEH-2559 review (F7): the "row" look is a 32px face inside a 44px target,
 // and an unknown variant falls back to the hero circle, never to no styling.
+it("names what it saves, so a list of hearts is not one repeated name (MEH-4467)", () => {
+  render(<SaveButton itemType="recipe" itemId={RID} itemName="עוגת גזר" />);
+  expect(screen.getByRole("button", { name: "הוסיפו למועדפים: עוגת גזר" })).toBeInTheDocument();
+});
+
 describe("SaveButton — variants", () => {
   it('"row": a 44px tap target holding a 32px white face', () => {
     render(<SaveButton itemType="event" itemId={RID} variant="row" />);

@@ -32,7 +32,7 @@ from app.models.models import User
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
-from app.routers.product_orders import (
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
 )
@@ -73,6 +73,7 @@ def put_customer_note(
         db.query(ProductOrder.id)
         .filter(
             ProductOrder.producer_id == producer_id,
+            # guard-ok: the phone exactly as the customer list sent it
             ProductOrder.customer_phone == body.phone,
             # A deleted account leaves orders with an empty phone: no one.
             ProductOrder.customer_phone != "",
@@ -87,6 +88,7 @@ def put_customer_note(
         db.query(ProducerCustomerNote)
         .filter(
             ProducerCustomerNote.producer_id == producer_id,
+            # guard-ok: the phone exactly as the customer list sent it
             ProducerCustomerNote.phone == body.phone,
         )
         .with_for_update()
@@ -129,6 +131,7 @@ def _overwrite_customer_note(
         db.query(ProducerCustomerNote)
         .filter(
             ProducerCustomerNote.producer_id == producer_id,
+            # guard-ok: the phone exactly as the customer list sent it
             ProducerCustomerNote.phone == body.phone,
         )
         .with_for_update()

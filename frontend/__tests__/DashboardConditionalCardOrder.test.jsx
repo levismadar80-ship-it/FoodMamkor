@@ -236,11 +236,11 @@ describe("Producer dashboard — conditional card order (MEH-1134)", () => {
     expect(screen.getAllByTestId("questions-card")).toHaveLength(1);
   });
 
-  it("approved + incomplete → the questions stay inside the checklist, no second card", async () => {
+  it("approved + incomplete → the questions are one card, after the checklist", async () => {
     producerStatus = "approved";
     profileFixture = incompleteProfile;
     render(<ProducerDashboardPage />);
-    await screen.findByTestId("completeness-card");
-    expect(screen.queryByTestId("questions-card")).not.toBeInTheDocument();
+    const checklist = await screen.findByTestId("completeness-card");
+    expect(precedes(checklist, screen.getByTestId("questions-card"))).toBe(true);
   });
 });

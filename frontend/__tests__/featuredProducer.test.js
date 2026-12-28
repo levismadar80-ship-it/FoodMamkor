@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { israelWeekNumber, selectFeaturedProducer, reachesPlace } from "@/lib/featured-producer";
 
 // MEH-542: §10 "Meet a Producer" data source. Guards the recommended →
@@ -207,5 +207,19 @@ describe("reachesPlace: can she get food from this business", () => {
     expect(near({ delivers: true, delivery_nationwide: true, delivery_excluded_cities: ["חיפה"] })).toBe(false);
     expect(near({ delivers: true, offers_pickup: true, locations: [branch, farPickup] })).toBe(false);
     expect(near({ offers_pickup: true, locations: [{ kind: "pickup", city: "חיפה", lat: null, lng: null }] })).toBe(false);
+  });
+});
+
+describe("no list yet (MEH-4825)", () => {
+  // The home page is prerendered. A clock read there makes Next render the page
+  // on every visit, and this is what the browser body calls when the server got
+  // no list.
+  it.each([null, undefined, [], [{ id: "a", short_description: "" }]])("%j does not read the clock", (rows) => {
+    vi.stubGlobal("Date", class { constructor() { throw new Error("clock read"); } });
+    try {
+      expect(selectFeaturedProducer(rows)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -217,6 +217,13 @@ async function openAt(page: Page, anchor: string): Promise<void> {
   await layoutSettled(card(page, anchor));
 }
 
+/** Close a card if it is open: its preview shows only while it is closed (MEH-4467). */
+async function fold(page: Page, anchor: string): Promise<void> {
+  const header = card(page, anchor);
+  if ((await header.getAttribute("aria-expanded")) === "true") await header.click();
+  await expect(header).toHaveAttribute("aria-expanded", "false");
+}
+
 /** The back link of whichever group is currently showing (each group has one). */
 const backLink = (page: Page) => page.locator('[data-testid="hub-back"]:visible');
 
@@ -350,6 +357,7 @@ test.describe("edit tab — header previews", () => {
   test("images: three thumbs cap the row and the rest become «+2»", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "images");
+    await fold(page, "images");
 
     const header = card(page, "images");
     const thumbs = header.getByTestId("preview-thumbs");
@@ -363,6 +371,7 @@ test.describe("edit tab — header previews", () => {
   test("categories: three chips and «+1»", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "categories");
+    await fold(page, "categories");
 
     const header = card(page, "categories");
     // `> span:not([data-testid])` — the chips only. The overflow chip is also a
@@ -378,6 +387,7 @@ test.describe("edit tab — header previews", () => {
   test("bio: the first line only, never the second", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "bio");
+    await fold(page, "bio");
 
     const header = card(page, "bio");
     await expect(header).toContainText("מאפייה שכונתית קטנה");
@@ -387,27 +397,26 @@ test.describe("edit tab — header previews", () => {
     await expect(header).not.toContainText("שורה שנייה שאסור שתופיע בכותרת");
   });
 
-  // MT:MEH-1158:5 — the contact preview is the PRIMARY channel's icon + label.
+  // MT:MEH-1158:5 — the closed contact card names the PRIMARY channel (its summary line, MEH-4467).
   test("contact: the primary channel's own label", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "contact-channels");
+    await fold(page, "contact-channels");
 
     const header = card(page, "contact-channels");
     await expect(header).toContainText("וואטסאפ");
-    await expect(header.locator("svg")).not.toHaveCount(0);
   });
 
-  // MT:MEH-1158:6 — the empty state is a placeholder, with no marketing copy.
-  test("an empty card gets the dashed placeholder and no sales pitch", async ({ page }) => {
+  // MT:MEH-1158:6 — an empty card says so in its summary line and shows nothing under it.
+  test("an empty card says it is empty once, with no placeholder and no sales pitch", async ({ page }) => {
     await stubEdit(page, { profile: EMPTY });
     await openAt(page, "images");
+    await fold(page, "images");
 
     const header = card(page, "images");
-    await expect(header.getByTestId("preview-empty")).toBeAttached();
+    await expect(header).toContainText("עוד אין תמונות");
     await expect(header.getByTestId("preview-thumbs")).toHaveCount(0);
-    // The placeholder is decorative by design — copy here would be the thing
-    // the row forbids, and aria-hidden is how the component says so.
-    await expect(header.getByTestId("preview-empty")).toHaveAttribute("aria-hidden", "true");
+    await expect(header.locator(".border-dashed")).toHaveCount(0);
   });
 
   // Drift D1 — the row this section still carries for a preview that is gone.
@@ -421,6 +430,7 @@ test.describe("edit tab — header previews", () => {
 
     await enterGroup(page, "location");
     await expect(card(page, "locations")).toBeVisible();
+    await fold(page, "locations");
     // MT:MEH-1158:4 expects a map-pin + city name here. Neither renders: the
     // locations card carries no preview node at all.
     const locHeader = card(page, "locations");
@@ -475,7 +485,9 @@ test.describe("edit tab — required/optional chip", () => {
 
   // MT:MEH-2138-C:2 — an EXACT partition, which is the only form that can fail
   // in both directions: a new required card and a demoted one both red it.
-  test("«חובה» marks exactly the five submission gates, and nothing else", async ({ page }) => {
+  // MEH-4467: «איך הלקוחות מקבלים» joined the gate; its card is «delivery»
+  // (lib/edit-accordion-chips.js CODE_TO_ANCHOR), so there are six.
+  test("«חובה» marks exactly the six submission gates, and nothing else", async ({ page }) => {
     await stubEdit(page);
     await page.goto("/producer/dashboard/edit");
     await expect(
@@ -496,7 +508,7 @@ test.describe("edit tab — required/optional chip", () => {
     }
 
     expect(required.sort()).toEqual(
-      ["categories", "contact-channels", "images", "locations", "products"].sort(),
+      ["categories", "contact-channels", "delivery", "images", "locations", "products"].sort(),
     );
     // The other half of the partition: everything else is «לא חובה», and there is
     // no third state. Asserted as a count so a card carrying neither chip —

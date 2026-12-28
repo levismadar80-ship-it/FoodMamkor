@@ -29,6 +29,7 @@ vi.mock("@phosphor-icons/react", () => ({
   PencilSimple: (p) => <span {...p} />,
 }));
 
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import OwnerEditBar from "@/app/[locale]/producer/[id]/components/OwnerEditBar";
 
 const producer = { id: 42, name: "מאפיית דנה" };
@@ -44,6 +45,12 @@ describe("OwnerEditBar", () => {
     const cta = screen.getByRole("link");
     expect(cta).toHaveAttribute("href", "/producer/dashboard/edit");
     expect(screen.getByText("producer.detail.owner_bar.label")).toBeInTheDocument();
+  });
+
+  it("renders nothing inside her own preview: the band above already says whose page it is (MEH-4467)", () => {
+    currentUser = { id: 7, role: "producer", producer_id: 42 };
+    const { container } = render(<PreviewModeProvider><OwnerEditBar producer={producer} /></PreviewModeProvider>);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("renders nothing for a guest (no user)", () => {

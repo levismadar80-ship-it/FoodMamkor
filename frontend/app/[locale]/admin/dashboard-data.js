@@ -59,7 +59,7 @@ function useAdminWriteTick(enabled) {
   return writeTick;
 }
 
-const EMPTY = Object.freeze({ data: null, loadError: false, errorDetail: null });
+const EMPTY = Object.freeze({ data: null, loadError: false, errorDetail: null, retry: () => {} });
 
 export function AdminDashboardProvider({ enabled = true, refreshKey, children }) {
   const writeTick = useAdminWriteTick(enabled);
@@ -100,8 +100,9 @@ export function AdminDashboardProvider({ enabled = true, refreshKey, children })
   }, [enabled, n]);
 
   const loadError = enabled && result.failed && result.n === n;
+  const retry = () => setRequest((r) => ({ ...r, n: r.n + 1 }));
   const value = enabled
-    ? { data: result.data, loadError, errorDetail: loadError ? result.errorDetail : null }
+    ? { data: result.data, loadError, errorDetail: loadError ? result.errorDetail : null, retry }
     : EMPTY;
 
   return (

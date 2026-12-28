@@ -24,10 +24,10 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.catalog import DeliveryArea, Product, ProducerLocation
+from app.models.catalog import DeliveryArea, ProducerLocation
 from app.models.models import Producer
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
@@ -35,6 +35,7 @@ from app.models.product_orders import (
     ProducerOrderWindow,
     ProductOrder,
 )
+from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
 from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
@@ -107,25 +108,6 @@ def _windows_by_producer(db: Session, ids: list[Any]) -> dict[Any, list[Any]]:
         producer_id: order_places.expand_to_points(rows, points[producer_id])
         for producer_id, rows in grouped.items()
     }
-
-
-def _longest_leads(db: Session, rows: list[ProducerOrderSettings]) -> dict[Any, int]:
-    """product_order_menu._longest_lead for every row, in one query."""
-    from app.services.product_order_menu import menu_product_clause  # noqa: PLC0415
-
-    clauses = [
-        and_(
-            Product.producer_id == row.producer_id,
-            menu_product_clause(bool(row.alcohol_licensed)),
-        )
-        for row in rows
-    ]
-    found = db.execute(
-        select(Product.producer_id, func.max(Product.lead_days))
-        .where(or_(*clauses))
-        .group_by(Product.producer_id)
-    ).all()
-    return {pid: int(lead) for pid, lead in found if lead is not None}
 
 
 def _loads(
@@ -251,7 +233,13 @@ def slot_day_answers(
         return set(), set()
     ids = [row.producer_id for row, _ in candidates]
     windows = _windows_by_producer(db, ids)
-    leads = _longest_leads(db, [row for row, _ in candidates])
+    # Imported here: the same import cycle as in _site_order_rows.
+    from app.services.product_order_menu import longest_leads  # noqa: PLC0415
+
+    leads = longest_leads(
+        db, [(row.producer_id, bool(row.alcohol_licensed)) for row, _ in candidates]
+    )
+    cutoffs = order_cutoffs.place_cutoffs(db, [p for _, p in candidates])
     offset = (day - israel_today()).days
     day_slots: dict[Any, list[Slot]] = {}
     later: set[Any] = set()
@@ -270,6 +258,7 @@ def slot_day_answers(
             for s in _slots_on(row, mine, closed, horizon, day)
             if fulfilment is None or s.fulfilment == fulfilment
         ]
+        slots = order_cutoffs.still_open(slots, cutoffs[row.producer_id], utc_now())
         if slots:
             day_slots[row.producer_id] = slots
     _drop_unpriced_delivery(db, day_slots, {p.id: p for _, p in candidates})

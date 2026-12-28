@@ -105,6 +105,13 @@ sequenceDiagram
     end
 ```
 
+### 2c. Business owner signs in with a passkey alone (MEH-4467, off until its screens ship)
+
+`POST /auth/owner-passkey/login/options` gives a random challenge and a ticket
+that names no account. The passkey's id finds the row, its `userHandle` must be
+that row's user, and only an unblocked `producer` gets a session from
+`POST /auth/owner-passkey/login/verify`. An admin's passkey is refused here.
+
 ## 3. JWT verification + role gates on every authenticated request
 
 ```mermaid
@@ -213,3 +220,8 @@ or `POST /auth/reset-password` queues one email to the account's address after
 the commit (`services/auth_emails.py::send_password_changed_notice`): no
 password, no token, links to `/forgot-password` and `/contact`. Same shape as
 the MEH-3104 email-change notice.
+
+**Reset link check.** `/reset-password` calls `POST /auth/reset-password/check`
+on arrival: 404 (unknown or used) and 410 (expired) show «ask for a new link»
+instead of the password form. It reads only; the token is consumed by
+`POST /auth/reset-password`.

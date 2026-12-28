@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import EmailLinkUnsubscribe from "@/components/EmailLinkUnsubscribe";
 
 // The weekly summary's own landing already words these; reused, not copied.
-const SHARED = new Set(["loading", "error_body", "cta_home"]);
+const SHARED = new Set(["loading", "cta_home"]);
 
 /**
  * The landing itself is components/EmailLinkUnsubscribe.jsx (MEH-3464).
@@ -25,6 +25,7 @@ export default function CartRemindersUnsubscribe({ token }) {
       token={token}
       t={t}
       endpoint="/cart-reminders/unsubscribe"
+      successCta={{ href: "/settings", labelKey: "cta_settings" }}
       retryTestid="cart-reminders-unsubscribe-retry"
     />
   );

@@ -65,6 +65,18 @@ export function experienceDay(ex, today) {
 }
 
 /**
+ * Nothing ahead: a one-off after its day, a course after its last meeting. A
+ * recurring or by-arrangement workshop is never over by its date. Read by the
+ * saved list and the admin panel too (MEH-4467: both moved a course out after
+ * its first meeting).
+ * @param {any} ex @param {string} today
+ */
+export function experienceOver(ex, today) {
+  const day = experienceDay(ex, today);
+  return day !== "" && day < today;
+}
+
+/**
  * An approved workshop with nothing ahead. A recurring one never ends by its
  * date, the rule the public list uses (backend/app/routers/experiences.py,
  * MEH-3219 B12); a course ends after its last meeting. One still in review
@@ -72,8 +84,7 @@ export function experienceDay(ex, today) {
  * @param {any} ex @param {string} today
  */
 export function experiencePast(ex, today) {
-  const day = experienceDay(ex, today);
-  return ex.status === "approved" && day !== "" && day < today;
+  return ex.status === "approved" && experienceOver(ex, today);
 }
 
 /**
@@ -90,6 +101,17 @@ export function courseStarted(ex, today) {
 /** @param {any} ev @param {string} today */
 export function eventPast(ev, today) {
   return ev.event_date < today;
+}
+
+/**
+ * Deleting this event or workshop may mail other people, so it asks first
+ * (lib/use-undo-rows.js does the rest with no question). Sign-up on the site
+ * is enough: the count here leaves out the waiting list, which is mailed too,
+ * and whoever signed up since the list was read.
+ * @param {any} item @param {boolean} past
+ */
+export function deleteMayMail(item, past) {
+  return !past && (item.registration_method === "site_form" || (item.registered_count ?? 0) > 0);
 }
 
 /**

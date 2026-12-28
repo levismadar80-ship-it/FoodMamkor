@@ -14,6 +14,7 @@
 
 import { useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 
 /**
  * @param {{ orders?: { total?: number, businesses?: number, handed?: number, open?: number, not_done?: number, via_ai?: number } }} props
@@ -28,7 +29,7 @@ export default function AdminSiteOrders({ orders = {} }) {
     { key: "site_orders_not_done", count: orders.not_done || 0 },
   ];
   return (
-    <div className="bg-surface border border-border rounded-md p-5" data-testid="admin-site-orders">
+    <Card padding="lg" data-testid="admin-site-orders">
       <Heading level={2} size={4} variant="sans">{t("site_orders_title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-3">{t("site_orders_hint")}</p>
       {total === 0 ? (
@@ -49,6 +50,6 @@ export default function AdminSiteOrders({ orders = {} }) {
           )}
         </>
       )}
-    </div>
+    </Card>
   );
 }

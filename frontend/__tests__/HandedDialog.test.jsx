@@ -2,9 +2,9 @@
  * The owner's «נמסרה ללקוח» dialog asks for the code only where the buyer has one:
  * a parcel's order page shows no code (real-screens check 23/12).
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { HandedDialog } from "@/components/dashboard/orders/OrderDialogs";
 import he from "@/messages/he.json";
@@ -21,7 +21,6 @@ const open = (fulfilment) =>
     </NextIntlClientProvider>,
   );
 
-afterEach(cleanup);
 
 describe("HandedDialog", () => {
   it.each(["pickup", "delivery"])("asks for the code on a %s order, and its button says what happens", (way) => {

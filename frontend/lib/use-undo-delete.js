@@ -13,6 +13,8 @@
  * Sends early when: the screen closes, the tab is hidden or closed (a delete
  *           that was confirmed must not be lost), or the caller awaits flush()
  *           before a write that must not meet the row on the server.
+ *           For a removal the server can take back, use lib/offer-undo.js: it
+ *           removes at once and «ביטול» sends it back.
  * Related:  components/ProductsSection.jsx, lib/toast.js (action.onClick),
  *           __tests__/ProductDeleteUndo.test.jsx.
  *
@@ -31,6 +33,9 @@ const ACTION = '[data-testid="toast-action"]';
 // The delete on its way to the server. Outside the hook, so a screen that
 // closes and opens again waits for it before it reads the list.
 let sending = /** @type {Promise<void> | null} */ (null);
+
+/** The delete still on its way to the server, for a list about to be read; null when there is none. */
+export const deleteOnItsWay = () => sending;
 
 /**
  * @typedef {{ send: () => Promise<unknown>, restore: () => void, failed: () => void,

@@ -73,7 +73,7 @@ vi.mock("@/lib/favorites-cache", () => ({
 
 import ProducerCard from "@/components/ProducerCard";
 
-const SAVED_TOAST = "נשמר במועדפים. רוצה לקבל עדכונים מהעסק הזה? אפשר להפעיל במועדפים.";
+const SAVED_TOAST = "נשמר במועדפים. אפשר לבקש שם עדכונים מבית העסק.";
 
 const producer = {
   id: "producer-1",
@@ -97,10 +97,15 @@ const savedToastCalls = () =>
   toastSpy.mock.calls.filter(([type, msg]) => type === "success" && msg === SAVED_TOAST);
 
 describe("MEH-2526 · card heart saved toast", () => {
+  it("says which business it saves (MEH-4467: every heart in a list read the same)", () => {
+    render(<ProducerCard producer={producer} />);
+    expect(screen.getByTestId("card-heart")).toHaveAccessibleName(`${HE.producer.card.favorites.aria}: חוות השקמה`);
+  });
+
   it("the message is exactly the approved copy, with an English twin", () => {
-    expect(HE.producer.card.favorites.saved_toast).toBe(SAVED_TOAST);
-    expect(typeof EN.producer.card.favorites.saved_toast).toBe("string");
-    expect(EN.producer.card.favorites.saved_toast).not.toMatch(/[֐-׿]/);
+    expect(HE.favorites.button.saved_business_toast).toBe(SAVED_TOAST);
+    expect(typeof EN.favorites.button.saved_business_toast).toBe("string");
+    expect(EN.favorites.button.saved_business_toast).not.toMatch(/[֐-׿]/);
   });
 
   it("signed-in save shows the approved toast exactly once, after the server accepts", async () => {

@@ -16,17 +16,19 @@
  */
 
 import dynamic from "next/dynamic";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { consumePendingAction } from "@/lib/pending-action";
-import { CUSTOM_REQUEST_INTENT } from "@/lib/custom-request";
+import { CUSTOM_REQUEST_INTENT, customRequestKey } from "@/lib/custom-request";
+import { keepDraft } from "@/lib/use-kept-draft";
 
-// guard-ok: as the order sheet (optional-chunk-guard REQUIRED), a buyer who tapped must see a failed load, not nothing.
-const CustomRequestSheet = dynamic(() => import("@/components/public/CustomRequestSheet"), { ssr: false });
+const CustomRequestSheet = dynamic(windowChunk(() => import("@/components/public/CustomRequestSheet"), "CustomRequestSheet"), { ssr: false, loading: WindowLoading });
 
 /**
  * @param {{ producer: any, menu?: any, hidden?: boolean }} props
@@ -36,7 +38,6 @@ const CustomRequestSheet = dynamic(() => import("@/components/public/CustomReque
 export default function CustomRequestRow({ producer, menu = null, hidden = false }) {
   const t = useTranslations("producer.detail.custom_request");
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(/** @type {any} */ (null));
   const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
   const producerId = producer?.id;
   const leadDays = producer?.custom_request_lead_days;
@@ -51,8 +52,8 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
     if (!intent) return;
     // sessionStorage is outside React and is read only after sign-in is known,
     // so the form opens from here, once (the read is one-shot).
+    keepDraft(customRequestKey(producerId), intent.data);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
-    setDraft(intent.data);
     setOpen(true);
     window.scrollTo({ top: intent.scrollY });
   }, [user, producerId, shown]);
@@ -64,7 +65,7 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
   if (!offered.length && all.includes("shipping")) return null;
   const ways = offered.length ? offered : ["pickup"];
   return (
-    <div className="mt-6 rounded-lg border border-border bg-surface p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="custom-request-row">
+    <Card className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="custom-request-row">
       <div>
         <p className="font-semibold text-text">{t("row_title")}</p>
         <p className="text-sm text-fg-muted">{t("row_body")}</p>
@@ -72,7 +73,7 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
       <Button type="button" variant="outlined" onClick={() => setOpen(true)} data-testid="custom-request-open" className="shrink-0">
         {t("row_cta")}
       </Button>
-      {open && <CustomRequestSheet producer={producer} leadDays={leadDays} ways={ways} draft={draft} onClose={() => { setOpen(false); setDraft(null); }} />}
-    </div>
+      {open && <CustomRequestSheet producer={producer} leadDays={leadDays} ways={ways} onClose={() => setOpen(false)} />}
+    </Card>
   );
 }

@@ -14,6 +14,8 @@ import api from "@/lib/api";
  *   plus search error, saving, save error.
  */
 
+const toastMock = vi.hoisted(() => ({ success: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn() },
 }));
@@ -142,6 +144,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     expect(api.put).toHaveBeenCalledWith("/admin/producers/p1/google-place-id", { google_place_id: "ChIJ_a" });
     resolvePut({ data: {} });
     expect(await screen.findByText("מקושר ✓")).toBeInTheDocument();
+    expect(toastMock.success).toHaveBeenCalledTimes(1); // MEH-4467: «מקושר» alone is not announced
     expect(screen.queryByRole("listitem")).toBeNull();
   });
 

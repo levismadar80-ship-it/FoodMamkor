@@ -70,6 +70,22 @@ beforeEach(() => {
 });
 
 describe("AddressSearch (MEH-1234)", () => {
+  it("MEH-4467: the arrows tell a screen reader which address they are on", async () => {
+    autocompleteAddresses.mockResolvedValue([
+      { id: 1, primary: "שרה", provider: "nominatim", raw: PLACE },
+      { id: 2, primary: "שרה אהרונסון", provider: "nominatim", raw: PLACE },
+    ]);
+    render(<Harness onSelect={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    input.focus();
+    fireEvent.change(input, { target: { value: "שרה" } });
+    const rows = await screen.findAllByRole("option", {}, { timeout: 2000 });
+    expect(input).toHaveAttribute("aria-activedescendant", rows[0].id);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", rows[1].id);
+    expect(rows[1].id).not.toBe("");
+  });
+
   it("typing ≥3 chars triggers autocomplete and renders the suggestion", async () => {
     render(<Harness onSelect={vi.fn()} />);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "שרה" } });

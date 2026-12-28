@@ -304,7 +304,7 @@ _מקור: MEH-1877 (03/08) — הכרטיס דרש `grep -rn … frontend/ → 
 \```xml
 Read .claude/rules/. Read HANDOFF.md. Read docs/DATA.md.
 
-<role>Engineer building MEH-103 (Reviews) on mehamakor.online.</role>
+<role>Engineer building MEH-103 (Reviews) on mehamakor.co.il.</role>
 
 <intent>
 לקוחה שלחצה על WhatsApp של בית עסק יכולה אחר כך להשאיר ביקורת.
@@ -334,7 +334,7 @@ Tests NEW: backend/tests/test_reviews.py
 </file_locations>
 
 <scope>
-Touch only files above. DB schema requires explicit approval (show SQL).
+Touch only files above. DB schema: Alembic revision (show SQL in the PR); deleting or changing existing data waits for Sapir (db.md).
 </scope>
 
 <constraints>

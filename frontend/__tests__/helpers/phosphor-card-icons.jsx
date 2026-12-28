@@ -5,11 +5,13 @@
  */
 export const phosphorCardIcons = {
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
-  CalendarBlank: () => null,
+  CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
+  MapPin: (props) => <span data-testid="icon-pin" {...props} />,
+  PersonSimpleWalk: (props) => <span data-testid="icon-walk" {...props} />,
   CookingPot: () => null,
   Leaf: (props) => <span data-testid="leaf-icon" {...props} />,
   HeartStraight: ({ weight, ...props }) => (
@@ -30,7 +32,7 @@ export const phosphorCardIcons = {
   Gift: (props) => <span data-testid="icon-gift" {...props} />,
   // MEH-2584: BadgeRow now imports lib/chip-icons.js (badge glyphs).
   Package: () => null,
-  Storefront: () => null, // MEH-2598: chip-icons on_site
+  Storefront: (props) => <span data-testid="icon-storefront" {...props} />, // MEH-2598: chip-icons on_site
   Certificate: () => null,
   Carrot: () => null,
   GrainsSlash: () => null,
@@ -40,4 +42,8 @@ export const phosphorCardIcons = {
   DropSlash: () => null,
   Cube: () => null,
   Clock: () => null,
+  // 25/12: the category icon on a card with no photo (components/CategoryIcons.jsx).
+  FishSimple: () => null, Cheese: () => null, Bread: (props) => <span {...props} />, Egg: () => null,
+  Jar: () => null, Pepper: () => null, Wine: () => null, HandSoap: () => null,
+  FlowerLotus: () => null, CoffeeBean: () => null, BowlFood: () => null, Cake: () => null,
 };

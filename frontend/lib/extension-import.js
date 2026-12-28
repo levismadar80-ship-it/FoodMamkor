@@ -115,8 +115,8 @@ export function toFormPrefill(imp, { categories, notes }) {
   /** @type {Record<string, any>} */
   const out = {};
   // opening_hours is NOT copied into its field: Maps writes «ראשון: 07:00–14:00»
-  // per line, and the field takes «Sun-Thu 09:00-18:00» (lib/hours.js). The
-  // admin rewrites it from the note.
+  // per line, which lib/hours.js does not read. The admin picks the hours by
+  // day, from the note.
   for (const k of ["name", "phone", "city", "description", "website", "instagram", "facebook", "whatsapp_group", "google_place_id"]) {
     if (imp[k]) out[k] = imp[k];
   }

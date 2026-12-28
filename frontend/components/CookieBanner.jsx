@@ -57,11 +57,18 @@ export default function CookieBanner() {
   const mounted = useHydrated();
   const [shown, setVisible] = useState(/** @type {boolean | null} */ (null));
   const visible = shown ?? !answered;
-  const bannerRef = useRef(null);
+  const bannerRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const openerRef = useRef(/** @type {Element | null} */ (null));
 
   useEffect(() => {
     // MEH-3196: the footer's «הגדרות עוגיות» re-opens the banner.
-    const reopen = () => setVisible(true);
+    const reopen = () => {
+      // The bar opens far from the footer link that asked for it, so focus
+      // goes to it, and back to that link once she has answered.
+      openerRef.current = document.activeElement;
+      setVisible(true);
+      requestAnimationFrame(() => bannerRef.current?.focus({ preventScroll: true }));
+    };
     window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);
     return () => window.removeEventListener(COOKIE_SETTINGS_EVENT, reopen);
   }, []);
@@ -98,6 +105,8 @@ export default function CookieBanner() {
     const withdrawing = mode === "essential" && hasFullCookieConsent();
     setCookieConsent(mode);
     setVisible(false);
+    if (openerRef.current instanceof HTMLElement) openerRef.current.focus({ preventScroll: true });
+    openerRef.current = null;
     if (withdrawing) window.location.reload();
   };
 
@@ -109,6 +118,7 @@ export default function CookieBanner() {
       ref={bannerRef}
       className="cookie-banner vv-pin print:hidden fixed bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px)] md:bottom-0 inset-x-0 z-cookie-banner bg-surface-card text-text border-t border-border shadow-[0_-2px_12px_rgba(0,0,0,0.15)]"
       role="region"
+      tabIndex={-1}
       data-testid="cookie-banner"
       // MEH-3076: while the banner is up, the phone chat launcher steps aside
       // (the MEH-2835 mechanism) instead of stacking over the page above it.

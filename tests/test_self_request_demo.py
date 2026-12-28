@@ -14,6 +14,8 @@ Related:  backend/app/routers/business_suggestions.py ·
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from app.models.models import OutreachLead
 from conftest import auth_header, make_producer, make_user
 
@@ -100,8 +102,10 @@ class TestOwnBusinessSubmit:
         lead = db.query(OutreachLead).one()
         assert lead.source == "self_request"
         assert "ביקשו עמוד" in (lead.notes or "")
-        # The phone the business gave is kept when the lead had none.
-        assert lead.phone == "0521234567"
+        # MEH-4900: anyone can send this form, so the phone waits in the note
+        # for the admin and never becomes the lead's own by itself.
+        assert lead.phone is None
+        assert "0521234567" in lead.notes
 
     def test_repeat_does_not_overwrite_an_existing_phone(self, client, db, monkeypatch):
         _stub_notify(monkeypatch)
@@ -110,6 +114,16 @@ class TestOwnBusinessSubmit:
         lead = db.query(OutreachLead).one()
         assert lead.phone == "0501111111"
         assert "0522222222" in (lead.notes or "")
+
+    def test_repeat_with_the_same_phone_written_otherwise_is_not_a_second_phone(
+        self, client, db, monkeypatch
+    ):
+        _stub_notify(monkeypatch)
+        client.post(ENDPOINT, json=_own(phone="0501111111", own_business=False))
+        client.post(ENDPOINT, json=_own(phone="+972-50-111-1111"))
+        lead = db.query(OutreachLead).one()
+        assert lead.phone == "0501111111"
+        assert "50" not in (lead.notes or "")
 
     def test_extra_links_land_in_the_note(self, client, db, monkeypatch):
         _stub_notify(monkeypatch)
@@ -154,7 +168,9 @@ class TestOwnBusinessSubmit:
         assert r.status_code == 422
         assert db.query(OutreachLead).count() == 0
 
-    def test_declined_lead_that_asks_again_is_reopened(self, client, db, monkeypatch):
+    def test_declined_lead_that_asks_again_waits_for_the_admin(
+        self, client, db, monkeypatch
+    ):
         _stub_notify(monkeypatch)
         client.post(ENDPOINT, json=_own(own_business=False, phone=None))
         lead = db.query(OutreachLead).one()
@@ -162,8 +178,10 @@ class TestOwnBusinessSubmit:
         db.commit()
         client.post(ENDPOINT, json=_own())
         db.refresh(lead)
-        assert lead.status == "new"
+        # MEH-4900: a lead that said no is reopened by the admin, not by a form.
+        assert lead.status == "declined"
         assert lead.source == "self_request"
+        assert "ביקשו עמוד" in lead.notes
 
     def test_honeypot_stores_nothing(self, client, db, monkeypatch):
         notify = _stub_notify(monkeypatch)
@@ -198,18 +216,23 @@ class TestAdminListMatchingDraft:
         assert len(rows) == 1
         assert rows[0]["matching_draft"] is None
 
-    def test_draft_with_same_instagram_is_shown(self, client, db, monkeypatch):
+    @pytest.mark.parametrize("phone, sendable", [(None, False), ("0529999999", True)])
+    def test_draft_with_same_instagram_is_shown(
+        self, client, db, monkeypatch, phone, sendable
+    ):
+        """MEH-4900: the link alone shows the draft; the phone lets it be sent."""
         _stub_notify(monkeypatch)
         client.post(ENDPOINT, json=_own(phone="0529999999"))
         draft = make_producer(db, name="רותי אופה", status="draft")
         draft.instagram = "https://instagram.com/Ruti.Bakes/"
+        draft.phone = phone
         db.commit()
         rows = client.get("/admin/outreach", headers=_admin(db)).json()
         assert rows[0]["matching_draft"] == {
             "id": str(draft.id),
             "name": "רותי אופה",
             "status": "draft",
-            "sendable": True,
+            "sendable": sendable,
         }
 
     def test_many_leads_each_get_their_own_match(self, client, db, monkeypatch):
@@ -240,6 +263,7 @@ class TestAdminListMatchingDraft:
         live.phone = "052-999-9999"  # two signals: sorts first
         draft = make_producer(db, name="ת רותי טיוטה", status="draft")
         draft.instagram = "ruti.bakes"
+        draft.phone = "0529999999"
         db.commit()
         match = client.get("/admin/outreach", headers=_admin(db)).json()[0][
             "matching_draft"

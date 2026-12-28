@@ -33,6 +33,7 @@
 
 import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
 // MEH-3512: pickup days + own order cutoff, as fields.
@@ -46,22 +47,32 @@ import {
   Plus,
   Star,
   Trash,
+  WarningCircle,
   X,
 } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
-import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
+import { detailToMessage, sameCityLabelParams, tooLongText } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 // MEH-4423: last_market_stand (409 on deleting the only stand of a stand-only business).
-const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch", "last_market_stand"]);
+import { useAskFirst } from "@/lib/use-ask-first";
+// MEH-4467: location_has_reserved_bags (409 while a customer holds a bag to collect there).
+const LOCATION_ERROR_CODES = new Set([
+  "one_primary_required",
+  "primary_must_be_branch",
+  "last_market_stand",
+  "location_has_reserved_bags",
+]);
 import { showToast } from "@/lib/toast";
 import { CoordSchema, LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
 import EmptyState from "@/components/ui/EmptyState";
+import Heading from "@/components/ui/Heading";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Input from "@/components/ui/Input";
@@ -69,6 +80,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
+import { labelNamesCity } from "@/lib/label-names-city";
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
@@ -214,6 +226,12 @@ function toEditForm(loc) {
   };
 }
 
+/** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel @param {(city: string) => string} cityLabel */
+function locationLabel(loc, kindLabel, cityLabel) {
+  const name = loc.label || kindLabel;
+  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${cityLabel(loc.city)}` : name;
+}
+
 // MEH-3333: the admin edit page mounts this editor against
 // /admin/producers/{id}/locations; the owner dashboard keeps the default.
 const OWNER_BASE = "/producers/me/locations";
@@ -242,7 +260,12 @@ export default function LocationsEditor({
   reportDirty = noopReport,
 } = {}) {
   const t = useTranslations("settings.locations");
+  const cityLabel = useCityLabel();
+  const tPlace = useTranslations("auth.register.producer");
+  const tSaved = useTranslations("dashboard.producer.location");
   const tKind = useTranslations("settings.locations.kind");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [reloadKey, setReloadKey] = useState(0);
   // One read per (path, reload, parent refresh); a retry starts without the
   // old error, and the list on screen stays while a re-read after a save runs.
@@ -304,7 +327,7 @@ export default function LocationsEditor({
   // arrive as a second, unannounced error.
   const sameCityMessage = useCallback(
     (params) => {
-      const city = params?.city;
+      const city = cityLabel(params?.city);
       const count = params?.existing_count ?? 1;
       const kind = params?.existing_kind;
       let head;
@@ -323,7 +346,7 @@ export default function LocationsEditor({
       }
       return `${head} ${t("errors.same_city.action")}`;
     },
-    [t, tKind],
+    [t, tKind, cityLabel],
   );
 
   // MEH-1943 chunk 1: the backend's location 422s carry a stable `code`; the
@@ -372,13 +395,18 @@ export default function LocationsEditor({
     if (hoursElsewhere) delete payload.opening_hours;
     const parsed = LocationInputSchema.safeParse(payload);
     if (!parsed.success) {
-      const message = parsed.error.issues[0].message;
+      const [issue] = parsed.error.issues;
+      // Zod's own words are in English.
+      const tooLong = issue.code === "too_big" && issue.origin === "string" ? tooLongText(issue.maximum) : null;
+      const message = tooLong ?? issue.message;
       return {
         error: LOCATION_INPUT_ERROR_KEYS.includes(message) ? t(`form.errors.${message}`) : message,
       };
     }
+    // Nothing that says where it is: «סניף» alone went up on the business page.
+    if (!["label", "city", "address", "lat"].some((key) => payload[key])) return { error: tPlace("validation.city_required") };
     return { data: parsed.data };
-  }, [hoursElsewhere, t]);
+  }, [hoursElsewhere, t, tPlace]);
 
   const handleCreate = useCallback(
     async (form) => {
@@ -395,6 +423,7 @@ export default function LocationsEditor({
         await api.post(basePath, body);
         setSaveError(null);
         setAdding(false);
+        showToast.success(tSaved("saved"));
         reload();
       } catch (err) {
         setSaveError(saveErrorFrom(err));
@@ -403,7 +432,7 @@ export default function LocationsEditor({
         setSaving(false);
       }
     },
-    [validate, reload, saveErrorFrom, isSameCityError, basePath],
+    [validate, reload, saveErrorFrom, isSameCityError, basePath, tSaved],
   );
 
   const handleUpdate = useCallback(
@@ -421,6 +450,7 @@ export default function LocationsEditor({
         await api.put(`${basePath}/${id}`, seen.add(body));
         setSaveError(null);
         setEditingId(null);
+        showToast.success(tSaved("saved"));
         reload();
       } catch (err) {
         setSaveError(saveErrorFrom(err));
@@ -429,7 +459,7 @@ export default function LocationsEditor({
         setSaving(false);
       }
     },
-    [validate, reload, saveErrorFrom, isSameCityError, basePath, seen],
+    [validate, reload, saveErrorFrom, isSameCityError, basePath, seen, tSaved],
   );
 
   const handleSetPrimary = useCallback(
@@ -480,6 +510,7 @@ export default function LocationsEditor({
 
   return (
     <div className="space-y-3" data-testid="locations-editor">
+      {question}
       {/* MEH-1563: card-level intro — what a location point is + where it renders.
           Under the MEH-1539 standard a card-level "where" line covers every field
           below it, so it stays visible in all three list states (0 / 1 / many). */}
@@ -488,15 +519,21 @@ export default function LocationsEditor({
       </p>
 
       {locations.length === 0 && !adding ? (
-        <EmptyState
-          icon={MapPin}
-          title={t("empty_title")}
-          ctaLabel={t("empty_cta")}
-          ctaOnClick={() => {
-            clearSaveError();
-            setAdding(true);
-          }}
-        />
+        // Enlarged text needs room for its words: the empty state drops its own
+        // side padding in a narrow card (compact), and nothing is pulled past
+        // the card (a -mx-6 ran 4px off a 375 screen at 200% text, spec 94, 27/12).
+        <div className="[container-type:inline-size]">
+          <EmptyState
+            compact
+            icon={MapPin}
+            title={t("empty_title")}
+            ctaLabel={t("empty_cta")}
+            ctaOnClick={() => {
+              clearSaveError();
+              setAdding(true);
+            }}
+          />
+        </div>
       ) : null}
 
       <ul className="space-y-2">
@@ -538,7 +575,12 @@ export default function LocationsEditor({
                   seen.open(loc);
                   setEditingId(loc.id);
                 }}
-                onDelete={() => handleDelete(loc.id)}
+                onDelete={() => ask({
+                  title: tAsk("location.title", { name: locationLabel(loc, tKind(loc.kind), cityLabel) }),
+                  body: tAsk("location.body"),
+                  confirm: tAsk("location.confirm"),
+                  run: () => handleDelete(loc.id),
+                })}
                 onSetPrimary={() => handleSetPrimary(loc.id)}
               />
             </li>
@@ -585,6 +627,7 @@ export default function LocationsEditor({
 
 function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary }) {
   const t = useTranslations("settings.locations");
+  const cityLabel = useCityLabel();
   // MEH-2429: at 375 the name, "קבעו כראשי" and two 16px icons shared one
   // line, so names truncated to "איסוף — מרכז ז…" (staging, 27/10). The row
   // now wraps: the text block keeps at least 60% of the row, and the actions
@@ -603,7 +646,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
               {loc.label || kindLabel}
             </span>
             {loc.is_primary ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark">
                 <Star size={12} weight="fill" />
                 {t("primary_badge")}
               </span>
@@ -611,7 +654,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
           </div>
           <div className="break-words text-xs text-fg-muted">
             {kindLabel}
-            {loc.city ? ` · ${loc.city}` : ""}
+            {loc.city ? ` · ${cityLabel(loc.city)}` : ""}
           </div>
         </div>
       </div>
@@ -634,7 +677,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
         </IconButton>
         <IconButton
           onClick={onDelete}
-          disabled={deleting}
+          busy={deleting}
           label={t("delete_aria")}
           className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-error disabled:opacity-50"
         >
@@ -942,7 +985,7 @@ function LocationForm({
       data-testid="location-form"
     >
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-text">{heading}</h4>
+        <Heading level={4} size={5}>{heading}</Heading>
         <IconButton
           onClick={onCancel}
           label={t("cancel_cta")}
@@ -954,7 +997,7 @@ function LocationForm({
 
       {/* MEH-1563: every field carries a hint and/or an example placeholder
           (MEH-1539 standard items 2–3). REUSES: edit/cards.jsx `*_where` /
-          `scope_helper` lines — same `text-2xs text-fg-muted` treatment.
+          `scope_helper` lines — same `text-xs text-fg-muted` treatment.
           MEH-1595: single column below `sm`. Two columns gave each input 134px
           at 375px (108px usable) while the example placeholders measure
           125–186px, so four of five were cut mid-example — `למשל: 050-1234567`
@@ -996,9 +1039,10 @@ function LocationForm({
             ref={errorRef}
             role="alert"
             data-testid="location-form-error"
-            className="rounded-md border border-error/30 border-s-4 border-s-error bg-error/5 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2"
+            className="flex items-start gap-2 rounded-md border border-error bg-error/5 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2"
           >
-            {error}
+            <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">{error}</span>
           </div>
         ) : null}
         {/* MEH-1936: the two location fields are the canonical components the
@@ -1038,7 +1082,7 @@ function LocationForm({
             // The line above the map (AddressState) already says it.
             hideNoResultsHint
           />
-          <span className="mt-1 block text-2xs text-fg-muted">{placeHint}</span>
+          <span className="mt-1 block text-xs text-fg-muted">{placeHint}</span>
         </div>
       </div>
 
@@ -1231,8 +1275,8 @@ function LocationForm({
         >
           {tForm("coords_summary")}
         </summary>
-        <p className="mt-1 text-2xs text-fg-muted">{tForm("coords_hint")}</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <p className="mt-1 text-xs text-fg-muted">{tForm("coords_hint")}</p>
+        <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-2">
           <Field label={tForm("lat_label")}>
             <TextInput
               value={form.lat}
@@ -1256,7 +1300,7 @@ function LocationForm({
         </div>
       </details>
 
-      <div className="flex items-center gap-2">
+      <ActionRow>
         <Button
           type="submit"
           disabled={saving || !hoursValid}
@@ -1265,14 +1309,14 @@ function LocationForm({
         >
           {saving ? t("saving") : t("save_cta")}
         </Button>
-        <Pressable
+        <Button
           type="button"
           onClick={onCancel}
-          className="min-h-touch md:min-h-0 rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
+          variant="outlined" size="sm"
         >
           {t("cancel_cta")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
     </form>
   );
 }
@@ -1397,7 +1441,7 @@ function Field({ label, hint, children }) {
         {children}
       </label>
       {hint ? (
-        <span className="mt-1 block text-2xs text-fg-muted">{hint}</span>
+        <span className="mt-1 block text-xs text-fg-muted">{hint}</span>
       ) : null}
     </div>
   );

@@ -10,6 +10,7 @@
 import { Info } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Tooltip from "@/components/ui/Tooltip";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 
 /**
@@ -19,7 +20,7 @@ export default function InsightCardFrame({ testId, icon, title, tooltip, windowL
   const tInfo = useTranslations("common.info_tooltip");
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-5" data-testid={testId}>
+    <Card as="section" padding="lg" data-testid={testId}>
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
         {icon}
         {title}
@@ -34,6 +35,6 @@ export default function InsightCardFrame({ testId, icon, title, tooltip, windowL
         {windowLabel}
       </p>
       {children}
-    </section>
+    </Card>
   );
 }

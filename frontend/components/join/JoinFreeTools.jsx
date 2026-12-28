@@ -2,19 +2,19 @@
 /**
  * Module:   JoinFreeTools
  * Purpose:  The two tools a business can use without signing up, as two cards
- *           at the top of /join/tools, under the page's h1 (JoinFeatures'
- *           `lead`): the presence check (/join/check) and the price calculator
- *           (inside the product-pricing guide).
+ *           on /join/tools, under the list of tools (JoinFeatures'
+ *           `after`): the presence check (/join/check) and the price
+ *           calculator (inside the product-pricing guide).
  * Does NOT: hold either tool (components/join/PresenceCheck.jsx,
  *           components/PricingCalculator.jsx) or the list of signed-up tools
  *           (JoinFeatures.jsx, lib/business-features.js).
  * Related:  app/[locale]/join/tools/page.js · components/join/JoinBenefits.jsx
  *           (the /join link that names these two).
  * History:  MEH-4619 (creation, 22/12/2026, Sapir picked one free-tools block
- *           at the top of /join/tools; big sites keep one tools hub in the
+ *           on /join/tools, moved under the tools by MEH-4467; big sites keep one tools hub in the
  *           business area: shopify.com/tools, airbnb.com/host).
  *
- * The labels are <p>, not headings: the cards are links, and the list below
+ * The labels are <p>, not headings: the cards are links, and the list above
  * them carries the page's h2s.
  */
 
@@ -35,8 +35,8 @@ export default function JoinFreeTools() {
   // Sync on purpose (next-intl's useTranslations works in a server component).
   const t = useTranslations("join.free_tools");
   return (
-    <section className="max-w-3xl mx-auto mb-10" aria-labelledby="join-free-tools-heading" data-testid="join-free-tools">
-      <p id="join-free-tools-heading" className="text-sm font-medium text-fg-muted text-center mb-4">
+    <section className="min-w-0" aria-labelledby="join-free-tools-heading" data-testid="join-free-tools">
+      <p id="join-free-tools-heading" className="text-sm font-medium text-fg-muted mb-3">
         {t("heading")}
       </p>
       <ul className="grid grid-cols-2 gap-3">
@@ -52,7 +52,7 @@ export default function JoinFreeTools() {
               <span className="hidden sm:block text-sm text-text/85 leading-relaxed mb-3">{t(`${key}_text`)}</span>
               <span className="mt-auto pt-2 sm:pt-0 inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:underline">
                 {t(`${key}_link`)}
-                <ArrowLeft size={16} aria-hidden="true" />
+                <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
               </span>
             </Link>
           </li>

@@ -15,15 +15,18 @@ Does NOT: decide APPROVABILITY. That is a different question with a different
           particular a LICENSE is deliberately NOT checked here — MEH-971's
           license_pending path lets a business reach the queue with a NULL
           license on purpose, and gating submission on it would close a route
-          the product wants open. Opening hours are likewise absent: MEH-1895
-          counts them toward completeness, but they are RECOMMENDED, not
-          required (Google precedent, Sapir 16/08).
+          the product wants open. Opening hours alone are not a requirement
+          either (Sapir 16/08), but a page must say HOW customers receive the
+          goods (Sapir 26/12/2026, MISSING_RECEIVING), and for a shop with
+          fixed hours and nothing else, the hours are that answer.
 Related:  backend/app/routers/producer_me_review.py (POST /producers/me/submit-for-review),
           backend/app/services/pending_nudge.py (maps these codes to email copy),
           frontend/lib/producer-completeness.js:48 (the frontend mirror this
           deliberately parallels — see "Why this is not that" below).
 History:  MEH-2100 (creation) — extracted so the submit gate and the MEH-1818
-          nudge cannot drift into two different definitions of "ready".
+          nudge cannot drift into two different definitions of "ready";
+          MEH-4467 (26/12/2026: MISSING_RECEIVING, after four live businesses
+          were found that never said how customers get what they sell).
 
 Why this is NOT producer-completeness.js, even though they overlap
 ------------------------------------------------------------------
@@ -54,6 +57,10 @@ MISSING_IMAGE = "image"
 MISSING_PRODUCT = "product"
 MISSING_CATEGORY = "category"
 MISSING_LOCATION = "location"
+# MEH-4467 (Sapir 26/12/2026, «כן, חובה לפני פרסום»): how customers receive the
+# goods. `declares_receiving` below is the rule; every path that puts a page on
+# the site asks it (producer_approval, invite_gate, admin_producer_writes).
+MISSING_RECEIVING = "receiving"
 MISSING_PHONE_VERIFIED = "phone_verified"
 # MEH-3660: the owner's email address is confirmed. Businesses only — the
 # «אושרת» email and password reset both go to it, and once approved the
@@ -68,6 +75,7 @@ SUBMISSION_REQUIREMENTS: tuple[str, ...] = (
     MISSING_PRODUCT,
     MISSING_CATEGORY,
     MISSING_LOCATION,
+    MISSING_RECEIVING,
     MISSING_PHONE_VERIFIED,
     MISSING_EMAIL_VERIFIED,
 )
@@ -101,7 +109,7 @@ ORGANIZER_SUBMISSION_REQUIREMENTS: tuple[str, ...] = (
 
 
 def _is_usable_coord(value: object) -> bool:
-    """A coordinate is usable only when it is a real, non-NaN number.
+    """A coordinate is usable only when it is a real, finite number.
 
     Mirrors producer-points.js:20's `isUsableCoord`. `bool` is excluded
     explicitly because in Python `isinstance(True, int)` is True, so a stray
@@ -109,7 +117,7 @@ def _is_usable_coord(value: object) -> bool:
     """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    return not math.isnan(value)
+    return math.isfinite(value)
 
 
 def _sold_through_others(producer: Producer) -> bool:
@@ -176,6 +184,50 @@ def _has_location(producer: Producer) -> bool:
     )
 
 
+def _states_store_hours(producer: Producer) -> bool:
+    """Hours of the primary location, else the business-level field. The same
+    hours the card's «חנות» reads (producer_queries._attach_sells_on_site)."""
+    hours = [loc.opening_hours for loc in producer.locations or [] if loc.is_primary]
+    return any((h or "").strip() for h in [*hours, producer.opening_hours])
+
+
+def declares_receiving(producer: Producer, *, experiences: int | None = None) -> bool:
+    """MEH-4467: does the page say how customers get what the business sells?
+
+    Delivery to a named city or nationwide, a pickup point or a market stand,
+    other stores that sell it, or a place to come to: with opening hours or
+    «בתיאום מראש». An address alone does not say it. Delivery with no city does
+    not either: the card and the delivery filter show nothing for it.
+
+    An organizer (ADR-036) and a host who only holds workshops hand over no
+    goods, so nothing is asked of them.
+
+    Reads columns and relations, never the transient `delivers` /
+    `offers_pickup` / `sells_on_site`: the owner's routes do not attach those.
+    The browser's copy is lib/submission-gate.js; both are held to
+    tests/fixtures/receiving_cases.json.
+    """
+    if getattr(producer, "kind", "producer") == "organizer":
+        return True
+    if producer.offers_delivery and _delivers_somewhere(producer):
+        return True
+    if any(
+        loc.kind in ("pickup", "market_stand")
+        and ((loc.city or "").strip() or (loc.address or "").strip())
+        for loc in producer.locations or []
+    ) or any((name or "").strip() for name in (producer.partner_stores or [])):  # type: ignore[union-attr]
+        return True
+    if producer.has_physical_location is not False and (  # type: ignore[comparison-overlap]
+        producer.by_arrangement or _states_store_hours(producer)
+    ):
+        return True
+    if producer.products or []:
+        return False
+    if experiences is None:
+        experiences = owner_experiences_count(producer)
+    return experiences > 0
+
+
 def _has_offering(producer: Producer, experiences: int | None) -> bool:
     """A product, or (MEH-4423) a workshop that is not rejected."""
     if producer.products or []:
@@ -230,8 +282,16 @@ def submission_missing_items(
     if not (producer.categories or []):
         missing.append(MISSING_CATEGORY)
 
-    if not _has_location(producer):
+    has_location = _has_location(producer)
+    if not has_location:
         missing.append(MISSING_LOCATION)
+
+    # With no place of its own, the location row already asks for the delivery
+    # cities or the store: naming the same gap twice would be two rows for one
+    # fix. A place to visit has both questions: where, and how or when.
+    asked_already = producer.has_physical_location is False and not has_location  # type: ignore[comparison-overlap]
+    if not asked_already and not declares_receiving(producer, experiences=experiences):
+        missing.append(MISSING_RECEIVING)
 
     # MEH-745: the WhatsApp number is the channel every customer contact runs
     # through, so an unverified one makes an approved page useless.
@@ -306,6 +366,15 @@ def owner_experiences_count(producer: Producer) -> int:
         .filter(User.producer_id == producer.id, *live_experience_filter())
         .count()
     )
+
+
+def is_host_page(producer: Producer) -> bool:
+    """MEH-4467: a market organizer, or a workshop host who lists no product.
+    In copy, what they have here is «העמוד», and every other business has
+    «החנות»."""
+    if getattr(producer, "kind", "producer") == "organizer":
+        return True
+    return not (producer.products or []) and owner_experiences_count(producer) > 0
 
 
 def upcoming_events_count(producer: Producer) -> int:

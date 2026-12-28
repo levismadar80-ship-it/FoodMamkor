@@ -16,6 +16,7 @@
  *           vanish from the sheet).
  */
 
+import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import OrderSheetSlotAlert from "@/components/public/OrderSheetSlotAlert";
@@ -64,8 +65,14 @@ export default function OrderSheetFullSlot({ open, wanted, onPick, wholeDay = fa
   const day = israelDay(wanted);
   const sameDay = open.some((slot) => israelDay(slot.start) === day);
   const near = nearestOpen(open.filter((slot) => israelDay(slot.start) !== day), wanted);
+  // MEH-4467: it opens under the whole time grid, below the fold on a phone.
+  // No smooth scroll, so nothing to switch off for reduced motion.
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: "center" });
+  }, [wanted]);
   return (
-    <div className="rounded-lg border border-border bg-surface p-3 space-y-2" role="status" data-testid="order-sheet-full">
+    <div ref={box} className="rounded-lg border border-border bg-surface p-3 space-y-2" role="status" data-testid="order-sheet-full">
       {near.length > 0 ? (
         <PillChoice
           label={t(wholeDay ? "full_day_other_days" : "full_other_days")}

@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import { ChatsCircle } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
 
 const MODELS = /** @type {const} */ (["gemini", "claude"]);
@@ -95,8 +96,7 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
   const ran = models.length === 1 ? models[0].name : "both";
 
   return (
-    <section
-      className="bg-surface border border-border rounded-lg p-5"
+    <Card as="section" padding="lg"
       data-testid="insights-ai-visibility"
     >
       <Heading
@@ -180,6 +180,6 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
           </LocaleLink>
         </>
       ) : null}
-    </section>
+    </Card>
   );
 }

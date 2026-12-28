@@ -11,13 +11,14 @@
  * History:  MEH-3641 (creation)
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { copyText } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import ExternalLink from "@/components/ui/ExternalLink";
 
 const GOOGLE_BUSINESS_URL = "https://business.google.com/";
@@ -26,11 +27,11 @@ const STEPS = /** @type {const} */ (["step_1", "step_2", "step_3"]);
 /** @param {{ pageUrl?: string | null }} props  null = not approved yet; undefined = unknown */
 export default function GoogleProfileGuide({ pageUrl }) {
   const t = useTranslations("google_profile");
-  const [copied, setCopied] = useState(/** @type {boolean | null} */ (null));
+  const { copy, copied, failed } = useCopied({ ms: null });
 
   return (
-    <section data-testid="google-profile-guide" className="bg-surface border border-border rounded-lg p-5">
-      <h2 className="font-headline-md text-lg font-bold text-text mb-3">{t("guide_title")}</h2>
+    <Card as="section" padding="lg" data-testid="google-profile-guide">
+      <Heading level={2} size={3} className="mb-3">{t("guide_title")}</Heading>
       <ol className="list-decimal ps-5 space-y-2 text-sm text-text">
         {STEPS.map((key) => (
           <li key={key}>{t(key)}</li>
@@ -51,7 +52,7 @@ export default function GoogleProfileGuide({ pageUrl }) {
             variant="secondary"
             size="sm"
             data-testid="google-profile-copy-link"
-            onClick={async () => setCopied(await copyText(pageUrl))}
+            onClick={() => copy(pageUrl)}
           >
             {t("copy_link")}
           </Button>
@@ -59,15 +60,15 @@ export default function GoogleProfileGuide({ pageUrl }) {
           <p className="text-sm text-fg-muted">{t("link_after_approval")}</p>
         ) : null}
       </div>
-      {copied === true && (
+      {copied && (
         <InlineMessage tone="success" size="sm" className="mt-2">{t("copied")}</InlineMessage>
       )}
-      {copied === false && pageUrl && (
+      {failed && pageUrl && (
         <p className="mt-2 text-sm text-fg-muted" dir="ltr">{pageUrl}</p>
       )}
       <p data-testid="google-profile-review-rule" className="mt-4 text-sm text-fg-muted">
         {t("review_rule")}
       </p>
-    </section>
+    </Card>
   );
 }

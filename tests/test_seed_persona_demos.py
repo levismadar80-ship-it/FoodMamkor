@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from app.config import settings
 from app.models import Category, Producer, Product, User
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_order_menu
@@ -38,7 +39,7 @@ def categories(db):
 def test_both_take_orders_with_the_shapes_the_specs_read(db, categories, monkeypatch):
     seed = _load()
     farm, cake = seed.seed_persona_demos(db, "pw-owner-x", "pw-buyer-x")
-    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True)
     for producer in (farm, cake):
         assert product_order_menu.takes_site_orders(db, producer) is True
 
@@ -46,9 +47,9 @@ def test_both_take_orders_with_the_shapes_the_specs_read(db, categories, monkeyp
         p.name: p.price_unit for p in db.query(Product).filter_by(producer_id=farm.id)
     }
     assert sorted(units.values()) == ["100g", "kg", "unit"]
-    settings = db.query(ProducerOrderSettings).filter_by(producer_id=cake.id).one()
-    assert settings.custom_requests is True
-    assert settings.custom_lead_days == seed.CAKE_LEAD_DAYS
+    cake_settings = db.query(ProducerOrderSettings).filter_by(producer_id=cake.id).one()
+    assert cake_settings.custom_requests is True
+    assert cake_settings.custom_lead_days == seed.CAKE_LEAD_DAYS
     farm_settings = db.query(ProducerOrderSettings).filter_by(producer_id=farm.id).one()
     assert farm_settings.custom_requests is False
 

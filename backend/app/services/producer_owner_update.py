@@ -23,13 +23,14 @@ from typing import Any
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.models import Producer, ProducerOffer, User
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerOwnerOut, ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
+from app.services import product_order_shipping  # Refs MEH-4467
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.cuisine_filter import clear_styles_off_category  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
@@ -52,6 +53,10 @@ from app.services.farmer_declaration import apply_farmer_declaration_on_update
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.own_page_link import assert_no_new_own_page_link  # MEH-3999
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
+from app.services.producer_approval import (  # MEH-4467
+    commit_still_saying_how,
+    live_and_says_how,
+)
 from app.services.producer_me_writes import (
     _apply_organizer_city,
     _assert_gallery_rules,
@@ -67,6 +72,7 @@ from app.services.producer_faqs import attach_faqs  # MEH-3506
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
+    declares_receiving,
 )
 
 log = logging.getLogger(__name__)
@@ -75,9 +81,9 @@ log = logging.getLogger(__name__)
 # MEH-1351: approvability = the admin approve gate's definition — ≥1 image
 # (MEH-799). Keep in sync with services/producer_approval.py::_assert_approvable.
 def _is_approvable(db: Session, producer: Producer) -> bool:
-    # MEH-3026: the photo is the only approve gate this mirrors now — a missing
-    # licence no longer blocks approval (services/producer_approval.py).
-    return bool(producer.images)
+    # The photo, and how customers receive the goods (MEH-4467). A missing
+    # licence no longer blocks approval (MEH-3026, services/producer_approval.py).
+    return bool(producer.images) and declares_receiving(producer)
 
 
 def _pending_and_approvable(db: Session, producer: Producer) -> bool:
@@ -258,7 +264,7 @@ def _maybe_fire_review_ready(
     BackgroundTask mirroring the resubmit ping's contract; the transition
     check (not a sent-flag) is the idempotency guard — no schema change."""
     # MEH-3026 (F7): after the admin asked for changes, the owner's own
-    # «השלמנו, שלחו לבדיקה» (POST /producers/me/request-review) is the
+    # «שליחה לבדיקה» (POST /producers/me/request-review) is the
     # signal, and it pings the admin itself. Firing review-ready on the save
     # just before it sent the admin two emails 7 s apart for one action.
     if producer.requested_changes:
@@ -299,9 +305,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # for why after-the-load is not a weaker fix but a non-fix.
     _lock_producer_updates(db, user.producer_id)  # type: ignore[arg-type]
 
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     data = merge_business_edit(db, producer, data, ProducerOwnerOut)  # MEH-3625
 
     # MEH-1351: snapshot approvability BEFORE mutation — the review-ready ping
@@ -630,11 +634,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         zones_sent,
     )
 
+    says_how = live_and_says_how(db, producer)  # MEH-4467
     reconcile_secondary_phone(producer, payload)  # MEH-3339
     for field, value in payload.items():
         if field in _PRODUCER_WRITABLE_FIELDS:
             setattr(producer, field, value)
     product_lead_days.order_settings_follow_page(db, producer)  # MEH-4145
+    product_order_shipping.price_follows_page(db, producer)  # Refs MEH-4467
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
     refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
@@ -666,8 +672,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-4368: the styles go with the categories that have them.
         clear_styles_off_category(db, producer, category_ids)
 
-    db.commit()
-    db.refresh(producer)
+    commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
     recompute_after_categories_changed(db, producer.id, category_ids)
 

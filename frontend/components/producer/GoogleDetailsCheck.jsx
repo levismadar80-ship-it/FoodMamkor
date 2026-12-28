@@ -143,7 +143,7 @@ export default function GoogleDetailsCheck({ producer, quiet = false, exceptDiff
       className="inline-flex w-fit items-center gap-1 min-h-touch text-sm text-primary font-medium focus-ring rounded"
     >
       {label}
-      <CaretLeft size={14} aria-hidden="true" />
+      <CaretLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
     </Link>
   );
 

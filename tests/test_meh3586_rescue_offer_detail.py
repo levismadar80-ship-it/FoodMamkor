@@ -18,6 +18,7 @@ from test_rescue import _seed_offer, rescue_on, shop  # noqa: F401 — fixtures
 
 # ruff: noqa: F811 — the fixtures imported above are test parameters by name.
 
+from app.config import settings
 from app.models.models import ProducerLocation, RescueTypicalItems
 from app.routers import rescue as rescue_module
 from app.utils.clock import utc_now
@@ -112,7 +113,7 @@ def test_a_town_outside_the_pilot_is_not_found(
     client, db, rescue_on, shop, monkeypatch
 ):
     offer = _seed_offer(db, shop["location"])
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("עכו",))
+    monkeypatch.setattr(settings, "rescue_bags_cities", "עכו", raising=False)
     assert _get(client, offer.id).status_code == 404
 
 
@@ -150,7 +151,7 @@ def test_an_unknown_id_is_404_with_hebrew_detail(client, rescue_on):
 
 
 def test_the_route_is_404_while_the_pilot_is_off(client, db, shop, monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: False)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", False, raising=False)
     offer = _seed_offer(db, shop["location"])
     assert _get(client, offer.id).status_code == 404
 

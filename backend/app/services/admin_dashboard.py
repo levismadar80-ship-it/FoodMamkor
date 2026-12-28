@@ -43,8 +43,14 @@ from app.models.models import (
     ProducerRecipe,
 )
 
+from app.models.product_orders import NOT_A_SALE
 from app.services import agent_usage
-from app.services.analytics import israel_day_of, server_health, unique_views_count
+from app.services.analytics import (
+    count_by_town,
+    israel_day_of,
+    server_health,
+    unique_views_count,
+)
 from app.services.producer_listing import (  # MEH-2459
     is_business,
     not_test_producer,
@@ -225,7 +231,6 @@ def build_analytics(db: Session) -> dict[str, Any]:
 SITE_ORDERS_DAYS = 30
 _HANDED = ("handed",)
 _OPEN = ("pending", "confirmed", "change_proposed", "ready")
-_NOT_DONE = ("declined", "cancelled", "expired", "no_show")
 
 
 def site_orders(db: Session, now: datetime) -> dict[str, Any]:
@@ -255,7 +260,7 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
         "businesses": len({pid for _, pid, _ in rows}),
         "handed": sum(1 for st, _, _ in rows if st in _HANDED),
         "open": sum(1 for st, _, _ in rows if st in _OPEN),
-        "not_done": sum(1 for st, _, _ in rows if st in _NOT_DONE),
+        "not_done": sum(1 for st, _, _ in rows if st in NOT_A_SALE),
         "via_ai": sum(1 for _, _, via in rows if via),
     }
 
@@ -493,6 +498,9 @@ def _daily_active_users(db: Session) -> list[dict[str, Any]]:
     return daily_active_users
 
 
+TOP_TOWNS = 10
+
+
 def _top_cities(db: Session) -> list[dict[str, Any]]:
     # Top 10 cities across ALL producer page views (where city is set).
     # MEH-160: same unit as the per-producer dashboard — one visitor per
@@ -517,14 +525,10 @@ def _top_cities(db: Session) -> list[dict[str, Any]]:
         )
         .filter(ProducerPageView.city.isnot(None))
         .group_by(ProducerPageView.city)
-        .order_by(admin_city_views.desc())
-        .limit(10)
         .all()
     )
-    return [
-        {"city": r.city, "count": int(r.count)}  # type: ignore[call-overload]  # labelled column, not tuple.count
-        for r in top_city_rows
-    ]
+    # No SQL limit: two spellings of a town are one line only after the merge.
+    return count_by_town(top_city_rows, TOP_TOWNS)
 
 
 def build_dashboard(db: Session) -> dict[str, Any]:

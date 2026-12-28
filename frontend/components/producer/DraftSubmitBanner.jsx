@@ -15,12 +15,14 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  MISSING_RECEIVING,
   ORGANIZER_MISSING_DESCRIPTION,
   ORGANIZER_MISSING_EVENT,
   ORGANIZER_SUBMISSION_REQUIREMENTS,
   SUBMISSION_REQUIREMENTS,
   isOrganizer,
   isDeliveryOnly,
+  receivingAnchor,
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import Pressable from "@/components/ui/Pressable";
@@ -56,6 +58,7 @@ function missingItemHref(code, producer) {
   if (code === MISSING_LOCATION && isDeliveryOnly(producer)) {
     return `${EDIT_HUB}#delivery`;
   }
+  if (code === MISSING_RECEIVING) return `${EDIT_HUB}#${receivingAnchor(producer)}`;
   return MISSING_TARGETS[code];
 }
 
@@ -217,13 +220,13 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
                 <Warning
                   size={14}
                   weight="fill"
-                  className="shrink-0 text-primary/60"
+                  className="shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 <MissingItemLink code={code} producer={producer}>
                   {t(`missing.${code}`)}
                 </MissingItemLink>
-                <span className="shrink-0 rounded-full bg-primary/10 px-2 text-xs text-primary">
+                <span className="shrink-0 rounded-full bg-primary/10 px-2 text-compact text-primary-dark">
                   {t("chip_required")}
                 </span>
               </li>

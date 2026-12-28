@@ -18,10 +18,10 @@ import { useCityLabel } from "@/lib/place-names-context";
 
 // «·» after every term but the last, drawn by CSS so a missing term leaves no
 // stray dot, and a wrapped line ends with the dot instead of starting with it.
-// The rounded, divided card a list of area rows sits in (DeliveryBlock and
-// NationwideZones share it).
-export const LIST_CARD =
-  "divide-y divide-border rounded-lg border border-border bg-surface-card overflow-hidden";
+// Lines between the rows only, and no frame: the list sits inside a row of «משלוח, שעות
+// והגעה», and a box there was a box in a box (MEH-4467). DeliveryBlock and
+// NationwideZones share it.
+export const LIST_ROWS = "divide-y divide-border [&>:last-child]:pb-0";
 export const TERMS_LINE =
   "mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']";
 const SENTINEL = "\u0000";
@@ -32,7 +32,7 @@ function withAmount(text, amount) {
   return (
     <>
       {before}
-      <bdi>{formatPrice(amount)}</bdi>
+      <span className="[unicode-bidi:isolate]">{formatPrice(amount)}</span>
       {after}
     </>
   );
@@ -62,7 +62,7 @@ export default function AreaTermsRow({ rows, fee = null, next = null }) {
     ),
     da.min_order ? (
       <span key="min">
-        {t("min_order")} <span dir="ltr">{formatPrice(da.min_order)}</span>
+        {t("min_order")} <span>{formatPrice(da.min_order)}</span>
       </span>
     ) : null,
     ...deliveryTermTexts({ daysMin: da.delivery_days_min, daysMax: da.delivery_days_max, cutoffRow: da, t, tWeekdays }).map(
@@ -77,14 +77,14 @@ export default function AreaTermsRow({ rows, fee = null, next = null }) {
   // plain line of a day.
   const plain = !zone && terms.length <= (fee === null ? 0 : 1);
   return (
-    <li className="px-3.5 py-3 text-sm" data-testid={plain ? "area-plain-cities" : "area-row"}>
+    <li className="py-3 text-sm" data-testid={plain ? "area-plain-cities" : "area-row"}>
       {/* Sapir 20/11: a visitor looks for her own town, so the towns are the
           title; the zone's name is a small tag beside them. */}
       <p className="font-medium text-text" data-testid={plain ? "area-plain-cities-names" : "area-row-title"}>
         {towns}
         {zone ? (
           <span
-            className="ms-1.5 inline-block rounded-full bg-background-alt px-2 py-0.5 align-middle text-xs font-normal text-fg-muted"
+            className="ms-1.5 inline-block rounded-full bg-background-alt px-2 py-0.5 align-middle text-compact font-normal text-fg-muted"
             data-testid="area-zone-tag"
           >
             {zone}

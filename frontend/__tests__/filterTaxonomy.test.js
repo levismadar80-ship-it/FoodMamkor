@@ -52,7 +52,7 @@ const ALL_KEYS = Object.keys(FILTER_AXES);
 const SURFACES = ["home", "producers", "map"];
 const SCOPES = ["business", "any-product", "facility"];
 const EVIDENCE = ["self-declared", "admin-verified", "system"];
-const GROUPS = ["offers", "happenings", "diet", "cuisine", "quality", "service", "ordering", "when"]; // MEH-4368: «סגנון מטבח» // MEH-3824: the two map-only offer groups; MEH-4222: «איך מזמינים»
+const GROUPS = ["offers", "happenings", "diet", "cuisine", "supervisor", "quality", "service", "ordering", "when"]; // MEH-4368: «סגנון מטבח» // MEH-3824: the two map-only offer groups; MEH-4222: «איך מזמינים»
 
 describe("MEH-2130 — axis declarations are complete and well-formed", () => {
   it("every axis declares label, scope, evidence, group and surfaces", () => {
@@ -94,7 +94,8 @@ describe("MEH-2130 — axis declarations are complete and well-formed", () => {
     for (const key of ALL_KEYS) {
       // MEH-2677: the "100% " prefix exemption (MEH-1508) is gone with the
       // prefix itself — labels are Hebrew letters and spaces only again.
-      expect(heLabel(key), key).toMatch(/^[֐-׿ ]+$/);
+      // MEH-4467: a supervising body is a proper name and may carry a second one in brackets.
+      expect(heLabel(key), key).toMatch(FILTER_AXES[key].group === "supervisor" ? /^[֐-׿ ()]+$/ : /^[֐-׿ ]+$/);
     }
   });
 

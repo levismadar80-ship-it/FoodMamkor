@@ -26,12 +26,16 @@ import { PendingVideosSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import SHARED from "@/lib/server-constants.json";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 /** @param {any} data */
 function parseQueue(data) {
@@ -58,7 +62,7 @@ function VideoPreview({ video, title }) {
   }
   return (
     // eslint-disable-next-line design-system/no-html-anchor -- the business's Instagram / Facebook video, outside the site
-    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline [overflow-wrap:anywhere] text-sm">
+    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="tap-area text-primary underline [overflow-wrap:anywhere] text-sm">
       {video.url}
     </a>
   );
@@ -69,10 +73,18 @@ function VideoRow({ row, onDone }) {
   const t = useTranslations("admin.videos");
   const locale = useLocale();
   const [reason, setReason] = useState("");
+  const [reasonMissing, setReasonMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const reasonId = `video-reject-reason-${row.producer_id}`;
 
   /** @param {"approve" | "reject"} action */
   const act = async (action) => {
+    // The server takes three characters or more (VideoRejectIn.reason).
+    if (action === "reject" && reason.trim().length < 3) {
+      setReasonMissing(true);
+      document.getElementById(reasonId)?.focus();
+      return;
+    }
     setBusy(true);
     try {
       // MEH-4251: name the video that was reviewed; the server answers 409
@@ -91,7 +103,7 @@ function VideoRow({ row, onDone }) {
   };
 
   return (
-    <div className="bg-surface border border-border rounded-md p-5 space-y-4" data-testid="video-queue-row">
+    <Card padding="lg" className="space-y-4" data-testid="video-queue-row">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <p className="font-bold">{row.producer_name}</p>
         {row.pending_at && <span className="text-xs text-fg-muted">{formatEventDate(row.pending_at, locale)}</span>}
@@ -105,7 +117,7 @@ function VideoRow({ row, onDone }) {
           <p className="text-sm font-semibold text-fg-muted">{t("live_label")}</p>
           {row.live ? (
             // eslint-disable-next-line design-system/no-html-anchor -- the video on the page now, outside the site
-            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline [overflow-wrap:anywhere] text-sm">
+            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="tap-area text-primary underline [overflow-wrap:anywhere] text-sm">
               {row.live.url}
             </a>
           ) : (
@@ -119,27 +131,32 @@ function VideoRow({ row, onDone }) {
         <li>{t("check_plays")}</li>
       </ul>
       <Textarea
+        id={reasonId}
         label={t("reason_label")}
         value={reason}
-        onChange={(e) => setReason(e.target.value)}
+        onChange={(e) => {
+          setReason(e.target.value);
+          setReasonMissing(false);
+        }}
+        error={reasonMissing ? t("reason_missing") : undefined}
         rows={2}
         {...serverTextLimit(SHARED.field_max.VideoRejectIn.reason)}
       />
-      <div className="flex gap-3 flex-wrap">
-        <Button size="sm" onClick={() => act("approve")} disabled={busy} data-testid="video-approve">
+      <ActionRow>
+        <Button size="sm" onClick={() => act("approve")} busy={busy} data-testid="video-approve">
           {t("approve")}
         </Button>
         <Button
           size="sm"
           variant="outlined"
           onClick={() => act("reject")}
-          disabled={busy || reason.trim().length < 3}
+          busy={busy}
           data-testid="video-reject"
         >
           {t("reject")}
         </Button>
-      </div>
-    </div>
+      </ActionRow>
+    </Card>
   );
 }
 
@@ -155,13 +172,15 @@ export default function AdminVideosPage() {
     <div className="space-y-6">
       <div>
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>
+        {!error && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
       </div>
-      {error && <p className="text-sm text-error">{t("load_error")}</p>}
+      {error && (
+        <AdminLoadError testId="admin-videos-load-error" message={t("load_error")} onRetry={() => mutate()} />
+      )}
       {!error && rows.length === 0 && (
-        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="video-queue-empty">
+        <AdminEmpty testId="video-queue-empty">
           {t("empty")}
-        </div>
+        </AdminEmpty>
       )}
       <AdminPagedList rows={rows} className="space-y-6">
         {(shown) =>

@@ -4,7 +4,7 @@
 `gb.producer.{name,images}` for every row, and both relationships are
 `lazy="select"`. The public list had no `.options(...)`, so each group buy cost
 an extra SELECT on `group_buy_commits`. The `.join(Producer)` in
-`_public_group_buys` does not populate `gb.producer` — it filters; only
+`public_group_buys_query` does not populate `gb.producer` — it filters; only
 `contains_eager` or `selectinload` populates.
 
 The owner route (`:185`) has carried exactly `selectinload(commits)` +
@@ -50,7 +50,7 @@ def _open_group_buy(db, producer, title, buyer):
     and "the collection was empty"; the commit makes the row carry real data.
 
     The field set mirrors tests/test_group_buys_api.py's fixture, and the
-    producer must be `approved` + kind='producer' or `_public_group_buys`
+    producer must be `approved` + kind='producer' or `public_group_buys_query`
     (routers/group_buys.py:88) filters the row out and the list comes back
     empty — which would make every assertion here vacuous.
     """

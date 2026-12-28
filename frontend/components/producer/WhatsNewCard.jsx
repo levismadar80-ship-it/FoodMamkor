@@ -19,6 +19,8 @@ import { useUnseenRelease } from "@/hooks/useWhatsNew";
 import { TOP_UPDATES, updatesOf, visibleReleases } from "@/lib/whats-new";
 import { UpdateBody } from "./WhatsNewUpdates";
 import IconButton from "@/components/ui/IconButton";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 export const WHATS_NEW_HREF = "/producer/dashboard/whats-new";
 
@@ -27,15 +29,15 @@ export default function WhatsNewCard() {
   const { release, dismiss } = useUnseenRelease();
   if (!release) return null;
   return (
-    <section
+    <Card as="section" tone="highlight"
       data-testid="whats-new-card"
       aria-labelledby="whats-new-card-heading"
-      className="bg-surface border border-primary rounded-lg p-4 mb-6"
+      className="mb-6"
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 id="whats-new-card-heading" className="font-semibold text-text pt-2">
+        <Heading level={2} size={4} id="whats-new-card-heading" className="pt-2">
           {t("card_title")}
-        </h2>
+        </Heading>
         <IconButton
           onClick={dismiss}
           label={t("card_close")}
@@ -58,6 +60,6 @@ export default function WhatsNewCard() {
       >
         {t("card_all")}
       </Link>
-    </section>
+    </Card>
   );
 }

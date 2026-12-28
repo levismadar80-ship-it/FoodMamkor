@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act, render, screen, fireEvent } from "@testing-library/react";
+import { renderHook, act, render, screen } from "@testing-library/react";
 import { useHomePage } from "@/lib/use-home-page";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 import api from "@/lib/api";

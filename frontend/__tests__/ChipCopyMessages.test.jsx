@@ -3,7 +3,7 @@ import { renderHook } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { FILTER_AXES, chipsForKeys, CUISINE_STYLE_CODES, cuisineAxisKey } from "@/lib/filter-taxonomy";
+import { FILTER_AXES, chipsForKeys, CUISINE_STYLE_CODES, cuisineAxisKey, SUPERVISOR_CODES, supervisorAxisKey } from "@/lib/filter-taxonomy";
 import { CATEGORY_CHIPS, TOGGLE_CHIPS } from "@/lib/map-chips";
 import { resolveChipCopy } from "@/lib/chip-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
@@ -55,9 +55,10 @@ describe("MEH-2748 — chip registries carry no words", () => {
     // MEH-4368: the eight style axes read cuisine.styles.*, the words the
     // dashboard picker shows.
     expect(LABEL_KEY_AXES.sort()).toEqual([
-      ...CUISINE_STYLE_CODES.map(cuisineAxisKey).sort(),
+      ...CUISINE_STYLE_CODES.map(cuisineAxisKey),
+      ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467: «מי משגיח»
       "event", "experience", "group_buy", "kashrut_dairy", "kashrut_meat", "kashrut_parve", "rescue_today",
-    ]);
+    ].sort());
     for (const key of LABEL_KEY_AXES) {
       expect(typeof at(msgs, FILTER_AXES[key].labelKey), key).toBe("string");
       expect(msgs.filter_axes[key], key).toBeUndefined();
@@ -118,7 +119,7 @@ describe("MEH-2748 — through the real next-intl provider", () => {
     const withCopy = run("he", he);
     const vegan = withCopy(TOGGLE_CHIPS.find((c) => c.key === "vegan"));
     expect(vegan.label).toBe("מתאים לטבעונים");
-    expect(vegan.subtext).toBe("עסקים עם מוצרים טבעוניים בקטלוג");
+    expect(vegan.subtext).toBe("בתי עסק עם מוצרים טבעוניים בקטלוג");
     expect(withCopy(CATEGORY_CHIPS[0]).label).toBe("כל");
   });
 

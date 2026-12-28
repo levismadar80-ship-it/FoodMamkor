@@ -4,7 +4,7 @@
 /**
  * Module:   DateCalendar
  * Purpose:  The month grid inside ui/DateField's dialog: React DayPicker
- *           (MIT) in Hebrew, right to left, week starting on Sunday.
+ *           (MIT) in the page's language and direction, week starting on Sunday.
  * Why:      its own module so DateField can load it on first open. DayPicker,
  *           date-fns and their CSS are ~22 KB gzip (one chunk, local build),
  *           which sat in the first load of every page with a date field,
@@ -20,10 +20,12 @@
  *   maxDate?: Date,
  * }} props
  */
+import { useLocale } from "next-intl";
 import { DayPicker } from "react-day-picker";
 // The one locale, not "react-day-picker/locale": that entry re-exports every
 // date-fns locale (~190 modules), which a test runner loads in full.
 import { he } from "react-day-picker/locale/he";
+import { enGB } from "react-day-picker/locale/en-GB";
 import "react-day-picker/style.css";
 
 // WAI-ARIA date picker dialog: focus opens on the chosen day, else today.
@@ -38,11 +40,16 @@ function TodayFirst({ day, modifiers, ...props }) {
   return <button {...props} data-autofocus={modifiers.today || undefined} />;
 }
 
+// 44px, less only where seven of them are wider than the dialog: enlarged text
+// widens its padding (ui/Dialog: at most 5vw + 7.5vw a side), not the screen.
+const DAY_WIDTH = "min(44px, calc(75vw / 7))";
+
 const ACCENT = /** @type {import("react").CSSProperties} */ ({
   "--rdp-accent-color": "rgb(var(--color-primary))",
   "--rdp-accent-background-color": "rgb(var(--color-primary) / 0.12)",
   "--rdp-day_button-height": "44px",
-  "--rdp-day_button-width": "44px",
+  "--rdp-day_button-width": DAY_WIDTH,
+  "--rdp-day-width": DAY_WIDTH,
   "--rdp-nav_button-height": "44px",
   "--rdp-nav_button-width": "44px",
   "--rdp-today-color": "rgb(var(--color-primary))",
@@ -50,6 +57,7 @@ const ACCENT = /** @type {import("react").CSSProperties} */ ({
 
 /** @param {{ selected?: Date, onSelect: (d: Date | undefined) => void, minDate?: Date, maxDate?: Date }} props */
 export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
+  const isEn = useLocale() === "en";
   /** @type {any[]} */
   const disabledDays = [];
   if (minDate) disabledDays.push({ before: minDate });
@@ -57,8 +65,11 @@ export default function DateCalendar({ selected, onSelect, minDate, maxDate }) {
   return (
     <DayPicker
       mode="single"
-      locale={he}
-      dir="rtl"
+      // en-GB names a day «Tuesday, 1 December 2026»: the visible «1» is a word
+      // of it, so "tap 1" works by voice (WCAG 2.5.3). The library's default
+      // English says «December 1st», which hides it.
+      locale={isEn ? enGB : he}
+      dir={isEn ? "ltr" : "rtl"}
       weekStartsOn={0}
       selected={selected}
       onSelect={onSelect}

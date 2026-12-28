@@ -1,5 +1,5 @@
 /**
- * MEH-3827 — the footer utility row, the admin phone nav and the admin
+ * MEH-3827 — the footer utility row, the admin phone menu button and the admin
  * desktop sidebar (the controls of this card that are not `.tap-area` hosts;
  * those are in TapArea44.test.jsx).
  *
@@ -10,7 +10,7 @@
  * colour tokens, so a new faint class fails by number.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import tokens from "../tailwind.tokens.json";
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn(() => new Promise(() => {})), post: vi.fn() }));
@@ -73,30 +73,11 @@ describe("admin layout", () => {
     return render(<AdminLayout><div /></AdminLayout>);
   };
 
-  it("every phone-strip nav link is at least 44px tall (was 28px)", async () => {
-    // MEH-3818: the strip shows its tabs once the counts have answered, so
-    // this case lets /admin/dashboard answer instead of holding it open.
-    apiMock.get.mockImplementationOnce(() => Promise.resolve({ data: { stats: {} } }));
-    const { container } = renderAdmin();
-    const strip = container.querySelector("div.md\\:hidden.sticky nav");
-    await waitFor(() => expect(strip.querySelectorAll("a[href]").length).toBeGreaterThan(0));
-    const links = [...strip.querySelectorAll("a[href]")];
-    expect(links.length).toBeGreaterThan(3);
-    for (const a of links) expect(a.classList.contains("min-h-touch"), a.textContent).toBe(true);
-  });
-
-  // MEH-4318: the phone strip is light, the same as the owner dashboard's nav.
-  it("the phone strip is light: bg-background with a bottom border, no white text off the active tab", async () => {
-    apiMock.get.mockImplementationOnce(() => Promise.resolve({ data: { stats: {} } }));
-    const { container } = renderAdmin();
-    const strip = container.querySelector("div.md\\:hidden.sticky nav");
-    await waitFor(() => expect(strip.querySelectorAll("a[href]").length).toBeGreaterThan(3));
-    expect(strip.parentElement.className).toMatch(/(^|\s)bg-background(\s|$)/);
-    expect(strip.parentElement.className).toMatch(/(^|\s)border-b(\s|$)/);
-    for (const a of strip.querySelectorAll("a[href]:not([aria-current])")) {
-      expect(a.className, a.textContent).toMatch(/(^|\s)text-fg-muted(\s|$)/);
-      expect(a.className, a.textContent).not.toMatch(/text-(white|green-50)/);
-    }
+  // The phone menu button is portalled into the slot Header.jsx draws.
+  it("the phone menu button is at least 44px tall", async () => {
+    document.body.appendChild(Object.assign(document.createElement("div"), { id: "admin-header-slot" }));
+    renderAdmin();
+    expect((await screen.findByTestId("admin-menu-toggle")).classList.contains("min-h-touch")).toBe(true);
   });
 
   // MEH-4318: the sidebar is light now (bg-surface-card, was primary-dark).

@@ -7,7 +7,10 @@
  *           inside the spec and held about 30 of 153 pages, and the first scan
  *           of the rest found six real faults (MEH-4467, Sapir 23/12
  *           «שלא נפספס דברים»).
- * Does NOT: scan anything (e2e/flows/12-axe-a11y.spec.ts does), or check that
+ * Does NOT: open anything (e2e/flows/12-axe-a11y.spec.ts scans the pages,
+ *           94-every-page-big-text.spec.ts enlarges their text,
+ *           96-every-page-press-twice.spec.ts presses their buttons twice), or
+ *           check that
  *           a page is reachable from a menu (DashboardPlacementGuard).
  * Related:  __tests__/AxeRouteCoverage.test.js fails a PR that adds a page
  *           and names it here nowhere · docs/ACCESSIBILITY.md.
@@ -25,6 +28,8 @@ export type ScanEntry = {
   /** A feed whose first stable row gives the id, and the address built from it. */
   api?: string;
   href?: (row: { id: string }) => string;
+  /** Tab ids to open and scan too: a hidden panel is left out of the first scan. */
+  tabs?: string[];
   /**
    * The page draws a small map of one business's points. Two points close
    * together overlap, and WCAG 2.5.8 excepts map pins, whose place is the
@@ -43,6 +48,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
     ...[
       "/contact",
       "/help",
+      "/help/cancel",
       "/events",
       "/experiences",
       "/group-buys",
@@ -73,9 +79,11 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/join/orders",
       "/join/group-buys",
       "/join/tools",
+      "/join/compare",
       "/join/check",
       "/accessibility",
       "/terms",
+      "/terms/business",
       "/privacy",
       "/mcp",
       "/forgot-password",
@@ -176,7 +184,7 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
       "/admin/videos",
       "/admin/whatsapp-failures",
     ].map(at),
-    { route: "/admin/producers/[id]/edit", api: "/api/producers", href: (r) => `/admin/producers/${r.id}/edit` },
+    { route: "/admin/producers/[id]/edit", api: "/api/producers", href: (r) => `/admin/producers/${r.id}/edit`, tabs: ["products", "delivery", "events", "owner", "badges", "orders", "tools"].map((t) => `admin-edit-tab-${t}`) },
   ],
 };
 

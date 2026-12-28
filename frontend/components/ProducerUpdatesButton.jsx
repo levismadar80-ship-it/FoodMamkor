@@ -7,6 +7,8 @@ import { Bell } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
+import { postFavorite, putFavoriteAlerts } from "@/lib/favorite-save";
+import { dropHeartMessage } from "@/lib/use-heart-save";
 import { showToast } from "@/lib/toast";
 import {
   isFavorited as isFavoritedCache,
@@ -18,6 +20,7 @@ import {
   consumePendingAction,
   setPendingAction,
 } from "@/lib/pending-action";
+import { QUIET_ROW_CTA, QUIET_ROW_SHAPE } from "@/components/quiet-row-button";
 import LoginPromptModal from "./LoginPromptModal";
 import {
   BUSINESS_ACTION_BUTTON, BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE,
@@ -75,9 +78,12 @@ const VARIANT_CLASS = {
   pill: (on) =>
     `inline-flex items-center gap-1.5 min-h-touch px-4 rounded-full text-sm font-medium border ${FOCUS} ${
       on
-        ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
+        ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
         : "bg-surface text-text border-border hover:bg-green-50"
     }`,
+  // MEH-4467: under the contact button on the order page, the same look.
+  row: (on) =>
+    `disabled:opacity-50 ${on ? `${QUIET_ROW_SHAPE} bg-primary/10 text-primary border-primary/30 hover:bg-primary/15` : QUIET_ROW_CTA}`,
   // MEH-3115: the shared photo-button anatomy; the face is drawn inside.
   gallery: () => OVERLAY_ICON_BUTTON,
   quiet: (on) =>
@@ -85,6 +91,9 @@ const VARIANT_CLASS = {
       on ? "text-primary" : "text-text hover:text-primary"
     }`,
 };
+
+// Beside the label; every other variant is 18.
+const BELL_SIZE = { quiet: 17, row: 20 };
 
 const typesTo = (value) => Object.fromEntries(TYPES.map((k) => [k, value]));
 
@@ -94,7 +103,7 @@ const typesTo = (value) => Object.fromEntries(TYPES.map((k) => [k, value]));
  *   onOpenAlerts?: () => void,
  *   onChanged?: () => void,
  *   refreshSignal?: unknown,
- *   variant?: "pill" | "gallery" | "quiet",
+ *   variant?: "pill" | "gallery" | "quiet" | "row",
  *   businessAction?: boolean,
  *   returnPath?: string,
  * }} props
@@ -179,8 +188,9 @@ export default function ProducerUpdatesButton({
     try {
       let saved = isFavoritedCache(producerId);
       if (!saved) {
-        await api.post(`/users/me/favorites/${producerId}`);
+        await postFavorite(producerId);
         setFavoritedLocal(producerId, true);
+        dropHeartMessage();
         saved = true;
       }
       const currentlyOn = saved && prefs?.enabled && TYPES.some((k) => prefs[k]);
@@ -193,7 +203,7 @@ export default function ProducerUpdatesButton({
         // when a value is sent).
         push_subscription: null,
       };
-      await api.put(`/users/me/favorites/${producerId}/alerts`, body);
+      await putFavoriteAlerts(producerId, body);
       writeVersion.current += 1;
       setPrefs({ ...(prefs || {}), ...body, enabled: true });
       // The save above re-triggers the prefs read (favorites subscription)
@@ -248,7 +258,8 @@ export default function ProducerUpdatesButton({
       <Pressable
         type="button"
         onClick={toggle}
-        disabled={busy || (Boolean(user) && (prefs === null || loadFailed))}
+        busy={busy}
+        disabled={Boolean(user) && (prefs === null || loadFailed)}
         aria-pressed={on}
         // The circle carries no visible text, so the label moves to aria-label.
         aria-label={businessAction || variant === "gallery" ? t("updates_button.label") : undefined}
@@ -270,7 +281,7 @@ export default function ProducerUpdatesButton({
           <>
             {/* icon-ok: 17 is the quiet row's size from before MEH-3115 — the old nested ternary hid it from IconScaleGuard; not changed here (out of scope). */}
             <Bell
-              size={variant === "quiet" ? 17 : 18}
+              size={BELL_SIZE[variant] ?? 18}
               weight={on ? "fill" : "regular"}
               className={variant === "quiet" && !on ? "text-primary-dark" : "text-primary"}
               aria-hidden="true"

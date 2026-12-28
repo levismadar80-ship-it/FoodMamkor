@@ -19,11 +19,13 @@
  * backend's 400/422 — the link itself is bad) · retry (429, 5xx, network).
  * The token is dropped from the address bar once read.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LinkBreak } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import StatusPage from "@/components/StatusPage";
+import DeadEmailLink from "@/components/DeadEmailLink";
 import api from "@/lib/api";
+import { useDropToken } from "@/lib/use-drop-token";
 
 // The backend's verdict that the TOKEN is bad (400 = refused, used or
 // expired, 422 = malformed): retrying cannot help.
@@ -33,8 +35,8 @@ const INVALID_LINK_STATUSES = new Set([400, 422]);
  * @param {{
  *   token: string,
  *   endpoint: string,
- *   copy: { title: string, body?: string, button: string, successTitle: string,
- *     successBody: string, errorTitle: string, errorBody: string, home: string },
+ *   copy: { title: string, body?: import("react").ReactNode, button: string, successTitle: string,
+ *     successBody: string, errorTitle: string, home: string },
  *   testid: string,
  *   parse?: (data: unknown) => unknown,
  * }} props
@@ -43,13 +45,7 @@ export default function EmailLinkConfirm({ token, endpoint, copy, testid, parse 
   const tErr = useTranslations("error");
   const [status, setStatus] = useState(token ? "idle" : "invalid");
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("token")) return;
-    url.searchParams.delete("token");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  }, []);
+  useDropToken();
 
   const confirm = () => {
     setStatus("sending");
@@ -78,15 +74,7 @@ export default function EmailLinkConfirm({ token, endpoint, copy, testid, parse 
     );
   }
   if (status === "invalid") {
-    return (
-      <StatusPage
-        icon={LinkBreak}
-        title={copy.errorTitle}
-        body={copy.errorBody}
-        primary={home}
-        testid={`${testid}-invalid`}
-      />
-    );
+    return <DeadEmailLink title={copy.errorTitle} home={copy.home} testid={`${testid}-invalid`} />;
   }
   if (status === "retry") {
     return (
@@ -106,8 +94,8 @@ export default function EmailLinkConfirm({ token, endpoint, copy, testid, parse 
       body={copy.body}
       primary={{
         label: copy.button,
-        // A double tap while the request is in flight sends nothing more.
-        onClick: status === "sending" ? () => {} : confirm,
+        onClick: confirm,
+        busy: status === "sending",
         testid: `${testid}-button`,
       }}
       testid={testid}

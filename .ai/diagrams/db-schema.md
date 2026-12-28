@@ -227,6 +227,7 @@ erDiagram
         boolean enabled "default false"
         boolean auto_confirm
         int auto_confirm_slot_cap "required when auto_confirm"
+        boolean auto_confirm_repeats "MEH-4467: weekly orders approved once, default false"
         int cancel_cutoff_hours "0..168, default 24"
         boolean shabbat_observant
         int min_order_agorot "nullable"
@@ -279,6 +280,7 @@ erDiagram
         uuid user_id FK "nullable, SET NULL; guest orders have none"
         string source "MEH-4200: site | owner (added by the business, born confirmed, no messages)"
         string via_app "MEH-2109: the AI app a buyer ordered through, NULL from the site"
+        int cancel_cutoff_hours "MEH-4900: the cancelling hours the order was sent with, NULL on older orders"
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"
@@ -304,11 +306,14 @@ erDiagram
         boolean age_declared
         timestamp expires_at
         timestamp confirmed_at
+        timestamptz seen_at "nullable — MEH-4858: the owner/staff board first showed it while pending"
         timestamp handed_at
         timestamp closed_at
         timestamp arrival_confirmed_at "15/12: buyer tapped «אני מגיע/ה לאסוף»"
         timestamp arrival_asked_at "16/12: a reminder with the buttons went out"
         timestamp arrival_cant_at "16/12: buyer tapped «לא מסתדר לי»"
+        string buyer_answer "MEH-3180: came received not_received paid_more"
+        timestamp buyer_answer_at "MEH-3180: when she wrote it"
         string status_token_hash "MEH-3263: sha256 of the buyer's token; partial UNIQUE"
         string idempotency_key "MEH-3263: client UUID per attempt; partial UNIQUE"
         string delivery_city "MEH-3263: canonical city, delivery only"
@@ -440,7 +445,7 @@ erDiagram
         uuid id PK
         uuid order_id FK "CASCADE"
         uuid destination_id FK "CASCADE"
-        string kind "new_order buyer_cancelled"
+        string kind "new_order buyer_cancelled change_accepted expired change_unanswered"
         string outcome "pending sent failed skipped"
         timestamp send_after
     }
@@ -461,10 +466,16 @@ erDiagram
         timestamp withdrawn_at "kept as proof after withdrawal"
     }
 
+    cart_reminder_past_consents {
+        uuid id PK
+        uuid user_id FK "CASCADE (MEH-4467)"
+        string consent_version "an earlier consent, kept if a reminder went out under it"
+    }
+
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
-        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready"
+        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready buyer_cant_come day_of change_accepted expired change_unanswered change_email no_show_email"
         string channel "whatsapp email"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved to the end of Shabbat/chag for an observant business"
@@ -766,6 +777,9 @@ erDiagram
     producers ||--o{ billing_tracks : "track chosen (MEH-3180)"
     producers ||--o{ billing_statements : "one a month (MEH-3180)"
     producers ||--o{ billing_state_changes : "state history (MEH-3180)"
+    producers ||--o{ billing_receipt_details : "name, email, consent (MEH-3180)"
+    producers ||--o{ billing_receipts : "documents issued to it (MEH-3180)"
+    billing_statements ||--o{ billing_receipts : "paid by (MEH-3180)"
     billing_statements ||--o{ billing_adjustments : "disputes, refunds (MEH-3180)"
     home_products ||--o{ home_product_whatsapp_clicks : "gets clicks"
     home_product_whatsapp_clicks ||--o| home_product_ratings : "optional 1:1"
@@ -823,6 +837,7 @@ erDiagram
         int capacity
         string city
         string status "pending|approved|rejected"
+        int participants_count "MEH-4800 signed up off the site, typed by the owner"
         string registration_method "MEH-2763 site_form|whatsapp|phone|external_url, MEH-4080 +none (events only)"
     }
 
@@ -958,6 +973,9 @@ erDiagram
 > NULL — the printed expiry of an approved certificate badge (organic, olive
 > oil). Kashrut rows leave it NULL and keep `producers.kashrut_expires_at`.
 
+> **MEH-4467 `kashrut_badge_requests.supervisor_name` (migration `b7e2c9f4a1d6`):**
+> VARCHAR(80) NULL, the name typed for a supervising body off the list (`sup-other`).
+
 > `kashrut_badge_requests` carry `ON DELETE CASCADE` producer FKs with ORM
 > `passive_deletes=True`, so deleting a producer cascades children at the DB
 > layer instead of the ORM nullifying a NOT-NULL column.
@@ -1039,6 +1057,17 @@ erDiagram
         timestamp created_at
         timestamp consented_at "nullable — MEH-4210; when she clicked confirm. NULL = consent not proven, gets no campaign"
         string consent_version "nullable — MEH-4210; key of the wording she saw (marketing.NEWSLETTER_CONSENT_VERSION)"
+        string earlier_consent_version "nullable — MEH-4467; what she agreed to before advertising, with its time; proof only"
+    }
+
+    newsletter_past_consents {
+        uuid id PK
+        string email "indexed; MEH-4467 — someone who left the list. Never read to pick recipients"
+        string consent_version
+        timestamp given_at
+        timestamp ended_at "indexed; deleted 7 years later"
+        timestamp created_at
+        timestamp updated_at
     }
 
     holiday_hours_reminders {
@@ -1182,6 +1211,7 @@ erDiagram
     users ||--o{ saved_carts : "signed-in cart, max 30 (Refs MEH-4069)"
     producers ||--o{ saved_carts : "CASCADE"
     users ||--o| cart_reminder_consents : "asked for the cart reminder"
+    users ||--o{ cart_reminder_past_consents : "earlier consents behind sent reminders"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
     producers ||--o{ product_option_groups : "add-on groups, shared by dishes (MEH-4572)"
@@ -1286,6 +1316,11 @@ erDiagram
 > no-show rows stay in the history for the chunk-5 metrics. Adds no table →
 > `EXPECTED_TABLES` unchanged. Migration `b2e6d4a17c93`.
 
+> **MEH-4802 — joined off the site (24/12/2026):** `group_buys` gains
+> `outside_participants` and `outside_units` (int, default 0, CHECK
+> `ck_group_buys_outside` ≥ 0): typed by the owner, count toward the caps and
+> the minimum, not toward price tiers.
+>
 > **slk item 2 — group-buy price tiers (08/12/2026):** `group_buys` gains
 > `price_tiers` (JSONB array, NULL) and `final_price_per_unit` (NUMERIC(10,2),
 > NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`. Stage B
@@ -1313,6 +1348,8 @@ erDiagram
 > notes read it together with today's link, so a link removed later still
 > leaves a note. NULL = a row from before the column (today's settings only).
 > Adds no table → `EXPECTED_TABLES` unchanged. Migration `c5e7a9b1d3f4`.
+> 24/12/2026: `product_orders.prepay_timing`, the same column, written when the
+> business confirms the order. Migration `f3b6d9a2c8e5`.
 
 > **MEH-3179 — `billable_events` (14/11/2026):** the ledger ADR-042's monthly
 > billing will count from: one row per booking a business got through the site,
@@ -1337,6 +1374,10 @@ erDiagram
 > `billing_state_changes`, and `billable_events.item_date`. They outlive the
 > business (SET NULL + `producer_ref`). Nothing writes them yet. Columns:
 > docs/DATA.md. Migration `b7e3d9c1a5f2`.
+> `billing_receipt_details` (24/12/2026, migration `c4e7a1d9b3f6`): on whose name
+> receipts are issued, where they are emailed, and the dated consent.
+> `billing_receipts` (25/12/2026, migration `d9f2b6a4c8e1`): each receipt or
+> refund document the provider issued. Nothing writes it yet.
 
 > **MEH-2763 — `registrations` + `registration_method` (06/11/2026):** the
 > owner picks «איך נרשמים?» per event / experience; `site_form` stores one row

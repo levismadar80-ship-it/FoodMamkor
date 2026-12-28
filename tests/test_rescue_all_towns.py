@@ -6,28 +6,28 @@ still means only those towns. Only the explicit "*" means all of them.
 
 from app.config import settings
 from app.routers import chat
-from app.routers import rescue as rescue_module
+from app.services import rescue_reads
 from app.services.offer_supply import rescue_today_query
 from tests.conftest import auth_header
 from tests.test_rescue_pilot import _payload, _seed_offer, rescue_on, shop  # noqa: F401
 
 
 def _cities(monkeypatch, value):
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: value)
+    monkeypatch.setattr(settings, "rescue_bags_cities", ",".join(value), raising=False)
 
 
 def test_star_parses_to_every_town(monkeypatch):
     monkeypatch.setattr(settings, "rescue_bags_cities", "*", raising=False)
-    assert rescue_module.rescue_cities() == ("*",)
-    assert rescue_module.city_in_pilot("אילת")
-    assert rescue_module.city_in_pilot(None)
+    assert rescue_reads.rescue_cities() == ("*",)
+    assert rescue_reads.city_in_pilot("אילת")
+    assert rescue_reads.city_in_pilot(None)
 
 
 def test_a_list_still_means_only_those_towns(monkeypatch):
     monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
-    assert rescue_module.city_in_pilot("חיפה")
-    assert not rescue_module.city_in_pilot("אילת")
-    assert not rescue_module.city_in_pilot(None)
+    assert rescue_reads.city_in_pilot("חיפה")
+    assert not rescue_reads.city_in_pilot("אילת")
+    assert not rescue_reads.city_in_pilot(None)
 
 
 def test_star_lets_any_town_publish_list_and_open(

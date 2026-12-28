@@ -48,35 +48,10 @@ vi.mock("@/i18n/navigation", async () => {
   const { default: NextLink } = await import("next/link");
   return { Link: (props) => <NextLink prefetch={false} {...props} /> };
 });
-vi.mock("@phosphor-icons/react", () => ({
-  // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
-  ShoppingBag: () => null, // MEH-4000: site_orders chip icon
-  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
-  UsersThree: () => null,
-  CalendarBlank: () => null,
-  CookingPot: () => null,
-  Leaf: (p) => <span data-testid="leaf-icon" {...p} />,
-  HeartStraight: ({ weight, ...p }) => <span data-testid="icon-heart" {...p} />,
-  Star: (p) => <span data-testid="icon-star" {...p} />,
-  Truck: (p) => <span data-testid="icon-truck" {...p} />,
-  // MEH-2584: BadgeRow now imports lib/chip-icons.js (badge glyphs).
-  SealCheck: () => null,
-  Package: () => null,
-  Storefront: () => null, // MEH-2598: chip-icons on_site
-  Certificate: () => null,
-  Carrot: () => null,
-  GrainsSlash: () => null,
-  Barn: () => null,
-  Medal: () => null,
-  HandHeart: () => null,
-  DropSlash: () => null,
-  Cube: () => null,
-  Clock: () => null,
-}));
+vi.mock("@phosphor-icons/react", async () => (await import("./helpers/phosphor-card-icons")).phosphorCardIcons);
 
 const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
-const R2_PREVIEW = "https://img.mehamakor.co.il/4x3/w320/v1796816473/mehamakor/u/a/b.jpg";
+const R2_PREVIEW = "https://img.mehamakor.co.il/1x1/w320/v1796816473/mehamakor/u/a/b.jpg";
 const producer = (images) => ({
   id: "00000000-0000-4000-8000-000000000001",
   name: "מאפיית רוח השדה",
@@ -84,7 +59,7 @@ const producer = (images) => ({
   categories: [],
   images,
 });
-const photo = () => screen.getByRole("img", { name: "מאפיית רוח השדה" });
+const photo = () => screen.getByRole("img", { name: "מאפיית רוח השדה", hidden: true });
 // One card per test (auto cleanup, or unmount below), so the body is that card.
 // queryBy* throws if there were two previews.
 const preview = () => queryByAttribute("data-blur-preview", document.body, () => true);
@@ -176,7 +151,7 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
   it("card links do not prefetch on sight, and prefetch the page on touch", () => {
     prefetch.mockClear();
     render(<ProducerCard producer={producer([RAW])} />);
-    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.includes("/"));
+    const links = screen.getAllByRole("link", { hidden: true }).filter((a) => a.getAttribute("href")?.includes("/"));
     expect(links.length).toBeGreaterThanOrEqual(2);
     expect(prefetch).not.toHaveBeenCalled();
     fireEvent.touchStart(links[0]);
@@ -184,11 +159,11 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
     expect(prefetch.mock.calls[0][0]).toBe(links[0].getAttribute("href"));
   });
 
-  it("a mouse resting anywhere on the card, not only on its links, fetches the whole page", async () => {
+  it("a mouse resting anywhere on the card, not only on its links, asks for the page", async () => {
     prefetch.mockClear();
     render(<ProducerCard producer={producer([RAW])} />);
     fireEvent.pointerEnter(screen.getByTestId("producer-card"), { pointerType: "mouse" });
-    await vi.waitFor(() => expect(prefetch).toHaveBeenLastCalledWith(expect.any(String), { kind: "full" }));
+    await vi.waitFor(() => expect(prefetch).toHaveBeenLastCalledWith(expect.any(String), { kind: "auto" }));
   });
 
   it("on the English site the prefetched page is the /en page the link opens", () => {
@@ -196,7 +171,7 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
     intl.locale = "en";
     try {
       render(<ProducerCard producer={producer([RAW])} />);
-      const link = screen.getAllByRole("link").find((a) => a.getAttribute("href")?.includes("/"));
+      const link = screen.getAllByRole("link", { hidden: true }).find((a) => a.getAttribute("href")?.includes("/"));
       fireEvent.focus(link);
       expect(prefetch.mock.calls[0][0]).toBe(`/en${link.getAttribute("href")}`);
     } finally {

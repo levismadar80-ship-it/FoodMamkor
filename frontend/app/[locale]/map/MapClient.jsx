@@ -1,12 +1,12 @@
 // @ts-check
 "use client";
 
+import PageTitle from "@/components/ui/PageTitle"; // MEH-4467
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import OrderDateRow from "@/components/OrderDateRow";
@@ -52,6 +52,8 @@ import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { PIN_CLEARANCE, mapCover } from "@/lib/map-focus-pan";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -132,6 +134,8 @@ export default function MapPage({ initialChipGate = null }) {
   const { setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
+  // The city sheet opened because the browser refused the location: it says so.
+  const [geoDenied, setGeoDenied] = useState(false);
   // Sort state for the desktop dropdown — consumed by sortedProducers below
   // (until this batch the select wrote state nothing read). `null` = "auto":
   // nearest when the visitor has a GPS fix, the daily order otherwise. GPS comes from
@@ -417,7 +421,7 @@ export default function MapPage({ initialChipGate = null }) {
           setSortBy("nearest");
           mapApiRef.current
             ?.getMap()
-            ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2 });
+            ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
         })
         .catch(() => {
           if (token !== cityOriginRequestRef.current) return;
@@ -460,6 +464,7 @@ export default function MapPage({ initialChipGate = null }) {
       // so a denied user isn't left staring at an empty-looking map. Technical
       // failures (position unavailable / timeout) keep the toast.
       if (fix.error === "denied") {
+        setGeoDenied(true);
         setLocationModalOpen(true);
         return;
       }
@@ -471,7 +476,7 @@ export default function MapPage({ initialChipGate = null }) {
       showToast.error(msgs[fix.error] ?? t("map.client.errors.gps_unknown"));
       return;
     }
-    mapApiRef.current?.getMap()?.flyTo([fix.lat, fix.lng], 13, { duration: 1.2 });
+    mapApiRef.current?.getMap()?.flyTo([fix.lat, fix.lng], 13, { duration: 1.2, animate: !prefersReducedMotion() });
   }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
@@ -509,6 +514,7 @@ export default function MapPage({ initialChipGate = null }) {
         // The sheet closes first: two open dialogs would fight over focus.
         if (fix.error === "denied") {
           closeSheet?.();
+          setGeoDenied(true);
           setLocationModalOpen(true);
         }
         // sortBy is deliberately NOT set: `value={effectiveSort}` is
@@ -554,7 +560,10 @@ export default function MapPage({ initialChipGate = null }) {
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
     withMap((api) => api.goToMyLocation(
-      () => setLocationModalOpen(true),
+      () => {
+        setGeoDenied(true);
+        setLocationModalOpen(true);
+      },
       // MEH-4540: only record the fix here. This callback holds the list as it
       // was at the tap, which is empty when the tap came before the first load
       // answered; the check below reads the current one, once it is loaded.
@@ -598,7 +607,7 @@ export default function MapPage({ initialChipGate = null }) {
     if (!nearMeFlyHome) return;
     mapApiRef.current
       ?.getMap()
-      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
+      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
   }, [nearMeFlyHome, mapApiRef]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed
@@ -764,24 +773,18 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? cityLabel(filters.urlCity) || null : undefined}
-      onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
-      savedCity={singleRow ? savedCityOffered : undefined}
-      searchQuery={singleRow ? discovery.text : undefined}
-      onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
-      scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
+      locationLabel={cityLabel(filters.urlCity) || null}
+      onLocation={() => setLocationModalOpen(true)}
+      savedCity={savedCityOffered}
+      searchQuery={discovery.text}
+      onSearch={(text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) })}
+      scopeLabel={discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails}
       whenOn={Boolean(discovery.orderDate)}
       whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
         onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
       sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
-      // MEH-3080: md..lg keeps the phone layout but not the header's city
-      // button, so the city line of the desktop shell sits above the row.
-      tabletCity={singleRow ? (
-        <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" savedCity={savedCityOffered} chip />
-      ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
@@ -792,10 +795,9 @@ export default function MapPage({ initialChipGate = null }) {
     />
   );
 
-  // MEH-1611: focus-on-select. Keyed on selectedProducer, NOT activeProducerId —
-  // the selected card's onClose (below) clears only selectedProducer, and
+  // MEH-1611: focus-on-select. Keyed on selectedProducer, NOT activeProducerId:
   // "close the card → every pin back to normal" is a hard acceptance criterion.
-  // selectedProducer is also the state both selection paths agree on
+  // selectedProducer is the state both selection paths agree on
   // (useMapSync handleCardClick + handleMarkerClick set it together).
   const focusedProducerId = filters.selectedProducer?.id ?? null;
 
@@ -875,12 +877,11 @@ export default function MapPage({ initialChipGate = null }) {
     function liftClear() {
       const map = mapRef?.current;
       const api = mapApiRef?.current;
-      const sheet = document.querySelector('[data-testid="map-bottom-sheet"]');
-      if (!map?.latLngToContainerPoint || !api?.panBy || !sheet) return;
-      const mapTop = map.getContainer().getBoundingClientRect().top;
       // MEH-3119: the picked card floats above the sheet, so ITS top is the
       // edge the marker must clear; the sheet's top when no card is up.
-      const cover = document.querySelector('[data-testid="map-selected-card"]') ?? sheet;
+      const cover = mapCover();
+      if (!map?.latLngToContainerPoint || !api?.panBy || !cover) return;
+      const mapTop = map.getContainer().getBoundingClientRect().top;
       const edge = cover.getBoundingClientRect().top - mapTop;
       const { x, y } = map.latLngToContainerPoint([target.lat, target.lng]);
       const box = map.getContainer().getBoundingClientRect();
@@ -895,8 +896,8 @@ export default function MapPage({ initialChipGate = null }) {
         }
       }
       if (bottom < edge - 16) return;
-      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      api.panBy([0, bottom - (edge - 24)], { animate: !reduce });
+      const reduce = prefersReducedMotion();
+      api.panBy([0, bottom - (edge - PIN_CLEARANCE)], { animate: !reduce });
     }
     const timer = window.setTimeout(() => {
       if (moving && live?.on) live.on("moveend", afterMove);
@@ -1016,6 +1017,7 @@ export default function MapPage({ initialChipGate = null }) {
       onCardMouseEnter={sync.handleCardMouseEnter}
       onCardMouseLeave={sync.handleCardMouseLeave}
       onCardClick={sync.handleCardClick}
+      onClosePicked={sync.handleMapCanvasClick}
       onResetAll={resetEverything}
       // MEH-2639: in the city-zero state the list is NOT filtered down — it is
       // the full set, deliberately. Telling MapCardList otherwise would arm an
@@ -1048,13 +1050,6 @@ export default function MapPage({ initialChipGate = null }) {
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">
-            <div className="mb-3">
-              {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
-              {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
-                  left the desktop row for this dialog. */}
-              <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" savedCity={savedCityOffered} chip />
-            </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
           {/* MEH-1230: pt-3.5 gives the sort <select>'s focus ring clearance at the
@@ -1088,7 +1083,7 @@ export default function MapPage({ initialChipGate = null }) {
                   </p>
                 )}
                 {mapRegion && (
-                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
+                  <p className="text-xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
                 )}
               </div>
               {/* MEH-1110: borderless text+chevron sort control — appearance-none
@@ -1122,6 +1117,8 @@ export default function MapPage({ initialChipGate = null }) {
 
       {/* =================== MOBILE (below lg) — full map + sheet =================== */}
       <div ref={mobileShellRef} data-testid="map-mobile-shell" data-chat-hide="" data-map-shell="mobile" data-pick={showPickCard ? "on" : undefined} className="group/mapshell lg:hidden flex flex-col" style={{ height: `calc(100dvh - ${mobileTopOffset}px)`, position: "relative" }}>
+        {/* The desktop layout holds the visible h1; this one is display:none there. */}
+        <PageTitle kind="tool" className="sr-only">{t("map.client.title")}</PageTitle>
         {/* In-flow category/service rail and active tags. The shared Header
             owns the phone filter trigger; city search opens within its sheet.
             This cream bar is opaque and adds no extra Header offset. */}
@@ -1193,7 +1190,7 @@ export default function MapPage({ initialChipGate = null }) {
           <MobileSheetSelectedCard
             selectedProducer={filters.selectedProducer}
             selectedLocation={sync.selectedLocation}
-            onClose={() => filters.setSelectedProducer(null)}
+            onClose={sync.handleMapCanvasClick}
             onHeight={setPickCardHeight}
           />
         )}
@@ -1217,8 +1214,9 @@ export default function MapPage({ initialChipGate = null }) {
           onRetry={feed.retry}
         >
           {/* MEH-3198: the peek row above already shows the error + «נסו שוב»;
-              the list inside the sheet must not repeat them. */}
-          {cloneElement(cardList, { loadError: false, onRetry: null })}
+              the list inside the sheet must not repeat them. Nor the
+              actions, which the picked card has (Sapir 26/12). */}
+          {cloneElement(cardList, { onRetry: null, pickedPanel: false })}
         </MapBottomSheet>
       </div>
 
@@ -1237,7 +1235,11 @@ export default function MapPage({ initialChipGate = null }) {
           location, and the delivery chip with no city yet (MEH-3080). */}
       <LocationModal
         open={locationModalOpen}
-        onClose={() => setLocationModalOpen(false)}
+        onClose={() => {
+          setLocationModalOpen(false);
+          setGeoDenied(false);
+        }}
+        denied={geoDenied}
         onSelectCity={pickCity}
         savedCity={userCity}
         currentCity={filters.urlCity}

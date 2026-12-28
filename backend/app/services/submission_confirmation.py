@@ -53,16 +53,15 @@ _SUBJECT = "קיבלנו את החנות שלכם. תשובה בדרך כלל ת
 _BODY = """החנות של {business_name} נשלחה לבדיקה ב-{submitted_date}.
 מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים. כשהחנות תאושר היא תעלה לאוויר, ונעדכן אתכם במייל.
 בינתיים אפשר להמשיך לעדכן את החנות בלוח הבקרה. כל שינוי נשמר.
-{dashboard_url}
+ללוח הבקרה: {dashboard_url}
 יש שאלה? אפשר פשוט להשיב למייל הזה."""
 
 
 def _format_date(submitted_at: datetime) -> str:
-    """Render the submission date as dd/mm/yyyy in ISRAEL local time.
+    """Render the submission date as dd.mm.yyyy in ISRAEL local time.
 
-    The house format for a Hebrew-facing date is `%d/%m/%Y`
-    (admin_kashrut.py:220). The timezone conversion is the part that matters:
-    the caller stamps `datetime.now(timezone.utc)`, and a submission at 23:30
+    The site's date form, as in email_dates.py. The timezone conversion is the part
+    that matters: the caller stamps `datetime.now(timezone.utc)`, and a submission at 23:30
     UTC is already the NEXT day in Israel — rendering the UTC date would tell
     the owner she submitted on a day she did not.
 
@@ -71,7 +70,7 @@ def _format_date(submitted_at: datetime) -> str:
     a raise here would be a fail-open promise broken over a formatting detail.
     """
     submitted_at = as_utc(submitted_at)
-    return submitted_at.astimezone(ISRAEL_TZ).strftime("%d/%m/%Y")
+    return submitted_at.astimezone(ISRAEL_TZ).strftime("%d.%m.%Y")
 
 
 def build_submission_confirmation(

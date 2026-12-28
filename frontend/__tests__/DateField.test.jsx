@@ -5,7 +5,7 @@ import { render, screen, fireEvent, within, waitFor } from "@testing-library/rea
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Dialog from "../components/ui/Dialog";
-import DateField, { parseIsoDate, toIsoDate, formatHebrewDate, loadCalendar } from "../components/ui/DateField";
+import DateField, { parseIsoDate, toIsoDate, formatFieldDate, loadCalendar } from "../components/ui/DateField";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 
@@ -19,7 +19,7 @@ describe("DateField helpers", () => {
     expect(toIsoDate(parseIsoDate("0099-12-17"))).toBe("0099-12-17");
   });
   it("prints the day in Hebrew, day before month", () => {
-    const s = formatHebrewDate(parseIsoDate("2026-12-17"));
+    const s = formatFieldDate(parseIsoDate("2026-12-17"));
     expect(s).toContain("17.12.2026");
     expect(s).toContain("ה׳");
   });
@@ -189,5 +189,27 @@ describe("DateField", () => {
     expect(screen.queryByTestId("df-clear")).toBeNull();
     fireEvent.click(within(screen.getByTestId("df-calendar")).getByRole("button", { name: /, 17 בדצמבר 2026/ }));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("a form sent with no day says so at the field, until a day is chosen (MEH-4467)", () => {
+    const field = (props) => (
+      <NextIntlClientProvider locale="he" messages={he}>
+        <form data-testid="df-form"><DateField label="יום" onChange={() => {}} testId="df" {...props} /></form>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(field({ required: true, value: "" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    screen.getByTestId("df-form").reportValidity();
+    return waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(he.common.date_field.required)).then(() => {
+      const button = screen.getByTestId("df");
+      expect(button).toHaveAttribute("aria-invalid", "true");
+      expect(button.getAttribute("aria-describedby")).toContain(screen.getByRole("alert").id);
+      rerender(field({ required: true, value: "2026-12-17" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(button).not.toHaveAttribute("aria-invalid");
+      rerender(field({ required: true, value: "2026-12-17", min: "2026-12-20" }));
+      screen.getByTestId("df-form").reportValidity();
+      return waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(he.common.date_field.out_of_range));
+    });
   });
 });

@@ -11,6 +11,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
  *           share actions. Since MEH-2827 PR 5 it lives on /recommend (under
  *           the form, and under the thank-you panel after a send) — one
  *           «help us grow» page instead of two. /share redirects there.
+ *           `line` (24/12/2026): under the form it is one text link, so the form's
+ *           own button is the only one on the page. The full block follows a send.
  * Does NOT: hold share logic (components/ShareSiteActions.jsx) or any
  *           donation/payment element (MEH-1159).
  * Related:  app/[locale]/recommend/RecommendClient.jsx (the only consumer) ·
@@ -18,8 +20,16 @@ import SectionHeading from "@/components/ui/SectionHeading";
  * History:  MEH-1160 (creation, /share page body) · MEH-2827 PR 5 (became a
  *           section; actions extracted to ShareSiteActions)
  */
-export default function ShareClient() {
+/** @param {{ line?: boolean }} props */
+export default function ShareClient({ line = false }) {
   const t = useTranslations("share_page");
+  if (line) {
+    return (
+      <div id="share" data-testid="recommend-share" className="mt-6 text-center scroll-mt-24">
+        <ShareSiteActions layout="line" />
+      </div>
+    );
+  }
   return (
     <section
       id="share"

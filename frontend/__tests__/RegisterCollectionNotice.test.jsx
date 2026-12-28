@@ -114,7 +114,7 @@ async function reachStoryFrame() {
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
   fireEvent.click(screen.getByTestId("register-account-next"));
   await screen.findByTestId("register-frame-details");
   fireEvent.change(ph("producer_name"), { target: { value: "העסק שלי" } });

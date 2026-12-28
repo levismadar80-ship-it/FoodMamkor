@@ -251,6 +251,7 @@ _EXEMPT = {
     # MEH-3457: the website the owner imported from at sign-up.
     ("producers", "import_source_url"): "the owner's own website, never a Cloudinary asset",
     ("social_posts", "post_url"): "published post link on Meta, not Cloudinary",
+    ("billing_receipts", "document_url"): "receipt at the receipts provider, never a Cloudinary asset",
 }
 
 
@@ -275,6 +276,14 @@ def test_every_image_like_column_is_in_the_registry_or_exempt():
         "an image-like column is neither checked before a destroy nor exempted "
         f"with a reason: {unclassified}"
     )
+    columns = {
+        (table.name, column.name)
+        for table in Base.metadata.tables.values()
+        for column in table.columns
+        if _IMAGE_NAME.search(column.name)
+    }
+    stale = [key for key in _EXEMPT if key not in columns or key in registered]
+    assert not stale, f"_EXEMPT needs no exemption any more, delete: {stale}"
 
 
 def test_every_image_column_says_whether_it_shows_people():

@@ -1,24 +1,39 @@
 // @ts-check
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
-import Button from "@/components/ui/Button";
-import { COLOR } from "@/lib/color-tokens";
+import ActionRow from "@/components/ui/ActionRow";
+import Button, { buttonLook } from "@/components/ui/Button";
+import { isLostCode, useComeBack } from "@/lib/lost-connection";
 import PageTitle from "@/components/ui/PageTitle";
 
-export default function GlobalError({ error, reset }) {
+/**
+ * `retry` asks the server for the page again; `reset` only draws the same data
+ * again, so after a page whose download was cut mid-way (a phone that lost its
+ * network) the button brought the error back every time (MEH-4467). After a
+ * lost connection the screen also tries by itself: lib/lost-connection.js.
+ *
+ * @param {{ error: Error, retry: () => void }} props
+ */
+export default function GlobalError({ error, retry }) {
+  const [loading, startRetry] = useTransition();
+  const again = () => (isLostCode(error) ? window.location.reload() : startRetry(() => retry()));
+  const soon = useComeBack(error, again);
   const t = useTranslations("errors.boundary");
+  const tHome = useTranslations("errors.not_found");
   const locale = useLocale();
   useEffect(() => {
+    if (soon) return; // the page is about to try by itself: a failed try arrives here as a new error
     Sentry.captureException(error);
     if (process.env.NODE_ENV === "development") {
       console.error("[global error]", error);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per error: the end of the wait is not a failure
   }, [error]);
 
   return (
@@ -32,8 +47,7 @@ export default function GlobalError({ error, reset }) {
         </Link>
         <WarningCircle
           size={64}
-          color={COLOR.primary}
-          className="mx-auto mb-5"
+          className="text-primary mx-auto mb-5"
           aria-hidden="true"
         />
         <PageTitle kind="page" className="mb-3">
@@ -42,21 +56,22 @@ export default function GlobalError({ error, reset }) {
         <p className="text-fg-muted text-lg mb-8 leading-relaxed">
           {t("message")}
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+        <ActionRow className="sm:mx-auto">
           <Button
             type="button"
-            onClick={() => reset()}
+            onClick={again}
+            loading={loading || soon}
             variant="primary" size="lg"
           >
             {t("retry")}
           </Button>
           <Link
             href="/"
-            className="border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:ring-2 focus-visible:ring-primary"
+            className={buttonLook("outlined", "lg")}
           >
-            {t("home")}
+            {tHome("home")}
           </Link>
-        </div>
+        </ActionRow>
         <p className="mt-6 text-sm text-fg-muted">
           {t("contact_prefix")}{" "}
           <Link href="/contact" className="text-primary underline underline-offset-2 hover:text-primary-dark transition">

@@ -45,33 +45,36 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname, Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { categoryLabel } from "@/lib/category-label";
+import CityName from "@/components/i18n/CityName";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
-// MEH-1408: CaretLeft — the "back to all sections" link's inline-start indicator
-// (base points inline-start in LTR; rtl:rotate-180 flips it to inline-start in RTL).
+// ArrowRight — the "back to all sections" arrow, as in ui/BackLink: it points
+// back in Hebrew, and ltr:rotate-180 turns it for English.
 // (X dropped — unused since MEH-1157 moved BioPanelCard to cards.jsx.
 //  MapPin dropped MEH-2058 — its only use was the deleted "location" header preview.)
 import {
   Warning,
-  CaretLeft,
+  ArrowRight,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
   PreviewThumbs,
   PreviewChips,
-  PreviewEmpty,
 } from "@/components/EditAccordionCard";
 import EditHubCard from "@/components/EditHubCard";
 import PageTitle from "@/components/ui/PageTitle";
+import Heading from "@/components/ui/Heading";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import LocationsEditor from "./LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
-import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, CertBadgesCard, BusinessNameCard, ViewOnPageLink } from "./cards";
+import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, SupervisorCard, CertBadgesCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import OrganizerCityCard from "./OrganizerCityCard";
 // MEH-2729: one «תגים» card holds the dietary scope (MEH-1508) and grass_fed
@@ -112,6 +115,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -211,6 +215,7 @@ function EditPageInner() {
   const rawGroup = searchParams.get("group");
   const group = GROUP_KEYS.includes(rawGroup) ? rawGroup : null;
   const t = useTranslations("dashboard.producer");
+  const tRoot = useTranslations();
   // MEH-1116: accordion titles + one-line status summaries.
   const tAcc = useTranslations("dashboard.producer.edit_accordion");
   const tExtraHours = useTranslations("producer.extra_hours");
@@ -322,7 +327,7 @@ function EditPageInner() {
       requestAnimationFrame(() => {
         document
           .getElementById(KEY_TO_ANCHOR[key])
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       });
     },
     [group, enterGroup]
@@ -396,6 +401,9 @@ function EditPageInner() {
       // below opens + scrolls once the target group renders.
       if (g && g !== groupRef.current) {
         pendingAnchorRef.current = key;
+        // Open before the group shows, or it is drawn closed and then pushes
+        // everything under it down (CLS 0.24–0.30 on a phone).
+        setOpenKey(OPEN_KEY_FOR(key));
         router.replace({ pathname, query: { group: g } }, { scroll: false });
         return;
       }
@@ -405,7 +413,7 @@ function EditPageInner() {
       requestAnimationFrame(() => {
         document
           .getElementById(KEY_TO_ANCHOR[key])
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       });
     };
     if (followedHashRef.current !== window.location.hash) applyHash();
@@ -424,7 +432,7 @@ function EditPageInner() {
     requestAnimationFrame(() => {
       document
         .getElementById(KEY_TO_ANCHOR[key])
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     });
   }, [group]);
 
@@ -470,12 +478,12 @@ function EditPageInner() {
         ? "categories"
         : !(profile.description || "").trim() || isDefaultDescription(profile.description)
           ? "bio"
-          : !isOrganizer && productsForMarker < 3
+          : !isOrganizer && productsForMarker < 3 && (productsForMarker > 0 || !hasWorkshops(profile))
             ? "products"
             : !(profile.phone || "").trim()
               ? "contact"
               : null;
-  // ADR-019 / ADR-024: incomplete-affordance is gold (bg-accent = #896714),
+  // ADR-019 / ADR-024: incomplete-affordance is gold (bg-accent),
   // never red — a partial profile is progress. role=img + aria-label so the
   // marker is announced; RTL logical margin-start (ms-*) keeps it beside the
   // title on both directions.
@@ -483,17 +491,18 @@ function EditPageInner() {
     <span
       role="img"
       aria-label={tAcc("next_step_aria")}
-      className="inline-block w-2 h-2 rounded-full bg-accent align-middle ms-1.5 shrink-0"
+      className="inline-block w-2 h-2 rounded-full bg-current text-accent align-middle ms-1.5 shrink-0"
     />
   );
 
   // MEH-1158: per-card header content previews (Airbnb Listings-tab peek),
   // built from the SAME already-fetched profile the summaries read — no new
   // API calls. Counts stay on the existing summary line (ICU plurals); the
-  // preview adds the content itself. Empty card → dashed muted placeholder,
-  // no copy. Products' first name comes from the initial payload join — the
+  // preview adds the content itself. Empty card → nothing: the summary says it
+  // is empty, and a dashed pill under it read as an empty button (MEH-4467).
+  // Products' first name comes from the initial payload join — the
   // live in-card CRUD only feeds the count (payload-only constraint).
-  const categoryNames = (profile.categories || []).map((c) => c.name);
+  const categoryNames = (profile.categories || []).map((c) => categoryLabel(tRoot, c));
   // MEH-1258: masked license value for the header preview/summary — bullets +
   // last 4 digits (7-10-digit Ministry-of-Health numbers stay identifiable
   // without exposing the whole value in the always-visible header).
@@ -503,8 +512,8 @@ function EditPageInner() {
   // "never the full number in the collapsed header" still holds.
   const licenseRaw = (profile.producer_license_number || "").trim();
   const licenseSummary = licenseRaw ? t("license.summary_present") : "";
-  // MEH-1173: the MEH-532 seed description is not a real description — show the
-  // empty-preview placeholder for it, matching the summary + next-step marker.
+  // MEH-1173: the MEH-532 seed description is not a real description — no
+  // preview for it, matching the summary + next-step marker.
   const realDescription =
     (profile.description || "").trim() && !isDefaultDescription(profile.description)
       ? profile.description.trim()
@@ -521,63 +530,38 @@ function EditPageInner() {
     images:
       (profile.images?.length ?? 0) > 0 ? (
         <PreviewThumbs urls={profile.images} />
-      ) : (
-        <PreviewEmpty />
-      ),
+      ) : null,
     categories:
       categoryNames.length > 0 ? (
         <PreviewChips items={categoryNames} />
-      ) : (
-        <PreviewEmpty />
-      ),
+      ) : null,
     bio: bioFirstLine ? (
       <span className="block text-xs font-normal text-fg-muted truncate">
         {bioFirstLine}
       </span>
-    ) : (
-      <PreviewEmpty />
-    ),
+    ) : null,
     products:
       productsForMarker > 0 ? (
         firstProductName ? (
           <PreviewChips items={[firstProductName]} />
-        ) : (
-          // MEH-1165 item 5 (PR #1682 nit): products added in-session have a
-          // live count but no payload name — render the placeholder instead
-          // of dropping the preview slot entirely (undefined).
-          <PreviewEmpty />
-        )
-      ) : (
-        <PreviewEmpty />
-      ),
+        ) : null
+      ) : null,
     contact: contactFilled ? (
       <span className="flex items-center gap-1 text-xs font-normal text-fg-muted min-w-0">
         <ChannelIcon size={16} aria-hidden="true" className="shrink-0" />
         <span className="truncate">{tAcc(`channel_${primaryMethod}`)}</span>
       </span>
-    ) : (
-      <PreviewEmpty />
-    ),
-    pricing:
-      profile.top_product_name || profile.price_range ? (
-        <PreviewChips
-          items={[profile.top_product_name, profile.price_range].filter(Boolean)}
-        />
-      ) : (
-        <PreviewEmpty />
-      ),
+    ) : null,
+    // No `pricing` peek: the card's summary line already is the product and the
+    // price, and chips under it said them again (MEH-4467).
     // MEH-1258: never the full number in the collapsed header (it scrolls
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
     // says "רישיון ✓" instead of a masked fragment.
     license: licenseSummary ? (
-      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-xs font-normal text-fg-muted">
+      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
         {licenseSummary}
       </span>
-    ) : (
-      <PreviewEmpty />
-    ),
-    questions:
-      hasOwnQuestions ? undefined : <PreviewEmpty />,
+    ) : null,
   };
 
   // MEH-1408: per-card "has content" signal — the SAME profile fields the
@@ -655,6 +639,7 @@ function EditPageInner() {
     license: t("license.heading"),
     // MEH-4159: a half-filled certificate request is named in the banner too.
     kashrut: t("kashrut.heading"),
+    supervisors: t("supervisors.heading"),
     certificates: t("certificates.heading"),
     bio: t("description_card.heading"),
     products: tProducts("section_heading"),
@@ -673,10 +658,12 @@ function EditPageInner() {
     organizerCity: t("organizer_city.heading"),
     // MEH-2729: dietary scope + grass-fed are one «תגים» card now.
     tags: t("tags.heading"),
+    ownerStory: t("owner_story.heading"),
+    locations: tLoc("section_heading"),
   };
   // Stable order (matches the accordion render order below), filtered to dirty.
   const DIRTY_ORDER = [
-    "images", "categories", "license", "kashrut", "certificates", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "faq", "questions", "paymentInfo", "organizerCity",
+    "images", "categories", "license", "kashrut", "supervisors", "certificates", "bio", "ownerStory", "products", "contact", "pricing", "tags", "locations", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "faq", "questions", "paymentInfo", "organizerCity",
   ];
   const dirtyKeys = DIRTY_ORDER.filter((k) => dirtyMap[k]);
 
@@ -691,9 +678,17 @@ function EditPageInner() {
       data-testid="hub-back"
       className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
-      <CaretLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
+      <ArrowRight size={16} aria-hidden="true" className="ltr:rotate-180" />
       {tAcc("hub_back")}
     </Pressable>
+  );
+  // Which section is open, under the way back: the title was on the hub only, so
+  // an open section had no heading at all (MEH-4467).
+  const groupHead = (/** @type {string} */ key) => (
+    <div className="space-y-2">
+      {backLink}
+      <PageTitle kind="tool">{tAcc(`hub_group_${key}`)}</PageTitle>
+    </div>
   );
 
   return (
@@ -795,7 +790,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-profile"
       >
-        {backLink}
+        {groupHead("profile")}
 
         {/* ① Edit-tab chunk B — producer-facing gallery images editor */}
         <EditAccordionCard
@@ -930,7 +925,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-products"
       >
-        {backLink}
+        {groupHead("products")}
 
         {/* ⑤ MEH-999 follow-up — producer-facing product-catalog editor. Self-
             fetching (no profile prop): full CRUD against /producers/me/products.
@@ -945,6 +940,7 @@ function EditPageInner() {
           })}
           preview={previews.products}
           marker={nextStepKey === "products" ? nextStepDot : undefined}
+          metElsewhere={hasWorkshops(profile)}
           open={openKey === "products"}
           onToggle={() => toggleKey("products")}
         >
@@ -958,6 +954,7 @@ function EditPageInner() {
           <ProductsSection
             key={productsKey}
             embedded
+            expectedCount={profile.products?.length ?? 0}
             onCountChange={setProductsCount}
             topProductName={profile.top_product_name}
             topProductId={profile.top_product_id}
@@ -966,6 +963,7 @@ function EditPageInner() {
             onDelivery={takeCatalogDelivery}
             onOpenDelivery={openDelivery}
             accountEmail={user.email}
+            hasWorkshops={hasWorkshops(profile)}
           />
         </EditAccordionCard>
 
@@ -982,7 +980,6 @@ function EditPageInner() {
               .filter(Boolean)
               .join(" · ") || tAcc("pricing_summary_empty")
           }
-          preview={previews.pricing}
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >
@@ -1046,7 +1043,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-location"
       >
-        {backLink}
+        {groupHead("location")}
 
         {/* MEH-2058: the duplicate "מיקום על המפה" card (owner-facing
             Producer.lat/lng/city editor) was removed here — LocationsEditor
@@ -1124,7 +1121,7 @@ function EditPageInner() {
           onHoursSaved={() => setLocationsRefresh((n) => n + 1)}
           onGoToLocations={() => {
             setOpenKey("locations");
-            document.getElementById("locations")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("locations")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
           }}
         />
       </div>
@@ -1135,7 +1132,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-contact"
       >
-        {backLink}
+        {groupHead("contact")}
 
         {/* ⑥ MEH-296 Chunk 3b — producer-facing contact-channel editor */}
         <EditAccordionCard
@@ -1151,7 +1148,7 @@ function EditPageInner() {
           ]
             .filter(Boolean)
             .join(" · ")}
-          preview={previews.contact}
+          // MEH-4467: no preview, the summary line already says the channel; the hub tile shows it.
           marker={nextStepKey === "contact" ? nextStepDot : undefined}
           open={openKey === "contact"}
           onToggle={() => toggleKey("contact")}
@@ -1172,7 +1169,7 @@ function EditPageInner() {
           <EditAccordionCard
             anchorId="organizer-city"
             title={t("organizer_city.heading")}
-            summary={profile.city || ""}
+            summary={profile.city ? <CityName city={profile.city} /> : ""}
             open={openKey === "organizerCity"}
             onToggle={() => toggleKey("organizerCity")}
           >
@@ -1195,7 +1192,6 @@ function EditPageInner() {
           // card claims to describe. It counts the items the page is ACTUALLY
           // showing, whatever their kind (MEH-3506).
           summary={tAcc("questions_summary", { count: liveQuestionsCount })}
-          preview={previews.questions}
           open={openKey === "questions"}
           onToggle={() => toggleKey("questions")}
         >
@@ -1261,7 +1257,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-trust"
       >
-        {backLink}
+        {groupHead("trust")}
 
         <EditAccordionCard
           anchorId="trust"
@@ -1272,7 +1268,7 @@ function EditPageInner() {
               ? tAcc("kashrut_has")
               : tAcc(kashrutLapsed(profile) ? "kashrut_lapsed" : "kashrut_none"),
           ].join(" · ")}
-          preview={previews.license}
+          // MEH-4467: no preview, the summary line already says «רישיון ✓»; the hub tile shows it.
           recommended={licenseMissingForProfile(profile)}
           open={openKey === "trust"}
           onToggle={() => toggleKey("trust")}
@@ -1280,9 +1276,9 @@ function EditPageInner() {
           {/* ②b MEH-1258 — producer license editor (sub-section of the unified
               trust card; heading reuses the prior accordion-header key). */}
           <div id="license" className="scroll-mt-24">
-            <h3 className="font-headline-md text-sm font-bold text-text mb-3">
+            <Heading level={3} size={5} className="mb-3">
               {t("license.heading")}
-            </h3>
+            </Heading>
             <LicenseCard
               profile={profile}
               onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
@@ -1297,14 +1293,26 @@ function EditPageInner() {
             id="kashrut"
             className="scroll-mt-24 mt-8 pt-6 border-t border-border"
           >
-            <h3 className="font-headline-md text-sm font-bold text-text mb-3">
+            <Heading level={3} size={5} className="mb-3">
               {t("kashrut.heading")}
-            </h3>
+            </Heading>
             <KashrutCard
               profile={profile}
               reportDirty={reportDirty}
               onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             />
+          </div>
+
+          {/* MEH-4467 «מי משגיח»: beside kashrut and apart from it, because a
+              body with no rabbinate certificate is not a kosher badge. */}
+          <div
+            id="supervisors"
+            className="scroll-mt-24 mt-8 pt-6 border-t border-border"
+          >
+            <Heading level={3} size={5} className="mb-3">
+              {t("supervisors.heading")}
+            </Heading>
+            <SupervisorCard reportDirty={reportDirty} />
           </div>
 
           {/* ②d MEH-4159 — organic and olive-oil certificates: the same
@@ -1313,9 +1321,9 @@ function EditPageInner() {
             id="certificates"
             className="scroll-mt-24 mt-8 pt-6 border-t border-border"
           >
-            <h3 className="font-headline-md text-sm font-bold text-text mb-3">
+            <Heading level={3} size={5} className="mb-3">
               {t("certificates.heading")}
-            </h3>
+            </Heading>
             <CertBadgesCard reportDirty={reportDirty} />
           </div>
         </EditAccordionCard>

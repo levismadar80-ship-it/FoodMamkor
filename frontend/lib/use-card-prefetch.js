@@ -3,8 +3,7 @@
 
 /**
  * Module:   use-card-prefetch
- * Purpose:  Fetch a business page before its card is tapped, so the tap opens
- *           a page the browser already holds.
+ * Purpose:  Fetch part of a business page before its card is tapped (AHEAD).
  *           Mouse: a pointer that rests on the card (HOVER_MS).
  *           Touch: a finger gives no such notice, so when the list comes to
  *           rest after the visitor scrolled it, the cards nearest the middle
@@ -20,11 +19,19 @@
  *           lib/use-intent-prefetch.js (menus and tabs, light part only) ·
  *           e2e/flows/84-card-opens-ready-page.spec.ts.
  *
- * `kind: "full"` is the whole page, about 65 KB; without it Next fetches the
- * part all business pages share, and the tap still waits for the server.
+ * AHEAD is the light part, which all business pages share; the tap waits for
+ * the server for the rest. `{ kind: "full" }` fetches the whole page, about
+ * 65 KB, and the tap opens it at once. It was on for two days and is off since
+ * 25/12 (MEH-4467): Next 16.5.3 streams a full fetch into its cache, and when
+ * the network drops mid-way it keeps the half it got. A tap on that card then
+ * did nothing until a reload, with the network back. Every kind but "auto" and
+ * "shell" takes that path while `partialPrefetching` is off. Reading the answer
+ * to its end before Next sees it left a blank page when the tap came during the
+ * fetch. Turn it on again only with e2e/flows/84-card-opens-ready-page green.
  */
 import { useEffect, useRef } from "react";
 
+const AHEAD = { kind: "auto" };
 export const HOVER_MS = 65;
 export const REST_MS = 200;
 const PER_REST = 2;
@@ -117,7 +124,7 @@ export function useCardPrefetch(router, href) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !window.matchMedia?.("(hover: none)")?.matches) return undefined;
-    return watch(el, href, () => router.prefetch(href, { kind: "full" }));
+    return watch(el, href, () => router.prefetch(href, AHEAD));
   }, [router, href]);
   useEffect(() => () => clearTimeout(hover.current), []);
 
@@ -130,7 +137,7 @@ export function useCardPrefetch(router, href) {
         light();
         if (e.pointerType !== "mouse" || savesData()) return;
         clearTimeout(hover.current);
-        hover.current = setTimeout(() => router.prefetch(href, { kind: "full" }), HOVER_MS);
+        hover.current = setTimeout(() => router.prefetch(href, AHEAD), HOVER_MS);
       },
       onPointerLeave: () => clearTimeout(hover.current),
     },

@@ -75,6 +75,31 @@ def test_report_compares_with_last_month(tmp_path, monkeypatch, capsys):
     assert "עליות לאוויר ב-30 הימים האחרונים: 1, מתוכן 1" in report
 
 
+def test_the_clean_up_lists_test_files_that_repeat_each_other(tmp_path, monkeypatch, capsys):
+    def body(first: int, last: int) -> str:
+        return "import something_long_enough\n" + "".join(f"assert the_answer_of({i}) == {i}\n" for i in range(first, last))
+
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    _commit(tmp_path, "2026-11-01T12:00:00Z", {"tests/test_old.py": body(100, 130), "tests/test_moved.py": body(200, 230), **SKELETON})
+    (tmp_path / "tests/test_old.py").unlink()
+    (tmp_path / "tests/test_moved.py").rename(tmp_path / "tests/test_new_name.py")
+    _commit(tmp_path, "2026-12-20T12:00:00Z", {
+        "tests/test_long.py": body(0, 40),
+        "tests/test_short.py": body(30, 46),  # 10 of its 16 lines are in the long one
+        "tests/test_other.py": body(36, 60),  # 10 of 24 with the short one, 4 with the long
+        "tests/conftest.py": body(0, 40),  # not a test file
+    })
+
+    code, report = _run(tmp_path, monkeypatch, capsys)
+
+    assert code == 0
+    assert "נוספו 3 קבצי בדיקה ונמחקו 1." in report
+    assert [ln for ln in report.splitlines() if "%" in ln and ln.startswith("|")] == [
+        "| 62% | `tests/test_long.py` | `tests/test_short.py` |",
+        "| 62% | `tests/test_other.py` | `tests/test_short.py` |",
+    ]
+
+
 def test_a_source_folder_that_moved_stops_the_report(tmp_path, monkeypatch, capsys):
     subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
     _commit(tmp_path, "2026-11-01T12:00:00Z", SKELETON)
@@ -105,3 +130,25 @@ def test_real_baselines_still_have_the_shape_the_report_reads():
     now = mod.metrics(snap, set(mod.by_rule(snap, "eslint-ratchet-baseline.tsv")))
     missing = {k for k, v in now.items() if v is None} - {"frontend_complex", "test_ratio"}  # lands with the complexity ratchet; needs source, this reads baselines only
     assert not missing
+
+
+def test_files_that_change_together_with_no_import_are_listed(tmp_path, monkeypatch, capsys):
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    _commit(tmp_path, "2026-11-01T12:00:00Z", SKELETON)
+    known = {"backend/app/user.py": "from app.helper import f\n", "backend/app/helper.py": ""}
+    for i in range(6):
+        when = f"2026-12-{10 + i}T12:00:00Z"
+        _commit(tmp_path, when, {
+            "backend/app/rule.py": f"x = {i}\n",
+            "frontend/lib/rule.js": f"// {i}\n",
+            **{p: f"{text}y = {i}\n" for p, text in known.items()},
+        })
+    _commit(tmp_path, "2026-12-20T12:00:00Z", {f"backend/app/many{i}.py": "x = 1\n" for i in range(21)})
+
+    code, report = _run(tmp_path, monkeypatch, capsys)
+
+    assert code == 0
+    together = [ln for ln in report.splitlines() if ln.startswith("| 100% | 6 |")]
+    assert "| 100% | 6 | `backend/app/rule.py` | `frontend/lib/rule.js` |" in together
+    assert not any("helper" in ln and "user" in ln for ln in together)  # one imports the other
+    assert "many" not in "".join(together)  # one huge commit is not a habit

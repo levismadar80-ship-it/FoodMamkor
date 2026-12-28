@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -75,14 +76,14 @@ export default function StaffLeave({ name }) {
           </p>
           <p className="text-sm text-fg-muted">{tOrders("staff_leave_body", { name })}</p>
           {failed && <InlineMessage tone="error">{tOrders("staff_leave_error")}</InlineMessage>}
-          <div className="flex gap-2 justify-end">
-            <Button variant="outlined" size="sm" disabled={busy} data-autofocus onClick={() => setOpen(false)}>
-              {tOrders("staff_leave_cancel")}
-            </Button>
+          <ActionRow>
             <Button variant="danger" size="sm" loading={busy} onClick={leave} data-testid="staff-leave-confirm">
               {tOrders("staff_leave_confirm")}
             </Button>
-          </div>
+            <Button variant="outlined" size="sm" disabled={busy} data-autofocus onClick={() => setOpen(false)}>
+              {tOrders("staff_leave_cancel")}
+            </Button>
+          </ActionRow>
         </Dialog>
       )}
     </>

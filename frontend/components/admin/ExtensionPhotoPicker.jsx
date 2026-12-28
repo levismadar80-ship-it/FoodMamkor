@@ -79,7 +79,7 @@ export default function ExtensionPhotoPicker({ photos, source, upload, busy, hin
           </Checkbox>
         ))}
       </div>
-      <Button type="button" variant="outlined" className="mt-3" disabled={!picked.length || busy} onClick={add}>
+      <Button type="button" variant="outlined" className="mt-3" busy={busy} disabled={!picked.length} onClick={add}>
         {t("photos_add", { count: picked.length })}
       </Button>
       {broken && <InlineMessage className="mt-2">{t("photos_broken")}</InlineMessage>}

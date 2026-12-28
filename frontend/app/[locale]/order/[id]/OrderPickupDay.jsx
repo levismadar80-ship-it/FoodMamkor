@@ -33,7 +33,8 @@ const MESSAGES = /** @type {const} */ (["here", "late"]);
 
 /**
  * A pickup the business took on, whose day is today on the Israel clock. Until
- * the day ends, not the window: she may be late.
+ * the day ends, not the window: she may be late. Not once she wrote that she
+ * can't come: «הגעתי» would answer the opposite.
  * @param {any} order
  * @param {Date} [now]
  */
@@ -41,6 +42,7 @@ export function isPickupToday(order, now = new Date()) {
   return (
     order.fulfilment === "pickup" &&
     ["confirmed", "ready"].includes(order.status) &&
+    !order.cant_come &&
     Boolean(order.slot_start) &&
     israelDay(handoverOf(order).start) === israelDay(now.toISOString())
   );

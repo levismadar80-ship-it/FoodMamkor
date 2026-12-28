@@ -10,8 +10,8 @@
  *           refuses a photo another account uploaded (MEH-3247).
  * Does NOT: crop anything from the screenshot, or require a photo: a row
  *           without one becomes a product without a photo.
- * Related:  components/MenuReviewRow.jsx · components/dashboard/
- *           PackagingStampField.jsx (uploadPhoto, the product form's own upload).
+ * Related:  components/MenuReviewRow.jsx · 
+ *           lib/image-upload.js (the upload itself).
  * History:  MEH-4590 (creation).
  */
 
@@ -21,7 +21,7 @@ import Image from "next/image";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { uploadPhoto, uploadPhotoError } from "@/components/dashboard/PackagingStampField";
+import { sendCheckedImage, uploadErrorMessage } from "@/lib/image-upload";
 
 /**
  * @param {{ name: string, url: string, uploading: boolean,
@@ -39,9 +39,9 @@ export default function MenuRowPhoto({ name, url, uploading, onChange }) {
     setError("");
     onChange({ uploading: true });
     try {
-      onChange({ image_url: await uploadPhoto(picked), uploading: false });
+      onChange({ image_url: await sendCheckedImage(picked), uploading: false });
     } catch (err) {
-      setError(uploadPhotoError(err, (k) => t(`errors.${k}`)));
+      setError(uploadErrorMessage(err, { failed: t("errors.upload_failed_fallback"), type: t("errors.upload_type"), size: t("errors.upload_size") }));
       onChange({ uploading: false });
     }
   };

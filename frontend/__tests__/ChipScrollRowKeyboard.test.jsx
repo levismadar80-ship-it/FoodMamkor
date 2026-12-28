@@ -68,6 +68,16 @@ describe("ChipScrollRow — the keyboard its role=toolbar promises (MEH-2199 chu
     expect(labels()).toEqual(["כל", "לחמים", "בשר"]);
   });
 
+  it("a lit reset at the end of the row is not the tab stop; a lit category is", () => {
+    const chips = [CHIPS[1], CHIPS[2], CHIPS[0]]; // home's order (Sapir 26/12)
+    const { unmount } = renderRow({ variant: "category", chips, activeKeys: new Set() });
+    expect(chipButtons()[2]).toHaveAttribute("aria-pressed", "true");
+    expect(tabIndexes()).toEqual(["0", "-1", "-1"]);
+    unmount();
+    renderRow({ variant: "category", chips, activeKeys: new Set(["meat"]) });
+    expect(tabIndexes()).toEqual(["-1", "0", "-1"]);
+  });
+
   it("is ONE tab stop, not three — roving tabindex", () => {
     renderRow();
     // The whole point of a toolbar: Tab reaches the row once, arrows move
@@ -182,6 +192,22 @@ describe("ChipScrollRow — the keyboard its role=toolbar promises (MEH-2199 chu
     const evt = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
     first.dispatchEvent(evt);
     expect(evt.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
+  });
+});
+
+describe("ChipScrollRow — left-to-right pages (/en)", () => {
+  it("follows the page direction and mirrors the arrows", () => {
+    document.documentElement.setAttribute("dir", "ltr");
+    try {
+      renderRow();
+      // No dir of its own: the row reads in the page's direction.
+      expect(screen.getByRole("toolbar")).not.toHaveAttribute("dir");
+      chipButtons()[0].focus();
+      fireEvent.keyDown(chipButtons()[0], { key: "ArrowRight" });
+      expect(chipButtons()[1]).toHaveFocus();
+    } finally {
+      document.documentElement.removeAttribute("dir");
+    }
   });
 });

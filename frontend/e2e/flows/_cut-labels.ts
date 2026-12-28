@@ -2,14 +2,15 @@
  * Module:   _cut-labels
  * Purpose:  Find words the CSS cut («…», a clamped line, or a hidden overflow)
  *           in the places where the words are the control: a button, a tab, a
- *           form label, a heading, a city name.
+ *           form label, a heading, a city name. A word broken over two lines
+ *           is a cut too («worksh / ops», MEH-4467).
  * Why:      22/12/2026, MEH-4778: 22 city names were cut in the owner's
  *           delivery list on a phone, and «חיפוש בקבוצות» on /group-buys.
  *           _screen-checks.mjs saw such cuts, but only as a warning and only
  *           on a screen someone captured.
  * Contract: self-contained (no outer references): it runs through
  *           page.evaluate. Returns one line per cut; [] means clean.
- * Used by:  78-cut-labels-phone.spec.ts
+ * Used by:  78-cut-labels-phone.spec.ts · 98-owner-dashboard-in-english.spec.ts
  */
 
 /**
@@ -41,9 +42,20 @@ export function cutLabels(allowed: string[]): { measured: number; cut: string[] 
     // 1px boxes are screen-reader text; checkVisibility covers hidden parents.
     if (r.width <= 1 || r.height <= 1 || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
     measured += 1;
+    // A word is short enough for one line of a phone; past 16 letters it may wrap.
+    const broken = Array.from(el.childNodes).flatMap((n) => {
+      if (n.nodeType !== Node.TEXT_NODE) return [];
+      return Array.from((n.textContent || "").matchAll(/\p{L}{2,16}(?!\p{L})/gu)).filter((word) => {
+        const range = document.createRange();
+        range.setStart(n, word.index);
+        range.setEnd(n, word.index + word[0].length);
+        const tops = Array.from(range.getClientRects()).filter((q) => q.width > 1).map((q) => q.top);
+        return tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 8;
+      });
+    });
     // The box that cuts is the element or a parent up to the control itself.
-    let clip = "";
-    for (let box: HTMLElement | null = el; box; box = box.parentElement) {
+    let clip = broken.length ? `the word «${broken[0][0]}» is broken over two lines` : "";
+    for (let box: HTMLElement | null = clip ? null : el; box; box = box.parentElement) {
       const cs = getComputedStyle(box);
       const clamped = cs.webkitLineClamp !== "none" && box.scrollHeight > box.clientHeight + 1;
       const range = document.createRange();

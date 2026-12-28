@@ -54,9 +54,10 @@ describe("AdminContentPage — double-submit protection (MEH-228 via MEH-1176 F4
     render(<AdminContentPage />, { wrapper: FreshSwr });
 
     // Row rendered → open the confirm dialog.
-    fireEvent.click(await screen.findByText("admin.content.categories.delete"));
+    fireEvent.click(await screen.findByTestId(/^category-edit-/));
+    fireEvent.click(await screen.findByText("admin.users.actions.delete"));
     const confirmBtn = await screen.findByText(
-      "admin.content.categories.delete",
+      "admin.users.actions.delete",
       { selector: "div[role=dialog] button" },
     );
 
@@ -100,9 +101,10 @@ describe("AdminContentPage — double-submit protection (MEH-228 via MEH-1176 F4
     apiMock.delete.mockRejectedValue(new Error("boom"));
     render(<AdminContentPage />, { wrapper: FreshSwr });
 
-    fireEvent.click(await screen.findByText("admin.content.categories.delete"));
+    fireEvent.click(await screen.findByTestId(/^category-edit-/));
+    fireEvent.click(await screen.findByText("admin.users.actions.delete"));
     const confirmBtn = await screen.findByText(
-      "admin.content.categories.delete",
+      "admin.users.actions.delete",
       { selector: "div[role=dialog] button" },
     );
     fireEvent.click(confirmBtn);
@@ -111,46 +113,5 @@ describe("AdminContentPage — double-submit protection (MEH-228 via MEH-1176 F4
       expect(toastMock.error).toHaveBeenCalledWith("admin.content.categories.delete_error"),
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument(); // stays open for retry
-  });
-
-  it("page-editor save failure now surfaces an error toast (was silent) and re-enables", async () => {
-    apiMock.put.mockRejectedValue({ response: { status: 500 } });
-    render(<AdminContentPage />, { wrapper: FreshSwr });
-
-    fireEvent.click(screen.getByText("admin.content.tabs.about"));
-    // The editor holds the loaded page before the admin saves it.
-    await screen.findByDisplayValue("אודות");
-    const saveBtn = screen.getByText("admin.content.page_editor.save");
-    fireEvent.click(saveBtn);
-
-    await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
-    expect(saveBtn).not.toBeDisabled();
-    // Failure must not flip the "saved" indicator.
-    expect(screen.queryByText("admin.content.page_editor.saved")).not.toBeInTheDocument();
-  });
-
-  it("the page editor starts from the loaded page, and a saved edit survives a tab switch (MEH-4467)", async () => {
-    apiMock.get.mockImplementation((url) => {
-      if (url === "/admin/categories") return Promise.resolve({ data: CATS });
-      if (url === "/admin/pages/about") return Promise.resolve({ data: { title: "אודות", body: "טקסט" } });
-      return Promise.resolve({ data: { title: "תקנון", body: "סעיפים" } });
-    });
-    apiMock.put.mockResolvedValue({});
-    render(<AdminContentPage />, { wrapper: FreshSwr });
-
-    fireEvent.click(screen.getByText("admin.content.tabs.about"));
-    const title = await screen.findByDisplayValue("אודות");
-    fireEvent.change(title, { target: { value: "אודות חדש" } });
-    fireEvent.click(screen.getByText("admin.content.page_editor.save"));
-    await screen.findByText("admin.content.page_editor.saved");
-
-    // Another page: its own text, no leftover "saved" line.
-    fireEvent.click(screen.getByText("admin.content.tabs.terms"));
-    expect(await screen.findByDisplayValue("תקנון")).toBeInTheDocument();
-    expect(screen.queryByText("admin.content.page_editor.saved")).not.toBeInTheDocument();
-
-    // Back: the saved title, not the text from before the save.
-    fireEvent.click(screen.getByText("admin.content.tabs.about"));
-    expect(await screen.findByDisplayValue("אודות חדש")).toBeInTheDocument();
   });
 });

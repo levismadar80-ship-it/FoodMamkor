@@ -26,9 +26,9 @@ export default function RatingCompact({ avg, count, size = "sm", className = "",
   const text = size === "xs" ? "text-xs" : "text-sm";
   const star = size === "xs" ? 12 : 13;
   return (
-    <span dir="ltr" className={`whitespace-nowrap text-fg-muted ${text} ${className}`} {...rest}>
+    <span dir="ltr" className={`text-fg-muted ${text} ${className}`} {...rest}>
       <Star size={star} weight="fill" className="text-accent inline align-[-1px]" aria-hidden="true" />{" "}
-      <bdi dir="ltr">
+      <bdi dir="ltr" className="whitespace-nowrap">
         {Number(avg).toFixed(1)} ({count})
       </bdi>
     </span>

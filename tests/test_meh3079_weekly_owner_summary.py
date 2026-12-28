@@ -36,6 +36,7 @@ from app.models.models import (
     Producer,
     ProducerPageView,
     ProducerWhatsAppClick,
+    Product,
 )
 from app.routers.marketing import create_unsubscribe_token as newsletter_token
 from app.services import weekly_owner_summary as wos
@@ -341,6 +342,70 @@ class TestEmailContent:
 
     def test_subject_singular(self):
         assert wos.subject_for(1) == "השבוע הייתה צפייה אחת בחנות שלכם"
+
+
+class TestProductsWithoutPhoto:
+    """25/12/2026 (MEH-4823): one line on products with no photo, only
+    when there are some, inside the email that is sent anyway."""
+
+    def test_line_and_link_when_some_products_have_no_photo(self, db, sent):
+        producer, _ = _business(db)
+        _views(db, producer.id, 7)
+        db.add(Product(producer_id=producer.id, name="לחם", image_url="https://res.cloudinary.com/x/p.jpg"))
+        for name in ("עוגה", "פיתה", "חלה"):
+            db.add(Product(producer_id=producer.id, name=name))
+        db.commit()
+        wos.send_weekly_summaries(db)
+        (mail,) = sent
+        line = "ל-3 מתוך 4 המוצרים בחנות שלכם עוד אין תמונה."
+        assert line in mail["body"] and line in mail["html"]
+        assert "להוספת תמונות למוצרים: " in mail["body"]
+        assert "/producer/dashboard/edit#profile-products" in mail["html"]
+
+    def test_no_line_when_every_product_has_a_photo(self, db, sent):
+        producer, _ = _business(db)
+        _views(db, producer.id, 7)
+        db.add(Product(producer_id=producer.id, name="לחם", image_url="https://res.cloudinary.com/x/p.jpg"))
+        db.commit()
+        wos.send_weekly_summaries(db)
+        (mail,) = sent
+        assert "אין תמונה" not in mail["body"]
+        assert "profile-products" not in mail["html"]
+
+    def test_a_failed_count_still_sends_the_email_without_the_line(self, db, sent, monkeypatch):
+        producer, _ = _business(db)
+        _views(db, producer.id, 7)
+
+        def boom(*_):
+            raise RuntimeError("statement timeout")
+
+        monkeypatch.setattr(wos, "product_photo_counts", boom)
+        assert wos.send_weekly_summaries(db)["sent"] == 1
+        (mail,) = sent
+        assert "אין תמונה" not in mail["body"]
+
+    def test_the_line_alone_never_sends_an_email(self, db, sent):
+        producer, _ = _business(db)
+        db.add(Product(producer_id=producer.id, name="עוגה"))
+        db.commit()
+        wos.send_weekly_summaries(db)
+        assert sent == []
+
+    @pytest.mark.parametrize(
+        ("missing", "total", "line"),
+        [
+            (0, 5, None),
+            (0, 0, None),
+            (1, 1, "למוצר שבחנות שלכם עוד אין תמונה."),
+            (2, 2, "לשני המוצרים בחנות שלכם עוד אין תמונה."),
+            (9, 9, "לאף אחד מ-9 המוצרים בחנות שלכם עוד אין תמונה."),
+            (1, 20, "למוצר אחד מתוך 20 בחנות שלכם עוד אין תמונה."),
+            (2, 20, "לשני מוצרים מתוך 20 בחנות שלכם עוד אין תמונה."),
+            (9, 20, "ל-9 מתוך 20 המוצרים בחנות שלכם עוד אין תמונה."),
+        ],
+    )
+    def test_photo_line_counts(self, missing, total, line):
+        assert wos.photo_line(missing, total) == line
 
 
 # ---------------------------------------------------------------------------

@@ -36,8 +36,10 @@ from app.services import indexnow
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import Mail, _button
+from app.services.registration_emails import GREETING, Mail, _button, customer_shell
 from app.utils.clock import utc_now
+
+INTEREST_LIST_LABEL = "לרשימת המתעניינים"
 
 # MEH-3022: nothing grows without bound — the same ceiling as a waitlist
 # (registration_waitlist.WAITLIST_MAX); every row is a stranger's details.
@@ -107,11 +109,11 @@ def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
     body = (
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
-        + f"\n\n{m.manage_url}\n\nצוות מהמקור"
+        + f"\n\n{INTEREST_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
-    button = _button(m.manage_url, "לרשימת המתעניינים")
+    button = _button(m.manage_url, INTEREST_LIST_LABEL)
     return Mail(subject, body, frame(e(subject), rows, button))
 
 
@@ -180,23 +182,24 @@ class DateOpenedEmail:
 
 def compose_date_opened(m: DateOpenedEmail) -> Mail:
     """Copy approved 29/11 (MEH-4018 table): subject «נפתח מועד ל{שם החוויה}»,
-    body «{שם העסק} פתחו מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
-    footer «לא רוצים עוד עדכונים על החוויה הזו? הסרה». No text a visitor
+    body «בית העסק {שם העסק} פתח מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
+    footer «לא רוצים עוד עדכונים על החוויה הזו? להסרה מהעדכונים». No text a visitor
     typed goes in it (registrations.py, MEH-3373)."""
     title = " ".join((m.title or "").split())
-    subject = f"נפתח מועד ל{title}"
-    line = f"{m.host_name} פתחו מועד ל{title}: {m.date_text}."
+    subject = f"נפתח מועד ל«{title}»"
+    line = f"בית העסק {m.host_name} פתח מועד ל«{title}»: {m.date_text}."
     footer = "לא רוצים עוד עדכונים על החוויה הזו?"
     body = (
-        f"{line}\n\nלהרשמה: {m.item_url}\n\n"
-        f"{footer} הסרה: {m.remove_url}\n\nצוות מהמקור"
+        f"{GREETING}\n\n{line}\n\nלהרשמה: {m.item_url}\n\n"
+        f"{footer}\nלהסרה מהעדכונים: {m.remove_url}\n\nצוות מהמקור"
     )
     e = html_escape
-    rows = (
-        f'{e(line)}<br>\n<br>\n<span style="font-size:13px;color:#6b6b6b;">'
-        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#2e6853;">הסרה</a></span>'
+    quiet = (
+        '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:#4B4840;">'
+        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#4B4840;">להסרה מהעדכונים</a></td></tr>'
     )
-    return Mail(subject, body, frame(e(subject), rows, _button(m.item_url, "להרשמה")))
+    button = _button(m.item_url, "להרשמה", primary=True)
+    return Mail(subject, body, customer_shell(e(subject), e(line), button + quiet))
 
 
 def _keys(sessions: list[dict[str, Any]] | None) -> set[tuple[date, time]]:
@@ -212,7 +215,7 @@ def _host_name(db: Session, ex: Experience) -> str:
     return str((business.name if business else None) or (host.name if host else ""))
 
 
-def _page_is_up(db: Session, ex: Experience) -> bool:
+def page_is_up(db: Session, ex: Experience) -> bool:
     """The page a visitor's «להרשמה» opens is up: approved, active, and its
     host business live (routers/experiences.py::_is_public + is_active)."""
     host = db.get(User, ex.host_user_id)
@@ -233,7 +236,7 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
     or cancelled still reaches them once it is public. Once only, ever: the
     stamp stays, so a second date, or a date removed and added again, mails
     nobody twice."""
-    if not sessions_svc.has_sessions(ex) or not _page_is_up(db, ex):
+    if not sessions_svc.has_sessions(ex) or not page_is_up(db, ex):
         return 0
     rows = (
         db.query(Registration)

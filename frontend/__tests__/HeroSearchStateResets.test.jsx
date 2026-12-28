@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import HeroSearch from "@/components/HeroSearch";
 import api from "@/lib/api";
+import he from "../messages/he.json";
 
 // MEH-4467: two state resets moved from effects into render. Each test was
 // shown red with its reset line removed.
@@ -100,6 +101,20 @@ describe("HeroSearch state resets (MEH-4467)", () => {
     expect(screen.queryByText("ם 1", { exact: false })).not.toBeInTheDocument();
   });
 
+  it("the loading rows wait under «לחפש», so that row stays put when the answer lands", async () => {
+    render(<HeroSearch placeholder="חיפוש" srLabel="חיפוש" />);
+    const input = screen.getByRole("combobox");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "לח" } });
+    // Above it, they pushed the row 188px down and it jumped back up (the E2E
+    // load guard measured a layout shift of 0.125 on a phone, MEH-4821).
+    const row = screen.getByTestId("hero-search-query");
+    const loading = screen.getByText(he.search.hero.loading);
+    expect(row.compareDocumentPosition(loading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await settle();
+    expect(screen.queryByText(he.search.hero.loading)).not.toBeInTheDocument();
+  });
+
   it("a shorter query result clears the old active option and ArrowDown starts at the first row", async () => {
     render(<HeroSearch placeholder="חיפוש" srLabel="חיפוש" />);
     const input = screen.getByRole("combobox");
@@ -118,14 +133,15 @@ describe("HeroSearch state resets (MEH-4467)", () => {
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[3].id);
 
     // Even a key press during debounce must not select the previous query's rows.
+    // Only the row that searches the typed words is there to land on.
     await change(input, "לבן");
-    await down();
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
     expect(input.getAttribute("aria-activedescendant")).toBeNull();
+    await down();
+    expect(options()).toHaveLength(1);
+    expect(options()[0]).toContainElement(screen.getByTestId("hero-search-query"));
+    expect(input.getAttribute("aria-activedescendant")).toBe(options()[0].id);
     await settle();
-    expect(options()).toHaveLength(2);
-    expect(input.getAttribute("aria-activedescendant")).toBeNull();
-    await down();
+    expect(options()).toHaveLength(3);
     expect(input.getAttribute("aria-activedescendant")).toBe(options()[0].id);
   });
 });

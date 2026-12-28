@@ -4,11 +4,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import * as Sentry from "@/lib/sentry-capture";
+import { useCombobox } from "@/lib/use-combobox";
 import {
   autocompleteAddresses,
   resolveSuggestion,
   newSessionToken,
 } from "@/lib/places";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * AddressSearch — Israeli address autocomplete (MEH-1234).
@@ -195,13 +197,7 @@ export default function AddressSearch({
   }, [value, city]);
 
   // Close on outside click
-  useEffect(() => {
-    const handler = (e) => {
-      if (!containerRef.current?.contains(e.target)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismiss(isOpen, [containerRef], () => setIsOpen(false), { escape: false });
 
   const selectResult = async (s) => {
     if (!s) return;
@@ -228,23 +224,26 @@ export default function AddressSearch({
     }
   };
 
+  const listboxId = `${id}-listbox`;
+  const { listOpen, handleArrow, inputProps, optionProps } = useCombobox({
+    listId: listboxId,
+    optionId: (i) => `${id}-option-${i}`,
+    open: isOpen,
+    count: suggestions.length,
+    active: highlight,
+    setActive: setHighlight,
+    onOpen: () => setIsOpen(true),
+  });
+
   const handleKeyDown = (e) => {
-    if (!isOpen || suggestions.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHighlight((h) => Math.min(h + 1, suggestions.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHighlight((h) => Math.max(h - 1, 0));
-    } else if (e.key === "Enter") {
+    if (handleArrow(e) || !listOpen) return;
+    if (e.key === "Enter") {
       e.preventDefault();
       if (suggestions[highlight]) selectResult(suggestions[highlight]);
     } else if (e.key === "Escape") {
       setIsOpen(false);
     }
   };
-
-  const listboxId = `${id}-listbox`;
 
   return (
     <div ref={containerRef} className={`relative min-w-0 ${className}`}>
@@ -287,12 +286,8 @@ export default function AddressSearch({
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
-          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted"
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={isOpen && suggestions.length > 0}
-          aria-autocomplete="list"
-          aria-controls={listboxId}
+          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-muted"
+          {...inputProps}
           aria-describedby={describedBy}
         />
         {loading && (
@@ -308,7 +303,7 @@ export default function AddressSearch({
         )}
       </div>
 
-      {isOpen && suggestions.length > 0 && (
+      {listOpen && (
         <ul
           id={listboxId}
           role="listbox"
@@ -334,11 +329,11 @@ export default function AddressSearch({
               key={s.id ?? idx}
               role="option"
               aria-selected={idx === highlight}
+              {...optionProps(idx)}
               onMouseDown={(e) => {
                 e.preventDefault();
                 selectResult(s);
               }}
-              onMouseEnter={() => setHighlight(idx)}
               className={`px-3 py-2 cursor-pointer text-sm border-b border-border last:border-b-0 ${
                 idx === highlight ? "bg-green-50 text-primary" : "text-text"
               }`}

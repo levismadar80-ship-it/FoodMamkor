@@ -19,6 +19,7 @@ import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { CoordSchema } from "@/lib/schemas";
 import { styleForProducer } from "@/lib/category-registry";
+import { discHtml, pinIcon, placePin } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { readMapViewState, writeMapViewState } from "@/lib/map-view-state";
@@ -27,8 +28,10 @@ import { bindPinLabel, installPinLabels, isPrimaryLocation } from "@/lib/map-pin
 import { COLOR } from "@/lib/color-tokens";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { offerMarkFor } from "@/lib/map-offer-marks";
+import { liftFocusedPin } from "@/lib/map-focus-pan";
 import { MARKET } from "@/lib/site-region";
-import { PIN_SHADOW, addBasemap } from "@/lib/basemap";
+import { PIN_SHADOW, addBasemap, nameMap } from "@/lib/basemap";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
  * MapComponent — raw-Leaflet map with custom category-colored markers
@@ -103,7 +106,7 @@ const FIT_MAX_ZOOM = 15;
  */
 // Inline hex in the divIcon HTML below is required — Leaflet renders a raw HTML
 // string, so Tailwind tokens can't apply. Values map to design tokens:
-// #2e6853 = primary, #2E4A2E = primary-dark, #fff = surface, #896714 = accent.
+// #2e6853 = primary, #2E4A2E = primary-dark, #fff = surface, #785a12 = accent.
 
 // MEH-1060 (SEO-14): the marker photo is a meaningful image (the producer),
 // not decorative — it needs an alt for image indexing + a11y (matches the
@@ -267,12 +270,7 @@ function createCategoryMarker(
       ${offerMark}
     </div>`;
 
-  return L.divIcon({
-    html,
-    className: markerWrapClass(active),
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+  return pinIcon(html, { size, className: markerWrapClass(active) });
 }
 
 // MEH-1412 (MEH-1388 chunk 3): pickup / market_stand points render as a
@@ -321,24 +319,13 @@ function createSecondaryMarker(
     // 4px of the diameter.
     size: 13,
   });
+  const disc = discHtml({ size, color: categoryColor, glyph, hollow: true, lineWidth: borderWidth, lineStyle: borderStyle, shadow: boxShadow });
   const html = `
     <div style="position:relative;width:${size}px;height:${size}px;">
-      <div style="
-        width:${size}px;height:${size}px;border-radius:50%;
-        background:#fff;
-        border:${borderWidth}px ${borderStyle} ${categoryColor};
-        box-shadow:${boxShadow};
-        display:flex;align-items:center;justify-content:center;
-        transition:all 0.18s ease-out;
-      ">${glyph}</div>
+      ${disc}
       ${offerMarkHtml(offerKey, { size: 16, glyph: 9, offset: 6 })}
     </div>`;
-  return L.divIcon({
-    html,
-    className: `${markerWrapClass(active)} mehamakor-marker-secondary`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+  return pinIcon(html, { size, className: `${markerWrapClass(active)} mehamakor-marker-secondary` });
 }
 
 // MEH-1568: a cluster whose leaves ALL belong to one business is not a "1" —
@@ -374,14 +361,13 @@ function createSingleBusinessClusterIcon(producer, markerCount) {
         line-height:1;color:#fff;pointer-events:none;
       ">${markerCount}</div>
     </div>`;
-  return L.divIcon({
-    html,
+  return pinIcon(html, {
+    size,
     // Keeps `mehamakor-cluster` so globals.css:276 (transparent background) and
     // the marker-presence specs (15-map-markers.spec.ts:28) still match; the
     // modifier lets 24-producer-locations.spec.ts scope the unique-business
     // badge invariant to MULTI-business clusters only.
     className: "mehamakor-cluster mehamakor-cluster-single",
-    iconSize: [size, size],
   });
 }
 
@@ -451,6 +437,7 @@ export default function MapComponent({
   offerMarks = [],
 }) {
   const t = useTranslations("map.component");
+  const mapNameRef = useLatestRef(useTranslations("nav")("map"));
   const localeRef = useLatestRef(useLocale());
   const containerRef = useRef(null); // DOM node for L.map()
   const mapInstanceRef = useRef(null);
@@ -614,7 +601,7 @@ export default function MapComponent({
     )
       return null;
 
-    const marker = L.marker([lat, lng], {
+    const marker = placePin([lat, lng], {
       icon: createLocationIcon(p, loc, {
         // MEH-1611: was hardcoded `false`. A refetch that rebuilds every
         // marker ("חפשי באזור זה", a layer toggle, a filter change) happens
@@ -691,11 +678,12 @@ export default function MapComponent({
             // Without a cap, a business whose points sit metres apart would fit
             // to street level and lose all surrounding context.
             maxZoom: FIT_MAX_ZOOM,
+            ...(prefersReducedMotion() && { animate: false }),
           });
           return;
         }
         // Single usable point → the existing flyTo, unchanged.
-        mapInstanceRef.current.flyTo(points[0], 14, { duration: 1.2 });
+        mapInstanceRef.current.flyTo(points[0], 14, { duration: 1.2, animate: !prefersReducedMotion() });
       },
       setHoveredProducer: (producerId) => {
         const prev = hoveredIdRef.current;
@@ -726,11 +714,17 @@ export default function MapComponent({
           else showToast.error(t(fix.error === "invalid" ? "geo_invalid" : "geo_failure"));
           return;
         }
+        // MEH-4821: with «reduce motion» on, the map jumps instead of flying.
+        // The fix also adds the «מרחק מהמיקום שלכם» row, which pushes the map
+        // down on a phone. Both in one frame read as one jump of the whole
+        // screen (layout shift 0.905, flows/87), so the row is painted first.
+        const animate = !prefersReducedMotion();
+        if (!animate) await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
         if (!mapInstanceRef.current) return;
         /** @type {[number, number]} */
         const latlng = [fix.lat, fix.lng];
         programmaticMoveRef.current = true;
-        mapInstanceRef.current.flyTo(latlng, 13, { duration: 1.2 });
+        mapInstanceRef.current.flyTo(latlng, 13, { duration: 1.2, animate });
         if (myLocationMarkerRef.current) {
           myLocationMarkerRef.current.setLatLng(latlng);
         } else {
@@ -819,6 +813,7 @@ export default function MapComponent({
     if (typeof window !== "undefined") window.__MAP_CENTER__ = initialCenter;
     // MEH-953: our own quiet tiles; OpenStreetMap's when ours do not load.
     addBasemap(L, mapInstanceRef.current, localeRef.current);
+    nameMap(mapInstanceRef.current, mapNameRef.current);
 
     // MEH-58 Phase 1: cluster below zoom 11, green circle + white count.
     clusterGroupRef.current = L.markerClusterGroup({
@@ -872,18 +867,14 @@ export default function MapComponent({
             childMarkers.length,
           );
         }
-        return L.divIcon({
-          html: `
+        return pinIcon(`
             <div style="
               background:${COLOR.primary};color:#fff;border-radius:50%;
               width:40px;height:40px;display:flex;align-items:center;
               justify-content:center;font-family:'DM Sans',sans-serif;
               font-size:15px;font-weight:600;border:3px solid #fff;
               box-shadow:${PIN_SHADOW};
-            ">${count}</div>`,
-          className: "mehamakor-cluster",
-          iconSize: [40, 40],
-        });
+            ">${count}</div>`, { size: 40, className: "mehamakor-cluster" });
       },
     });
     mapInstanceRef.current.addLayer(clusterGroupRef.current);
@@ -945,6 +936,15 @@ export default function MapComponent({
       onMapCanvasClickRef.current?.();
     });
 
+    // MEH-4467: a pin reached with the keyboard is never left under the sheet.
+    const box = mapInstanceRef.current.getContainer();
+    /** @param {FocusEvent} e */
+    const onFocusIn = (e) => {
+      if (!mapInstanceRef.current) return;
+      liftFocusedPin(mapInstanceRef.current, e.target, () => { programmaticMoveRef.current = true; });
+    };
+    box.addEventListener("focusin", onFocusIn);
+
     // MEH-30 follow-up: Leaflet reads the container height once on
     // `L.map()` init. If the parent was 0px at that exact moment (e.g.
     // sticky layout above hadn't stabilized, iOS Safari URL bar was
@@ -984,6 +984,7 @@ export default function MapComponent({
     }
 
     return () => {
+      box.removeEventListener("focusin", onFocusIn);
       if (resizeObserver) resizeObserver.disconnect();
       clusterGroupForLabels.off("animationend spiderfied unspiderfied", refreshPinLabels);
       pinLabelsRef.current?.remove();
@@ -1000,7 +1001,7 @@ export default function MapComponent({
     // Every dependency is a ref object with a fixed identity (useLatestRef's,
     // and the caller's useRef from useMapSync, or undefined when none is
     // passed), so the map is still built once.
-  }, [localeRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
+  }, [localeRef, mapNameRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
 
   // Re-render markers when producers change
   useEffect(() => {

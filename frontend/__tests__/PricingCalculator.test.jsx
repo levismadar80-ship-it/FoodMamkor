@@ -60,7 +60,7 @@ describe("selling by weight (10/12)", () => {
     expect(screen.queryByLabelText(c.fields.packSize.label)).toBeNull();
     expect(screen.getByText(c.result_label_kg)).toBeTruthy();
     expect(screen.getByText(c.summary_title_kg)).toBeTruthy();
-    expect(quoteText(/** @type {any} */ ({ price: 97.2, total: null, perUnit: null, byWeight: true }), false, (k, v) => `${k}:${v?.price}`)).toBe("quote.kg:97.2\u00A0₪");
+    expect(quoteText(/** @type {any} */ ({ price: 97.2, total: null, perUnit: null, byWeight: true }), false, (k, v) => `${k}:${v?.price}`)).toBe("quote.kg:97.20\u00A0₪");
   });
 });
 
@@ -270,7 +270,7 @@ describe("PricingCalculator", () => {
     expect(screen.getByText("סה״כ ל-250 יחידות")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(c.fields.delivery.label), { target: { value: "100" } });
     // 28 × 1.25 + 100/250 = 35.4 (delivery is not marked up)
-    expect(screen.getByTestId("pricing-result").textContent).toBe("35.4\u00A0₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("35.40\u00A0₪");
     expect(screen.getByTestId("pricing-profit-share").textContent).toContain("אפשר לעגל את המחיר למעלה ל-36\u00A0₪");
     fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "1" } });
     expect(screen.getByText("סה״כ ליחידה אחת")).toBeTruthy();
@@ -328,7 +328,7 @@ describe("PricingCalculator", () => {
   it("עוסק מורשה adds VAT to the price on screen", () => {
     renderCalc();
     fireEvent.click(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" }));
-    expect(screen.getByTestId("pricing-result").textContent).toBe("41.3\u00A0₪");
+    expect(screen.getByTestId("pricing-result").textContent).toBe("41.30\u00A0₪");
     expect(screen.getByRole("radio", { name: "עוסק מורשה (מע״מ 18%)" })).toBeTruthy();
   });
 

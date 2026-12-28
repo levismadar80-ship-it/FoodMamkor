@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import * as Phosphor from "@phosphor-icons/react";
 
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -30,10 +29,9 @@ import {
  *   - leave an orphan key under business_features  → "no orphan copy"
  *   - write the count into total_line as a digit   → "total_line is derived"
  *   - drop the rescue flag                         → "flag-gated entries"
- *   - misspell a tile icon (MEH-2799)              → "every tile icon is a real export"
  *   - move a tile to a fifth item in a group       → "exactly 4 tiles per group"
  *   - leave a tile_title on an item with no tile   → "no orphan tile/card copy"
- * The first and the tile-icon case are run as live mutations in their PR
+ * The first case is run as live mutations in their PR
  * bodies, per MEH-1619.
  *
  * REPO ROOT, not cwd: vitest runs from `frontend/`, and codeRefs are
@@ -266,7 +264,7 @@ describe("visibility", () => {
 });
 
 /**
- * MEH-2799 — the /join tiles. Each group shows exactly four tiles (icon +
+ * MEH-2799 — the /join tiles. Each group shows exactly four tiles (a
  * short title + one line); the rest of the group renders as a ✓ list. The
  * 24 ids and their order are the approved design (handoff SPEC §4), so they
  * are pinned here as data, not derived from the registry they check.
@@ -305,26 +303,6 @@ describe("tiles (MEH-2799)", () => {
       expect(visibleTilesOf(group), group).toHaveLength(group === "return" ? 3 : 4);
     }
     expect(visibleTilesOf("return")).not.toContain("rescue_bags");
-  });
-
-  it("every tile carries only an icon (the words live in messages)", () => {
-    for (const feature of TILED) {
-      expect(Object.keys(feature.tile), feature.id).toEqual(["icon"]);
-      expect(typeof feature.tile.icon, feature.id).toBe("string");
-    }
-  });
-
-  it("every tile icon is a real export of @phosphor-icons/react", () => {
-    const missing = TILED.filter((f) => !Phosphor[f.tile.icon]).map(
-      (f) => `${f.id} → ${f.tile.icon}`,
-    );
-    expect(missing, "a tile names an icon Phosphor does not export").toEqual([]);
-  });
-
-  it("control: the icon check really can fail", () => {
-    // Without this, "0 missing" also means "the namespace import is empty".
-    expect(Phosphor.Image).toBeTruthy();
-    expect(Phosphor.NotAnIcon).toBeUndefined();
   });
 
   it.each([

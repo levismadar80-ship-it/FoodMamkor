@@ -1,26 +1,139 @@
 """
 Module:   product_order_guards
-Purpose:  Rules about orders that other parts of the app must respect. Today
-          one: a business with an open order cannot be hard-deleted.
-Touches:  Reads product_orders. Writes nothing.
+Purpose:  What every part of the app asks before it touches ordering on the
+          site: is ordering switched on (`product_orders_enabled`, and the 404
+          gate the routes use), what are this business's order settings, and
+          may it be hard-deleted (not with an open order).
+Touches:  Reads product_orders and producer_order_settings.
+          `order_settings_for_write` adds the settings row on a first save (the
+          caller commits).
 Does NOT: change an order — services/product_order_state.py is the only
           writer of a status. Does NOT keep closed orders alive: they hold a
           buyer's name, phone and address, and go with the business
           (ON DELETE CASCADE on product_orders.producer_id).
 Related:  app/services/user_deletion.py (the owner deletes her account),
           app/routers/admin.py::admin_delete_producer (an admin deletes a
-          business) — the two hard-delete paths that call this
+          business) — the two hard-delete paths that call this;
+          routers/product_orders.py (the settings routes)
 History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3263 (locks the
-          business row before the check)
+          business row before the check); MEH-4467 (the switch and the
+          settings row moved here from routers/product_orders.py, where only
+          other routes could reach them without importing a route)
 """
 
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models.models import Producer
-from app.models.product_orders import PRODUCT_ORDER_OPEN_STATUSES, ProductOrder
+from app.models.product_orders import (
+    CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
+    PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
+    PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
+    PRODUCT_ORDER_HORIZON_MIN_DAYS,
+    PRODUCT_ORDER_OPEN_STATUSES,
+    ProducerOrderSettings,
+    ProductOrder,
+)
+from app.services import product_lead_days  # MEH-4145
+from app.services.delivery_zones import follow_order_hours
+
+NO_BUSINESS_DETAIL = "בית עסק לא נמצא"
+
+
+def product_orders_enabled() -> bool:
+    """Whether on-site ordering is switched on at all.
+
+    `getattr` with a False default: `backend/app/config.py` is denied to Claude
+    Code, so the `product_orders_enabled` field (env PRODUCT_ORDERS_ENABLED) is
+    added by Sapir. Without it this returns False and every ordering route
+    answers 404: the feature stays dark rather than opening without a switch.
+    """
+    return bool(getattr(settings, "product_orders_enabled", False))
+
+
+def require_product_orders_enabled() -> None:
+    """404, not 403, so the feature's existence is not advertised while off."""
+    if not product_orders_enabled():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="לא נמצא")
+
+
+def default_order_settings(db: Session, producer_id: Any) -> dict[str, Any]:
+    """What a business that never saved settings has: ordering off. MEH-4145:
+    the notice starts at the days ahead her page already states."""
+    return {
+        "producer_id": producer_id,
+        "enabled": False,
+        "auto_confirm": False,
+        "auto_confirm_slot_cap": None,
+        "auto_confirm_repeats": False,
+        "cancel_cutoff_hours": PRODUCT_ORDER_DEFAULT_CUTOFF_HOURS,
+        "shabbat_observant": False,
+        "min_order_agorot": None,
+        "slot_minutes": PRODUCT_ORDER_DEFAULT_SLOT_MINUTES,
+        "lead_time_hours": product_lead_days.starting_lead_hours(db, producer_id),
+        "time_mode": "slots",
+        "horizon_days": PRODUCT_ORDER_HORIZON_MIN_DAYS,
+        "alcohol_licensed": False,
+        "business_id_number": None,
+        "custom_requests": False,
+        "custom_lead_days": CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
+    }
+
+
+def order_settings(db: Session, producer_id: Any) -> ProducerOrderSettings | None:
+    return (
+        db.query(ProducerOrderSettings)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .first()
+    )
+
+
+def order_settings_for_write(db: Session, producer_id: Any) -> ProducerOrderSettings:
+    """The business's row, created if it is the first save.
+
+    Two first saves can race — a double-tapped save, or the admin's alcohol
+    mark landing with the owner's first save. The loser's INSERT hits the
+    primary key; it then reads the winner's row and writes onto that, instead
+    of answering 500. The savepoint keeps the outer transaction usable.
+    """
+    row = order_settings(db, producer_id)
+    if row is not None:
+        return row
+    try:
+        with db.begin_nested():
+            row = ProducerOrderSettings(
+                producer_id=producer_id,
+                lead_time_hours=product_lead_days.starting_lead_hours(db, producer_id),
+            )
+            db.add(row)
+            db.flush()
+        return row
+    except IntegrityError:
+        existing = order_settings(db, producer_id)
+        if existing is None:
+            raise
+        return existing
+
+
+def apply_order_settings(
+    db: Session, row: ProducerOrderSettings, values: dict[str, Any]
+) -> None:
+    """Write the owner's settings and what the business page says because of
+    them. One home for the dashboard and the owner's AI app: each had its own
+    copy, and the app's missed the delivery days (MEH-4467). The caller
+    commits, then sends the restock requests ordering held back."""
+    for field, value in values.items():
+        setattr(row, field, value)
+    product_lead_days.page_follows_order_settings(db, row)  # MEH-4145
+    # Ordering may have just been switched on: the zones' days are the hours'.
+    follow_order_hours(
+        db, db.query(Producer).filter(Producer.id == row.producer_id).one()
+    )
+
 
 # An order someone is still waiting on. Deleting the business under it would
 # leave a buyer with a confirmed order and nobody to hand it over.

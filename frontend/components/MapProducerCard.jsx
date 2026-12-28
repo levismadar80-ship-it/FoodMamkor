@@ -17,7 +17,8 @@ import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
+import Heading from "@/components/ui/Heading";
+import { hasCardRating } from "@/lib/rating-gate";
 import {
   fulfillmentTags,
   FULFILLMENT_WASH_GREEN,
@@ -28,6 +29,7 @@ import { COLOR } from "@/lib/color-tokens";
 import { producerPath } from "@/lib/producer-path";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import { catInk } from "@/lib/category-ink";
 
 // MEH-1133: aspect at/above which a thumbnail source is treated as "logo-like"
 // (wide banner/logo) and letterboxed (object-contain) instead of cropped
@@ -92,14 +94,12 @@ export default function MapProducerCard({ producer, active, onClick }) {
   const metaLabel = tagline || categoryName;
   // MEH-798/MEH-1243: category color + Phosphor glyph drive the meta line + the
   // pin-echo selected state + the no-photo placeholder.
-  const { color: categoryColor, icon: CategoryIcon } = styleForProducer(p);
+  const { color: categoryColor, textColor: categoryInk = categoryColor, icon: CategoryIcon } = styleForProducer(p);
 
   // MEH-1243 (🔒 rating): Google format ★ X.X (N), shown only at ≥3 reviews. Below
   // the threshold the row still reserves its height so every card is equal-height.
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const showRating = hasCardRating(p);
-  // MEH-3080: 1–2 reviews → the count alone, as on the list card (ProducerCard).
-  const reviewCountOnly = cardReviewCountOnly(p);
 
   // MEH-826: client-side distance — haversine(user GPS, producer lat/lng). GPS is
   // read from sessionStorage (useUserLocation); shows only for GPS users (null
@@ -147,7 +147,6 @@ export default function MapProducerCard({ producer, active, onClick }) {
       // padding 8→7px, so the 1px→2px border swap keeps border+padding = 9px on
       // every side (border-box) → identical content box, zero layout jump.
       style={{
-        direction: "rtl",
         ...(active && {
           borderWidth: "2px",
           borderColor: categoryColor,
@@ -187,9 +186,9 @@ export default function MapProducerCard({ producer, active, onClick }) {
 
       {/* Text content — center column. Three fixed-height rows → uniform cards. */}
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-        <h3 className="font-headline-md font-bold text-text line-clamp-1" style={{ fontSize: "17px" }} lang={hebrewLang(p.name)}>
+        <Heading level={3} size={4} className="line-clamp-1" style={{ fontSize: "17px" }} lang={hebrewLang(p.name)}>
           {p.name}
-        </h3>
+        </Heading>
 
         {/* Meta line — short description or category first, distance
             LAST (flex-shrink-0, never truncates). MEH-1296: sits directly under
@@ -211,20 +210,11 @@ export default function MapProducerCard({ producer, active, onClick }) {
         </p>
 
         {/* Rating row — reserves its height ALWAYS; the rating at ≥3 reviews,
-            the bare count at 1–2 (MEH-3080), nothing at 0 (uniform-height
-            guarantee, 🔒 §5). MEH-1296: below the meta line. */}
-        <div className="h-[18px] flex items-center" data-testid="map-rating-row">
+            nothing below that (Sapir 26/12; uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line. */}
+        <div className="min-h-5 flex items-center" data-testid="map-rating-row">
           {showRating && (
             // 🔒 §7: ★ X.X (N), whole block dir="ltr" — the shared RatingCompact (MEH-3071).
             <RatingCompact avg={p.avg_rating} count={p.reviews_count} size="xs" data-testid="map-rating" />
-          )}
-          {/* MEH-3080: one or two reviews → how many, no star, no average, in
-              the row's own height and the rating's text size (matches the
-              list card). */}
-          {reviewCountOnly > 0 && (
-            <span className="whitespace-nowrap text-xs text-fg-muted" data-testid="map-review-count">
-              {tRoot("producer.detail.header.review_count", { count: reviewCountOnly })}
-            </span>
           )}
         </div>
 
@@ -233,7 +223,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
             labels wrap rather than truncate: at 390px a two-tag card still fits
             beside the 88px thumb and the 44px chevron, and a wrap is honest
             where an ellipsis would hide which service a business offers. */}
-        <div className="flex flex-wrap items-center gap-1" data-testid="map-fulfillment">
+        <div className="min-h-5 flex flex-wrap items-center gap-1" data-testid="map-fulfillment">
           {fulfillmentTags(
             {
               delivers: !!p.delivers,
@@ -253,7 +243,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
             <span
               key={tag.key}
               data-testid={`map-fulfillment-${tag.key}`}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap ${
+              className={`inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 ${
                 tag.neutral ? FULFILLMENT_WASH_NEUTRAL : FULFILLMENT_WASH_GREEN
               }`}
             >
@@ -275,7 +265,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
           {p.takes_site_orders && (
             <span
               data-testid="map-site-orders"
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap font-semibold ${FULFILLMENT_WASH_GREEN}`}
+              className={`inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 font-semibold ${FULFILLMENT_WASH_GREEN}`}
             >
               <BrandSeedGlyph size={FULFILLMENT_ICON_PX} aria-hidden="true" className="shrink-0" />
               {tRoot("filter_axes.site_orders.label")}
@@ -293,8 +283,8 @@ export default function MapProducerCard({ producer, active, onClick }) {
         onClick={(e) => e.stopPropagation()}
         aria-label={t("full_profile")}
         data-testid="map-chevron"
-        className="shrink-0 self-stretch w-11 flex items-center justify-center rounded border-s border-border text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring"
-        style={active ? { color: categoryColor } : undefined}
+        className={`shrink-0 self-stretch w-11 flex items-center justify-center rounded border-s border-border text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring${active ? " cat-ink" : ""}`}
+        style={active ? catInk(categoryInk) : undefined}
       >
         <CaretRight size={18} weight="regular" aria-hidden="true" className="rtl:rotate-180" />
       </Link>

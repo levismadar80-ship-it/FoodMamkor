@@ -12,7 +12,6 @@ from html import escape as _html_escape
 
 from app.config import settings
 from app.services.email_layout import button, frame, greeting_html
-from app.services.onboarding_followup import SITE_DOMAIN
 
 logger = logging.getLogger(__name__)
 
@@ -53,12 +52,14 @@ _APPROVED_COMMUNITY_BLOCK = (
 )
 
 # MEH-2151: LOCKED copy, approved by Sapir 21/08/2026, shipped verbatim.
+# MEH-4467 (24/12/2026): the two dashboard labels no longer name products (a
+# workshop host has none); Sapir left the wording to the project thread.
 # Labels only — the URL is appended on its own line beneath each, mirroring
 # the community block's `label:\n{url}` shape so all three read alike.
 _APPROVED_VIEW_PAGE_LABEL = "ככה החנות שלכם נראית ללקוחות:"
-_APPROVED_DASHBOARD_LABEL = "לעדכון פרטים, תמונות ומוצרים בלוח הבקרה:"
+_APPROVED_DASHBOARD_LABEL = "לעדכון החנות שלכם בלוח הבקרה:"
 _APPROVED_HTML_BUTTON_LABEL = "לצפייה בחנות שלכם"
-_APPROVED_HTML_DASHBOARD_LABEL = "לעדכון פרטים ומוצרים"
+_APPROVED_HTML_DASHBOARD_LABEL = "לעדכון החנות שלכם"
 
 
 def _approval_links(slug: str | None) -> tuple[str, str]:
@@ -346,7 +347,7 @@ def _producer_rejected_html(
     reason_block = (
         (
             '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
-            'margin:0 0 24px;direction:rtl;">'
+            'margin:0 0 12px;direction:rtl;">'
             f"הסיבה: {_html_escape(reason)}</p>\n"
         )
         if reason
@@ -356,22 +357,15 @@ def _producer_rejected_html(
     return frame(
         f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
         greeting_html(f"שלום {_single_line(name)},")
-        + '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
-        'margin:0 0 24px;direction:rtl;">'
-        "תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.</p>\n"
+        + '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+        'margin:0 0 12px;direction:rtl;">'
+        "תודה על הבקשה להצטרף למהמקור.</p>\n"
         f"{reason_block}"
         '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
-        'margin:0 0 12px;direction:rtl;">'
-        "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n"
-        # MEH-4467: a button like the other emails, not the raw address.
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="margin:0 0 16px;">'
-        f"{button(link, 'ללוח הבקרה')}</table>\n"
-        '<hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">\n'
-        '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
         'margin:0;direction:rtl;">'
-        f"{_html_escape(SITE_DOMAIN)}</p>\n",
-        preheader="תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.",
+        "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n",
+        button(link, "לתיקון ולשליחה מחדש") + '<tr><td style="height:16px;"></td></tr>',
+        preheader="אפשר לתקן ולשלוח שוב מלוח הבקרה.",
     )
 
 

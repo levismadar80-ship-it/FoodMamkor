@@ -8,8 +8,10 @@ import { CHAT_INPUT_MAX, openBusinessChat } from "@/lib/business-chat";
 import { businessChatPrompts } from "@/lib/business-chat-prompts";
 import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
+import AssistantQuestions from "@/components/AssistantQuestions";
 import IconButton from "@/components/ui/IconButton";
-import Pressable from "@/components/ui/Pressable";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 const BusinessChatDraftContext = createContext(
   /** @type {[string, (draft: string) => void] | null} */ (null),
@@ -53,9 +55,12 @@ export function BusinessChatDraftProvider({ producerId, children }) {
  * lg; at lg+ by ContactSidebar, under the contact card (Sapir 16/12, card:
  * on desktop the box sat 1.6 screens down next to an empty side column).
  *
- * @param {{ producer: any, signatureProduct?: any, className?: string }} props
+ * `inList` (26/12): the last row of the questions' box instead of a box of its
+ * own, white like the rows above it (Sapir 26/12 turned down a green one).
+ *
+ * @param {{ producer: any, signatureProduct?: any, className?: string, inList?: boolean }} props
  */
-export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8" }) {
+export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8", inList = false }) {
   const t = useTranslations("chat.business");
   const preview = usePreviewMode();
   const { prompts, open } = useBusinessChatEntry(producer, signatureProduct);
@@ -67,11 +72,13 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   const titleId = useId();
   if (!producer?.id || preview || producer.status !== "approved") return null;
   const name = producer.name || "";
+  const Box = inList ? "section" : Card;
   return (
-    <section
+    <Box
+      {...(inList ? {} : { as: "section" })}
       data-testid="business-chat-prompt"
       aria-labelledby={titleId}
-      className={`${className} rounded-lg border border-border bg-surface p-4 print:hidden`}
+      className={`${inList ? "p-4 " : ""}${className} print:hidden`}
     >
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
           learned from Google (Gemini), Amazon (Rufus) and most design systems,
@@ -83,36 +90,21 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
         <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
         </span>
-        <h3 id={titleId} className="min-w-0 self-center text-base font-semibold text-text">
+        <Heading level={3} size={4} id={titleId} className="min-w-0 self-center">
           {t("page_title", { name })}
-        </h3>
+        </Heading>
       </div>
       {/* MEH-3505: the business's own questions on the page, like Google Maps'
           «Ask about this place» and Amazon's Rufus chips — a tap opens the
           panel with that question already sent. No generic lead line. */}
-      {prompts.length > 0 && (
-        <ul // Sapir 23/12: one sideways row on a phone (it took four lines there),
-          // running to the box's edge so the next question peeks in. py-1: the
-          // scroll box would cut the focus ring.
-          className="relative mt-2 -mb-1 -mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-hide lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
-          data-testid="business-chat-questions">
-          {prompts.map((p) => {
-            const label = t(`prompts.${p.id}`, p.values);
-            return (
-              <li key={p.id} className="shrink-0 lg:shrink">
-                <Pressable
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => open(label)}
-                  className="inline-flex min-h-touch items-center whitespace-nowrap rounded-full border border-border bg-green-50 px-3.5 text-start text-sm lg:whitespace-normal text-primary transition focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {label}
-                </Pressable>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <AssistantQuestions
+        className="mt-3"
+        aria-labelledby={titleId}
+        data-testid="business-chat-questions"
+        opensDialog
+        questions={prompts.map((p) => ({ id: p.id, label: t(`prompts.${p.id}`, p.values) }))}
+        onAsk={(label) => open(label)}
+      />
       {/* MEH-3584 (Sapir 21/11 «נראה כאילו אני אמורה להקליד כאן וזה נפתח
           לצ'אט»): a field that LOOKS typeable must BE typeable. Like the
           «Ask Rufus» box on an Amazon product page: type here, send, and the
@@ -137,7 +129,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           onChange={(event) => setDraft(event.target.value)}
           maxLength={CHAT_INPUT_MAX}
           enterKeyHint="send"
-          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text placeholder:text-fg-muted focus:outline-none"
+          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text placeholder:text-muted focus:outline-none"
         />
         <IconButton
           type="submit"
@@ -149,7 +141,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           <PaperPlaneTilt size={18} weight="fill" className="rtl:-scale-x-100" aria-hidden="true" />
         </IconButton>
       </form>
-    </section>
+    </Box>
   );
 }
 
@@ -165,6 +157,6 @@ export function useBusinessChatEntry(producer, signatureProduct) {
   });
   return {
     prompts,
-    open: (/** @type {string | undefined} */ ask = undefined) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }),
+    open: (/** @type {string | undefined} */ ask = undefined, /** @type {"page" | "header" | "search"} */ from = "page") => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }, from),
   };
 }

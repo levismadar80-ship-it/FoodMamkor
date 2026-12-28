@@ -18,9 +18,9 @@ import pytest
 from conftest import auth_header, make_producer, make_user
 from sqlalchemy import update
 
+from app.config import settings
 from app.models import Favorite, FavoriteAlert
 from app.models.models import ProducerLocation
-from app.routers import rescue as rescue_module
 from app.services.rescue_emails import israel_hhmm
 from app.utils.clock import israel_today, utc_now
 
@@ -31,8 +31,8 @@ _SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/rs", "keys": {"p256dh":
 def rescue_on(monkeypatch):
     # Same seam as tests/test_rescue.py::rescue_on — the gate functions, not
     # settings (the settings field may not exist; config.py is Sapir's).
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     return True
 
 
@@ -143,7 +143,7 @@ class TestTrigger:
         end = israel_hhmm(datetime.fromisoformat(offer["pickup_end"]))
         # rows 2 and 3 of the approved table (MEH-3117)
         assert call["content"].title == "סלי הפתעה היום במאפיית ההצלה"
-        assert call["content"].body == f"3 סלים, איסוף {start}–{end}"
+        assert call["content"].body == f"3 סלים, איסוף {start}-{end}"
         assert call["content"].url == "/rescue"
 
     def test_a_single_item_is_named_in_the_alert(

@@ -1,6 +1,6 @@
 ---
 name: "mehamakor-voice-reel"
-description: "בניית רילס גמור של מהמקור מהקלטה או מתסריט: חיתוך, כתוביות עבריות מסונכרנות, כרטיס סיום. להשתמש כשספיר שולחת הקלטה (שלה או של טופז), קובץ וידאו או אודיו, או אומרת «תעשה סרטון», «רילס», «תערוך את ההקלטה», «תוסיף כתוביות». Use whenever a Mehamakor recording should become a finished vertical video. לא בשביל: כתיבת התסריט לפני ההקלטה (hebrew-spoken-script), כיתוב לפוסט (mehamakor-instagram-posts)."
+description: "רילס גמור של מהמקור מהקלטה או מתסריט: חיתוך, כתוביות עבריות מסונכרנות, כרטיס סיום. להשתמש כשספיר שולחת הקלטה, וידאו או אודיו, או אומרת «תעשה סרטון», «רילס», «תערוך את ההקלטה», «תוסיף כתוביות». Use when it should become a finished vertical video. לכתיבת התסריט עצמו: hebrew-spoken-script."
 ---
 
 # סרטון מהמקור מהקלטה
@@ -74,4 +74,4 @@ description: "בניית רילס גמור של מהמקור מהקלטה או �
 
 ## לשמור על הסקיל נכון
 
-הסקיל חי בריפו (`.agents/skills/mehamakor-voice-reel/SKILL.md`), והעותק בחשבון של ספיר זהה לו מילה במילה. שינוי: PR לריפו (עם `backfill-skill-hashes.sh`), ובאותו תור כרטיס `propose_skills` עם אותו טקסט. `bash scripts/skills/account-copy-check.sh` משווה ביניהם.
+הסקיל חי רק בריפו (`.agents/skills/mehamakor-voice-reel/SKILL.md`). לא שומרים עותק בחשבון claude.ai ולא מציעים כרטיס `propose_skills` (ספיר מחקה את העותקים 24/12: הם התיישנו וסתרו את הריפו). שינוי: PR לריפו, עם `backfill-skill-hashes.sh`. `bash scripts/skills/account-copy-check.sh` נכשל אם חזר עותק לחשבון.

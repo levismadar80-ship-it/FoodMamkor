@@ -9,9 +9,12 @@ Does NOT: grant anything outside the order-handling routes of
           routers/product_order_business.py and product_order_owner_add.py,
           and the bag / group-buy hand-over (MEH-4461: «נמסר» through
           `may_hand_over`, and the reads a counter needs through
-          `require_hand_over_access`). «לא הגיע», paid, cancel, settings,
-          order windows, the `/producers/me` profile and every other owner
-          route keep their owner checks. Does not invite or revoke (routers/producer_staff.py).
+          `require_hand_over_access`). On an order the staff may also mark
+          paid, cancel and «לא הגיע», which then closes the order without
+          counting toward the phone's block (product_order_create, MEH-4467).
+          «לא הגיע» and paid on a bag or a group buy, settings, order windows,
+          the `/producers/me` profile and every other owner route keep their
+          owner checks. Does not invite or revoke (routers/producer_staff.py).
 Related:  routers/product_order_business.py and
           routers/product_order_owner_add.py (MEH-4200) call
           `require_order_access`, routers/producer_owner_invite.py `_business_has_owner`
@@ -33,7 +36,8 @@ from app.database import get_db
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProductOrder
-from app.routers.product_orders import NO_BUSINESS_DETAIL
+from app.services.order_scope import ALL_ORDERS, OrderScope, scope_of
+from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.utils.clock import utc_now
 
 # A staff member sees the open orders and those closed in the last 7 days
@@ -47,6 +51,7 @@ class OrderAccess:
     producer_id: UUID
     user: User
     is_owner: bool
+    scope: OrderScope = ALL_ORDERS
 
 
 def _business_has_owner(db: Session, producer_id: Any) -> bool:
@@ -94,7 +99,7 @@ def require_order_access(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=NO_ORDER_ACCESS
         )
-    return OrderAccess(row.producer_id, user, False)  # type: ignore[arg-type]
+    return OrderAccess(row.producer_id, user, False, scope_of(row))  # type: ignore[arg-type]
 
 
 def require_hand_over_access(
@@ -119,7 +124,9 @@ def visible_orders(query: Any, access: OrderAccess, now: datetime | None = None)
 
     `closed_at` is naive UTC (product_orders, `utc_now`), so the cutoff is too.
     """
-    query = query.filter(ProductOrder.producer_id == access.producer_id)
+    query = access.scope.narrow(
+        query.filter(ProductOrder.producer_id == access.producer_id)
+    )
     if access.is_owner:
         return query
     cutoff = (now or utc_now()) - STAFF_CLOSED_WINDOW
@@ -128,11 +135,12 @@ def visible_orders(query: Any, access: OrderAccess, now: datetime | None = None)
     )
 
 
-def may_hand_over(db: Session, user: User, producer_id: Any) -> bool:
+def may_hand_over(db: Session, user: User, producer_id: Any, point_id: Any) -> bool:
     """MEH-4461 (PR D): who may mark a surprise bag or a group-buy code «נמסר».
 
     The business's owner, an admin, or an active order-staff member of THAT
-    business (Sapir 09/12: hand-over only). No-show, paid, cancel and every
+    business who handles orders at `point_id`, where it is collected
+    (Sapir 09/12: hand-over only). No-show, paid, cancel and every
     setup route keep their owner-only checks; this is read by the hand-over
     write and the two code lists, nothing else.
     """
@@ -141,4 +149,8 @@ def may_hand_over(db: Session, user: User, producer_id: Any) -> bool:
     if user.producer_id is not None and user.producer_id == producer_id:
         return True
     row = active_staff_row(db, user.id)
-    return row is not None and row.producer_id == producer_id
+    return (
+        row is not None
+        and row.producer_id == producer_id
+        and scope_of(row).covers_pickup_at(point_id)
+    )

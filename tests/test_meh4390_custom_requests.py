@@ -28,6 +28,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.models import DeliveryArea
 from app.models.product_orders import (
     ProducerOrderSettings,
@@ -38,6 +39,7 @@ from app.services import image_ownership, people_photos
 from app.services import product_order_actions as actions
 from app.services import product_order_create as order_create
 from app.services import product_order_custom as custom
+from app.services import product_order_copy as order_copy
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.product_order_privacy import release_buyer_orders
@@ -145,7 +147,9 @@ def test_a_day_sooner_than_the_lead_is_refused_and_the_boundary_is_open(
     soon = (israel_today() + timedelta(days=3)).isoformat()
     refused = _send(client, shop, sent, day=soon)
     assert refused.status_code == 409
-    assert refused.json()["detail"] == custom.custom_request_too_soon_detail(4)
+    assert refused.json()["detail"] == custom.custom_request_too_soon_detail(
+        israel_today() + timedelta(days=4)
+    )
 
     edge = (israel_today() + timedelta(days=4)).isoformat()
     assert _send(client, shop, sent, day=edge).status_code == 201
@@ -305,7 +309,7 @@ def test_the_owner_switches_custom_requests_on_and_an_older_form_keeps_it(
 def test_the_business_page_carries_the_lead_days_only_while_the_switch_is_on(
     client, db, flag_on, monkeypatch
 ):
-    monkeypatch.setattr(custom.settings, "product_orders_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     shop = _shop(db, custom_lead_days=5)
     page = client.get(f"/producers/{shop.id}").json()
     assert page["custom_request_lead_days"] == 5
@@ -336,7 +340,7 @@ def test_the_business_hears_of_a_request_by_email_and_whatsapp_in_request_words(
 
     order = _row(db, created["id"])
     _template, subject, body = outbox._business_text("new_order", order, datetime.now(UTC))
-    assert subject == outbox.CUSTOM_NEW_SUBJECT
+    assert subject == order_copy.CUSTOM_NEW_SUBJECT
     assert "ל-30 מוזמנים" in body
     assert "עוגת יום הולדת עם פרחים" in body
     assert "פריטים" not in body
@@ -403,7 +407,7 @@ def test_the_reminder_to_the_business_is_in_request_words(client, db, flag_on, s
     _t, subject, body = outbox._business_text(
         "business_reminder", order, datetime.now(UTC)
     )
-    assert subject == outbox.CUSTOM_WAITING_SUBJECT
+    assert subject == order_copy.CUSTOM_WAITING_SUBJECT
     assert "בקשה אישית" in body
     assert "שעות" not in body
 
@@ -518,7 +522,7 @@ def test_a_request_reminder_uses_the_approved_waiting_template(client, db, flag_
     template, subject, _body = outbox._business_text(
         "business_reminder", order, datetime.now(UTC)
     )
-    assert subject == outbox.CUSTOM_WAITING_SUBJECT
+    assert subject == order_copy.CUSTOM_WAITING_SUBJECT
     assert isinstance(template, wt.ProductOrderWaitingV1)
     assert template.hours == str(outbox.REMIND_BUSINESS_AFTER_HOURS)
 

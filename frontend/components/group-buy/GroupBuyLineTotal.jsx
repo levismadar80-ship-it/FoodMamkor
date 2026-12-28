@@ -7,11 +7,16 @@
  * total before the button; a bare quantity left the sum to mental math.
  */
 import { useTranslations } from "next-intl";
+import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
 
-/** @param {{ gb: any, quantity: number | string }} props */
-export default function GroupBuyLineTotal({ gb, quantity }) {
-  const t = useTranslations("group_buys.detail");
+/**
+ * What an order of `quantity` comes to now. One owner, so the sum under the
+ * field and the one beside the phone bar's button cannot differ (MEH-4821).
+ * @param {any} gb
+ * @param {number | string} quantity
+ */
+export function groupBuyLine(gb, quantity) {
   const qty = Math.max(1, Math.floor(Number(quantity)) || 1);
   // slk item 2 stage C: with tiers, the price reached so far (or the frozen
   // final price), not the first group price.
@@ -24,6 +29,13 @@ export default function GroupBuyLineTotal({ gb, quantity }) {
   const bulkPrice = Number(gb.bulk_price_per_unit);
   const bulkApplies = bulkUnits >= 2 && bulkPrice > 0 && qty >= bulkUnits && bulkPrice < groupPrice;
   const price = bulkApplies ? bulkPrice : groupPrice;
+  return { qty, price, total: Math.round(qty * price * 100) / 100 };
+}
+
+/** @param {{ gb: any, quantity: number | string }} props */
+export default function GroupBuyLineTotal({ gb, quantity }) {
+  const t = useTranslations("group_buys.detail");
+  const { qty, price, total } = groupBuyLine(gb, quantity);
   const hasPrice = Number.isFinite(price) && price > 0;
   const hasLeft = typeof gb.units_left === "number";
   if (!hasPrice && !hasLeft) return null;
@@ -31,16 +43,16 @@ export default function GroupBuyLineTotal({ gb, quantity }) {
     <div className="space-y-1 text-sm">
       {hasLeft && (
         <p className="text-fg-muted" data-testid="group-buy-units-left">
-          {t("units_left", { count: gb.units_left, unit: gb.unit || t("unit_fallback") })}
+          {t("units_left", { count: gb.units_left, unit: isolate(gb.unit || t("unit_fallback")) })}
         </p>
       )}
       {hasPrice && (
         <p className="font-medium text-text" data-testid="group-buy-line-total">
           {t("line_total", {
             qty,
-            unit: gb.unit || t("unit_fallback"),
+            unit: isolate(gb.unit || t("unit_fallback")),
             price: formatPrice(price),
-            total: formatPrice(Math.round(qty * price * 100) / 100),
+            total: formatPrice(total),
           })}
         </p>
       )}

@@ -843,17 +843,23 @@ FEATURE_LINE_RE = re.compile(r"^\s*\{\s*id:\s*\"([a-z0-9_]+)\"")
 
 
 def parse_business_features(text: str) -> list[Tool]:
-    """One entry per line inside `export const BUSINESS_FEATURES = [ ... ];`."""
+    """One entry per tool inside `export const BUSINESS_FEATURES = [ ... ];`.
+    A long codeRef list goes on over the next lines, one path in each."""
     start = text.find("export const BUSINESS_FEATURES")
     if start < 0:
         raise ValueError("BUSINESS_FEATURES not found")
     end = text.find("\n];", start)
     first_line = text.count("\n", 0, start) + 1
     tools = []
-    for i, ln in enumerate(text[start:end].splitlines()):
+    lines = text[start:end].splitlines()
+    for i, ln in enumerate(lines):
         m = FEATURE_LINE_RE.match(ln)
         if not m:
             continue
+        for more in lines[i + 1 :]:
+            if not more.startswith(("    ", "  ]")):
+                break
+            ln += " " + more.strip()
         group = re.search(r"group:\s*\"([a-z]+)\"", ln)
         status = re.search(r"status:\s*\"([a-z]+)\"", ln)
         # Paths contain `[locale]` / `[id]`, so the list ends at the first `]`

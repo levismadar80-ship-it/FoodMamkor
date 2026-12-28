@@ -13,7 +13,7 @@
  * here covers both unknown-slug and not-yet-published recipes without
  * leaking the existence of the latter.
  *
- * MEH-1754: a 404 from the backend is the ONLY thing that becomes a 404 here.
+ * MEH-1754: only a 404, 410 or 422 from the backend becomes a 404 here.
  * Any other failure (5xx/429/403, timeout, DNS) throws — see getJson below.
  */
 
@@ -61,11 +61,13 @@ export const instant = false;
 // Do NOT reintroduce a bare `catch` here.
 async function getJson(path, slug) {
   const res = await serverFetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
-  // The one genuine not-found. Only a 404 may become notFound(). For the
+  // The genuine not-founds: 404, 410 and 422 become notFound(). For the
   // recipe leg that covers unpublished/unapproved too — the backend filters
   // them out (chunks 1/2), which is the existence-hiding this page relies on.
   // MEH-2534: 410 = the business was deleted; its recipes are gone with it.
-  if (res.status === 404 || res.status === 410) return null;
+  // 422 = the id itself is not one («/x/recipes/abc»): no such recipe, as in
+  // lib/ssr-entity-fetch.js. It was thrown, and the visitor got a server error.
+  if (res.status === 404 || res.status === 410 || res.status === 422) return null;
   if (!res.ok) {
     /** @type {Error & { status?: number, slug?: string }} */
     const err = new Error(

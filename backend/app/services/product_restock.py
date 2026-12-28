@@ -28,10 +28,13 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.catalog import Product
 from app.models.models import Producer, User
-from app.models.product_orders import ProducerOrderSettings
 from app.models.product_restock import ProductRestockRequest
 from app.services.email_outbox import enqueue_email
 from app.services.email_layout import button, frame, note_row
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_menu import menu_product_clause, takes_orders
 from app.services.product_variants import has_stock
 
@@ -39,21 +42,13 @@ from app.services.product_variants import has_stock
 MAX_OPEN_RESTOCK_REQUESTS = 50
 
 
-def _order_settings(db: Session, producer_id: Any) -> ProducerOrderSettings | None:
-    return (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer_id)
-        .first()
-    )
-
-
 def on_open_menu(db: Session, product: Product) -> bool:
     """The product is on the order menu of a business that takes orders now:
     the only place «לעדכן אותי» is shown, and the only case an email goes."""
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return False
     producer = db.get(Producer, product.producer_id)
-    row = _order_settings(db, product.producer_id)
+    row = order_settings(db, product.producer_id)
     if row is None or not takes_orders(producer, row):
         return False
     clause = menu_product_clause(bool(row.alcohol_licensed))
@@ -175,8 +170,8 @@ def _restock_subject(product: str, business: str) -> str:
 
 def _restock_body(product: str, business: str, link: str) -> str:
     return (
-        f"{product} שוב במלאי אצל {business}, ואפשר להזמין שוב מהדף של העסק.\n\n"
-        f"[לדף של {business}]\n{link}\n\n"
+        f"אפשר להזמין את {product} בעמוד של בית העסק.\n\n"
+        f"[לעמוד של {business}]\n{link}\n\n"
         "המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.\n\n"
         "צוות מהמקור"
     )
@@ -185,11 +180,11 @@ def _restock_body(product: str, business: str, link: str) -> str:
 def _restock_html(product: str, business: str, link: str) -> str:
     p, b = html_escape(product), html_escape(business)
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         f"{p} שוב במלאי אצל {b}",
-        f"<p {para}>{p} שוב במלאי אצל {b}, ואפשר להזמין שוב מהדף של העסק.</p>",
-        button(link, f"לדף של {business}")
+        f"<p {para}>אפשר להזמין את {p} בעמוד של בית העסק.</p>",
+        button(link, f"לעמוד של {business}")
         + note_row(
             f"<p {small}>המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.</p>"
         ),

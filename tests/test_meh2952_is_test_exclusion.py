@@ -28,7 +28,6 @@ from sqlalchemy import event
 from app.models import Experience, Favorite, FavoriteAlert, ProducerRecipe
 from app.config import settings
 from app.models.models import Event, GroupBuy, Product, ProducerLocation, RescueOffer
-from app.routers import rescue as rescue_module
 from app.routers.alerts import fire_alerts
 from app.data.cities import canonical_city
 from app.schemas.schemas import AlertContent
@@ -209,23 +208,20 @@ class TestCounts:
 
 
 class TestThePage:
-    def test_by_slug_serves_the_test_row_with_noindex(self, client, db, pair):
-        # MEH-2952 chunk 3 (Sapir 11/11 ruling 2): the direct URL answers a
-        # stranger, and `noindex` is in EVERY answer — false for the control,
-        # true for the test row. `is_test` itself never leaves the API.
+    def test_by_slug_is_404_for_everyone(self, client, db, pair):
+        # The page of a hidden business shows its owner's phone (refs MEH-4467,
+        # Sapir's card 26/12/2026). An admin opens it by id instead.
         ok = client.get(f"/producers/by-slug/{CONTROL_SLUG}")
         assert ok.status_code == 200, ok.text
         assert ok.json()["noindex"] is False
-        hidden = client.get(f"/producers/by-slug/{TEST_SLUG}")
-        assert hidden.status_code == 200, hidden.text
-        assert hidden.json()["noindex"] is True
-        assert "is_test" not in hidden.json()
         assert "is_test" not in ok.json()
+        admin = make_user(db, role="admin", email="meh2952-slug@example.com")
+        for headers in ({}, auth_header(admin)):
+            hidden = client.get(f"/producers/by-slug/{TEST_SLUG}", headers=headers)
+            assert hidden.status_code == 404, hidden.text
 
     @pytest.mark.parametrize("change", ["pending", "rejected", "organizer"])
     def test_by_slug_still_hides_a_non_live_test_row(self, client, db, pair, change):
-        # include_test keeps a test row only while it is a live business:
-        # a pending, rejected or organizer test row stays 404.
         _, hidden = pair
         if change == "organizer":
             hidden.kind = "organizer"
@@ -508,10 +504,10 @@ class TestOwnedLists:
         assert client.get(f"/producers/{TEST_SLUG}/recipes").status_code == 404
 
     def test_rescue_offers(self, client, db, pair, monkeypatch):
-        monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+        monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
         # The location row stores the canonical city (models._canonical_city).
         monkeypatch.setattr(
-            rescue_module, "rescue_cities", lambda: (canonical_city(CITY),)
+            settings, "rescue_bags_cities", canonical_city(CITY), raising=False
         )
         now = utc_now()
         ids = {}

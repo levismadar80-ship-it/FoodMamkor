@@ -165,7 +165,7 @@ def test_every_colour_is_a_palette_colour(path: pathlib.Path) -> None:
                 offenders.append((number, value))
     assert not offenders, (
         f"{path.name}: colour(s) outside frontend/tailwind.tokens.json: {offenders}. "
-        "Nearest tokens: text #1C1A17 · fg-muted #5C584F · muted #6B6860 · border #E5DFD3."
+        "Nearest tokens: text #1C1A17 · fg-muted #4B4840 · muted #545048 · border #E5DFD3."
     )
 
 

@@ -66,7 +66,8 @@ describe("MEH-4009 — the settings card", () => {
     expect(toggle().textContent).toContain(S.advanced_cta);
     expect(screen.getByText(S.advanced_hint)).toBeTruthy();
     expect(panel().hidden).toBe(true);
-    for (const id of ["orders-enabled", "orders-business-id", "orders-auto"]) {
+    expect(document.getElementById("orders-approval-hand")).toBeTruthy();
+    for (const id of ["orders-enabled", "orders-business-id"]) {
       expect(panel().contains(screen.getByTestId(id))).toBe(false);
     }
     expect(panel().contains(screen.getByLabelText(S.lead_time))).toBe(false);
@@ -110,14 +111,13 @@ describe("MEH-4009 — the settings card", () => {
 });
 
 describe("MEH-4009 — what opens «הגדרות מתקדמות» by itself", () => {
-  it("auto-confirm with the cap emptied: the save opens it", () => {
+  it("auto-confirm with the cap emptied: the cap is beside the answer, so nothing has to open", () => {
     showCard({ ...SETTINGS, auto_confirm: true, auto_confirm_slot_cap: 4 });
-    fireEvent.click(toggle());
+    expect(panel().contains(screen.getByTestId("orders-slot-cap"))).toBe(false);
     fireEvent.change(screen.getByTestId("orders-slot-cap"), { target: { value: "" } });
-    fireEvent.click(toggle());
     fireEvent.click(screen.getByTestId("orders-settings-save"));
     expect(screen.getByText(S.cap_required)).toBeTruthy();
-    expect(panel().hidden).toBe(false);
+    expect(panel().hidden).toBe(true);
   });
 
   it("a draft that fills a field in there opens it; one that fills only the lead time does not", () => {
@@ -129,34 +129,15 @@ describe("MEH-4009 — what opens «הגדרות מתקדמות» by itself", ()
   });
 });
 
-describe("MEH-4009 — the auto-confirm label names a cap only when one is set", () => {
-  const label = () => document.getElementById("orders-auto")?.textContent;
-
-  it("no cap: no «עד 3»", () => {
+describe("MEH-4009 — automatic approval starts with a cap that is on screen", () => {
+  it("picking it fills 3 beside the answer; going back gives the empty field back", () => {
     showCard();
-    expect(label()).toBe(S.auto_confirm_any);
-  });
-
-  it("a cap of 0 or text names no cap", () => {
-    showCard();
-    fireEvent.click(toggle());
-    for (const typed of ["0", "abc", " "]) {
-      fireEvent.change(screen.getByTestId("orders-slot-cap"), { target: { value: typed } });
-      expect(label()).toBe(S.auto_confirm_any);
-    }
-  });
-
-  it("a cap of 5: «עד 5»", () => {
-    showCard({ ...SETTINGS, auto_confirm_slot_cap: 5 });
-    expect(label()).toBe(S.auto_confirm.replace("{count}", "5"));
-  });
-
-  it("switching auto-confirm on fills 3 and says so; off again gives the empty field back", () => {
-    showCard();
-    fireEvent.click(screen.getByTestId("orders-auto"));
-    expect(label()).toBe(S.auto_confirm.replace("{count}", "3"));
-    fireEvent.click(screen.getByTestId("orders-auto"));
-    expect(label()).toBe(S.auto_confirm_any);
+    fireEvent.click(document.getElementById("orders-approval-all"));
+    expect(screen.getByTestId("orders-slot-cap").value).toBe("3");
+    expect(panel().contains(screen.getByTestId("orders-slot-cap"))).toBe(false);
+    fireEvent.click(document.getElementById("orders-approval-hand"));
+    expect(screen.getByTestId("orders-slot-cap").value).toBe("");
+    expect(panel().contains(screen.getByTestId("orders-slot-cap"))).toBe(true);
   });
 });
 

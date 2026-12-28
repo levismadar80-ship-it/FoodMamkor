@@ -16,6 +16,11 @@ from __future__ import annotations
 import json
 import secrets
 
+# MEH-4467: what the site is, in the words of ADR-047, for every prompt that
+# opens with it. Five prompts each kept their own older description («פלטפורמה
+# לאוכל בריא», «בתי עסק מורשים») after the decision changed.
+SITE_ROLE = "אתר שבו מוצאים אוכל מבתי עסק מקומיים"
+
 
 def wrap_submission(name: str, fields: dict[str, object]) -> tuple[str, str]:
     """Return ``(data_rule, user_content)`` for one submission.

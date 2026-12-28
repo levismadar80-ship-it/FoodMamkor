@@ -22,23 +22,28 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
 import { useAdminList } from "@/lib/use-admin-list";
+import AdminStamp from "@/components/admin/AdminStamp";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
+import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 const PAGE_SIZE = 50;
 
 /** @type {Record<string, string>} */
-const STATUS_COLORS = {
-  delivered: "bg-green-50 text-primary",
-  delayed: "bg-warning-100 text-warning-800",
-  bounced: "bg-danger-100 text-danger-800",
-  failed: "bg-danger-100 text-danger-800",
-  complained: "bg-danger-100 text-danger-800",
+const STATUS_TONE = {
+  delivered: "success",
+  delayed: "warning",
+  bounced: "error",
+  failed: "error",
+  complained: "error",
 };
 
 /**
@@ -55,23 +60,17 @@ function EmailRow({ row, onResend }) {
   const t = useTranslations("admin");
   const locale = useLocale();
   return (
-    <tr className="border-t border-border hover:bg-background-alt/50">
+    <tr>
       <td className="px-5 py-3 font-medium" data-cell="primary">{kindName(t, row.kind)}</td>
       <td className="px-5 py-3 text-xs" data-label={t("emails.columns.recipient")}>
         {row.business_name && <span className="block font-medium">{row.business_name}</span>}
         <span dir="ltr" className="text-fg-muted [overflow-wrap:anywhere]">{row.recipient}</span>
       </td>
       <td className="px-5 py-3 text-xs text-fg-muted whitespace-nowrap" data-label={t("emails.columns.when")}>
-        {formatDate(row.created_at, locale, "dateTime")}
+        <AdminStamp value={row.created_at} />
       </td>
       <td className="px-5 py-3 text-xs" data-label={t("emails.columns.status")}>
-        <span
-          className={`inline-block font-medium px-2 py-0.5 rounded-md ${
-            STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-          }`}
-        >
-          {t(`emails.status.${row.status}`)}
-        </span>
+        <StatePill tone={STATUS_TONE[row.status]}>{t(`emails.status.${row.status}`)}</StatePill>
         {row.resent_at && (
           <span className="block mt-1 text-fg-muted">
             {t("emails.resent_at", { when: formatDate(row.resent_at, locale, "dateTime") })}
@@ -117,14 +116,14 @@ function ResendConfirm({ row, busy, onClose, onConfirm, fallbackFocus }) {
         </p>
         {row.status === "bounced" && <p className="text-sm">{t("emails.confirm.body_bounced")}</p>}
       </div>
-      <div className="flex gap-3 justify-start">
+      <ActionRow>
         <Button variant="primary" loading={busy} onClick={onConfirm} data-testid="email-resend-submit">
           {t("emails.confirm.submit")}
         </Button>
-        <Button variant="ghost" data-autofocus disabled={busy} onClick={onClose}>
+        <Button variant="outlined" data-autofocus disabled={busy} onClick={onClose}>
           {t("common.cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </Dialog>
   );
 }
@@ -195,7 +194,7 @@ function EmailFilters({ search, onSearch }) {
   return (
     <form
       role="search"
-      className="flex flex-col md:flex-row gap-3"
+      className="flex flex-col md:flex-row md:flex-wrap gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSearch({ ...search, q: text.trim() });
@@ -210,7 +209,7 @@ function EmailFilters({ search, onSearch }) {
         aria-label={t("emails.search_label")}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        className="flex-1"
+        className="flex-1 md:min-w-56"
       />
       <Select
         inline
@@ -234,24 +233,15 @@ function EmailTable({ rows, onResend }) {
   const t = useTranslations("admin");
   return (
     // MEH-2426: one card per row below md (.table-stack).
-    <div className="bg-surface border border-border rounded-md overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-background-alt text-fg-muted text-xs">
-            {["kind", "recipient", "when", "status", "actions"].map((column) => (
-              <th key={column} className="px-5 py-2 text-start font-medium">
-                {t(`emails.columns.${column}`)}
-              </th>
-            ))}
-          </tr>
-        </thead>
+    <DataTable
+      columns={["kind", "recipient", "when", "status", "actions"].map((column) => t(`emails.columns.${column}`))}
+    >
         <tbody>
           {rows.map((row) => (
             <EmailRow key={row.id} row={row} onResend={onResend} />
           ))}
         </tbody>
-      </table>
-    </div>
+    </DataTable>
   );
 }
 
@@ -292,9 +282,9 @@ export default function AdminEmailsPage() {
           <AdminLoadError onRetry={emails.retry} message={t("emails.load_error")} testId="admin-emails-load-error" />
         )}
         {!emails.loading && !emails.error && emails.rows.length === 0 && (
-          <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
+          <AdminEmpty>
             {t(emptyKey(search))}
-          </div>
+          </AdminEmpty>
         )}
         {emails.rows.length > 0 && (
           <>

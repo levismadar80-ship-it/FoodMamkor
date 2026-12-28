@@ -42,6 +42,17 @@ def _city_matches(column: Any, city: str) -> ColumnElement[bool]:
     return func.lower(column).in_(city_variants(city))
 
 
+def city_contains(column: Any, typed: str) -> ColumnElement[bool]:
+    """`column` holds the typed text, or another spelling of the town typed:
+    an admin's search box, where part of a name is enough."""
+    return or_(
+        *[
+            func.lower(column).contains(form, autoescape=True)
+            for form in city_variants(typed) or [""]
+        ]
+    )
+
+
 def _delivery_city_condition(city: str) -> ColumnElement[bool]:
     """A producer 'delivers to <city>' iff it has a delivery_areas row for
     that city OR delivers nationwide and hasn't excluded it (MEH-1255).

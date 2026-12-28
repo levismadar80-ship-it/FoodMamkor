@@ -13,7 +13,7 @@ Does NOT: take the status token in a URL — it travels in the POST body, and
           Does NOT notify the business of a new order (stage 3 of MEH-3216).
 Related:  app/services/product_order_create.py, product_order_actions.py,
           product_order_phone.py, product_order_views.py;
-          app/routers/product_orders.py (the flag gate)
+          app/services/product_order_guards.py (the flag gate)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
           (POST /product-orders/status/repeat/stop); MEH-4390
           (POST /product-orders/custom); MEH-3684
@@ -26,17 +26,22 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
+from app import pricing  # MEH-3180
 from app.auth import get_current_user, get_current_user_optional
 from app.database import get_db
 from app.models.models import Producer, User
-from app.models.product_orders import ProducerOrderSettings, ProductOrder
+from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
 from app.routers.producer_me_review import _otp_test_code_for, _send_whatsapp_otp
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import (
+    order_settings,
+    require_product_orders_enabled,
+)
 from app.schemas.product_order_buy import (
     BuyerOrderOut,
     BuyerOrdersOut,
     BuyerRefIn,
+    BuyerReportIn,
     OrderCreatedOut,
     OrderCreateIn,
     OrderQuoteIn,
@@ -52,6 +57,7 @@ from app.services import product_order_device as order_device  # MEH-3684
 from app.services import whatsapp
 from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
+from app.services.product_order_buyer_answer import record_answer  # MEH-3180
 from app.services.product_order_create import create_order, guest_device_proves
 from app.services.product_order_custom import create_custom_request  # MEH-4390
 from app.services.product_order_quote import quote_order
@@ -113,11 +119,7 @@ def send_order_phone_code(
     if test_code is None:
         require_human(request, "order_phone_code")
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == body.producer_id)
-        .first()
-    )
+    row = order_settings(db, body.producer_id)
     if not takes_orders(producer, row, user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
@@ -317,6 +319,29 @@ def accept_proposed_change(
 ) -> Any:
     order = _own_order(db, body, user)
     order = actions.buyer_accept_change(db, order, _buyer(order))
+    db.commit()
+    _private(response)
+    return buyer_view(db, order)
+
+
+@router.post(
+    "/product-orders/status/report", response_model=BuyerOrderOut, dependencies=_GATE
+)
+@limiter.limit("30/hour")
+def report_own_order(
+    request: Request,
+    response: Response,
+    body: BuyerReportIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-3180: what happened with the order, in the buyer's words."""
+    if not pricing.BUYER_REPORTS_OPEN:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
+        )
+    order = _own_order(db, body, user)
+    order = record_answer(db, order.id, body.answer)
     db.commit()
     _private(response)
     return buyer_view(db, order)

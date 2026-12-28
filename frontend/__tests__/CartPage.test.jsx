@@ -44,8 +44,9 @@ const product = (id, name, agorot) => ({
   id, name, image_url: null, price_min_agorot: agorot, price_max_agorot: agorot, price_unit: "unit",
   price_is_estimate: false, in_stock: true, contains_alcohol: false, variants: [], option_groups: [],
 });
-const menu = (producerId, products, minimum = null) =>
-  contractRow(MenuSchema, { producer_id: producerId, products, slots: [], stock: [], pickup_points: [], min_order_agorot: minimum });
+const OPEN_SLOT = { start: "2026-12-15T10:00:00+02:00", end: "2026-12-15T11:00:00+02:00", fulfilment: "pickup", alcohol_ok: false };
+const menu = (producerId, products, minimum = null, slots = [OPEN_SLOT]) =>
+  contractRow(MenuSchema, { producer_id: producerId, products, slots, stock: [], pickup_points: [], min_order_agorot: minimum });
 const business = (id, name, slug) => contractRow(BusinessSchema, { id, name, slug });
 
 const READS = {
@@ -98,6 +99,65 @@ describe("saved carts, all at once", () => {
 });
 
 describe("/cart", () => {
+  // MEH-4467: no open time: the reason, and the business's own channel as the
+  // main button. With no channel at all the page link stays, never a dead end.
+  it("every time is full: says so, with the contact button", async () => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) {
+        const open = menu(BAKERY, [product(BREAD, "חלה", 2800)], null);
+        return { data: { ...open, slots: [], full_slots: open.slots } };
+      }
+      if (path === `/producers/${BAKERY}`) return { data: contractRow(BusinessSchema, { id: BAKERY, name: "המאפייה של רותי", slug: "rutis-bakery", phone: "0521234567", primary_contact_method: "whatsapp" }) };
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    expect((await screen.findByTestId("cart-no-slots")).textContent).toBe(he.producer.detail.order_sheet.all_full);
+    expect(screen.queryByTestId("cart-continue")).toBeNull();
+  });
+
+  it.each([
+    ["on vacation, with a phone", { availability_state: "on_vacation", vacation_until: "2099-01-03", phone: "0521234567", primary_contact_method: "whatsapp" }, true, true],
+    ["not on vacation, with a phone", { phone: "0521234567", primary_contact_method: "whatsapp" }, false, true],
+    ["no contact channel", { phone: null }, false, false],
+  ])("no open time, %s", async (_case, extra, away, contact) => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) return { data: menu(BAKERY, [product(BREAD, "חלה", 2800)], null, []) };
+      if (path === `/producers/${BAKERY}`) return { data: contractRow(BusinessSchema, { id: BAKERY, name: "המאפייה של רותי", slug: "rutis-bakery", ...extra }) };
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    const line = await screen.findByTestId("cart-no-slots");
+    expect(line.textContent).toContain(he.producer.detail.order_sheet.no_slots);
+    expect(Boolean(screen.queryByTestId("no-open-times-vacation"))).toBe(away);
+    await waitFor(() => expect(Boolean(screen.queryByTestId("primary-contact-button"))).toBe(contact));
+    expect(Boolean(screen.queryByTestId("cart-continue"))).toBe(!contact);
+  });
+
+  // «סה״כ» leaves out the delivery fee, so a business that delivers says so.
+  it.each([
+    ["delivers", ["pickup", "delivery"], false, true],
+    ["ships a product that can travel", ["pickup", "shipping"], true, true],
+    ["ships, but not this product", ["pickup", "shipping"], false, false],
+    ["pickup only", ["pickup"], false, false],
+  ])("delivery-fee note: the business %s", async (_case, ways, ships, shown) => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) {
+        const slots = ways.map((fulfilment) => ({ ...OPEN_SLOT, fulfilment }));
+        return { data: menu(BAKERY, [{ ...product(BREAD, "חלה", 2800), ships }], null, slots) };
+      }
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    await screen.findByTestId("cart-total");
+    expect(screen.queryByTestId("cart-delivery-later")?.textContent ?? null).toBe(shown ? he.cart.delivery_fee_later : null);
+  });
+
   it("the stepper saves the new quantity, and − to 0 takes the cart out", async () => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);
@@ -258,14 +318,15 @@ describe("/cart", () => {
     const card = await screen.findByTestId("cart-business");
     await within(card).findByText("חלה");
     expect(within(card).getByTestId("order-qty").textContent).toBe("2");
-    expect(within(within(card).getByTestId("order-sheet-line")).getByTestId("product-thumb")).toBeTruthy();
+    // MEH-4467: nothing in this cart has a photo, so the line is text only.
+    expect(within(within(card).getByTestId("order-sheet-line")).queryByTestId("product-thumb")).toBeNull();
     expect(within(card).getByTestId("cart-total").textContent).toBe(he.producer.detail.order_sheet.total_label + he.producer.detail.order_sheet.amount.replace("{amount}", "56"));
     // 22/12: the line says what its price is per, and the stepper is the outlined one.
     expect(within(card).getByTestId("order-sheet-line-price").textContent).toBe(`${he.producer.detail.order_sheet.line_price.replace("{price}", "28")} ${he.price_unit.unit}`);
     expect(within(card).getByTestId("order-stepper").className).toContain("border");
     expect(within(card).getByTestId("cart-business-link").getAttribute("href")).toBe("/rutis-bakery");
     expect(within(card).queryByTestId("cart-min-short")).toBeNull(); // no minimum set
-    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery");
+    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery?order=open");
     expect(screen.queryByText(he.cart.empty_title)).toBeNull();
   });
 
@@ -337,7 +398,20 @@ describe("/cart", () => {
     const card = await screen.findByTestId("cart-business");
     expect((await within(card).findByTestId("cart-not-orderable")).textContent).toBe(he.cart.not_taking);
     expect(within(card).queryByTestId("cart-continue")).toBeNull();
+    expect(within(card).queryByTestId("primary-contact-button")).toBeNull(); // no channel on file
     expect(within(card).getByTestId("cart-clear")).toBeTruthy();
+  });
+
+  it("a business that stopped taking orders, with a phone: the way on is to write to it", async () => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => (path === `/producers/${CLOSED}`
+      ? { data: contractRow(BusinessSchema, { id: CLOSED, name: "משק סגור", slug: "closed-farm", phone: "0521234567", primary_contact_method: "whatsapp" }) }
+      : read(path)));
+    saveCart(CLOSED, { [GONE]: 1 });
+    show(<CartClient />);
+    const card = await screen.findByTestId("cart-business");
+    await within(card).findByTestId("cart-not-orderable");
+    expect(await within(card).findByTestId("primary-contact-button")).toBeTruthy();
   });
 });
 

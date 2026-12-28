@@ -65,6 +65,15 @@ describe("useDragToClose", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("a close that only steps back brings the sheet up again (MEH-4467)", () => {
+    const onClose = vi.fn(); // the panel stays, as the admin's confirm step does
+    render(<Sheet onClose={onClose} />);
+    drag([[100, 0], [300, 300]])(400);
+    act(() => vi.runAllTimers());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(panel().style.transform).toBe("");
+  });
+
   it("the same short distance, slowly, settles back with nothing left on the panel", () => {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);

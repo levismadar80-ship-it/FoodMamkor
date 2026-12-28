@@ -8,7 +8,6 @@ or background job that needs to hydrate or count Producer rows.
 
 from typing import Any, cast
 from datetime import date, datetime, timedelta
-from uuid import UUID
 
 import structlog
 from fastapi import HTTPException
@@ -37,8 +36,10 @@ from app.models import (
     RescueOffer,
     RescueOrder,
 )
+from app.data.cities import town_key
 from app.schemas.schemas import DeliveryAreaCreate
-from app.services.city_centroid import city_centroid
+from app.services.city_centroid import city_centroid, follow_town
+from app.services.same_town_label import reject_same_city_without_label
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 logger = structlog.get_logger(__name__)
@@ -427,11 +428,11 @@ RESCUE_SAVING_WINDOW_DAYS = 30
 
 
 def _rescue_pilot_on() -> bool:
-    # Imported at call time: the router imports this module, and the tests
-    # switch the pilot by patching `rescue.rescue_bags_enabled`.
-    from app.routers import rescue
+    # Imported at call time: rescue_reads imports producer_listing, which
+    # imports this module.
+    from app.services.rescue_reads import rescue_bags_enabled
 
-    return rescue.rescue_bags_enabled()
+    return rescue_bags_enabled()
 
 
 def attach_rescue_saving(producers: list[Any], db: Session) -> list[Any]:
@@ -551,15 +552,23 @@ def business_not_found() -> HTTPException:
     )
 
 
-def get_producer_or_404(db: Session, producer_id: UUID) -> Producer:
+def get_producer_or_404(
+    db: Session, producer_id: Any, *, lock: bool = False
+) -> Producer:
     """Fetch a single producer by id or raise the project-standard 404.
 
     Used by endpoints that need a presence check before performing a
     side-effect (click logging, follow toggle). Returns the full row so
     callers can read whichever fields they need; the cost is one row
     fetch versus a `SELECT 1`-style existence probe.
+
+    The one owner of this lookup (MEH-4467; tests/test_business_lookup_owner.py
+    keeps new copies out). An owner route passes ``user.producer_id``: None is
+    the same 404. ``lock=True`` holds the row until the commit, for a route
+    that reads the row and then writes by what it read.
     """
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    query = db.query(Producer).filter(Producer.id == producer_id)
+    producer = (query.with_for_update() if lock else query).first()
     if not producer:
         raise business_not_found()
     return producer
@@ -724,31 +733,77 @@ def create_primary_branch_location(
     return location
 
 
-def _demote_other_primaries(db: Session, producer_id: Any, keep_id: Any) -> None:
+def clear_other_primaries(db: Session, producer_id: Any, keep_id: Any) -> None:
     """Enforce the single-primary invariant in application code.
 
-    There is NO database constraint behind this — `producer_locations` has no
-    partial unique index on `is_primary` (models.py:848-858 declares only the
-    two CHECKs, and a9f4c2e7b1d3 creates only the plain city/producer indexes).
-    The invariant is upheld by every writer, so a writer that skips it corrupts
-    it silently. `producer_me.py:1827` (`_clear_other_primaries`) is the owner
-    path's copy of this; a service cannot import a router's private, so the
-    logic is restated rather than shared.
+    There is NO database constraint behind this: `producer_locations` has no
+    partial unique index on `is_primary`. The invariant is upheld by every
+    writer, so a writer that skips it corrupts it silently. The owner's and
+    the admin's location routes and the business edit all call this one.
 
-    Rows are mutated through the ORM rather than a bulk `.update()` so the
-    identity map stays consistent for anything already loaded in this session.
+    One UPDATE, sent at once (the session does not autoflush), so a read of
+    the primary right after it sees the new one. Rows already loaded in this
+    session are updated with it.
+
+    Every other row is written, not only the ones that read as primary: when
+    two requests make two different rows primary at once, the later UPDATE
+    does not see the earlier one's row as primary and would leave both so.
     """
-    stale = (
+    db.query(ProducerLocation).filter(
+        ProducerLocation.producer_id == producer_id,
+        ProducerLocation.id != keep_id,
+    ).update({ProducerLocation.is_primary: False})
+
+
+def _primary_location(db: Session, producer_id: Any) -> ProducerLocation | None:
+    return (
         db.query(ProducerLocation)
         .filter(
             ProducerLocation.producer_id == producer_id,
             ProducerLocation.is_primary.is_(True),
-            ProducerLocation.id != keep_id,
         )
-        .all()
+        .order_by(ProducerLocation.created_at.asc())
+        .first()
     )
-    for row in stale:
-        row.is_primary = False  # type: ignore[assignment]
+
+
+def move_primary_branch_town(db: Session, producer: Producer) -> None:
+    """An admin edit changed the town alone: the primary row takes the new name,
+    and its point follows when it was only the old town's centre. The street and
+    a point set by address stay as the owner saved them. No row and no point
+    yet → the create's own rule decides whether there is one; a point with no
+    row means the location was removed, and it stays removed.
+    """
+    row = _primary_location(db, producer.id)
+    if row is None:
+        if producer.lat is None:
+            create_primary_branch_location(db, producer)
+        return
+    town_before, point_before = row.city, (row.lat, row.lng)
+    row.city = producer.city
+    follow_town(db, row, town_before, point_before)  # type: ignore[arg-type]
+
+
+def refuse_second_unnamed_place(db: Session, producer: Producer, town: Any) -> None:
+    """The locations editors' rule, for a town changed from the business form."""
+    before: Any = producer.city
+    if not town or town_key(town) == town_key(before):
+        return
+    row: Any = _primary_location(db, producer.id)
+    if row is not None and town_key(town) != town_key(row.city):
+        reject_same_city_without_label(db, row.producer_id, town, row.label, row.id)
+
+
+def pin_unpinned_primary(db: Session, producer: Producer) -> None:
+    """A town no list could locate left no point; the next town gives one."""
+    row: Any = _primary_location(db, producer.id)
+    if row is None or row.lat is not None:
+        return
+    there = city_centroid(db, row.city)
+    if there is not None:
+        row.lat, row.lng = there
+        producer.lat, producer.lng = row.lat, row.lng
+        row.location_precision = "approximate"
 
 
 def upsert_primary_branch_location(
@@ -802,15 +857,7 @@ def upsert_primary_branch_location(
     # (producer_queries.py:202-205) keys on kind in ('pickup','market_stand'),
     # so a branch row must never masquerade as one (MEH-2060).
     """
-    existing = (
-        db.query(ProducerLocation)
-        .filter(
-            ProducerLocation.producer_id == producer.id,
-            ProducerLocation.is_primary.is_(True),
-        )
-        .order_by(ProducerLocation.created_at.asc())
-        .first()
-    )
+    existing = _primary_location(db, producer.id)
     if existing is None:
         return create_primary_branch_location(db, producer)
 
@@ -818,7 +865,7 @@ def upsert_primary_branch_location(
     existing.address = producer.address
     existing.lat = producer.lat
     existing.lng = producer.lng
-    _demote_other_primaries(db, producer.id, keep_id=existing.id)
+    clear_other_primaries(db, producer.id, keep_id=existing.id)
     return existing
 
 

@@ -27,7 +27,8 @@ import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
-import Pressable from "@/components/ui/Pressable";
+import Button, { buttonLook } from "@/components/ui/Button";
+import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 
 export default function ChangesRequestedBanner({ profile }) {
   const t = useTranslations("dashboard.producer.changes_requested");
@@ -83,59 +84,44 @@ export default function ChangesRequestedBanner({ profile }) {
   }
 
   return (
-    <div
-      // accent (gold) tint — an ACTION to take, not a failure (contrast the
-      // red rejected banner). Title + body use dark text-text for WCAG on the
-      // pale tint; only the icon carries the accent gold (Sapir contrast note).
-      className="bg-accent/10 border border-accent/30 rounded-lg p-4 mb-6"
+    <OwnerStatusCard
+      icon={ClipboardText}
+      tone="action"
+      title={t("title")}
       role="status"
       data-testid="changes-requested-banner"
       aria-label={t("aria")}
+      actions={
+        <>
+          <LocaleLink
+            // MEH-3026 (F5): the licence is the likely thing to complete when
+            // it is missing, so land on its section, open and scrolled to.
+            href={licenseMissingForProfile(profile) ? "/producer/dashboard/edit#license" : "/producer/dashboard/edit"}
+            data-testid="changes-requested-cta"
+            className={buttonLook("primary", "md")}
+          >
+            {t("cta")}
+          </LocaleLink>
+          {/* MEH-1236: she tells the team to look again. Notification only; on
+              success the whole card becomes the confirmation above (MEH-1270). */}
+          <Button variant="outlined" onClick={resubmit} loading={status === "sending"} data-testid="resubmit-button">
+            {t("resubmit_cta")}
+          </Button>
+        </>
+      }
     >
-      <div className="flex items-start gap-3">
-        <ClipboardText size={20} weight="fill" className="text-accent shrink-0 mt-0.5" aria-hidden="true" />
-        <div className="min-w-0">
-          <p className="font-semibold text-text mb-1">{t("title")}</p>
-          <p className="text-text text-sm whitespace-pre-wrap">{feedback}</p>
-          {date && (
-            <p className="text-fg-muted text-xs mt-1">
-              <span dir="ltr" className="tabular-nums">{date}</span>
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2 mt-3">
-            <LocaleLink
-              // MEH-3026 (F5): the licence is the likely thing to complete when
-              // it is missing, so land on its section, open and scrolled to.
-              href={licenseMissingForProfile(profile) ? "/producer/dashboard/edit#license" : "/producer/dashboard/edit"}
-              data-testid="changes-requested-cta"
-              className="inline-block bg-accent text-white px-4 py-2 rounded-md text-xs font-medium hover:opacity-90 transition"
-            >
-              {t("cta")}
-            </LocaleLink>
-
-            {/* MEH-1236: resubmit affordance — once she's completed the details
-                she tells the admin to re-check, closing the loop. Notification
-                only; on success (status "sent") the whole banner is replaced by
-                the confirmation panel above (MEH-1270), for the session. */}
-            <Pressable
-              type="button"
-              onClick={resubmit}
-              disabled={status === "sending"}
-              data-testid="resubmit-button"
-              className="min-h-touch md:min-h-0 inline-block border border-accent/40 text-accent px-4 py-2 rounded-full text-xs font-medium hover:bg-accent/10 transition disabled:opacity-50"
-            >
-              {status === "sending" ? t("resubmit_sending") : t("resubmit_cta")}
-            </Pressable>
-          </div>
-
-          {status === "error" && errorMsg && (
-            <InlineMessage size="xs" className="mt-2 flex items-center gap-1.5">
-              <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-              {errorMsg}
-            </InlineMessage>
-          )}
-        </div>
-      </div>
-    </div>
+      <p className="whitespace-pre-wrap">{feedback}</p>
+      {date && (
+        <p className="text-fg-muted text-sm">
+          {t.rich("asked_on", { date: () => <span dir="ltr" className="tabular-nums">{date}</span> })}
+        </p>
+      )}
+      {status === "error" && errorMsg && (
+        <InlineMessage size="sm" className="flex items-center gap-1.5">
+          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+          {errorMsg}
+        </InlineMessage>
+      )}
+    </OwnerStatusCard>
   );
 }

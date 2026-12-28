@@ -12,9 +12,10 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
 const push = vi.fn();
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "u1", role: "producer", email_verified: true }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "u1", role: "producer", email_verified: true }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ push }),

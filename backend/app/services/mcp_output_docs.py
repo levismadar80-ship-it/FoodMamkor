@@ -24,7 +24,7 @@ from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
 # MEH-2109 (14/12): the category words come from the site's list, so a renamed
 # category can't leave the agent reading the old word here.
 def _event_categories_doc() -> str:
-    from app.routers.events import EVENT_CATEGORIES
+    from app.constants import EVENT_CATEGORIES
 
     keys = [key for key, _label in EVENT_CATEGORIES]
     return ", ".join(keys[:-1]) + " or " + keys[-1] + "."
@@ -120,6 +120,11 @@ _BUSINESS_CARD: Docs = {
         "organic-certified, olive-oil-lab, olive-oil-board. Empty: none on file. "
         "Only organic-certified supports calling it organic."
     ),
+    "supervision": (
+        "Who supervises its kashrut, by a document Mehamakor checked: bodies "
+        "(names), kosher, note. kosher false: it has NO rabbinate certificate, "
+        "so never call it kosher; name the body and say the note. Null: none."
+    ),
     "cuisine": "Cooking styles of its prepared food (codes, e.g. mizrahi).",
     "offers": (
         "What it has open now: rescue_today (a rescue bag today), group_buy, "
@@ -154,8 +159,8 @@ _PRODUCT: Docs = {
     "products[].name": "The product's name (Hebrew).",
     "products[].description": "Its description, shortened.",
     "products[].price": "Its price; null when the business shows none.",
-    "products[].price.min": "Lowest price in shekels.",
-    "products[].price.max": "Highest price in shekels (sizes); equals min when one price.",
+    "products[].price.min": "Lowest price in shekels, over the sizes in stock.",
+    "products[].price.max": "Highest price in shekels, over the sizes in stock; equals min when one price, null when a size has no price yet.",
     "products[].price.currency": "Always ILS.",
     "products[].price.unit": "What the price is per (unit, kg, pack...).",
     "products[].allergens": (
@@ -187,6 +192,12 @@ _PRODUCT: Docs = {
     "products[].kosher_stamp": "The kashrut supervisor named on its packaging; null when none.",
 }
 
+# MEH-4293: without it an AI app tells her the parcel comes 08:00-20:00.
+_FULFILMENT = (
+    "pickup, delivery or shipping (a parcel sent anywhere in Israel). For "
+    "shipping, slot_start is only the day it is sent: never state an hour."
+)
+
 _BUYER_ORDER_FIELDS: Docs = {
     "id": "The order's id, for get_my_order, cancel_my_order, accept_order_change.",
     "business": "The business the order went to.",
@@ -197,7 +208,7 @@ _BUYER_ORDER_FIELDS: Docs = {
         "expired, no_show: closed."
     ),
     "status_he": "The status in the words of her orders page; say this one to her.",
-    "fulfilment": "pickup or delivery.",
+    "fulfilment": _FULFILMENT,
     "slot_start": "When the pickup or delivery window starts (ISO 8601, Israel time with its offset).",
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
@@ -239,6 +250,10 @@ _BUYER_ORDER_FIELDS: Docs = {
         "confirmed or ready, null before and after."
     ),
     "business_note": "A note the business wrote to her.",
+    "refund_note": (
+        "True on a cancelled order she may already have paid for: the money went "
+        "straight to the business, so she asks the business about a refund."
+    ),
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
@@ -256,7 +271,7 @@ _OWNER_ORDER_FIELDS: Docs = {
         "declined, cancelled, expired, no_show: closed."
     ),
     "status_text": "The status in the dashboard's Hebrew words; say this one to her.",
-    "fulfilment": "pickup or delivery.",
+    "fulfilment": _FULFILMENT,
     "slot_start": "When the window starts (ISO 8601, Israel time with its offset).",
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
@@ -337,6 +352,37 @@ def _customer_write(extra: Docs) -> Docs:
 
 def _owner_write(extra: Docs) -> Docs:
     return {**_WRITE_ENVELOPE, **_under("order.", _OWNER_ORDER_FIELDS), **extra}
+
+
+# MEH-2109: the customer's sign-ups and bag reservations.
+_TAKE: Docs = {
+    "preview": "True: nothing was done yet; show it and ask her.",
+    "applied": "True when the place or bag is taken.",
+    "confirm_token": _WRITE_ENVELOPE["confirm_token"],
+    "next_step": "What to do next.",
+    "url": "The item's page.",
+    "seller": "Who sells, when it is a paid sale.",
+    "seller.name": "The seller's name.",
+    "seller.city": "The seller's town.",
+}
+_SIGN_UP: Docs = {
+    **_TAKE,
+    "sent_to_business": "Which of her account's details the business receives.",
+    "schedule": "The host's usual times, when no date is open.",
+    "already_signed_up": "True when she was signed up before; nothing new.",
+    "title": "The event or workshop.",
+    "city": "Where it is.",
+    "date": "Which date; null when arranged later with the host.",
+    "time": "Start time, Israel.",
+    "party_size": "How many people.",
+    "outcome": "registered, waitlisted, or interested (no date yet).",
+    "price_per_person_ils": "In shekels; null when none is stated.",
+    "price_on_request": "True when the price is agreed with the host.",
+    "places_left": "Open places; null when there is no limit.",
+    "choose_a_date": "The open dates, when she has not chosen one.",
+    "choose_a_date[].session_date": "YYYY-MM-DD",
+    "choose_a_date[].session_time": "HH:MM",
+}
 
 
 OUTPUT_DOCS: dict[str, Docs] = {
@@ -501,8 +547,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products": "What can be ordered.",
         "products[].id": "Pass as product_id to quote_order and send_order.",
         "products[].name": "Product name (Hebrew).",
-        "products[].price_ils": "Price in shekels (lowest, when it has sizes).",
-        "products[].price_max_ils": "Highest price in shekels.",
+        "products[].price_ils": "Price in shekels (the lowest size in stock, when it has sizes).",
+        "products[].price_max_ils": "Highest price in shekels, over the sizes in stock.",
         "products[].price_unit": "What the price is per.",
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
@@ -604,7 +650,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].title": "The experience's name (Hebrew).",
         "results[].url": "Its page on Mehamakor.",
         "results[].category": "Its kind (Hebrew).",
-        "results[].date": "Date of its first occasion; null when by arrangement or when that date has passed (see recurring_schedule and upcoming_dates).",
+        "results[].date": "Its next coming date; null when by arrangement or when no coming date is set (see recurring_schedule).",
         "results[].start_time": "Start time; null when by arrangement.",
         "results[].duration_minutes": "How long it lasts.",
         "results[].by_arrangement": "True: you book a date with the business.",
@@ -629,12 +675,14 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "search_group_buys": {
         **_ENVELOPE,
         "results[].title": "The group buy's name.",
+        "results[].status": "open, funded (reached its minimum) or fulfilled (done).",
         "results[].url": "Its page; joining happens there.",
         "results[].product": "What is bought.",
         "results[].unit": "The unit it is sold in.",
         "results[].price_per_unit": "Prices per unit.",
         "results[].price_per_unit.regular": "The business's usual price.",
         "results[].price_per_unit.group": "The group price now.",
+        "results[].price_per_unit.final": "The price paid, once the buy closed; null before.",
         "results[].price_per_unit.currency": "Always ILS.",
         "results[].bulk_price": (
             "Quantity discount: a lower price for one order of at least"
@@ -650,6 +698,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].next_tier.price": "Price per unit there, in shekels.",
         "results[].participants": "Who joined.",
         "results[].participants.joined": "How many joined so far.",
+        "results[].participants.joined_outside_site": "How many of them joined off the site; the business counts them.",
         "results[].participants.needed": "How many it needs to happen.",
         "results[].units_left": "Units still available; null when no cap.",
         "results[].joins_closed": "True: no more joining.",
@@ -737,6 +786,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "items[].text": "The line as one phrase (weight for weighed goods): say this.",
             "items[].name": "The product.",
             "items[].variant": "The size or flavour; null when none.",
+            "items[].options": "The add-ons she picked.",
+            "items[].options[].group": "The add-on group, as the business named it.",
+            "items[].options[].name": "The add-on.",
+            "items[].options[].qty": "How many of it on each unit.",
             "items[].qty": "How many (kilos, or steps of 100 g, for weighed goods).",
             "items[].price_unit": "unit, kg or 100g.",
             "items[].unit_price": f"Price of one, as text with a {_CUR} sign.",
@@ -814,6 +867,27 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "will_apply.effective_handover_end": "Validated ISO end with Israel offset, including the next date if the default hour crosses midnight. Show this to the owner, but repeat only the original input arguments when confirming.",
         }
     ),
+    **{
+        tool: dict(_SIGN_UP) for tool in ("sign_up_for_event", "sign_up_for_experience")
+    },
+    "reserve_rescue_bag": {
+        **_TAKE,
+        "already_reserved": "True when this confirm was a repeat; nothing new.",
+        "business": "Whose bag it is.",
+        "item": "What the bag is of, when the business said.",
+        "qty": "How many bags.",
+        "price_per_bag_ils": "In shekels.",
+        "total_ils": "In shekels, paid to the business.",
+        "date": "The pickup day.",
+        "pickup_start": "From when to collect, Israel time.",
+        "pickup_end": "Until when to collect, Israel time.",
+        "address": "Where to collect.",
+        "cancel_until": "Until when she may cancel.",
+        "you_already_hold": "Bags of this offer she holds already.",
+        "paid_before_pickup": "advance or deposit when the business asks for "
+        "money first; else null.",
+        "pickup_code": "The 4 digits she says at the counter.",
+    },
 }
 
 

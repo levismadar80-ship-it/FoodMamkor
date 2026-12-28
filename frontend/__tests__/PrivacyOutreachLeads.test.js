@@ -20,7 +20,7 @@ const PAGE_SRC = readFileSync(
 
 const CLAIMS = {
   he: { source: "מקורות ציבוריים", purpose: "לפנות לבית העסק", erase: "שנמחק את הפרטים", sheet: "גם מהגיליון הפנימי שלנו" },
-  en: { source: "public sources", purpose: "reach out to the business", erase: "delete these details", sheet: "including from our internal sheet" },
+  en: { source: "public sources", purpose: "reach out to the business", erase: "have the details deleted", sheet: "including from our internal sheet" },
 };
 
 describe("privacy policy covers the outreach leads list (MEH-3299)", () => {

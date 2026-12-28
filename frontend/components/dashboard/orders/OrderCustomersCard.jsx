@@ -8,8 +8,8 @@
  *           CSV download so the business keeps its own list.
  * Touches:  GET /producers/me/product-orders/customers (lib/order-customers.js).
  * Does NOT: show the phone on screen — each order card already does; the
- *           phone is in the CSV. Does NOT render while the read fails: a
- *           missing list is not shown as «no customers».
+ *           phone is in the CSV. Does NOT show a list that did not load as
+ *           «no customers»: it says so, with «נסו שוב» (MEH-4467).
  * Related:  backend/app/services/product_order_customers.py (who counts)
  * History:  MEH-3561 (creation); MEH-4038 (a private note per customer)
  */
@@ -19,6 +19,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { DownloadSimple } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
@@ -32,24 +35,43 @@ export const FIRST_ROWS = 10;
 
 export default function OrderCustomersCard() {
   const t = useTranslations("dashboard.producer.orders.customers");
+  const tError = useTranslations("dashboard.producer.section_errors");
   const locale = useLocale();
   const [customers, setCustomers] = useState(/** @type {import("@/lib/order-customers").Customer[] | null} */ (null));
+  const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
 
   useEffect(() => {
     let live = true;
     loadCustomers()
       .then((rows) => live && setCustomers(rows))
-      .catch(() => {}); // the card stays hidden; the orders above still work
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
   }, []);
 
+  const retry = () =>
+    loadCustomers()
+      .then((rows) => {
+        setCustomers(rows);
+        setFailed(false);
+      })
+      .catch(() => {}); // the message is still on screen
+
+  if (failed) {
+    return (
+      <Card as="section" className="space-y-3" aria-labelledby="orders-customers-title">
+        <Heading level={2} size={4} id="orders-customers-title">{t("title")}</Heading>
+        <ListLoadError inline message={tError("tools")} onRetry={retry} testId="orders-customers-load-error" />
+      </Card>
+    );
+  }
   if (customers === null) return null;
   /** MEH-4038: save one customer's note and keep the list in step. */
   const saveNote = async (/** @type {string} */ phone, /** @type {string} */ text) => {
     const saved = await saveCustomerNote(phone, text);
+    // guard-ok: the phone of the row itself
     setCustomers((rows) => (rows ?? []).map((c) => (c.phone === phone ? { ...c, note: saved.note } : c)));
     return saved.note;
   };
@@ -63,13 +85,13 @@ export default function OrderCustomersCard() {
     );
 
   return (
-    <section
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+    <Card as="section"
+      className="space-y-3"
       aria-labelledby="orders-customers-title"
       data-testid="orders-customers"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="orders-customers-title" className="font-bold text-text">{t("title")}</h2>
+        <Heading level={2} size={4} id="orders-customers-title">{t("title")}</Heading>
         {customers.length > 0 && (
           <Button
             variant="outlined"
@@ -95,10 +117,10 @@ export default function OrderCustomersCard() {
                     <span className="text-fg-muted" data-testid="orders-customers-total">{t("total", { total: shekelsText(c.total_agorot) })}</span>
                   )}
                   {c.no_show_count > 0 && (
-                    <span className="rounded-full bg-warning-50 text-warning-700 text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</span>
+                    <span className="rounded-full bg-warning-50 text-warning-700 text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-no-shows">{t("no_show_count", { count: c.no_show_count })}</span>
                   )}
                   {c.order_count >= REPEAT_FROM && (
-                    <span className="rounded-full bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
+                    <span className="rounded-full bg-primary/10 text-primary-dark text-compact font-semibold px-2 py-0.5" data-testid="orders-customers-repeat">
                       {t("repeat")}
                     </span>
                   )}
@@ -120,6 +142,6 @@ export default function OrderCustomersCard() {
         </>
       )}
       <p className="text-xs text-fg-muted">{t("note")}</p>
-    </section>
+    </Card>
   );
 }

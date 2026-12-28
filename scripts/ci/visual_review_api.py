@@ -33,7 +33,7 @@ PRICE_IN, PRICE_OUT = 2.0, 10.0  # $ per million tokens, pricing page 22/12/2026
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["findings", "read", "summary"],
+    "required": ["findings", "read", "page_read", "one_screen", "summary"],
     "properties": {
         "findings": {
             "type": "array",
@@ -53,6 +53,41 @@ SCHEMA = {
             },
         },
         "read": {"type": "array", "items": {"type": "string"}},
+        # item 16 of the brief: a note, never a finding; [] when it was not asked
+        "page_read": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["route", "swap", "shown", "boxes", "lead", "shape", "why"],
+                "properties": {
+                    "route": {"type": "string"},
+                    "swap": {"type": "boolean"},
+                    "shown": {"type": "boolean"},
+                    "boxes": {"type": "boolean"},
+                    "lead": {"type": "boolean"},
+                    "shape": {"type": "boolean"},
+                    "why": {"type": "string"},
+                },
+            },
+        },
+        # item 17: a note, never a finding
+        "one_screen": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["shot", "together", "family", "way_on", "finished", "why"],
+                "properties": {
+                    "shot": {"type": "string"},
+                    "together": {"type": "boolean"},
+                    "family": {"type": "boolean"},
+                    "way_on": {"type": "boolean"},
+                    "finished": {"type": "boolean"},
+                    "why": {"type": "string"},
+                },
+            },
+        },
         "summary": {"type": "string"},
     },
 }
@@ -176,6 +211,10 @@ def self_test():
     check("the schema asks for every field the verdict reads", set(fields["required"]) == set(fields["properties"])
           and all(f'"{k}": ' in asked for k in fields["properties"])
           and {"caused_by_pr", "why_old"} <= set(fields["properties"]))
+
+    for note in ("page_read", "one_screen"):
+        keys = SCHEMA["properties"][note]["items"]["properties"]
+        check(f"the brief asks for every {note} field", all(f'"{k}": ' in asked for k in keys))
 
     def reply(stop, text):
         return NS(stop_reason=stop, content=[NS(type="thinking"), NS(type="text", text=text)])

@@ -24,9 +24,17 @@ const DEFAULT_ICONS = {
  */
 export default function Toaster() {
   const [toasts, setToasts] = useState([]);
+  // MEH-4467: an action inside an open window answers in a toast. Under the
+  // window (z-toast) a phone sheet hid it completely, so a failed action looked
+  // like a button that does nothing. While a window is open the stack goes above
+  // it, and to the top of the screen, away from the window's own buttons.
+  const [overWindow, setOverWindow] = useState(false);
 
   useEffect(() => {
-    const update = () => setToasts([...getToasts()]);
+    const update = () => {
+      setToasts([...getToasts()]);
+      setOverWindow(document.querySelector('[role="dialog"][aria-modal="true"]') !== null);
+    };
     update();
     const unsubscribe = subscribe(update);
     return () => {
@@ -54,17 +62,19 @@ export default function Toaster() {
       // (measured: cssLeft 187.5px, computedW 256px, item max-content 382px). Fix:
       // give the container a viewport-driven width (`w-[92vw] max-w-[28rem]`) and
       // `items-center` so the flex column does not stretch its child; the item
-      // sizes itself via `w-fit min-w-[16rem] max-w-full` (below), so short toasts
+      // sizes itself via `w-fit min-w-[min(16rem,100%)] max-w-full` (below), so short toasts
       // stay snug at the 16rem floor and long ones fill up to 92vw/28rem (~2 lines).
       // MEH-2148: the 5rem was a static copy of the nav clearance; derived now,
       // with 5rem kept as the fallback so a pre-hydration or desktop render is
       // byte-identical to before. `md:bottom-6` and the cookie term unchanged.
-      // NOTE the ordering: `eslint-disable-next-line` applies to the NEXT LINE
-      // only, so this note has to sit ABOVE it. Putting it in between detached
-      // the directive from the className and made it an unused-directive ERROR
-      // (eslint.config.mjs:15 reportUnusedDisableDirectives). Caught by lint.
-      // eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom
-      className="vv-pin fixed bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-toast w-[92vw] max-w-[28rem] flex flex-col-reverse items-center gap-2 pointer-events-none"
+      // The className is a template literal (MEH-4467), which no-restricted-syntax
+      // does not read, so it needs no eslint-disable; the RTL guard still does.
+      // rtl-ok: horizontal centering idiom
+      className={`fixed left-1/2 -translate-x-1/2 w-[92vw] max-w-[28rem] flex items-center gap-2 pointer-events-none ${
+        overWindow
+          ? "top-[max(1rem,env(safe-area-inset-top))] z-toast-over-window flex-col"
+          : "vv-pin bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px))] md:bottom-6 z-toast flex-col-reverse"
+      }`}
       role="status"
       aria-live="polite"
       aria-atomic="true"
@@ -82,7 +92,7 @@ export default function Toaster() {
           onFocus={() => holdToast(t.key)}
           onBlur={() => releaseToast(t.key)}
           className={[
-            "pointer-events-auto w-fit min-w-[16rem] max-w-full px-5 py-3 rounded-md shadow-lg text-sm font-medium flex items-center gap-3",
+            "pointer-events-auto w-fit min-w-[min(16rem,100%)] max-w-full px-5 py-3 rounded-md shadow-lg text-sm font-medium flex flex-wrap items-center gap-3",
             "animate-[toast-in_200ms_ease-out]",
             t.type === "error"
               ? "bg-danger-600 text-white"
@@ -96,7 +106,7 @@ export default function Toaster() {
               {icon}
             </span>
           )}
-          <span className="min-w-0 flex-1">{t.message}</span>
+          <span className="max-w-full flex-1 break-words">{t.message}</span>
           {t.action?.onClick && (
             <Pressable
               onClick={() => {
@@ -109,10 +119,12 @@ export default function Toaster() {
               {t.action.label}
             </Pressable>
           )}
+          {/* Pressed: its job is done, and it must not follow the person to the page it named. */}
           {t.action?.href && (
             <Link
               href={t.action.href}
-              className="underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"
+              onClick={() => closeToast(t.key)}
+              className="-my-3 -me-3 inline-flex min-h-touch items-center px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}

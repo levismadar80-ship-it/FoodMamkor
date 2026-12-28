@@ -14,10 +14,11 @@ Related:  backend/app/services/booking_cancellations.py
 History:  MEH-3227 (creation)
 """
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 
+from app.services.email_dates import day_he  # noqa: E402
 from app.models.models import (
     Event,
     Experience,
@@ -138,7 +139,7 @@ def _experience(db, host, days=7, **kw):
         host_user_id=host.id,
         event_date=israel_today() + timedelta(days=days),
         location_type="home",
-        city="בנימינה",
+        city="בנימינה-גבעת עדה",
         status="approved",
         is_active=True,
         participants_count=0,
@@ -365,7 +366,7 @@ class TestEventChanges:
         assert _statuses(db, Registration, [reg.id]) == [("registered",)]
         assert _kinds(sent) == [("send_registrant_moved", "a@example.com")]
         message = sent[0][2]
-        assert message.date_text == new_date.strftime("%d.%m.%Y")
+        assert message.date_text == day_he(new_date)
         assert message.cancel_url.endswith("/registration/tok-a@example.com")
 
     def test_an_edit_that_keeps_the_date_sends_nothing(self, client, db, sent):
@@ -406,7 +407,7 @@ class TestExperienceChanges:
         assert _statuses(db, Registration, [reg.id]) == [("cancelled",)]
         assert _kinds(sent) == [("send_registrant_cancelled", "a@example.com")]
         # a home address stays private — the city only
-        assert sent[0][2].place == "בנימינה"
+        assert sent[0][2].place == "בנימינה-גבעת עדה"
 
     def test_deleting_an_experience_mails_its_registrants(self, client, db, sent):
         _, owner = _business(db)
@@ -419,7 +420,7 @@ class TestExperienceChanges:
     def test_moving_an_experience_sends_the_new_date(
         self, client, db, sent, monkeypatch
     ):
-        import app.routers.experiences as ex_router
+        import app.services.experience_writes as ex_router
 
         verdict = {"status": "APPROVED", "reason": None, "suggestion": None}
         monkeypatch.setattr(ex_router, "validate_experience", lambda _: verdict)
@@ -434,7 +435,7 @@ class TestExperienceChanges:
         )
         assert r.status_code == 200, r.text
         assert _kinds(sent) == [("send_registrant_moved", "a@example.com")]
-        assert sent[0][2].date_text == new_date.strftime("%d.%m.%Y")
+        assert sent[0][2].date_text == day_he(new_date)
 
 
 # ---------- the copy itself (approved 14/11) ----------
@@ -567,3 +568,135 @@ class TestReviewCells:
         )
         assert r.status_code == 200, r.text
         assert sent == []
+
+
+# MEH-4467: midnight has always passed, so this start is behind us on any clock.
+EARLIER_TODAY = time(0, 0)
+
+
+class TestAnItemThatAlreadyStartedToday:
+    """MEH-4467: «upcoming» went by the day alone, so in the evening an event
+    of this morning was still ahead: its guests were told it was cancelled."""
+
+    @pytest.mark.parametrize("how", ["delete", "cancel", "move", "delist"])
+    def test_nobody_is_told_about_this_mornings_event(self, client, db, sent, how):
+        producer, owner = _business(db)
+        ev = _event(db, producer, days=0, event_time=EARLIER_TODAY)
+        reg = _signup(db, ev, "came@example.com")
+        if how == "delete":
+            r = client.delete(f"/events/{ev.id}", headers=auth_header(owner))
+        elif how == "delist":
+            r = client.post(
+                f"/admin/producers/{producer.id}/toggle-status",
+                headers=auth_header(_admin(db)),
+            )
+        else:
+            later = (israel_today() + timedelta(days=7)).isoformat()
+            body = {"is_active": False} if how == "cancel" else {"event_date": later}
+            r = client.put(f"/events/{ev.id}", json=body, headers=auth_header(owner))
+        assert r.status_code in (200, 204), r.text
+        assert [c for c in sent if c[1] == "came@example.com"] == []
+        if how != "delete":
+            assert _statuses(db, Registration, [reg.id]) == [("registered",)]
+
+    def test_a_listed_date_that_started_today_stays(self, client, db, sent):
+        _, owner = _business(db)
+        ex = _experience(db, owner, days=-30, is_recurring=True)
+        reg = _signup(db, ex, "today@example.com")
+        reg.session_date, reg.session_time = israel_today(), EARLIER_TODAY
+        ahead = _signup(db, ex, "next@example.com")
+        ahead.session_date = israel_today() + timedelta(days=7)
+        ahead.session_time = time(10, 0)
+        db.commit()
+        r = client.delete(f"/experiences/{ex.id}", headers=auth_header(owner))
+        assert r.status_code == 200, r.text
+        assert [to for _, to, _, _ in sent] == ["next@example.com"]
+
+
+class TestACourseInTheMiddle:
+    """MEH-4467: a course's own date is its first meeting, so from the second
+    week on it counted as past and its guests were told nothing."""
+
+    def _course(self, db, owner):
+        days = (-7, 7, 14)
+        meetings = [
+            {"date": (israel_today() + timedelta(days=d)).isoformat(), "time": "18:00"}
+            for d in days
+        ]
+        ex = _experience(
+            db, owner, days=-7, event_time=time(18, 0), course_meetings=meetings
+        )
+        _signup(db, ex, "student@example.com")
+        return ex, meetings
+
+    def test_cancelling_it_tells_the_registrants(self, client, db, sent):
+        _, owner = _business(db)
+        ex, _ = self._course(db, owner)
+        r = client.put(
+            f"/experiences/{ex.id}",
+            json={"is_active": False},
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+        assert _kinds(sent) == [("send_registrant_cancelled", "student@example.com")]
+
+    @pytest.mark.parametrize("how", ["cancel", "delete"])
+    def test_stopping_it_keeps_the_counted_booking(self, client, db, sent, how):
+        """The guests came to the first meeting: stopping the course before the
+        last one must not erase the commission."""
+        from app.models.billing import BillableEvent
+        from app.models.models import Registration
+
+        producer, owner = _business(db)
+        ex, _ = self._course(db, owner)
+        reg = db.query(Registration).filter_by(experience_id=ex.id).one()
+        db.add(
+            BillableEvent(
+                producer_id=producer.id,
+                kind="experience_registration",
+                source_id=reg.id,
+                quantity=1,
+                base_amount_agorot=10000,
+                price_list_version=1,
+                fee_agorot=500,
+                status="counted",
+            )
+        )
+        db.commit()
+        url, headers = f"/experiences/{ex.id}", auth_header(owner)
+        if how == "cancel":
+            r = client.put(url, json={"is_active": False}, headers=headers)
+        else:
+            r = client.delete(url, headers=headers)
+        assert r.status_code == 200, r.text
+        db.expire_all()
+        assert db.query(BillableEvent).one().status == "counted"
+        # The email names no date: the only one it knows is behind her.
+        assert sent[0][2].date_text == ""
+
+    def test_moving_a_later_meeting_tells_the_registrants(self, client, db, sent):
+        import app.services.booking_cancellations as bc
+
+        _, owner = _business(db)
+        ex, meetings = self._course(db, owner)
+        meetings[2]["date"] = (israel_today() + timedelta(days=21)).isoformat()
+        db.expire_all()
+        old = list(ex.course_meetings)
+        ex.course_meetings = meetings
+        from fastapi import BackgroundTasks
+
+        tasks = BackgroundTasks()
+        assert bc.notify_course_changed(db, ex, old, tasks, False) == 1
+
+    def test_blocking_the_business_counts_and_tells_them(self, client, db, sent):
+        import app.services.booking_cancellations as bc
+
+        producer, owner = _business(db)
+        self._course(db, owner)
+        assert bc.count_open_bookings(db, producer) == 1
+        r = client.post(
+            f"/admin/producers/{producer.id}/toggle-status",
+            headers=auth_header(_admin(db)),
+        )
+        assert r.status_code == 200, r.text
+        assert ("send_registrant_delisted", "student@example.com") in _kinds(sent)

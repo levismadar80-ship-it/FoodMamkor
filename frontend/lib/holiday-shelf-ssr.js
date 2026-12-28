@@ -6,13 +6,16 @@
  *           קורה» after the page has painted (05/12: Hanukkah's shelf pushed
  *           the strip off a phone screen, CLS 0.57, flows/65 load guard).
  * Touches:  GET /categories, /producers through lib/server-first-json.js
- *           (one attempt, 2.5 s, kept a minute with the page).
- * Does NOT: pick the rows (lib/holiday-shelf-rows.js does, for both sides)
+ *           (one attempt, 2.5 s, kept as long as the page: HOME_CACHE, MEH-4825).
+ *           Called inside the home page's "use cache" (fetchFirstPaint): it reads
+ *           the clock, and after a failed read it asks that scope for a minute.
+ * Does NOT: open a cache scope itself, pick the rows (lib/holiday-shelf-rows.js does, for both sides)
  *           or apply the admin override (/holiday-mode stays the browser's;
  *           a different holiday there drops this seed).
  * History:  MEH-4110 follow-up, 05/12 (creation; its card waits for room in Linear).
  */
 import { cacheLife } from "next/cache";
+import { HOME_CACHE, HOME_RETRY_LIFE } from "@/lib/producer-cache";
 import { serverFirstJson } from "@/lib/server-first-json";
 import { getActiveHoliday } from "@/lib/holidays";
 import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
@@ -32,7 +35,7 @@ function trackedServerGet() {
     const query = params
       ? `?${new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]))}`
       : "";
-    const data = await serverFirstJson(`${path}${query}`, Array.isArray);
+    const data = await serverFirstJson(`${path}${query}`, Array.isArray, HOME_CACHE);
     if (data === null) state.failed = true;
     return data;
   };
@@ -47,11 +50,6 @@ function trackedServerGet() {
  *   SEED_BUDGET_MS (the shelf then reads it in the browser, as before).
  */
 export async function fetchHolidayShelfSeed() {
-  // Which holiday is up reads the clock, and under cacheComponents a clock read
-  // while prerendering must sit in "use cache" (the build failed on `new Date()`
-  // for /he without it). A minute, like the page's other first-paint reads.
-  "use cache";
-  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
   const now = new Date();
   const holiday = getActiveHoliday(null, now);
   if (!holiday) return null;
@@ -64,9 +62,13 @@ export async function fetchHolidayShelfSeed() {
   });
   try {
     const result = await Promise.race([loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX, get), late]);
-    if (!result || state.failed) return null;
+    if (!result || state.failed) {
+      cacheLife(HOME_RETRY_LIFE);
+      return null;
+    }
     return { key: holiday.key, upcoming: Boolean(holiday.upcoming), asOf: now.toISOString(), ...result };
   } catch {
+    cacheLife(HOME_RETRY_LIFE);
     return null;
   } finally {
     // The budget's timer would otherwise stay pending after a fast answer.

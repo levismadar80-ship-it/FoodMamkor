@@ -31,8 +31,6 @@ const ROOT = path.resolve(__dirname, "..");
 const BAND_EXCEPTIONS = [
   // the green «היכרות» band: its eyebrow is the h2, on a dark ground
   { file: "app/[locale]/home/HomeStaticBlocks.jsx", inner: 't("eyebrow")' },
-  // the Friday delivery banner strip above the rows
-  { file: "components/FridayDeliveryStrip.jsx", inner: 't("title_alt")' },
   // a dialog title, not a row (the city picker HomeClient opens)
   { file: "components/LocationModal.jsx", inner: 't("title")' },
 ];

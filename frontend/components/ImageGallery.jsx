@@ -2,8 +2,6 @@
 "use client";
 
 import SeedMark from "@/components/brand/SeedMark";
-import dynamic from "next/dynamic";
-import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, ViewTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
@@ -14,9 +12,7 @@ import FavoriteButton from "./FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
-// MEH-4467: opens only after a tap, so its code loads then.
-// REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
-const Lightbox = dynamic(optionalChunk(() => import("./Lightbox"), "Lightbox"), { ssr: false });
+import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so its code loads then
 import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.
@@ -198,7 +194,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             Never rotated or mirrored. Replaces the 6% green tint and the מ·ה
             corner monogram. */}
         <div
-          className="relative bg-background-alt px-6 pb-6 pt-16 md:pt-20 flex items-end min-h-[120px] md:min-h-[150px]"
+          className="[container:masthead/inline-size] relative bg-background-alt px-6 pb-6 pt-16 md:pt-20 flex items-end min-h-[120px] md:min-h-[150px]"
           data-testid="gallery-tint-layer"
         >
           {/* MEH-2844 (Sapir 08/11): below lg the bell/share/heart circles
@@ -217,7 +213,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
               vertically centred there, as on the board. */}
           <SeedMark
             size={SUPERGRAPHIC_PX}
-            className="absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:-end-[140px] pointer-events-none select-none"
+            className="[@container_masthead_(max-width:14rem)]:hidden absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:-end-[140px] pointer-events-none select-none"
           />
           {/* MEH-815: h1 rendered unconditionally — ProducerHeader always omits
               its own name h1 when imageless, so the masthead must always supply
@@ -229,10 +225,13 @@ export default function ImageGallery({ images = [], producerId = null, producerN
           {/* MEH-2833: the name block stops short of the bloom + a 12px gap,
               so the h1 never sits on a seed at any width. MEH-2844: the bloom
               shows more of itself below lg — 130px on a phone (→ 9rem), 185px
-              at md (→ 12.5rem); 140px from lg as before (→ 9.5rem). */}
+              at md (→ 12.5rem); 140px from lg as before (→ 9.5rem).
+              Enlarged text on a phone (a container's rem follows it): the
+              bloom goes and the name gets the whole line. Beside it a name at
+              200% kept 22px, a letter a line (25/12, 23 of 37 businesses). */}
           <div
             data-testid="masthead-name-block"
-            className="relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] md:max-w-[calc(100%-12.5rem)] lg:max-w-[calc(100%-9.5rem)]"
+            className="relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] [@container_masthead_(max-width:14rem)]:max-w-full md:max-w-[calc(100%-12.5rem)] lg:max-w-[calc(100%-9.5rem)]"
           >
             {/* MEH-2833: a long single word wraps inside the capped block
                 instead of running into the bloom. */}
@@ -303,7 +302,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                 >
                   {tBadge("verified_popover_link")}
                   {/* Forward chevron points LEFT in RTL (MEH-1334 revision-1 #11) */}
-                  <CaretLeft size={14} aria-hidden="true" />
+                  <CaretLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
                 </LocaleLink>
               </Popover>
             )}
@@ -408,6 +407,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             alt={imageAlt(1)}
             fill
             priority
+            fetchPriority="high" // Next 16 preloads a `priority` image without it
             className="object-cover"
             sizes="(min-width: 1024px) 40vw, 45vw"
           />
@@ -487,28 +487,12 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             aria-hidden={i === current ? undefined : true}
             fill
             priority={i === 0}
+            fetchPriority={i === 0 ? "high" : undefined}
             className={`object-cover${i === current ? "" : " opacity-0"}`}
             sizes="(max-width: 768px) 100vw, 60vw"
           />
         ))}
       </Pressable>
-      {images.length > 1 && (
-        <>
-          {/* MEH-1047 chunk 2: thin gold progress bar (replaces the dots).
-              Fill width tracks the current slide; decorative — swipe drives
-              navigation, tap opens the lightbox for full arrow-key nav. */}
-          <div
-            className="absolute bottom-0 inset-x-0 h-1 bg-white/30"
-            data-testid="gallery-progress"
-            aria-hidden="true"
-          >
-            <div
-              className="h-full bg-accent transition-[width] duration-base ease-quart"
-              style={{ width: `${((current + 1) / images.length) * 100}%` }}
-            />
-          </div>
-        </>
-      )}
     </div>
     {/* MEH-1334: mobile overlay for the imaged state — pinned over the hero
         corner. MEH-2671: moved to top-END (left, RTL) with the heart leading,
@@ -532,9 +516,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     )}
     {images.length > 1 && (
       <div
+        // 56px up: the business card covers the photo's last 44px on a phone.
         // A business with a video has «סרטון» in that corner: the counter
         // stands above it.
-        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-16" : "bottom-4"}`}
+        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
         data-testid="gallery-counter"
       >
         {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}
@@ -572,19 +557,21 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // Before React knows how the visitor arrived the arrow is in the HTML,
       // hidden (data-from-map-only, globals.css): the chip then takes the
       // corner itself, so it does not move 48px after load.
-      className={`absolute bottom-4 end-4 md:bottom-auto md:end-auto md:start-5 z-20 ${backButton ? "md:top-[4.25rem] md:[html:not([data-from-map])_div:has(>[data-from-map-only])~&]:top-5" : "md:top-5"}`}
+      className={`absolute bottom-14 end-4 md:bottom-auto md:end-auto md:start-5 z-20 ${backButton ? "md:top-[4.25rem] md:[html:not([data-from-map])_div:has(>[data-from-map-only])~&]:top-5" : "md:top-5"}`}
     />
     {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
         ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
         corner is free on both layouts: the back arrow is top-start, the
         circles top-end, the counter and «כל התמונות» bottom-end. pointer-events-none so a tap
-        there still opens the photo. */}
+        there still opens the photo.
+        27/12: from lg only. Below it the logo stands in the business card,
+        beside the name (ProducerDetail). */}
     <BusinessLogo
       url={logoUrl}
       size={72}
       // React holds the movement up to 500 ms for an eager <img> inside it.
       loading="lazy"
-      className="absolute bottom-4 start-4 md:bottom-5 md:start-5 z-10 ring-4 ring-surface shadow-sm pointer-events-none"
+      className="max-lg:hidden absolute bottom-5 start-5 z-10 ring-4 ring-surface shadow-sm pointer-events-none"
     />
     </div>
     </ViewTransition>

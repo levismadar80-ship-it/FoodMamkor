@@ -22,6 +22,7 @@ import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { withSeen } from "@/lib/use-seen";
+import { offerUndo } from "@/lib/offer-undo";
 import { showToast } from "@/lib/toast";
 import { isOpeningSoon } from "@/lib/availability";
 import { israelToday } from "@/lib/israel-date";
@@ -36,12 +37,22 @@ import Pressable from "@/components/ui/Pressable";
  */
 export default function OpeningDateField({ openingDate = null, onSaved }) {
   const t = useTranslations("dashboard.producer.availability");
+  const tCommon = useTranslations("common");
+  const tError = useTranslations("error");
   const today = israelToday(useNow());
   const soon = isOpeningSoon({ opening_date: openingDate }, today);
   const [open, setOpen] = useState(soon);
   const [value, setValue] = useState(soon ? openingDate || "" : "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  /** «ביטול» on a removed date. @param {string | null} before */
+  const putBack = async (before) => {
+    await api.put("/producers/me", withSeen({ opening_date: before }, { opening_date: null }));
+    onSaved?.(before);
+    setValue(before || "");
+    setOpen(true);
+  };
 
   /** @param {string | null} next */
   const save = async (next) => {
@@ -53,11 +64,18 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
     setBusy(true);
     try {
       await api.put("/producers/me", withSeen({ opening_date: next }, { opening_date: openingDate }));
-      showToast.success(next ? t("opening_date_saved") : t("opening_date_removed"));
       onSaved?.(next);
-      if (next === null) {
+      if (next) showToast.success(t("opening_date_saved"));
+      else {
         setValue("");
         setOpen(false);
+        offerUndo({
+          message: t("opening_date_removed"),
+          label: tCommon("undo"),
+          failed: t("opening_date_error"),
+          retry: tError("retry"),
+          undo: () => putBack(openingDate),
+        });
       }
     } catch (err) {
       showToast.error(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("opening_date_error"));
@@ -97,14 +115,14 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
         {soon && (
           <IconButton
             onClick={() => save(null)}
-            disabled={busy}
+            busy={busy}
             className="text-fg-muted hover:text-danger-600 transition inline-flex"
             label={t("opening_date_remove")}
           >
             <X size={14} weight="bold" aria-hidden="true" />
           </IconButton>
         )}
-        <Button type="button" onClick={() => save(value)} disabled={busy} variant="primary" size="sm">
+        <Button type="button" onClick={() => save(value)} busy={busy} variant="primary" size="sm">
           {t("vacation_confirm")}
         </Button>
       </div>

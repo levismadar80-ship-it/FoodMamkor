@@ -57,6 +57,10 @@ class Payoff(TypedDict):
     key: str
     with_per_100: float | None
     without_per_100: float | None
+    # «תמונה לכל מוצר» only (products-without-photo reminder, 25/12/2026):
+    # how many public products have no photo, out of how many. None elsewhere.
+    missing_count: int | None
+    total: int | None
 
 
 _cache: dict[str, Any] = {"at": 0.0, "day": None, "rates": None}
@@ -94,6 +98,13 @@ def _product_counts(
         pid: (int(n or 0), int(w or 0))
         for pid, n, w in q.group_by(Product.producer_id).all()
     }
+
+
+def product_photo_counts(db: Session, producer_id: UUID) -> tuple[int, int]:
+    """(public products, of them with a photo) for one business. The same
+    rule as the card and the site-wide averages; the weekly owner email reads
+    it too (weekly_owner_summary), so the two never disagree."""
+    return _product_counts(db, [producer_id]).get(producer_id, (0, 0))
 
 
 def _rate(clicks: int, views: int) -> float:
@@ -185,7 +196,7 @@ def page_payoffs(db: Session, producer_id: UUID) -> list[Payoff]:
     if producer is None:
         return []
     try:
-        n, w = _product_counts(db, [producer_id]).get(producer_id, (0, 0))
+        n, w = product_photo_counts(db, producer_id)
         images: list[str] | None = producer.images  # type: ignore[assignment]
         owner_photo: str | None = producer.owner_photo_url  # type: ignore[assignment]
         has = _features(images, owner_photo, n, w)
@@ -201,6 +212,8 @@ def page_payoffs(db: Session, producer_id: UUID) -> list[Payoff]:
                     "key": key,
                     "with_per_100": pair[0] if pair else None,
                     "without_per_100": pair[1] if pair else None,
+                    "missing_count": n - w if key == "product_photos" else None,
+                    "total": n if key == "product_photos" else None,
                 }
             )
         return out
@@ -214,4 +227,10 @@ def _reset_cache() -> None:
     _cache.update(at=0.0, day=None, rates=None)
 
 
-__all__ = ["PAYOFF_KEYS", "Payoff", "page_payoffs", "site_rates"]
+__all__ = [
+    "PAYOFF_KEYS",
+    "Payoff",
+    "page_payoffs",
+    "product_photo_counts",
+    "site_rates",
+]

@@ -75,7 +75,7 @@ def _interest_row(db, ex, email, **kw):
 
 @pytest.fixture(autouse=True)
 def _no_ai(monkeypatch):
-    import app.routers.experiences as exr
+    import app.services.experience_writes as exr
 
     monkeypatch.setattr(
         exr, "validate_experience", lambda payload: {"status": "APPROVED"}
@@ -262,8 +262,8 @@ class TestDateOpened:
         assert _put(client, host, ex, sessions=[_s(D1)]).status_code == 200
         got = _mails(db, "interest_date_opened")
         assert sorted(got) == [
-            ("a@example.com", f"נפתח מועד ל{ex.title}"),
-            ("b@example.com", f"נפתח מועד ל{ex.title}"),
+            ("a@example.com", f"נפתח מועד ל«{ex.title}»"),
+            ("b@example.com", f"נפתח מועד ל«{ex.title}»"),
         ]
         body = db.query(EmailOutbox).filter_by(kind="interest_date_opened").first()
         assert D1.strftime("%d.%m.%Y") in body.body
@@ -305,7 +305,7 @@ class TestDateOpened:
         host, ex = _workshop(db)
         # MEH-4150: a real APPROVED re-publishes at once; FLAGGED keeps the
         # page in moderation, which is the case this test is about.
-        import app.routers.experiences as exr
+        import app.services.experience_writes as exr
 
         monkeypatch.setattr(
             exr, "validate_experience", lambda payload: {"status": "FLAGGED"}

@@ -17,10 +17,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import Button from "@/components/ui/Button";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { SkeletonBlock } from "@/components/Skeleton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 
 // Why the buttons are not shown, per the server's mark_state ("open" shows them).
 /** @type {Record<string, string>} */
@@ -37,6 +41,8 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
   const tSettings = useTranslations("group_buys.dashboard.settings");
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
   const tStatus = useTranslations("rescue.dashboard.status");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState(/** @type {any} */ (null));
   const [busy, setBusy] = useState("");
@@ -91,7 +97,8 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
         : api.post(`/group-buys/${gb.id}/commits/${commitId}/no-show`));
       await load();
     } catch (error_) {
-      setError(detailToMessage(error_.response?.data?.detail) || tSettings("failed"));
+      // «לא הגיע» was asked in a dialog, so the list may be scrolled away: a toast.
+      (kind === "no-show" ? showToast.error : setError)(failMessage(error_));
       // Another tab may have marked it already: show what the server holds.
       await load(true);
     } finally {
@@ -106,13 +113,18 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
         size="sm"
         onClick={toggle}
         aria-expanded={open}
+        // The text lines up with the card's other lines, as «הגדרות הצטרפות» under it does.
+        className="!px-0"
         data-testid="group-buy-pickups-toggle"
       >
         {t("title")}
       </Button>
       {open && (
         <div className="mt-2 space-y-2">
-          {error && <InlineMessage>{error}</InlineMessage>}
+          {error && (data
+            ? <InlineMessage>{error}</InlineMessage>
+            : <ListLoadError inline message={error} onRetry={() => load(false)} testId="group-buy-pickups-load-error" />)}
+          {!error && !data && <SkeletonBlock as="div" className="h-5 w-40 rounded" aria-busy="true" data-testid="group-buy-pickups-loading" />}
           {data && HINT_BY_STATE[data.mark_state] && (
             <p className="text-xs text-fg-muted" data-testid="group-buy-pickups-wait">{t(HINT_BY_STATE[data.mark_state])}</p>
           )}
@@ -133,11 +145,11 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
                     {p.no_show_at && <span className="text-sm text-danger-700">{tStatus("no_show")}</span>}
                     {data.can_mark && !p.handed_at && !p.no_show_at && (
                       <>
-                        <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => markAs(p.id, "handed")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-handed">
+                        <Button size="sm" variant="primary" busy={busy === p.id} onClick={() => markAs(p.id, "handed")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-handed">
                           {tStatus("handed")}
                         </Button>
                         {allowNoShow && (
-                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
+                          <Button size="sm" variant="outlined" busy={busy === p.id} onClick={() => ask({ title: tAsk("no_show.title"), body: tAsk("no_show.body_group"), confirm: tAsk("no_show.confirm"), run: () => markAs(p.id, "no-show") })} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
                             {tStatus("no_show")}
                           </Button>
                         )}
@@ -150,6 +162,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
           )}
         </div>
       )}
+      {question}
     </div>
   );
 }

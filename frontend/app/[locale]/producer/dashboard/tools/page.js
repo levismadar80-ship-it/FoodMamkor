@@ -36,11 +36,12 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
+import PageTitle from "@/components/ui/PageTitle";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Basket, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
+import { ShoppingBagOpen, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
@@ -48,6 +49,7 @@ import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
@@ -115,16 +117,16 @@ export default function ProducerDashboardToolsPage() {
   if (loadError) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <div
+        <Card padding="xl"
           data-testid="tools-load-error"
-          className="bg-surface border border-border rounded-lg p-6 text-center"
+          className="text-center"
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.tools")}</p>
           <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
             {t("section_errors.retry_cta")}
           </Button>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -158,7 +160,7 @@ export default function ProducerDashboardToolsPage() {
       {/* MEH-2429: every other dashboard page has an h1; this one had none, so
           a screen reader landed on a page with no heading. The visible text is
           the existing nav label — no new copy. */}
-      <h1 className="font-headline-lg text-xl font-bold text-text mb-6">{t("nav.tools")}</h1>
+      <PageTitle kind="tool" className="mb-6">{t("nav.tools")}</PageTitle>
       {/* MEH-3669: grouped by what the owner came to do (Shopify / Open Food
           Network pattern; research in the card). The four offer tiles are two
           cards now, «אירועים» and «הזדמנויות» — the split the bottom nav shows
@@ -204,7 +206,7 @@ export default function ProducerDashboardToolsPage() {
             {rescueOn && !isOrganizer && (
               <ToolGroupCard
                 testId="tool-group-rescue"
-                Icon={Basket}
+                Icon={ShoppingBagOpen}
                 title={tFeat("rescue_bags.tile_title")}
                 sub={tFeat("rescue_bags.tile_line")}
                 items={[{ href: "/producer/dashboard/rescue", title: t("quick_links.rescue.title"), sub: t("quick_links.rescue.sub") }]}

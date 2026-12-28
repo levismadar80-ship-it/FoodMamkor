@@ -48,6 +48,26 @@ async function typeAndWaitForSuggestions(value) {
 }
 
 describe("CitiesAutocomplete (MEH-1254)", () => {
+  it("MEH-4467: Enter adds only a town she can see: ArrowDown on a closed list opens it first", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const input = await typeAndWaitForSuggestions("זכרון");
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("option")).toBeNull();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", screen.getAllByRole("option")[0].id);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith([CITIES[0]]);
+  });
+
+  it("MEH-4467: two of these fields on one page never share a row id", async () => {
+    render(<><Harness onChange={vi.fn()} /><Harness onChange={vi.fn()} /></>);
+    for (const input of screen.getAllByRole("combobox")) fireEvent.change(input, { target: { value: "זכרון" } });
+    await vi.waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(4), { timeout: 2000 });
+    const ids = screen.getAllByRole("option").map((row) => row.id);
+    expect(new Set(ids).size).toBe(4);
+  });
+
   it("Enter commits an exact match even with multiple suggestions and no active index", async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);

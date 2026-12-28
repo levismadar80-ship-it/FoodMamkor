@@ -3,8 +3,9 @@
 
 Sapir, 23/12/2026, approved it with the rest of the missing pieces (MEH-4467).
 Every number here is already guarded per PR somewhere; what no guard shows is
-the direction over a month, and which files are both big and changed all the
-time. It reads git only: the baselines the ratchets keep, and the source, at
+the direction over a month, which files are both big and changed all the time,
+which test files repeat each other (the monthly clean-up, Sapir 25/12/2026), and
+which files change together with no import between them (Sapir 26/12/2026). It reads git only: the baselines the ratchets keep, and the source, at
 two commits. It blocks nothing and writes nothing.
 
     python3 scripts/ops/quality_report.py [--days 30] [--today YYYY-MM-DD]
@@ -23,7 +24,7 @@ import re
 import subprocess
 import sys
 import tarfile
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +37,9 @@ BIG = 1000
 COMPLEX = 20
 CHURN_DAYS = 90
 TOP = 10
+ALIKE = 0.5
+TOGETHER_TIMES = 6
+TOGETHER_MAX = 20
 
 PATHS = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", "tests", "frontend/__tests__", "frontend/e2e", BASELINES, ".github/workflows/pr-checks.yml"]
 
@@ -176,6 +180,80 @@ def hot_files(snap: Snapshot, changes: Counter[str]) -> list[tuple[str, int, int
     return sorted(scored, key=lambda r: (-r[1] * r[2], r[0]))[:TOP]
 
 
+def mentions(path: str, text: str) -> bool:
+    """Does `text` import the file at `path`, by its name?"""
+    name = Path(path).stem
+    if name in ("page", "index", "route", "__init__"):
+        name = Path(path).parent.name
+    return bool(re.search(rf"\b(import|from|require)\b[^\n]*\b{re.escape(name)}\b", text))
+
+
+def moving_together(snap: Snapshot, head: str, since: str) -> list[tuple[int, int, str, str]]:
+    """(percent, times, file, file): files that change in the same commits though
+    neither imports the other. Often one rule written in two places: a copy no
+    text comparison sees. A place to look, not a verdict. A commit of more than
+    TOGETHER_MAX source files says nothing about two of them and is left out."""
+    log = git("-c", "core.quotePath=false", "log", "--no-merges", "--no-renames", f"--since={since}T00:00:00Z", "--format=%x00", "--name-only", head).decode()
+    alone: Counter[str] = Counter()
+    both: Counter[tuple[str, str]] = Counter()
+    for commit in log.split("\0"):
+        files = sorted({p for p in commit.splitlines() if is_source(p) and p in snap})
+        if files and len(files) <= TOGETHER_MAX:
+            alone.update(files)
+            both.update((a, b) for i, a in enumerate(files) for b in files[i + 1:])
+    found = []
+    for (a, b), n in both.items():
+        share = n / min(alone[a], alone[b])
+        if n >= TOGETHER_TIMES and share >= ALIKE and not mentions(a, snap[b]) and not mentions(b, snap[a]):
+            found.append((round(100 * share), n, a, b))
+    return sorted(found, key=lambda r: (-r[0] * r[1], r[2], r[3]))
+
+
+def render_together(pairs: list[tuple[int, int, str, str]]) -> str:
+    out = ["", f"### קבצים שמשתנים יחד בלי קשר ביניהם ({CHURN_DAYS} ימים)", "", f"נמצאו {len(pairs)}. לפעמים זה אותו כלל שכתוב בשני מקומות, ואז כדאי שיהיה לו מקום אחד."]
+    if pairs:
+        out += ["", "| יחד | פעמים | קובץ | קובץ |", "|---|---|---|---|"]
+        out += [f"| {share}% | {n} | `{a}` | `{b}` |" for share, n, a, b in pairs[:TOP]]
+    return "\n".join(out)
+
+
+def test_changes(old: str, head: str) -> tuple[int, int]:
+    """(new test files, deleted test files); a renamed file is neither."""
+    log = git("-c", "core.quotePath=false", "diff", "-M", "--diff-filter=AD", "--name-status", old, head, "--", "tests", "frontend").decode()
+    kinds = Counter(line.split("\t")[0] for line in log.splitlines() if TEST.match(line.split("\t")[1]))
+    return kinds["A"], kinds["D"]
+
+
+def alike_tests(snap: Snapshot) -> list[tuple[int, str, str]]:
+    """(percent, file, file): test files where at least ALIKE of the shorter one's lines are also in the other.
+
+    A place to look and not a verdict: shared set-up counts too, so two files may
+    look alike and check different things. Imports, comments and short lines are
+    left out, and so is a line that more than 20 files share."""
+    lines = {}
+    for path, text in snap.items():
+        if TEST.match(path):
+            kept = {ln.strip() for ln in text.splitlines()}
+            kept = {ln for ln in kept if len(ln) >= 20 and not ln.startswith(("import ", "from ", "//", "*", "#", "/*"))}
+            if len(kept) >= 10:
+                lines[path] = kept
+    where: defaultdict[str, list[str]] = defaultdict(list)
+    for path in sorted(lines):
+        for line in lines[path]:
+            where[line].append(path)
+    shared = Counter((a, b) for paths in where.values() if len(paths) <= 20 for i, a in enumerate(paths) for b in paths[i + 1:])
+    pairs = [(round(100 * n / min(len(lines[a]), len(lines[b]))), a, b) for (a, b), n in shared.items()]
+    return sorted((p for p in pairs if p[0] >= 100 * ALIKE), key=lambda p: (-p[0], p[1], p[2]))
+
+
+def render_tests(changes: tuple[int, int], alike: list[tuple[int, str, str]]) -> str:
+    out = ["", "### ניקוי הבדיקות", "", f"נוספו {changes[0]:,} קבצי בדיקה ונמחקו {changes[1]:,}. זוגות דומים (לפחות {ALIKE:.0%} מהשורות של הקצר מביניהם): {len(alike)}."]
+    if alike:
+        out += ["", "מאחדים או מוחקים רק אחרי הוכחה ששום תקלה לא תחמוק (`.claude/rules/testing-specs.md`, «Monthly clean-up of tests»). קבצים דומים יכולים לבדוק דברים שונים.", "", "| דומים | קובץ | קובץ |", "|---|---|---|"]
+        out += [f"| {n}% | `{a}` | `{b}` |" for n, a, b in alike[:TOP]]
+    return "\n".join(out)
+
+
 def releases(since: str) -> tuple[int, int] | None:
     """(releases, of them hotfixes) on main. A hotfix is counted by its title only."""
     if subprocess.run(["git", "rev-parse", "--verify", "--quiet", "origin/main"], cwd=ROOT, capture_output=True, check=False).returncode:
@@ -214,10 +292,13 @@ def main() -> int:
         print(f"quality report: {', '.join(gone)} is not there any more; fix PATHS and SOURCE in this script", file=sys.stderr)
         return 2
     now = snapshot(head)
-    hot = hot_files(now, churn(head, (args.today - dt.timedelta(days=CHURN_DAYS)).isoformat()))
+    quarter = (args.today - dt.timedelta(days=CHURN_DAYS)).isoformat()
+    hot = hot_files(now, churn(head, quarter))
     before = snapshot(old)
     rules = set(by_rule(before, "eslint-ratchet-baseline.tsv") or {}) - {COGNITIVE}
     print(render(metrics(now, rules), metrics(before, rules), hot, releases(since), args.days))
+    print(render_together(moving_together(now, head, quarter)))
+    print(render_tests(test_changes(old, head), alike_tests(now)))
     return 0
 
 

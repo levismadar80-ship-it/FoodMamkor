@@ -103,6 +103,12 @@ describe("goal line", () => {
     expect(text("group-buy-goal-reached")).toBe("goal_reached");
   });
 
+  it("the business stopped joining: no places line beside «עצר את ההצטרפות»", async () => {
+    await show({ status: "funded", commits_count: 3, joins_closed: true });
+    expect(screen.getByText("joins_closed")).toBeTruthy();
+    expect(text("group-buy-spots-left")).toBeNull();
+  });
+
   it("expired after the goal: no goal line, no places", async () => {
     await show({ status: "funded", commits_count: 3, deadline: PAST });
     expect(text("group-buy-goal-reached")).toBeNull();

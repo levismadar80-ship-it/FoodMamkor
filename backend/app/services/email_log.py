@@ -33,6 +33,8 @@ from app.config import settings
 from app.models import Producer, User
 from app.models.email_events import EmailEvent, EmailLog
 from app.sentry import capture_background_exception
+from app.services.email_day_warning import warn_if_near_limit
+from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -53,6 +55,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "verify_email": False,
     "password_reset": False,
     "password_changed": False,
+    "passkey_changed": False,
     "email_changed": False,
     "duplicate_signup": False,
     "account_deleted": False,
@@ -74,6 +77,10 @@ EMAIL_KINDS: dict[str, bool] = {
     "holiday_hours": False,
     "page_freshness": False,
     "pending_nudge": False,
+    "submit_nudge": False,
+    # A later rename makes either one untrue.
+    "name_change_approved": False,
+    "name_change_rejected": False,
     "weekly_summary": False,
     "onboarding_2": False,
     "onboarding_3": False,
@@ -99,16 +106,23 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_business_reminder": False,
     "order_buyer_cancelled": True,
     "order_buyer_cant_come": False,
+    "order_change_accepted": True,
+    "order_expired": True,
+    "order_change_unanswered": True,
+    "order_change": False,  # its deadline passes
     "order_received": True,
     "order_confirmed": True,
     "order_ready": False,
     "order_closed": True,
+    "order_no_show": True,
     "order_sample": False,
     "review_request": False,
     "order_repeat_skipped_business": True,
     "order_repeat_skipped_buyer": True,
     "order_repeat_stopped_business": True,
     "order_repeat_stopped_buyer": True,
+    "blocked_orders_customer": True,
+    "blocked_orders_business": True,
     "owner_orders_tomorrow": False,
     "prepay_refund": False,
     "cart_reminder": False,
@@ -205,13 +219,19 @@ RESEND_COOLDOWN = timedelta(minutes=10)
 _LOCK_TIMEOUT_MS = 500
 
 # Emails to a business that hold a customer's name, phone or address.
+# tests/test_meh3404_email_log.py fails when a kind that may be sent again is
+# neither here nor on its reviewed list of kinds without them.
 CUSTOMER_DETAIL_KINDS = frozenset(
     {
         "access_request",
         "order_new_order",
         "order_buyer_cancelled",
+        "order_change_accepted",
+        "order_expired",
+        "order_change_unanswered",
         "order_repeat_skipped_business",
         "order_repeat_stopped_business",
+        "blocked_orders_business",
         "group_buy_joined",
         "group_buy_funded",
         "owner_new_registration",
@@ -235,7 +255,7 @@ ResendOutcome = Literal[
 def address_hash(address: str) -> str:
     """Keyed fingerprint of an address, case ignored. The server secret keeps
     a leaked table from being checked against a list of known addresses."""
-    normalized = address.strip().lower()
+    normalized = canonical_email(address)
     return hmac.new(
         settings.secret_key.encode(), f"email-log:{normalized}".encode(), hashlib.sha256
     ).hexdigest()
@@ -246,7 +266,7 @@ def _account_behind(db: Session, address: str) -> tuple[Any, Any]:
     it, as routers/resend_webhook._fields picks it (Refs MEH-4259)."""
     match = (
         db.query(User.id, User.producer_id)
-        .filter(func.lower(User.email) == address.strip().lower())
+        .filter(func.lower(User.email) == canonical_email(address))
         .order_by(User.producer_id.is_(None), User.created_at, User.id)
         .first()
     )
@@ -286,12 +306,16 @@ def record_send(
                 )
             )
             db.commit()
+            if outcome != "failed":
+                warn_if_near_limit(db)
     except Exception as exc:  # noqa: BLE001 — a lost log row never costs an email
         try:
             capture_background_exception(exc, task="email_log")
             # The class only: a database error can quote the row's values.
             logger.warning(
-                "[EMAIL-LOG] row not written (kind=%s): %s", kind, type(exc).__name__
+                "[EMAIL-LOG] row or day count failed (kind=%s): %s",
+                kind,
+                type(exc).__name__,
             )
         except Exception:  # noqa: BLE001 — reporting must not raise either
             pass

@@ -12,7 +12,7 @@
  * editorial guide, not a marketplace) but not everyday Hebrew, and QA
  * (26/07) stopped at it: "מה זאת אומרת מדריך??". The substance is
  * unchanged: every clause is derived from existing /terms wording (§1
- * מהות השירות, §2 רישוי, §4 אחריות), so no new legal claim is made and
+ * מהות השירות, §3 אחריות; רישוי is in /terms/business §1), so no new legal claim is made and
  * the declared verification scope is not widened. Copy locked by Sapir
  * (variant A) — do not reword without re-approval; it is legal copy.
  * Three keys collapsed to two (body + terms_link) because variant A
@@ -33,7 +33,7 @@ export default function DirectoryDisclaimer({ className = "" }) {
     // MEH-2592: plain small grey text at the page end, no box — fine print
     // reads as fine print. The words are untouched (legal copy, see above).
     <div
-      className={`text-xs text-fg-muted leading-relaxed ${className}`}
+      className={`max-w-read text-xs text-fg-muted leading-relaxed ${className}`}
       role="note"
     >
       <span className="font-semibold">{brandNameFor(locale)}</span> {t("body")}{" "}

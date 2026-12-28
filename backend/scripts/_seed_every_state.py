@@ -106,6 +106,17 @@ def _user(db: Any, key: str, **extra: Any) -> User:
     return user
 
 
+# The draft business shares it, so the lead shows «טיוטה מתאימה» with its link.
+LEAD_INSTAGRAM = "demo_state_lead"
+LEAD_CONTACT = {
+    "phone": "0500000001",
+    "instagram": LEAD_INSTAGRAM,
+    "website": "https://example.com/lead",
+    "notes": "https://example.com/lead/menu",
+    "source": "self_request",
+}
+
+
 def _business(db: Any, slug: str, name: str, status: str, **extra: Any) -> Producer:
     owner = _user(db, slug.removeprefix("demo-state-") + "-owner", role="producer")
     biz = Producer(
@@ -127,7 +138,9 @@ def _business(db: Any, slug: str, name: str, status: str, **extra: Any) -> Produ
 def _seed_businesses_and_users(db: Any) -> dict[str, Producer]:
     now = utc_now()
     businesses = {
-        "draft": _business(db, MARKER_SLUG, COPY["biz_draft"], "draft"),
+        "draft": _business(
+            db, MARKER_SLUG, COPY["biz_draft"], "draft", instagram=LEAD_INSTAGRAM
+        ),
         "pending": _business(
             db,
             "demo-state-pending",
@@ -427,7 +440,10 @@ def _seed_standalone(db: Any) -> None:
         (COPY["biz_pending"], "registered"),
         (COPY["lead_declined"], "declined"),
     ):
-        db.add(OutreachLead(name=name, status=status, city="תל אביב"))
+        # A lead with only a name draws no link at all, so the phone checks passed
+        # here while a real lead's links were 17px high on staging.
+        contact = LEAD_CONTACT if status == "new" else {}
+        db.add(OutreachLead(name=name, status=status, city="תל אביב", **contact))
     reviewers = [_user(db, f"reviewer-{i}", role="consumer") for i in range(1, 4)]
     _seed_reviews(db, businesses["paused"], reviewers)
 

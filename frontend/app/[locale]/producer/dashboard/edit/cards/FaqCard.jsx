@@ -34,6 +34,7 @@ import { detailToMessage } from "@/lib/errors";
 import { ownerFaqs } from "@/lib/resolved-questions";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
+import { withSeen } from "@/lib/use-seen";
 import SHARED from "@/lib/server-constants.json";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -107,7 +108,7 @@ function FaqForm({ faq, topic = null, site = null, focusOnOpen, onSaved, onCance
     try {
       const body = { question: question.trim(), answer: answer.trim() };
       const res = faq
-        ? await api.put(`/producers/me/faqs/${faq.id}`, body)
+        ? await api.put(`/producers/me/faqs/${faq.id}`, withSeen(body, faq))
         : await api.post("/producers/me/faqs", topic ? { ...body, topic } : body);
       onSaved(res.data);
     } catch (error_) {

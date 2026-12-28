@@ -6,53 +6,110 @@
  *           opens the seller's name, business number and city, with one line
  *           on why the law asks for them (Consumer Protection Law §14ג).
  *           The number is not in the visible text until she opens it.
- * Does NOT: fetch anything — the order menu or the buyer's order page passes
- *           the name and number. Never on the public business page.
+ * Does NOT: know where the details come from: the order menu and the buyer's
+ *           order page pass them, the other sales pass `load`, which runs on
+ *           the first opening. Never on the public business page.
  * Related:  components/public/OrderSheet.jsx (before the order) ·
  *           app/[locale]/order/[id]/OrderStatusClient.jsx (after it) ·
- *           components/ui/ShowMore.jsx (the toggle).
- * History:  MEH-4008 (creation; was the always-open `seller_line`, MEH-3216).
+ *           components/public/NotAPartyLine.jsx and
+ *           app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx (with `load`) ·
+ *           lib/seller-details.js · components/ui/ShowMore.jsx (the toggle).
+ * History:  MEH-4008 (creation; was the always-open `seller_line`, MEH-3216) ·
+ *           MEH-4467 (group buys, rescue bags, paid sign-ups).
  */
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { SkeletonRows } from "@/components/Skeleton";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
 import SourceLink from "@/components/ui/SourceLink";
 import { REMOTE_SALE_LAW_URL } from "@/lib/outside-sources";
 import { useCityLabel } from "@/lib/place-names-context";
 
+/** @typedef {{ name: string, number?: string | null, city?: string | null }} Seller */
+
 /**
- * @param {{ name: string, number?: string | null, city?: string | null, testId?: string }} props
+ * @param {Partial<Seller> & { load?: (() => Promise<Seller>) | null, intro?: import("react").ReactNode, className?: string, testId?: string }} props
  *   number: empty → «עוד לא הוזן» (the owner's preview only; a buyer's menu always has one).
+ *   load: reads the details on the first opening. A number missing there is
+ *   simply left out: the shopper is told only what we know.
+ *   intro: the sentence before the link; `null` when it already stands nearby.
  */
-export default function SellerDetails({ name, number, city, testId = "order-sheet-seller" }) {
-  const t = useTranslations("producer.detail.order_sheet");
-  const cityLabel = useCityLabel();
+export default function SellerDetails({ name = "", number, city, load = null, intro, className, testId = "order-sheet-seller" }) {
+  const t = useTranslations("directory.seller");
+  const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(/** @type {Seller | null} */ (null));
+  const [failed, setFailed] = useState(false);
   const panelId = useId();
-  const where = cityLabel(city?.trim()) || "none";
+  const sentence = intro === undefined ? t("not_a_party") : intro;
+
+  const loadSeller = async () => {
+    if (!load) return;
+    try {
+      setLoaded(await load());
+      setFailed(false);
+    } catch {
+      // Shown in the panel with «נסו שוב»; the sale itself does not depend on it.
+      setFailed(true);
+    }
+  };
+  const toggle = () => {
+    if (!open && !loaded && !failed) loadSeller();
+    setOpen((v) => !v);
+  };
+
+  let panel;
+  if (!load) panel = <SellerLines seller={{ name, number, city }} preview testId={testId} />;
+  else if (loaded) panel = <SellerLines seller={loaded} testId={testId} />;
+  else if (failed) panel = <ListLoadError inline message={t("failed")} onRetry={loadSeller} testId={`${testId}-error`} />;
+  else panel = <SkeletonRows lines={2} label={tA11y("loading")} testId={`${testId}-loading`} />;
+
   return (
-    <div data-testid={testId}>
-      <p>
-        {t("seller_not_a_party")}{" "}
-        <ShowMore
-          size="inline"
-          label={t("seller_details_link")}
-          expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          aria-controls={panelId}
-          data-testid={`${testId}-toggle`}
-        />
-      </p>
+    <div data-testid={testId} className={className}>
+      {/* The toggle stands under the sentence: beside its last words, its tap
+          height opened a gap between the sentence's own two lines. */}
+      {sentence ? <p>{sentence}</p> : null}
+      <ShowMore
+        size="inline"
+        label={t("link")}
+        expanded={open}
+        onClick={toggle}
+        aria-controls={panelId}
+        data-testid={`${testId}-toggle`}
+      />
       <div id={panelId} hidden={!open} className="mt-1 space-y-1" data-testid={`${testId}-details`}>
-        <p>{number ? t("seller_details", { name, number, city: where }) : t("seller_details_no_number", { name, city: where })}</p>
-        <p>{t("seller_law")}</p>
-        <p>
-          <SourceLink href={REMOTE_SALE_LAW_URL} testId={`${testId}-law-source`}>
-            {t("seller_law_source")}
-          </SourceLink>
-        </p>
+        {panel}
       </div>
     </div>
+  );
+}
+
+/** @param {{ seller: Seller, preview?: boolean, testId: string }} props */
+function SellerLines({ seller: { name, number, city }, preview = false, testId }) {
+  const t = useTranslations("directory.seller");
+  const cityLabel = useCityLabel();
+  const where = cityLabel(city?.trim());
+  const facts = [t("name", { name })];
+  if (number) facts.push(t("number", { number }));
+  else if (preview) facts.push(t("no_number_yet"));
+  if (where) facts.push(where);
+  return (
+    <>
+      <ul>
+        {facts.map((fact) => <li key={fact}>{fact}</li>)}
+      </ul>
+      {number || preview ? (
+        <>
+          <p>{t("law")}</p>
+          <p>
+            <SourceLink href={REMOTE_SALE_LAW_URL} className="tap-area" testId={`${testId}-law-source`}>
+              {t("law_source")}
+            </SourceLink>
+          </p>
+        </>
+      ) : null}
+    </>
   );
 }

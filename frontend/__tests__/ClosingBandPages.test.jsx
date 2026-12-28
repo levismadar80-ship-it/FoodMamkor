@@ -49,7 +49,7 @@ describe("/about/for-businesses ends on the shared band (decision 3)", () => {
     expect(all.filter((el) => !band.contains(el) && band.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)).toHaveLength(0);
   });
 
-  it("one join button at the end: the band's «מצטרפים»; the old green «הוסיפו את העסק שלכם» is gone", async () => {
+  it("one join button at the end: the band's «פותחים חנות»; the old green «הוסיפו את העסק שלכם» is gone", async () => {
     const { container } = render(await ForBusinessesPage(params));
     const band = container.querySelector("[data-meets-footer]");
     const bandLinks = band.querySelectorAll("a");

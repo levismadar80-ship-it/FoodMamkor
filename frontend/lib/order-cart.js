@@ -21,7 +21,7 @@ import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/gener
 import { mostLeft } from "@/lib/daily-stock";
 import { splitKey, variantFor, variantsOf } from "@/lib/product-variants";
 import { choiceValid, countsOf, groupsOf, optionsAgorot, pickedOptions } from "@/lib/dish-choice"; // MEH-4572
-import { isWeighedUnit } from "@/lib/product-orders";
+import { isWeighedUnit } from "@/lib/order-basics";
 
 // The caps and the pure pick sums live in lib/order-cart-picks.js, which the
 // header's cart link reads on every page without this file's menu schema.
@@ -37,33 +37,40 @@ export { MAX_QTY_PER_ITEM, MAX_LINES, setQty, pickedCount } from "@/lib/order-ca
  * page payload can be a few minutes stale) or the read failed. A failed read
  * hides «הוספה»; it never breaks the page.
  * @param {string} producerId
+ * @param {string} producerId
+ * @param {() => void} [onFail] the read failed (not a 404, which means no orders)
  * @returns {Promise<OrderMenu | null>}
  */
-export async function loadOrderMenu(producerId) {
-  return readMenu(() => api.get(`/producers/${producerId}/order-menu`));
+export async function loadOrderMenu(producerId, onFail) {
+  return readMenu(() => api.get(`/producers/${producerId}/order-menu`), onFail);
 }
 
 /**
  * MEH-3746: the owner's own menu as a buyer would get it, read with her token
  * even while ordering is off (the public menu 404s until it is on).
+ * @param {() => void} [onFail] the read failed
  * @returns {Promise<OrderMenu | null>}
  */
-export async function loadOwnerMenuPreview() {
-  return readMenu(() => api.get("/producers/me/order-menu/preview"));
+export async function loadOwnerMenuPreview(onFail) {
+  return readMenu(() => api.get("/producers/me/order-menu/preview"), onFail);
 }
 
 /**
  * Each caller passes its own `api.get` with the path written out, so the
  * route scanners (unwired-route-guard, check_api_contract) see both reads.
  * @param {() => Promise<{ data: unknown }>} read
+ * @param {() => void} [onFail]
  * @returns {Promise<OrderMenu | null>}
  */
-async function readMenu(read) {
+async function readMenu(read, onFail) {
   try {
     const { data } = await read();
     const parsed = GetOrderMenuProducersProducerIdOrderMenuGetResponse.safeParse(data);
-    return parsed.success ? withDailyStock(parsed.data) : null;
-  } catch {
+    if (parsed.success) return withDailyStock(parsed.data);
+    onFail?.();
+    return null;
+  } catch (err) {
+    if (/** @type {any} */ (err)?.response?.status !== 404) onFail?.();
     return null;
   }
 }

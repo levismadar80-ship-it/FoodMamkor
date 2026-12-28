@@ -15,8 +15,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
-const copyOrThrow = vi.fn();
-vi.mock("@/lib/clipboard", () => ({ copyOrThrow: (...a) => copyOrThrow(...a) }));
+const copyText = vi.fn();
+vi.mock("@/lib/clipboard", () => ({ copyText: (...a) => copyText(...a) }));
 
 import WhatsAppGreetingCard from "@/components/dashboard/orders/WhatsAppGreetingCard";
 import { SITE_URL } from "@/lib/env";
@@ -32,7 +32,7 @@ function renderCard(b = business) {
 }
 
 describe("WhatsAppGreetingCard", () => {
-  beforeEach(() => copyOrThrow.mockReset().mockResolvedValue(undefined));
+  beforeEach(() => copyText.mockReset().mockResolvedValue(true));
 
   it("no business name → no card", () => {
     renderCard({ id: "b1", name: null, slug: "x" });
@@ -55,6 +55,6 @@ describe("WhatsAppGreetingCard", () => {
     expect(screen.queryByTestId("wa-greeting-whatsapp")).toBeNull();
     expect(screen.getByTestId("wa-greeting-steps").querySelectorAll("li")).toHaveLength(3);
     fireEvent.click(screen.getByTestId("wa-greeting-copy"));
-    await waitFor(() => expect(copyOrThrow).toHaveBeenCalledWith(text));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith(text));
   });
 });

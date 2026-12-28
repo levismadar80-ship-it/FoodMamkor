@@ -122,7 +122,7 @@ describe("failed data fetches surface an error, not a misleading state (MEH-996 
 
   it("admin/analytics: fetch failure shows an error message, NOT permanent loading", async () => {
     render(<AdminAnalyticsPage />);
-    expect(await screen.findByText("admin.common.error_loading")).toBeTruthy();
+    expect(await screen.findByText("admin.analytics.load_error")).toBeTruthy();
     expect(screen.queryByText("admin.common.loading")).toBeNull();
   });
 });

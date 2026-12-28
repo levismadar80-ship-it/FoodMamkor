@@ -69,6 +69,17 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("folds «מי משגיח» to one row, open when one of its choices is on, and keeps it open when that choice goes off (MEH-4467)", () => {
+    const { unmount } = renderSheet();
+    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(false);
+    expect(screen.queryByTestId("filter-fold-diet")).toBeNull();
+    unmount();
+    const { props, rerender } = renderSheet({ chipState: { supervisor_landa: true } });
+    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
+    rerender(<FilterSheet {...props} chipState={{}} />);
+    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
+  });
+
   it("renders title, the 3 group headers, and every toggle as role=switch when open", () => {
     // MEH-1259: "אורגני" toggle removed. MEH-2169: the diet axes are a 2-col pill
     // GRID again, but they keep role="switch" + aria-checked — the visual form
@@ -89,6 +100,7 @@ describe("FilterSheet (MEH-1075)", () => {
       "filters.sheet.group_diet",
       "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
+      "filters.sheet.group_supervisor", // MEH-4467: apart from «כשרות ותזונה»
       "filters.sheet.group_offers",
     ]);
     // Labels stay literal (a copy lock — MEH-1418 renamed one of these and this
@@ -119,6 +131,17 @@ describe("FilterSheet (MEH-1075)", () => {
       "כשרות מאומתת",
       "בלי תעודת כשרות", // MEH-4476
       "גראס פד",
+      // supervisor (MEH-4467): who supervises, not a kosher claim.
+      "בד״ץ העדה החרדית",
+      "בד״ץ בית יוסף",
+      "הרב לנדא",
+      "הרב רובין",
+      "יורה דעה (הרב מחפוד)",
+      "בד״ץ שארית ישראל",
+      "בד״ץ חתם סופר",
+      "בד״ץ קהילות",
+      "בד״ץ בעלז",
+      "צהר",
       // service. MEH-1418: "מאומתים" → "רישוי מאומת"; MEH-2214: → "מאומת".
       "מאומת",
       "משלוח",
@@ -158,11 +181,11 @@ describe("FilterSheet (MEH-1075)", () => {
       // not by counting <p> elements: a count would pass if the copy silently
       // changed, and these exact sentences are what MEH-1507 locked.
       for (const gone of [
-        "עסקים עם מוצרים טבעוניים בקטלוג",
-        "עסקים עם מוצרים צמחוניים בקטלוג",
-        "עסקים עם מוצרים ללא גלוטן בקטלוג",
-        "עסקים עם מוצרים ללא לקטוז בקטלוג",
-        "עסקים עם מוצרים ללא סוכר מוסף בקטלוג",
+        "בתי עסק עם מוצרים טבעוניים בקטלוג",
+        "בתי עסק עם מוצרים צמחוניים בקטלוג",
+        "בתי עסק עם מוצרים ללא גלוטן בקטלוג",
+        "בתי עסק עם מוצרים ללא לקטוז בקטלוג",
+        "בתי עסק עם מוצרים ללא סוכר מוסף בקטלוג",
       ]) {
         expect(screen.queryByText(gone)).not.toBeInTheDocument();
       }
@@ -177,12 +200,12 @@ describe("FilterSheet (MEH-1075)", () => {
     it("keeps each explanation behind an ⓘ that opens in place and never filters", () => {
       const { props } = renderSheet();
       const DISCLOSURES = [
-        ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד העסק"],
-        ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד העסק"],
+        ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד בית העסק"],
+        ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד בית העסק"],
         ["grass_fed", "לפי הצהרת בית העסק"],
-        ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
+        ["open_for_orders_now", "בתי עסק שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         // MEH-4237: the badge tooltips' closing period is dropped in a line.
-        ["kosher", "המוצרים תחת השגחת כשרות"],
+        ["kosher", "בית העסק הציג תעודת כשרות"],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],
       ];
       for (const [key, text] of DISCLOSURES) {
@@ -358,66 +381,33 @@ describe("FilterSheet (MEH-1075)", () => {
         resultCount={3}
       />,
     );
-    expect(document.activeElement).toBe(glutenFree);
+    expect(glutenFree).toHaveFocus();
   });
 });
 
-// MEH-1945 — the apply footer is sticky on EVERY viewport, not just lg+.
-//
-// SCOPE OF THIS GUARD, stated because it is easy to over-read: jsdom resolves
-// no Tailwind, so nothing here proves the footer actually stays on screen. It
-// is a TRIPWIRE for one specific regression — someone re-gating the stickiness
-// behind `lg:`, which is the state MEH-1481 left and this ticket removed. The
-// behavioural proof is `qa-meh1945-sticky-apply.mjs [deleted probe, docs/media-archive.md]`, which measures real
-// geometry in Chromium and fails when the footer leaves the viewport.
-//
-// Deliberately NOT asserted here: that the fix is non-inert. It can be — a
-// container `padding-bottom` regression would leave every class below intact
-// and still park the footer 32px up (measured). Only the harness sees that.
-// Per ADR-032 §3.6 that gap is named rather than papered over with a
-// className assertion pretending to be behavioural coverage.
-describe("FilterSheet apply footer stickiness (MEH-1945)", () => {
-  // Below lg the sheet is portaled to <body> (MEH-1075), so it is NOT inside
-  // render()'s container — look it up in the document, as the sibling specs do
-  // via screen queries.
-  const panelOf = () => document.getElementById("filter-sheet-panel");
-  // By testid, not by position. `lastElementChild` would keep passing while
-  // silently describing a different element the moment anything is appended
-  // after the footer (CI reviewer, PR #2695).
-  const footerOf = () =>
-    panelOf().querySelector('[data-testid="filter-sheet-apply-footer"]');
-
-  it("carries sticky + bottom-0 UNGATED, so mobile gets them too", () => {
+// MEH-1945: the apply button is on screen at every width, however long the list
+// of choices. Since 26/12 (Sapir: the scrollbar ran past the buttons) that holds
+// by structure: the choices scroll in a body of their own and the title and the
+// buttons are outside it. jsdom has no layout; the real panel is measured in
+// e2e/flows/99-controls-stay-while-scrolling.spec.ts.
+describe("FilterSheet: only the choices scroll", () => {
+  it("keeps the title and the buttons outside the scrolling body, and every group inside", () => {
     renderSheet();
-    const cls = footerOf().className;
-
-    expect(cls).toMatch(/(^|\s)sticky(\s|$)/);
-    expect(cls).toMatch(/(^|\s)bottom-0(\s|$)/);
-    // The regression this exists to catch: the same utilities behind a
-    // breakpoint. `lg:sticky` would satisfy a naive `toContain("sticky")`,
-    // which is why both assertions are word-anchored above and negated here.
-    expect(cls).not.toMatch(/lg:sticky/);
-    expect(cls).not.toMatch(/lg:bottom-0/);
+    const panel = document.getElementById("filter-sheet-panel");
+    const body = screen.getByTestId("filter-sheet-body");
+    const footer = screen.getByTestId("filter-sheet-apply-footer");
+    expect(panel).toContainElement(body);
+    expect(panel).toContainElement(footer);
+    expect(body).not.toContainElement(footer);
+    expect(body).not.toContainElement(document.getElementById("filter-sheet-title"));
+    const groups = panel.querySelectorAll("section");
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of groups) expect(body).toContainElement(group);
   });
 
-  it("keeps an opaque background and a top hairline — content scrolls UNDER it", () => {
-    // Without these the footer is sticky and unreadable: rows slide through it.
-    // Ungated for the same reason as above; MEH-1481 had them lg:-only.
+  it("pays the safe-area inset on the footer, the lowest thing painted", () => {
     renderSheet();
-    const cls = footerOf().className;
-    expect(cls).toMatch(/(^|\s)bg-background(\s|$)/);
-    expect(cls).toMatch(/(^|\s)border-t(\s|$)/);
-  });
-
-  it("pays the safe-area inset on the footer, not on the scroll container", () => {
-    // `position: sticky; bottom: 0` resolves against the scrollport (the
-    // container's PADDING box), so a container pb pushes the footer up by that
-    // much and body content scrolls through the gap. Measured at 390x844:
-    // container pb 32px -> footer bottom 812 against an 844 panel edge; pb-0 ->
-    // 844, flush. So the inset belongs to the footer.
-    renderSheet();
-    expect(panelOf().className).toMatch(/(^|\s)pb-0(\s|$)/);
-    expect(footerOf().className).toMatch(/safe-area-inset-bottom/);
+    expect(screen.getByTestId("filter-sheet-apply-footer").className).toMatch(/safe-area-inset-bottom/);
   });
 });
 
@@ -490,7 +480,7 @@ describe("FilterSheet desktop focus skips the phone-only ✕ (MEH-3271)", () => 
 
   it("on the phone the ✕ is part of the trap", () => {
     renderSheet();
-    expect(document.activeElement).toBe(screen.getByTestId("filter-sheet-close"));
+    expect(screen.getByTestId("filter-sheet-close")).toHaveFocus();
   });
 });
 
@@ -509,8 +499,8 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
 
   it("kosher takes the whole row, so its refinements leave no hole beside it", () => {
     renderSheet();
-    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-2");
-    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-2");
+    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-full");
+    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-full");
   });
 
   // Alone, in a pair, and around the full-row «כשרות»: no row has an empty half.
@@ -524,7 +514,7 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
   ])("with %j on the panel, the full rows are %j", (keys, wide) => {
     const refinements = TOGGLE_CHIPS.filter((c) => keys.includes(FILTER_AXES[c.key]?.parent));
     renderSheet({ chips: [...keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)), ...refinements] });
-    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-2"))).toEqual(wide);
+    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-full"))).toEqual(wide);
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {
@@ -572,7 +562,8 @@ describe("diet filters with gated options", () => {
     renderSheet({ chips: gated("vegan", "gluten_free") });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
     const grid = screen.getByTestId("filter-diet-any-grid");
-    expect(grid).toHaveClass("grid-cols-2");
+    // Two columns, one when the text is enlarged (max(5.5rem, half a row)).
+    expect(grid.className).toContain("repeat(auto-fill,minmax(min(100%,max(5.5rem,49%");
     expect(grid).toContainElement(vegan);
     expect(vegan).toHaveAttribute("aria-checked", "false");
   });

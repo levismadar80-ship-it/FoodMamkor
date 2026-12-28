@@ -98,6 +98,22 @@ function movedOn(key, value, stored) {
 }
 
 /**
+ * The opening values after a save of `payload`, moved forward only for the
+ * fields that save changed (why: see `useSeen`).
+ * @param {Record<string, any>} before @param {Record<string, any>} payload
+ * @param {Record<string, any>} answer the record as the server returned it
+ */
+export function movedSeen(before, payload, answer) {
+  const { seen = {} } = withSeen(payload, before);
+  const next = { ...before };
+  for (const [key, value] of Object.entries(payload)) {
+    if (comparable(key, value) === comparable(key, asSent(seen[key], value))) continue;
+    Object.assign(next, movedOn(key, value, answer));
+  }
+  return next;
+}
+
+/**
  * For a form that stays open after a save.
  * `saved` moves the opening values forward only for the fields this form
  * changed: a field left alone may hold somebody else's newer value on the
@@ -128,13 +144,7 @@ export function useSeen(record, seedKey) {
       const stored = Object.fromEntries(Object.entries(payload).map(([key, value]) => [key, answer[key] ?? value]));
       const before = ref.current;
       if (!before) return stored;
-      const { seen = {} } = withSeen(payload, before);
-      const next = { ...before };
-      for (const [key, value] of Object.entries(payload)) {
-        if (comparable(key, value) === comparable(key, asSent(seen[key], value))) continue;
-        Object.assign(next, movedOn(key, value, answer));
-      }
-      ref.current = next;
+      ref.current = movedSeen(before, payload, answer);
       return stored;
     },
   }));

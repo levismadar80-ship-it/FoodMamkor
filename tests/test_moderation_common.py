@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from app.config import settings
 from app.services import moderation_common as mc
 
 
@@ -50,6 +51,13 @@ def test_parse_strips_fences_and_prose() -> None:
     assert mc.parse_verdict_json('הנה: {"a": 1} סוף') == {"a": 1}
     with pytest.raises(json.JSONDecodeError):
         mc.parse_verdict_json("no json here")
+
+
+def test_a_no_that_was_cut_in_its_reason_is_still_a_no() -> None:
+    cut = '{"status": "REJECTED", "reason": "הטקסט כולל פרסו'
+    assert mc.parse_verdict_json(cut) == {"status": "REJECTED"}
+    with pytest.raises(ValueError):
+        mc.parse_verdict_json('{"status": "APPROVED", "reason": "הטק')
 
 
 def test_safe_decimal() -> None:
@@ -117,7 +125,7 @@ def test_a_prompt_that_breaks_fails_open() -> None:
 
 
 def test_no_key_means_no_client(monkeypatch) -> None:
-    monkeypatch.setattr(mc.settings, "anthropic_api_key", "", raising=False)
+    monkeypatch.setattr(settings, "anthropic_api_key", "", raising=False)
     assert mc.make_anthropic_client("[t]") is None
 
 

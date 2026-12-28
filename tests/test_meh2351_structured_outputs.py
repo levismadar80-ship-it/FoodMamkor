@@ -13,6 +13,7 @@ import json
 
 import pytest
 
+from app.config import settings
 from app.config import ai_fast_request_kwargs
 
 VERDICTS = ["APPROVED", "FLAGGED", "REJECTED"]
@@ -104,7 +105,7 @@ def test_producer_risk_sends_score_schema(monkeypatch):
     from app.services import producer_risk as mod
 
     cap = _Capture(json.dumps({"score": 42, "reasoning": "ok"}))
-    monkeypatch.setattr(mod.settings, "anthropic_api_key", "sk-test")
+    monkeypatch.setattr(settings, "anthropic_api_key", "sk-test")
     monkeypatch.setattr(anthropic, "Anthropic", lambda *a, **k: cap)
     assert mod._call_anthropic({"name": "x"}) == (42, "ok")
     schema = _schema(cap.kwargs)

@@ -21,10 +21,10 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
-from app.data.cities import canonical_city  # MEH-3475
-from app.models import DeliveryArea, Producer, ProducerCategory
+from app.services.producer_queries import get_producer_or_404
+from app.models import Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
+from app.schemas.producer import PageDetailsMixin
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
     ProducerAdminCreate,
@@ -34,7 +34,9 @@ from app.schemas.schemas import (
 from app.services import delivery_zones  # MEH-3484
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
+from app.services import product_order_shipping  # Refs MEH-4467
 from app.services import retired_slugs  # MEH-2528
+from app.services.city_centroid import follow_town
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
 from app.services.admin_producer_reads import attach_has_owner as _attach_has_owner
@@ -49,8 +51,14 @@ from app.services.delivery_validation import (
 )
 from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
-from app.services.producer_approval import _ensure_unique_slug, _guard_supplied_slug
+from app.services.producer_approval import (
+    _ensure_unique_slug,
+    _guard_supplied_slug,
+    commit_still_saying_how,
+    live_and_says_how,
+)
 from app.services.producer_me_writes import (  # MEH-3475
+    _apply_delivery_cities,
     _apply_delivery_rows,
     reconcile_secondary_phone,  # MEH-3339
 )
@@ -59,9 +67,13 @@ from app.services.producer_queries import (
     create_market_stand_locations,  # MEH-4423
     create_primary_branch_location,
     market_stand_centroids,  # MEH-4423
+    move_primary_branch_town,
+    pin_unpinned_primary,
+    refuse_second_unnamed_place,
     upsert_primary_branch_location,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
+from app.services.submission_gate import declares_receiving  # MEH-4467
 from app.slug_utils import latin_slug  # MEH-3336
 from app.slug_utils import slugify as _slugify
 from app.utils.clock import israel_now
@@ -89,41 +101,6 @@ def _write_delivery_areas(
         _apply_delivery_rows(db, producer, rows)
     elif cities is not None:
         _apply_delivery_cities(db, producer, cities)
-
-
-def _apply_delivery_cities(db: Session, producer: Producer, cities: list[str]) -> None:
-    # MEH-3475: the admin ProducerForm sends the flat city list on every save.
-    # A city that stays keeps its day / minimum / fee; only new cities start
-    # empty. Before, every admin save wiped the per-city details.
-    kept = {
-        # Keyed canonically: a row stored before MEH-2602 may carry another
-        # spelling of the same city.
-        (canonical_city(str(a.city)) or str(a.city)): (
-            a.delivery_day,
-            a.min_order,
-            a.delivery_fee,
-            a.delivery_days,  # MEH-3484
-        )
-        for a in db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id)
-    }
-    db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).delete()
-    for city in cities:
-        city = (city or "").strip()
-        if not city:
-            continue
-        day, min_order, fee, days = kept.get(
-            canonical_city(city) or city, (None, None, None, None)
-        )
-        db.add(
-            DeliveryArea(
-                producer_id=producer.id,
-                city=city,
-                delivery_day=day,
-                min_order=min_order,
-                delivery_fee=fee,
-                delivery_days=days,
-            )
-        )
 
 
 def _apply_recommended_pick(producer: Producer, payload: dict[str, Any]) -> None:
@@ -222,6 +199,31 @@ def _ensure_effective_delivery_state(
     ensure_location_mode(producer, payload)  # MEH-3977
 
 
+def _apply_page_details(producer: Producer, data: ProducerAdminCreate) -> None:
+    """The fields the create shares with the edit, and the editor's pick.
+
+    Copied by the schema's own list, so a field added to PageDetailsMixin is
+    stored here too. Only what was sent: an omitted one keeps the column's
+    default (several are NOT NULL).
+    """
+    shared = {*PageDetailsMixin.model_fields, "is_recommended", "in_season_until"}
+    payload = data.model_dump(include=shared, exclude_unset=True)
+    if payload.get("availability_state") is None:
+        payload.pop("availability_state", None)
+    _apply_recommended_pick(producer, payload)
+    for field, value in payload.items():
+        setattr(producer, field, value)
+
+
+# The form has no opening hours, so a shop with fixed hours goes through a draft.
+_CREATE_NO_RECEIVING = api_error_detail(
+    "admin_create_no_receiving",
+    "כדי לפרסם את החנות מיד צריך לכתוב בה איך מקבלים את הסחורה: "
+    "«בתיאום מראש», אזורי משלוח, דוכן בשוק או נקודת מכירה בעסק אחר. "
+    "לעסק עם שעות פתיחה או נקודת איסוף: שמרו כטיוטה והשלימו בעמוד העריכה.",
+)
+
+
 def admin_create_producer_row(
     db: Session, data: ProducerAdminCreate, background_tasks: BackgroundTasks
 ) -> Producer:
@@ -308,6 +310,7 @@ def admin_create_producer_row(
         # until its owner claims it, completes it and submits it for review.
         status="draft" if data.as_draft else "approved",
     )
+    _apply_page_details(producer, data)
     db.add(producer)
     db.flush()
 
@@ -343,6 +346,14 @@ def admin_create_producer_row(
     create_primary_branch_location(db, producer)
     create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
 
+    # MEH-4467: a page created live asks what approval asks. A draft does not.
+    # Read after the rows above exist; the raise rolls the whole create back.
+    if not data.as_draft:
+        db.flush()
+        db.refresh(producer)
+        if not declares_receiving(producer):
+            raise HTTPException(status_code=422, detail=_CREATE_NO_RECEIVING)
+
     db.commit()
     db.refresh(producer)
     # MEH-2852: an admin-created business is live at once (a draft is not).
@@ -358,6 +369,24 @@ def _write_fields(db: Session, producer: Producer, payload: dict[str, object]) -
     for field, value in payload.items():
         setattr(producer, field, value)
     product_lead_days.order_settings_follow_page(db, producer)
+    product_order_shipping.price_follows_page(db, producer)  # Refs MEH-4467
+
+
+def _mirror_place(
+    db: Session,
+    producer: Producer,
+    payload: dict[str, Any],
+    town_before: Any,
+    point_before: tuple[Any, Any],
+) -> None:
+    """The primary location row follows the business's town and point."""
+    moved = producer.city != town_before  # guard-ok: asks if the saved text changed
+    if "lat" in payload or "lng" in payload:
+        upsert_primary_branch_location(db, producer)
+    elif moved:
+        move_primary_branch_town(db, producer)
+    if moved and point_before[0] is None:
+        pin_unpinned_primary(db, producer)
 
 
 def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge with a newer save; the length is the save's own steps
@@ -366,9 +395,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     data: ProducerAdminUpdate,
     background_tasks: BackgroundTasks,
 ) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
     data = merge_business_edit(db, producer, data, ProducerAdminOut)  # MEH-3625
 
     payload = data.model_dump(exclude_unset=True)
@@ -447,8 +474,12 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     _guard_availability_change(producer, payload)  # MEH-2758
     old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
 
+    town_before, point_before = producer.city, (producer.lat, producer.lng)
+    refuse_second_unnamed_place(db, producer, payload.get("city"))
     reconcile_secondary_phone(producer, payload)  # MEH-3339
+    says_how = live_and_says_how(db, producer)  # MEH-4467
     _write_fields(db, producer, payload)
+    follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
     refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
@@ -475,11 +506,9 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # MEH-1939 takes the flushed Producer rather than five loose fields
     # (producer_queries.py:378-383) — the row is a mirror, and reading the
     # mirror's source off the instance is what makes them unable to drift.
-    if "lat" in payload or "lng" in payload:
-        upsert_primary_branch_location(db, producer)
+    _mirror_place(db, producer, payload, town_before, point_before)
 
-    db.commit()
-    db.refresh(producer)
+    commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
     recompute_after_categories_changed(db, producer.id, category_ids)
 

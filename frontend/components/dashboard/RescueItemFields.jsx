@@ -16,17 +16,17 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import { useState } from "react";
+import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
 import useMyProducts from "@/hooks/useMyProducts";
-import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { MARKET } from "@/lib/site-region";
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
@@ -70,26 +70,11 @@ export default function RescueItemFields({ value, onChange }) {
   // already live under these keys.
   const tShared = useTranslations();
   const products = useMyProducts(); // drafts already left out by the route
-  const [uploading, setUploading] = useState(false);
+  const { uploading, pick } = useImageUpload({ words: { failed: t("image_failed") }, onError: (m) => m && showToast.error(m) });
   const set = (/** @type {Partial<RescueItem>} */ patch) => onChange({ ...value, ...patch });
 
 
-  const upload = async (/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await api.post("/upload/image", body);
-      set({ imageUrl: res.data.url });
-    } catch (err) {
-      showToast.error(detailToMessage(/** @type {any} */ (err).response?.data?.detail) || t("image_failed"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+  const upload = (/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => pick(e, (imageUrl) => set({ imageUrl }));
 
   const isItem = value.kind === "item";
   const fromList = isItem && value.productId !== OTHER;
@@ -143,12 +128,14 @@ export default function RescueItemFields({ value, onChange }) {
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />
+          <OrganicHint texts={[value.name, value.description]} />
           <p className="text-xs text-fg-muted" data-testid="rescue-publish-personal-text-note">
             {t("personal_text_note")}
           </p>
           {!fromList && (
             <Input
               label={t("regular_price")}
+              startAdornment={MARKET.currencySymbol}
               type="number"
               inputMode="decimal"
               min={0}

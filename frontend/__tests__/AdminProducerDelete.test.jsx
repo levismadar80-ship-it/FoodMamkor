@@ -62,6 +62,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Circle: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />,
+  DownloadSimple: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2274: AdminProducersToolbar's review-due toggle renders <Star/>.
   // These mocks list icons explicitly, so a new icon on a shared toolbar has

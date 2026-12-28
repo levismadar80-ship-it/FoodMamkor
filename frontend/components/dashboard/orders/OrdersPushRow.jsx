@@ -15,6 +15,7 @@
  *           Does NOT show the notification: public/sw.js does, and a tap
  *           opens the orders page it names.
  * Related:  backend/app/routers/business_push.py, lib/push.js,
+ *           lib/order-push-sign-out.js (off at sign-out, back at sign-in),
  *           components/AlertPrefsPanel.jsx (the consumer side of the same SW)
  * History:  MEH-4650 (creation, 17/12/2026)
  */
@@ -28,8 +29,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
 import { IosAddToHomeSteps, useIosBrowserTab } from "@/components/InstallPrompt";
 import api from "@/lib/api";
+import { setPushOffHere } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
-import { requestPushPermission, subscribeToPush } from "@/lib/push";
+import { forgetOrderPushReturn, orderPushEndSettled, orderPushReturned } from "@/lib/order-push-sign-out";
+import { currentSubscription, requestPushPermission, subscribeToPush } from "@/lib/push";
 
 /** Whether this browser can take a Web Push at all (iPhone: only from the
  * home-screen app), and has not blocked notifications for the site. */
@@ -38,23 +41,21 @@ function pushSupported() {
   return "serviceWorker" in navigator && "PushManager" in win && "Notification" in win && win.Notification.permission !== "denied";
 }
 
-/** The browser's current subscription, without registering anything. */
-async function currentSubscription() {
-  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-  return reg ? reg.pushManager.getSubscription() : null;
-}
-
 /** On when this browser is subscribed and the server has it for this business. */
 async function readState() {
   if (!pushSupported() || globalThis.Notification.permission !== "granted") return false;
   const sub = await currentSubscription();
   if (!sub) return false;
+  // Signed in again just now: the notification may be on its way back.
+  await orderPushReturned();
   // Access/proxy logs can include query parameters. Never put the push
   // capability URL in this read request, even if hashing is unavailable.
   const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint));
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const res = await api.get("/producers/me/push-subscription", { params: { endpoint: `sha256:${hex}` } });
   if (typeof res?.data?.subscribed !== "boolean") throw new Error("Invalid push subscription status");
+  // The server is the truth for the app icon too, e.g. a lost response.
+  setPushOffHere(!res.data.subscribed);
   return res.data.subscribed;
 }
 
@@ -63,13 +64,19 @@ async function turnOn() {
   if (!(await requestPushPermission())) return false;
   const sub = await subscribeToPush();
   if (!sub?.endpoint) return false;
+  await orderPushReturned(); // an earlier sign-out still on its way must not end this one
   await api.post("/producers/me/push-subscription", sub);
+  await orderPushEndSettled();
+  setPushOffHere(false);
   return true;
 }
 
 async function turnOff() {
+  forgetOrderPushReturn();
   const sub = await currentSubscription();
   if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
+  // No push will update the number on the app icon from here on.
+  setPushOffHere(true);
 }
 
 /** The switch's state: on, busy, why it cannot be turned on, a failed save. */

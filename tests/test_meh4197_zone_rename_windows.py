@@ -18,9 +18,9 @@ from datetime import datetime, time, timedelta
 
 import pytest
 
+from app.config import settings
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import ProducerOrderWindow, ProductOrder
-from app.routers import product_orders as orders_module
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -30,11 +30,13 @@ GALIL = "הגליל"
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _owner(db):
-    producer = make_producer(db, name=f"משק {uuid.uuid4().hex[:6]}")
+    producer = make_producer(
+        db, name=f"משק {uuid.uuid4().hex[:6]}", by_arrangement=True
+    )
     user = make_user(db, role="producer", email=f"o{uuid.uuid4().hex[:8]}@example.com")
     user.producer_id = producer.id
     user.is_producer = True

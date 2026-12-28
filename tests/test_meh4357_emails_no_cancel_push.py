@@ -53,7 +53,8 @@ def test_the_group_buy_join_confirmation_does_not_offer_a_cancel(monkeypatch):
 def test_the_reminder_links_to_the_item_and_keeps_the_cancel_quiet(monkeypatch):
     html = _reminder(monkeypatch, ITEM)
     assert f'href="{ITEM}"' in html
-    assert "border:2px solid #2e6853" not in html  # no button at all
+    assert html.count("border:2px solid #2e6853") == 1  # one button: the event page
+    assert f'href="{CANCEL}" style="display:inline-block;background' not in html
     assert f'href="{CANCEL}"' in html and "ביטול ההרשמה" in html
 
 

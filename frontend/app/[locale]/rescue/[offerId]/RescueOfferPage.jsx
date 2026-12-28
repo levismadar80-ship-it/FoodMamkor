@@ -3,19 +3,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Basket } from "@phosphor-icons/react";
+import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import EntityCover from "@/components/EntityCover";
 import OwnerRow from "@/components/OwnerRow";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 import RatingCompact from "@/components/ui/RatingCompact";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { bagDay, fetchOffer, israelTime } from "@/lib/rescue";
+import { bagDay, fetchOffer, pickupEnds } from "@/lib/rescue";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -27,6 +28,7 @@ import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 /**
  * Module:   RescueOfferPage
@@ -47,6 +49,7 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
@@ -95,10 +98,14 @@ export default function RescueOfferPage({ offerId }) {
     onCancelled: () => load(true),
   });
 
+  const retry = () => {
+    setFailed(false);
+    load();
+  };
   if (failed) {
     return (
       <Shell t={t}>
-        <InlineMessage tone="error">{t("list.failed")}</InlineMessage>
+        <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-offer-load-error" />
         <Link href="/rescue" className="mt-2 inline-block text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
       </Shell>
     );
@@ -119,6 +126,7 @@ export default function RescueOfferPage({ offerId }) {
   const town = producer.location_city || producer.city;
   // MEH-4421: a single item is named by itself and shows its own photo.
   const itemName = offer.item_name || null;
+  const ends = pickupEnds(offer);
   const coverUrl = offer.item_image_url || producer.image_url;
   const eyebrow = itemName ? tHome("title") : t("offer_page.eyebrow");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
@@ -133,8 +141,6 @@ export default function RescueOfferPage({ offerId }) {
         <EntityCover
           imageUrl={coverUrl}
           alt={itemName || producer.name}
-          tone="primary"
-          Icon={Basket}
           actions={<ShareButton variant="overlay" subject="rescue" title={shareTitle} city={town || undefined} />}
           testIdPrefix="rescue-offer"
         />
@@ -143,7 +149,7 @@ export default function RescueOfferPage({ offerId }) {
         <div className="lg:col-start-1">
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
             <p className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
-              <Basket size={12} weight="bold" aria-hidden="true" />
+              <ShoppingBagOpen size={12} weight="bold" aria-hidden="true" />
               {eyebrow}
             </p>
             {/* No cover → share sits on this row instead of the photo's corner. */}
@@ -161,7 +167,7 @@ export default function RescueOfferPage({ offerId }) {
               section starts below the fold. */}
           <PickupLine
             label={t(bagDay(offer.date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title")}
-            text={`${israelTime(offer.pickup_start)}–${israelTime(offer.pickup_end)}`}
+            text={ends ? `${ends.from}–${ends.until}` : ""}
             testId="rescue-offer-pickup"
             className="mb-4"
           />
@@ -175,8 +181,14 @@ export default function RescueOfferPage({ offerId }) {
             )}
             <span className="flex items-center gap-2 text-sm text-fg-muted">
               {town && <span>{cityLabel(town)}</span>}
-              {producer.reviews_count > 0 && typeof producer.avg_rating === "number" && (
+              {/* From 3 reviews, as on every card; one or two → how many, no average. */}
+              {hasCardRating(producer) && (
                 <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-offer-rating" />
+              )}
+              {cardReviewCountOnly(producer) > 0 && (
+                <span className="whitespace-nowrap" data-testid="rescue-offer-review-count">
+                  {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
+                </span>
               )}
             </span>
           </OwnerRow>
@@ -190,12 +202,14 @@ export default function RescueOfferPage({ offerId }) {
           />
         </div>
 
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">
+        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
           <RescueOfferAction offer={offer} reservation={reservation} />
         </aside>
 
         <div className="lg:col-start-1">
-          <RescueOfferDetails offer={offer} />
+          {/* A bag that can't be reserved has no cancel rule to read, except
+              for the buyer who already holds one. */}
+          <RescueOfferDetails offer={offer} showCancel={offer.state === "available" || Boolean(reservation.order)} />
         </div>
       </div>
     </div>
@@ -219,7 +233,7 @@ function NotFound({ t }) {
     <Shell t={t}>
       <div data-testid="rescue-offer-not-found">
         <EmptyState
-          icon={Basket}
+          icon={ShoppingBagOpen}
           title={t("offer_page.not_found_title")}
           description={t("offer_page.not_found_body")}
           ctaLabel={t("offer_page.other_bags")}

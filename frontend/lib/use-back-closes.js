@@ -14,7 +14,8 @@
  *           Escape and focus handling (hooks/useDialogFocus.js). Steps of one
  *           screen are `lib/use-history-step.js`.
  * Related:  components/ui/Dialog.jsx and the sheets that call it;
- *           __tests__/UseBackCloses.test.jsx.
+ *           __tests__/UseBackCloses.test.jsx; ESLint
+ *           structural/dialog-contract (a dialog or a dimmed page without it).
  * History:  MEH-2857 follow-up (22/12/2026, Sapir: «החזרה הרגילה לא עובדת»).
  *
  * DO NOT call history.back() when an overlay is closed by its ×, scrim or a
@@ -37,6 +38,7 @@
  * tests, has neither, hence the history entry.
  */
 import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
+import { useMediaQuery } from "@/lib/use-client-store";
 
 /** @typedef {{ id: number, serial: number, close: () => void }} Open */
 /** @typedef {{ id?: number, serial?: number, below?: number }} Marks */
@@ -209,4 +211,17 @@ export default function useBackCloses(open, onClose) {
 /** Test-only: forget every overlay. */
 export function resetBackClosesForTests() {
   stack.length = 0;
+}
+
+/**
+ * For a panel that covers the page only on a narrow screen and sits beside it,
+ * or hangs from its button, on a wide one: there Back stays the page's (MEH-4467).
+ *
+ * @param {number} px the width, in pixels, from which it no longer covers the page
+ * @param {boolean} open
+ * @param {(() => void) | undefined} onClose
+ */
+export function useBackClosesBelow(px, open, onClose) {
+  const narrow = useMediaQuery(`(max-width: ${px - 1}px)`) === true;
+  useBackCloses(open && narrow, () => onClose?.());
 }

@@ -10,14 +10,11 @@
  */
 
 import { useRouter } from "@/i18n/navigation";
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
+import { useOwnerItem } from "@/lib/use-owner-item";
+import OwnerItemState from "@/components/dashboard/OwnerItemState";
 import RecipeForm from "@/components/RecipeForm";
-import { SkeletonForm } from "@/components/Skeleton";
-import BackLink from "@/components/ui/BackLink";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function EditRecipePage() {
@@ -27,33 +24,9 @@ export default function EditRecipePage() {
   const router = useRouter();
   const params = useParams();
   const recipeId = params?.id;
-  const { user, loading: authLoading } = useAuth();
-  const [recipe, setRecipe] = useState(null);
-  const [error, setError] = useState("");
+  const { allowed, item: recipe, problem, retry } = useOwnerItem(`/producers/me/recipes/${recipeId}`);
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    api
-      .get(`/producers/me/recipes/${recipeId}`)
-      .then((r) => setRecipe(r.data))
-      .catch(() => setError(tApi("recipe_not_found")));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, recipeId]);
-
-  if (authLoading || !user) return null;
-
-  if (error) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-10">
-        <BackLink href="/producer/dashboard/recipes" label={t("back")} />
-        <p className="mt-4 text-fg-muted">{error}</p>
-      </div>
-    );
-  }
+  if (!allowed) return null;
 
   return (
     <DashboardPage template="form" back={{ href: "/producer/dashboard/recipes", label: t("back") }} title={t("heading")}>
@@ -65,7 +38,7 @@ export default function EditRecipePage() {
           onCancel={() => router.push("/producer/dashboard/recipes")}
         />
       ) : (
-        <SkeletonForm fields={5} label={t("loading")} className="py-4" />
+        <OwnerItemState problem={problem} onRetry={retry} missingText={tApi("recipe_not_found")} loadingText={t("loading")} />
       )}
     </DashboardPage>
   );

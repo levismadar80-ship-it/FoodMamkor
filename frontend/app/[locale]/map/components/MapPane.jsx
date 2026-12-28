@@ -18,8 +18,10 @@ import { useRouteStops } from "@/lib/visit-route";
 import { SkeletonBlock } from "@/components/Skeleton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
+import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import { catInk } from "@/lib/category-ink";
 
 // NearMePill sits at sheet-edge + 12px and is 44px tall; +12px again clears it.
 const NEAR_ME_STACK_OFFSET_PX = 68;
@@ -192,7 +194,7 @@ export default function MapPane({
               offers to clear them instead. */}
           {filtered && onResetFilters ? (
             <>
-              <h3 className="font-headline-md text-lg font-bold text-text mb-4" data-testid="map-pane-filtered-empty">{t("map.bottom_sheet.count_filtered_zero")}</h3>
+              <Heading level={3} size={3} className="mb-4" data-testid="map-pane-filtered-empty">{t("map.bottom_sheet.count_filtered_zero")}</Heading>
               <Button variant="primary" size="sm" type="button" onClick={onResetFilters}>{t("map.bottom_sheet.reset_filters")}</Button>
             </>
           ) : (
@@ -201,7 +203,7 @@ export default function MapPane({
             // buy; pitching her business registration answers a question she
             // did not ask, and the sheet underneath already offers the nearest
             // businesses. Only the statement of fact survives.
-            <h3 className="font-headline-md text-lg font-bold text-text" data-testid="map-pane-empty">{t("map.pane.empty.heading")}</h3>
+            <Heading level={3} size={3} data-testid="map-pane-empty">{t("map.pane.empty.heading")}</Heading>
           )}
         </div>
       )}
@@ -271,7 +273,7 @@ export default function MapPane({
                       aria-hidden="true"
                     >
                       {/* MEH-3076: the WCAG-safe tint (textColor) where the pin colour is too light for a 12px glyph. */}
-                      <Icon size={12} weight="fill" style={{ color: cat.textColor ?? cat.color }} />
+                      <Icon size={12} weight="fill" className="cat-ink" style={catInk(cat.textColor ?? cat.color)} />
                     </span>
                     <span className="text-xs text-text">{t(`map_category_chips.${cat.key}`)}</span>
                   </Pressable>

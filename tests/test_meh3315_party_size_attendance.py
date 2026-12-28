@@ -236,4 +236,4 @@ def test_every_button_in_an_event_email_says_what_it_opens(monkeypatch):
         )
     ).html
     assert waitlist.index("https://x/events/1") < waitlist.index("https://x/registration/t")
-    assert "לכל הפרטים</a>" in waitlist
+    assert "לדף האירוע</a>" in waitlist

@@ -1,5 +1,5 @@
 /**
- * MEH-4467 (Sapir 23/12): the business page's practical facts as one card of
+ * MEH-4467 (Sapir 23/12): the business page's practical facts as one list of
  * rows. Real he.json, so the words a customer reads are what is asserted.
  * Matrix: 0 / 1 / many rows × closed / open, for each way a row is opened.
  */
@@ -14,7 +14,7 @@ vi.mock("@/components/OwnerSectionEditLink", () => ({ default: () => null }));
 vi.mock("@/components/DeliveryChecker", () => ({ default: () => null }));
 
 import BusinessInfo from "@/app/[locale]/producer/[id]/components/BusinessInfo";
-import { infoGroupLabel, infoRowSummary, infoRowsOf } from "@/app/[locale]/producer/[id]/lib/info-rows";
+import { infoGroupLabel, infoRowOpenSummary, infoRowSummary, infoRowsOf } from "@/app/[locale]/producer/[id]/lib/info-rows";
 import { revealSection } from "@/app/[locale]/producer/[id]/lib/reveal-section";
 
 const TODAY = "2026-12-23";
@@ -72,6 +72,18 @@ describe("how many rows", () => {
       expect(panel.className).toContain("hidden");
       expect(panel.className).toContain("lg:block");
     }
+  });
+
+  it("the closed line leaves when the details are in view: after a tap, and from lg", () => {
+    show({ ...MANY, delivery_areas: [], delivery_nationwide: true, delivery_excluded_cities: ["אילת", "קצרין"] });
+    const row = screen.getByTestId("info-delivery");
+    const line = "לכל הארץ, למעט שני יישובים";
+    expect(within(row).getByText(line).closest("p").className).toContain("lg:hidden");
+    expect(screen.getByTestId("info-delivery-toggle")).toHaveAccessibleName(`משלוח ${line}`);
+    fireEvent.click(screen.getByTestId("info-delivery-toggle"));
+    expect(within(row).queryByText(line)).toBeNull();
+    expect(screen.getByTestId("info-delivery-toggle")).toHaveAccessibleName("משלוח");
+    expect(within(row).getByTestId("nationwide-except")).toBeInTheDocument();
   });
 
   it("many, open: a tap opens that row only, a second tap closes it; the map waits for its row", () => {
@@ -180,6 +192,17 @@ describe("the words", () => {
     ["orders only, a day off", { order_window: { sunday: [{ open: "09:00", close: "14:00" }] } }, "היום לא מקבלים הזמנות"],
     ["orders only, a special date shuts today", { order_window: { wednesday: [{ open: "09:00", close: "14:00" }] }, special_hours: { "2026-12-23": { ranges: [] } } }, "היום לא מקבלים הזמנות"],
   ])("hours, %s", (_name, producer, line) => expect(say("hours", producer)).toBe(line));
+
+  // Sapir 26/12: «למה כתוב פעמיים 3 ישוביים». An open row's line says only what
+  // its details do not.
+  it.each([
+    ["the country", "delivery", { delivery_nationwide: true, delivery_excluded_cities: ["אילת", "קצרין"] }, null],
+    ["one town, named in the details", "delivery", { delivery_areas: [{ city: "עכו" }] }, null],
+    ["no towns: the details say «בתיאום מראש»", "delivery", { offers_delivery: true }, null],
+    ["several towns: only the line counts them", "delivery", { delivery_areas: [{ city: "עכו" }, { city: "חיפה" }] }, "לשני יישובים"],
+    ["the pickup place is in the details, its price is not", "pickup", { locations: [POINT] }, "חינם"],
+    ["today's hours", "hours", { opening_hours: "Sun-Mon 09:00-17:00" }, "היום סגור למבקרים"],
+  ])("open: %s", (_name, key, producer, line) => expect(infoRowOpenSummary(key, { ...BASE, ...producer }, { t, now })).toBe(line));
 
   it("the group and its tab name only what the business has", () => {
     const tEn = createTranslator({ locale: "en", messages: en });

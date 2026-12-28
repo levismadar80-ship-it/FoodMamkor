@@ -22,19 +22,19 @@ admin_checklist_items.label	not-personal	text of the admin review checklist; no 
 admin_checklist_items.position	not-personal	text of the admin review checklist; no person
 admin_checklist_items.updated_at	not-personal	text of the admin review checklist; no person
 admin_checklist_items.created_at	not-personal	text of the admin review checklist; no person
-admin_passkeys.aaguid	technical	an admin's sign-in passkey
-admin_passkeys.backup_eligible	technical	an admin's sign-in passkey
-admin_passkeys.backup_state	technical	an admin's sign-in passkey
-admin_passkeys.created_at	technical	an admin's sign-in passkey
-admin_passkeys.credential_id	technical	an admin's sign-in passkey
-admin_passkeys.id	technical	an admin's sign-in passkey
-admin_passkeys.last_used_at	technical	an admin's sign-in passkey
-admin_passkeys.name	technical	an admin's sign-in passkey
-admin_passkeys.public_key	technical	an admin's sign-in passkey
-admin_passkeys.sign_count	technical	an admin's sign-in passkey
-admin_passkeys.transports	technical	an admin's sign-in passkey
-admin_passkeys.user_id	technical	an admin's sign-in passkey
-admin_passkeys.updated_at	technical	an admin's sign-in passkey
+admin_passkeys.aaguid	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.backup_eligible	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.backup_state	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.created_at	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.credential_id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.last_used_at	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.name	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.public_key	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.sign_count	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.transports	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.user_id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.updated_at	technical	a sign-in passkey of an admin or a business owner
 admin_recovery_codes.code_hash	technical	an admin's hashed recovery codes
 admin_recovery_codes.created_at	technical	an admin's hashed recovery codes
 admin_recovery_codes.id	technical	an admin's hashed recovery codes
@@ -107,6 +107,30 @@ billing_notices.producer_id	business	a written billing notice sent to a business
 billing_notices.producer_ref	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.sent_at	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.updated_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_receipt_details.consent_version	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.consented_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.consented_by_user_id	identity	the account that agreed to receipts by email
+billing_receipt_details.created_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.email	identity	where a business's receipts are emailed
+billing_receipt_details.id	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.payer_name	identity	the name a business's receipts are issued to; often a person's
+billing_receipt_details.producer_id	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.producer_ref	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.replaced_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipt_details.updated_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipts.amount_agorot	business	a receipt or refund document issued to a business
+billing_receipts.created_at	business	a receipt or refund document issued to a business
+billing_receipts.document_url	identity	a link that opens a business's receipt, with its registered name
+billing_receipts.id	business	a receipt or refund document issued to a business
+billing_receipts.issued_on	business	a receipt or refund document issued to a business
+billing_receipts.kind	business	a receipt or refund document issued to a business
+billing_receipts.number	business	a receipt or refund document issued to a business
+billing_receipts.producer_id	business	a receipt or refund document issued to a business
+billing_receipts.producer_ref	business	a receipt or refund document issued to a business
+billing_receipts.provider	business	a receipt or refund document issued to a business
+billing_receipts.provider_document_id	business	a receipt or refund document issued to a business
+billing_receipts.statement_id	business	a receipt or refund document issued to a business
+billing_receipts.updated_at	business	a receipt or refund document issued to a business
 billing_state_changes.created_at	business	the history of a business's billing state
 billing_state_changes.from_state	business	the history of a business's billing state
 billing_state_changes.id	business	the history of a business's billing state
@@ -258,6 +282,7 @@ events.lat	business	an event a business publishes
 events.lng	business	an event a business publishes
 events.location	business	an event a business publishes
 events.max_participants	business	an event a business publishes
+events.participants_count	business	how many people signed up off the site, a number only
 events.price	business	an event a business publishes
 events.price_on_request	business	an event a business publishes
 events.producer_id	business	an event a business publishes
@@ -353,6 +378,8 @@ group_buys.joins_closed_at	business	a group buy a business publishes
 group_buys.max_participants	business	a group buy a business publishes
 group_buys.max_units	business	a group buy a business publishes
 group_buys.min_participants	business	a group buy a business publishes
+group_buys.outside_participants	business	a count the business types, no names
+group_buys.outside_units	business	a count the business types, no names
 group_buys.pickup_ends_at	business	a group buy a business publishes
 group_buys.pickup_location_id	business	a group buy a business publishes
 group_buys.pickup_note	business	a group buy a business publishes
@@ -455,9 +482,12 @@ kashrut_badge_requests.notes	business	a business's kashrut badge request
 kashrut_badge_requests.producer_id	business	a business's kashrut badge request
 kashrut_badge_requests.reviewed_by	business	a business's kashrut badge request
 kashrut_badge_requests.status	business	a business's kashrut badge request
+kashrut_badge_requests.supervisor_name	business	the supervision body a business wrote on its kashrut badge request
 kashrut_badge_requests.updated_at	business	a business's kashrut badge request
 newsletter_subscribers.consent_version	identity	a newsletter subscriber's email
 newsletter_subscribers.consented_at	identity	a newsletter subscriber's email
+newsletter_subscribers.earlier_consented_at	identity	a newsletter subscriber's email
+newsletter_subscribers.earlier_consent_version	identity	a newsletter subscriber's email
 newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
@@ -571,6 +601,7 @@ producer_offers.threshold_value	business	an offer a business publishes
 producer_offers.updated_at	business	an offer a business publishes
 producer_order_settings.alcohol_licensed	business	a business's order settings
 producer_order_settings.auto_confirm	business	a business's order settings
+producer_order_settings.auto_confirm_repeats	business	a business's order settings
 producer_order_settings.auto_confirm_slot_cap	business	a business's order settings
 producer_order_settings.business_id_number	business	a business's order settings
 producer_order_settings.cancel_cutoff_hours	business	a business's order settings
@@ -665,6 +696,8 @@ producer_staff.producer_id	orders	who a business invited to handle its orders (i
 producer_staff.revoked_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.role	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.status	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
+producer_staff.orders_scope	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
+producer_staff.pickup_location_id	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.token_hash	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.user_id	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.updated_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
@@ -1172,6 +1205,7 @@ product_restock_requests.product_id	cookies	a signed-in user asked for one email
 product_restock_requests.user_id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_restock_requests.updated_at	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business
+product_orders.seen_at	orders	when the business first saw an order (MEH-4858); the buyer sees only that it was seen
 product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
 producer_customer_notes.id	orders	the business's private note on one customer
 producer_customer_notes.producer_id	orders	the business that wrote the note
@@ -1188,9 +1222,12 @@ product_order_payments.created_at	orders	when the business logged the payment
 product_order_payments.updated_at	orders	when the payment row last changed
 product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
+product_orders.prepay_timing	orders	an order from a business (the payment terms it had when it took the order on)
 product_orders.arrival_confirmed_at	orders	an order from a business (when the buyer confirmed she is coming to pick it up)
 product_orders.arrival_asked_at	orders	an order from a business (when the day-before WhatsApp with the answer buttons went out)
 product_orders.arrival_cant_at	orders	an order from a business (when the buyer said she cannot come to the pickup)
+product_orders.buyer_answer	orders	an order from a business (what the buyer wrote about how it ended)
+product_orders.buyer_answer_at	orders	an order from a business (when the buyer wrote it)
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
 producers.video_id	business	a business page video link and its review state (MEH-339)
@@ -1227,6 +1264,7 @@ product_orders.handover_end	orders	an order from a business
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
 oauth_grants.updated_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
+product_orders.cancel_cutoff_hours	orders	until how many hours before the hand-over this order may be cancelled (MEH-4900)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.producer_id	business	where a business's catalog syncs from, with its consent (MEH-4422)
@@ -1276,6 +1314,7 @@ producer_order_destinations.address	orders	where else a business's new orders go
 producer_order_destinations.label	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.step	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.pickup_location_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.orders_scope	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.staff_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.verified_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.failures	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
@@ -1361,6 +1400,13 @@ cart_reminder_consents.created_at	identity	proof that a buyer asked for the cart
 cart_reminder_consents.updated_at	identity	proof that a buyer asked for the cart reminder email and when (s. 30A consent, Refs MEH-4069)
 cart_reminder_consents.last_reminded_at	identity	when the account last got a cart reminder email, for the one-a-week cap (Refs MEH-4069)
 cart_reminder_consents.withdrawn_at	identity	when the buyer withdrew her consent to the cart reminder, kept as proof (s. 30A, Refs MEH-4069)
+cart_reminder_past_consents.id	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.user_id	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.consent_version	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.given_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.ended_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.created_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
+cart_reminder_past_consents.updated_at	identity	proof of an earlier consent to the cart reminder, behind a reminder already sent (s. 30A, MEH-4467)
 business_push_subscriptions.id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.producer_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
 business_push_subscriptions.user_id	technical	a browser (phone or computer) on which the business's owner or order staff turned on new-order notifications: its push-service address and keys (MEH-4650); deleted when she turns it off, when the push service says it is gone, and with the business or the account
@@ -1388,3 +1434,10 @@ ended_sessions.id	technical	the random id of a sign-in session that was signed o
 ended_sessions.expires_at	technical	when the last token of a signed-out session expires (MEH-4467)
 ended_sessions.created_at	technical	when the session was signed out (MEH-4467)
 ended_sessions.updated_at	technical	when the session was signed out (MEH-4467)
+newsletter_past_consents.id	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.email	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.consent_version	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.given_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)

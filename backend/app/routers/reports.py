@@ -8,7 +8,7 @@ Does NOT: report a review or wrong details — those are email-only, no row
           (routers/report_info.py, MEH-3260 / MEH-1443).
 Related:  models/engagement.py Report + REPORT_TARGETS; the public gates
           reused per kind: saved_items._visible_recipes / _visible_events,
-          experiences._publicly_visible_query, group_buys._public_group_buys.
+          visible_experiences_query, public_group_buys_query.
 History:  MEH-1266; MEH-773 (409 + race backstop); MEH-3223 (admin email);
           MEH-4182 (item reports).
 """
@@ -22,15 +22,15 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.database import get_db
 from app.models import Event, Experience, Producer, ProducerRecipe, Report, User
 from app.models.models import GroupBuy
 from app.rate_limit import limiter
-from app.routers.experiences import _publicly_visible_query
-from app.routers.group_buys import _public_group_buys
+from app.services.offer_supply import visible_experiences_query
+from app.services.offer_supply import public_group_buys_query
 from app.routers.saved_items import _visible_events, _visible_recipes
 from app.schemas.schemas import ReportCreate
 from app.services.report_notifications import notify_admin_new_report
@@ -55,9 +55,7 @@ def report_producer(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-322
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
 
     # Check if user already reported this producer
     existing = (
@@ -135,9 +133,9 @@ ItemKind = Literal["recipe", "experience", "event", "group_buy"]
 # kind → (the ONE public query of that kind, its model, Hebrew noun).
 _ITEM_KINDS: dict[str, tuple[Callable[[Session], Any], Any, str]] = {
     "recipe": (_visible_recipes, ProducerRecipe, "מתכון"),
-    "experience": (_publicly_visible_query, Experience, "חוויה"),
+    "experience": (visible_experiences_query, Experience, "חוויה"),
     "event": (_visible_events, Event, "אירוע"),
-    "group_buy": (_public_group_buys, GroupBuy, "קבוצת רכישה"),
+    "group_buy": (public_group_buys_query, GroupBuy, "קבוצת רכישה"),
 }
 
 # MEH-1943 coded errors; the same words live in he.json error.api.<code>.

@@ -7,7 +7,8 @@
  * and not sent · resend on a waiting row only · remove reloads · a failed
  * read · a refused add shows the server's sentence · a 429 · a resend with no
  * WhatsApp link and an email resend in the cooldown · removing the row just
- * added · a sample order on a live row only, sent and failed · tab open → closed → open reads once, coming back reads again. Rendered with the real
+ * added · a sample order on a live row only, sent and failed · tab open → closed → open reads once, coming back reads again ·
+ * which orders: the choice shows only where orders split in two groups or more (MEH-4467). Rendered with the real
  * he.json, so a missing key is read.
  *
  * Discrimination: reading on mount → the closed-tab case sees a call; a
@@ -20,10 +21,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
+import { orderGroups } from "@/lib/order-scope";
 
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 import api from "@/lib/api";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
+import { confirmAsked } from "./helpers/ask-first";
 
 const D = he.dashboard.producer.orders.destinations;
 const URL = "/producers/me/order-destinations";
@@ -43,10 +46,10 @@ const row = (over = {}) => ({
   ...over,
 });
 
-function renderIt(active = true) {
+function renderIt(active = true, groups = undefined) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderDestinationsCard active={active} />
+      <OrderDestinationsCard active={active} groups={groups} />
     </NextIntlClientProvider>,
   );
 }
@@ -79,7 +82,11 @@ describe("OrderDestinationsCard", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain("050-123-4567");
     expect(rows[0].textContent).toContain(D.status.waiting);
-    expect(within(rows[0]).getByTestId("destinations-resend")).toBeTruthy();
+    const resend = within(rows[0]).getByTestId("destinations-resend");
+    // A voice command says the words on the button, so its name starts with them.
+    for (const button of [resend, ...within(rows[0]).queryAllByTestId("destinations-sample")]) {
+      expect(button.getAttribute("aria-label")).toBe(`${button.textContent}: דנה`);
+    }
   });
 
   it("many addresses: each status, resend only where it waits", async () => {
@@ -150,10 +157,13 @@ describe("OrderDestinationsCard", () => {
     fireEvent.submit(form);
     const next = await screen.findByTestId("destinations-next-whatsapp");
     expect(screen.getByTestId("destinations-row").contains(next)).toBe(true);
-    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null });
+    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null, orders_scope: "all" });
     fireEvent.click(screen.getByTestId("destinations-share-whatsapp"));
     expect(open.mock.calls[0][0]).toContain("972501234567");
-    expect(decodeURIComponent(open.mock.calls[0][0])).toContain("https://wa.me/972?text=x");
+    const message = decodeURIComponent(open.mock.calls[0][0]);
+    expect(message).toContain("https://wa.me/972?text=x");
+    // What is kept is said before the person confirms, not after (MEH-4467).
+    expect(message).toMatch(/מהמקור שומרת את המספר שלכם.*https:\/\/\S+\/privacy$/s);
     open.mockRestore();
   });
 
@@ -167,12 +177,12 @@ describe("OrderDestinationsCard", () => {
     const form = screen.getByTestId("destinations-form");
     fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
     fireEvent.submit(form);
-    await screen.findByText(D.failed);
+    await screen.findByText(he.registration.list.load_error);
     const destination = screen.getByTestId("destinations-row");
     expect(within(destination).getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(screen.queryByTestId("destinations-empty")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: he.error.retry }));
-    await waitFor(() => expect(screen.queryByText(D.failed)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(he.registration.list.load_error)).toBeNull());
     expect(screen.getAllByTestId("destinations-row")).toHaveLength(1);
     expect(screen.getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(3);
@@ -196,6 +206,115 @@ describe("OrderDestinationsCard", () => {
     expect(screen.getAllByTestId("destinations-row")).toHaveLength(1);
     expect(screen.getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  // MEH-4467 (Sapir 26/12): a branch was sent every branch's orders, and a
+  // courier the pickup ones too, because the form had nowhere to choose.
+  const NORTH = { id: "00000000-0000-4000-8000-0000000000a1", label: "צפון", city: "חיפה" };
+  const SOUTH = { id: "00000000-0000-4000-8000-0000000000a2", label: null, city: "באר שבע" };
+  const S = he.dashboard.producer.orders.scope;
+  const ALL = he.home.order_again.all;
+  const only = (place) => S.one_point.replace("{place}", place);
+  const PICKUP = { fulfilment: "pickup", pickup_location_id: null };
+  const groups = (points, ...windows) => orderGroups({ points, windows });
+
+  it("2 pickup points: a branch can be added for its own orders", async () => {
+    const added = row({ verified_at: null, orders_scope: "point", pickup_location_id: NORTH.id });
+    api.get.mockResolvedValueOnce({ data: [row()] }).mockResolvedValue({ data: [added, row()] });
+    api.post.mockResolvedValue({ data: { destination: added, verify_link: "https://wa.me/972?text=x" } });
+    renderIt(true, groups([NORTH, SOUTH]));
+    expect((await screen.findByTestId("destinations-which")).value).toBe("all");
+    fireEvent.click(screen.getByTestId("destinations-open"));
+    const form = screen.getByTestId("destinations-form");
+    const which = within(form).getByLabelText(S.label);
+    expect([...which.options].map((o) => o.textContent)).toEqual([ALL, only("צפון, חיפה"), only("באר שבע")]);
+    fireEvent.change(which, { target: { value: NORTH.id } });
+    fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getAllByTestId("destinations-which").map((p) => p.value)).toEqual([NORTH.id, "all"]));
+    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null, orders_scope: "point", pickup_location_id: NORTH.id });
+  });
+
+  it("pickup at her address plus deliveries: a courier row changes to deliveries only", async () => {
+    const saved = row();
+    api.get.mockResolvedValue({ data: [saved] });
+    api.patch.mockResolvedValue({ data: { ...saved, orders_scope: "deliveries" } });
+    renderIt(true, groups([], PICKUP, { fulfilment: "delivery" }));
+    const which = await screen.findByTestId("destinations-which");
+    expect([...which.options].map((o) => o.textContent)).toEqual([ALL, S.deliveries]);
+    fireEvent.change(which, { target: { value: "deliveries" } });
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith(`${URL}/${saved.id}`, { orders_scope: "deliveries" }));
+    expect(await screen.findByTestId("destinations-which-saved")).toBeTruthy();
+    expect(which.value).toBe("deliveries");
+  });
+
+  it("a refused change goes back to what is saved, and says so", async () => {
+    api.get.mockResolvedValue({ data: [row()] });
+    api.patch.mockRejectedValue({ response: { status: 500 } });
+    renderIt(true, groups([NORTH, SOUTH]));
+    const which = await screen.findByTestId("destinations-which");
+    fireEvent.change(which, { target: { value: SOUTH.id } });
+    await waitFor(() => expect(which.value).toBe("all"));
+    expect(within(screen.getByTestId("destinations-row")).getByRole("alert")).toBeInTheDocument();
+  });
+
+  // MEH-4467: the server could hold a copy back as a backup; no screen offered it.
+  it("a backup can be added, and the hours come from the server", async () => {
+    const added = row({ verified_at: null, step: 2 });
+    api.get.mockResolvedValueOnce({ data: [] }).mockResolvedValue({ data: [added] });
+    api.post.mockResolvedValue({ data: { destination: added, verify_link: "https://wa.me/972?text=x" } });
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-open"));
+    const form = screen.getByTestId("destinations-form");
+    const when = within(form).getByLabelText(D.when.label);
+    expect(when.value).toBe("1");
+    expect([...when.options].map((o) => o.textContent)).toEqual([D.when.now, "רק אם לא עניתם תוך 4 שעות"]);
+    expect(form.textContent).not.toContain(D.when.backup_hint);
+    fireEvent.change(when, { target: { value: "2" } });
+    expect(form.textContent).toContain(D.when.backup_hint);
+    fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getByTestId("destinations-when").value).toBe("2"));
+    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null, orders_scope: "all", step: 2 });
+  });
+
+  it("a row turns into a backup: only the timing is sent, and its state says so", async () => {
+    const saved = row({ orders_scope: "deliveries" });
+    api.get.mockResolvedValueOnce({ data: [saved, row()] }).mockResolvedValue({ data: [row(), { ...saved, step: 2 }] });
+    api.patch.mockResolvedValue({ data: { ...saved, step: 2 } });
+    renderIt();
+    const [first] = await screen.findAllByTestId("destinations-row");
+    expect(first.textContent).toContain(D.status.live);
+    fireEvent.change(within(first).getByTestId("destinations-when"), { target: { value: "2" } });
+    await waitFor(() => expect(first.textContent).toContain(D.status.backup));
+    expect(api.patch).toHaveBeenCalledWith(`${URL}/${saved.id}`, { step: 2 });
+    expect(within(first).getByTestId("destinations-when-saved")).toBeTruthy();
+    expect(within(first).queryByTestId("destinations-which-saved")).toBeNull();
+  });
+
+  it("a refused change of the timing goes back; an address that asked to stop has none", async () => {
+    api.get.mockResolvedValue({ data: [row(), row({ paused_at: "2026-12-08T11:00:00Z", pause_reason: "opted_out" })] });
+    api.patch.mockRejectedValue({ response: { status: 500 } });
+    renderIt();
+    const [first, stopped] = await screen.findAllByTestId("destinations-row");
+    expect(within(stopped).queryByTestId("destinations-when")).toBeNull();
+    const when = within(first).getByTestId("destinations-when");
+    fireEvent.change(when, { target: { value: "2" } });
+    await waitFor(() => expect(when.value).toBe("1"));
+    expect(within(first).getByRole("alert")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["1 pickup point", groups([NORTH])],
+    ["her address only", groups([], PICKUP)],
+    ["deliveries only", groups([], { fulfilment: "delivery" })],
+  ])("%s: nothing to choose, and the rows stay as they were", async (_, one) => {
+    api.get.mockResolvedValue({ data: [row()] });
+    renderIt(true, one);
+    await screen.findByTestId("destinations-row");
+    fireEvent.click(screen.getByTestId("destinations-open"));
+    expect(screen.queryByTestId("destinations-point")).toBeNull();
+    expect(screen.queryByTestId("destinations-which")).toBeNull();
   });
 
   it.each([
@@ -227,6 +346,7 @@ describe("OrderDestinationsCard", () => {
     fireEvent.submit(form);
     await screen.findByTestId("destinations-next-whatsapp");
     fireEvent.click(screen.getByTestId("destinations-remove"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("destinations-empty")).toBeTruthy();
     expect(screen.queryByTestId("destinations-next-whatsapp")).toBeNull();
   });
@@ -293,6 +413,7 @@ describe("OrderDestinationsCard", () => {
     api.delete.mockResolvedValue({});
     renderIt();
     fireEvent.click(await screen.findByTestId("destinations-remove"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("destinations-empty")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
@@ -300,7 +421,7 @@ describe("OrderDestinationsCard", () => {
   it("a failed read says so", async () => {
     api.get.mockRejectedValue(new Error("down"));
     renderIt();
-    expect(await screen.findByText(D.failed)).toBeTruthy();
+    expect(await screen.findByText(he.registration.list.load_error)).toBeTruthy();
   });
 
   it("a refused add shows the server's sentence and keeps the form", async () => {

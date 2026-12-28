@@ -25,7 +25,7 @@ from app.rate_limit import limiter
 # REUSES: routers/product_order_business.py:83 — staff reach exactly the
 # orders they may act on; another business's order is a 404. One owner.
 from app.routers.product_order_business import _done, _own_order_id
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.product_order_buy import BusinessOrderOut
 from app.schemas.product_order_payments import OrderPaymentIn
 from app.services import product_order_payments as payments

@@ -76,7 +76,7 @@ integration = "anthropic"
 secret = true
 status = "active"
 set_in = []
-purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace. Not set until Sapir adds it."
+purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace."
 
 [vars.ANTHROPIC_MODEL]
 owner = "api"
@@ -140,7 +140,15 @@ integration = "anthropic"
 secret = true
 status = "active"
 set_in = ["github:secret"]
-purpose = "Claude review workflow (off since 08/11)."
+purpose = "Claude review workflow (off since 08/11); the visual reviewer when ANTHROPIC_API_KEY_CI gave no answer."
+
+[vars.CLAUDE_CODE_REMOTE]
+owner = "platform"
+integration = "claude-code"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set to true by Claude Code in its cloud sessions; scripts/code_map.py installs its tool only there."
 
 [vars.CLOUDINARY_API_KEY]
 owner = "api"
@@ -302,6 +310,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Site origin used in links in mail and messages."
 
+[vars.GH_REPO]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set by deploy.yml from github.repository; railway_ensure_deployed.py reads the branch head through it."
+
 [vars.GITHUB_EVENT_NAME]
 owner = "platform"
 integration = "github"
@@ -325,6 +341,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Injected by the Actions runner; limits stale PR maintenance to staging."
+
+[vars.GITHUB_REF_NAME]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; railway_ensure_deployed.py compares the deployed commit with this branch's head."
 
 [vars.GITHUB_REPOSITORY]
 owner = "platform"
@@ -389,6 +413,14 @@ secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Server Places API key for the Google rating line (MEH-1490)."
+
+[vars.HTTPS_PROXY]
+owner = "ops"
+integration = "http"
+secret = false
+status = "active"
+set_in = []
+purpose = "The machine's own outgoing proxy, a system variable nobody sets for us; the passive scan passes it on to ZAP."
 
 [vars.JWT_SECRET_KEY]
 owner = "api"
@@ -683,8 +715,8 @@ owner = "api"
 integration = "outbox"
 secret = false
 status = "active"
-set_in = []
-purpose = "true = the outbox-worker service runs the dispatchers, not the web process (MEH-3535). Not set anywhere yet."
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "true = the outbox-worker service runs the dispatchers, not the web process (MEH-3535). On in both environments (boot logs, 25/12), so only the worker sends the email queue and runs the order tick: never delete it as a duplicate."
 
 [vars.PAGE_FRESHNESS_ENABLED]
 owner = "api"
@@ -1091,8 +1123,8 @@ owner = "ci"
 integration = "vercel"
 secret = true
 status = "active"
-set_in = ["github:secret"]
-purpose = "Vercel Deployment Protection bypass for automated runs (MEH-3607). Never in a browser context's headers."
+set_in = ["github:secret", "railway:api:staging"]
+purpose = "Vercel Deployment Protection bypass for automated runs (MEH-3607). Never in a browser context's headers. The API reads it too, to refresh staging's cached pages past the login wall (services/page_revalidate.py, MEH-4758); Sapir approved it for railway:api:staging on 24/12/2026, never production."
 
 [vars.VERCEL_ENV]
 owner = "platform"

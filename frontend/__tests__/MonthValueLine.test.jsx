@@ -38,7 +38,7 @@ describe("MonthValueLine", () => {
   it("many bookings with a value", async () => {
     api.get.mockResolvedValueOnce({ data: summary(12, 345050) });
     mount();
-    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 12 הזמנות, בשווי 3,450.5\u00A0₪");
+    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 12 הזמנות, בשווי 3,450.50\u00A0₪");
   });
 
   it("free sign-ups only (value 0) drop the «בשווי» part", async () => {

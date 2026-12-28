@@ -7,23 +7,20 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { HeartStraight } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 import { BUSINESS_ACTION_BUTTON } from "@/components/ui/overlay-icon-button";
 import { playSaveBloom } from "@/lib/save-bloom";
-import { forgetGuestFavorites } from "@/lib/guest-favorites";
 import { useGuestHeart } from "@/lib/use-guest-heart";
+import { labelWithItem } from "@/lib/label-in-name";
 import { useAuth } from "@/lib/auth-context";
-import { showToast } from "@/lib/toast";
-import { setFavoritedLocal } from "@/lib/favorites-cache";
+import { useHeartSave } from "@/lib/use-heart-save";
 import { watchFavorited } from "@/lib/watch-favorited";
-import { optionalChunk } from "@/lib/optional-chunk";
-import api from "@/lib/api";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 
 // Opens only when the browser could not keep a guest's save, so its code (and
 // the Google sign-in it brings) stays out of every list's first load (spec 60).
-const LoginPromptModal = dynamic(optionalChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false });
+const LoginPromptModal = dynamic(windowChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false, loading: WindowLoading });
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -41,6 +38,7 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
   const [pending, setPending] = useState(false);
   const mutation = useRef(false);
   const guest = useGuestHeart(producer.id);
+  const save = useHeartSave();
 
   useEffect(() => {
     if (!user) return;
@@ -66,52 +64,26 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
     const next = !filled;
     // Seeds open from the heart on a save only; an unsave stays quiet.
     if (next) playSaveBloom(e.currentTarget);
-    setFavorited(next);
-    setFavoritedLocal(producer.id, next);
-    // A save still waiting in the browser must not bring it back later.
-    if (!next) forgetGuestFavorites([producer.id]);
     onCountChange?.(next ? 1 : -1);
-    try {
-      if (next) {
-        await api.post(`/users/me/favorites/${producer.id}`);
-        // MEH-2526: after the server accepts, point at where updates live.
-        showToast.success(t("producer.card.favorites.saved_toast"), {
-          icon: <HeartStraight size={18} weight="fill" />,
-          duration: 5000,
-        });
-      } else {
-        await api.delete(`/users/me/favorites/${producer.id}`);
-      }
-    } catch (err) {
-      // MEH-730 (restored from pre-v4): 404 on DELETE means the favorite was
-      // already gone server-side — keep the heart un-filled and only revert
-      // the optimistic count decrement; a full state revert would re-fill
-      // the heart for a favorite that doesn't exist.
-      if (!next && err?.response?.status === 404) {
-        onCountChange?.(1);
-        return;
-      }
-      setFavorited(!next);
-      setFavoritedLocal(producer.id, !next);
-      onCountChange?.(next ? -1 : 1);
-      showToast.error(t("error.generic"));
-    } finally {
-      mutation.current = false;
-      setPending(false);
-    }
+    const result = await save.business(producer.id, next, setFavorited, { onRestored: () => onCountChange?.(1) });
+    mutation.current = false;
+    setPending(false);
+    // «gone» too: the server had no such save, so the count was never up.
+    if (result !== "done") onCountChange?.(next ? -1 : 1);
   };
 
+  const label = labelWithItem(t("producer.card.favorites.aria"), producer.name);
   // The same green glyph and 44px button as the business page.
   return (
     <>
     <Pressable
       type="button"
       onClick={toggle}
-      aria-label={t("producer.card.favorites.aria")}
+      aria-label={label}
       aria-pressed={filled}
       aria-busy={pending || undefined}
       aria-disabled={pending || undefined}
-      title={t("producer.card.favorites.aria")}
+      title={label}
       data-testid="card-heart"
       data-card-heart=""
       className={`absolute top-2 end-2 sm:top-3 sm:end-3 z-10 ${BUSINESS_ACTION_BUTTON}`}

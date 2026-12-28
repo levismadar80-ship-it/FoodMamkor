@@ -13,6 +13,13 @@ import { routinePlan } from "@/lib/rescue";
 
 const get = vi.fn();
 const put = vi.fn();
+/** «שמירת הלוח» stays pressable: it sends nothing and says why. */
+const refuses = () => {
+  put.mockClear();
+  fireEvent.click(screen.getByTestId("rescue-schedule-save"));
+  expect(put).not.toHaveBeenCalled();
+  expect(screen.getByTestId("rescue-schedule-problem").textContent).not.toBe("");
+};
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
@@ -136,11 +143,11 @@ describe("the strip line for tomorrow", () => {
 });
 
 describe("a day row the save would refuse", () => {
-  it("turns save off while the day's window ends before it starts, and names the day on its remove button", async () => {
+  it("save refuses while the day's window ends before it starts, and names the day on its remove button", async () => {
     get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [{ ...FRI_ROW, pickup_start: "14:00", pickup_end: "13:30" }] }) })] });
     render(<Form today={THU} />);
     const block = await screen.findByTestId("rescue-day-hours");
-    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
+    refuses();
     expect(within(block).getByTestId("rescue-day-hours-remove").getAttribute("aria-label")).toBe(`${s.day_hours_remove} שישי`);
     expect(within(block).getByRole("group", { name: "שישי" })).toBeTruthy();
   });

@@ -47,7 +47,7 @@ const SETTLE_FRAMES = 20;
 
 /** The reset chip: «הכל» on /events and /favorites, «כל הקטגוריות» on
  *  /producers (filters.category_all). Always the row's first chip. */
-const ALL_LABEL = /^(הכל|כל הקטגוריות)/;
+const ALL_LABEL = /^(הכו?ל|כל הקטגוריות)/;
 
 type RowGeometry = {
   overflow: boolean;
@@ -213,21 +213,16 @@ test.describe("MEH-3153 — «הכל» is visible right after load", () => {
       }));
       await page.route(/\/api\/events(?:\?|$)/, (route) => json(route, rows));
       await page.goto("/events");
-      // MEH-3080: on a phone the category chips left the page for the header's
-      // «סינון» sheet, where they wrap instead of scrolling, so no row can
-      // scroll «הכל» out of view. Pinned as it renders: no visible chip
-      // toolbar on the page, and every category chip fully inside the sheet.
-      await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first()).toBeVisible();
-      await expect(chipRow(page)).toBeHidden();
-      await page.getByTestId("header-discovery-filters").filter({ visible: true }).click();
-      const sheet = page.getByTestId("events-sheet-refinements");
-      for (const c of cats) await expect(sheet.getByRole("button", { name: c, exact: true })).toBeVisible();
-      const panel = await page.locator("#filter-sheet-panel").boundingBox();
-      for (const chip of await sheet.getByRole("button").all()) {
-        const b = (await chip.boundingBox())!;
-        expect(b.x, "chip starts inside the sheet").toBeGreaterThanOrEqual(panel!.x - 1);
-        expect(b.x + b.width, "chip ends inside the sheet").toBeLessThanOrEqual(panel!.x + panel!.width + 1);
-      }
+      // The categories stand on the page's own row (Sapir 26/12), as on
+      // /producers, so «הכל» must be in view there and every chip reachable.
+      const row = page.getByTestId("events-chips-category").getByRole("toolbar");
+      await expect(row).toBeVisible();
+      for (const c of cats) await expect(row.getByRole("button", { name: c, exact: true })).toHaveCount(1);
+      const first = row.getByRole("button").first();
+      await expect(first).toHaveAttribute("aria-pressed", "true");
+      await expect(first).toBeInViewport({ ratio: 1 });
+      await row.getByRole("button", { name: cats.at(-1)!, exact: true }).scrollIntoViewIfNeeded();
+      await expect(row.getByRole("button", { name: cats.at(-1)!, exact: true })).toBeInViewport({ ratio: 1 });
     });
   });
 

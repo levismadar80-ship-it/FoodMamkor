@@ -14,8 +14,9 @@
  *           dialog; clone-baseline listed the pair at 14 windows).
  */
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 
 /**
@@ -38,16 +39,16 @@ export default function AdminFeedbackModal({
   const titleId = `${ns === "recipes" ? "recipe" : "experience"}-feedback-title`;
   const changes = action === "changes";
   return (
-    <Dialog closeOnBackdrop={false}
+    <Dialog mobileSheet closeOnBackdrop={false}
       labelledBy={titleId}
       size="lg"
       dismissible={!busy}
       onClose={onClose}
       testId={testId}
     >
-        <h2 id={titleId} className="font-headline-md text-xl font-bold text-text mb-2">
+        <Heading level={2} size={3} id={titleId} className="mb-2">
           {changes ? t(`${ns}.modal.changes_title`) : t(`${ns}.modal.reject_title`)}
-        </h2>
+        </Heading>
         <p className="text-fg-muted text-sm mb-4">{itemLine}</p>
         <label htmlFor={`${titleId}-field`} className="block text-sm font-medium text-text mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
@@ -62,18 +63,18 @@ export default function AdminFeedbackModal({
             changes ? t(`${ns}.modal.changes_placeholder`) : t(`${ns}.modal.reject_placeholder`)
           }
         />
-        <div className="flex gap-2 justify-end mt-4">
-          <Pressable
+        <ActionRow className="mt-4">
+          <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
+            {busy ? t("common.sending") : changes ? t("common.send_notes") : t(`${ns}.modal.reject_submit`)}
+          </Button>
+          <Button
             onClick={onClose}
             disabled={busy}
-            className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50"
+            variant="outlined" size="sm"
           >
             {t("common.cancel")}
-          </Pressable>
-          <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
-            {busy ? t("common.sending") : t(`${ns}.modal.submit`)}
           </Button>
-        </div>
+        </ActionRow>
     </Dialog>
   );
 }

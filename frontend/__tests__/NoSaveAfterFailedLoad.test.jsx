@@ -50,7 +50,6 @@ describe("the category list", () => {
   it("a failed read is an error with a retry, never «no categories»", async () => {
     failing.add("/admin/categories");
     show(<AdminContentPage />);
-    fireEvent.click(await screen.findByRole("button", { name: he.admin.content.tabs.categories }));
     expect(await screen.findByTestId("admin-categories-load-error")).toBeInTheDocument();
     expect(screen.queryByText(he.admin.content.categories.empty)).toBeNull();
     failing.clear();
@@ -113,46 +112,6 @@ describe("what is in the rescue bag", () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me/rescue/typical-items"));
     expect(screen.queryByTestId("rescue-items-save")).toBeNull();
     expect(screen.queryByTestId("rescue-items-input")).toBeNull();
-  });
-});
-
-describe("the admin's «about» text", () => {
-  const URL = "/admin/pages/about";
-  const T = he.admin.content;
-
-  it("a failed read opens no blank editor; the retry brings the text", async () => {
-    answers[URL] = { slug: "about", title: "אודות", body: "הטקסט הקיים" };
-    failing.add(URL);
-    show(<AdminContentPage />);
-    fireEvent.click(await screen.findByText(T.tabs.about));
-    expect(await screen.findByTestId("admin-page-load-error")).toBeInTheDocument();
-    expect(screen.queryByText(T.page_editor.save)).toBeNull();
-    failing.clear();
-    fireEvent.click(screen.getByTestId("admin-page-load-error-retry"));
-    expect(await screen.findByDisplayValue("הטקסט הקיים")).toBeInTheDocument();
-    expect(screen.getByText(T.page_editor.save)).toBeEnabled();
-  });
-});
-
-describe("a save that lands after the admin moved to the other page", () => {
-  it("does not put the «about» text in the terms editor", async () => {
-    const T = he.admin.content;
-    answers["/admin/pages/about"] = { slug: "about", title: "חזון", body: "טקסט החזון" };
-    answers["/admin/pages/terms"] = { slug: "terms", title: "תנאים", body: "טקסט התנאים" };
-    let saved;
-    api.put.mockImplementation(() => new Promise((ok) => { saved = () => ok({ data: {} }); }));
-    show(<AdminContentPage />);
-    fireEvent.click(await screen.findByText(T.tabs.about));
-    await screen.findByDisplayValue("טקסט החזון");
-    fireEvent.click(screen.getByText(T.page_editor.save));
-    const get = api.get.getMockImplementation();
-    let answerTerms;
-    api.get.mockImplementation((url) => (url === "/admin/pages/terms" ? new Promise((ok) => { answerTerms = () => ok({ data: answers[url] }); }) : get(url)));
-    fireEvent.click(screen.getByText(T.tabs.terms));
-    await act(async () => saved());
-    await act(async () => answerTerms());
-    expect(await screen.findByDisplayValue("טקסט התנאים")).toBeInTheDocument();
-    expect(screen.queryByDisplayValue("טקסט החזון")).toBeNull();
   });
 });
 

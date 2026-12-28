@@ -3,8 +3,9 @@ Module:   image_mirror
 Purpose:  Keep a copy of every uploaded Cloudinary image in Cloudflare R2, in
           the site's fixed crops and widths (WebP), so the site can show it from
           img.mehamakor.co.il and Cloudinary stops serving each view.
-Touches:  res.cloudinary.com (one download of the stored image), Cloudflare R2
-          (S3 API PutObject / HeadObject).
+Touches:  res.cloudinary.com (one download of the stored image), Cloudinary's
+          Admin API (where the faces are, for a tall photo; free of credits),
+          Cloudflare R2 (S3 API PutObject / HeadObject).
 Does NOT: upload to Cloudinary (routers/upload.py does), decide which URL the
           site shows (frontend/lib/cloudinary.js does), or serve images
           (infra/cloudflare/image-cache/worker.js does, falling back to a
@@ -15,31 +16,41 @@ History:  MEH-4190 (creation): Cloudinary's AUP §4.2 forbids a cache in front
           of it on the Free plan, so images are copied out once instead.
           MEH-4190 review: own one-thread pool, timeouts, a done marker, a
           per-night cap, deletion of copies whose original is gone.
+          MEH-4813 (25/12): a crop moves to keep the faces in it. The centred
+          crop cut an egg farmer's head off his own card.
           MEH-4836: the nightly cleanup deletes only keys this module writes;
           it had deleted the map's background from the same bucket.
+          MEH-4190 (26/12): new images are also looked for every hour. A photo
+          put into Cloudinary by hand had no copy until the night, and every
+          view of it was billed.
 """
 
 import io
 import logging
 import re
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Any, NamedTuple
 
 import httpx
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import ExifTags, Image, ImageOps, UnidentifiedImageError
 
 from app.market import MARKET  # MEH-4444
 from app.cloudinary_utils import configure_cloudinary  # MEH-4443
 from app.config import settings
-from app.services.job_heartbeat import cron_monitor_config, heartbeat
+from app.services.job_heartbeat import (
+    cron_monitor_config,
+    heartbeat,
+)
 
 log = logging.getLogger(__name__)
 
 # MEH-4190: the crops and widths the site asks for (frontend/lib/cloudinary.js
 # picks the smallest width at least as wide as the slot, and maps
-# IMAGE_RATIOS to these names). "o" is the uncropped image. Crops are centred;
+# IMAGE_RATIOS to these names). "o" is the uncropped image. Crops are centred,
+# and move only to keep people's faces in (faces_in, MEH-4813); the rest of
 # Cloudinary's g_auto subject detection is not reproduced.
 MIRROR_RATIOS: dict[str, tuple[int, int] | None] = {
     "4x3": (4, 3),
@@ -73,11 +84,15 @@ DOWNLOAD_TIMEOUT_S = 20
 # A finished image gets this key last (also for one that cannot be rendered,
 # so the sweep does not download it again every night). Bump the version when
 # a crop or width is added, and the sweep backfills the new layout.
-DONE_PREFIX = "done/v2"
+DONE_PREFIX = "done/v3"
 # MEH-4190 (14/12): v2 added the og copy. An image marked under v1 already has
 # every WebP copy in R2, so the sweep makes its og copy from the R2 copy
 # (o/w1200) and never downloads it from Cloudinary again.
-LEGACY_DONE_PREFIXES = ("done/v1",)
+# MEH-4813: v3 keeps faces in the crop. The sweep asks once about each older tall
+# photo and copies again only those with a face. The new copy takes the old
+# key: a browser that already saw the photo may keep the old crop, everyone
+# else gets the new one.
+LEGACY_DONE_PREFIXES = ("done/v2", "done/v1")
 # Pillow's own bomb limit is ~179MP; nothing on the site is near 40MP, and a
 # full-size bitmap is held in the one web process while it is rendered.
 MAX_SOURCE_PIXELS = 40_000_000
@@ -101,6 +116,98 @@ _client_cache: Any = None
 
 class Unrenderable(Exception):
     """The source cannot become WebP (too big, too small, not an image)."""
+
+
+class Box(NamedTuple):
+    """A rectangle in shares of the image (0 to 1), so it holds at any size."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+# Above this height/width a crop cuts enough off the top to reach a head
+# (a 4:3 photo is 0.75, a square 1.0). Wider photos are not asked about: an
+# Admin API call each, of the 500 an hour the Free plan allows.
+FACE_CHECK_MIN_TALL = 0.86
+# Cloudinary's box already reaches the hairline. More room above it pushes what
+# the person holds out of the bottom of the crop (seen on 4 live photos).
+FACE_MARGIN = 0.05
+
+
+def _is_tall(size: tuple[int, int]) -> bool:
+    return size[1] >= size[0] * FACE_CHECK_MIN_TALL
+
+
+class NoFaceAnswer(Exception):
+    """Cloudinary did not say whether the photo has faces. Never read it as
+    "nobody in the photo"."""
+
+
+def faces_in(path: str, size: tuple[int, int]) -> Box | None:
+    """The box around every face Cloudinary finds in a stored image, or None
+    when there is none. `size` is the photo's upright (width, height). Raises
+    NoFaceAnswer."""
+    import cloudinary.api
+
+    configure_cloudinary()
+    public_id = path.split("/", 1)[1].rsplit(".", 1)[0]
+    try:
+        asset = cloudinary.api.resource(public_id, faces=True)
+    except Exception as exc:
+        raise NoFaceAnswer(path) from exc
+    w, h = asset["width"], asset["height"]
+    if (w - h) * (size[0] - size[1]) < 0:
+        # A photo stored on its side with a rotate tag: these boxes would point
+        # at the wrong place in the upright photo. The crop stays in the middle.
+        log.warning("[R2-MIRROR] face boxes of %s are on their side", path)
+        return None
+    boxes = [
+        (x, y - fh * FACE_MARGIN, x + fw, y + fh)
+        for x, y, fw, fh in asset.get("faces") or []
+    ]
+    if not boxes:
+        return None
+    lefts, tops, rights, bottoms = zip(*boxes, strict=True)
+    return Box(
+        max(0.0, min(lefts) / w),
+        max(0.0, min(tops) / h),
+        min(1.0, max(rights) / w),
+        min(1.0, max(bottoms) / h),
+    )
+
+
+class FaceLookups:
+    """faces_in for one nightly run: asks once about each photo, and stops
+    asking after `limit` photos or a few that got no answer in a row, so the
+    run leaves room in Cloudinary's hourly limit for the site itself."""
+
+    def __init__(self, limit: int) -> None:
+        self.left = limit
+        self.unanswered = 0
+        self._in_a_row = 0
+        self._answers: dict[str, Box | None] = {}
+
+    @property
+    def closed(self) -> bool:
+        return self.left <= 0 or self._in_a_row >= SWEEP_MAX_CONSECUTIVE_FAILURES
+
+    def __call__(self, path: str, size: tuple[int, int]) -> Box | None:
+        if path in self._answers:
+            return self._answers[path]
+        if self.closed:
+            raise NoFaceAnswer(path)
+        self.left -= 1
+        try:
+            answer = faces_in(path, size)
+        except NoFaceAnswer:
+            self.unanswered += 1
+            self._in_a_row += 1
+            raise
+        self._in_a_row = 0
+        self._answers[path] = answer
+        return answer
 
 
 def r2_configured() -> bool:
@@ -130,7 +237,9 @@ def mirror_path(url: str) -> str | None:
         return None
     # DO NOT copy kashrut certificates — they are shown only through
     # services/kashrut_cert_proxy.py (MEH-3247), never as public images.
-    if "/mehamakor/kashrut/" in f"/{rest}":
+    # Nor a photo sent with a request for a page: anyone can send one, and
+    # nobody has looked at it (MEH-4900).
+    if any(f"/mehamakor/{f}/" in f"/{rest}" for f in ("kashrut", "requests")):
         return None
     return rest
 
@@ -180,18 +289,31 @@ def _source_url(url: str, path: str) -> str:
     return url
 
 
-def _crop_to(img: Image.Image, ratio: tuple[int, int] | None) -> Image.Image:
-    """The largest centred box of this ratio (c_fill without g_auto)."""
+def _window(size: int, length: int, keep: tuple[float, float] | None) -> int:
+    """Where a window of `length` starts on a side of `size`: centred, then
+    moved just enough to hold `keep`. What does not fit is cut at the end
+    (the chin side, never the forehead)."""
+    start = (size - length) // 2
+    if keep is not None:
+        first, last = round(keep[0] * size), round(keep[1] * size)
+        start = min(max(start, last - length), first)
+    return max(0, min(start, size - length))
+
+
+def _crop_to(
+    img: Image.Image, ratio: tuple[int, int] | None, keep: Box | None = None
+) -> Image.Image:
+    """The largest box of this ratio, centred unless that cuts `keep`."""
     if ratio is None:
         return img
     rw, rh = ratio
     w, h = img.size
     if w * rh > h * rw:  # too wide: trim the sides
         nw = h * rw // rh
-        left = (w - nw) // 2
+        left = _window(w, nw, (keep.left, keep.right) if keep else None)
         return img.crop((left, 0, left + nw, h))
     nh = w * rh // rw  # too tall: trim top and bottom
-    top = (h - nh) // 2
+    top = _window(h, nh, (keep.top, keep.bottom) if keep else None)
     return img.crop((0, top, w, top + nh))
 
 
@@ -210,15 +332,18 @@ def _webp(img: Image.Image, width: int) -> bytes:
     return buf.getvalue()
 
 
-def _og_jpeg(img: Image.Image) -> bytes:
-    """The link-preview copy: 1200x630, centred, JPEG (no alpha: a transparent
+def _og_jpeg(img: Image.Image, keep: Box | None = None) -> bytes:
+    """The link-preview copy: 1200x630, faces kept in, JPEG (no alpha: a transparent
     logo goes on white, as a chat app would draw it), at most OG_MAX_BYTES."""
     if img.mode in ("RGBA", "LA", "PA"):
         flat = Image.new("RGB", img.size, (255, 255, 255))
         flat.paste(img, mask=img.getchannel("A"))
         img = flat
     filled = ImageOps.fit(
-        img.convert("RGB"), OG_SIZE, Image.Resampling.LANCZOS, centering=(0.5, 0.5)
+        _crop_to(img, OG_SIZE, keep).convert("RGB"),
+        OG_SIZE,
+        Image.Resampling.LANCZOS,
+        centering=(0.5, 0.5),
     )
     for quality in OG_QUALITY_STEPS:
         buf = io.BytesIO()
@@ -248,8 +373,11 @@ def _open(source: bytes) -> Image.Image:
     return opened
 
 
-def render_variants(source: bytes) -> dict[tuple[str, int], bytes]:
-    """One WebP per (crop, width), plus the og JPEG. Raises Unrenderable for a
+def render_variants(
+    source: bytes, keep: Box | None = None
+) -> dict[tuple[str, int], bytes]:
+    """One WebP per (crop, width), plus the og JPEG, `keep` inside every crop
+    it fits in. Raises Unrenderable for a
     source that can never be copied, so the caller marks it done instead of
     retrying."""
     with _open(source) as opened:
@@ -260,10 +388,10 @@ def render_variants(source: bytes) -> dict[tuple[str, int], bytes]:
     img.thumbnail((WIDE_WIDTH, MAX_WEBP_SIDE), Image.Resampling.LANCZOS)
     out: dict[tuple[str, int], bytes] = {}
     for name, ratio in MIRROR_RATIOS.items():
-        cropped = _crop_to(img, ratio)
+        cropped = _crop_to(img, ratio, keep)
         for width in _widths_for(name, source_width):
             out[(name, width)] = _webp(cropped, width)
-    out[(OG_RATIO, OG_SIZE[0])] = _og_jpeg(img)
+    out[(OG_RATIO, OG_SIZE[0])] = _og_jpeg(img, keep)
     return out
 
 
@@ -272,6 +400,14 @@ def render_og(source: bytes) -> bytes:
     with _open(source) as opened:
         img = _to_rgb(ImageOps.exif_transpose(opened))
     return _og_jpeg(img)
+
+
+def _upright_size(source: bytes) -> tuple[int, int]:
+    """(width, height) as shown: a phone photo can be stored on its side."""
+    with _open(source) as opened:
+        w, h = opened.size
+        on_its_side = opened.getexif().get(ExifTags.Base.Orientation, 1) >= 5
+    return (h, w) if on_its_side else (w, h)
 
 
 def _content_type(ratio: str) -> str:
@@ -337,16 +473,29 @@ def _head_exists(client: Any, key: str) -> bool:
         raise
 
 
-def _upgrade_one(path: str, client: Any) -> bool:
+def _mark_done(path: str, client: Any, body: bytes, prefix: str = DONE_PREFIX) -> None:
+    client.put_object(
+        Bucket=settings.r2_images_bucket,
+        Key=f"{prefix}/{path}",
+        Body=body,
+        ContentType="text/plain",
+    )
+
+
+def _upgrade_one(path: str, client: Any, look: FaceLookups) -> bool:
     """An image finished under an older layout: add what the new one added
     (the og JPEG), from the R2 copy, then the current done marker. False when
-    the R2 copy cannot be read or rendered; the caller copies it in full."""
+    the R2 copy cannot be read or rendered, or a tall photo has a face its old
+    crops may have cut; the caller copies it in full. Raises NoFaceAnswer
+    before the marker, so the next night asks again."""
     try:
         got = client.get_object(
             Bucket=settings.r2_images_bucket,
             Key=mirror_key("o", MIRROR_WIDTHS[-1], path),
         )
-        body = render_og(got["Body"].read())
+        source = got["Body"].read()
+        body = render_og(source)
+        size = _upright_size(source)
     except Unrenderable:
         return False
     except Exception as exc:
@@ -365,23 +514,38 @@ def _upgrade_one(path: str, client: Any) -> bool:
         ContentType="image/jpeg",
         CacheControl=IMMUTABLE,
     )
-    client.put_object(
-        Bucket=settings.r2_images_bucket,
-        Key=done_key(path),
-        Body=b"ok",
-        ContentType="text/plain",
-    )
+    if _is_tall(size) and look(path, size):
+        return False
+    _mark_done(path, client, b"ok")
     return True
 
 
-def _copy_one(url: str, path: str, client: Any) -> bool:
+def _copy_one(
+    url: str,
+    path: str,
+    client: Any,
+    look: Callable[[str, tuple[int, int]], Box | None] = faces_in,
+) -> bool:
     """Download, render, upload, then the done marker. Raises on a transient
     failure (download, R2); True when variants were written, False when the
-    source can never be rendered (marked done, so it is not retried)."""
+    source can never be rendered (marked done, so it is not retried).
+
+    When Cloudinary does not say where the faces are, the centred copies get
+    the previous layout's marker: the photo shows today, and the nightly sweep
+    asks again without downloading it again."""
     resp = httpx.get(_source_url(url, path), timeout=DOWNLOAD_TIMEOUT_S)
     resp.raise_for_status()
+    marker = DONE_PREFIX
     try:
-        variants = render_variants(resp.content)
+        keep = None
+        size = _upright_size(resp.content)
+        if _is_tall(size):
+            try:
+                keep = look(path, size)
+            except NoFaceAnswer:
+                log.warning("[R2-MIRROR] no face answer for %s", path, exc_info=True)
+                marker = LEGACY_DONE_PREFIXES[0]
+        variants = render_variants(resp.content, keep)
     except Unrenderable as exc:
         log.warning("[R2-MIRROR] %s cannot be copied: %s", path, exc)
         variants = {}
@@ -393,12 +557,10 @@ def _copy_one(url: str, path: str, client: Any) -> bool:
             ContentType=_content_type(ratio),
             CacheControl=IMMUTABLE,
         )
-    client.put_object(
-        Bucket=settings.r2_images_bucket,
-        Key=done_key(path),
-        Body=b"ok" if variants else b"unrenderable",
-        ContentType="text/plain",
-    )
+    if variants:
+        _mark_done(path, client, b"ok", marker)
+    else:
+        _mark_done(path, client, b"unrenderable")
     return bool(variants)
 
 
@@ -467,11 +629,20 @@ def drop_copies(url: str | None) -> None:
 SWEEP_JOB_ID = "meh_4190_image_mirror_sweep"
 SWEEP_CRON = "30 3 * * *"
 SWEEP_TZ = MARKET.time_zone
+# MEH-4190 (26/12): one Admin API call an hour, of the 500 an hour the Free
+# plan allows. Three hours back, so a missed run or a restart loses nothing.
+NEW_IMAGES_JOB_ID = "meh_4190_image_mirror_hourly"
+NEW_IMAGES_CRON = "10 * * * *"
+NEW_IMAGES_LOOK_BACK = timedelta(hours=3)
+NEW_IMAGES_MAX_FACE_LOOKUPS = 100
 _LIST_PAGE = 500
 # A copy takes about 1-2 s; 400 a night stays inside the heartbeat's 30
 # minutes (job_heartbeat._MAX_RUNTIME_MIN), so the backfill spreads over a
 # few nights instead of timing out on the first.
 SWEEP_MAX_COPIES = 400
+# Cloudinary's Free plan answers 500 Admin API calls an hour, shared with the
+# site's own calls; a run that needs more goes on the next night.
+SWEEP_MAX_FACE_LOOKUPS = 300
 # This many failures in a row means R2 or Cloudinary is down, not one image.
 SWEEP_MAX_CONSECUTIVE_FAILURES = 3
 # Deleting copies is capped per run. The copies are the backup of Cloudinary,
@@ -488,18 +659,27 @@ SWEEP_MAX_DELETE_KEYS = 100
 SWEEP_DELETE_SHARE_DIVISOR = 10  # a tenth of the bucket, integer math
 
 
-def _stored_image_urls() -> list[str]:
+def _stored_image_urls(since: datetime | None = None) -> list[str]:
+    """Every stored image, or only those added since `since` (UTC)."""
     import cloudinary
     import cloudinary.api
 
     configure_cloudinary()
     urls: list[str] = []
     cursor: str | None = None
+    # DO NOT drop `direction`: the default is newest first, and then `start_at`
+    # returns what is OLDER than it (measured 26/12/2026).
+    recent = (
+        {"start_at": since.strftime("%Y-%m-%dT%H:%M:%SZ"), "direction": "asc"}
+        if since
+        else {}
+    )
     while True:
         page = cloudinary.api.resources(
             type="upload",
             resource_type="image",
             max_results=_LIST_PAGE,
+            **recent,
             **({"next_cursor": cursor} if cursor else {}),
         )
         urls += [r["secure_url"] for r in page.get("resources", [])]
@@ -515,7 +695,9 @@ def _report_sweep(message: str) -> None:
     capture_background_exception(RuntimeError(message), task=SWEEP_JOB_ID)
 
 
-def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
+def _copy_missing(
+    client: Any, urls: Iterable[str], look: FaceLookups
+) -> tuple[int, int]:
     copied = failed = in_a_row = 0
     for url in urls:
         if copied + failed >= SWEEP_MAX_COPIES:
@@ -530,8 +712,13 @@ def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
                 _head_exists(client, f"{prefix}/{path}")
                 for prefix in LEGACY_DONE_PREFIXES
             )
-            if not (legacy and _upgrade_one(path, client)):
-                _copy_one(url, path, client)
+            if legacy and look.closed:
+                continue  # it shows as it is; the next night asks
+            if not (legacy and _upgrade_one(path, client, look)):
+                _copy_one(url, path, client, look)
+        except NoFaceAnswer:
+            log.warning("[R2-MIRROR] no face answer for %s", path, exc_info=True)
+            continue
         except Exception:
             log.exception("[R2-MIRROR] copy failed for %s", path)
             failed += 1
@@ -599,10 +786,13 @@ def sweep_missing(
     except Exception as exc:
         _report_sweep(f"listing failed: {type(exc).__name__}")
         return (0, 0)
-    copied, failed = _copy_missing(client, urls)
+    look = FaceLookups(SWEEP_MAX_FACE_LOOKUPS)
+    copied, failed = _copy_missing(client, urls, look)
     log.info("[R2-MIRROR] copied %d, failed %d", copied, failed)
     if failed:
         _report_sweep(f"{failed} image copies failed tonight")
+    if look.unanswered:
+        _report_sweep(f"{look.unanswered} photos got no answer about faces tonight")
     live = {p for p in map(mirror_path, urls) if p}
     try:
         keys = list_bucket(client)
@@ -632,6 +822,27 @@ def sweep_missing(
         check_bucket_size(sum(v for k, v in keys.items() if k not in stale))
     except Exception as exc:
         _report_sweep(f"bucket cleanup failed: {type(exc).__name__}")
+    return (copied, failed)
+
+
+def copy_new_images() -> tuple[int, int]:
+    """(copied, failed). Copies images added in the last hours that have no copy
+    yet; deletes nothing. The site's own uploads are copied at once
+    (schedule_mirror); this is for a photo put into Cloudinary by hand or by a
+    script, which until 26/12 waited for the night. Never raises."""
+    if not r2_configured() or not settings.cloudinary_cloud_name:
+        return (0, 0)
+    try:
+        urls = _stored_image_urls(datetime.now(UTC) - NEW_IMAGES_LOOK_BACK)
+        copied, failed = _copy_missing(
+            _client(), urls, FaceLookups(NEW_IMAGES_MAX_FACE_LOOKUPS)
+        )
+    except Exception as exc:
+        _report_sweep(f"hourly copy failed: {type(exc).__name__}")
+        return (0, 0)
+    log.info("[R2-MIRROR] hourly: copied %d, failed %d", copied, failed)
+    if failed:
+        _report_sweep(f"{failed} new images could not be copied")
     return (copied, failed)
 
 
@@ -676,8 +887,16 @@ def run_image_mirror_sweep() -> None:
     allow_site_transformations()
 
 
+@heartbeat(
+    "image-mirror-hourly", cron_monitor_config(NEW_IMAGES_CRON, timezone=SWEEP_TZ)
+)
+def run_new_image_copies() -> None:
+    """Copy images added to Cloudinary in the last hours to R2."""
+    copy_new_images()
+
+
 def register_image_mirror_sweep(scheduler: Any) -> bool:
-    """Nightly, production only: staging uses the same Cloudinary cloud and
+    """Nightly and hourly, production only: staging uses the same Cloudinary cloud and
     the same bucket, so one environment sweeping is enough."""
     from apscheduler.triggers.cron import CronTrigger
 
@@ -693,5 +912,14 @@ def register_image_mirror_sweep(scheduler: Any) -> bool:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=3600,
+    )
+    scheduler.add_job(
+        run_new_image_copies,
+        CronTrigger.from_crontab(NEW_IMAGES_CRON, timezone=SWEEP_TZ),
+        id=NEW_IMAGES_JOB_ID,
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=600,
     )
     return True

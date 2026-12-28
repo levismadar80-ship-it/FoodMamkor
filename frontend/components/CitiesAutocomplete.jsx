@@ -4,10 +4,13 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { errorMessage } from "@/lib/errors";
 import { useCitiesPaste } from "@/components/cities-paste";
+import { useCombobox } from "@/lib/use-combobox";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -89,10 +92,15 @@ export default function CitiesAutocomplete({
   showRegionChips = false,
 }) {
   const t = useTranslations("search.cities_autocomplete");
+  const tError = useTranslations("error");
+  const cityLabel = useCityLabel();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
+  // MEH-4467: why the last read of the towns failed, or "". Without it the
+  // line kept saying «pick from the list» with no list.
+  const [readError, setReadError] = useState("");
   const debounceRef = useRef(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
@@ -112,15 +120,17 @@ export default function CitiesAutocomplete({
       try {
         const r = await api.get("/cities", { params: { q: q || undefined } });
         const results = (r.data || []).filter((c) => !value.includes(c));
+        setReadError("");
         setSuggestions(results);
         setOpen(results.length > 0);
         setActiveIdx(-1);
-      } catch {
+      } catch (err) {
+        setReadError(errorMessage(err, tError));
         setSuggestions([]);
         setOpen(false);
       }
     }, 200);
-  }, [value]);
+  }, [value, tError]);
 
   useEffect(() => {
     return () => {
@@ -216,6 +226,7 @@ export default function CitiesAutocomplete({
     try {
       const r = await api.get("/cities", { params: { q } });
       if (latest.current.query.trim() !== q) return;
+      setReadError("");
       const cur = latest.current.value;
       const results = (r.data || []).filter((c) => !cur.includes(c));
       const exact =
@@ -232,22 +243,28 @@ export default function CitiesAutocomplete({
         setOpen(results.length > 0);
         setActiveIdx(-1);
       }
-    } catch {
-      // Same as a failed debounced fetch: nothing to add.
+    } catch (err) {
+      setReadError(errorMessage(err, tError));
     }
   };
 
+  const { listOpen, handleArrow, inputProps, optionProps } = useCombobox({
+    listId: listboxId,
+    optionId: (i) => `${listboxId}-option-${i}`,
+    open,
+    count: suggestions.length,
+    active: activeIdx,
+    setActive: setActiveIdx,
+    canRest: true,
+    onOpen: () => setOpen(true),
+  });
+
   const handleKeyDown = (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIdx((i) => Math.min(i + 1, suggestions.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIdx((i) => Math.max(i - 1, -1));
-    } else if (e.key === "Enter") {
+    if (handleArrow(e)) return;
+    if (e.key === "Enter") {
       e.preventDefault();
       const exact = exactMatch(query.trim());
-      if (activeIdx >= 0 && suggestions[activeIdx]) {
+      if (listOpen && suggestions[activeIdx]) {
         addCity(suggestions[activeIdx]);
       } else if (exact) {
         addCity(exact);
@@ -282,20 +299,13 @@ export default function CitiesAutocomplete({
       pressTimerRef.current = setTimeout(commitTyped, PRESS_CLICK_WAIT_MS);
     } else if (exact) {
       addCity(exact, { refocus: false });
-    } else if (q) {
+    } else if (q && !readError) {
+      // After a failed read the text stays: it was not checked, not refused.
       setQuery("");
       setSuggestions([]);
     }
     setTimeout(() => setOpen(false), 150);
   };
-
-  // Scroll active item into view
-  useEffect(() => {
-    if (activeIdx >= 0 && listRef.current) {
-      const item = listRef.current.children[activeIdx];
-      item?.scrollIntoView({ block: "nearest" });
-    }
-  }, [activeIdx]);
 
   return (
     <div className="relative">
@@ -309,7 +319,7 @@ export default function CitiesAutocomplete({
                 key={region.key}
                 type="button"
                 aria-pressed={done}
-                title={done ? t("region_remove_title", { region: region.name }) : undefined}
+                title={done ? t("region_remove_title", { region: cityLabel(region.name) }) : undefined}
                 onClick={() => (done ? removeRegion(region) : addRegion(region))}
                 // MEH-4778: 44px on a phone, 32px from md (was 22px; DESIGN.md
                 // «Interactive sizing minimums», which also sets the 14px text).
@@ -319,7 +329,7 @@ export default function CitiesAutocomplete({
                     : "bg-surface border-border text-text hover:bg-background"
                 }`}
               >
-                {done ? `${region.name} · ✓ ${t("region_added")}` : region.name}
+                {done ? `${cityLabel(region.name)} · ✓ ${t("region_added")}` : cityLabel(region.name)}
               </Pressable>
             );
           })}
@@ -337,11 +347,11 @@ export default function CitiesAutocomplete({
             key={city}
             className="inline-flex items-center bg-green-50 text-text border border-border rounded-full text-sm ps-3"
           >
-            {city}
+            {cityLabel(city)}
             <Pressable
               type="button"
               onClick={(e) => { e.stopPropagation(); removeCity(city); }}
-              aria-label={t("remove_aria", { city })}
+              aria-label={t("remove_aria", { city: cityLabel(city) })}
               // A real 44px box, not `.tap-area`: the chips sit 6px apart, and
               // a hidden margin would remove the neighbour's city (MEH-4778).
               className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 rounded-full text-fg-muted hover:text-error transition leading-none"
@@ -369,21 +379,16 @@ export default function CitiesAutocomplete({
           // The placeholder empties once a city is picked; the name must not.
           aria-label={t("placeholder")}
           className="flex-1 min-w-[120px] min-h-touch md:min-h-8 outline-none text-sm bg-transparent"
-          autoComplete="off"
-          dir="rtl"
-          role="combobox"
-          aria-expanded={open}
-          aria-autocomplete="list"
-          aria-controls={listboxId}
-          aria-activedescendant={activeIdx >= 0 ? `city-opt-${activeIdx}` : undefined}
+          {...inputProps}
         />
       </div>
 
       {/* MEH-1254: typed-but-uncommitted hint — muted, not an error.
           Hidden while a suggestion is arrow-highlighted (the user is already
           "picking from the list" — PR #1811 review). */}
-      {query.trim() !== "" && activeIdx < 0 && (
-        <p className="mt-1 text-xs text-fg-muted">{t("commit_hint")}</p>
+      {query.trim() !== "" && activeIdx < 0 && (readError
+        ? <InlineMessage size="xs" className="mt-1" data-testid="cities-read-error">{readError}</InlineMessage>
+        : <p className="mt-1 text-xs text-fg-muted">{t("commit_hint")}</p>
       )}
 
       {/* MEH-3867: how to paste a list, and what the last paste did. */}
@@ -410,7 +415,7 @@ export default function CitiesAutocomplete({
       )}
 
       {/* Dropdown */}
-      {open && (
+      {listOpen && (
         <ul
           ref={listRef}
           id={listboxId}
@@ -435,16 +440,15 @@ export default function CitiesAutocomplete({
           {suggestions.map((city, i) => (
             <li
               key={city}
-              id={`city-opt-${i}`}
               role="option"
               aria-selected={i === activeIdx}
+              {...optionProps(i)}
               onMouseDown={(e) => { e.preventDefault(); addCity(city); }}
-              onMouseEnter={() => setActiveIdx(i)}
               className={`px-4 py-2.5 cursor-pointer transition ${
                 i === activeIdx ? "bg-green-50 text-primary" : "hover:bg-background"
               }`}
             >
-              {city}
+              {cityLabel(city)}
             </li>
           ))}
         </ul>

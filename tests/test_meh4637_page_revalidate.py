@@ -9,6 +9,12 @@ from app.services import page_revalidate
 from tests.conftest import make_producer
 
 
+@pytest.fixture(autouse=True)
+def _no_real_bypass_secret(monkeypatch):
+    """A machine that holds the real one must not send it, or print it on a failure."""
+    monkeypatch.delenv("VERCEL_AUTOMATION_BYPASS_SECRET", raising=False)
+
+
 @pytest.fixture
 def calls(monkeypatch):
     """Record refresh requests instead of starting the 5 s sender."""
@@ -86,6 +92,28 @@ def test_send_posts_tag_with_secret(monkeypatch):
     assert got["headers"] == {"x-revalidate-secret": "s3"}
 
 
+@pytest.mark.parametrize(
+    ("bypass", "production", "sent"),
+    [("b7", False, "b7"), ("", False, None), ("b7", True, None)],
+)
+def test_the_login_wall_header_goes_only_to_staging(
+    monkeypatch, bypass, production, sent
+):
+    monkeypatch.setenv("REVALIDATE_SECRET", "s3")
+    monkeypatch.setenv("VERCEL_AUTOMATION_BYPASS_SECRET", bypass)
+    monkeypatch.setattr(page_revalidate, "is_production", lambda: production)
+    got = {}
+
+    def fake_post(url, json, headers, timeout):
+        got.update(headers)
+        return httpx.Response(200)
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    assert page_revalidate.send_now() is True
+    assert got["x-revalidate-secret"] == "s3"
+    assert got.get("x-vercel-protection-bypass") == sent
+
+
 def test_network_failure_is_swallowed(monkeypatch):
     monkeypatch.setenv("REVALIDATE_SECRET", "s3")
 
@@ -143,6 +171,14 @@ def test_a_failing_schedule_never_breaks_the_save(db, monkeypatch):
 
 REFUSED = httpx.Response(401, json={"error": "unauthorized"})
 LOGIN_WALL = httpx.Response(401, text="<html>Authentication Required</html>")
+# What staging's wall answered to a JSON request on 24/12/2026, shortened.
+LOGIN_WALL_JSON = httpx.Response(
+    401,
+    json={
+        "message": "Protected by Vercel Authentication",
+        "error": {"code": "401", "message": "Protected deployment"},
+    },
+)
 
 
 @pytest.mark.parametrize(
@@ -154,6 +190,8 @@ LOGIN_WALL = httpx.Response(401, text="<html>Authentication Required</html>")
         # ours answered. In production the same page is a real fault.
         (LOGIN_WALL, True, "ERROR"),
         (LOGIN_WALL, False, "WARNING"),
+        (LOGIN_WALL_JSON, True, "ERROR"),
+        (LOGIN_WALL_JSON, False, "WARNING"),
         (httpx.Response(401, json=["x"]), False, "WARNING"),
         (httpx.Response(404, text="no"), False, "ERROR"),
         (httpx.Response(500), True, "WARNING"),

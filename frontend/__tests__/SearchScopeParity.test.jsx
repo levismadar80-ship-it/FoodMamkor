@@ -29,11 +29,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => window.location.pathname,
 }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => window.location.pathname,
-  // eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 const fetchOffers = vi.fn();

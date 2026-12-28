@@ -38,11 +38,12 @@ const APP_FILE = (...parts: string[]) => fs.readFileSync(path.join(__dirname, ".
 
 /** The crash screens' titles: app/[locale]/error.js in both languages, and
  *  app/global-error.js, which has its own fixed text. All are read from the
- *  source: a copy here went stale when the wording changed. */
-export const ERROR_TITLES: string[] = [
+ *  source: a copy here went stale when the wording changed. The two
+ *  screens may say the same words, so each title is kept once. */
+export const ERROR_TITLES: string[] = [...new Set([
   ...["he", "en"].map((l) => JSON.parse(APP_FILE("messages", `${l}.json`)).errors.boundary.heading as string),
-  APP_FILE("app", "global-error.js").match(/<h1[^>]*>\s*([^<{]+?)\s*<\/h1>/)![1],
-];
+  APP_FILE("app", "global-error.js").match(/const HEADING = "([^"]+)"/)![1],
+])];
 
 /** mulberry32 over an FNV-1a hash of the seed text: small, and the same everywhere. */
 export function seededRandom(seed: string): () => number {

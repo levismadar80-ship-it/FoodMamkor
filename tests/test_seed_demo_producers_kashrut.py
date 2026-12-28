@@ -13,6 +13,7 @@ why this one survived it.
 import importlib.util
 import os
 
+from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.services.trust_tier import VALID_BADGE_CODES
 
 _SCRIPT = os.path.join(
@@ -38,3 +39,14 @@ def test_demo_producers_kashrut_codes_are_real_badge_codes():
     # an empty set would make the subset check below pass vacuously.
     assert codes, "the demo seed is expected to carry at least one kashrut code"
     assert codes <= VALID_BADGE_CODES, codes - VALID_BADGE_CODES
+
+
+def test_demo_supervisors_are_real_and_cover_both_kinds():
+    """MEH-4467 «מי משגיח»: staging shows a named body beside a rabbinate
+    certificate and one without it."""
+    mod = _load_module()
+    rows = [
+        b for b in mod.DEMO_BUSINESSES + mod.ARCHETYPE_BUSINESSES if b.get("supervisor")
+    ]
+    assert {b["supervisor"] for b in rows} <= set(SUPERVISOR_CODES)
+    assert {bool(b["kashrut"]) for b in rows} == {True, False}

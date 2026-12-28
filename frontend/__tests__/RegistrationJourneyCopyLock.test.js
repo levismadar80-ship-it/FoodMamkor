@@ -148,19 +148,19 @@ describe("no public copy promises a call with every business (MEH-2305)", () => 
   };
 
   // MEH-2954: the items live in the admin_checklist_items table, seeded by
-  // this migration (the frontend array that used to be read here was dead).
-  // The seed is the only copy in the repo; /admin/settings edits the live rows.
-  it("the admin checklist seed still treats the call as conditional", () => {
+  // d4a9c31e6f82 (the frontend array that used to be read here was dead) and
+  // reworded by c2e7a4d9f1b6 (MEH-4467); /admin/settings edits the live rows.
+  it("the admin checklist still treats the call as conditional", () => {
     const seed = readFileSync(
       resolve(
         __dirname,
-        "../../backend/alembic/versions/20260821_1700_d4a9c31e6f82_meh1399_admin_review_checklist.py",
+        "../../backend/alembic/versions/20261225_1900_c2e7a4d9f1b6_meh4467_approval_checklist.py",
       ),
       "utf8",
     );
-    const call = seed.split("\n").find((line) => /^\s*\(\d+, "שיחה/.test(line));
-    expect(call, "call item moved out of the seed — revisit this guard").toBeTruthy();
-    expect(call).toMatch(/רק אם/);
+    const call = seed.split("\n").filter((line) => /^\s*"שיחה/.test(line)).at(-1);
+    expect(call, "call item moved out of the migration — revisit this guard").toBeTruthy();
+    expect(call).toMatch(/\(אם משהו לא ברור\)/);
   });
 
   it("he.json carries no unconditional call promise", () => {

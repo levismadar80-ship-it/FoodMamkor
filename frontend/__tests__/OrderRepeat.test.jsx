@@ -7,12 +7,13 @@
  * business card with no repeat / active / stopped; the repeat day and time on
  * the Israel clock, the evening UTC hour included. Real he.json.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 
 import api from "@/lib/api";
@@ -20,7 +21,9 @@ import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";
 import OrderRepeatBlock from "@/app/[locale]/order/[id]/OrderRepeatBlock";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
 import { orderBody } from "@/lib/order-sheet";
-import { repeatWhen } from "@/lib/order-repeat";
+import { trackEvent } from "@/lib/analytics";
+import { PreviewModeProvider } from "@/lib/preview-mode";
+import { canRepeatWeekly, repeatWhen } from "@/lib/order-repeat";
 
 const DAYS = he.product_weekdays.days_long;
 const ID = "0a000000-0000-4000-8000-00000000000a";
@@ -102,7 +105,7 @@ describe("the order sheet", () => {
   it("open with a slot: the day and time", () => {
     wrap(<OrderSheetRepeat signedIn slot={FRIDAY_9} checked onChange={() => {}} />);
     expect(screen.getByTestId("order-sheet-repeat-hint").textContent).toBe(
-      "כל יום שישי בשעה 09:00 נשלח לבית העסק את אותה הזמנה לאישור. אפשר לעצור בכל רגע מעמוד ההזמנה.",
+      "כל יום שישי ב-09:00, במחיר של אותו שבוע. אפשר לעצור בכל רגע.",
     );
   });
 
@@ -116,6 +119,82 @@ describe("the order sheet", () => {
     wrap(<OrderSheetRepeat signedIn slot={FRIDAY_9} checked={false} onChange={onChange} />);
     fireEvent.click(screen.getByRole("checkbox"));
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("what is counted (MEH-4467)", () => {
+  const sheet = (props) => <OrderSheetRepeat signedIn slot={FRIDAY_9} checked={false} onChange={() => {}} {...props} />;
+  const names = () => vi.mocked(trackEvent).mock.calls.map(([name]) => name);
+
+  it("a guest is not counted as having seen it", () => {
+    wrap(sheet({ signedIn: false }));
+    expect(names()).toEqual([]);
+  });
+
+  it("away to a parcel and back is still one form (OrderSheet hides it with signedIn)", () => {
+    const at = (signedIn) => <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{sheet({ signedIn })}</NextIntlClientProvider>;
+    const { rerender } = render(at(true));
+    rerender(at(false));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    rerender(at(true));
+    expect(names()).toEqual(["order_weekly_shown"]);
+  });
+
+  it("the owner's preview counts nothing", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <PreviewModeProvider ownerOrderMenu>{sheet({})}</PreviewModeProvider>
+      </NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(names()).toEqual([]);
+  });
+
+  it("seen once per open form, ticked on a tick, nothing on an untick", () => {
+    const { rerender } = wrap(sheet({}));
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(names()).toEqual(["order_weekly_shown", "order_weekly_ticked"]);
+    rerender(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{sheet({ checked: true })}</NextIntlClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(names()).toEqual(["order_weekly_shown", "order_weekly_ticked"]);
+  });
+});
+
+describe("canRepeatWeekly: what the server lets repeat (MEH-4467)", () => {
+  // Eight days before the slot, so a dish asked for a week ahead still makes it.
+  beforeEach(() => vi.useFakeTimers({ now: new Date(new Date(FRIDAY_9).getTime() - 8 * 86400000), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+
+  const dish = (over = {}) => ({ id: "a", in_stock: true, contains_alcohol: false, lead_days: null, ...over });
+  const menuOf = (products, ways = ["pickup"]) =>
+    /** @type {any} */ ({ products, slots: ways.map((fulfilment) => ({ fulfilment, start: FRIDAY_9 })) });
+
+  it.each([
+    ["a plain dish", [dish()], ["pickup"], true],
+    ["by delivery", [dish()], ["delivery"], true],
+    ["a week ahead is still weekly", [dish({ lead_days: 7 })], ["pickup"], true],
+    ["one of many is enough", [dish({ contains_alcohol: true }), dish()], ["pickup"], true],
+    ["no products", [], ["pickup"], false],
+    ["over a week ahead", [dish({ lead_days: 8 })], ["pickup"], false],
+    ["alcohol only", [dish({ contains_alcohol: true })], ["pickup"], false],
+    ["sold out", [dish({ in_stock: false })], ["pickup"], false],
+    ["parcels only", [dish()], ["shipping"], false],
+    ["no times", [dish()], [], false],
+  ])("%s", (_, products, ways, can) => {
+    expect(canRepeatWeekly(menuOf(products, ways))).toBe(can);
+  });
+
+  it("a business that asks for a week's notice on every order: no", () => {
+    expect(canRepeatWeekly({ ...menuOf([dish()]), lead_time_hours: 168 })).toBe(false);
+    expect(canRepeatWeekly({ ...menuOf([dish()]), lead_time_hours: 24 })).toBe(true);
+  });
+
+  it("a product made only on a day with no times: no", () => {
+    // One bit per weekday, Sunday first: FRIDAY_9 is bit 5, Tuesday bit 2.
+    expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 2 })]))).toBe(false);
+    expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 5 })]))).toBe(true);
   });
 });
 

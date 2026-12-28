@@ -19,12 +19,11 @@
  *           and cancel links too, which were two more lists on the screen.
  */
 
-import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
-import { shekels } from "@/lib/rescue";
+import { formatAgorot } from "@/lib/money";
 import { tomorrowOf } from "@/lib/rescue-day";
 import { detailToMessage } from "@/lib/errors";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
@@ -133,7 +132,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
             <div className="space-y-2" data-testid="rescue-schedule-ask">
               <p className="text-sm text-text">{t("skip_has_orders")}</p>
               <ActionRow>
-                <Button variant="danger" size="sm" disabled={busy} onClick={() => skip(point, true)} data-testid="rescue-schedule-skip-yes">
+                <Button variant="danger" size="sm" busy={busy} onClick={() => skip(point, true)} data-testid="rescue-schedule-skip-yes">
                   {t("skip_yes")}
                 </Button>
                 <Button variant="outlined" size="sm" disabled={busy} onClick={() => setAsking((ids) => ids.filter((id) => id !== point.id))} data-testid="rescue-schedule-skip-no">
@@ -142,7 +141,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
               </ActionRow>
             </div>
           ) : (
-            <Button variant="outlined" size="sm" disabled={busy} onClick={() => skip(point)} data-testid={point.skipped ? "rescue-schedule-unskip" : "rescue-schedule-skip"}>
+            <Button variant="outlined" size="sm" busy={busy} onClick={() => skip(point)} data-testid={point.skipped ? "rescue-schedule-unskip" : "rescue-schedule-skip"}>
               {t(point.skipped ? "unskip_tomorrow" : "skip_tomorrow")}
             </Button>
           ))}
@@ -161,7 +160,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
               {tomorrow.open > 0 ? summary : t(points.every((p) => p.skipped) ? "strip_skipped" : "strip_none")}
             </p>
             {skippable.length > 1 && (
-              <Button variant="outlined" size="sm" disabled={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
+              <Button variant="outlined" size="sm" busy={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
                 {t("skip_all_tomorrow")}
               </Button>
             )}
@@ -185,7 +184,7 @@ function PointLine({ point }) {
     // The window is isolated left-to-right (LRI before {from}, PDI after {to},
     // the dash between them inside), or the Hebrew line shows it backwards.
     const { plan } = point;
-    const values = { qty: plan.qty, price: `${shekels(point.routine.schedule.price_agorot)}\u00A0${MARKET.currencySymbol}`, from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
+    const values = { qty: plan.qty, price: formatAgorot(point.routine.schedule.price_agorot), from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
     return <p className="text-sm text-text" data-testid="rescue-schedule-line">{t("strip_on", values)}</p>;
   }
   if (point.skipped && point.bags === 0) {

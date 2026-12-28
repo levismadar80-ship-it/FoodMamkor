@@ -11,7 +11,7 @@
  * Related:  components/dashboard/EndedSection.jsx · lib/owner-lists.js
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Open every closed <details> an element sits in.
  * @param {Element} el */
@@ -28,10 +28,13 @@ export function openFoldsAround(el) {
  */
 export default function useRevealRow() {
   const [target, setTarget] = useState(/** @type {{ id: string } | null} */ (null));
+  const revealed = useRef(target);
   useEffect(() => {
-    if (!target) return;
+    // Once per call: a kept page that shows again re-runs its effects.
+    if (!target || revealed.current === target) return;
     const row = /** @type {HTMLElement | null} */ (document.querySelector(`[data-owner-row="${CSS.escape(target.id)}"]`));
     if (!row) return;
+    revealed.current = target;
     openFoldsAround(row);
     row.scrollIntoView({ block: "nearest" });
     row.focus({ preventScroll: true });

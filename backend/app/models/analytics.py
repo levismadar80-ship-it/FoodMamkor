@@ -216,7 +216,7 @@ class ContactClick(CreatedAt, UpdatedAt, Base):
 
     Tracked via POST /producers/{id}/contact-click so the producer dashboard
     can show a breakdown by method alongside the existing whatsapp_clicks metric.
-    IP is hashed (SHA-256 + rotating salt) for privacy; user_id is set when the
+    IP is hashed (SHA-256 + secret salt) for privacy; user_id is set when the
     caller is authenticated.
     """
 

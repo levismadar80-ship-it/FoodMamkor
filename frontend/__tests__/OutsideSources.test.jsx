@@ -14,7 +14,7 @@ describe("outside-fact source links (MEH-4459)", () => {
   it("the approved Hebrew labels", () => {
     expect(he.guides.asking_for_reviews.body.b1_source).toBe("למחקר המלא (באנגלית)");
     expect(he.guides.pricing_calculator.vat.source).toBe("מה זה עוסק פטור ומה התקרה השנה (כל זכות)");
-    expect(he.producer.detail.order_sheet.seller_law_source).toBe("מה החוק דורש מעסק שמוכר אונליין (כל זכות)");
+    expect(he.directory.seller.law_source).toBe("מה החוק דורש מעסק שמוכר אונליין (כל זכות)");
     expect(he.badges.kosher.portal_link).toBe("לבדיקת תעודת כשרות בפורטל של הרבנות");
     expect(he.dashboard.producer.license.how_to_get).toBe("איך מקבלים רישיון ייצור (משרד הבריאות)");
   });
@@ -32,6 +32,6 @@ describe("outside-fact source links (MEH-4459)", () => {
     const a = screen.getByTestId("order-sheet-seller-law-source");
     expect(a.getAttribute("href")).toBe(SRC.REMOTE_SALE_LAW_URL);
     expect(a.getAttribute("target")).toBe("_blank");
-    expect(a.textContent).toBe(`${he.producer.detail.order_sheet.seller_law_source} (${he.a11y.new_window})`);
+    expect(a.textContent).toBe(`${he.directory.seller.law_source} (${he.a11y.new_window})`);
   });
 });

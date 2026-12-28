@@ -42,8 +42,8 @@ async function expectAbove(item: Locator, banner: Locator) {
     .toBeLessThanOrEqual(0);
 }
 
-async function openAccountSheet(page: Page) {
-  await page.goto("/about");
+async function openAccountSheet(page: Page, path = "/about") {
+  await page.goto(path);
   await expect(page.getByTestId("cookie-banner")).toBeVisible();
   const account = page.getByTestId("bottom-nav").getByRole("button", { expanded: false }).last();
   await hydrated(account, "bottom nav account button");
@@ -71,6 +71,22 @@ test("account sheet, signed in: «התנתקות» and every other row", async (
 test("account sheet, signed out: every row", async ({ page }) => {
   await expectEveryControlPressable(await openAccountSheet(page));
 });
+
+// MEH-4821: the sheet stood 32px above the bar, and on /en it was mirrored.
+for (const [path, dir] of [["/about", "rtl"], ["/en/about", "ltr"]]) {
+  test(`account sheet on ${path}: 8px above the bar, in the page's direction`, async ({ page }) => {
+    const sheet = await openAccountSheet(page, path);
+    await expect(sheet).toHaveCSS("direction", dir);
+    const bar = page.getByTestId("bottom-nav");
+    // Polled: the sheet grows into place when it opens.
+    await expect
+      .poll(async () => {
+        const [s, b] = [(await sheet.boundingBox())!, (await bar.boundingBox())!];
+        return Math.round(b.y - (s.y + s.height));
+      })
+      .toBe(8);
+  });
+}
 
 test("product sheet: the contact buttons", async ({ page, request }) => {
   const producer = await pickProducer(request, REQUIREMENTS.contactable);

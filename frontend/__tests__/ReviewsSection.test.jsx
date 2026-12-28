@@ -177,6 +177,8 @@ describe("ReviewsSection — business reply (MEH-1039)", () => {
     await waitFor(() =>
       expect(apiMock.put).toHaveBeenCalledWith("/reviews/rev-2/reply", { reply: "שמחנו לשרת!" }),
     );
+    // MEH-4467: the field and its button are gone, so the saved reply is what a screen reader lands on.
+    expect(await screen.findByTestId("review-reply")).toHaveFocus();
   });
 
   it("disables Save until the draft has at least 2 chars", async () => {
@@ -593,8 +595,16 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
     expect(summary).toContainElement(number);
     expect(summary).toContainElement(screen.getByRole("img"));
     expect(summary).toContainElement(screen.getByText("summary_count"));
+    expect(screen.queryByText("(3)")).not.toBeInTheDocument(); // once, not also in the heading
     expect(summary.className).toContain("flex");
     expect(summary.className).not.toContain("text-center");
+  });
+
+  it("with no summary the heading says the count (MEH-4467)", async () => {
+    apiMock.get.mockResolvedValue({ data: { reviews: [], total: 2, page: 1, pages: 1 } });
+    render(<ReviewsSection producerId="p-1" reviewCount={2} />);
+    expect(await screen.findByText("(2)")).toBeInTheDocument();
+    expect(screen.queryByText("summary_count")).not.toBeInTheDocument();
   });
 
   it("each review: initial circle, then name; its stars sit under the name", async () => {
@@ -955,7 +965,8 @@ describe("ReviewsSection — the initial on a seed tint (MEH-2833 board 4)", () 
     expect(initial.getAttribute("data-seed")).toBe(seed.name);
     expect(initial.style.background).toBe(`rgb(${mix(seed.fill, 0.24).join(", ")})`);
     expect(initial.style.boxShadow).toContain(`rgb(${mix(seed.fill, 0.55).join(", ")})`);
-    expect(initial.className).toContain("text-text");
+    // Inline, not `text-text`: that class turns cream at night, on a circle that stays pale (1.2:1).
+    expect(initial.style.color).toBe("rgb(28, 26, 23)");
     expect(initial.className).not.toContain("bg-green-50");
   });
 
@@ -1344,6 +1355,14 @@ describe("ReviewsSection — the server says she may write (MEH-4242)", () => {
     await screen.findByText("טעים");
     expect(screen.getByTestId("reviews-write-hint")).toHaveAttribute("data-mode", "contact");
     expect(screen.queryByTestId("reviews-write-row")).toBeNull();
+  });
+
+  it("the form says that a review and its photos are checked by an AI, above the photo button", async () => {
+    answer([], { can_write_first: true });
+    render(<ReviewsSection producerId="p-1" reviewCount={0} />);
+    fireEvent.click(await screen.findByTestId("reviews-star-4"));
+    const add = await screen.findByTestId("review-photo-add");
+    expect(screen.getByTestId("reviews-form-notice").compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("a star tapped before the answer arrives is kept: the form opens with it", async () => {

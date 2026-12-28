@@ -12,11 +12,12 @@
  * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js (orderByDeadline)
  * History:  MEH-4004 (creation: the breakdown, the order-by line, the after-send
  *           line, the grey-button hint); Baymard 20/12 a pickup shows its total
- *           line too, not only on the button
+ *           line too, not only on the button; MEH-4857 the bar towards free delivery
  */
 
 import { useLocale, useTranslations } from "next-intl";
 
+import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
 import { orderByDeadline } from "@/lib/order-sheet";
 import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
@@ -25,9 +26,12 @@ import { useNow } from "@/lib/use-israel-today";
  * For a delivery: «מוצרים / משלוח / סה״כ». For a pickup: «סה״כ» alone, since
  * products and total are the same sum (Baymard: the order total is said in the
  * summary, not only on the send button).
- * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean } | null, delivery: boolean }} props
+ * MEH-4857: under them, for a delivery or a parcel with a free-delivery
+ * threshold, how much is left to it («עוד X למשלוח חינם») over a bar.
+ * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean, free_above_agorot?: number | null } | null, delivery: boolean, manual?: boolean }} props
+ * `manual`: an order the owner writes down (MEH-4200); the bar speaks to a buyer, so it is not drawn.
  */
-export function OrderTotals({ quote, delivery }) {
+export function OrderTotals({ quote, delivery, manual = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   if (!quote) return null;
   const upTo = quote.has_estimate;
@@ -52,6 +56,17 @@ export function OrderTotals({ quote, delivery }) {
         <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>
       </div>
     </dl>
+    {delivery && !manual && quote.free_above_agorot ? (
+      <MinOrderProgress
+        className="mt-3"
+        testId="order-sheet-free-delivery"
+        total={quote.subtotal_agorot}
+        minimum={quote.free_above_agorot}
+        shortText={t("free_delivery_short", { sum: t("amount", { amount: shekelsText(quote.free_above_agorot - quote.subtotal_agorot) }) })}
+        reachedText={t("free_delivery_reached")}
+        reachedAlways
+      />
+    ) : null}
     </div>
   );
 }
@@ -70,7 +85,7 @@ export function OrderByLine({ slot, leadHours }) {
   const sameDay = israelDay(by) === israelDay(slot);
   return (
     <p className="text-sm text-text" data-testid="order-sheet-order-by">
-      {t("order_by", { day: dayLabel(slot, locale), by: sameDay ? hhmm(by) : `${dayLabel(by, locale)} ${hhmm(by)}` })}
+      {t("order_by", { day: dayLabel(slot, locale), by: sameDay ? hhmm(by) : `${dayLabel(by, locale)}, ${hhmm(by)}` })}
     </p>
   );
 }
@@ -79,14 +94,15 @@ export function OrderByLine({ slot, leadHours }) {
  * Why the send button is grey, in the order she can fix it. Nothing when it
  * is enabled, in the owner's preview (its own label says why), or when a
  * message already explains it (no slots, a day conflict, a quote error).
- * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, needsPlace?: boolean }} props
+ * @param {{ explained: boolean, slot: string, quote: unknown, needsCity: boolean, needsPlace?: boolean, quoteFailed?: boolean }} props
  *   needsPlace: MEH-4191, two pickup points and none picked yet.
+ *   quoteFailed: the price could not be read, so there is nothing to send yet.
  */
-export function SendHint({ explained, slot, quote, needsCity, needsPlace = false }) {
+export function SendHint({ explained, slot, quote, needsCity, needsPlace = false, quoteFailed = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   // The order she meets them in the form: the city sits above the times
   // (MEH-4207), so a missing city is named before a missing time (MEH-4231).
-  const key = explained ? null : needsCity ? "needs_city" : needsPlace ? "pick_place" : !slot ? "pick_slot" : !quote ? "quote_pending" : null;
+  const key = explained ? null : needsCity ? "needs_city" : needsPlace ? "pick_place" : !slot ? "pick_slot" : quoteFailed ? "needs_quote" : !quote ? "quote_pending" : null;
   // The live region is always there and only its text changes: a region
   // mounted already filled is often not announced.
   return (

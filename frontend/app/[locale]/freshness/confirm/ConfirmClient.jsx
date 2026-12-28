@@ -17,17 +17,21 @@ import useEmailLinkAction from "@/hooks/useEmailLinkAction"; // MEH-4568: shared
  *
  * The token is dropped from the address bar once read (kept in state).
  *
- * @param {{ token: string }} props
+ * `children` is what her shop shows now (ShopFacts, MEH-4467); with it the
+ * line under the question says so, without it the line names what to check.
+ *
+ * @param {{ token: string, children?: import("react").ReactNode }} props
  */
-export default function ConfirmClient({ token }) {
+export default function ConfirmClient({ token, children = null }) {
   const t = useTranslations("page_freshness");
   const tErr = useTranslations("error");
+  const tShop = useTranslations("claim.has_business");
   const { status, send } = useEmailLinkAction(() => api.post("/page-freshness/confirm", { token }), Boolean(token));
 
   const update = { href: "/producer/dashboard", label: t("cta_update"), testid: "freshness-update" };
 
   if (status === "done") {
-    return <StatusPage icon="seed" title={t("done_title")} testid="freshness-done" />;
+    return <StatusPage icon="seed" title={t("done_title")} primary={{ href: "/producer/dashboard", label: tShop("dashboard") }} testid="freshness-done" />;
   }
   if (status === "dead") {
     return (
@@ -48,7 +52,7 @@ export default function ConfirmClient({ token }) {
     <StatusPage
       icon="seed"
       title={t("ask_title")}
-      body={t("ask_body")}
+      body={children ? t("ask_shown") : t("ask_body")}
       primary={{
         label: status === "sending" ? t("sending") : t("cta_yes"),
         onClick: status === "sending" ? undefined : send,
@@ -56,6 +60,8 @@ export default function ConfirmClient({ token }) {
       }}
       secondary={update}
       testid="freshness-ask"
-    />
+    >
+      {children}
+    </StatusPage>
   );
 }

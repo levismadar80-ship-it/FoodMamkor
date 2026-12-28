@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
+import { readList } from "./_list-read";
 
 // MEH-2408: wait for the page's final state, not its first one. The hidden
 // streamed copy is outside the accessibility tree, so the role query finds
@@ -236,24 +237,27 @@ test.describe("Map", () => {
     page,
   }) => {
     const DIET_CHIP_MIN = 5; // lib/producer-filters.js:80 — pinned, not imported (spec stays free of app modules)
-    const FIELD: Record<string, string> = {
-      vegan: "has_vegan_products",
-      vegetarian: "has_vegetarian_products",
-      gluten_free: "has_gluten_free_products",
-      lactose_free: "has_lactose_free_products",
-      no_added_sugar: "has_no_added_sugar_products",
+    // As lib/producer-filters.js GATED_AXIS_PREDICATES counts: a «הכל טבעוני»
+    // declaration is on the vegan and the vegetarian switch too (MEH-4237, MEH-4459).
+    type Row = Record<string, unknown>;
+    const CARRIES: Record<string, (p: Row) => boolean> = {
+      vegan: (p) => !!p.has_vegan_products || p.vegan_scope === "all",
+      vegetarian: (p) => !!p.has_vegetarian_products || p.vegetarian_scope === "all" || p.vegan_scope === "all",
+      gluten_free: (p) => !!p.has_gluten_free_products,
+      lactose_free: (p) => !!p.has_lactose_free_products,
+      no_added_sugar: (p) => !!p.has_no_added_sugar_products,
     };
     // The SAME request the app's mount fetch issues (useProducersFeed.js —
     // api.get("/producers", { params: {} })): no explicit limit, so both sides
     // land on the backend default (producers.py: `limit: int = Query(100, …)`)
     // and the counts below are computed over exactly the snapshot's rows.
-    const res = await page.request.get("/api/producers");
+    const res = await readList(page.request, "/api/producers");
     expect(res.ok(), "control: the mount catalog request the app makes must answer").toBe(true);
     const feed = (await res.json()) as Array<Record<string, unknown>>;
     expect(feed.length, "control: an empty catalog would make every 'absent' below vacuous").toBeGreaterThan(0);
     const expected: Record<string, boolean> = {};
-    for (const [key, field] of Object.entries(FIELD)) {
-      expected[key] = feed.filter((p) => p && p[field]).length >= DIET_CHIP_MIN;
+    for (const [key, carries] of Object.entries(CARRIES)) {
+      expected[key] = feed.filter((p) => p && carries(p)).length >= DIET_CHIP_MIN;
     }
 
     // The snapshot is set from the mount fetch's RESPONSE, not from map init —
@@ -285,7 +289,7 @@ test.describe("Map", () => {
 
     const readSet = async () => {
       const out: Record<string, number> = {};
-      for (const key of Object.keys(FIELD)) out[key] = await panel.getByTestId(`chip-${key}`).count();
+      for (const key of Object.keys(CARRIES)) out[key] = await panel.getByTestId(`chip-${key}`).count();
       return out;
     };
     const before = await readSet();

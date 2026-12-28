@@ -4,7 +4,7 @@
 /**
  * Module:   BillingNoticeAction
  * Purpose:  One business's line on /admin/billing about the written notice of
- *           terms §11: a button that sends it, after a confirmation, or what
+ *           business terms §4: a button that sends it, after a confirmation, or what
  *           already happened (MEH-3180 stage 3).
  * Touches:  POST /admin/producers/{id}/billing/notice (an email to the owner;
  *           it cannot be taken back, so it asks first).
@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { AdminSendBillingNoticeAdminProducersProducerIdBillingNoticePostResponse as NoticeOut } from "@/lib/generated/api.zod";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -32,9 +33,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
  *   endsOn: string | null | undefined,
  *   open: boolean,
  *   days: number,
+ *   onSent: (endsOn: string) => void,
  * }} props
  */
-export default function BillingNoticeAction({ producerId, name, state, endsOn, open, days }) {
+export default function BillingNoticeAction({ producerId, name, state, endsOn, open, days, onSent }) {
   const t = useTranslations("admin.billing.notice");
   const tCommon = useTranslations("admin.common");
   const locale = useLocale();
@@ -42,16 +44,15 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
-  const [sentUntil, setSentUntil] = useState(/** @type {string | null} */ (null));
+  const [justSent, setJustSent] = useState(false);
 
-  const lastDay = sentUntil ?? endsOn;
   if (state !== "launch" && state !== "notice") {
     return <p className="mt-2 text-sm text-text">{t(`state.${state}`)}</p>;
   }
-  if (lastDay) {
+  if (endsOn) {
     return (
-      <p className="mt-2 text-sm text-text" role={sentUntil ? "status" : undefined} data-testid="billing-notice-sent">
-        {t("sent", { until: formatDate(lastDay, locale) })}
+      <p className="mt-2 text-sm text-text" role={justSent ? "status" : undefined} data-testid="billing-notice-sent">
+        {t("sent", { until: formatDate(endsOn, locale) })}
       </p>
     );
   }
@@ -66,8 +67,10 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
     setError(null);
     try {
       const answer = await api.post(`/admin/producers/${producerId}/billing/notice`);
-      setSentUntil(NoticeOut.parse(answer.data).ends_on); // rule 19
+      const sent = NoticeOut.parse(answer.data); // rule 19
       setAsking(false);
+      setJustSent(true);
+      onSent(sent.ends_on); // the page keeps it: a page turn unmounts this row
     } catch (/** @type {any} */ err) {
       setError(detailToMessage(err?.response?.data?.detail) ?? t("error"));
     } finally {
@@ -86,14 +89,14 @@ export default function BillingNoticeAction({ producerId, name, state, endsOn, o
         </p>
         <p className="mt-2 text-sm text-text">{t("confirm_body", { days })}</p>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
-        <div className="mt-5 flex flex-wrap gap-3">
+        <ActionRow className="mt-5">
           <Button onClick={send} loading={sending} data-testid="billing-notice-send">
             {t("confirm")}
           </Button>
-          <Button variant="ghost" onClick={close} disabled={sending} data-autofocus>
+          <Button variant="outlined" onClick={close} disabled={sending} data-autofocus>
             {tCommon("cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </Dialog>
     </div>
   );

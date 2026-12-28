@@ -33,6 +33,7 @@
 - [ ] מהירות אצל המבקרים ([SLO.md](./SLO.md)): `python scripts/release/reliability.py vitals --last28 …`, פעם לכולם ופעם ל-Safari באייפון, ושתי השורות ב-PR הגרסה. `MISSED` לא עוצר גרסה, אלא הופך למשימת המהירות הבאה
 - [ ] תיאור ה-PR מפרט כל שינוי התנהגות שנכנס מאז הגרסה הקודמת
 - [ ] אם בגרסה השתנתה החלטה על מה האתר מבטיח או איך הוא מתואר: עברו על [decisions/README.md](./decisions/README.md) «When a decision changes», כולל המקומות שמחוץ לריפו
+- [ ] אם בגרסה עולה מחירון חדש: `published_on` שלו ב-`backend/app/pricing.py` הוא יום העלייה, כי עמוד המחירון מציג אותו («המחירון נכון ל-…»)
 - [ ] «מה חדש» לבתי עסק: רשומה לגרסה הזו ב-`frontend/lib/whats-new.js`, בנוסח שספיר אישרה, או `items: 0` כשאין שינוי שבית עסק מרגיש ([release/whats-new.md](./release/whats-new.md)). `whats-new-release-guard.sh` חוסם PR ל-main בלעדיה
 
 ## ב׳ — סיבוב על staging (ה-thread, Playwright ב-375 וב-1440)

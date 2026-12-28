@@ -53,6 +53,7 @@ it("the dropdown offers them, the keyboard reaches them, and a lone event is not
   // The server sends offers only to a client that says it draws them.
   expect(api.get.mock.calls.find(([path]) => path === "/search")[1].params).toMatchObject({ q: "שוק", offers: true });
   expect(screen.queryByText(new RegExp(he.search.hero.no_results_for))).toBeNull();
+  fireEvent.keyDown(input, { key: "ArrowDown" }); // the «search for …» row
   fireEvent.keyDown(input, { key: "ArrowDown" });
   fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(push).toHaveBeenCalledWith("/events/e1"));

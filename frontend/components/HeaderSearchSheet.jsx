@@ -16,10 +16,52 @@ import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { useSearchExamples } from "@/lib/use-search-examples";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
-import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
+
+// `close`: level with the field. A page's own search has one line of label above it.
+const SHELL_BUSINESS = { panel: "max-h-dvh rounded-b-xl pb-3 shadow-xl", row: "", field: "relative", role: undefined, close: "mt-[1.625rem]" };
+const SHELL_SITE = { panel: "h-dvh", row: "relative md:static", field: "md:relative", role: "search", close: "mt-1.5" };
+
+/** Has the visitor narrowed the home page? @param {any} homeScope */
+const narrowsHome = (homeScope) =>
+  Boolean(homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length));
+
+/**
+ * Where a search goes from this page, keeping what was already chosen on it.
+ * @param {{ search: URLSearchParams, fromProducers: boolean, mapScope: any, homeScope: any }} from
+ * @returns {((query: string) => string) | undefined} undefined = the plain results page
+ */
+function resultsHrefFor({ search, fromProducers, mapScope, homeScope }) {
+  if (fromProducers) {
+    return (query) => {
+      const params = new URLSearchParams(search);
+      params.delete("focus");
+      params.delete("page");
+      if (query) params.set("q", query);
+      else params.delete("q");
+      return params.size ? `/producers?${params}` : "/producers";
+    };
+  }
+  if (mapScope) return (query) => discoveryListHref({ ...mapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)));
+  if (narrowsHome(homeScope)) return (query) => scopedHomeSearchHref(query, homeScope);
+  return undefined;
+}
+
+/**
+ * The line that names the town and days the search is limited to, or null.
+ * @param {{ mapScope: any, homeScope: any }} scopes @param {any} t @param {(city: string) => string} cityLabel
+ */
+function scopeLabelFor({ mapScope, homeScope }, t, cityLabel) {
+  const scope = homeScope ?? mapScope;
+  if (scope?.city) {
+    const town = cityLabel(scope.city);
+    const place = scope.intent === "nearby" ? town : t("home.search.delivery_scope", { city: town });
+    return place + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "");
+  }
+  return homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
+}
 
 /**
  * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
@@ -39,9 +81,9 @@ import { useCityLabel } from "@/lib/place-names-context";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, ownerTools?: boolean, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode, onAskAssistant?: (from: "search" | "no_results", ask?: string) => void }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, ownerTools = false, onDraftChange, onSearch, scopedSearch, onAskAssistant }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
   const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
@@ -60,23 +102,10 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
   const search = new URLSearchParams(window.location.search);
   const mapScope = fromMap ? readDiscoveryScope(search, { nearby: true }) : null;
   const homeScope = fromHome ? readHomeSearchScope(search) : null;
-  const scope = homeScope ?? mapScope;
   const urlQuery = (fromMap || fromProducers) ? readDiscoveryScope(search).text : undefined;
-  const resultsHref = fromProducers ? (query) => {
-    const params = new URLSearchParams(search);
-    params.delete("focus");
-    params.delete("page");
-    if (query) params.set("q", query);
-    else params.delete("q");
-    return params.size ? `/producers?${params}` : "/producers";
-  } : mapScope
-    ? (query) => discoveryListHref({ ...mapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)))
-    : homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length)
-      ? (query) => scopedHomeSearchHref(query, homeScope)
-      : undefined;
-  const scopeLabel = scope?.city
-    ? (scope.intent === "nearby" ? cityLabel(scope.city) : t("home.search.delivery_scope", { city: cityLabel(scope.city) })) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
-    : homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
+  const resultsHref = resultsHrefFor({ search, fromProducers, mapScope, homeScope });
+  const scopeLabel = scopeLabelFor({ mapScope, homeScope }, t, cityLabel);
+  const shell = businessMode ? SHELL_BUSINESS : SHELL_SITE;
 
   return createPortal(
     <div
@@ -92,33 +121,48 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         aria-modal="true"
         aria-label={businessMode ? scopeSearchLabel ?? t("chat.business.find_label") : t("home.hero.search_area_label")}
         data-testid="header-search-sheet"
-        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${businessMode ? "max-h-dvh rounded-b-xl pb-3 shadow-xl" : "h-dvh"}`}
+        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${shell.panel}`}
       >
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew.
-            Above the field: the suggestions open with it and cover what is below. */}
-        {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
-        <div className="flex items-start gap-2">
-          <div className="relative flex-1 min-w-0" role={businessMode ? undefined : "search"}>
+            Above the field: the suggestions open with it and cover what is below.
+            Not over the owner's tools (ownerTools): nothing there is a listing. */}
+        {(!businessMode || (scopeSearchLabel && !ownerTools)) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
+        <div className={`flex items-start gap-2 ${shell.row}`}>
+          <div className={`${shell.field} flex-1 min-w-0`} role={shell.role}>
             {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
               <HeroSearch
                 placeholder={t("home.search.placeholder")}
                 placeholders={placeholders}
                 srLabel={t("home.search.sr_label")}
-                className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5"
+                // One outline, on the whole field: a ring on the input alone drew
+                // a second frame inside this one (MEH-4821).
+                className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
                 takeFocus
                 showEmptyGuide
+                fillScreen
                 initialValue={siteQuery ?? initialQuery ?? urlQuery}
                 onDraftChange={onDraftChange}
                 onSearch={onSearch}
                 resultsHref={resultsHref}
+                // The sheet closes first, so its focus trap has let go when
+                // the chat takes the focus.
+                onAskAssistant={onAskAssistant ? (from, ask) => {
+                  onClose();
+                  requestAnimationFrame(() => onAskAssistant(from, ask));
+                } : undefined}
               />
             )}
           </div>
-          <IconButton onClick={onClose} label={t("common.aria.close")}
-            className="mt-1 shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
+          <Pressable onClick={onClose}
+            className={`${shell.close} shrink-0 flex items-center justify-center min-h-touch min-w-touch rounded-full focus-ring text-primary font-medium md:text-fg-muted md:hover:bg-primary/5`}
             data-testid="header-search-sheet-close">
-            <X size={24} weight="regular" aria-hidden="true" />
-          </IconButton>
+            {/* On a phone the word: beside a field an X reads as «clear». */}
+            <span className="md:hidden">{t("sweep_tail.event_new.cancel")}</span>
+            <span className="hidden md:block">
+              <X size={24} weight="regular" aria-hidden="true" />
+              <span className="sr-only">{t("common.aria.close")}</span>
+            </span>
+          </Pressable>
         </div>
         {!businessMode && scopedSearch && <Pressable type="button" onClick={() => {
           setSiteQuery(null);

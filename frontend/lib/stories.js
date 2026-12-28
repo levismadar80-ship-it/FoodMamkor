@@ -43,7 +43,7 @@ export const STORIES = [
     producerSlug: "gindi-farm",
     holidayKey: "chanuka",
     coverImage:
-      "https://res.cloudinary.com/dfzpscjks/image/upload/v1795798876/mehamakor/u/f4155db149025711b701/fb5ec65244e64c65bca4faae7740cd04.jpg",
+      "https://res.cloudinary.com/dfzpscjks/image/upload/v1798180070/mehamakor/u/f4155db149025711b701/3b3e4a878aad47c1b7249a55077ab355c1.jpg",
     published: true,
     structure: [
       { type: "p", key: "b0" },

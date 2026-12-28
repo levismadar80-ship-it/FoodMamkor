@@ -14,6 +14,7 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { catalogDraft, planDelivery } from "@/lib/menu-delivery";
@@ -49,7 +50,7 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         {canAdd && (
           <Button type="button" variant="outlined" size="sm" onClick={() => {
             set(deliveryDraftPatch(catalogDraft(plan), form, suggest));
@@ -58,8 +59,8 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
             {t("catalog_add")}
           </Button>
         )}
-        <Button type="button" variant="ghost" size="sm" onClick={() => setState("closed")}>{tCommon("date_field.cancel")}</Button>
-      </div>
+        <Button type="button" variant="outlined" size="sm" onClick={() => setState("closed")}>{tCommon("date_field.cancel")}</Button>
+      </ActionRow>
     </section>
   );
 }

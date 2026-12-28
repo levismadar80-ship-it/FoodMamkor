@@ -9,6 +9,8 @@
 #   guards    scripts/checks/run-all.sh   (every repo guard, ~4 min)
 #   tests     scripts/test_related.py     (only the tests the change can affect)
 #   contract  scripts/check_api_contract.py (frontend calls real routes)
+#   types     frontend/scripts/ts-check-files.mjs (// @ts-check files, ~1 min;
+#             only when the branch or working tree changes frontend/)
 #   body      scripts/pr/check-body.sh    (only with --body: the guards that read the PR body)
 # They run in parallel; each writes its full log to a temp folder, and only a
 # failing step's last lines are printed. It changes nothing: no merge, no
@@ -44,12 +46,15 @@ declare -A pid
 ( bash scripts/checks/run-all.sh >"$logs/guards.log" 2>&1 ) & pid[guards]=$!
 ( python3 scripts/test_related.py >"$logs/tests.log" 2>&1 ) & pid[tests]=$!
 ( python3 scripts/check_api_contract.py >"$logs/contract.log" 2>&1 ) & pid[contract]=$!
+if [[ -n "$(git diff --name-only origin/staging...HEAD -- frontend; git status --porcelain -- frontend)" ]]; then
+  ( cd frontend && node scripts/ts-check-files.mjs >"$logs/types.log" 2>&1 ) & pid[types]=$!
+fi
 if [[ ${#body_args[@]} -gt 0 ]]; then
   ( bash scripts/pr/check-body.sh "${body_args[@]}" >"$logs/body.log" 2>&1 ) & pid[body]=$!
 fi
 
 fail=0
-for step in guards tests contract body; do
+for step in guards tests contract types body; do
   [[ -n "${pid[$step]:-}" ]] || continue
   if wait "${pid[$step]}"; then
     echo "PASS $step"

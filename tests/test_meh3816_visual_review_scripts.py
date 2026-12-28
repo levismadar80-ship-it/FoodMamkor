@@ -4,6 +4,7 @@ They decide whether `Visual review` may go green, and nothing else in CI ran the
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -129,15 +130,17 @@ def test_the_paid_review_runs_only_on_a_queued_pr_or_by_hand(tmp_path, event, ac
 
 
 @pytest.mark.parametrize(
-    ("ui", "shots", "review", "outcome", "state"),
+    ("ui", "states", "shots", "review", "outcome", "state"),
     [
-        ("true", "success", "false", "skipped", "pending"),
-        ("true", "success", "true", "skipped", "failure"),
-        ("true", "failure", "false", "skipped", "failure"),
-        ("false", "skipped", "false", "skipped", "success"),
+        ("true", "", "success", "false", "skipped", "pending"),
+        ("true", "", "success", "true", "skipped", "failure"),
+        ("true", "", "failure", "false", "skipped", "failure"),
+        ("false", "", "skipped", "false", "skipped", "success"),
+        # No UI file, but a screen whose states are drawn: not green before the read.
+        ("false", "business-status", "skipped", "false", "skipped", "pending"),
     ],
 )
-def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, shots, review, outcome, state):
+def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, states, shots, review, outcome, state):
     _, posts = _run_step(
         tmp_path,
         "Post the visual review status and comment",
@@ -145,8 +148,10 @@ def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, shots, review, out
             "PR_NUMBER": "7",
             "HEAD_SHA": SHA,
             "UI": ui,
+            "STATES": states,
             "SHOTS_OUTCOME": shots,
             "REVIEW": review,
+            "NOTHING": "",
             "REVIEW_OUTCOME": outcome,
         },
     )
@@ -170,3 +175,66 @@ def test_a_verdict_already_on_the_head_is_not_replaced_by_pending(tmp_path, had)
         },
     )
     assert "state=" not in posts
+
+
+def _truth(expr, steps):
+    """The value of a workflow expression that only joins step results with == != && ||."""
+    expr = expr.strip().removeprefix("${{").removesuffix("}}")
+    expr = re.sub(
+        r"steps\.(\w+)\.(outcome|outputs\.\w+)",
+        lambda m: repr(steps.get(f"{m[1]}.{m[2]}", "")),
+        expr,
+    )
+    return eval(expr.replace("&&", " and ").replace("||", " or "), {"__builtins__": {}})  # noqa: S307 -- our own workflow file
+
+
+@pytest.mark.parametrize(
+    ("key_reader", "subscription_reads", "result"),
+    [
+        ("success", False, "success"),
+        ("failure", True, "success"),
+        ("skipped", True, "success"),
+    ],
+    ids=[
+        "the key answers",
+        "the key's cap is used up",
+        "no key, or its install failed",
+    ],
+)
+def test_the_subscription_reads_only_when_the_key_gave_no_answer(
+    key_reader, subscription_reads, result
+):
+    """25/12/2026: the key's monthly cap ran out and no UI PR could merge until January."""
+    steps = {
+        s["id"]: s
+        for s in yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"][
+            "capture"
+        ]["steps"]
+        if "id" in s
+    }
+    done = {
+        "vr_brief.outcome": "success",
+        "vr_brief.outputs.api": "" if key_reader == "skipped" else "true",
+        "visual_reviewer_api.outcome": key_reader,
+    }
+    for step in ("vr_brief_subscription", "visual_reviewer"):
+        ran = _truth(steps[step]["if"], done)
+        assert ran is subscription_reads
+        done[f"{step}.outcome"] = "success" if ran else "skipped"
+    posted = next(
+        s
+        for s in yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"][
+            "capture"
+        ]["steps"]
+        if s.get("name") == "Post the visual review status and comment"
+    )
+    assert _truth(posted["env"]["REVIEW_OUTCOME"], done) == result
+    # both failing stays a failure
+    if subscription_reads:
+        assert (
+            _truth(
+                posted["env"]["REVIEW_OUTCOME"],
+                {**done, "visual_reviewer.outcome": "failure"},
+            )
+            == "failure"
+        )

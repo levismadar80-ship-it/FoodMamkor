@@ -21,17 +21,27 @@ import Button from "@/components/ui/Button";
 import { tryNativeShare } from "@/lib/share-link";
 import { getWhatsAppHref } from "@/lib/utils";
 
+/** What the friend says and pays, by how the bag is paid (RescueConfirmation's
+ * price line). MEH-4467: it asked for the whole price also for a paid bag. */
+const SAY = {
+  paid_ahead: "share.line_say",
+  pay_deposit: "share.line_say_rest",
+  pay_ahead: "share.line_say_if_paid",
+  pay_rest: "share.line_say_if_paid",
+  pay: "share.line_say_pay",
+};
+
 /**
  * The message, one fact per line; a line with nothing to say is left out.
- * @param {{ code: string, business?: string | null, when?: string | null, address?: string | null, price?: string | null }} parts
+ * @param {{ code: string, business?: string | null, when?: string | null, address?: string | null, price?: string | null, pays?: keyof typeof SAY }} parts
  * @param {(key: string, values?: Record<string, string>) => string} t  the `rescue` namespace
  */
-export function shareCodeText({ code, business, when, address, price }, t) {
+export function shareCodeText({ code, business, when, address, price, pays = "pay" }, t) {
   return [
     business ? t("share.line_code_at", { business, code }) : t("share.line_code", { code }),
     when,
     address,
-    price ? t("share.line_say_pay", { price }) : t("share.line_say"),
+    price ? t(SAY[pays], { price }) : t("share.line_say"),
   ]
     .filter(Boolean)
     .join("\n");

@@ -26,7 +26,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Trash: () => null, // MEH-4619: «−» at 1 in OrderStepper
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   CheckCircle: () => null, // kept for any icon a rendered child may import
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
@@ -98,7 +98,7 @@ const producer = {
   name: "מאפייה",
   slug: "bakery",
   products: [
-    { id: A, name: "חלה", image_url: null, price_min: 25, price_max: 25 },
+    { id: A, name: "חלה", image_url: "https://res.cloudinary.com/x/image/upload/a.jpg", price_min: 25, price_max: 25 },
     { id: B, name: "עוגה", image_url: null, price_min: 60, price_max: 80 },
     { id: C, name: "יין", image_url: null, price_min: 90, price_max: 90 },
     { id: "d", name: "לא להזמנה", image_url: null, price_min: 10, price_max: 10 },
@@ -154,6 +154,22 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.getAllByTestId("product-row")).toHaveLength(4);
     expect(screen.queryByTestId("order-add")).toBeNull();
     expect(screen.queryByTestId("order-open-line")).toBeNull();
+  });
+
+  // Sapir 27/12: nothing to read stands between «מוצרים» and the products.
+  // This business takes weekly orders and has products with no allergen
+  // answer, the two notes that used to sit there (allergens now after the list).
+  it.each([
+    ["no cart", { withMenu: false }],
+    ["a dish that can come every week", {}],
+  ])("no text line between the heading and the first product: %s", (_name, props) => {
+    render(<Page {...props} />);
+    const first = screen.getAllByTestId("product-row")[0];
+    const before = screen
+      .queryAllByText(/\S/, { selector: "#section-products p" })
+      .filter((line) => line.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before.map((line) => line.textContent)).toEqual([]);
+    expect(screen.getByTestId("products-allergens-note")).toBeInTheDocument();
   });
 
   // 23/12: the photo flies to the bag from here (lib/fly-to-cart.js), except in

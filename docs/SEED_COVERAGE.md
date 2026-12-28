@@ -122,6 +122,28 @@ any slug that already exists.
 3. `check_seed_coverage.py` (chunk C, not yet built) stays green because the
    surface it lists now has a matching row.
 
+## Columns (MEH-4877)
+
+The table above is checked per surface; a new **column** on a seeded table
+used to pass with no demo row filling it, so the feature reached staging with
+nothing to show it. `check_seed_coverage.py` now also lists every column of a
+seeded table that no demo row fills (`_seed_column_coverage.py`) and compares
+it with `backend/scripts/seed_column_baseline.txt`, measured 26/12/2026:
+
+- a new column that no demo row fills fails the job: seed a demo value, or add
+  the column to the baseline with `# <why a demo row must not have it>`;
+- a baseline line whose column is now filled, or gone, fails too: delete it.
+  The list only shrinks.
+
+A flag counts as filled only when some row has it true; text when not empty;
+JSON when not null, `{}` or `[]`. It checks that a value exists, not that it is
+realistic.
+
+**Staging itself** is checked from outside once a week:
+`scripts/ops/staging_data_age.py` (recurring-checks.yml, job `staging_data`)
+opens an issue when staging's demo data is older than a week, which means the
+weekly reset did not run (26/12/2026: 13 days, MEH-4877).
+
 ## What this gate does NOT cover
 
 The eventual CI gate (chunk C) runs `check_seed_coverage.py` against a
@@ -142,3 +164,25 @@ Staging's protection is operational, not this gate:
 There is no `--staging` mode planned for the eventual CI gate, and none
 should be added under this card — that would be a different, larger piece of
 work (a live-staging health check) than a code-drift gate.
+
+## Pages that open only from a personal link (MEH-4467)
+
+A link in an email, a shared favourites list, a claim or an invite is made when
+someone presses a button, so its table is in `EXEMPT_TABLES`: on staging a
+seeded row would be a live key. The example is made on a local copy instead:
+
+```bash
+bash scripts/e2e/start-local-backend.sh          # demo data + backend, and --check below
+cd backend && python scripts/example_links.py    # prints: route <TAB> a working address
+```
+
+- It covers every `[param]` page and every link page, puts one order in each
+  status between the demo consumer and the demo owner, and counts each diet
+  page's businesses (a diet page answers 404 below five).
+- It also saves three businesses and a recipe for the demo consumer, and gives
+  the demo business a live update, so their buttons have something to open.
+- A new page of this kind fails `tests/test_example_links.py` until it has an
+  example. A seed change that breaks an example fails `--check`.
+- It refuses any database that is not on this machine.
+- A link that works once needs a fresh run. Open `/staff-invite` before the
+  claim links: an account that takes a business loses its waiting invites.

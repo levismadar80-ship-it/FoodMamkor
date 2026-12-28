@@ -25,7 +25,7 @@ from functools import partial
 from typing import Any
 
 import structlog
-from sqlalchemy import and_, case, cast, ColumnElement, false, func, or_, select
+from sqlalchemy import and_, case, cast, ColumnElement, false, func, or_, select, true
 from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.orm import joinedload, Query, selectinload, Session
 
@@ -38,7 +38,7 @@ from app.models import (
     Product,
     SearchQuery,
 )
-from app.config import settings
+from app.pricing import billing_is_on
 from app.models.product_orders import ProducerOrderSettings
 from app.services.availability_validation import ON_VACATION
 from app.services.cert_badges import attach_page_badges, in_season_now_clause
@@ -51,6 +51,7 @@ from app.services.producer_queries import (
     attach_rescue_today,
     haversine_min_km,
 )
+from app.services.product_order_guards import product_orders_enabled
 from app.services.store_condition import on_site_condition as _on_site_condition
 from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_delivery_filters import (  # MEH-4467
@@ -167,9 +168,8 @@ def is_business(*, include_test: bool = False) -> ColumnElement[bool]:
     MEH-2952: and NOT a seeded test business (``Producer.is_test``), so a test
     row is absent from every one of the surfaces above at once.
     ``include_test=True`` keeps test rows, and only the files allowlisted in
-    ``tests/test_meh2952_is_test_guards.py`` may pass it (by-slug, the
-    business's own dashboard, admin screens). Since chunk 3 the one caller is
-    by-slug in ``routers/producers.py``; its answer then carries ``noindex``.
+    ``tests/test_meh2952_is_test_guards.py`` may pass it: today the order menu,
+    for a signed-in admin.
     """
     live = and_(Producer.status == "approved", Producer.kind == "producer")
     if include_test:
@@ -513,9 +513,10 @@ def site_orders_condition() -> ColumnElement[bool]:
 
     Python twin: attach_takes_site_orders_list (test_meh4000_site_orders_filter).
     """
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return false()
     # Imported here: product_order_menu → indexnow → this module at import time.
+    from app.services import capabilities  # noqa: PLC0415
     from app.services import product_order_menu as menu  # noqa: PLC0415
 
     takes = (
@@ -537,7 +538,10 @@ def site_orders_condition() -> ColumnElement[bool]:
         .exists()
     )
     od = Producer.opening_date  # MEH-4571: no orders before opening_date
-    return and_(is_business(), or_(od.is_(None), od <= israel_today()), takes)
+    # MEH-3180: did not approve the payment terms → takes no paid orders.
+    open_ = Producer.id.notin_(capabilities.stopped_businesses())
+    paid = open_ if billing_is_on() else true()
+    return and_(is_business(), or_(od.is_(None), od <= israel_today()), takes, paid)
 
 
 def _kosher_condition(kosher: bool) -> ColumnElement[bool]:

@@ -6,6 +6,7 @@
 
 import { useTranslations } from "next-intl";
 import EmailLinkConfirm from "@/components/EmailLinkConfirm";
+import { Link } from "@/i18n/navigation";
 
 /** @param {{ token: string }} props */
 export default function VerifyClient({ token }) {
@@ -18,12 +19,24 @@ export default function VerifyClient({ token }) {
       testid="order-destination-verify"
       copy={{
         title: t("title"),
-        body: t("body"),
+        // The person here is often not the owner who typed the address: they
+        // read what is kept about them before they confirm (MEH-4467).
+        body: (
+          <>
+            {t("body")}{" "}
+            {t.rich("privacy", {
+              link: (chunks) => (
+                <Link href="/privacy" className="whitespace-nowrap underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </>
+        ),
         button: t("button"),
         successTitle: t("success_title"),
         successBody: t("success_body"),
         errorTitle: tu("error_title"),
-        errorBody: tu("error_body"),
         home: tu("cta_home"),
       }}
     />

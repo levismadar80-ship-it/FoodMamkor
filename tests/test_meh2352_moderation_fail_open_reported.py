@@ -12,6 +12,8 @@ import json
 
 import pytest
 
+from app.config import settings
+
 
 class _Text:
     type = "text"
@@ -266,9 +268,9 @@ def test_producer_risk_failures_are_reported(monkeypatch):
 
     seen: list[tuple[str, str]] = []
     monkeypatch.setattr(mod, "report_fail_open", lambda s, r: seen.append((s, r)))
-    monkeypatch.setattr(mod.settings, "anthropic_api_key", "")
+    monkeypatch.setattr(settings, "anthropic_api_key", "")
     assert mod._call_anthropic({"name": "x"}) == (None, None)
-    monkeypatch.setattr(mod.settings, "anthropic_api_key", "sk-test")
+    monkeypatch.setattr(settings, "anthropic_api_key", "sk-test")
 
     import anthropic
 

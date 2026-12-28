@@ -35,11 +35,11 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.constants import EVENT_CATEGORY_KEYS
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Event, Product
 from app.models.share_links import ShareLink
-from app.routers.events import (
-    VALID_CATEGORIES,
+from app.services.event_writes import (
     _producer_phone,
     create_event_for,
     delete_event_row,
@@ -59,6 +59,7 @@ from app.services.mcp_admin_writes import (
     _apply_write,
     _draft_for_update,
     _draft_links,
+    _joined,
     _require_write_scope,
     _row_uuid,
     _shared_with_business,
@@ -90,6 +91,7 @@ from app.services.mcp_owner_page_writes import (
     _version,
 )
 from app.services.owner_products import apply_product_update
+from app.services.page_contradictions import product_warning
 from app.services.share_links import mint_share_code
 
 logger = logging.getLogger(__name__)
@@ -312,7 +314,10 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
             bound,
             state,
             {**args, "products": count + 1},
-            warning=_seen_warning(db, producer),
+            warning=_joined(
+                _seen_warning(db, producer),
+                product_warning(producer, validated.model_dump()),
+            ),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, state, token):
@@ -338,9 +343,9 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
 
 def _event_data(arguments: dict[str, Any]) -> dict[str, Any]:
     data = {k: arguments[k] for k in EVENT_ARGS if k in arguments}
-    if "category" in data and data["category"] not in VALID_CATEGORIES:
+    if "category" in data and data["category"] not in EVENT_CATEGORY_KEYS:
         raise ToolInputError(
-            "category must be one of: " + ", ".join(sorted(VALID_CATEGORIES))
+            "category must be one of: " + ", ".join(sorted(EVENT_CATEGORY_KEYS))
         )
     # The schema's default is the site's own sign-up form, which the owner
     # chooses for herself once the page is hers (and a priced one is a paid
@@ -374,7 +379,7 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     }
     # The save's own checks, here too, so a preview is never issued for an
     # event the confirm would refuse.
-    past = past_date_problem(validated.event_date)
+    past = past_date_problem(validated.event_date, at=validated.event_time)
     if past:
         raise ToolInputError(past)
     tool = "admin_add_draft_event"
@@ -553,7 +558,10 @@ def admin_update_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             before,
             {k: args[k] for k in keys},
             bound=current,
-            warning=_seen_warning(db, producer),
+            warning=_joined(
+                _seen_warning(db, producer),
+                product_warning(producer, payload, product),
+            ),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, current, token):
@@ -645,9 +653,9 @@ def _event_changes(arguments: dict[str, Any]) -> dict[str, Any]:
     data = {k: arguments[k] for k in EVENT_ARGS if k in arguments}
     if not data:
         raise ToolInputError("Nothing to change: give at least one field")
-    if "category" in data and data["category"] not in VALID_CATEGORIES:
+    if "category" in data and data["category"] not in EVENT_CATEGORY_KEYS:
         raise ToolInputError(
-            "category must be one of: " + ", ".join(sorted(VALID_CATEGORIES))
+            "category must be one of: " + ", ".join(sorted(EVENT_CATEGORY_KEYS))
         )
     if "registration_method" in data and data["registration_method"] not in _METHODS:
         raise ToolInputError(
@@ -666,16 +674,20 @@ def admin_update_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     data = _event_changes(arguments)
     validated: EventUpdate = _page_validated(EventUpdate, data)
     changes = validated.model_dump(exclude_unset=True)
-    if "event_date" in changes:
-        past = past_date_problem(changes["event_date"])
-        if past:
-            raise ToolInputError(past)
     tool = "admin_update_draft_event"
     db: Session = ctx.db
     producer = _draft_for_update(db, producer_id, lock=confirm)
     event = _draft_event(db, producer_id, arguments)
     if confirm:
         db.refresh(event, with_for_update=True)
+    past = past_date_problem(
+        changes.get("event_date", event.event_date),
+        event.event_date,
+        at=changes.get("event_time", event.event_time),
+        old_at=event.event_time,
+    )
+    if past:
+        raise ToolInputError(past)
     args = {
         "event_id": str(event.id),
         **{
@@ -995,7 +1007,7 @@ _EVENT_PROPS: dict[str, Any] = {
     "end_time": _TIME,
     "location": {"type": "string", "maxLength": 300},  # MEH-4443: events.location
     "city": {"type": "string", "maxLength": 100},
-    "category": {"type": "string", "enum": sorted(VALID_CATEGORIES)},
+    "category": {"type": "string", "enum": sorted(EVENT_CATEGORY_KEYS)},
     "price": {"type": "integer", "minimum": 0, "maximum": 100000},
     "price_on_request": {"type": "boolean"},
     "max_participants": {"type": "integer", "minimum": 1, "maximum": 10000},

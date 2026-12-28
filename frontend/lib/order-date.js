@@ -3,7 +3,8 @@
  * Module:   order-date
  * Purpose:  The dates «למתי?» offers on the businesses list (MEH-4074): today,
  *           tomorrow, and the last day a buyer may pick, as `YYYY-MM-DD` on the
- *           Israel clock — the form `?available_on=` takes.
+ *           Israel clock — the form `?available_on=` takes. Also `addDays`,
+ *           the one place the site adds days to a calendar date (MEH-4467).
  * Does NOT: decide who is open that day (the backend's
  *           services/available_on.py does), or print a date
  *           (lib/format-date.js).

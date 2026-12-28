@@ -6,14 +6,17 @@ import { useLocale, useTranslations } from "next-intl";
 import { Receipt } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } from "@/lib/generated/api.zod";
-import InlineMessage from "@/components/ui/InlineMessage";
-import { formatEventDate } from "@/lib/format-date";
+import { monthName } from "@/lib/format-date";
 import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
+import Heading from "@/components/ui/Heading";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
+import BillingSignals from "@/components/admin/BillingSignals";
+import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 
@@ -26,10 +29,11 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * Touches:  GET /admin/billing/overview (read only).
  * Does NOT: charge, change a business's state or hold a price. Every number
  *           comes from the server; the price list is ADR-042 / lib/pricing.js.
- *           The «needs attention» queue and manual corrections arrive with
- *           the billing stage (MEH-3180). Two actions: a CSV of a month
- *           (MEH-3189, read only) and, once notices are opened, the written
- *           notice to one business (components/admin/BillingNoticeAction.jsx).
+ *           Actions: a CSV of a month (MEH-3189, read only) and, once
+ *           notices are opened (MEH-3180), the written notice to one business
+ *           (components/admin/BillingNoticeAction.jsx), answering reports and
+ *           lowering a summary (components/admin/BillingStatementsAdmin.jsx);
+ *           what is worth a look is components/admin/BillingSignals.jsx.
  * Related:  backend/app/services/billing_summary.py · admin/AdminLayoutClient.jsx
  *           (the «חיוב» nav entry).
  * History:  MEH-3182 (creation, 2026-11-14); the six-month history (shadow
@@ -42,30 +46,27 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
  * a card, not a table, so the list reads the same on a phone.
  */
 
-/** "2026-11" → "נובמבר 2026". @param {string} label @param {string} locale */
-const monthName = (label, locale) =>
-  formatEventDate(`${label}-15T12:00:00Z`, locale, {
-    month: "long",
-    year: "numeric",
-  });
-
 /** An amount inside a sentence, kept left-to-right. @param {number} agorot */
 const amountOf = (agorot) =>
   function Amount() {
-    return <span dir="ltr">{formatAgorot(agorot)}</span>;
+    return <span>{formatAgorot(agorot)}</span>;
   };
 
 const CARD = "rounded-lg border border-border bg-surface p-4";
 
-/** @param {{ data: any }} props */
-function ReadyCard({ data }) {
+/**
+ * The one answer of the screen, as a headline with no box: is charging on, and
+ * if not, is it time. The boxes below hold the numbers.
+ * @param {{ data: any, charging: boolean }} props
+ */
+function ReadyCard({ data, charging }) {
   const t = useTranslations("admin.billing");
   const count = data.businesses_over_two_months;
   const goal = data.start_billing_businesses;
   const ready = count >= goal;
   return (
     <section
-      className={`${CARD} mb-4`}
+      className="mb-8"
       aria-labelledby="admin-billing-ready-title"
       data-testid="admin-billing-ready"
     >
@@ -73,7 +74,7 @@ function ReadyCard({ data }) {
         {t("ready_title")}
       </h2>
       <p
-        className="mt-1 text-2xl font-bold text-text"
+        className="mt-1 text-3xl font-bold text-text"
         data-testid="admin-billing-ready-answer"
       >
         {ready ? t("ready_yes") : t("ready_no")}
@@ -89,7 +90,7 @@ function ReadyCard({ data }) {
         })}
       </p>
       <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-border"
+        className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-border"
         aria-hidden="true"
       >
         <div
@@ -102,6 +103,10 @@ function ReadyCard({ data }) {
         data-testid="admin-billing-two-months"
       >
         {t("ready_progress", { count, goal })}
+      </p>
+      <p className="mt-4 text-sm text-fg-muted" role="status" data-testid="admin-billing-switch">
+        <span className="font-semibold text-text">{charging ? t("switch_on_title") : t("switch_off_title")}</span>{" "}
+        {charging ? t("switch_on_body") : t("switch_off_body")}
       </p>
     </section>
   );
@@ -116,9 +121,9 @@ function MonthCard({ data }) {
       className={`${CARD} mb-8`}
       aria-labelledby="admin-billing-month-title"
     >
-      <h2 id="admin-billing-month-title" className="font-semibold text-text">
+      <Heading level={2} size={4} id="admin-billing-month-title">
         {t("month_title", { month: monthName(data.month, locale) })}
-      </h2>
+      </Heading>
       <dl className="mt-3 space-y-3 text-sm">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-fg-muted">
@@ -137,7 +142,6 @@ function MonthCard({ data }) {
           <dt className="text-fg-muted">{t("month_would_label")}</dt>
           <dd
             className="numeric shrink-0 text-lg font-bold text-text"
-            dir="ltr"
             data-testid="admin-billing-would-pay"
           >
             {formatAgorot(data.would_pay_total_agorot)}
@@ -152,12 +156,12 @@ function MonthCard({ data }) {
   );
 }
 
-/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number }} props */
-function BusinessRow({ row, threshold, noticesOpen, noticeDays }) {
+/** @param {{ row: any, threshold: number, noticesOpen: boolean, noticeDays: number, onNoticeSent: (producerId: string, endsOn: string) => void }} props */
+function BusinessRow({ row, threshold, noticesOpen, noticeDays, onNoticeSent }) {
   const t = useTranslations("admin.billing");
   return (
     <li className={CARD} data-testid="admin-billing-row">
-      <h3 className="break-words font-semibold text-text">{row.name}</h3>
+      <Heading level={3} size={4} className="break-words">{row.name}</Heading>
       <p className="mt-1 text-sm text-fg-muted">
         {t.rich("row_bookings", {
           count: row.bookings,
@@ -185,6 +189,7 @@ function BusinessRow({ row, threshold, noticesOpen, noticeDays }) {
         endsOn={row.notice_ends_on}
         open={noticesOpen}
         days={noticeDays}
+        onSent={(endsOn) => onNoticeSent(row.producer_id, endsOn)}
       />
     </li>
   );
@@ -222,6 +227,7 @@ export default function AdminBillingPage() {
   const t = useTranslations("admin");
   const [data, setData] = useState(/** @type {any} */ (null));
   const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     api
@@ -234,7 +240,21 @@ export default function AdminBillingPage() {
         else setLoadError(true);
       })
       .catch(() => setLoadError(true));
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setLoadError(false);
+    setAttempt((n) => n + 1);
+  };
+
+  // Kept in the list, not in the row: AdminPagedList unmounts a row on a page turn.
+  const noticeSent = (/** @type {string} */ producerId, /** @type {string} */ endsOn) =>
+    setData((/** @type {any} */ now) => ({
+      ...now,
+      rows: now.rows.map((/** @type {any} */ row) =>
+        row.producer_id === producerId ? { ...row, billing_state: "notice", notice_ends_on: endsOn } : row,
+      ),
+    }));
 
   const header = (
     <div className="mb-6">
@@ -250,13 +270,7 @@ export default function AdminBillingPage() {
     return (
       <div>
         {header}
-        <InlineMessage
-          variant="box"
-          className="rounded-md p-3"
-          data-testid="admin-billing-error"
-        >
-          {t("billing.load_error")}
-        </InlineMessage>
+        <AdminLoadError message={t("billing.load_error")} onRetry={retry} testId="admin-billing-error" />
       </div>
     );
   }
@@ -284,35 +298,23 @@ export default function AdminBillingPage() {
     <div data-testid="admin-billing">
       {header}
 
-      <div
-        className={`${CARD} mb-4`}
-        role="status"
-        data-testid="admin-billing-switch"
-      >
-        <p className="font-semibold text-text">
-          {charging
-            ? t("billing.switch_on_title")
-            : t("billing.switch_off_title")}
-        </p>
-        <p className="mt-1 text-sm text-fg-muted">
-          {charging
-            ? t("billing.switch_on_body")
-            : t("billing.switch_off_body")}
-        </p>
-      </div>
+      <ReadyCard data={data} charging={charging} />
 
-      <ReadyCard data={data} />
+      {/* A summary is of a finished month, so the running one is not offered. */}
+      {data.notices_open === true && earlier.length > 0 && (
+        <BillingStatementsAdmin months={earlier.map((/** @type {any} */ past) => past.month)} />
+      )}
       {/* MEH-3189: income this year against the exempt-dealer ceiling. */}
       <BillingYearCard year={data.year} charging={charging} />
       <MonthCard data={data} />
 
       <section aria-labelledby="admin-billing-rows-title">
-        <h2
+        <Heading level={2} size={4}
           id="admin-billing-rows-title"
-          className="mb-3 font-semibold text-text"
+          className="mb-3"
         >
           {t("billing.rows_title")}
-        </h2>
+        </Heading>
         {data.rows.length === 0 ? (
           <div
             className="py-10 text-center text-fg-muted"
@@ -336,6 +338,7 @@ export default function AdminBillingPage() {
                     threshold={data.threshold_agorot}
                     noticesOpen={data.notices_open === true}
                     noticeDays={data.notice_days}
+                    onNoticeSent={noticeSent}
                   />
                 ))}
               </ul>
@@ -344,17 +347,19 @@ export default function AdminBillingPage() {
         )}
       </section>
 
+      {data.notices_open === true && <BillingSignals />}
+
       <section
         className="mt-8"
         aria-labelledby="admin-billing-history-title"
         data-testid="admin-billing-history"
       >
-        <h2
+        <Heading level={2} size={4}
           id="admin-billing-history-title"
-          className="mb-1 font-semibold text-text"
+          className="mb-1"
         >
           {t("billing.history_title")}
-        </h2>
+        </Heading>
         <p className="mb-3 text-sm text-fg-muted">
           {t("billing.history_lead")}
         </p>

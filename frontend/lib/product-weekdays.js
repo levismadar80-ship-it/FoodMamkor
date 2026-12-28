@@ -70,12 +70,15 @@ export function daysAhead(today, iso) {
 /**
  * The product takes a slot: made on its day (MEH-3618), at least
  * `lead_days` Israel days off (MEH-3932) and, when its group has serving
- * hours, starting inside them (MEH-4572; start included, end not).
+ * hours, starting inside them (MEH-4572; start included, end not). A parcel
+ * leaves on a day, not at a serving hour, so the hours do not count for it
+ * (as `day_mode` in services/product_order_create.py::_check_products).
  * @param {any} product @param {string} iso @param {string} today YYYY-MM-DD
+ * @param {string} [fulfilment] the slot's way
  */
-export function takesSlot(product, iso, today) {
+export function takesSlot(product, iso, today, fulfilment) {
   if (!isOpen(product?.available_weekdays, israelWeekday(iso))) return false;
-  if (hasHours(product)) {
+  if (hasHours(product) && fulfilment !== "shipping") {
     const at = israelHhmm(iso);
     if (at < product.serve_hours.start || at >= product.serve_hours.end) return false;
   }
@@ -137,7 +140,7 @@ export function weekdaysLine(mask, t) {
 
 /**
  * The slots every product in `products` takes (its days, its lead).
- * @template {{ start: string }} S
+ * @template {{ start: string, fulfilment?: string }} S
  * @param {S[]} slots
  * @param {any[]} products
  * @param {Date} [now]
@@ -147,7 +150,23 @@ export function slotsForProducts(slots, products, now = new Date()) {
   const limited = products.filter(isLimited);
   if (limited.length === 0) return slots;
   const today = israelToday(now);
-  return slots.filter((s) => limited.every((p) => takesSlot(p, s.start, today)));
+  return slots.filter((s) => limited.every((p) => takesSlot(p, s.start, today, s.fulfilment)));
+}
+
+/**
+ * The menu's slots one product can be ordered for: its days, notice and
+ * hours, a parcel only when it is sent, alcohol only at the hours that allow
+ * it. The order route's own refusals, daily stock aside (lib/daily-stock.js).
+ * @param {{ slots?: any[] }} menu
+ * @param {any} product
+ * @param {Date} [now]
+ * @returns {any[]}
+ */
+export function productSlots(menu, product, now = new Date()) {
+  const allowed = (menu.slots ?? []).filter(
+    (s) => (s.fulfilment !== "shipping" || product?.ships) && (!product?.contains_alcohol || s.alcohol_ok),
+  );
+  return slotsForProducts(allowed, [product], now);
 }
 
 /**

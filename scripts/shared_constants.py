@@ -41,7 +41,9 @@ def build() -> dict[str, object]:
         auth,
         constants,
         cuisine_styles,
+        kashrut_supervisors,
         limits,
+        listing_filters,
         pricing,
         site_pages,
     )
@@ -52,8 +54,9 @@ def build() -> dict[str, object]:
         product_order_payments,
         product_orders,
         rescue,
+        saved_carts,
     )
-    from app.routers import alerts, events, google_rating
+    from app.routers import alerts, google_rating
     from app.schemas import (
         catalog,
         cities_match,
@@ -80,6 +83,7 @@ def build() -> dict[str, object]:
         product_order_custom,
         product_order_outbox,
         product_order_paid,
+        product_order_repeat,
         request_photos,
         rescue_no_show,
         review_photos,
@@ -106,6 +110,8 @@ def build() -> dict[str, object]:
         "faq_answer_max": producer_faqs.FAQ_ANSWER_MAX,
         "max_faqs": limits.MAX_FAQS,
         "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
+        # Never shown: the page says its own line for a sign-in that is over.
+        "sign_in_over_detail": constants.SIGN_IN_OVER_DETAIL,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
@@ -114,10 +120,17 @@ def build() -> dict[str, object]:
         # Business categories: [slug, department group], in display order (MEH-3531).
         "category_taxonomy": [list(p) for p in category_slug.CATEGORY_GROUPS.items()],
         # Event / experience categories: [wire value, label key], in form order.
-        "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
+        "event_categories": [list(pair) for pair in constants.EVENT_CATEGORIES],
         "experience_categories": [
             [value, key] for key, value in experiences._EXPERIENCE_CATEGORY_KEYS.items()
         ],
+        # The filters of the events / experiences / group buys / surprise bag
+        # pages; the assistants' tools are held to the same list.
+        "listing_filters": {
+            page: {name: list(values) for name, values in filters.items()}
+            for page, filters in listing_filters.LISTING_FILTERS.items()
+        },
+        "rescue_bag_type_by_category": listing_filters.RESCUE_BAG_TYPE_BY_CATEGORY,
         # Pages the chat assistants may link to: path → label key.
         "site_pages": {
             path: key
@@ -130,6 +143,10 @@ def build() -> dict[str, object]:
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
         # The categories whose owners are asked for a style.
         "cuisine_category_slugs": list(cuisine_styles.CUISINE_CATEGORY_SLUGS),
+        # «מי משגיח»: the bodies the filter offers, and the free-text one (MEH-4467).
+        "kashrut_supervisors": list(kashrut_supervisors.SUPERVISOR_CODES),
+        "other_supervisor": kashrut_supervisors.OTHER_SUPERVISOR,
+        "max_supervisor_name": kashrut_supervisors.MAX_SUPERVISOR_NAME,
         # Photos on one customer review (MEH-3034).
         "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
         # Photos on one sample-page request (MEH-4399).
@@ -145,7 +162,15 @@ def build() -> dict[str, object]:
         # Price lists, in agorot (pricing.py; the site shows them in shekels).
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
         "billing_phase": pricing.BILLING_PHASE,
-        # Terms §11 «unpaid»: days to settle after the reminder (MEH-4467).
+        # The approved sentences about charging appear with these switches:
+        # business terms §4, the price page, /privacy, the no-show texts (MEH-3180).
+        "billing_notices_open": pricing.BILLING_NOTICES_OPEN,
+        "unmarked_orders_count": pricing.UNMARKED_ORDERS_COUNT,
+        # Sent back with the consent to emailed receipts, so the server knows
+        # which wording was on the screen (MEH-3180).
+        "receipt_consent_version": pricing.RECEIPT_CONSENT_VERSION,
+        "buyer_reports_open": pricing.BUYER_REPORTS_OPEN,
+        # Business terms §4 «unpaid»: days to settle after the reminder (MEH-4467).
         "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,
         # Delivery 422s the dashboard resolves to its own copy: code → the
         # server's Hebrew sentence (he.json carries it word for word).
@@ -158,6 +183,9 @@ def build() -> dict[str, object]:
                 delivery_validation.MARKET_STAND_REQUIRED_DETAIL,  # MEH-4423
             )
         },
+        # The wording of the cart-reminder opt-in this build shows (MEH-4467):
+        # the page sends the key back, the server records only a current one.
+        "cart_reminder_consent_versions": saved_carts.CART_REMINDER_CONSENT_VERSIONS,
         # Contact-form topics, in picker order.
         "contact_topics": list(site.CONTACT_TOPIC_LABELS),
         # The submit gate: what a business / an organizer still needs.
@@ -201,6 +229,7 @@ def build() -> dict[str, object]:
         ),
         "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
         "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
+        "order_repeat_lead_days_max": product_order_repeat.REPEAT_LEAD_DAYS_MAX,
         "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
@@ -233,6 +262,9 @@ def build() -> dict[str, object]:
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
+        "location_ways": list(partner_stores.LOCATION_WAYS),  # MEH-4467
+        "max_partner_store_name": partner_stores.MAX_PARTNER_STORE_NAME,  # MEH-4467
+        "min_partner_store_name": partner_stores.MIN_PARTNER_STORE_NAME,
         "max_market_stands": market_stands.MAX_MARKET_STANDS,  # MEH-4423
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
         "max_city_name": cities_match.MAX_CITY_NAME,
@@ -283,6 +315,12 @@ def build() -> dict[str, object]:
 # (a limit kept in a validator does not show there; _schema_max_length stops
 # the build on such a field instead of writing a guess).
 FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.billing": {
+        "AdminBillingAnswerIn": ("answer",),
+        "AdminBillingLowerIn": ("reason",),
+        "BillingReportIn": ("reason",),
+        "BillingReceiptDetailsIn": ("payer_name", "email"),
+    },
     "app.schemas.producer": {
         "ProducerUpdate": (
             "website",
@@ -310,6 +348,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "app.schemas.group_buys_requests": {
         "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
+        "ProducerNameChangeRequestUpdate": ("reason_for_business",),
         "GroupBuyCreate": ("pickup_note", "delivery_note"),
         "CategoryRequestCreate": ("requested_name", "examples"),
     },
@@ -340,6 +379,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),
+        "RescueReviewCreate": ("comment",),
     },
     "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
     "app.schemas.catalog": {

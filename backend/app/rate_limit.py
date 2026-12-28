@@ -58,6 +58,17 @@ A caller hitting Railway directly does not have the secret and falls
 through to steps 1–3 unchanged. With `EDGE_PROXY_SECRET` unset (the
 default) step 0 is skipped entirely, so this ships inert.
 
+---
+
+The site's own server (MEH-4467, 25/12/2026). A page Vercel renders reads this
+API from one or two Vercel IPs, so every visitor's page shared ONE visitor's
+budget: a walk over the sitemap used up `/producers` 120/minute and the region,
+category and holiday pages answered 500. `frontend/lib/site-server-headers.js`
+marks those reads with the edge secret and `X-Edge-Caller: site-server`, and a
+public read opts in with `key_func=public_read_key`, which spreads them over
+SITE_SERVER_SHARDS buckets. Still a ceiling, and nobody without the secret, nor
+a visitor whose call the middleware stamped, can reach it.
+
 `TRUSTED_PROXY` must be set to `1` / `true` / `yes` / `on` (case
 insensitive). Configure on Railway staging + production; leave unset
 for local dev and any directly-exposed deploy.
@@ -67,6 +78,7 @@ import hmac
 import ipaddress
 import json
 import os
+import random
 import time
 
 import structlog
@@ -97,6 +109,20 @@ def _trusted_proxy_enabled() -> bool:
 EDGE_SECRET_MIN_LEN = 32
 EDGE_SECRET_HEADER = "x-edge-secret"
 EDGE_CLIENT_IP_HEADER = "x-edge-client-ip"
+EDGE_CALLER_HEADER = "x-edge-caller"
+SITE_SERVER_CALLER = "site-server"
+# The site's server gets this many times one visitor's budget on a public read.
+# Measured 25/12: a sitemap walk asked for some 280 reads a minute on all routes.
+SITE_SERVER_SHARDS = 10
+
+
+def _has_edge_secret(request: Request) -> bool:
+    """The request carries our own EDGE_PROXY_SECRET (constant-time compare)."""
+    expected = os.getenv("EDGE_PROXY_SECRET", "").strip()
+    if len(expected) < EDGE_SECRET_MIN_LEN:
+        return False
+    sent = request.headers.get(EDGE_SECRET_HEADER, "")
+    return hmac.compare_digest(sent.encode(), expected.encode())
 
 
 def _edge_client_ip(request: Request) -> str | None:
@@ -109,11 +135,7 @@ def _edge_client_ip(request: Request) -> str | None:
     """
     # DO NOT accept X-Edge-Client-IP without the secret check — it is a
     # client-writable header on any request that does not pass through Vercel.
-    expected = os.getenv("EDGE_PROXY_SECRET", "").strip()
-    if len(expected) < EDGE_SECRET_MIN_LEN:
-        return None
-    sent = request.headers.get(EDGE_SECRET_HEADER, "")
-    if not hmac.compare_digest(sent.encode(), expected.encode()):
+    if not _has_edge_secret(request):
         return None
     raw = request.headers.get(EDGE_CLIENT_IP_HEADER, "").strip()
     try:
@@ -164,13 +186,40 @@ def get_real_client_ip(request: Request) -> str:
     return resolve_client_ip(request)[0]
 
 
+def _is_site_server(request: Request) -> bool:
+    """A page render or an existence check by our own site, not a visitor."""
+    # DO NOT drop the client-IP check: the middleware stamps the secret on a
+    # visitor's /api call too, always with her IP. That call is hers.
+    return (
+        request.headers.get(EDGE_CALLER_HEADER) == SITE_SERVER_CALLER
+        and EDGE_CLIENT_IP_HEADER not in request.headers
+        and _has_edge_secret(request)
+    )
+
+
+def public_read_key(request: Request) -> str:
+    """Bucket for a public read that the site's own server also makes.
+
+    A visitor is keyed by IP as everywhere else. The site's server takes
+    one of SITE_SERVER_SHARDS buckets, so one busy minute on the site does not
+    refuse the pages of everyone. Not for a route that takes a token or a
+    code: nothing there needs more than one visitor's budget.
+    """
+    if _is_site_server(request):
+        # DO NOT take turns with one counter: a page that makes ten reads would
+        # send each path to the same bucket every time.
+        shard = random.randrange(SITE_SERVER_SHARDS)  # noqa: S311 - not a secret
+        return f"{SITE_SERVER_CALLER}:{shard}"
+    return get_real_client_ip(request)
+
+
 def _no_email_fallback(request: Request, reason: str) -> str:
-    """SEN-004 (MEH-775): return the shared key-less bucket, never "".
+    """SEN-004 (MEH-775): return a key-less bucket, never "".
 
     A falsy key makes slowapi skip the limit, so a missing/undecodable email
-    would otherwise disable per-email rate limiting on the auth route. All
-    key-less requests share NO_EMAIL_BUCKET (the per-IP limit on the same
-    route is the second layer). Logged so the fallback is observable without
+    would otherwise disable per-email rate limiting on the auth route. One
+    bucket per visitor (MEH-4900): a signed-in upgrade sends no email either,
+    and one shared bucket let any visitor use up everybody's. Logged so the fallback is observable without
     re-creating the slowapi "Empty value" error noise.
     """
     path = getattr(getattr(request, "url", None), "path", "<unknown>")
@@ -179,7 +228,7 @@ def _no_email_fallback(request: Request, reason: str) -> str:
         reason=reason,
         route=path,
     )
-    return NO_EMAIL_BUCKET
+    return f"{NO_EMAIL_BUCKET}:{get_real_client_ip(request)}"
 
 
 def _canonical_email(raw: str) -> str:
@@ -300,6 +349,25 @@ def apply_rate_limit_headers(request: Request, response: Response) -> Response:
 # the per-email decorators key on — so another spelling is not a fresh budget.
 LOGIN_FAILURE_LIMIT = parse_limit("10/15 minutes")
 _LOGIN_FAILURE_SCOPE = "login-failures"
+
+
+TOO_MANY_TODAY = "יותר מדי ניסיונות היום. אפשר לנסות שוב מחר."
+
+
+def within_budget(limit: str, scope: str, *key: object) -> bool:
+    """Spend one from a budget that is counted by hand (by account, by group),
+    on the limiter's own storage. False when it was already used up."""
+    return bool(limiter.limiter.hit(parse_limit(limit), scope, *map(str, key)))
+
+
+def budget_left(limit: str, scope: str, *key: object) -> bool:
+    """What `within_budget` would answer, with nothing spent."""
+    return bool(limiter.limiter.test(parse_limit(limit), scope, *map(str, key)))
+
+
+def within_mailbox_budget(limit: str, scope: str, email: str) -> bool:
+    """`within_budget` for one inbox, whichever way its address is spelled."""
+    return within_budget(limit, scope, _canonical_email(email))
 
 
 def login_failures_exceeded(email: str) -> bool:

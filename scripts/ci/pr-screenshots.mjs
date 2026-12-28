@@ -111,16 +111,34 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   24/12: the billing choice), which nobody can
 //                                   reach there. The reader is told the answer was
 //                                   written in the PR, so it proves how the screen
-//                                   looks and nothing about the server. Not for
+//                                   looks and nothing about the server. The
+//                                   buyer's order page too, though it reads by
+//                                   POST (#7574, 25/12): the bare /order/<id> is
+//                                   a 404 without her token. So can the price of a
+//                                   cart (/api/product-orders/quote). Not for
 //                                   /auth/me: who is signed in is `as`, below.
+//                                   Here and in `answer` the json may stand in a code
+//                                   span: a sample order that is "pending" is then
+//                                   code, not a claim about missing evidence
+//                                   (pr-evidence-guard.sh skips code spans).
+//   fail <path>                     the site gets no answer from this path, read or
+//                                   send, as with no connection: what a page says
+//                                   when it did not load, or when an order may not
+//                                   have been sent (#7597, #7678, 25/12). The request
+//                                   never leaves the browser. A path the page never
+//                                   asked for fails the state. Not for /auth/.
 //   built with NEXT_PUBLIC_X=value  as if the site was built with that public
 //                                   setting. For a part drawn only when it is set
 //                                   (#7612, 24/12: the Apple button), which no
-//                                   answer of the server brings up.
+//                                   answer of the server brings up. Needs a `show` of
+//                                   that part: a setting that was read proves nothing
+//                                   about what is on the screen.
 //   crash frame                     the frame of the site (its header) fails, so
 //                                   app/global-error.js takes the page: no address,
 //                                   click or answer leads there (#7612).
-// A state that types sends no write to the server: only the screen is captured.
+// A state that types sends no write to the server: only the screen is captured. The
+// price of an order goes out (unless a `pretend` answers it), though it is a POST: it
+// reads, and saves nothing.
 // A part that is none of these fails the state: a dropped `fill` would let the next
 // click run on an empty form and pass for the screen that was asked.
 //
@@ -145,13 +163,14 @@ const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
-const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|fail\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
   [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
   [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
-  [`^answer\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
-  [`^pretend\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
+  [`^answer\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
+  [`^pretend\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
+  [`^fail\\s+(/\\S+)${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { fail: m[1] })],
   [`^built\\s+with\\s+(NEXT_PUBLIC_[A-Z0-9_]+)=([\\w.-]+)${NEXT}`, (m) => ({ built: m[1], value: m[2] })],
   [`^crash\\s+frame${NEXT}`, () => ({ crash: true })],
   [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
@@ -172,6 +191,7 @@ function stepText(s) {
   if (s.type) return `type "${s.value}" into ${s.type}`;
   if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
   if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer} with ${s.json}`;
+  if (s.fail) return `fail ${s.fail}`;
   if (s.built) return `built with ${s.built}=${s.value}`;
   if (s.crash) return "crash frame";
   if (s.show) return `show ${s.show}`;
@@ -325,7 +345,10 @@ const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.
 async function openPage(browser, contextOptions, account) {
   // Reduced motion: a still of a card halfway through its fade, or an arrow
   // halfway through its turn, reads as a broken screen (22/12, train 22).
-  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", ...contextOptions });
+  // No service worker: in WebKit a page it controls sends its /api calls past
+  // context.route below, so they left without the session cookies and
+  // /producer/dashboard ended on /login (26/12, #7945, twice).
+  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", serviceWorkers: "block", ...contextOptions });
   // The consent banner covered cards and prices on every public shot (22/12).
   // It has its own specs; here it hides the change under review, unless the
   // banner IS the change.
@@ -389,8 +412,27 @@ async function loadBelowTheFold(page) {
   await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   // «Network idle» is not «drawn»: a lazy map was photographed mid-load (MEH-4778).
   await waitForLoadedState?.(page);
+  await allPhotosLoaded(page);
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
   await page.waitForTimeout(400);
+}
+
+// The page was idle once already, before the scroll, so «network idle» returns at
+// once and waits for no photo the scroll started: two photos on /about were shot
+// as empty boxes (#7780, 25/12). A photo off to the side (a carousel) may never
+// start, so it is not waited for; one that failed counts as finished.
+async function allPhotosLoaded(page) {
+  await page
+    .waitForFunction(
+      () =>
+        [...document.images].every((img) => {
+          const r = img.getBoundingClientRect();
+          return img.complete || r.width === 0 || r.right <= 0 || r.left >= window.innerWidth;
+        }),
+      null,
+      { timeout: 10000, polling: 100 },
+    )
+    .catch(() => console.log("pr-screenshots: some photos were still loading after 10 s"));
 }
 
 // Leaves the page's own fetches to `path` waiting. A prefetch (`_rsc`) of a page
@@ -417,11 +459,16 @@ async function holdRequests(page, path) {
 
 // Answers GETs to one path from the PR's line; returns the way to stop. JSON that
 // cannot be parsed fails the state here, not inside the page.
+// The reads the site sends as a POST: the buyer's order page keeps its token out
+// of the address (lib/buyer-order.js readStatus), and the price of a cart, which saves
+// nothing (MEH-4857: a free-delivery sum no business on staging has). A path here must only read.
+const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote"]);
 async function answerRequests(page, { answer, json, always }) {
   JSON.parse(json);
   const asked = (url) => url.pathname === answer;
   await page.route(asked, async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
+    const read = always && READS_BY_POST.has(answer) ? ["GET", "POST"] : ["GET"];
+    if (!read.includes(route.request().method())) return route.fallback();
     if (!always) {
       const response = await route.fetch();
       if (response.status() !== 404) return route.fulfill({ response });
@@ -429,6 +476,23 @@ async function answerRequests(page, { answer, json, always }) {
     return route.fulfill({ status: 200, contentType: "application/json", body: json });
   });
   return () => page.unroute(asked);
+}
+
+// Leaves one path without an answer. `asked` says whether the page wanted it: without
+// that, a misspelled path would pass a page that loaded for one that did not.
+async function failRequests(page, { fail }) {
+  let seen;
+  const wanted = new Promise((resolve) => (seen = resolve));
+  const isIt = (url) => url.pathname === fail;
+  await page.route(isIt, (route) => {
+    if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
+    seen(true);
+    return route.abort();
+  });
+  return {
+    asked: () => Promise.race([wanted, page.waitForTimeout(1000).then(() => false)]),
+    stop: () => page.unroute(isIt),
+  };
 }
 
 // `built with`: Next writes a public setting into the page only when the build has
@@ -467,14 +531,17 @@ async function crashFrame(page) {
     };
   });
 }
+// Only app/global-error.js styles <body> itself, and it offers both a retry button and
+// the way home: another error page can have a heading and no main content too.
 async function frameCrashed(page) {
   return page
-    .waitForFunction(() => window.__frameCrashed && !document.getElementById("main-content") && document.querySelector("h1"), undefined, { timeout: 10000 })
+    .waitForFunction(() => window.__frameCrashed && document.body?.style.minHeight === "100svh" &&
+      ["body h1", "body button", 'body a[href="/"]'].every((part) => document.querySelector(part)?.checkVisibility()), undefined, { timeout: 10000 })
     .then(() => true, () => false);
 }
 
 async function runStep(page, step) {
-  if (step.always || step.built || step.crash) return; // already in place before the page opened
+  if (step.always || step.fail || step.built || step.crash) return; // already in place before the page opened
   if (step.answer) {
     await answerRequests(page, step);
     return;
@@ -538,10 +605,12 @@ async function stillAndPhotosLoaded(page) {
 }
 
 // While a state types, nothing is saved: only reads go out, and the address
-// lookup, which asks its question with a POST.
+// lookup and the price of an order, which ask their question with a POST.
 function noWrites(route) {
   const request = route.request();
-  const reads = ["GET", "HEAD", "OPTIONS"].includes(request.method()) || new URL(request.url()).host === "places.googleapis.com";
+  const url = new URL(request.url());
+  const reads = ["GET", "HEAD", "OPTIONS"].includes(request.method()) || url.host === "places.googleapis.com"
+    || (url.origin === new URL(BASE).origin && url.pathname === "/api/product-orders/quote");
   return reads ? route.fallback() : route.abort();
 }
 
@@ -560,6 +629,7 @@ async function shootState(shared, name, used, st, i) {
   userState = st.as?.error ? null : st.as;
   userStateSeen = false;
   const usual = page.viewportSize();
+  const failed = [];
   const undo = []; // a pretended answer must not reach the next shot in this tab
   try {
     if (st.at) await page.setViewportSize({ ...usual, width: st.at });
@@ -567,12 +637,18 @@ async function shootState(shared, name, used, st, i) {
     if (types) await page.route("**/*", noWrites);
     if (st.hold) held = await holdRequests(page, st.hold);
     for (const step of st.steps.filter((s) => s.always)) undo.push(await answerRequests(page, step));
+    for (const step of st.steps.filter((s) => s.fail)) {
+      const one = await failRequests(page, step);
+      failed.push({ path: step.fail, ...one });
+      undo.push(one.stop);
+    }
     if (settings.length) await buildWith(page, settings);
     if (crash) await crashFrame(page);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     if (st.as?.error) throw new Error(st.as.error);
     if (unread) throw new Error(`cannot read this part of the Screenshot state line: ${unread.unread}`);
+    if (settings.length && !st.steps.some((s) => s.show)) throw new Error("`built with` needs a `show <selector>` of the part that setting brings up");
     if (held && !(await held.asked())) throw new Error(`no request to ${st.hold} was made`);
     // A held page never goes quiet: give its placeholder time to show instead.
     if (held) await page.waitForTimeout(1000);
@@ -588,6 +664,7 @@ async function shootState(shared, name, used, st, i) {
       await stillAndPhotosLoaded(page);
       await mapTilesDrawn(page);
     }
+    for (const one of failed) if (!(await one.asked())) throw new Error(`the page never asked for ${one.path}, so nothing failed on this shot`);
     if (st.as && !userStateSeen) throw new Error(`the signed-in user was never read, so \`${st.as.label}\` is not on this shot (it needs a page the capture opens signed in)`);
   } catch (e) {
     error = e.message.split("\n")[0];
@@ -614,6 +691,7 @@ async function shootState(shared, name, used, st, i) {
     state: [st.at && `at ${st.at}`, st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
     built: settings.length > 0,
     crash,
+    failed: failed.length > 0,
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,

@@ -9,7 +9,10 @@ import { QUEUES, queueCount } from "./queues";
 import { useAdminDashboard } from "./dashboard-data";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
@@ -39,14 +42,28 @@ import PageTitle from "@/components/ui/PageTitle";
  */
 export default function AdminHome() {
   const t = useTranslations("admin");
-  const { data, loadError, errorDetail } = useAdminDashboard();
+  const { data, loadError, errorDetail, retry } = useAdminDashboard();
   const error = loadError ? detailToMessage(errorDetail) || t("common.error_loading") : "";
 
-  if (error) {
-    return <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">{error}</div>;
-  }
-  if (!data) {
-    return <SkeletonTiles count={4} label={t("common.loading")} />;
+  // One header for every state: a page that is loading or failed still says
+  // which page it is, and the title does not jump in with the data (MEH-4467).
+  const header = (
+    <div>
+      <PageTitle kind="tool">{t("dashboard.title")}</PageTitle>
+      <p className="text-muted text-sm mt-1">{t("dashboard.subtitle")}</p>
+    </div>
+  );
+  if (error || !data) {
+    return (
+      <div className="space-y-6 max-w-3xl">
+        {header}
+        {error ? (
+          <AdminLoadError message={error} onRetry={retry} testId="admin-home-load-error" />
+        ) : (
+          <SkeletonTiles count={4} label={t("common.loading")} />
+        )}
+      </div>
+    );
   }
 
   const stats = data.stats || {};
@@ -68,33 +85,30 @@ export default function AdminHome() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div>
-        <PageTitle kind="tool">{t("dashboard.title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("dashboard.subtitle")}</p>
-      </div>
+      {header}
 
       {/* 1. Pending businesses — the job. 0 / 1 / many share one frame; the
           count is in the heading so the empty state is explicit, not blank. */}
       <section
         data-testid="admin-home-pending"
-        className={`bg-surface border rounded-md p-5 ${
+        className={`bg-surface border rounded-lg p-5 ${
           pendingCount > 0 ? "border-warning-300" : "border-border"
         }`}
       >
-        <div className="flex items-center justify-between mb-3 gap-3">
-          <h2 className="font-semibold flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between mb-3 gap-x-3 gap-y-1">
+          <Heading level={2} size={4} className="flex items-center gap-2">
             <HourglassSimple
               size={20}
               aria-hidden="true"
-              className={pendingCount > 0 ? "text-warning-600" : "text-muted"}
+              className={pendingCount > 0 ? "text-warning-700" : "text-muted"}
             />
             {t("dashboard.pending_panel.heading")}
             {pendingCount > 0 && (
-              <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
+              <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
                 {pendingCount}
               </span>
             )}
-          </h2>
+          </Heading>
           <Link href="/admin/producers?status=pending" className="tap-area text-primary text-sm hover:underline whitespace-nowrap">
             {t("dashboard.pending_panel.view_all")}
           </Link>
@@ -110,7 +124,7 @@ export default function AdminHome() {
             {pending.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 text-sm py-2.5">
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{p.name}</p>
+                  <p className="font-medium truncate own-direction">{p.name}</p>
                   <p className="text-xs text-muted">{p.city || "—"}</p>
                 </div>
                 <Link
@@ -131,8 +145,8 @@ export default function AdminHome() {
       </section>
 
       {/* 2. Every other queue — one row per non-empty queue; none → one line. */}
-      <section data-testid="admin-home-queues" className="bg-surface border border-border rounded-md p-5">
-        <h2 className="font-semibold mb-3">{t("dashboard.queues.heading")}</h2>
+      <Card as="section" padding="lg" data-testid="admin-home-queues">
+        <Heading level={2} size={4} className="mb-3">{t("dashboard.queues.heading")}</Heading>
         {busyQueues.length === 0 && !countsUnknown ? (
           <p className="text-sm text-muted flex items-center gap-2">
             <CheckCircle size={18} weight="fill" aria-hidden="true" className="text-primary" />
@@ -150,7 +164,7 @@ export default function AdminHome() {
                     <q.Icon size={18} aria-hidden="true" className="text-primary" />
                     {t(`layout.nav.${q.key}`)}
                   </span>
-                  <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
+                  <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
                     {q.count}
                   </span>
                 </Link>
@@ -163,7 +177,7 @@ export default function AdminHome() {
             {t("common.error_loading")}
           </p>
         )}
-      </section>
+      </Card>
 
       {/* 3. MEH-3524: licences about to lapse. Nothing when there are none. */}
       <AdminLicenceExpiry />

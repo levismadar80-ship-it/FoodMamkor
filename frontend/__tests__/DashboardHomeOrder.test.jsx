@@ -7,7 +7,7 @@
  *   tasks 0 / 1 / many  → numbers first / the card first
  *   draft · pending · changes requested · rejected · inactive → that first
  *   availability and customer questions: closed row / open / opened by a link
- *   organizer: no search, no availability, one help row
+ *   organizer: no availability, one help row
  *
  * Shown failing: on the page as it was (search in the layout, slot before the
  * tasks, open cards) every order case and every «closed» case is red.
@@ -17,7 +17,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-const st = vi.hoisted(() => ({ status: "approved", attention: {}, profile: {}, analytics: {}, producer: {}, settings: null }));
+const st = vi.hoisted(() => ({ status: "approved", attention: {}, profile: {}, analytics: {}, producer: {}, settings: null, passkeys: false, holiday: null }));
 const AUTH = vi.hoisted(() => ({ user: { id: 1, name: "נועה", role: "producer", producer_id: "p1" }, loading: false }));
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
@@ -26,8 +26,9 @@ vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ push: () => {}, replace: () => {} }),
   usePathname: () => "/producer/dashboard",
 }));
-vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
-vi.mock("@/components/producer/HolidayHoursRow", () => ({ default: () => null }));
+vi.mock("@/lib/webauthn", () => ({ passkeysSupported: () => st.passkeys }));
+vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => st.holiday }));
+vi.mock("@/components/producer/HolidayHoursRow", () => ({ default: () => (st.holiday ? <p data-testid="holiday-hours" /> : null) }));
 vi.mock("@/components/producer/EmailBouncedBanner", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => {
   const get = (url) => {
@@ -42,11 +43,13 @@ vi.mock("@/lib/api", () => {
     if (url === "/producers/me/analytics") return Promise.resolve({ data: st.analytics });
     if (url === "/producers/me/order-settings") return Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } }));
     if (url === "/producers/me") return Promise.resolve({ data: { ...st.profile, status } });
+    if (url === "/auth/owner-passkey") return Promise.resolve({ data: { enabled: true, passkeys: [], proofs: ["password"] } });
     return Promise.reject(new Error(`not mocked: ${url}`));
   };
-  return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: {} })) } };
+  return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: { dismissed_hints: [], customer_questions_missing: [] } })) } };
 });
 
+import api from "@/lib/api";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
@@ -90,7 +93,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/producer/dashboard");
   Element.prototype.scrollIntoView = vi.fn();
-  Object.assign(st, { status: "approved", attention: {}, profile: { ...COMPLETE }, analytics: NUMBERS, producer: {} });
+  Object.assign(st, { status: "approved", attention: {}, profile: { ...COMPLETE }, analytics: NUMBERS, producer: {}, passkeys: false, holiday: null });
 });
 
 afterEach(() => {
@@ -98,14 +101,23 @@ afterEach(() => {
 });
 
 describe("a live business: the order (MEH-4467)", () => {
-  const TOP = ["owner-attention", "dashboard-search", "overview-kpi-strip", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"];
+  const TOP = ["owner-attention", "overview-kpi-strip", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"];
 
-  it("no task: the numbers first, then the search", async () => {
+  it("a counter in the thousands is written with its separator, 12,345", async () => {
+    const small = NUMBERS.profile_views;
+    NUMBERS.profile_views = { total: 12345, last_7d: 12345 };
     await show();
-    expect(order(...TOP)).toEqual(["overview-kpi-strip", "dashboard-search", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"]);
+    NUMBERS.profile_views = small;
+    expect(screen.getByTestId("overview-kpi-strip")).toHaveTextContent("12,345");
   });
 
-  it.each([["one", ONE, 1], ["many", MANY, 3]])("%s: what waits is first, before the search and the numbers", async (_n, attention, rows) => {
+  it("no task: the numbers first, and no search in the page (it is in the header)", async () => {
+    await show();
+    expect(order(...TOP)).toEqual(["overview-kpi-strip", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"]);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it.each([["one", ONE, 1], ["many", MANY, 3]])("%s: what waits is first, before the numbers", async (_n, attention, rows) => {
     st.attention = attention;
     await show();
     expect(order(...TOP)).toEqual(TOP);
@@ -116,21 +128,7 @@ describe("a live business: the order (MEH-4467)", () => {
     st.attention = { products_no_allergens: 4 };
     st.profile = { ...COMPLETE, dismissed_hints: ["attention:allergens:4"] };
     await show();
-    expect(order("owner-attention", "dashboard-search", "overview-kpi-strip")).toEqual(["overview-kpi-strip", "dashboard-search"]);
-  });
-
-  it("the last task done while she types a search: the numbers move up, the words stay", async () => {
-    st.attention = ONE;
-    await show();
-    const box = screen.getByRole("searchbox");
-    fireEvent.change(box, { target: { value: "שעות" } });
-    st.attention = {};
-    await waitFor(() => {
-      act(() => announceOwnerPageUpdated());
-      expect(order("dashboard-search", "overview-kpi-strip")).toEqual(["overview-kpi-strip", "dashboard-search"]);
-    });
-    expect(screen.getByRole("searchbox")).toBe(box);
-    expect(box).toHaveValue("שעות");
+    expect(order("owner-attention", "overview-kpi-strip")).toEqual(["overview-kpi-strip"]);
   });
 
   it("the greeting is the page's one h1, with the business's name under it", async () => {
@@ -153,6 +151,27 @@ describe("a live business: the order (MEH-4467)", () => {
     expect(screen.queryByTestId("owner-welcome")).toBeNull();
   });
 
+  it.each([["draft"], ["pending"]])("the offer to sign in without a password: not for a business that is %s", async (status) => {
+    Object.assign(st, { status, passkeys: true });
+    await show();
+    expect(screen.queryByTestId("passkey-offer")).toBeNull();
+  });
+
+  it("the offer to sign in without a password: after what waits, before the numbers", async () => {
+    Object.assign(st, { attention: ONE, passkeys: true });
+    await show();
+    expect(order("owner-attention", "passkey-offer", "overview-kpi-strip")).toEqual(["owner-attention", "passkey-offer", "overview-kpi-strip"]);
+  });
+
+  it("the offer waits for the next visit when the welcome was up in this one", async () => {
+    Object.assign(st, { passkeys: true, profile: { ...COMPLETE, created_at: new Date(NOW).toISOString() } });
+    await show();
+    expect(screen.queryByTestId("passkey-offer")).toBeNull();
+    fireEvent.click(screen.getByTestId("owner-welcome-close"));
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+    expect(screen.queryByTestId("passkey-offer")).toBeNull();
+  });
+
   it("a live page with details missing: the checklist comes before the availability row", async () => {
     st.profile = { ...COMPLETE, images: [] };
     await show();
@@ -169,8 +188,16 @@ describe("a live business: the order (MEH-4467)", () => {
 });
 
 describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", () => {
-  const ALL = ["owner-welcome", "changes-requested-banner", "status-pending-banner", "status-rejected-banner", "status-inactive-banner", "owner-attention", "dashboard-search"];
+  const ALL = ["owner-welcome", "changes-requested-banner", "status-pending-banner", "status-rejected-banner", "status-inactive-banner", "owner-attention"];
   const NEW = { ...COMPLETE, images: [], created_at: new Date(NOW).toISOString() };
+
+  // Nobody sees the shop yet: a holiday tip and holiday hours are for a live one.
+  it.each([["approved", true], ["draft", false], ["pending", false]])("a holiday is near, %s: the tip shows %s", async (status, shown) => {
+    Object.assign(st, { status, holiday: { key: "chanuka", icon: "Flame" } });
+    await show();
+    expect(Boolean(screen.queryByText(he.holidays.chanuka.dashboard_hint))).toBe(shown);
+    expect(Boolean(screen.queryByTestId("holiday-hours"))).toBe(shown);
+  });
 
   it.each([
     ["draft", {}, "owner-welcome"],
@@ -180,14 +207,92 @@ describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", ()
   ])("%s: %s", async (status, over, first) => {
     Object.assign(st, { status, attention: ONE, profile: { ...NEW, ...over } });
     await show();
-    expect(order(...ALL)).toEqual([first, "owner-attention", "dashboard-search"]);
+    expect(order(...ALL)).toEqual([first, "owner-attention"]);
   });
 
-  it("changes requested: that banner is first, above the welcome", async () => {
+  it("changes requested: that card is first and the welcome is gone", async () => {
     Object.assign(st, { status: "pending", attention: ONE, profile: { ...NEW, requested_changes: "חסרה תמונה" } });
     await show();
     const first = screen.getByText("חסרה תמונה", { exact: false });
-    expect(first.compareDocumentPosition(screen.getByTestId("owner-welcome")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+    expect(first.compareDocumentPosition(screen.getByTestId("owner-attention")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("a page that stopped: one card says what to do (MEH-4467)", () => {
+  const STOPPED = [
+    ["changes requested", { status: "pending" }, { requested_changes: "חסרה תמונה" }, "changes-requested-banner"],
+    ["rejected", { status: "rejected" }, {}, "status-rejected-banner"],
+    ["inactive", { status: "inactive" }, {}, "status-inactive-banner"],
+  ];
+  const NEW = { ...COMPLETE, created_at: new Date(NOW).toISOString() };
+
+  it.each(STOPPED)("%s, new and complete: the card, no welcome and no checklist with nothing to do", async (_n, state, over, card) => {
+    Object.assign(st, state, { profile: { ...NEW, ...over } });
+    await show();
+    expect(screen.getByTestId(card)).toBeInTheDocument();
+    expect(order("owner-welcome", "profile-completeness-card")).toEqual([]);
+  });
+
+  it.each(STOPPED.slice(0, 2))("%s, a detail missing: the checklist stays under the card, its button not filled", async (_n, state, over, card) => {
+    Object.assign(st, state, { profile: { ...NEW, images: [], ...over } });
+    await show();
+    expect(order("owner-welcome", "profile-completeness-card", card)).toEqual([card, "profile-completeness-card"]);
+    expect(screen.getByTestId(/^completeness-open-cta-/).className).not.toContain("bg-action-primary");
+  });
+
+  it("paused by the team, a detail missing: no checklist, since only talking to us brings the shop back", async () => {
+    Object.assign(st, { status: "inactive", profile: { ...NEW, images: [] } });
+    await show();
+    expect(order("status-inactive-banner", "profile-completeness-card")).toEqual(["status-inactive-banner"]);
+  });
+
+  it.each([
+    ["no product", { products: [] }],
+    ["Instagram only, the WhatsApp number not verified", { phone: null, instagram: "ruach", phone_verified: false }],
+  ])("rejected, %s: the checklist stays, since sending again would be refused", async (_n, over) => {
+    Object.assign(st, { status: "rejected", profile: { ...COMPLETE, ...over } });
+    await show();
+    expect(screen.getByTestId("profile-completeness-card")).toBeInTheDocument();
+  });
+
+  it("no checklist on the screen: the questions card brings back every hidden tip", async () => {
+    const hidden = ["checklist:owner_photo", "question:kosher"];
+    Object.assign(st, { status: "inactive", profile: { ...COMPLETE, dismissed_hints: hidden } });
+    api.put.mockClear();
+    await show();
+    fireEvent.click(within(screen.getByTestId("customer-questions-card")).getByTestId("dismissed-hints-restore"));
+    await waitFor(() => expect(api.put.mock.calls.map(([, body]) => body.key)).toEqual(hidden));
+  });
+
+  it("ending the break keeps the availability card where it is, open", async () => {
+    Object.assign(st, { attention: ONE, producer: { availability_state: "on_vacation", vacation_until: "2026-12-30" } });
+    await show();
+    const card = screen.getByTestId("availability-card");
+    card.open = true;
+    fireEvent.click(within(card).getByRole("button", { name: he.dashboard.producer.availability.resume }));
+    await waitFor(() => expect(within(screen.getByTestId("availability-card")).getByTestId("availability-status")).toHaveTextContent("פתוח להזמנות"));
+    expect(screen.getByTestId("availability-card")).toBe(card);
+    expect(card.open).toBe(true);
+    expect(order("availability-card", "owner-attention")).toEqual(["availability-card", "owner-attention"]);
+  });
+
+  it("not live yet: the customer questions are one closed row", async () => {
+    Object.assign(st, { status: "pending", profile: NEW });
+    await show();
+    expect(screen.getByTestId("customer-questions-card").open).toBe(false);
+  });
+
+  it("a draft has no customer questions yet", async () => {
+    Object.assign(st, { status: "draft", profile: NEW });
+    await show();
+    expect(screen.queryByTestId("customer-questions-card")).toBeNull();
+  });
+
+  it("on a break: the availability card comes before the tasks", async () => {
+    Object.assign(st, { attention: ONE, producer: { availability_state: "on_vacation", vacation_until: "2026-12-30" } });
+    await show();
+    expect(order("availability-card", "owner-attention")).toEqual(["availability-card", "owner-attention"]);
   });
 });
 
@@ -268,10 +373,10 @@ describe("availability and customer questions: one row until opened (MEH-4467)",
 });
 
 describe("an organizer (MEH-4467)", () => {
-  it("no search, no availability, no questions; the list holds help alone", async () => {
+  it("no availability, no questions; the list holds help alone", async () => {
     st.profile = { ...COMPLETE, kind: "organizer" };
     await show();
-    expect(order("dashboard-search", "availability-card", "customer-questions-card")).toEqual([]);
+    expect(order("availability-card", "customer-questions-card")).toEqual([]);
     expect(within(screen.getByTestId("dashboard-more-list")).getAllByTestId(/-row$/)).toHaveLength(1);
   });
 });

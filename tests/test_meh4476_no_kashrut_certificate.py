@@ -13,7 +13,7 @@ import pytest
 from app.services.kashrut_grant import apply_badge
 from app.services.mcp_directory import ToolInputError, search_businesses
 from app.utils.clock import israel_today, utc_now
-from conftest import auth_header, make_producer, make_user
+from conftest import own_cert_url, auth_header, make_producer, make_user
 
 
 def _owner(db, name, email):
@@ -137,7 +137,9 @@ class TestOwnerSwitch:
 
     def test_not_stored_while_a_certificate_is_current(self, client, db):
         user, producer = _owner(db, "כשרה", "cur4476@example.com")
-        apply_badge(producer, "rabanut", israel_today() + timedelta(days=30), utc_now())
+        apply_badge(
+            producer, "rabanut", israel_today() + timedelta(days=30), {}, utc_now()
+        )
         db.commit()
         r = _say(client, user)
         assert r.json() == {"no_kashrut_certificate": False}
@@ -149,7 +151,10 @@ class TestOwnerSwitch:
         _say(client, user)
         r = client.post(
             "/producers/me/kashrut-request",
-            json={"badge_code": "rabanut"},
+            json={
+                "badge_code": "rabanut",
+                "cert_url": own_cert_url(user),
+            },
             headers=auth_header(user),
         )
         assert r.status_code == 201, r.text
@@ -207,7 +212,7 @@ class TestFilterAndRow:
         user, producer = _owner(db, "קיבלה תעודה", "i4476@example.com")
         _say(client, user)
         apply_badge(
-            producer, "rabanut", israel_today() + timedelta(days=200), utc_now()
+            producer, "rabanut", israel_today() + timedelta(days=200), {}, utc_now()
         )
         db.commit()
         db.refresh(producer)

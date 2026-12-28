@@ -35,22 +35,27 @@ import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { withSeen } from "@/lib/use-seen";
-import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { isUnverifiedEmailError } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
+import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
 // ui/Textarea since MEH-4467.
@@ -75,8 +80,8 @@ function toInt(v) {
 
 // MEH-3138: emailUnverified (from the page's useAuth) shows the verify notice
 // up front, before the form is filled — same pattern as EventForm (MEH-2918).
-/** @param {{ mode?: "create"|"edit", initial?: Record<string, unknown>, onSaved?: (recipe: object) => void, onCancel?: () => void, emailUnverified?: boolean }} props */
-export default function RecipeForm({ mode = "create", initial, onSaved, onCancel, emailUnverified = false }) {
+/** @param {{ mode?: "create"|"edit", initial?: Record<string, unknown>, onSaved?: (recipe: object) => void, onCancel?: () => void, beforeCreate?: () => Promise<void>, emailUnverified?: boolean }} props */
+export default function RecipeForm({ mode = "create", initial, onSaved, onCancel, beforeCreate, emailUnverified = false }) {
   const t = useTranslations("recipes.form");
   // MEH-848: shared generic error copy (collapsed from recipes.form.errors.generic).
   const tError = useTranslations("error");
@@ -84,10 +89,11 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   // MEH-1096: per-instance id prefix so label↔control ids never collide if two
   // RecipeForms ever mount on one page (modal + inline, etc.).
   const uid = useId();
-  const [form, setForm] = useState({ ...EMPTY, ...(initial || {}) });
+  // Leaving the form unsaved keeps what she wrote; «ביטול» drops it.
+  const [form, setForm, forgetForm] = useKeptDraft(`recipe:${initial?.id ?? "new"}`, { ...EMPTY, ...(initial || {}) });
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const { uploading, pick } = useImageUpload({ words: { failed: t("errors.upload_image_failed") }, onError: (m) => m && showToast.error(m) });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   // MEH-1164 B: verified-email 403 → resend CTA notice instead of a dead-end.
@@ -132,22 +138,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
     });
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await api.post("/upload/image", formData);
-      setForm((f) => ({ ...f, image_url: res.data.url }));
-    } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("errors.upload_image_failed"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -169,7 +160,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       const res =
         mode === "edit" && initial?.id
           ? await api.patch(`/producers/me/recipes/${initial.id}`, withSeen(payload, initial))
-          : await api.post("/producers/me/recipes", payload);
+          : await Promise.resolve(beforeCreate?.()).then(() => api.post("/producers/me/recipes", payload));
       // MEH-4150: a recipe the AI approved is published at once.
       const createdToast =
         res.data?.moderation_status === "approved" ? t("toast_published") : t("toast_created");
@@ -177,6 +168,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         mode === "edit" ? t("toast_updated") : createdToast,
         mode === "edit" ? undefined : { icon: <Leaf size={18} /> },
       );
+      forgetForm();
       onSaved?.(res.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -201,10 +193,11 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 bg-surface rounded-lg border border-border p-6"
+      className="space-y-4"
     >
       {/* The edit page's title already says «עריכת מתכון». */}
-      {mode !== "edit" && <h2 className="font-headline-md text-lg font-bold text-text">{t("heading_create")}</h2>}
+      {mode !== "edit" && <Heading level={2} size={3}>{t("heading_create")}</Heading>}
+      <RequiredNote />
       {/* The up-front notice is create-only: the edit PATCH is not gated.
           It comes before the fill box too (MEH-3138: above the first field). */}
       {(unverifiedHits > 0 || (emailUnverified && mode === "create")) && (
@@ -333,7 +326,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             <Pressable
               type="button"
               onClick={() => setForm({ ...form, image_url: "" })}
-              className="text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
+              className="inline-flex items-center min-h-touch md:min-h-8 text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
             >
               {t("image_remove")}
             </Pressable>
@@ -400,10 +393,13 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         </InlineMessage>
       )}
 
+      <AiNotice kind="experience" testId="recipe-collection-notice" />
+
       <SubmitCancelRow
         submitLabel={submitting ? t("submit_saving") : t("submit")}
         disabled={submitting || uploading}
         cancelLabel={t("cancel")}
+        beforeCancel={forgetForm}
         onCancel={onCancel}
       />
     </form>

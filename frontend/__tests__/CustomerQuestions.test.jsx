@@ -110,7 +110,7 @@ describe("CustomerQuestions", () => {
     expect(topic("price").textContent).toContain(fill(Q.topic_count, { done: 2, total: 3 }));
     // A topic with nothing missing shows its count and no rows.
     expect(topic("product").textContent).toContain(fill(Q.topic_count, { done: 1, total: 1 }));
-    expect(topic("product").querySelectorAll("button")).toHaveLength(0);
+    expect(within(topic("product")).queryAllByRole("button")).toHaveLength(0);
     // Answered ones are listed with a check, so the count adds up on screen.
     expect(screen.getByTestId("customer-question-answered-ingredients").textContent).toBe(Q.items.ingredients.q);
     expect(screen.getByTestId("customer-question-answered-delivery_fee")).toBeTruthy();

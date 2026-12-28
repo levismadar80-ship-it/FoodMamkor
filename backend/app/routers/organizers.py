@@ -20,8 +20,9 @@ from sqlalchemy.orm import joinedload, Query, Session
 
 from app.database import get_db
 from app.models import Event, Producer
-from app.rate_limit import limiter
-from app.routers.events import _serialize as serialize_event
+from app.rate_limit import limiter, public_read_key
+from app.services.event_views import _serialize as serialize_event
+from app.services.kashrut_claim_words import public_text  # MEH-2572
 from app.services.producer_listing import not_test_producer  # MEH-2952
 from app.services.registrations import registered_counts
 from app.schemas.schemas import OrganizerPublicOut, OrganizerSlugOut
@@ -46,7 +47,7 @@ def _public_organizer_query(db: Session) -> Query[Producer]:
 
 
 @router.get("/organizers", response_model=list[OrganizerSlugOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_organizer_slugs(
     request: Request, response: Response, db: Session = Depends(get_db)
 ) -> list[OrganizerSlugOut]:
@@ -64,7 +65,7 @@ def list_organizer_slugs(
 
 
 @router.get("/organizers/{slug}", response_model=OrganizerPublicOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_organizer(
     slug: str, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> Any:
@@ -94,8 +95,9 @@ def get_organizer(
         id=organizer.id,
         name=organizer.name,
         slug=organizer.slug,
-        description=organizer.description,
-        short_description=organizer.short_description,
+        # MEH-2572: no typed «כשר» without a current certificate.
+        description=public_text(organizer, organizer.description),  # type: ignore[arg-type]
+        short_description=public_text(organizer, organizer.short_description),  # type: ignore[arg-type]
         city=organizer.city,
         images=organizer.images or [],
         phone=organizer.phone,
@@ -104,7 +106,7 @@ def get_organizer(
         facebook=organizer.facebook,
         tiktok=organizer.tiktok,
         # MEH-2475: the profile + contact fields the dashboard collects.
-        owner_bio=organizer.owner_bio,
+        owner_bio=public_text(organizer, organizer.owner_bio),  # type: ignore[arg-type]
         owner_photo_url=organizer.owner_photo_url,
         contact_name=organizer.contact_name,
         established_year=organizer.established_year,

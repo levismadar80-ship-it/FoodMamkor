@@ -11,7 +11,7 @@
  * Does NOT: decide whether a product is sold out — the order menu's
  *           `in_stock` does (lib/order-cart.js). Does NOT send anything: the
  *           server emails when the owner puts the product back.
- * Related:  components/public/RestockControl.jsx,
+ * Related:  components/public/RestockControl.jsx, components/public/PendingAlerts.jsx,
  *           backend/app/routers/product_restock.py
  * History:  MEH-4000 follow-up (creation, 29/11/2026)
  */
@@ -60,6 +60,26 @@ function readOnce(producerId) {
   return reads.get(producerId);
 }
 
+/** @param {string} producerId @param {string} id @param {boolean} on */
+function markWaiting(producerId, id, on) {
+  const next = new Set(waiting.get(producerId) ?? []);
+  if (on) next.add(id);
+  else next.delete(id);
+  waiting.set(producerId, next);
+  emit();
+}
+
+/**
+ * The ask a guest made before signing in (PendingAlerts). The page's own read
+ * may still be on its way, and landing later it would undo the mark.
+ * @param {string} producerId @param {string} productId
+ */
+export async function askRestock(producerId, productId) {
+  await api.put(`/products/${productId}/restock-request`);
+  await reads.get(producerId);
+  markWaiting(producerId, productId, true);
+}
+
 /** Test seam: forget every read (each test starts with a fresh page). */
 export function resetRestockRequests() {
   waiting.clear();
@@ -85,12 +105,7 @@ export function useRestockRequest(producerId, productId, signedIn) {
   const id = String(productId);
   /** @param {boolean} on */
   const mark = useCallback((on) => {
-    if (!producerId) return;
-    const next = new Set(waiting.get(producerId) ?? []);
-    if (on) next.add(id);
-    else next.delete(id);
-    waiting.set(producerId, next);
-    emit();
+    if (producerId) markWaiting(producerId, id, on);
   }, [producerId, id]);
   const ask = useCallback(async () => {
     await api.put(`/products/${id}/restock-request`);

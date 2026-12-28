@@ -46,4 +46,14 @@ describe("PagePayoffsCard", () => {
     expect(screen.queryByTestId("insights-page-payoff-bogus")).toBeNull();
     expect(screen.getByText(/page_payoffs\.footnote/)).toBeTruthy();
   });
+
+  it("product photos: the count when it is sent, «all» when none has one, the general line without counts", () => {
+    const item = (extra) => [{ key: "product_photos", with_per_100: null, without_per_100: null, ...extra }];
+    const { rerender } = render(<PagePayoffsCard payoffs={item({ missing_count: 9, total: 20 })} />);
+    expect(screen.getByText(/missing_counted\{"scope":"some","missing":9,"total":20\}/)).toBeTruthy();
+    rerender(<PagePayoffsCard payoffs={item({ missing_count: 9, total: 9 })} />);
+    expect(screen.getByText(/missing_counted\{"scope":"all"/)).toBeTruthy();
+    rerender(<PagePayoffsCard payoffs={item({})} />);
+    expect(screen.getByText(/product_photos\.missing$/)).toBeTruthy();
+  });
 });

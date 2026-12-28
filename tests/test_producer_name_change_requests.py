@@ -8,6 +8,9 @@ of the new table (workflow.md §3.6: an exploit-proving test asserts behaviour,
 otherwise an inert implementation passes by construction).
 """
 
+import pytest
+
+from app.services import content_notifications
 from conftest import auth_header, make_producer, make_user
 
 
@@ -195,3 +198,104 @@ class TestNameChangeAuth:
             "/admin/name-change-requests", headers=auth_header(consumer)
         )
         assert resp.status_code == 403
+
+
+# --- MEH-4467: the owner hears the decision ---------------------------------
+
+
+@pytest.fixture
+def mails(monkeypatch):
+    sent = []
+
+    def _spy(to, subject, body, **kwargs):
+        sent.append({"to": to, "subject": subject, "body": body, **kwargs})
+        return True
+
+    monkeypatch.setattr(content_notifications, "send_email", _spy)
+    return sent
+
+
+def _decide(client, db, producer, **decision):
+    owner = _owner(db, producer)
+    req_id = client.post(
+        "/producers/me/name-change-requests",
+        json={"requested_name": "מאפיית רותי"},
+        headers=auth_header(owner),
+    ).json()["id"]
+    resp = client.patch(
+        f"/admin/name-change-requests/{req_id}",
+        json=decision,
+        headers=auth_header(_admin(db)),
+    )
+    assert resp.status_code == 200, resp.text
+    return owner, resp.json()
+
+
+class TestTheOwnerHearsTheDecision:
+    def test_approved_names_the_new_name_and_links_the_public_page(
+        self, client, db, mails
+    ):
+        producer = make_producer(db, name="שם ישן")
+        producer.status, producer.slug = "approved", "ruti-bakery"
+        db.commit()
+        owner, _ = _decide(client, db, producer, status="approved")
+        [mail] = mails
+        assert mail["to"] == owner.email
+        assert mail["kind"] == "name_change_approved"
+        assert mail["subject"] == "השם החדש של החנות אושר"
+        assert "השם «מאפיית רותי» מופיע עכשיו בחנות שלכם: " in mail["body"]
+        assert mail["body"].count("/p/ruti-bakery") == 1
+
+    def test_approved_before_the_page_is_live_does_not_say_it_is_showing(
+        self, client, db, mails
+    ):
+        producer = make_producer(db, name="שם ישן")
+        producer.status = "draft"
+        db.commit()
+        _decide(client, db, producer, status="approved")
+        [mail] = mails
+        assert "מופיע עכשיו" not in mail["body"]
+        assert "הוא עכשיו השם של החנות שלכם" in mail["body"]
+        assert "/producer/dashboard" in mail["body"]
+
+    def test_an_organizer_reads_page_and_not_shop(self, client, db, mails):
+        producer = make_producer(db, name="שם ישן")
+        producer.status, producer.slug = "approved", "ruti-market"
+        producer.kind = "organizer"
+        db.commit()
+        _decide(client, db, producer, status="approved")
+        assert mails[0]["subject"] == "השם החדש של העמוד אושר"
+        assert "מופיע עכשיו בעמוד שלכם" in mails[0]["body"]
+
+    def test_rejected_carries_the_reason_written_for_the_business(
+        self, client, db, mails
+    ):
+        producer = make_producer(db, name="שם ישן")
+        _, row = _decide(
+            client,
+            db,
+            producer,
+            status="rejected",
+            reason_for_business="השם כבר שייך לעסק אחר",
+        )
+        [mail] = mails
+        assert mail["kind"] == "name_change_rejected"
+        assert mail["subject"] == "השם החדש לא אושר"
+        assert "לא אישרנו את השם «מאפיית רותי», והשם הנוכחי נשאר." in mail["body"]
+        assert "הסיבה: השם כבר שייך לעסק אחר" in mail["body"]
+        assert row["admin_notes"] == "השם כבר שייך לעסק אחר"
+
+    def test_a_team_note_is_never_mailed(self, client, db, mails):
+        producer = make_producer(db, name="שם ישן")
+        _decide(
+            client, db, producer, status="rejected", admin_notes="הערה פנימית"
+        )
+        [mail] = mails
+        assert "הערה פנימית" not in mail["body"]
+        assert "הסיבה" not in mail["body"]
+def test_owner_never_reads_the_admin_note():
+    """The reject window calls it an internal note, so the owner's shape drops it."""
+    from app.schemas import schemas
+
+    assert "admin_notes" not in schemas.ProducerNameChangeRequestOwnerOut.model_fields
+    assert "admin_notes" in schemas.ProducerNameChangeRequestOut.model_fields

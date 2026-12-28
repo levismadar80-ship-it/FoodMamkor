@@ -223,6 +223,8 @@ describe("MEH-3597 — pickup time and when to pay", () => {
     await renderPage();
     const pay = await screen.findByTestId("group-buy-pay-line");
     expect(pay.textContent).toBe("group_buys.detail.pay_line");
+    // MEH-4467: who sells, closed until she asks.
+    expect(screen.getByTestId("group-buy-seller-details")).not.toBeVisible();
   });
 
   it("MEH-4320: a business with a prepay link says so before she joins", async () => {

@@ -11,10 +11,12 @@ import pytest
 from _test_meh3263_order_route__common import Shop  # noqa: F401
 from _test_meh3263_order_route__common import flag_on  # noqa: F401
 from _test_meh3263_order_route__common import stored_order
+from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import ProductOrderEvent
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
 from app.services.product_order_state import SYSTEM, Actor
+from app.utils.clock import israel_today, utc_now
 
 TOKEN = "n" * 43
 BUSINESS = Actor("business")
@@ -49,6 +51,39 @@ def test_a_cancel_note_reaches_the_buyer(client, db, flag_on):  # noqa: F811
     )
     db.commit()
     assert _note(client) == "התנור התקלקל, מצטערים"
+
+
+def test_only_a_cancelled_order_she_may_have_paid_shows_the_refund_line(
+    client,
+    db,
+    flag_on,  # noqa: F811
+):
+    def shown() -> bool:
+        res = client.post("/product-orders/status", json={"token": TOKEN})
+        assert res.status_code == 200, res.text
+        return res.json()["refund_note"]
+
+    order = _order(db, "confirmed")
+    order.confirmed_at = order.paid_at = utc_now()
+    db.commit()
+    assert shown() is False
+    actions.business_simple_move(db, order.id, BUSINESS, "cancelled", None)
+    db.commit()
+    assert shown() is True
+    order.paid_at = None  # nothing marked, no pay link: nothing to return
+    db.commit()
+    assert shown() is False
+    db.add(
+        ProductOrderPayment(
+            order_id=order.id,
+            amount_agorot=1000,
+            method="bit",
+            paid_on=israel_today(),
+            created_at=utc_now(),
+        )
+    )
+    db.commit()
+    assert shown() is True  # a deposit the business logged
 
 
 def test_a_cancel_with_no_note_has_none(client, db, flag_on):  # noqa: F811

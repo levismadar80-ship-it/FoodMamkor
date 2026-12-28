@@ -49,8 +49,8 @@ def test_a_new_allergens_hide_replaces_the_old_count():
     assert set_dismissed(b, "attention:allergens:5", False) == ["checklist:hours"]
 
 
-def test_the_cap_holds_every_allowed_key_plus_one_allergens_count():
-    assert len(ALLOWED_HINTS) + 1 <= MAX_DISMISSED
+def test_the_cap_holds_every_allowed_key_plus_one_of_each_counted_row():
+    assert len(ALLOWED_HINTS) + 2 <= MAX_DISMISSED
 
 
 def test_endpoint_round_trip_for_the_allergens_row(client, db):
@@ -66,3 +66,11 @@ def test_endpoint_round_trip_for_the_allergens_row(client, db):
     assert res.status_code == 422
     db.refresh(producer)
     assert producer.dismissed_hints == ["attention:allergens:4"]
+
+
+def test_the_photos_row_is_counted_like_allergens_and_keeps_its_own_count():
+    # MEH-4823: hiding one counted row must not drop the other's count.
+    assert is_allowed_hint("attention:photos:7")
+    assert not is_allowed_hint("attention:photos:0")
+    b = NS(dismissed_hints=["attention:allergens:2", "attention:photos:3"])
+    assert set_dismissed(b, "attention:photos:5", True) == ["attention:allergens:2", "attention:photos:5"]

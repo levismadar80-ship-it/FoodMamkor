@@ -132,7 +132,7 @@ describe("MEH-2381 edited-after-hidden tag", () => {
     await renderWith([row("a", { edited: EDITED })]);
     fireEvent.click(within(rowOf("a")).getByTestId("review-unhide"));
     await waitFor(() => expect(within(rowOf("a")).getByTestId("review-hide")).toBeTruthy());
-    expect(apiMock.put).toHaveBeenCalledWith("/admin/reviews/a/unhide");
+    expect(apiMock.put).toHaveBeenCalledWith(`/admin/reviews/a/unhide?seen=${encodeURIComponent(EDITED)}`);
     expect(keepButtons()).toHaveLength(0);
     // hiding again must not resurrect the stale timestamp
     fireEvent.click(within(rowOf("a")).getByTestId("review-hide"));
@@ -167,7 +167,7 @@ describe("MEH-2381 edited-after-hidden tag", () => {
     expect(within(rowOf("a")).getByTestId("review-unhide")).toBeTruthy();
     expect(within(rowOf("a")).queryByTestId("review-keep-hidden")).toBeNull();
     // focus lands on the row's unhide button, not <body>
-    expect(document.activeElement).toBe(within(rowOf("a")).getByTestId("review-unhide"));
+    expect(within(rowOf("a")).getByTestId("review-unhide")).toHaveFocus();
     // the other edited row is untouched
     expect(within(rowOf("b")).getByTestId("review-edited-after-hidden-tag")).toBeTruthy();
   });

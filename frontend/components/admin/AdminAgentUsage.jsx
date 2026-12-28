@@ -19,6 +19,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import { formatEventDate } from "@/lib/format-date";
 
 /**
@@ -40,7 +41,7 @@ export default function AdminAgentUsage({ usage = {} }) {
   /** @param {string} name */
   const toolLabel = (name) => (t.has(`agent_usage_tools.${name}`) ? t(`agent_usage_tools.${name}`) : name);
   return (
-    <div className="bg-surface border border-border rounded-md p-5">
+    <Card padding="lg">
       <Heading level={2} size={4} variant="sans">{t("agent_usage")}</Heading>
       <p className="text-xs text-muted mt-1 mb-3">{t("agent_usage_hint")}</p>
       {assistants.length === 0 ? (
@@ -63,7 +64,7 @@ export default function AdminAgentUsage({ usage = {} }) {
           {t("agent_usage_since", { date: formatEventDate(usage.since, locale, { day: "numeric", month: "long" }) })}
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 

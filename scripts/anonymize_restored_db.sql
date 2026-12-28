@@ -90,6 +90,9 @@ UPDATE delivery_waitlist SET
 UPDATE newsletter_subscribers SET
     email = 'subscriber-' || id::text || '@example.com';
 
+UPDATE newsletter_past_consents SET
+    email = 'past-' || id::text || '@example.com';
+
 UPDATE registrations SET
     name = 'נרשם ' || left(id::text, 8),
     phone = '+97250000' || lpad((('x' || substr(md5(id::text), 1, 4))::bit(16)::int % 10000)::text, 4, '0'),
@@ -148,6 +151,16 @@ UPDATE producer_name_change_requests SET
 UPDATE billing_adjustments SET
     reason = 'redacted',
     answer = NULL;
+
+-- MEH-3180: the registered name on a business's receipts (often a person's own
+-- name) and the address they go to; a restored copy must never send one there.
+UPDATE billing_receipt_details SET
+    payer_name = 'redacted',
+    email = 'receipts-' || id::text || '@example.com';
+
+-- MEH-3180: the link opens the real document, with the registered name on it.
+UPDATE billing_receipts SET
+    document_url = 'https://example.com/receipt';
 
 UPDATE rescue_reviews SET
     photo_url = NULL;

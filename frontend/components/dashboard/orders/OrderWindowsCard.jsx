@@ -26,10 +26,12 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 import { CaretDown, Plus } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -37,6 +39,8 @@ import { detailToMessage } from "@/lib/errors";
 import { daysFromOrderWindow } from "@/lib/order-window-editor";
 import { saveWindows } from "@/lib/product-orders";
 import { draftWindows } from "@/lib/order-setup-draft";
+import { pickupPointName } from "@/lib/producer-points";
+import { useSeen } from "@/lib/use-seen";
 import { Link } from "@/i18n/navigation";
 import WindowDays from "./WindowDays";
 import WindowRow from "./WindowRow";
@@ -147,7 +151,7 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
 }
 
 /**
- * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null, deliveryZones?: string[] | null }} props
+ * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null, deliveryZones?: string[] | null, timeMode?: string | null }} props
  *   collapsed: see OrderSettingsCard · onSaved: the week as saved · draft: an
  *   order-setup draft (MEH-3752); one with windows replaces the rows ·
  *   deliveryPriced: false when no city can be priced for a delivery
@@ -156,16 +160,20 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
  *   row, to pickup or delivery · pickupPoints: her pickup points (MEH-4187,
  *   from GET /producers/me/order-windows); with 2+, each can get its own hours ·
  *   deliveryZones: her delivery zone names (MEH-4233, same source); each can
- *   get its own hours.
+ *   get its own hours · timeMode: "day" takes orders by the day, where a week
+ *   with no pickup row still hands over by pickup, any day.
  */
-export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null, pickupPoints = null, deliveryZones = null }) {
+export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null, pickupPoints = null, deliveryZones = null, timeMode = null }) {
   const t = useTranslations("dashboard.producer.orders.windows");
+  const cityLabel = useCityLabel();
   const tHours = useTranslations("dashboard.producer.order_window");
   const tHelp = useTranslations("dashboard.producer.orders.help");
   const [prefilled, setPrefilled] = useState(() => (windows.length === 0 ? prefillFrom(orderWindow) : []));
   const pointIds = pickupPoints ? new Set(pickupPoints.map((p) => String(p.id))) : null;
   const zoneSet = deliveryZones ? new Set(deliveryZones) : null;
   const [rows, setRows] = useState(() => (prefilled.length ? prefilled : rowsFrom(windows, pointIds, zoneSet)));
+  // MEH-3625: the week as it was opened, for another window that changed it.
+  const seen = useSeen({ windows });
   // MEH-4467: the point and zone lists start open only when one has its own hours.
   const [ownAtStart] = useState(() => ({ points: rows.some((row) => row.location_id), zones: rows.some((row) => row.zone_name) }));
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
@@ -217,6 +225,17 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   // 2+ points, or one point that still holds own hours (her other point became
   // a branch), so hours buyers see are never hidden from her.
   const showPoints = (pickupPoints?.length ?? 0) >= 2 || rows.some((row) => row.location_id);
+  // MEH-4467: with a pickup point the shared pickup hours are offered there, never
+  // at the business's own address, and to nobody once every point has its own
+  // (order_places.expand_to_points). Neither was said on this screen.
+  const points = pickupPoints ?? [];
+  const sharing = points.filter((p) => !rows.some((row) => String(row.location_id) === String(p.id)));
+  let pickupNote = null;
+  const pickupRows = rows.filter((row) => row.fulfilment === "pickup");
+  if (points.length && (pickupRows.some(isShared) || (timeMode === "day" && !pickupRows.length))) {
+    if (!sharing.length) pickupNote = t("points_all_own");
+    else if (points.length === 1) pickupNote = t("points_only_one", { name: pickupPointName(points[0], cityLabel) });
+  }
   // Ticking copies every shared pickup row (or one new row) into the point.
   const seedSize = Math.max(1, rows.filter((row) => isShared(row) && row.fulfilment === "pickup").length);
   // MEH-4233: her zones, and any zone a row still names (a draft, or zones not known).
@@ -226,7 +245,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const save = async () => {
     setState({ busy: true });
     try {
-      const saved = await saveWindows(rows);
+      const saved = await saveWindows(rows, seen.add({ windows: rows }).seen?.windows);
+      seen.open({ windows: saved });
       setRows(rowsFrom(saved, pointIds, zoneSet));
       onSaved?.(saved);
       setState({ saved: true });
@@ -239,14 +259,14 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const addOn = (/** @type {number} */ weekday) => setRows((old) => [...old, { ...NEW_ROW, fulfilment, weekday }]);
 
   return (
-    <details
+    <Card as="details"
       open={!collapsed}
-      className="group rounded-lg border border-border bg-surface p-4 space-y-3"
+      className="group space-y-3"
       id="order-windows"
       data-testid="order-windows"
     >
       <summary className="flex items-center justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <h2 className="font-bold text-lg text-text">{t("title")}</h2>
+        <Heading level={2} size={3}>{t("title")}</Heading>
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <FieldHelpLabel label={t("lead")} help={tHelp("windows")} testId="order-help-windows" />
@@ -254,15 +274,21 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       {rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
       {/* MEH-4467: the shared week as seven day rows; each opens to its windows. */}
       <WindowDays rows={rows} isShared={isShared} update={update} remove={remove} onAdd={addOn} canAdd={rows.length < MAX_WINDOWS} />
+      {pickupNote && (
+        <InlineMessage tone="info">
+          <span data-testid="order-windows-pickup-note">{pickupNote} {t("points_add_place")}</span>{" "}
+          <Link href="/producer/dashboard/edit#locations" className="font-semibold underline whitespace-nowrap">{t("points_add_link")}</Link>
+        </InlineMessage>
+      )}
       {showPoints && (
-        <PlacesFold testId="order-windows-points" title={t("points_title")} lead={t("points_lead")} startOpen={ownAtStart.points}>
+        <PlacesFold testId="order-windows-points" title={t("points_title")} lead={t(points.length && !sharing.length ? "points_lead_own" : "points_lead")} startOpen={ownAtStart.points}>
           {(pickupPoints ?? []).map((point) => {
             const id = String(point.id);
             return (
               <PlaceHours
                 key={id}
                 testId="order-windows-point"
-                name={[point.label, point.city].filter(Boolean).join(", ")}
+                name={pickupPointName(point, cityLabel)}
                 checkLabel={t("point_own_hours")}
                 rows={rows}
                 ofPlace={(row) => String(row.location_id) === id}
@@ -308,6 +334,6 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       </div>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
-    </details>
+    </Card>
   );
 }

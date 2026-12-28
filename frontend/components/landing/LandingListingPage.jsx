@@ -10,6 +10,7 @@
  *           layout for the category x region cells, kept inline there.
  * History:  MEH-4406 (creation, 2026-12-07).
  */
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
@@ -42,6 +43,7 @@ export default function LandingListingPage({ jsonLd, heading, countLine, hubLabe
       <p className="mt-3 text-base text-fg-muted" data-testid="landing-count-line">
         {countLine}
       </p>
+      <BusinessListHeading />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((producer, i) => (
           // MEH-2233: the LCP here is a first-row card photo.

@@ -131,7 +131,7 @@ Quantify when possible (% lift, $X saved, N users) — but flag any stat without
 <role>Senior product researcher. Output drives a UX decision.</role>
 
 <question>
-Should mehamakor.online ProducerDetail page have a sticky bottom CTA bar on mobile,
+Should mehamakor.co.il ProducerDetail page have a sticky bottom CTA bar on mobile,
 or should the WhatsApp CTA scroll naturally with content?
 </question>
 

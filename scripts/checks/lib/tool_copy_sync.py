@@ -54,13 +54,20 @@ def parse_registry(text: str) -> dict[str, set[str]]:
     """id -> codeRef paths. Fails loudly on an entry it cannot read, because a
     silently skipped tool is a tool this guard never checks."""
     out: dict[str, set[str]] = {}
-    for n, line in enumerate(text.splitlines(), 1):
+    lines = text.splitlines()
+    for n, line in enumerate(lines, 1):
         if not ID_LINE.match(line):
             continue
         tid = ID_LINE.match(line).group(1)
+        # A long list is written one path per line: read on to its end, never
+        # past the next tool.
+        for more in lines[n:]:
+            if "codeRef" not in line or code_refs(line) is not None or ID_LINE.match(more):
+                break
+            line += " " + more.strip()
         refs = code_refs(line)
         if refs is None and "codeRef" in line:
-            raise ValueError(f"{REGISTRY}:{n}: codeRef spans lines; parser reads one line per tool")
+            raise ValueError(f"{REGISTRY}:{n}: codeRef list has no end")
         out[tid] = set(refs or [])
     return out
 
@@ -102,8 +109,10 @@ def self_test(root: Path) -> int:
     reg_new = reg0.replace("];", '  { id: "fresh", codeRef: ["f.js"] },\n];')
     he0 = json.dumps({"business_features": {"items": {"gallery": {"label": "תמונות"}, "hours": {"label": "שעות"}}}})
     he1 = json.dumps({"business_features": {"items": {"gallery": {"label": "תמונות ולוגו"}, "hours": {"label": "שעות"}}}})
+    reg_lines = reg0.replace('["app/[locale]/a.jsx"]', '[\n    "app/[locale]/a.jsx",\n    "app/[locale]/logo.jsx",\n  ]')
     cases = [
         ("file added, copy same → red", violations(reg0, reg1, he0, he0, ""), 1),
+        ("file added, one path per line → red", violations(reg0, reg_lines, he0, he0, ""), 1),
         ("file added, copy changed → green", violations(reg0, reg1, he0, he1, ""), 0),
         ("file added, waiver in body → green", violations(reg0, reg1, he0, he0, "Tool copy: gallery unchanged — internal helper"), 0),
         ("waiver without a reason → red", violations(reg0, reg1, he0, he0, "Tool copy: gallery unchanged —"), 1),

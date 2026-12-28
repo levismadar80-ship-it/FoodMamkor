@@ -26,14 +26,16 @@
  */
 
 import { useState } from "react";
+import { XCircle } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import Button from "@/components/ui/Button";
-import InlineMessage from "@/components/ui/InlineMessage";
+import Button, { buttonLook } from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
+import InlineMessage from "@/components/ui/InlineMessage";
 
 // Mirrors constants.MAX_PRODUCER_RESUBMISSIONS. The server is the authority
 // (409 past it); this only decides whether to draw the button at all, so a
@@ -88,81 +90,74 @@ export default function RejectedBanner({
     }
   };
 
+  const support = capped ? (
+    <Button onClick={onSupport} data-testid="status-rejected-support">{t("support_cta")}</Button>
+  ) : (
+    <Pressable
+      type="button"
+      onClick={onSupport}
+      data-testid="status-rejected-support"
+      className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text focus-ring rounded"
+    >
+      {t("support_cta")}
+    </Pressable>
+  );
+
   return (
-    <div
-      className="bg-danger-50 border border-danger-200 rounded-lg p-4 mb-6 text-sm space-y-3"
+    <OwnerStatusCard
+      icon={XCircle}
+      tone="danger"
+      title={t("title")}
       role="alert"
       data-testid="status-rejected-banner"
       data-reason-code={code ?? ""}
       data-resubmissions={used}
-    >
-      <p className="font-semibold text-danger-800">{t("title")}</p>
-
-      {known && (
-        <p className="text-danger-800" data-testid="status-rejected-line" data-code={code}>
-          {href ? (
-            <LocaleLink
-              href={href}
-              className="underline underline-offset-2 hover:text-danger-900"
-              data-testid="status-rejected-fix-link"
+      actions={
+        capped ? support : (
+          <>
+            {href && (
+              <LocaleLink
+                href={href}
+                className={buttonLook("primary", "md")}
+                data-testid="status-rejected-fix-link"
+              >
+                {t("fix_cta")}
+              </LocaleLink>
+            )}
+            <Button
+              variant={href ? "outlined" : "primary"}
+              onClick={resubmit}
+              loading={status === "sending"}
+              data-testid="status-rejected-resubmit"
             >
-              {t(`by_code.${code}`)}
-            </LocaleLink>
-          ) : (
-            t(`by_code.${code}`)
-          )}
-        </p>
+              {t("resubmit_cta")}
+            </Button>
+          </>
+        )
+      }
+      footer={capped ? null : support}
+    >
+      {known && (
+        <p data-testid="status-rejected-line" data-code={code}>{t(`by_code.${code}`)}</p>
       )}
-      {code === "not_eligible" && (
-        <p className="text-danger-700" data-testid="status-rejected-hint">
-          {t("by_code.not_eligible_hint")}
-        </p>
+      {code === "not_eligible" && !capped && (
+        <p data-testid="status-rejected-hint">{t("by_code.not_eligible_hint")}</p>
       )}
-
       {reason && (
-        <blockquote
-          className="border-s-2 border-danger-300 ps-3 text-danger-600"
-          data-testid="status-rejected-reason"
-        >
+        <blockquote className="border-s-2 border-border ps-3 text-fg-muted" data-testid="status-rejected-reason">
           {reason}
         </blockquote>
       )}
-
       {capped ? (
-        <p className="text-danger-700 font-medium" data-testid="status-rejected-capped">
-          {t("capped")}
-        </p>
+        <p data-testid="status-rejected-capped">{t("capped")}</p>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            type="button"
-            onClick={resubmit}
-            disabled={status === "sending"}
-            variant="primary" size="sm"
-            data-testid="status-rejected-resubmit"
-          >
-            {t("resubmit_cta")}
-          </Button>
-          <span className="text-xs text-danger-700" data-testid="status-rejected-caption">
-            {t("resubmit_caption", { n: used + 1, max: MAX_RESUBMISSIONS })}
-          </span>
-        </div>
+        <p className="text-sm text-fg-muted" data-testid="status-rejected-caption">
+          {t("resubmit_caption", { n: used + 1, max: MAX_RESUBMISSIONS })}
+        </p>
       )}
-
       {status === "error" && errorMsg && (
-        <InlineMessage size="inherit" data-testid="status-rejected-error">
-          {errorMsg}
-        </InlineMessage>
+        <InlineMessage size="inherit" data-testid="status-rejected-error">{errorMsg}</InlineMessage>
       )}
-
-      <Pressable
-        type="button"
-        onClick={onSupport}
-        className="tap-area text-primary hover:underline font-medium"
-        data-testid="status-rejected-support"
-      >
-        {t("support_cta")}
-      </Pressable>
-    </div>
+    </OwnerStatusCard>
   );
 }

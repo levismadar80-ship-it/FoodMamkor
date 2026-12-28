@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import CardSaveButton from "./cards/CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import { showsGrassFed } from "@/lib/dietary-scope-conflict";
@@ -149,7 +150,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
   return (
     <div className="space-y-5">
       <section className="space-y-4" data-testid="tags-section-diet">
-        <h3 className="text-sm font-bold text-primary">{tDiet("heading")}</h3>
+        <Heading level={3} size={5} className="text-primary">{tDiet("heading")}</Heading>
         <p className="text-xs text-fg-muted">{tDiet("helper")}</p>
         {/* MEH-1597: the payoff half — which surface the answers drive. */}
         <p className="text-xs text-fg-muted">{tDiet("scope_helper")}</p>
@@ -195,7 +196,7 @@ export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
           className="space-y-3 border-t border-border pt-4"
           data-testid="tags-section-grass-fed"
         >
-          <h3 className="text-sm font-bold text-primary">{tGrass("heading")}</h3>
+          <Heading level={3} size={5} className="text-primary">{tGrass("heading")}</Heading>
           {/* MEH-1539 dashboard-field standard: a "where it appears" line. */}
           <p className="text-xs text-fg-muted">{tGrass("scope_helper")}</p>
           {/* A single checkbox, not a yes/no pair: the column is a plain Boolean

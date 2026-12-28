@@ -4,6 +4,7 @@
 # The banned-phrase list is read by awk in CI and by Python in the send gate;
 # a CRLF copy would make the two disagree (review of #7010).
 scripts/checks/*.txt text eol=lf
+scripts/checks/*.tsv text eol=lf
 
 # Append-only session log — use git's built-in `union` merge driver so
 # concurrent additions from different branches both land instead of
@@ -44,8 +45,13 @@ backend/openapi.json merge=regen
 docs/ci/patch-register.tsv merge=union
 docs/data/retention.tsv merge=union
 docs/privacy/columns.tsv merge=union
+# Two PRs that change the same row leave it twice, and checks-tracker-guard.sh
+# fails on a row that is there twice.
+docs/checks/rows/*.tsv merge=union
+docs/checks/skills.tsv merge=union
 # MEH-4440: generated docs are kept from this branch during the merge, then
 # scripts/merge-staging.sh rebuilds them from the merged code (as openapi.json).
+docs/CI_CATALOG.md merge=regen
 docs/DB_SCHEMA.md merge=regen
 docs/ENVIRONMENT.md merge=regen
 docs/JOBS.md merge=regen

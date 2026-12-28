@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 // MEH-1138: imageless product cards render the canonical no-photo state
 // (cream surface + leaf glyph), never an empty gray box or a generic package
@@ -25,18 +25,10 @@ vi.mock("next/image", () => ({
 // page now loads lazily resolve to the real components, so the tests still see them.
 // optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
 vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
-vi.mock("next/dynamic", async () => {
-  const { default: ProductSheet } = await import("@/components/public/ProductSheet");
-  const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
-  return {
-    default: (loader) => {
-      const src = String(loader);
-      if (src.includes("ProductSheet")) return ProductSheet;
-      if (src.includes("ReportInfoModal")) return ReportInfoModal;
-      return () => null;
-    },
-  };
-});
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
+vi.mock("next/dynamic", async () => ({
+  default: (await import("./helpers/real-dynamic")).realDynamic(),
+}));
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => new Promise(() => {})) },
@@ -51,7 +43,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -124,6 +116,12 @@ vi.mock("@/components/ReviewsSection", () => ({ default: () => null }));
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
 import { productShareUrl } from "@/components/public/ProductSheet";
 import { seedColorFor } from "@/lib/brand-seeds";
+import { showReal } from "./helpers/real-dynamic";
+import ProductSheet from "@/components/public/ProductSheet";
+import ReportInfoModal from "@/components/ReportInfoModal";
+import Lightbox from "@/components/Lightbox";
+
+showReal({ ProductSheet, ReportInfoModal, Lightbox });
 
 const baseProps = {
   events: [],
@@ -143,19 +141,29 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     render(
       <ProducerSections
         {...baseProps}
-        producer={producerWith([{ id: 11, name: "גרנולה ביתית", image_url: null }])}
+        producer={producerWith([
+          { id: 11, name: "גרנולה ביתית", image_url: null },
+          { id: 12, name: "דבש", image_url: "https://res.cloudinary.com/demo/image/upload/h.jpg" },
+        ])}
       />,
     );
     // The product initial carries the grid's no-photo state on a
-    // bg-primary/[0.06] tint (MEH-1126 "no icon" intent). (The leaf check that
+    // sand tint (MEH-1126 "no icon" intent). (The leaf check that
     // stood here can no longer fail: MEH-2833 removed Leaf from the file.)
     const initial = screen.getByText("ג"); // first letter of "גרנולה"
     expect(initial).toBeInTheDocument();
     const placeholder = initial.closest("div");
-    expect(placeholder.className).toMatch(/bg-primary\/\[0\.06\]/);
+    expect(placeholder.className).toMatch(/bg-background-alt/);
     expect(placeholder.getAttribute("aria-label")).toContain("גרנולה ביתית");
     // MEH-1168 P1: the brand wordmark stays gone from the product placeholder.
     expect(screen.queryByText("מהמקור")).not.toBeInTheDocument();
+  });
+
+  it("MEH-4467: no product with a photo → text rows, no letter squares", () => {
+    render(<ProducerSections {...baseProps} producer={producerWith([{ id: 11, name: "גרנולה ביתית", image_url: null }])} />);
+    expect(screen.queryByTestId("product-thumb")).toBeNull();
+    expect(screen.queryByText("ג")).toBeNull();
+    expect(screen.getByText("גרנולה ביתית")).toBeInTheDocument();
   });
 
   it("imageless card still shows the product name in the card body", () => {
@@ -378,9 +386,9 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
         ])}
       />,
     );
-    // numeric → canonical "35₪" wrapped in dir="ltr" (bidi isolation).
-    const ltr = container.querySelector('span[dir="ltr"]');
-    expect(ltr).toHaveTextContent("35 ₪");
+    // numeric → canonical "35₪" in the page's direction, like every price (24/12).
+    expect(screen.getByText("35 ₪")).toBeInTheDocument();
+    expect(container.querySelector('span[dir="ltr"]')).toBeNull();
     // free-text price_range → rendered as-is, NOT force-wrapped in dir="ltr"
     // (which would corrupt the Hebrew "לחבילה").
     const freeText = screen.getByText("מ-30₪ לחבילה");
@@ -483,9 +491,9 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     );
     // description surfaced (was deduped out of the grid, would have vanished)
     expect(screen.getByText("מחמצת בהתססה איטית, קמח מלא אורגני")).toBeInTheDocument();
-    // numeric price surfaced, bidi-isolated
-    const ltr = container.querySelector('span[dir="ltr"]');
-    expect(ltr).toHaveTextContent("25 ₪");
+    // numeric price surfaced, with no forced direction
+    expect(screen.getByText("25 ₪")).toBeInTheDocument();
+    expect(container.querySelector('span[dir="ltr"]')).toBeNull();
   });
 
   it("MEH-1463: empty producer price_range with free-text product price_range → rendered naturally, not dir=ltr", () => {
@@ -1156,6 +1164,27 @@ describe("MEH-3055 — owner order and group chips", () => {
   });
 });
 
+describe("MEH-4863 — «הכי מוזמן» on the products themselves", () => {
+  const prod = (i, extra = {}) => ({ id: 400 + i, name: `פריט ${i}`, image_url: null, ...extra });
+  const many = (n) => Array.from({ length: n }, (_, i) => prod(i));
+  const marked = () => screen.queryAllByTestId("product-row")
+    .filter((r) => within(r).queryByTestId("product-most-ordered"))
+    .map((r) => r.textContent.match(/פריט \d+/)[0]);
+  const show = (n, ids) => render(<ProducerSections {...baseProps} producer={{ ...producerWith(many(n)), popular_product_ids: ids }} />);
+
+  it.each([
+    ["no orders yet: none", 6, [], []],
+    ["one product: one mark", 6, ["402"], ["פריט 2"]],
+    ["four ranked: only the first three", 8, ["403", "401", "405", "400"], ["פריט 1", "פריט 3", "פריט 5"]],
+    ["a short menu: never more than half of it", 3, ["402", "401"], ["פריט 2"]],
+    ["a single product: a mark would tell nothing", 1, ["400"], []],
+    ["an id that left the page is skipped", 6, ["999", "401"], ["פריט 1"]],
+  ])("%s", (_name, n, ids, expected) => {
+    show(n, ids);
+    expect(marked()).toEqual(expected);
+  });
+});
+
 describe("MEH-4572 — «הכי מוזמנים» and the product search", () => {
   const rows = () => screen.queryAllByTestId("product-row").map((r) => r.textContent.match(/פריט \d+/)[0]);
   const chips = () => screen.queryAllByTestId("product-group-chip");
@@ -1275,7 +1304,7 @@ describe("ProducerSections products — photos or rows", () => {
     show(Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `מוצר ${i + 1}`, image_url: PHOTO })));
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(9);
-    expect(items.filter((li) => li.classList.contains("hidden"))).toHaveLength(3);
+    expect(items.filter((li) => li.classList.contains("max-md:!hidden"))).toHaveLength(3);
     fireEvent.click(screen.getByTestId("products-toggle"));
     expect(screen.getAllByRole("listitem")).toHaveLength(10);
   });

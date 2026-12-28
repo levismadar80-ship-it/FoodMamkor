@@ -11,46 +11,43 @@
  * History:  MEH-53 (creation, on the dashboard home); MEH-2827 PR 8 («שתפו»);
  *           MEH-3064 (failed copy says so); MEH-3767 (moved from the home to
  *           «שיתוף», next to the QR card); MEH-4386 (titled «החנות של העסק»
- *           with one line saying the page is the website of a business that
- *           has none; «הזמנות» is named only when it takes site orders);
+ *           with one line under it, the same for every business since MEH-4467);
  *           MEH-4459 (a «?» next to the title says why sharing the link
  *           helps, with Google's own explanation as the source).
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { showToast } from "@/lib/toast";
 import { Question } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
+import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
-import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import CopyLabel from "@/components/ui/CopyLabel";
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
 const GOOGLE_HOW_SEARCH_WORKS =
   "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he";
 
-/** @param {{ slug: string, takesOrders?: boolean }} props */
-export default function VanityLinkCard({ slug, takesOrders = false }) {
+/** @param {{ slug: string }} props */
+export default function VanityLinkCard({ slug }) {
   const t = useTranslations("dashboard.producer.vanity_link");
   const url = `${SITE_URL}/p/${slug}`;
-  const [copied, setCopied] = useState(false);
+  const { copy: copyIt, copied } = useCopied();
 
   // MEH-3064: a failed copy says so — this one used to do nothing at all
   // (no catch: an unhandled rejection and a dead button).
   const tFollowers = useTranslations("sweep_tail.followers");
   const copy = () => {
-    copyOrThrow(url)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => showToast.error(tFollowers("share_error")));
+    copyIt(url).then((ok) => {
+      if (!ok) showToast.error(tFollowers("share_error"));
+    });
   };
 
   // MEH-2827 PR 8: «שתפו» opens the phone's own share sheet — Instagram
@@ -63,35 +60,35 @@ export default function VanityLinkCard({ slug, takesOrders = false }) {
     shareOrCopy({ url, text: t("wa_text_template", { url: "" }).trim(), copy });
 
   return (
-    <div className="bg-surface border border-border rounded-lg p-5">
+    <Card padding="lg">
       <div className="flex items-center gap-1.5 mb-1">
         <p className="text-sm font-medium text-text">{t("label")}</p>
         <WhyShare />
       </div>
       <p data-testid="vanity-hint" className="text-sm text-fg-muted leading-relaxed mb-3">
-        {t(takesOrders ? "hint_orders" : "hint")}
+        {t("hint")}
       </p>
       <div className="flex items-center gap-2 bg-green-50 rounded-md px-3 py-2 mb-3">
         <span className="text-sm text-primary font-mono flex-1 truncate" dir="ltr">{url}</span>
       </div>
-      <div className="flex gap-2">
-        <Pressable
+      <ActionRow>
+        <Button
           onClick={copy}
           data-testid="vanity-copy"
-          className="flex-1 min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
+          variant="outlined" size="sm"
         >
           <CopyLabel copied={copied} label={t("copy_cta")} copiedLabel={t("copied")} />
-        </Pressable>
-        <Pressable
+        </Button>
+        <Button
           type="button"
           onClick={share}
           data-testid="vanity-share"
-          className="min-h-touch md:min-h-0 flex-1 text-sm text-center rounded-full px-3 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
+          size="sm"
         >
           {tShare("trigger")}
-        </Pressable>
-      </div>
-    </div>
+        </Button>
+      </ActionRow>
+    </Card>
   );
 }
 

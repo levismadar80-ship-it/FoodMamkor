@@ -18,16 +18,20 @@
  *           MEH-2858), app/[locale]/events/EventsClient.jsx (the one caller
  *           that passes `onSelect` and an `action`).
  * History:  MEH-2859 (creation — lifted out of EventsClient, which held this
- *           row inline for two tabs). MEH-3125 (two groups: the row shows only
- *           the active tab's group).
+ *           row inline for two tabs). MEH-3125 (two groups: the row shows the
+ *           active tab's group). MEH-4821 (and what the other group has now).
  */
 
 import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useTranslations } from "next-intl";
 import { ShoppingBagOpen, UsersThree } from "@phosphor-icons/react";
 
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import { HUB_GROUPS, hubGroupOf } from "@/lib/hub-landing";
+import { useEventsNavGate } from "@/lib/use-events-nav-gate";
+import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
+import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 
 /**
@@ -67,10 +71,16 @@ export const HUB_TABS = Object.freeze([
  */
 export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const t = useTranslations("events.list");
+  const intent = useIntentPrefetch();
   // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
   // and fails closed without one, so an unreachable backend hides the tab
   // rather than offering an empty shelf.
-  const gates = { groupBuys: useHubNavGate("groupBuys"), rescue: useHubNavGate("rescue") };
+  const gates = {
+    events: useEventsNavGate(),
+    experiences: useExperiencesNavGate(),
+    groupBuys: useHubNavGate("groupBuys"),
+    rescue: useHubNavGate("rescue"),
+  };
 
   // `|| tab.value === active` is load-bearing: the page being SHOWN always has
   // its own tab, whatever its supply says. A gate with no server answer starts false and
@@ -80,13 +90,23 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   // NOTHING selected and no tab stop at all, which takes the whole tablist out
   // of the keyboard order (the failure hooks/useTabsKeyboard.js warns about).
   //
-  // MEH-3125: only the ACTIVE tab's group — «אירועים · חוויות» under the
-  // «אירועים» nav entry, «קבוצות רכישה · סלי הפתעה» under «הזדמנויות». The
-  // other group is one nav tap away, not a tab in this row.
+  // MEH-3125: the ACTIVE tab's group — «אירועים · חוויות», or «קבוצות רכישה ·
+  // סלי הפתעה». MEH-4821: and any tab of the other group that has something to
+  // show. When both groups have supply the phone's bottom bar has one tab for
+  // the two of them, so this row is the way between them.
   const group = hubGroupOf(active);
+  const serverNav = {
+    events: useServerNavSupply("events"),
+    experiences: useServerNavSupply("experiences"),
+    groupBuys: useServerNavSupply("groupBuys"),
+    rescue: useServerNavSupply("rescue"),
+  };
   const serverHas = (gate) => typeof serverSupply?.[gate] === "number" && serverSupply[gate] > 0;
   const tabs = HUB_TABS.filter(
-    (tab) => tab.group === group && (!tab.gate || gates[tab.gate] || serverHas(tab.gate) || tab.value === active),
+    (tab) =>
+      tab.group === group
+        ? !tab.gate || gates[tab.gate] || serverHas(tab.gate) || tab.value === active
+        : gates[tab.value],
   );
   // With an unknown supply the row is drawn even with a single tab. Hiding it
   // then was tried and reverted in review (MEH-3125): the client gates start
@@ -96,8 +116,11 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   // other gated tab of this group, the row is decided before the first paint,
   // so a lone tab is not drawn at all. The tab marks nothing a reader can
   // switch to; the page's own H1 already says where she is.
-  const serverDecided = HUB_TABS.every(
-    (tab) => tab.group !== group || !tab.gate || tab.value === active || typeof serverSupply?.[tab.gate] === "number",
+  // MEH-4821: a tab of the other group counts too. Unknown there, it could
+  // land after paint and bring the whole row with it.
+  const otherGroupDecided = HUB_TABS.every((tab) => tab.group === group || serverNav[tab.value] !== null);
+  const serverDecided = otherGroupDecided && HUB_TABS.every((tab) =>
+    tab.group !== group || !tab.gate || tab.value === active || typeof serverSupply?.[tab.gate] === "number",
   );
   const loneTabDecided = tabs.length === 1 && serverDecided && !action && !toolbar;
 
@@ -123,7 +146,12 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   if (loneTabDecided) return null; // after every hook (rules-of-hooks)
 
   return (
-    <div className="max-w-5xl mx-auto px-4 pt-4" data-testid="listing-hub-tabs">
+    // With a toolbar the two wrappers draw no box: the toolbar's controls stick
+    // under the header while the list scrolls (DiscoveryBar), and a sticky row
+    // never leaves its parent's box, which here would end above the list. The
+    // toolbar always stands under the tabs, so a tab that lands after paint
+    // moves nothing (MEH-4821).
+    <div className={toolbar ? "contents" : "max-w-5xl mx-auto px-4 pt-4"} data-testid="listing-hub-tabs">
       {/* MEH-916: the trailing link is NOT a tab — a tablist may only own
           role="tab" children (axe aria-required-children), so it stays a
           sibling of the tablist rather than a child.
@@ -133,7 +161,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           it: below md the TABLIST carries the rule, so the active tab's
           `-mb-px` underline still meets a line directly beneath it; from md
           the container carries it, exactly as it did before this change. */}
-      <div className={`flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 ${toolbar ? "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]" : "md:border-b md:border-border"}`}>
+      <div className={toolbar ? "contents" : "flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 md:border-b md:border-border"}>
         {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
         <div
           role="tablist"
@@ -149,7 +177,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           // row that cannot wrap widened the whole page by 40px, pushing
           // every control on /group-buys off-screen. At 100% the row still
           // fits on one line in both locales, so nothing moves there.
-          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 w-full border-b border-border ${toolbar ? "" : "md:w-auto md:border-0"}`}
+          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[62rem]" : "w-full md:w-auto md:border-0"}`}
           onKeyDown={onKeyDown}
         >
           {tabs.map((tab) => {
@@ -166,6 +194,10 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
               <Link
                 key={tab.value}
                 href={tab.href}
+                // On touch, not on sight: four tabs on sight put 51 KB of other
+                // pages' script into every /events load (MEH-4821).
+                prefetch={false}
+                {...(selected ? {} : intent(tab.href))}
                 role="tab"
                 data-tab-value={tab.value}
                 aria-selected={selected}

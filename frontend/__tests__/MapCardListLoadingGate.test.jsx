@@ -80,6 +80,12 @@ describe("MapCardList — MEH-2425 reset only when something is filtered", () =>
 // results". DISCRIMINATION: the pre-MEH-3198 component has no loadError prop,
 // so the first two cases fail (the empty heading renders, no retry button).
 describe("MapCardList — MEH-3198 load error", () => {
+  it("error + empty with no retry (the phone's sheet says it above): nothing, not the empty state", () => {
+    render(<MapCardList {...base} visibleProducers={[]} loadError onRetry={null} />);
+    expect(screen.queryByText("map.card_list.empty.heading")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("map-card-list-error")).toBeNull();
+  });
+
   it("error + empty: the error with «נסו שוב», not the empty state", () => {
     const onRetry = vi.fn();
     render(<MapCardList {...base} visibleProducers={[]} loadError onRetry={onRetry} />);

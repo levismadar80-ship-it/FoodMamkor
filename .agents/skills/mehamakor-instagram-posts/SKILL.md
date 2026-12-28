@@ -1,6 +1,6 @@
 ---
 name: "mehamakor-instagram-posts"
-description: "פוסטים לאינסטגרם ולפייסבוק של מהמקור: תוכנית שבועית, כיתובים בקול המותג, בתי עסק רק בהסכמה, ותזמון דרך Metricool אחרי אישור של ספיר. להשתמש כשספיר אומרת «פוסט לאינסטגרם», «תוכנית תוכן», «מה מעלים השבוע», «תכתוב כיתוב», «תעלה פוסט», «הכירו את», או שולחת תמונות של בית עסק לפוסט. Use for Mehamakor's own Instagram feed: plans, captions, carousels, publishing. לא בשביל: אסטרטגיית סושיאל כללית לעסק אחר (social-content), רילס מהקלטה (mehamakor-voice-reel), תגובה לפוסט של מישהו אחר (hebrew-human-comments)."
+description: "פוסטים של מהמקור לאינסטגרם ולפייסבוק: תוכנית שבועית, כיתובים, קרוסלות, תזמון ב-Metricool אחרי אישור. להשתמש ב«פוסט לאינסטגרם», «תוכנית תוכן», «מה מעלים השבוע», «תכתוב כיתוב», «תעלה פוסט», «הכירו את». Use for Mehamakor's own feed. לתגובה לפוסט של אחרים: hebrew-human-comments. לסרטון: mehamakor-voice-reel."
 ---
 
 # פוסטים לאינסטגרם של מהמקור
@@ -81,4 +81,4 @@ description: "פוסטים לאינסטגרם ולפייסבוק של מהמקו
 
 ## לשמור על הסקיל נכון
 
-הסקיל חי בריפו (`.agents/skills/mehamakor-instagram-posts/SKILL.md`), והעותק בחשבון של ספיר זהה לו מילה במילה. שינוי: PR לריפו (עם `backfill-skill-hashes.sh`), ובאותו תור כרטיס `propose_skills` עם אותו טקסט. `bash scripts/skills/account-copy-check.sh` משווה ביניהם.
+הסקיל חי רק בריפו (`.agents/skills/mehamakor-instagram-posts/SKILL.md`). לא שומרים עותק בחשבון claude.ai ולא מציעים כרטיס `propose_skills` (ספיר מחקה את העותקים 24/12: הם התיישנו וסתרו את הריפו). שינוי: PR לריפו, עם `backfill-skill-hashes.sh`. `bash scripts/skills/account-copy-check.sh` נכשל אם חזר עותק לחשבון.

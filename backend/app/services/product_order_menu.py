@@ -26,9 +26,8 @@ from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
-from app.config import settings
 from app.models.catalog import Product, ProducerLocation
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -36,11 +35,18 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
 )
+from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
+from app.pricing import billing_is_on
+from app.services.capabilities import orders_stopped, stopped_among
 from app.services.producer_listing import is_business_row
 from app.services import product_order_delivery as delivery
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.delivery_zones import zone_names  # MEH-4197
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_slots import (
     TIME_MODE_DAY,
     ClosedDays,
@@ -119,7 +125,7 @@ def is_test_run(producer: Producer | None, buyer: User | None) -> bool:
     )
 
 
-def takes_orders(
+def _set_up_for_orders(
     producer: Producer | None,
     row: ProducerOrderSettings | None,
     buyer: User | None = None,
@@ -138,6 +144,19 @@ def takes_orders(
         and row.enabled
         and row.business_id_number
     )
+
+
+def takes_orders(
+    producer: Producer | None,
+    row: ProducerOrderSettings | None,
+    buyer: User | None = None,
+) -> bool:
+    """_set_up_for_orders, and billing did not stop new paid orders: a business
+    that did not approve the payment terms takes none (MEH-3180, business terms §4)."""
+    if producer is None or not _set_up_for_orders(producer, row, buyer):
+        return False
+    db = object_session(producer) if billing_is_on() else None
+    return db is None or not orders_stopped(db, producer.id)
 
 
 def auto_confirms(row: ProducerOrderSettings) -> bool:
@@ -390,13 +409,9 @@ def takes_site_orders(db: Session, producer: Any, buyer: User | None = None) -> 
     site_orders_condition. The menu route itself keeps takes_orders alone.
     False with no query while the site flag is off (its default).
     """
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return False
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     if row is None or not takes_orders(producer, row, buyer):
         return False
     return row.producer_id in _with_menu_products(
@@ -409,7 +424,7 @@ def attach_takes_site_orders(
 ) -> None:
     """Set `takes_site_orders` on a business page payload (takes_site_orders).
     Left at its default while the site flag is off."""
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return
     result.takes_site_orders = takes_site_orders(db, producer, viewer)
 
@@ -424,7 +439,7 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     """
     for p in producers:
         p.takes_site_orders = False
-    if not producers or not getattr(settings, "product_orders_enabled", False):
+    if not producers or not product_orders_enabled():
         return producers
     ids = [p.id for p in producers]
     rows = (
@@ -433,8 +448,12 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
         .all()
     )
     by_producer = {row.producer_id: row for row in rows}
+    # takes_orders, with the billing stop read once for the whole page.
+    stopped = stopped_among(db, ids)
     takers = [
-        by_producer[p.id] for p in producers if takes_orders(p, by_producer.get(p.id))
+        by_producer[p.id]
+        for p in producers
+        if p.id not in stopped and _set_up_for_orders(p, by_producer.get(p.id))
     ]
     with_menu = _with_menu_products(db, takers)
     ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
@@ -444,16 +463,26 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     return producers
 
 
-def _longest_lead(db: Session, producer_id: Any, alcohol_licensed: bool) -> int | None:
-    """MEH-4012: the longest `lead_days` among the products the menu lists,
-    so a product ordered weeks ahead still has days left to choose."""
+def longest_leads(db: Session, businesses: list[tuple[Any, bool]]) -> dict[Any, int]:
+    """MEH-4012: the longest `lead_days` among the products each menu lists, so
+    a product ordered weeks ahead still has days left to choose. One query for
+    any number of (business id, may sell alcohol); a business with no lead
+    time is left out."""
+    if not businesses:
+        return {}
     found = db.execute(
-        select(func.max(Product.lead_days)).where(
-            Product.producer_id == producer_id,
-            menu_product_clause(alcohol_licensed),
+        select(Product.producer_id, func.max(Product.lead_days))
+        .where(
+            or_(
+                *(
+                    and_(Product.producer_id == pid, menu_product_clause(alcohol))
+                    for pid, alcohol in businesses
+                )
+            )
         )
-    ).scalar()
-    return int(found) if found is not None else None
+        .group_by(Product.producer_id)
+    ).all()
+    return {pid: int(lead) for pid, lead in found if lead is not None}
 
 
 def offered_slots(
@@ -466,8 +495,8 @@ def offered_slots(
     """The slots the business offers at `now_utc`.
 
     `as_business=True` is the business proposing a new time to a buyer: she
-    is bound neither by the notice she asks of buyers (lead time 0) nor by
-    her own cap per slot — she may choose to take one more."""
+    is bound neither by the notice she asks of buyers (lead time 0), nor by
+    «מקבלים הזמנות עד», nor by her own cap per slot — she may choose to take one more."""
     return open_and_full_slots(db, producer, row, now_utc, as_business)[0]
 
 
@@ -511,7 +540,7 @@ def open_and_full_slots(
     own = windows_for(rules, list(windows(db, producer.id)))  # MEH-4012
     closed = closed_days(producer)
     horizon = horizon_days(
-        _longest_lead(db, producer.id, bool(row.alcohol_licensed)),
+        longest_leads(db, [(producer.id, bool(row.alcohol_licensed))]).get(producer.id),
         int(row.horizon_days),
     )
     slots = compute_slots(
@@ -533,6 +562,8 @@ def open_and_full_slots(
         key=lambda s: (s.start, s.fulfilment, s.place()),
     )
     if not as_business:
+        cutoffs = order_cutoffs.place_cutoffs(db, [producer])[producer.id]
+        slots = order_cutoffs.still_open(slots, cutoffs, now_utc)
         slots = _reachable_slots(db, producer, slots, bool(point_ids))
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:

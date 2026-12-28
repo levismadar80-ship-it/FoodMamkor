@@ -7,13 +7,22 @@ the price is the minimum of the group price and every tier whose min_units
 was reached, computed here without the function's loop.
 """
 
+import json
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.services.group_buy_pricing import next_tier, tier_price, tiers_of, group_buy_unit_price
+from app.services.group_buy_pricing import (
+    group_buy_unit_price,
+    next_tier,
+    participant_unit_price,
+    tier_price,
+    tiers_of,
+)
 
 
 def _gb(group="90.00", tiers=None, final=None):
@@ -169,8 +178,6 @@ import app.services.prepay_refunds as refunds  # noqa: E402
 from conftest import auth_header  # noqa: E402
 from test_meh3897_prepay_emails import ADVANCE, _group  # noqa: E402
 
-import pytest  # noqa: E402
-
 
 @pytest.fixture
 def refund_notes(monkeypatch):
@@ -209,3 +216,25 @@ def test_refund_on_cancel_reads_the_frozen_price(client, db, refund_notes):
     ((_to, _subject, body),) = refund_notes
     assert "• קוד 1000: 85 ₪" in body
     assert "• קוד 1001: 170 ₪" in body
+
+
+# The same cases the join form is tested with (OrderRulesShared.test.jsx).
+SHARED = json.loads(
+    (
+        Path(__file__).parent / "fixtures" / "group_buy_unit_price_cases.json"
+    ).read_text(encoding="utf-8")
+)["cases"]
+
+
+@pytest.mark.parametrize("case", SHARED, ids=[c["name"] for c in SHARED])
+def test_the_charge_is_what_the_join_form_shows(case):
+    bulk = case["bulk"] or [None, None]
+    gb = SimpleNamespace(
+        price_per_unit_group=case["group"],
+        price_tiers=[{"min_units": u, "price": p} for u, p in case["tiers"] or []],
+        final_price_per_unit=case["final"],
+        bulk_min_units=bulk[0],
+        bulk_price_per_unit=bulk[1],
+    )
+    got = participant_unit_price(gb, case["committed"], case["quantity"])
+    assert got == case["unit"]

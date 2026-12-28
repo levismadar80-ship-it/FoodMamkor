@@ -17,7 +17,7 @@ from datetime import time
 
 import pytest
 
-import app.routers.product_orders as orders_module
+from app.config import settings
 from app.models.admin_ops import AdminAuditLog
 from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
@@ -31,7 +31,7 @@ SUN_TO_THU = [
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _admin(db):

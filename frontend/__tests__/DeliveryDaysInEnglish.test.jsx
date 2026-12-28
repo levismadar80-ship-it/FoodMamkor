@@ -3,8 +3,8 @@
  * printed it as stored («שני»), which the /en place-name sweep read as the
  * town of Shani. Every surface that prints it names it in the page's language.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "@/messages/en.json";
 import he from "@/messages/he.json";
@@ -14,7 +14,6 @@ import placeNames from "@/data/place-names-en.json";
 import { DELIVERY_DAYS, daysText, deliveryDayText } from "@/lib/delivery-days";
 
 vi.mock("@/components/DeliveryChecker", () => ({ default: () => null, isDeliveryCheckerUsable: () => false }));
-afterEach(cleanup);
 
 const area = (id, city, delivery_day) => ({ id, city, min_order: 80, delivery_day });
 const shown = (locale, areas) =>

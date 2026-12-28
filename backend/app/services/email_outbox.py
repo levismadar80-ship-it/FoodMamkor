@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app.models.email_outbox import EmailOutbox
 from app.services import email as email_service
+from app.services import email_quota_wait
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import utc_now
 
@@ -157,6 +158,8 @@ def _handle(row: EmailOutbox, now: datetime) -> str:
         reply_to=str(row.reply_to) if row.reply_to else None,
         kind=str(row.kind),
     )
+    if outcome == _RETRY and email_quota_wait.hold(row, now):
+        return outcome
     if outcome != _WAIT:
         _finish(row, outcome, now)
     return outcome

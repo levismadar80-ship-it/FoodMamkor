@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
-# Purpose:  Fail when a skill is not hash-locked in skills-lock.json, or not
-#           mounted at its one canonical path (MEH-1055).
+# Purpose:  Fail when a skill is not hash-locked in skills-lock.json, not
+#           mounted at its one canonical path (MEH-1055), or its description
+#           is too long for the skill listing (24/12/2026).
 #
 # skills-layout-guard.sh — every skill is hash-locked and mounted canonically
 # (MEH-1055), checked in Repo guards so it blocks a merge.
@@ -77,8 +78,26 @@ c=clock-null;     make_tree "$TMP/$c"; canon "$TMP/$c" x; set_entry "$TMP/$c" x 
 c=clock-relative; make_tree "$TMP/$c"; canon "$TMP/$c" x; set_entry "$TMP/$c" x '{"audit_verdict":"approved_local_unlocked","last_audit_date":"tomorrow"}'; expect "$c" UNLOCKED-NO-DATE
 c=clock-future;   make_tree "$TMP/$c"; canon "$TMP/$c" x; set_entry "$TMP/$c" x '{"audit_verdict":"approved_local_unlocked","last_audit_date":"2099-01-01"}'; expect "$c" UNLOCKED-FUTURE
 
+# Description limits (24/12/2026): the same function, `--desc-only`.
+desc_case() { # NAME WANT_TAG(S) — findings on the case's tree, tags joined by a space
+  local got; got=$(bash "$AUDIT" --desc-only "$TMP/$1" 2>&1 | sed -n 's/^\[\([A-Z-]*\)\].*/\1/p' | sort -u | paste -sd' ' -)
+  if [ "$got" = "$2" ]; then echo "PASS self-test $1: ${2:-clean}"; else echo "FAIL self-test $1: expected '${2:-clean}', got '$got'"; fails=$((fails+1)); fi
+}
+skill_md() { mkdir -p "$TMP/$1/.agents/skills/$2"; printf -- '---\nname: %s\ndescription: %s\n---\nbody\n' "$2" "$3" > "$TMP/$1/.agents/skills/$2/SKILL.md"; }
+text() { printf "%${1}s" "" | sed "s/ /$2/g"; }
+skill_md desc-ok a "\"$(text 350 x)\"";    desc_case desc-ok ""
+skill_md desc-hebrew a "$(text 350 ש)";     desc_case desc-hebrew ""
+skill_md desc-long a "$(text 351 x)";       desc_case desc-long DESC-LONG
+skill_md desc-block a ">
+  $(text 200 x)
+  $(text 200 x)";                           desc_case desc-block DESC-LONG
+skill_md desc-plain a "$(text 200 x)
+  $(text 200 x)";   desc_case desc-plain DESC-LONG
+skill_md desc-none a x; sed -i 's/^description:/"description":/' "$TMP/desc-none/.agents/skills/a/SKILL.md"; desc_case desc-none DESC-NONE
+for i in $(seq 60); do skill_md desc-total "s$i" "$(text 349 x)"; done; desc_case desc-total DESC-TOTAL
+
 if [ "$fails" -ne 0 ]; then
-  echo "FAIL skills-layout-guard: $fails self-test case(s) failed — Pass 2b of audit-skills.sh is not doing its job; the real-repo result below would mean nothing"
+  echo "FAIL skills-layout-guard: $fails self-test case(s) failed — Pass 2b or the description limit of audit-skills.sh is not doing its job; the real-repo result below would mean nothing"
   exit 1
 fi
 
@@ -88,4 +107,9 @@ if [ "$code" -ne 0 ] || [ -n "$real" ]; then
   echo "FAIL skills-layout-guard: the repo's skills are not all locked and canonically mounted (see above)"
   exit 1
 fi
-echo "skills-layout-guard: 11 self-test cases passed; all $(ls -1 .claude/skills | wc -l | tr -d ' ') skills locked and mounted at ../../.agents/skills/<name>"
+if ! long=$(bash "$AUDIT" --desc-only "$REPO_ROOT" 2>&1); then
+  printf '%s\n' "$long"
+  echo "FAIL skills-layout-guard: skill descriptions are too long for the skill listing, which cuts their end (see above)"
+  exit 1
+fi
+echo "skills-layout-guard: 18 self-test cases passed; all $(ls -1 .claude/skills | wc -l | tr -d ' ') skills locked, mounted at ../../.agents/skills/<name>, descriptions within the limits"

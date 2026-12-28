@@ -20,7 +20,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import IconButton from "@/components/ui/IconButton";
-import Lightbox from "@/components/Lightbox";
+import Lightbox from "@/components/LazyLightbox";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const FACTS = "producer.detail.sections.products.facts";

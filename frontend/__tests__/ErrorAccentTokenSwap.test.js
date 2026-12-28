@@ -9,18 +9,14 @@
  * /dashboard/ (those carry e2e specs that assert the old class — a separate
  * surface, not swept here).
  *
- * Documented exception: components/PasswordStrength.jsx. The ruling says the
- * strength palette moves only if error/warning/success tokens all exist; there
- * was no warning token then, so the palette stayed as-is (ADR-038 later renamed
- * its shades to danger-500 / warning-500 at identical values). It doubles as the positive control below: the regex must still SEE
- * its text-red-500, or the walk is blind and a null proves nothing.
+ * PasswordStrength.jsx was the one exception until 24/12/2026, when its word
+ * moved to danger-600 for contrast (MEH-4467), so there is none now.
  */
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "..");
-const EXCEPTION = "components/PasswordStrength.jsx";
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -44,19 +40,18 @@ const RED = /\btext-(?:red|danger)-500\b/g;
 const OLD_GOLD = /["'`]#8B6914["'`]/gi;
 
 describe("MEH-1687 B — error/accent colours are tokens on public surfaces", () => {
-  it("corpus control: the walk is non-empty and the exception is visible to the regex", () => {
+  it("corpus control: the walk is non-empty and the regex sees what it must", () => {
     expect(files.length, "corpus control").toBeGreaterThan(200);
-    const exc = fs.readFileSync(path.join(ROOT, EXCEPTION), "utf8");
-    expect((exc.match(RED) || []).length, "positive control: PasswordStrength still red-500").toBeGreaterThan(0);
+    const bright = ["danger", "red"].map((scale) => `text-${scale}-500`);
+    expect(`"${bright[0]}"; "hover:${bright[1]}"; "text-danger-600"`.match(RED)).toEqual(bright);
   });
 
-  it("no text-red-500 outside the PasswordStrength exception", () => {
+  it("no text-red-500 on a public surface", () => {
     const offenders = [];
     let errorToken = 0;
     for (const rel of files) {
       const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
       if (/\btext-error\b/.test(src)) errorToken += 1;
-      if (rel === EXCEPTION) continue;
       src.split("\n").forEach((line, i) => {
         if (RED.test(line)) offenders.push(`${rel}:${i + 1}`);
         RED.lastIndex = 0;

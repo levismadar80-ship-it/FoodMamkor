@@ -1,5 +1,5 @@
 /**
- * MEH-3430 — «העלו תפריט» as mounted in the products card: the strip at 0
+ * MEH-3430 — «העלאת תפריט» as mounted in the products card: the strip at 0
  * products, the button at 3, and it steps aside while the add-product form is
  * open (review 18/11: the placement was only tested on MenuImport alone).
  *

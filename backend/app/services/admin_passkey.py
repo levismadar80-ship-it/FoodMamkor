@@ -39,8 +39,7 @@ from webauthn import (
     verify_registration_response,
 )
 from webauthn.helpers.exceptions import (
-    InvalidAuthenticationResponse,
-    InvalidRegistrationResponse,
+    WebAuthnException,
 )
 from webauthn.helpers.structs import (
     AuthenticatorSelectionCriteria,
@@ -107,8 +106,8 @@ def requires_passkey(db: Session, user: User) -> bool:
     """True when this sign-in must also show a passkey.
 
     Only an admin account, only once it has enrolled one, and only where the
-    feature is configured. A demoted account keeps its rows but signs in
-    with its password alone.
+    feature is configured. A role change to or from admin drops the account's
+    passkeys (forget_all), so a key never crosses that line.
     """
     if not enabled() or user.role != "admin":
         return False
@@ -129,24 +128,52 @@ def _unb64(text: str) -> bytes:
     return urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-def create_ticket(user: User, purpose: str, challenge: bytes) -> str:
+def create_ticket(user: User | None, purpose: str, challenge: bytes) -> str:
+    """`user=None` is a sign-in that starts with no account named
+    (services/owner_passkey.py): the ticket then carries no `sub`, and
+    open_ticket below refuses it."""
     now = datetime.now(timezone.utc)
     payload = {
-        "sub": str(user.id),
         "scope": TICKET_SCOPE,
         "purpose": purpose,
         "chal": _b64(challenge),
-        "tv": user.token_version,
         "jti": secrets.token_urlsafe(16),
         "iat": int(now.timestamp()),
+        # `iat` in full precision, to compare with a passkey's last use.
+        "at": now.timestamp(),
         "exp": now + timedelta(minutes=TICKET_MINUTES),
     }
+    if user is not None:
+        payload |= {"sub": str(user.id), "tv": user.token_version}
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
 
 
 def _prune_spent(now: float) -> None:
     for jti in [j for j, exp in _spent_tickets.items() if exp < now]:
         del _spent_tickets[jti]
+
+
+def read_ticket(token: str, purpose: str) -> tuple[dict[str, Any], bytes, str]:
+    """The claims, challenge and jti of a ticket that is ours, unexpired,
+    unspent and made for `purpose`. Says nothing about whose it is."""
+    try:
+        obj = jose_jwt.decode(token, _jwt_key(), algorithms=[settings.algorithm])
+        JWTClaimsRegistry(exp={"essential": True}).validate(obj.claims)
+    except (JoseError, ValueError, TypeError) as exc:
+        # TypeError: a made-up header (`"crit": 5`) trips joserfc itself.
+        raise PasskeyError("ticket") from exc
+    claims = obj.claims
+    if claims.get("scope") != TICKET_SCOPE or claims.get("purpose") != purpose:
+        raise PasskeyError("ticket scope")
+    jti = str(claims.get("jti") or "")
+    _prune_spent(time.time())
+    if not jti or jti in _spent_tickets:
+        raise PasskeyError("ticket spent")
+    try:
+        challenge = _unb64(str(claims.get("chal") or ""))
+    except ValueError as exc:
+        raise PasskeyError("ticket claims") from exc
+    return claims, challenge, jti
 
 
 def open_ticket(
@@ -159,29 +186,16 @@ def open_ticket(
     wrong purpose, a missing or blocked account, or a token_version that moved
     (a password change or "sign out everywhere" kills open tickets).
     """
-    try:
-        obj = jose_jwt.decode(token, _jwt_key(), algorithms=[settings.algorithm])
-        JWTClaimsRegistry(exp={"essential": True}).validate(obj.claims)
-    except (JoseError, ValueError) as exc:
-        raise PasskeyError("ticket") from exc
-    claims = obj.claims
-    if claims.get("scope") != TICKET_SCOPE or claims.get("purpose") != purpose:
-        raise PasskeyError("ticket scope")
-    jti = str(claims.get("jti") or "")
-    now = time.time()
-    _prune_spent(now)
-    if not jti or jti in _spent_tickets:
-        raise PasskeyError("ticket spent")
+    claims, challenge, jti = read_ticket(token, purpose)
     try:
         user_id = UUID(str(claims.get("sub")))
-        challenge = _unb64(str(claims.get("chal") or ""))
     except ValueError as exc:
         raise PasskeyError("ticket claims") from exc
     user = db.query(User).filter(User.id == user_id).first()
     if user is None or user.is_blocked or claims.get("tv") != user.token_version:
         raise PasskeyError("ticket account")
     if spend:
-        _spent_tickets[jti] = float(claims.get("exp") or now)
+        _spent_tickets[jti] = float(claims.get("exp") or time.time())
     return user, challenge, jti
 
 
@@ -219,7 +233,13 @@ def _descriptor(row: AdminPasskey) -> PublicKeyCredentialDescriptor:
     )
 
 
-def registration_options(db: Session, user: User) -> tuple[dict[str, Any], str]:
+def registration_options(
+    db: Session,
+    user: User,
+    *,
+    purpose: str = "register",
+    resident_key: ResidentKeyRequirement = ResidentKeyRequirement.PREFERRED,
+) -> tuple[dict[str, Any], str]:
     """The browser's `navigator.credentials.create` options, plus a ticket."""
     opts = generate_registration_options(
         rp_id=rp_id(),
@@ -229,12 +249,12 @@ def registration_options(db: Session, user: User) -> tuple[dict[str, Any], str]:
         user_display_name=str(user.name or user.email),
         exclude_credentials=[_descriptor(r) for r in passkeys_of(db, user)],
         authenticator_selection=AuthenticatorSelectionCriteria(
-            resident_key=ResidentKeyRequirement.PREFERRED,
+            resident_key=resident_key,
             user_verification=UserVerificationRequirement.REQUIRED,
         ),
     )
     options: dict[str, Any] = json.loads(options_to_json(opts))
-    return options, create_ticket(user, "register", opts.challenge)
+    return options, create_ticket(user, purpose, opts.challenge)
 
 
 def authentication_options(
@@ -267,7 +287,7 @@ def register(
             expected_origin=origins(),
             require_user_verification=True,
         )
-    except (InvalidRegistrationResponse, ValueError, KeyError, TypeError) as exc:
+    except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
         raise PasskeyError("registration") from exc
     taken = (
         db.query(AdminPasskey.id)
@@ -276,10 +296,9 @@ def register(
     )
     if taken is not None:
         raise PasskeyError("duplicate")
-    raw_transports = credential.get("response", {}).get("transports") or []
-    transports = ",".join(
-        t for t in raw_transports if isinstance(t, str) and t.isalnum()
-    )[:120]
+    raw_transports = credential.get("response", {}).get("transports")
+    listed = raw_transports if isinstance(raw_transports, list) else []
+    transports = ",".join(t for t in listed if isinstance(t, str) and t.isalnum())[:120]
     row = AdminPasskey(
         user_id=user.id,
         credential_id=verified.credential_id,
@@ -322,7 +341,7 @@ def authenticate(
             credential_current_sign_count=int(row.sign_count),
             require_user_verification=True,
         )
-    except (InvalidAuthenticationResponse, ValueError, KeyError, TypeError) as exc:
+    except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
         raise PasskeyError("authentication") from exc
     row.sign_count = verified.new_sign_count  # type: ignore[assignment]
     row.backup_state = verified.credential_backed_up  # type: ignore[assignment]
@@ -397,6 +416,18 @@ def spend_recovery_code(db: Session, user: User, code: str) -> bool:
 def remove_all(db: Session, user: User) -> None:
     """The last passkey went: the codes go with it (nothing left to recover)."""
     db.query(AdminRecoveryCode).filter(AdminRecoveryCode.user_id == user.id).delete()
+
+
+def forget_all(db: Session, user: User) -> bool:
+    """Drop every passkey and recovery code of an account whose role changes.
+
+    A business owner's passkey signs in alone; an admin's is a second step.
+    A key enrolled under one rule must not count under the other. True when
+    there was a passkey. The caller commits, together with the role.
+    """
+    dropped = db.query(AdminPasskey).filter(AdminPasskey.user_id == user.id).delete()
+    remove_all(db, user)
+    return dropped > 0
 
 
 def login_step(db: Session, user: User) -> dict[str, Any] | None:

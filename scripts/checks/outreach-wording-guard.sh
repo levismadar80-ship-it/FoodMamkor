@@ -4,10 +4,12 @@
 # Purpose:  Keep wording that confused businesses out of the messages the
 #           outreach skills send: conditional or scam-like money words,
 #           «וכך יישאר», and promises to delete a page.
-# Touches:  nothing — reads .agents/skills/mehamakor-*/ and
-#           .agents/skills/hebrew-human-comments/.
-# Does NOT: check the site's copy (frontend/messages/*.json — the pricing
-#           pages may say «בתקופת ההשקה»), nor the retired no-fee promise
+# Touches:  nothing — reads .agents/skills/mehamakor-*/,
+#           .agents/skills/hebrew-human-comments/, and the messages the admin
+#           screens hand out to send: admin.outreach.* and every key named
+#           «message» under admin.producers in frontend/messages/he.json.
+# Does NOT: check the rest of the site's copy (the pricing pages may say
+#           «בתקופת ההשקה»), nor the retired no-fee promise
 #           (fee-promise-guard.sh).
 # Related:  .agents/skills/mehamakor-daily-outreach/references/messages.md «דף העובדות»
 #           and «לא יוצא בשום הודעה לבית עסק».
@@ -17,6 +19,8 @@
 #           MEH-4312 (04/12/2026): «ואם לא מתאים, רק תכתבו ולא אפנה שוב» went
 #           out in a first message from an old thread draft; Sapir banned it
 #           in every message («זה נשמע מוזר»).
+#           MEH-4467 (25/12/2026): three WhatsApp texts in /admin/outreach were
+#           never read by this guard and still offered what had been dropped.
 #
 # THE RULE
 #   In a message line of those skills — a markdown quote line («> ...») or a
@@ -78,6 +82,35 @@ scan() {
   echo "findings=$found"
 }
 
+# The admin screens' ready-made messages, as quote lines «> <key>: <text>», so
+# the same scanner reads them. $1 = he.json, $2 = where to write.
+admin_messages() {
+  python3 - "$1" "$2" <<'PY'
+import json, sys
+def walk(node, path):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield from walk(value, path + [key])
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from walk(value, path + [str(i)])
+    else:
+        yield path, str(node)
+with open(sys.argv[1], encoding="utf-8") as f:
+    admin = json.load(f)["admin"]
+rows = [
+    f"> admin.{'.'.join(path)}: {line}\n"
+    for path, text in walk(admin, [])
+    if path[0] == "outreach" or (path[0] == "producers" and path[-1] == "message")
+    for line in text.splitlines()
+]
+if not any(row.startswith("> admin.producers.") for row in rows) or not any(row.startswith("> admin.outreach.") for row in rows):
+    sys.exit("no admin messages found: the keys moved, so this scan would pass on nothing")
+with open(sys.argv[2], "w", encoding="utf-8") as f:
+    f.writelines(rows)
+PY
+}
+
 default_files() {
   ls "$ROOT"/.agents/skills/mehamakor-*/SKILL.md "$ROOT"/.agents/skills/mehamakor-*/*.md \
      "$ROOT"/.agents/skills/mehamakor-*/references/*.md \
@@ -101,6 +134,14 @@ FIX
 > הבנתי, תודה שענית. העמוד נשאר מוסתר ולא יעלה לאתר, ולא אפנה שוב.
 | «אם מדובר בפרסומת?» guard-ok: the business's own question | נוסח 7 |
 FIX
+  printf '%s' '{"admin":{"outreach":{"note":"בתקופת ההשקה זה בחינם"},"producers":{"table":{"d":{"message":"שורה טובה\nלא מחייב"}},"other":"פרסומת"}}}' > "$tmp/he.json"
+  admin_messages "$tmp/he.json" "$tmp/admin.md" || exit 1
+  admin="$(scan "$tmp/admin.md" | tail -1)"
+  printf '%s' '{"admin":{"producers":{}}}' > "$tmp/moved.json"
+  if admin_messages "$tmp/moved.json" "$tmp/moved.md" 2>/dev/null; then echo "self-test FAILED: moved keys passed"; exit 1; fi
+  # admin: the outreach note and the second line of the producers message; a
+  # producers text that is not a message is not read.
+  if [ "$admin" != "findings=2" ]; then echo "self-test FAILED (admin=$admin, want 2)"; exit 1; fi
   bad="$(scan "$tmp/bad.md" | tail -1)"
   good="$(scan "$tmp/good.md" | tail -1)"
   # bad: line1 banned; line2 banned; line3 delete promise; line4 opt-out
@@ -111,7 +152,16 @@ FIX
   echo "self-test FAILED (bad=$bad, want 6; good=$good, want 0)"; exit 1
 fi
 
-if [ "$#" -gt 0 ]; then files=("$@"); else mapfile -t files < <(default_files); fi
+if [ "$#" -gt 0 ]; then files=("$@"); else
+  mapfile -t files < <(default_files)
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  if ! admin_messages "$ROOT/frontend/messages/he.json" "$tmp/he.json-admin"; then
+    echo "::error::outreach-wording-guard: could not read the admin messages in frontend/messages/he.json."
+    exit 1
+  fi
+  files+=("$tmp/he.json-admin")
+fi
 out="$(scan "${files[@]}")"
 printf '%s\n' "$out" | grep -v '^findings=' || true
 count="${out##*findings=}"

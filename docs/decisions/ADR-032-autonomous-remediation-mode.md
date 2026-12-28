@@ -83,7 +83,8 @@ and `/en` stayed broken._
    ADR-042 (14/11) and «licensing only» by the ADR-022 amendments (21/11,
    24/11); noted 11/12 (MEH-4604)
 2. **Destructive data** — `DROP`, deleting/rewriting rows, running a downgrade
-   on staging
+   on staging. A type change and `NOT NULL` on an existing column joined on
+   24/12/2026 (Sapir, MEH-4467; `SAPIR_RULES` in `squawk-new-revisions.sh`)
 3. **`main` / production deploy / release**
 4. **New env vars / secrets**
 5. The same failure ×3, or a finding implying the scope is wrong at its base
@@ -141,3 +142,10 @@ superseded by this ADR or retained with a staleness guard is an open decision
   because it is the number this decision was wrongly cited as
 - **MEH-1030** — the same class: a registry that stops matching and disables
   itself with no error
+
+## Amendment 2026-12-26: which RED items get the reviewer
+
+Sapir, 25/12/2026: a model review only for money, sign-in, privacy and data
+(testing.md «Rule 5a»). §2.5 holds for a RED item of those kinds; another RED
+item stops before merge only on the automatic checks and §2's proof. The ADR-016
+tiers do not change. Approved 26/12, cmsg_012An1cYf6zVpChkmTfa5HWa1mQra2Pw9YK3VwNK7uRLvL.

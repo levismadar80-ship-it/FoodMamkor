@@ -36,9 +36,10 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>
   ),
 }));
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "u1", role: "producer" }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "u1", role: "producer" }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
@@ -141,7 +142,7 @@ describe("EventForm — category is a real choice (MEH-2013)", () => {
     // Not <body>: proves "category" reached EVENT_FIELD_ORDER. EventForm maps
     // field name → element id directly (getElementById(firstInvalid)), so the
     // id IS the key — there is no separate id map to update.
-    expect(document.activeElement).toBe(container.querySelector("#category"));
+    expect(container.querySelector("#category")).toHaveFocus();
   });
 
   it("'אחר' is still selectable — only the preselection was removed", async () => {

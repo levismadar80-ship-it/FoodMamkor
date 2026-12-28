@@ -369,10 +369,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(em).toHaveCount(1);
     await expect(em).toHaveText(emText);
     expect(await computed(em, "font-style")).toBe("normal");
-    // "gold": the em shares the accent token with the eyebrow and differs from the h1's own ink.
-    const eyebrow = hero.getByText(PROCESS_HE.hero.eyebrow, { exact: true });
-    await expect(eyebrow).toHaveCount(1);
-    expect(await computed(em, "color")).toBe(await computed(eyebrow, "color"));
+    // "gold": the em has an ink of its own.
     expect(await computed(em, "color")).not.toBe(await computed(h1, "color"));
     // Unclipped: inside the viewport on both edges, no internal overflow.
     const vw = page.viewportSize()!.width;
@@ -386,41 +383,31 @@ test.describe("manual › /about/process (MEH-534)", () => {
 
   // MT:MEH-534:3 — 4 steps: mobile vertical list, desktop 4 columns; one icon per step; the "מאומת is a separate step" aside below.
   // MEH-2833 (#4199): each step's number 1–4 sits on a seed (data-testid
-  // process-step-seed) instead of the old 01–04 numeral; the seed is an svg too,
-  // so the icon count excludes it (svg[data-seed-color]).
-  test("four steps: a numbered seed each (1–4), titles from copy, an icon each, stacked on mobile / 4 columns on desktop, badge aside below", async ({
+  // process-step-seed) instead of the old 01–04 numeral. MEH-4467: no icon next
+  // to the seed, and one column at every width.
+  test("the steps: a numbered seed each, titles from copy, one under the other, badge aside below", async ({
     page,
-  }, testInfo) => {
+  }) => {
     await gotoProcess(page);
     const steps = scope(page).getByTestId("process-steps");
     await steps.scrollIntoViewIfNeeded();
     const items = steps.locator("li");
     await expect(items).toHaveCount(STEP_TITLES_HE.length);
-    await expect(steps.locator("li svg:not([data-seed-color])")).toHaveCount(STEP_TITLES_HE.length);
+    await expect(steps.locator("li svg:not([data-seed-color])")).toHaveCount(0);
     await expect(steps.locator("li svg[data-seed-color]")).toHaveCount(STEP_TITLES_HE.length);
     const boxes: { x: number; y: number; width: number; height: number }[] = [];
     for (let i = 0; i < STEP_TITLES_HE.length; i += 1) {
       const item = items.nth(i);
       await expect(item.getByTestId("process-step-seed")).toHaveText(`${i + 1}`);
-      await expect(item.getByRole("heading", { level: 3 })).toHaveText(STEP_TITLES_HE[i]);
-      await expect(item.locator("svg:not([data-seed-color])")).toHaveCount(1);
+      await expect(item.getByRole("heading", { level: 2 })).toHaveText(STEP_TITLES_HE[i]);
       boxes.push(await box(item));
     }
-    // MEH-3153: isMobile, not the project name — webkit-iphone13 is a phone too.
-    if (testInfo.project.use.isMobile) {
-      // Vertical list: each step starts below the previous one, sharing the same start edge.
-      for (let i = 1; i < boxes.length; i += 1) {
-        expect(boxes[i].y, `step ${i + 1} must sit below step ${i}`).toBeGreaterThanOrEqual(
-          boxes[i - 1].y + boxes[i - 1].height - 1,
-        );
-        expect(Math.abs(boxes[i].x - boxes[0].x), `step ${i + 1} must share the column`).toBeLessThan(2);
-      }
-    } else {
-      // Four columns: all on one row, each in its own horizontal slot.
-      for (let i = 1; i < boxes.length; i += 1) {
-        expect(Math.abs(boxes[i].y - boxes[0].y), `step ${i + 1} must sit on the same row`).toBeLessThan(2);
-        expect(boxes[i].x, `step ${i + 1} must occupy its own column`).not.toBe(boxes[i - 1].x);
-      }
+    // Each step starts below the previous one, sharing the same start edge.
+    for (let i = 1; i < boxes.length; i += 1) {
+      expect(boxes[i].y, `step ${i + 1} must sit below step ${i}`).toBeGreaterThanOrEqual(
+        boxes[i - 1].y + boxes[i - 1].height - 1,
+      );
+      expect(Math.abs(boxes[i].x - boxes[0].x), `step ${i + 1} must share the column`).toBeLessThan(2);
     }
     const aside = scope(page).getByTestId("process-badge-aside");
     await expect(aside).toContainText(PROCESS_HE.steps.badge_aside_title);
@@ -432,7 +419,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
   });
 
   // MT:MEH-534:4 — "What's checked": 3 cards (זהות · סיפור · שיחה) on the alt background.
-  //   MEH-2439 removed the decorative 01–03 card numerals (and the Marker's own).
+  //   MEH-2439 removed the decorative 01–03 card numerals.
   test("what's checked: three cards from copy on the alt-tone band, no decorative numerals", async ({
     page,
   }) => {
@@ -445,7 +432,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     for (let i = 0; i < EVERYONE_TITLES_HE.length; i += 1) {
       await expect(cards.nth(i)).toHaveText(EVERYONE_TITLES_HE[i]);
     }
-    // MEH-2439: no "0N" ornament anywhere in the band (cards or Marker).
+    // MEH-2439: no "0N" ornament anywhere in the band (cards).
     await expect(everyone.getByText(/^0\d/)).toHaveCount(0);
     // "background-alt": this band shares its fill with the matrix band and differs from the hero's.
     const bg = (el: Locator) => computed(el, "background-color");
@@ -458,7 +445,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     expect(everyoneBg).not.toBe(heroBg);
   });
 
-  // MT:MEH-534:5 — badge section: «מאומת» chip with the seal icon + the illustrative tooltip (date isolated so it does not flip); the "אין תג מאומת? זה לא אומר פחות" block with its kicker.
+  // MT:MEH-534:5 — badge section: «מאומת» chip with the seal icon + the illustrative tooltip (date isolated so it does not flip); the "אין תג מאומת?" block with its kicker.
   //   (The checklist calls the kicker gold; the page renders it `text-primary-dark` — colour not asserted, drift recorded.)
   test("badge section: verified chip with icon, tooltip with a bidi-isolated example date, the affirmative-absence block", async ({
     page,
@@ -483,9 +470,9 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(badge).toContainText(PROCESS_HE.badge.absence_kicker);
   });
 
-  // MT:MEH-534:6 — matrix group A: every category carries the «מאומת» tag; the honey row reads "שלושה רישיונות יחד…".
+  // MT:MEH-534:6 — matrix group A: every category carries the «מאומת» tag.
   //   Count is DERIVED (9 today — the checklist's "8" predates MEH-927's meat/fish split).
-  test("matrix group A: one row per licensed category, all tagged verified, honey's three-licence line", async ({
+  test("matrix group A: one row per licensed category, all tagged verified", async ({
     page,
   }) => {
     await gotoProcess(page);
@@ -502,7 +489,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
       seen.push(label);
       await expect(row.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
       await expect(row.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(0);
-      await expect(row).toContainText(label === CAT_A_HE.honey ? PROCESS_HE.matrix.honey_doc : PROCESS_HE.matrix.groupA_doc);
+      await expect(row).toContainText(PROCESS_HE.matrix.groupA_doc);
     }
     expect([...seen].sort(), "every group-A category from the copy renders exactly once").toEqual(
       [...expectedLabels].sort(),
@@ -653,9 +640,9 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     const text = (await article.textContent()) ?? "";
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(await computed(article, "direction")).toBe("rtl");
-    // The reason headings are brand green — the same token the closing band
-    // fills with (MEH-2827: the CTA moved onto that band, cream on green).
-    expect(await computed(h2s.first(), "color")).toBe(
+    // The numbers beside the reasons are brand green — the same token the closing
+    // band fills with (MEH-4467: the headings themselves are the text colour).
+    expect(await computed(article.getByTestId("why-local-numeral").first(), "color")).toBe(
       await computed(page.locator("[data-meets-footer]"), "background-color"),
     );
   });
@@ -679,7 +666,7 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
     expect(await computed(link, "text-decoration-line")).toContain("underline");
-    expect(await computed(link, "color")).toBe(await computed(money.getByRole("heading", { level: 2 }), "color"));
+    expect(await computed(link, "color")).toBe(await computed(money.getByTestId("why-local-numeral"), "color"));
   });
 
   // MT:MEH-1289:3 — CTA «גלו בתי עסק באזור שלכם» → /map (he); /en → /en/map is asserted in the /en test.

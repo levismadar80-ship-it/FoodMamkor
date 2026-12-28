@@ -35,7 +35,6 @@ from uuid import UUID
 import anyio
 from fastapi import BackgroundTasks, HTTPException
 from limits import parse as parse_limit
-from pydantic import BaseModel, ValidationError
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
@@ -49,7 +48,7 @@ from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_restock
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.mcp_owner_orders import _orders_enabled
+from app.services.mcp_owner_orders import _orders_enabled, _validated
 from app.services.mcp_owner_page import (
     _order_window,
     _payment,
@@ -66,7 +65,6 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
-from app.validation_messages import client_hint
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
@@ -78,6 +76,9 @@ _PURPOSE = b"mcp-owner-page-confirm:"
 # gets one budget for every applied write of one business (not per app), so
 # ten connected apps cannot multiply it.
 WRITE_BUDGET = "60/hour"
+# MEH-4900: every confirm counts here, a refused one too: it may already have
+# paid for the text review. Twice the write budget, so corrections still fit.
+TRY_BUDGET = "120/hour"
 _BUDGET_NAMESPACE = "mcp-owner-page-write"
 # A confirm token is spent when it is used: kept longer than CONFIRM_TTL, so
 # it cannot come back while it would still verify. The limiter's in-memory
@@ -164,14 +165,8 @@ def _clear_list(arguments: dict[str, Any], allowed: tuple[str, ...]) -> list[str
     return sorted(set(raw))
 
 
-def _page_validated(model: type[BaseModel], data: dict[str, Any]) -> Any:
-    try:
-        return model.model_validate(data)
-    except ValidationError as exc:
-        first = exc.errors()[0]
-        field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
-        message = str(first.get("msg", "")).removeprefix("Value error, ")
-        raise ToolInputError(f"{field}: {message}{client_hint(first)}") from None
+# The one check of a tool's arguments; the other tool files take it from here.
+_page_validated = _validated
 
 
 def _http_message(exc: HTTPException) -> str:
@@ -322,7 +317,8 @@ def _apply(
     """Run one dashboard save, its errors as tool errors, then its pings.
 
     `attempts` is (tool, limit) for a tool whose dashboard route has a limit
-    of its own (group buys, recipes, review replies): every try counts."""
+    of its own (group buys, workshops, recipes, review replies). Every try
+    counts, against it and against TRY_BUDGET."""
     db: Session = ctx.db
     producer_id = ctx.session.producer.id
     if attempts is not None and not _attempt_ok(attempts, producer_id):
@@ -331,7 +327,7 @@ def _apply(
             f"Too many tries of {attempts[0]} in a short time (the dashboard "
             f"allows {attempts[1]}). Try again later, or do it in the dashboard."
         )
-    if not _budget_ok(producer_id):
+    if not _attempt_ok(("any", TRY_BUDGET), producer_id) or not _budget_ok(producer_id):
         db.rollback()
         raise ToolInputError(
             "Too many changes from AI apps in the last hour. Try again later, "

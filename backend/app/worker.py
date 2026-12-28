@@ -39,7 +39,7 @@ def run_once(tick: int) -> list[str]:
     """One wake-up. Returns the names of the jobs it ran (for the log and the
     tests). Each job swallows its own exceptions, so this never raises."""
     from app import startup
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     ran: list[str] = []
     startup._run_email_outbox_job()

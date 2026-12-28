@@ -1,7 +1,7 @@
 // MEH-3816 — «הוספת הזמנה» is a compact form: the products open for ordering
 // with their steppers, not the whole public business page.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -66,6 +66,43 @@ describe("ManualOrderClient (MEH-3816)", () => {
     expect(screen.queryByText("ריבה")).toBeNull();
     expect(screen.queryByTestId("product-row")).toBeNull();
     expect(screen.getByTestId("free-lines")).toBeTruthy();
+  });
+
+  it("«נסו שוב» on a failed line keeps what she already picked", async () => {
+    // The line above and the form each read the menu: only the line's read fails.
+    let menuReads = 0;
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (url === `/producers/${PRODUCER}`) return { data: PRODUCER_PAGE };
+      menuReads += 1;
+      if (menuReads === 1) throw new Error("down");
+      return { data: MENU };
+    });
+    page();
+    fireEvent.click(await screen.findByTestId("order-add"));
+    expect(await screen.findByTestId("order-bar-open")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("order-preview-retry"));
+    await waitFor(() => expect(screen.queryByTestId("order-preview-retry")).toBeNull());
+    expect(screen.getByTestId("order-bar-open")).toBeTruthy();
+  });
+
+  it("«נסו שוב» after both reads failed brings the products", async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error("down"));
+    page();
+    const retry = await screen.findByTestId("order-preview-retry");
+    vi.mocked(api.get).mockImplementation(async (url) => ({ data: url === `/producers/${PRODUCER}` ? PRODUCER_PAGE : MENU }));
+    fireEvent.click(retry);
+    expect(await screen.findAllByTestId("manual-product")).toHaveLength(1);
+  });
+
+  it("MEH-4467: a product priced only in its sizes shows «מ-» and the lowest price", async () => {
+    const variants = [{ id: "s", name: "קטן", price_agorot: 2200, in_stock: true }, { id: "l", name: "גדול", price_agorot: 3800, in_stock: true }];
+    vi.mocked(api.get).mockImplementation(async (url) => ({
+      data: url === `/producers/${PRODUCER}`
+        ? { ...PRODUCER_PAGE, products: [{ id: BREAD, name: "חלה", price_min: null, price_max: null, variants }] }
+        : MENU,
+    }));
+    page();
+    expect((await screen.findByTestId("manual-product")).textContent).toMatch(/מ-22\s₪/);
   });
 
   it("«הוספה» brings the order bar, without the business's own contact circle", async () => {

@@ -22,7 +22,7 @@ const he = {
   "reviews.report.reason_other": "סיבה אחרת",
   "reviews.report.details_label": "פרטים נוספים (לא חובה)",
   "reviews.report.details_required": "ספרו לנו בכמה מילים מה הבעיה",
-  "reviews.report.success_toast": "תודה, הדיווח הגיע אלינו. נבדוק אותו בהקדם.",
+  "reviews.report.success_toast": "תודה, הדיווח הגיע אלינו. נבדוק אותו תוך 3 ימי עסקים.",
   "forms.missing.reason": "בחרו סיבה",
   "forms.missing.details": "כתבו בכמה מילים מה הבעיה",
   "modals.report_info.email_label": "מייל לעדכון חוזר (לא חובה)",
@@ -117,6 +117,8 @@ describe("MEH-3260 review report menu", () => {
     renderMenu();
     const d = await openDialog();
     expect(within(d).getByRole("heading", { name: "דיווח על ביקורת" })).toBeTruthy();
+    // A phone sheet, like the other forms a visitor opens (MEH-4467).
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeTruthy();
     expect(within(d).getByText("מה הבעיה בביקורת? נבדוק ונחליט אם להסיר אותה.")).toBeTruthy();
     expect(within(d).getAllByRole("radio")).toHaveLength(5);
     fireEvent.click(submit(d));
@@ -153,7 +155,7 @@ describe("MEH-3260 review report menu", () => {
       reporter_email: null,
     });
     expect(toast.success).toHaveBeenCalledWith(
-      "תודה, הדיווח הגיע אלינו. נבדוק אותו בהקדם.",
+      "תודה, הדיווח הגיע אלינו. נבדוק אותו תוך 3 ימי עסקים.",
       { duration: 4000 },
     );
   });

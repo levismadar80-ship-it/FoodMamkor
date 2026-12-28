@@ -51,7 +51,6 @@ vi.mock("@/lib/server-fetch", () => ({ serverFetch: (/** @type {string} */ url) 
 import middleware from "@/middleware";
 import { wantsMarkdown, markdownTwinPath, LISTED_PAGES } from "@/lib/md-twins";
 import { GET } from "@/app/agent-md/[...path]/route";
-import { formatAiAssistants } from "@/lib/ai-assistants";
 
 /** @param {string} pathname @param {Record<string, string>} headers */
 function req(pathname, headers = {}, method = "GET") {
@@ -143,7 +142,7 @@ describe("the new twins", () => {
   it("/mcp.md carries the docs page's sections and the server addresses", async () => {
     const { res, body } = await twin("mcp");
     expect(res.status).toBe(200);
-    expect(body.startsWith(`# ${he.mcp_docs.heading.replace("{assistants}", formatAiAssistants("he"))}\n`)).toBe(true);
+    expect(body.startsWith(`# ${he.mcp_docs.heading}\n`)).toBe(true);
     expect(body).toContain(`## ${he.mcp_docs.sections.technical.title}`);
     expect(body).toContain("- `search_businesses`: ");
     expect(body).toContain("https://mehamakor.co.il/api/mcp\n");
@@ -153,7 +152,7 @@ describe("the new twins", () => {
 
   it("/en/mcp.md is English", async () => {
     const { body } = await twin("en/mcp");
-    expect(body.startsWith(`# ${en.mcp_docs.heading.replace("{assistants}", formatAiAssistants("en"))}\n`)).toBe(true);
+    expect(body.startsWith(`# ${en.mcp_docs.heading}\n`)).toBe(true);
   });
 
   it("/events.md is the page's line in /llms.txt and its URL", async () => {

@@ -21,6 +21,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Link, getPathname } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { producerPath } from "@/lib/producer-path";
 
@@ -39,13 +40,13 @@ export default function OrderAccountOffer({ producerId }) {
   // in OrderStatusClient.jsx goes to the same address.
   const back = getPathname({ href: producerPath({ id: producerId }) ?? "/", locale });
   return (
-    <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-account-offer">
+    <Card className="space-y-2" data-testid="order-account-offer">
       <p className="font-semibold text-text">{t("title")}</p>
       <p className="text-sm text-fg-muted">{t("body")}</p>
       <Link href={`/register?redirect=${encodeURIComponent(back)}`} className={`${buttonLook("outlined", "md")} gap-2`} data-testid="order-account-offer-link">
         <UserPlus size={18} aria-hidden="true" />
         {t("cta")}
       </Link>
-    </div>
+    </Card>
   );
 }

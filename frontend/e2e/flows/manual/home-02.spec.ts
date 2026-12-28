@@ -333,11 +333,14 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(scope(page).getByTestId("geo-empty-notice")).toHaveText(PROD.geo_empty);
     await expect(scope(page).getByTestId("location-filter-chip"), "the location chip is dropped").toHaveCount(0);
     await expect(cards(page), "the grid is never left empty").toHaveCount(PAGE_SIZE);
-    const radii = seen.producers.filter((u) => u.searchParams.has("radius_km")).map((u) => u.searchParams.get("radius_km"));
+    // The «סינון» numbers are asked of the list on screen when the browser is
+    // idle (facets=true&limit=1, lib/use-facet-counts.js, Sapir 26/12): not a search.
+    const searches = seen.producers.filter((u) => u.searchParams.get("facets") !== "true");
+    const radii = searches.filter((u) => u.searchParams.has("radius_km")).map((u) => u.searchParams.get("radius_km"));
     // The «היכרות» band asks once for itself, always at 30 km (HomeFeaturedForPlace.jsx),
     // with the same parameters as the grid's retry. A second retry would make a third «30».
     expect([...radii].sort(), "one search at 15, one widening retry at 30, and the band's own at 30").toEqual(["15", "30", "30"]);
-    const fallback = seen.producers.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
+    const fallback = searches.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
     expect(fallback.map((u) => u.searchParams.get("sort")), "the fallback lists everyone, nearest first").toEqual(["distance"]);
   });
 
@@ -641,9 +644,10 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long.locator("img").first()).toHaveCSS("object-fit", "cover");
     const line = long.getByTestId("card-context");
     await expect(line.getByTestId("card-place")).toContainText(String(P5.city));
-    // One line, like Wolt and Airbnb cards (15/12): a long city ends in «…»
-    // inside its own box instead of wrapping.
-    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", "ellipsis");
+    // On a phone a long city wraps, so it can be read whole (MEH-4467). From
+    // 640px it ends in «…» inside its own box, on one line.
+    const wide = (page.viewportSize()?.width ?? 0) >= 640;
+    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", wide ? "ellipsis" : "clip");
     const [scrollW, clientW] = await line.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
     expect(scrollW, "the long city line does not spill sideways").toBeLessThanOrEqual(clientW + 1);
     const [lineBox, cardBox] = [await box(line), await box(long)];
@@ -651,20 +655,16 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     expect(lineBox.x + lineBox.width, "…and ends inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
   });
 
-  // MEH-2487 — the description under the card is at most two lines on desktop.
+  // MEH-2487 — the description under the card is at most two lines, on a phone too (23/12).
   //   `sm:block` used to replace line-clamp's display:-webkit-box, so the clamp
-  //   never applied and the text wrapped without limit. Mobile hides the row.
-  test("the card description is clamped to two lines on desktop and hidden on mobile", async ({ page }, testInfo) => {
+  //   never applied and the text wrapped without limit.
+  test("the card description is clamped to two lines", async ({ page }) => {
     await gotoFixtureFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const long = cards(page).filter({ has: page.getByRole("heading", { level: 3, name: P5.name, exact: true }) });
     await expect(long).toHaveCount(1);
     const desc = long.getByTestId("card-description");
     await expect(desc).toHaveCount(1);
-    if (!isDesktop(testInfo)) {
-      await expect(desc).toBeHidden();
-      return;
-    }
     await desc.scrollIntoViewIfNeeded();
     const m = await desc.evaluate((el) => {
       const cs = getComputedStyle(el);

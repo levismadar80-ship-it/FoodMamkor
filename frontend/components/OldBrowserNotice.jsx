@@ -15,7 +15,7 @@ export default function OldBrowserNotice({ title, body }) {
   return (
     <div data-old-browser-notice="" data-nosnippet="" className="bg-green-50 text-text border-b border-primary px-4 py-4 text-center">
       <p className="font-semibold text-base">{title}</p>
-      <p className="text-sm mt-1 mx-auto max-w-prose leading-relaxed text-balance">{body}</p>
+      <p className="text-sm mt-1 mx-auto max-w-read leading-relaxed text-balance">{body}</p>
     </div>
   );
 }

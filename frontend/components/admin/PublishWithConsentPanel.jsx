@@ -7,7 +7,10 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
@@ -40,7 +43,6 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
   // Optional proof: a screenshot of the written consent. Uploaded on pick, so
   // the publish request carries a URL and stays a small JSON body.
   const [shotUrl, setShotUrl] = useState(null);
-  const [shotBusy, setShotBusy] = useState(false);
   const [shotError, setShotError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -48,29 +50,13 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
   // suggested English address, which the admin confirms or edits here.
   const [slug, setSlug] = useState(null);
 
+  const { uploading: shotBusy, pick } = useImageUpload({ to: "consentShot", words: { failed: t("screenshot_error") }, onError: setShotError });
+
   // An upload in flight blocks submit: publishing mid-upload would drop the
   // screenshot the admin believes she attached.
   const canSubmit = note.trim() && consent && !busy && !shotBusy;
 
-  const pickShot = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setShotBusy(true);
-    setShotError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/person-photo/consent", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      setShotUrl(r.data.url);
-    } catch (err) {
-      setShotError(detailToMessage(err?.response?.data?.detail) || t("screenshot_error"));
-    } finally {
-      setShotBusy(false);
-    }
-  };
+  const pickShot = (e) => pick(e, setShotUrl);
 
   const publish = async (e) => {
     e.preventDefault();
@@ -108,11 +94,11 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
   };
 
   return (
-    <section
+    <Card as="section" padding="wide"
       data-testid="consent-publish-panel"
-      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
+      className="mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{t("title")}</h2>
+      <Heading level={2} size={3} className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
 
       <form onSubmit={publish} className="flex flex-col gap-4">
@@ -201,6 +187,6 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
           </Button>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }

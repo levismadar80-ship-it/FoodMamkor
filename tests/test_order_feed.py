@@ -221,6 +221,28 @@ def test_an_agreed_hour_is_the_event_time(client, db, flag_on):
     assert f"DTSTART:{hour:%Y%m%dT%H%M%S}Z" in body
 
 
+def test_a_parcel_is_a_whole_day_not_twelve_hours(client, db, flag_on):
+    # MEH-4293: its slot is the working day, 08:00-20:00, and it has no hour.
+    # 22:30 UTC is already the next day in Israel, summer and winter.
+    shop = Shop(db)
+    start = (utc_now() + timedelta(days=3)).replace(
+        hour=22, minute=30, second=0, microsecond=0
+    )
+    stored_order(
+        db,
+        shop,
+        "confirmed",
+        fulfilment="shipping",
+        slot_start=start,
+        slot_end=start + timedelta(hours=1),
+    )
+    body = _unfold(client.get(f"/calendar/orders/{_make(client, shop)}.ics").text)
+    day = start + timedelta(days=1)
+    assert f"DTSTART;VALUE=DATE:{day:%Y%m%d}\r\n" in body
+    assert f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}\r\n" in body
+    assert "DTSTART:" not in body
+
+
 def test_another_business_and_old_orders_stay_out(client, db, flag_on):
     shop, other = Shop(db), Shop(db)
     soon = utc_now() + timedelta(days=1)

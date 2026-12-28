@@ -100,7 +100,7 @@ class TestNumbers:
         _to, subject, body = _step5(sent_log)
         assert subject == onboarding_followup._EMAIL_5B_SUBJECT
         assert "צפיות בחנות שלכם: 3\n" in body
-        assert body.index("צפיות בחנות שלכם") < body.index('תג "מאומת"')
+        assert body.index("צפיות בחנות שלכם") < body.index("תג «מאומת»")
 
     def test_every_row_from_the_real_tables(self, db, sent_log):
         """Review finding: each of the four cells is read from its own table,
@@ -173,3 +173,12 @@ class TestNotOnTheSameDayAsFreshness:
         counters = pf.send_freshness_emails(db, now=NOW)
         assert counters["sent"] == 1
         assert len(sent) == 1
+
+
+def test_day_30_never_calls_mehamakor_small_or_new_and_never_scolds():
+    """MEH-4467, Sapir 24/12: Mehamakor is not presented as small or new, and
+    the email promises no weekly rhythm the owner did not agree to."""
+    body = onboarding_followup._EMAIL_5A_BODY
+    for phrase in ("פרויקט קטן", "מהראשונים", "פעם בשבוע", "נטושה"):
+        assert phrase not in body
+    assert "תודה שבחרתם להצטרף." in body

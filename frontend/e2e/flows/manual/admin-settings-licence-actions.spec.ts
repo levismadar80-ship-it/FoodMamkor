@@ -257,10 +257,10 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // /admin/reports + its two actions; /admin/users + block.
   await page.route((u) => /\/api\/admin\/reports\/?$/.test(u.pathname), (r) => json(r, reports));
   await page.route("**/admin/reports/*/dismiss", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { detail: "Report closed", status: "dismissed" }); });
-  await page.route("**/admin/producers/*/toggle-status", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
+  await page.route("**/admin/producers/*/toggle-status*", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
   await page.route((u) => /\/api\/admin\/users\/?$/.test(u.pathname), (r) => json(r, users));
   // MEH-3375: «חסום» opens a confirm that first reads the block's impact.
-  await page.route("**/admin/users/*/block-impact", (r) => json(r, { business_name: null, open_bookings: 0 }));
+  await page.route("**/admin/users/*/block-impact", (r) => json(r, { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 }));
   await page.route("**/admin/users/*/block", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
 
   return { items: () => items };
@@ -280,7 +280,11 @@ const posts = (writes: Rec[], tail: string) => writes.filter((w) => w.method ===
 async function openSettings(page: Page): Promise<void> {
   await page.goto("/admin/settings");
   await expect(block(page).getByRole("heading", { name: "רשימת בדיקה לפני אישור", exact: true }), "control: the checklist block never rendered").toBeVisible({ timeout: 15_000 });
-  await expect(labelInputs(page).first(), "control: the items never loaded").toBeVisible();
+  // A saved item is a line of text until «עריכה» opens its fields.
+  const edit = block(page).getByRole("button", { name: /^עריכה: / });
+  await expect(edit.first(), "control: the items never loaded").toBeVisible();
+  while (await edit.count()) await edit.first().click();
+  await expect(labelInputs(page).first()).toBeVisible();
 }
 
 async function openEdit(page: Page): Promise<void> {
@@ -434,17 +438,17 @@ test.describe("checklist editor — /admin/settings", () => {
     await expect(block(page).getByRole("button", { name: /מחק|מחיקה|הסר/ })).toHaveCount(0);
     await expect(block(page).getByRole("checkbox")).toHaveCount(7);
     await expect(block(page).getByText("בשימוש", { exact: true })).toHaveCount(7);
-    await expect(block(page).getByText("הופסק השימוש", { exact: true })).toHaveCount(0);
+    await expect(block(page).getByText("לא בשימוש", { exact: true })).toHaveCount(0);
   });
 
-  // MT:MEH-1399:9 — deactivating keeps the item visible (dimmed) here and drops it from the review flow.
-  test("a deactivated item stays here dimmed as «הופסק השימוש» and leaves the review flow", async ({ page }) => {
+  // MT:MEH-1399:9 — deactivating keeps the item visible here, marked «לא בשימוש», and drops it from the review flow.
+  test("a deactivated item stays here marked «לא בשימוש» and leaves the review flow", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openSettings(page);
     const gone = seed()[1].label;
     await block(page).getByRole("checkbox").nth(1).uncheck();
-    await expect(block(page).getByText("הופסק השימוש", { exact: true })).toHaveCount(1);
+    await expect(block(page).getByText("לא בשימוש", { exact: true })).toHaveCount(1);
     await saveBtn(page).click();
     await expect(savedMark(page)).toBeVisible();
     const sent = (puts(writes, "/admin/checklist-items")[0].body as { items: { label: string; active: boolean }[] }).items;
@@ -456,8 +460,9 @@ test.describe("checklist editor — /admin/settings", () => {
     await openSettings(page);
     await expect(labelInputs(page)).toHaveCount(7);
     await expect(labelInputs(page).nth(1)).toHaveValue(gone);
-    await expect(block(page).getByRole("listitem").nth(1)).toHaveClass(/opacity-60/);
-    await expect(block(page).getByText("הופסק השימוש", { exact: true })).toHaveCount(1);
+    await expect(block(page).getByRole("listitem").nth(1).getByRole("checkbox")).not.toBeChecked();
+    await expect(block(page).getByRole("listitem").nth(1).getByText("לא בשימוש", { exact: true })).toBeVisible();
+    await expect(block(page).getByText("לא בשימוש", { exact: true })).toHaveCount(1);
     await openQueueChecklist(page);
     await expect(page.getByRole("checkbox")).toHaveCount(6);
     await expect(page.getByRole("checkbox", { name: new RegExp(`^${gone}`) })).toHaveCount(0);
@@ -547,7 +552,7 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     expect((puts(writes, `/admin/producers/${PRODUCER_ID}`)[0].body as Record<string, unknown>).license_expires_at).toBe("2024-01-15");
     await page.waitForURL(/\/admin(\?|$)/);
     // The save-error toast copy (producers.form.errors.save) must not appear.
-    await expect(page.getByText("שגיאה בשמירה")).toHaveCount(0);
+    await expect(page.getByText("לא הצלחנו לשמור את בית העסק")).toHaveCount(0);
   });
 });
 
@@ -584,7 +589,10 @@ test.describe("double-submit protection — reports and users", () => {
     await page.goto("/admin/reports");
     await expect(page.getByRole("heading", { name: "דיווחים ובעיות" }), "control: the reports page never rendered").toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("עסק מדווח")).toBeVisible();
-    await expectSingleFire(page, page.getByRole("button", { name: "השהה עסק" }), () => posts(writes, "/toggle-status").length, 1, "the second click must not suspend twice");
+    // The shared Button (MEH-4467 «one shape for quiet buttons») is named
+    // «בטעינה…» while it works (ui/Button.jsx, MEH-3158), as the dismiss
+    // confirm below is named «מתעלמת…»: one locator follows both names.
+    await expectSingleFire(page, page.getByRole("button", { name: /^(השהה עסק|בטעינה…)$/ }), () => posts(writes, "/toggle-status").length, 1, "the second click must not suspend twice");
     expect(posts(writes, "/toggle-status")[0].url).toBe("/admin/producers/601/toggle-status");
   });
 
@@ -616,7 +624,7 @@ test.describe("double-submit protection — reports and users", () => {
     await expect(page.getByRole("heading", { name: "משתמשים" }), "control: the users page never rendered").toBeVisible({ timeout: 15_000 });
     const row = page.locator("tbody tr").filter({ has: page.getByText("דנה לוי", { exact: true }) });
     await expect(row).toHaveCount(1);
-    await row.getByRole("button", { name: "חסימה", exact: true }).click();
+    await row.getByRole("button", { name: /^חסימה: / }).click();
     // MEH-3375: the first click only opens the confirm; the double click moves to it.
     const confirm = page.getByTestId("block-confirm-submit");
     await expect(confirm).toBeEnabled();

@@ -88,6 +88,11 @@ def add_whatsapp(client, shop):
     return res.json()
 
 
+# What the person is told is kept about them, in full (MEH-4467).
+PRIVACY = verify.PRIVACY_LINE.format(privacy_url=verify.privacy_url())
+PRIVACY_PHONE = verify.PRIVACY_LINE_PHONE.format(privacy_url=verify.privacy_url())
+
+
 def token_from(mail):
     return mail[-1][2].split("token=")[1].split()[0]
 
@@ -127,6 +132,8 @@ def test_the_code_from_the_added_number_confirms_it(
     assert dest.verified_at is not None and dest.verify_hash is None
     assert wire["text"] and wire["text"][0][0] == f"+{STAFF_PHONE}"
     assert shop.producer.name in wire["text"][0][1]
+    # MEH-4467: the person is told what is kept about them.
+    assert wire["text"][0][1].endswith(PRIVACY_PHONE)
 
 
 @pytest.mark.parametrize(
@@ -185,6 +192,7 @@ def test_the_email_link_confirms_once(client, db, wire):
     body = res.json()
     assert body["email_sent"] is True and body["verify_code"] is None
     assert wire["mail"][0][0] == DESK_MAIL
+    assert wire["mail"][0][2].endswith(PRIVACY)  # MEH-4467
     token = token_from(wire["mail"])
     ok = client.post(verify.VERIFY_PATH, json={"token": token})
     assert ok.status_code == 200, ok.text

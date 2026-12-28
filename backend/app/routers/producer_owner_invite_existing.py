@@ -55,7 +55,7 @@ from app.auth import (
     _EMAIL_UNVERIFIED_DETAIL,
     require_verified_email,
 )
-from app.constants import TERMS_VERSION
+from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
@@ -92,6 +92,7 @@ from app.services.owner_invite_google import (  # MEH-3675
 )
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
+from app.services.social_post_queue import queue_social_post_after_commit
 from app.services.staff_membership import end_staff_membership
 
 logger = structlog.get_logger(__name__)
@@ -134,7 +135,7 @@ def _refuse_stale_session(locked: User, seen_version: int) -> None:
     if not locked.email_verified:
         raise HTTPException(status_code=403, detail=_EMAIL_UNVERIFIED_DETAIL)
     if (locked.token_version or 0) != seen_version:
-        raise HTTPException(status_code=401, detail="אסימון לא תקין")
+        raise HTTPException(status_code=401, detail=SIGN_IN_OVER_DETAIL)
 
 
 def _account_email(user: User) -> str:
@@ -271,6 +272,8 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     )
     if published:
         indexnow.schedule(background_tasks, p_urls)
+        # The same as `/accept` (MEH-3327): the page went live in this request.
+        queue_social_post_after_commit(db, p_id)
     background_tasks.add_task(
         notify_admin_owner_invite_accepted,
         p_name,  # type: ignore[arg-type]

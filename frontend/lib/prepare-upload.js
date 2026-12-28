@@ -10,8 +10,7 @@
  *           Never touches a GIF (may be animated), HEIC (most browsers cannot
  *           decode it; the server decides), a non-image, or a small file.
  * Related:  lib/api.js request interceptor (every FormData upload passes here);
- *           settings/page.jsx + ProductsSection.jsx call it before their own
- *           size check.
+ *           lib/image-upload.js calls it before its own size check.
  * History:  MEH-3400 (creation). Big sites: Meta and Discourse resize in the
  *           browser before upload (card MEH-3400).
  */

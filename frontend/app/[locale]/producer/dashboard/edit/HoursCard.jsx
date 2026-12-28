@@ -26,6 +26,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
@@ -33,6 +34,7 @@ import { detailToMessage } from "@/lib/errors";
 import { resolveStoreHours } from "@/lib/hours";
 import { upcomingSpecialCount } from "@/lib/special-hours";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EditAccordionCard from "@/components/EditAccordionCard";
 import WhatsThis from "@/components/WhatsThis";
@@ -111,7 +113,7 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
     >
       {showName && (
         <p id={nameId} className="text-sm font-medium text-text">
-          {loc.label || loc.city || tKind(loc.kind)}
+          {loc.label || (loc.city ? <CityName city={loc.city} /> : tKind(loc.kind))}
         </p>
       )}
       <LocationHoursField
@@ -152,7 +154,7 @@ function LocationHoursRow({ loc, showName, onDirty, onSaved }) {
 function HoursSection({ title, testId, id, children }) {
   return (
     <section id={id} className="scroll-mt-24 space-y-3 border-t border-border pt-4 first:border-t-0 first:pt-0" data-testid={testId}>
-      <h3 className="text-sm font-bold text-primary">{title}</h3>
+      <Heading level={3} size={5} className="text-primary">{title}</Heading>
       {children}
     </section>
   );

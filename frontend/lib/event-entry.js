@@ -8,19 +8,51 @@
 // understands. Field names diverge between the two APIs; the accent
 // ("green" event / "gold" experience) drives the species styling.
 import { findExperienceCategory } from "./event-categories";
+import { comingDate } from "./event-date-filter";
 
-export function toEventEntry(row, tab, t) {
+/**
+ * No place left to sign up for: the event's one pool of places, or every date
+ * of a workshop that has dates (MEH-3441: each date has its own places). An
+ * event people just come to has no sign-up to be full, one by arrangement has
+ * no date to be full on, and a cancelled one says so on its page. Same rule as the page's sign-up button (RegistrationCta).
+ * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean,
+ *   registration_method?: string | null, by_arrangement?: boolean, sessions?: Array<{ spots_left?: number | null }> | null }} row
+ */
+function noPlacesLeft(row) {
+  if (row.registration_method === "none" || row.is_active === false) return false;
+  if (row.sessions?.length) return row.sessions.every((s) => s.spots_left === 0);
+  return !row.by_arrangement && row.max_participants != null && row.spots_left === 0;
+}
+
+/** The row dated by its next date from `today`, or as it came with no day. @param {any} row @param {string | null} today */
+const datedFrom = (row, today) => (today ? comingDate(row, today) : row);
+
+/**
+ * @param {any} row   an /events or /experiences row
+ * @param {string} tab "events" | "experiences"
+ * @param {any} t     the list's translator
+ * @param {string | null} [today] Israel's day ("YYYY-MM-DD"). Given, a workshop
+ *   row is dated by its next date from that day on; left out, the row keeps its
+ *   own date. Never read from the clock here: under `cacheComponents` a client
+ *   component that reads the clock while a page is prerendered is dropped from
+ *   the server HTML, and /events and /experiences failed the build that way
+ *   (MEH-4467). A client caller passes useIsraelToday(), which gives the
+ *   server's render time while hydrating (lib/use-israel-today.js).
+ */
+export function toEventEntry(row, tab, t, today = null) {
   const isExp = tab === "experiences";
   // MEH-2461: an organizer-owned event names its organizer with the approved
   // «מארגן: {name}» line; a business keeps the bare business name.
   const isOrganizerEvent = !isExp && row.owner_kind === "organizer" && row.producer_name;
+  // A recurring workshop shows its next coming date on every card.
+  const next = datedFrom(row, today);
   return {
     id: row.id,
     title: row.title,
-    date: row.event_date,
+    date: next.event_date,
     // MEH-4020: «בתיאום מראש» — the date is a placeholder, the row says so.
     byArrangement: isExp && Boolean(row.by_arrangement),
-    time: row.event_time,
+    time: next.event_time,
     endTime: row.end_time ?? null, // MEH-2469
     // MEH-2666: the experience page names the host's business (MEH-2476);
     // the list row matches it and falls back to her name only without one.
@@ -44,6 +76,7 @@ export function toEventEntry(row, tab, t) {
     price: isExp ? row.price_per_person : row.price,
     // MEH-4423: «מחיר בפנייה» — the row says so instead of the free label.
     priceOnRequest: Boolean(row.price_on_request),
+    noPlaces: noPlacesLeft(row), // MEH-4467
     description: row.description,
     accent: isExp ? "gold" : "green",
     href: isExp ? `/experiences/${row.id}` : `/events/${row.id}`,

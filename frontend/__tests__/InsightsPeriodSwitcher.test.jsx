@@ -63,7 +63,7 @@ describe("insights period switcher (MEH-2570)", () => {
     renderPage();
     const group = await screen.findByTestId("insights-period");
     const buttons = within(group).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["7 ימים", "30 ימים", "הכל"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["7 ימים", "30 ימים", "הכול"]);
     expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true", "false"]);
     expect(screen.getAllByTestId("windowed-value")).toHaveLength(4);
     expect(firstValue()).toBe("340");

@@ -16,18 +16,20 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { SealCheck } from "@phosphor-icons/react";
-import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
-import { prepareUpload } from "@/lib/prepare-upload";
-import { detailToMessage } from "@/lib/errors";
+import { CheckCircle, Clock, WarningCircle } from "@phosphor-icons/react";
+import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
+import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"]; // as errors.upload_type says
+// MEH-4467: a check mark stood beside «not approved» too, and an approved stamp
+// said nothing, so its owner could not tell it was on the product's page.
+/** @type {Record<string, typeof Clock>} */
+const STATUS_ICON = { pending: Clock, approved: CheckCircle, rejected: WarningCircle };
+
 const SUPERVISOR_MAX = SHARED.field_max.ProductCreate.packaging_supervisor;
 
 /**
@@ -42,30 +44,6 @@ export function stampPayload(f) {
   };
 }
 
-/**
- * One owner photo to Cloudinary; its URL. Throws `{ key }` (a
- * `settings.products.errors` key) for a file the server would refuse, before
- * it is sent. MEH-4590: the menu import's row photo uses it too.
- * @param {File} picked @returns {Promise<string>}
- */
-export async function uploadPhoto(picked) {
-  const file = await prepareUpload(picked); // MEH-3400: shrink a camera photo first
-  if (!ALLOWED_TYPES.includes(file.type)) throw { key: "upload_type" };
-  if (file.size > MAX_UPLOAD_BYTES) throw { key: "upload_size" };
-  const fd = new FormData();
-  fd.append("file", file);
-  const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-  return r.data.url;
-}
-
-/**
- * What to tell the owner when `uploadPhoto` failed.
- * @param {any} err @param {(k: string) => string} tErr
- */
-export function uploadPhotoError(err, tErr) {
-  return (!err?.key && detailToMessage(err?.response?.data?.detail)) || tErr(err?.key ?? "upload_failed_fallback");
-}
-
 /** @param {Record<string, any>} f */
 export function hasStamp(f) {
   return Boolean((f.packaging_supervisor || "").trim() || f.packaging_stamp_url);
@@ -77,27 +55,19 @@ export function hasStamp(f) {
  */
 export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }) {
   const tFacts = useTranslations("producer.detail.sections.products.facts");
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const helpId = `${idPrefix}-stamp-help`;
   // The stored status says nothing about an edit not yet saved.
   const status = form.packaging_stamp_status;
+  const StatusIcon = STATUS_ICON[status];
 
+  const { uploading, pick } = useImageUpload({
+    words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
+    onError: (m) => setError(m ?? ""),
+  });
   /** @param {import("react").ChangeEvent<HTMLInputElement>} e */
-  const onUpload = async (e) => {
-    const picked = e.target.files?.[0];
-    e.target.value = "";
-    if (!picked) return;
-    setUploading(true);
-    setError("");
-    try {
-      set({ packaging_stamp_url: await uploadPhoto(picked), packaging_stamp_status: null });
-    } catch (err) {
-      setError(uploadPhotoError(err, tErr));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const onUpload = (e) =>
+    pick(e, (url) => set({ packaging_stamp_url: url, packaging_stamp_status: null }));
 
   return (
     <div data-testid="product-stamp-field">
@@ -112,6 +82,7 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
         onChange={(e) => set({ packaging_supervisor: e.target.value, packaging_stamp_status: null })}
       />
       <p id={helpId} className="mt-1 text-xs text-fg-muted">{tForm("stamp_help")}</p>
+      <AiNotice kind="stamp" testId="stamp-ai-notice" />
       <div className="mt-2 flex items-center gap-3">
         {form.packaging_stamp_url && (
           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm border border-border">
@@ -130,9 +101,9 @@ export default function PackagingStampField({ idPrefix, form, set, tForm, tErr }
           </Button>
         )}
       </div>
-      {(status === "pending" || status === "rejected") && (
-        <p className="mt-1 inline-flex items-center gap-1 text-xs text-fg-muted" data-testid={`product-stamp-status-${status}`}>
-          <SealCheck size={14} aria-hidden="true" />
+      {StatusIcon && (
+        <p className="mt-1 flex items-start gap-1 text-xs text-fg-muted" data-testid={`product-stamp-status-${status}`}>
+          <StatusIcon size={14} aria-hidden="true" className="mt-px shrink-0" />
           {tForm(`stamp_status_${status}`)}
         </p>
       )}

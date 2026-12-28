@@ -22,20 +22,24 @@ import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import SHARED from "@/lib/server-constants.json";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
   const tMissing = useTranslations("forms.missing");
-  const [message, setMessage] = useState("");
-  const [email, setEmail] = useState("");
+  // Kept while the window is closed: the page draws it only while it is open.
+  const [message, setMessage, forgetMessage] = useKeptDraft(`report-info:${producerSlug}`, "");
+  const [email, setEmail, forgetEmail] = useKeptDraft(`report-info-email:${producerSlug}`, "");
   // MEH-3112: a signed-in visitor's own email, still editable.
-  const refillEmail = useAccountPrefillValue(setEmail, "email");
+  useAccountPrefillValue(setEmail, "email");
   const [loading, setLoading] = useState(false);
 
   const badEmail = email.trim() !== "" && !validateEmail(email);
@@ -58,9 +62,8 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
         reporter_email: email.trim() || null,
       }, ...(await humanCheck("report", host)));
       showToast.success(t("toasts.success"), { duration: 4000 });
-      setMessage("");
-      setEmail("");
-      refillEmail();
+      forgetMessage();
+      forgetEmail();
       onClose();
     } catch (err) {
       showToast.error(robotRefusal(err) || t("toasts.error"));
@@ -78,19 +81,19 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
   // click inside the panel. role="presentation" marks the wrapper non-semantic,
   // matching LoginPromptModal.jsx:87.
   return (
-    <Dialog labelledBy="report-info-title" size="sm" onClose={onClose}>
-        <h2
+    <Dialog labelledBy="report-info-title" size="sm" mobileSheet onClose={onClose}>
+        <Heading level={2} size={3}
           id="report-info-title"
-          className="font-headline-md text-lg font-bold text-text mb-4"
+          className="mb-4"
         >
           {t("title")}
-        </h2>
+        </Heading>
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          <RequiredNote />
           <Textarea
             id="report-info-message"
             error={missing.of("report-info-message")}
-            autoFocus
             data-autofocus
             required
             {...serverTextLimit(SHARED.field_max.ProducerInfoReportCreate.message)}

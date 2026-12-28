@@ -24,7 +24,9 @@ from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
     hide_business,  # MEH-2871
 )
 from app.services.product_order_guards import refuse_delete_with_open_orders  # MEH-3262
+from app.services import billing_receipt_details, billing_report  # MEH-3180
 from app.services import retired_slugs  # MEH-2528
+from app.services import admin_passkey
 from app.services import indexnow  # MEH-2852
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
@@ -69,22 +71,12 @@ from app.services.producer_approval import (
     _assert_approvable,
     _ensure_unique_slug,  # noqa: F401 — MEH-3843: tests import it from here
 )
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, refuse_if_decided_since
 from app.services.producer_queries import get_producer_or_404
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-def _yes_no(value: object) -> bool:
-    """Parse Hebrew/English yes/no values from Excel."""
-    if value is None:
-        return False
-    if isinstance(value, bool):
-        return value
-    s = str(value).strip().lower()
-    return s in ("כן", "yes", "y", "true", "1", "v", "✓")
 
 
 @router.get("/producers", response_model=list[ProducerAdminOut])
@@ -208,6 +200,9 @@ _TOGGLEABLE_STATUSES = {"approved", "inactive"}
 def toggle_producer_status(
     producer_id: UUID,
     background_tasks: BackgroundTasks,
+    # MEH-4467: a toggle flips whatever it finds, so a second «השהה» from an
+    # old list put the page back live (app/api_errors.py).
+    expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -216,6 +211,7 @@ def toggle_producer_status(
     Refuses any other source status with 409 — use the approve/reject flow.
     """
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-769: block the rejected/pending → approved force-flip. Final user-
     # facing Hebrew lives in the frontend message key
     # (admin.producers.toggle.invalid_transition); this detail is the API
@@ -335,6 +331,7 @@ def admin_delete_producer(
     # she is unlinked — read which ones now, recompute them after the commit.
     owner_reviewed = reviewed_by_owners_of(db, producer.id)
     linked = db.query(User).filter(User.producer_id == producer.id)
+    demoted = linked.filter(User.role != "admin").all()
     # Refs MEH-4467: an admin linked to the page (a legacy row) stays an admin.
     # Deleting a business is not a way to take admin rights from someone.
     linked.filter(User.role != "admin").update(
@@ -343,12 +340,17 @@ def admin_delete_producer(
     linked.update(
         {"producer_id": None, "is_producer": False}, synchronize_session=False
     )
+    # After the users rows, the order every other writer locks them in.
+    for owner in demoted:
+        admin_passkey.forget_all(db, owner)
     db.flush()
 
     # MEH-2528: the deleted business's URL stays reserved — hard delete frees
     # the UNIQUE slot, and without the tombstone the next business with this
     # name would inherit every link to this one.
     retired_slugs.retire_slug(db, producer, "deleted")
+    billing_report.forget_words(db, cast(UUID, producer.id))
+    billing_receipt_details.forget_unused(db, cast(UUID, producer.id))
 
     # MEH-816: phone_otp_tokens cascade via the DB FK (ondelete=CASCADE) plus
     # passive_deletes=True on the Producer.otp_tokens backref (MEH-773 Chunk B),

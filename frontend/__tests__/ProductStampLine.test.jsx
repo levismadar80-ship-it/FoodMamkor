@@ -44,14 +44,14 @@ describe("ProductStampLine", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("sheet: the line, its source and the stamp photo that opens full size", () => {
+  it("sheet: the line, its source and the stamp photo that opens full size", async () => {
     render(<ProductStampLine product={stamped} variant="sheet" />);
     const block = screen.getByTestId("product-sheet-stamp");
     expect(block.textContent).toContain(`על האריזה: בהשגחת ${BODY}`);
     expect(block.textContent).toContain("לפי צילום האריזה שבית העסק העלה");
     expect(screen.queryByTestId("lightbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "צילום החותמת על האריזה" }));
-    expect(screen.getByTestId("lightbox").textContent).toBe(STAMP);
+    expect((await screen.findByTestId("lightbox")).textContent).toBe(STAMP);
   });
 
   it.each(["row", "sheet"])("never says «כשר» (%s)", (variant) => {

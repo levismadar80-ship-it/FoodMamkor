@@ -10,7 +10,7 @@ Does NOT: touch funded groups (they reached the goal; the business closes them
           email the business twice: a group that got the MEH-3897 refund note
           (services/prepay_refunds.py) already heard there that it closed.
 Related:  startup._run_group_buy_expiry_job (the daily trigger, 06:00 UTC) ·
-          group_buys._public_group_buys (MEH-2540 already hides these) ·
+          public_group_buys_query (MEH-2540 already hides these) ·
           group_buy_delist.cancel_live_group_buys (same lock + recipients shape).
 History:  MEH-3287 (creation) · MEH-3897 (refund note to the business) ·
           MEH-4416 (freeze_tier_prices: a funded tiered group's final price) ·
@@ -26,6 +26,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.services import group_buy_capacity as capacity
 from app.services.booking_cancellations import owner_emails
 from app.services.group_buy_notifications import (
     BusinessNews,
@@ -39,10 +40,28 @@ from app.services.group_buy_pricing import (
     freeze_final_price,
     participant_unit_price,
 )
-from app.services.prepay_refunds import Mail, group_buy_cancel_mails, send_mails
+from app.services.group_buy_state import move
+from app.services.prepay_refunds import (
+    Mail,
+    group_buy_cancel_mails,
+    group_payers,
+    send_mails,
+)
 from app.utils.clock import utc_now
+from app.utils.money import format_price
 
 logger = logging.getLogger(__name__)
+
+
+def member_emails(db: Session, gb: GroupBuy) -> list[str]:
+    """The address of everyone who joined, for an email sent after the commit."""
+    rows = (
+        db.query(User.email)
+        .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
+        .filter(GroupBuyCommit.group_buy_id == gb.id)
+        .filter(User.email_verified.is_(True))  # MEH-4900
+    )
+    return [email for (email,) in rows if email]
 
 
 def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
@@ -61,36 +80,48 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         .with_for_update(skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, bool]] = []
+    outbox: list[tuple[str, str, str, bool, bool, str]] = []
     refunds: list[Mail] = []
     closed: list[tuple[list[str], BusinessNews, bool]] = []
     for gb in due:
         # MEH-3897: a group that was funded and fell back may hold payments.
         refund = group_buy_cancel_mails(db, gb, "expired")
         refunds += refund
+        payers = group_payers(db, gb)
         producer = db.get(Producer, gb.producer_id)
         name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)  # MEH-2952
-        for (email,) in (
-            db.query(User.email)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        ):
-            if email:
-                outbox.append((email, gb.title, name, test_cause))  # type: ignore[arg-type]
+        for email in member_emails(db, gb):
+            outbox.append(
+                (
+                    email,
+                    gb.title,  # type: ignore[arg-type]
+                    name,
+                    test_cause,
+                    email in payers,
+                    str(gb.producer_id),
+                )
+            )
         if producer and not refund:  # the refund note opens with the same news
             news = business_closed_below_goal(
                 str(gb.title or ""),
-                len(gb.commits),
+                capacity.all_people(gb, len(gb.commits)),  # MEH-4802
                 int(gb.min_participants),
+                outside=capacity.outside(gb)[0],
             )
             closed.append((owner_emails(db, producer), news, test_cause))
-        gb.status = "cancelled"  # type: ignore[assignment]
+        move(gb, "cancelled")
     db.commit()
-    for email, title, name, test_cause in outbox:
+    for email, title, name, test_cause, paid, producer_id in outbox:
         try:
-            notify_participant_expired(email, title, name, test_cause=test_cause)
+            notify_participant_expired(
+                email,
+                title,
+                name,
+                test_cause=test_cause,
+                may_have_paid=paid,
+                producer_id=producer_id,
+            )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception("[group-buy] expiry email to a participant failed")
     send_mails(refunds)
@@ -114,8 +145,6 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
     are closed after the deadline (group_buys.commit / cancel_commit), so the
     units read here are final. Emails go out after the commit.
     """
-    from app.routers.group_buys import format_price
-
     cutoff = now or utc_now()
     due = (
         db.query(GroupBuy)
@@ -147,6 +176,7 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
             db.query(User.email, GroupBuyCommit.quantity)
             .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
             .filter(GroupBuyCommit.group_buy_id == gb.id)
+            .filter(User.email_verified.is_(True))  # MEH-4900
             .all()
         )
         for email, quantity in sorted({(str(e), q or 1) for e, q in rows if e}):

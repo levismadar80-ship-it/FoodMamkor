@@ -22,7 +22,7 @@ import { loginLinkFor } from "@/lib/safe-redirect";
 export default function OwnerLoginLink({ children }) {
   const { user, loading } = useAuth();
   const locale = useLocale();
-  const box = "mx-auto mt-1 flex w-fit min-h-touch items-center justify-center rounded-md px-2 text-sm font-medium text-primary underline underline-offset-4";
+  const box = "-ms-2 mt-1 flex w-fit min-h-touch items-center justify-center rounded-md px-2 text-sm font-medium text-primary underline underline-offset-4 sm:mx-auto";
 
   // Signed in: nothing to sign in to. The box stays, so the photo under it
   // does not move when the session is read.

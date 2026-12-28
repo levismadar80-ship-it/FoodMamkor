@@ -9,7 +9,7 @@
  * Does NOT: own the selection, render the panels, or touch the URL. The page
  *           keeps the state; a panel names its tab with `aria-labelledby` set
  *           to `pillTabId(idPrefix, value)` and carries `id={pillPanelId(...)}`.
- * Related:  hooks/useTabsKeyboard.js (the arrows, RTL mapping) ·
+ * Related:  hooks/useTabsKeyboard.js (the arrows, by the page's direction) ·
  *           app/[locale]/settings/page.jsx · app/[locale]/producer/dashboard/orders/page.js
  * History:  MEH-4375 — lifted from /settings when the orders page became the
  *           second page with the same row (rule of two, MEH-3612).
@@ -32,9 +32,10 @@ export const pillPanelId = (prefix, value) => `${prefix}-panel-${value}`;
  *   onChange: (value: string) => void,
  *   idPrefix?: string,
  *   className?: string,
+ *   equal?: boolean,
  * }} props
  */
-export default function PillTabs({ label, tabs, value, onChange, idPrefix, className = "" }) {
+export default function PillTabs({ label, tabs, value, onChange, idPrefix, className = "", equal = false }) {
   const onKeyDown = useTabsKeyboard(onChange);
   // MEH-4464: on a phone the row scrolls sideways; a tab opened by a link
   // (?tab=) or picked by keyboard could sit outside it. Bring it in, along
@@ -74,7 +75,7 @@ export default function PillTabs({ label, tabs, value, onChange, idPrefix, class
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.value)}
-            className={`flex-none inline-flex items-center justify-center gap-2 min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm font-medium transition whitespace-nowrap focus-ring ${
+            className={`${equal ? "flex-1 basis-0" : "flex-none"} inline-flex items-center justify-center gap-2 min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm font-medium transition whitespace-nowrap focus-ring ${
               active ? "bg-primary text-white" : "text-fg-muted hover:text-text"
             }`}
           >

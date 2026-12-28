@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Module:   experience-draft
- * Purpose:  Put a «יש לכם מודעה על החוויה?» draft into the experience form's
+ * Purpose:  Put a «יש לכם מודעה על הסדנה או החוויה?» draft into the experience form's
  *           state: a field the draft fills replaces the form's value, a field
  *           it leaves empty keeps what the owner already typed.
  * Does NOT: call the server or save (components/FormFillBox.jsx reads,

@@ -29,6 +29,13 @@ const Term = z.union([
 const Month = z.array(Term).catch([]);
 const Payload = z.object({ this_month: Month, last_month: Month }).partial();
 
+/** MEH-4467: known and with no term this month or last (see InsightsNotYet).
+ * @param {unknown} terms */
+export function noSearchTerms(terms) {
+  const parsed = Payload.safeParse(terms);
+  return Boolean(terms) && parsed.success && !parsed.data.this_month?.length && !parsed.data.last_month?.length;
+}
+
 /**
  * @param {{ terms?: unknown }} props
  */
@@ -43,6 +50,7 @@ export default function SearchTermsCard({ terms }) {
   // Early in a month the list is short: show last month until this one has a term.
   const useLast = thisMonth.length === 0 && lastMonth.length > 0;
   const rows = useLast ? lastMonth : thisMonth;
+  if (rows.length === 0) return null;
   const fmt = numberFormat(locale);
 
   return (
@@ -53,36 +61,30 @@ export default function SearchTermsCard({ terms }) {
       tooltip={t("tooltip")}
       windowLabel={useLast ? t("last_month") : t("this_month")}
     >
-      {rows.length === 0 ? (
-        <p className="text-sm text-fg-muted" data-testid="insights-search-terms-empty">
-          {t("empty")}
-        </p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {rows.map((r) => (
-            <li key={r.term} className="py-2 first:pt-0 last:pb-0" data-testid="insights-search-terms-row">
-              {/* A visitor typed it: up to 60 characters, maybe with no space (a
-                  pasted link). Breaks only where it cannot fit, so it stays
-                  inside the card at 390 (MEH-3200 placement audit). */}
-              <p className="text-sm font-semibold text-text [overflow-wrap:anywhere]" dir="auto" data-testid="insights-search-terms-term">{r.term}</p>
-              {"rare" in r ? (
-                <p className="text-xs text-fg-muted" data-testid="insights-search-terms-rare">
-                  {t("rare")}
-                </p>
-              ) : (
-                <p className="text-xs text-fg-muted tabular-nums" data-testid="insights-search-terms-funnel">
-                  {t("funnel", {
-                    // English ICU formats the plural count itself; Hebrew interpolates it.
-                    shown: locale === "en" ? r.shown : fmt.format(r.shown),
-                    clicked: fmt.format(r.clicked),
-                    contacted: fmt.format(r.contacted),
-                  })}
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="divide-y divide-border">
+        {rows.map((r) => (
+          <li key={r.term} className="py-2 first:pt-0 last:pb-0" data-testid="insights-search-terms-row">
+            {/* A visitor typed it: up to 60 characters, maybe with no space (a
+                pasted link). Breaks only where it cannot fit, so it stays
+                inside the card at 390 (MEH-3200 placement audit). */}
+            <p className="text-sm font-semibold text-text [overflow-wrap:anywhere]" dir="auto" data-testid="insights-search-terms-term">{r.term}</p>
+            {"rare" in r ? (
+              <p className="text-xs text-fg-muted" data-testid="insights-search-terms-rare">
+                {t("rare")}
+              </p>
+            ) : (
+              <p className="text-xs text-fg-muted tabular-nums" data-testid="insights-search-terms-funnel">
+                {t("funnel", {
+                  // English ICU formats the plural count itself; Hebrew interpolates it.
+                  shown: locale === "en" ? r.shown : fmt.format(r.shown),
+                  clicked: fmt.format(r.clicked),
+                  contacted: fmt.format(r.contacted),
+                })}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </InsightCardFrame>
   );
 }

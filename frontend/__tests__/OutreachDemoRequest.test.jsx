@@ -178,3 +178,20 @@ describe("DemoDraftCell", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+// Spec 80 measures the phone, but only the links the staging data happens to draw:
+// a lead with a site, a note link or a matching draft can be missing there (MEH-4467).
+describe("every link on a lead has a finger-sized row", () => {
+  it("the site, a note link and the matching draft", () => {
+    const full = lead({ website: "https://ruti.example.com", notes: "https://facebook.com/ruti" });
+    render(
+      <>
+        <SelfRequestBadge lead={full} t={t} />
+        <DemoDraftCell lead={full} t={t} onSent={vi.fn()} />
+      </>,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(3);
+    for (const link of links) expect(link).toHaveClass("inline-flex", "min-h-touch");
+  });
+});

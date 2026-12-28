@@ -51,10 +51,14 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
   const [reviewed, setReviewed] = useState(false);
   // MEH-2737: shown once the cancel went through, until the next reserve.
   const [cancelled, setCancelled] = useState(false);
+  // The business marked that she did not come: the code is closed.
+  const [missed, setMissed] = useState(false);
   // MEH-2738: the business cancelled today's bag, and hers with it.
   const [businessCancelled, setBusinessCancelled] = useState(false);
   // MEH-3702: «היום» or «מחר» in that notice — the cancelled bag's own day.
   const [businessCancelledDay, setBusinessCancelledDay] = useState(/** @type {"today"|"tomorrow"} */ ("today"));
+  // The reservation that was cancelled may have been paid ahead (the server's word).
+  const [mayHavePaid, setMayHavePaid] = useState(false);
   const onCancelledRef = useLatestRef(onCancelled);
 
   // MEH-2680: a reload must not lose the code. Read the buyer's own order on
@@ -80,18 +84,26 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
         const here = mine.filter(
           (row) => row.producer_id === producerId && (!offerId || row.offer_id === offerId),
         );
-        const live = here.filter((row) => row.status !== "cancelled");
+        const live = here.filter((row) => row.status === "reserved" || row.status === "handed");
         const hit = live.find((row) => row.status === "reserved") || live[live.length - 1];
         const byBusiness = here.find((row) => row.cancelled_by_business);
+        if (!hit && here.some((row) => row.status === "no_show")) {
+          setOrder(null);
+          setMissed(true);
+          return;
+        }
         if (!hit && byBusiness) {
           setOrder(null);
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: in the reservations fetch's callback, after the load
           setBusinessCancelledDay(bagDay(byBusiness.date));
+          setMayHavePaid(!!byBusiness.may_have_paid);
           setBusinessCancelled(true);
           return;
         }
         if (hit) {
+          setMissed(false);
           setBusinessCancelled(false);
+          setMayHavePaid(!!hit.may_have_paid);
           setOrder(hit);
           // Never un-review: a read that left before a just-sent review must
           // not bring the form back.
@@ -167,7 +179,13 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
       setOrder(null);
       // eslint-disable-next-line no-restricted-syntax -- MEH-3861: in the reservations fetch's callback, after the load
       setBusinessCancelledDay(bagDay(row.date));
+      setMayHavePaid(!!row.may_have_paid);
       setBusinessCancelled(true);
+      return true;
+    }
+    if (row.status === "no_show") {
+      setOrder(null);
+      setMissed(true);
       return true;
     }
     if (row.status === "handed") {
@@ -208,8 +226,10 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
     reviewed,
     setReviewed,
     cancelled,
+    missed,
     businessCancelled,
     businessCancelledDay,
+    mayHavePaid,
     reserve,
     cancel,
   };

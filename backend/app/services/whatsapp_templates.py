@@ -368,7 +368,7 @@ class RescueCodesDigestV1(WhatsAppTemplate):
     UTILITY category, no buttons — three body params in {{n}} order:
 
         {{1}} producer_name — the business's name
-        {{2}} window        — the pickup window, "HH:MM–HH:MM" on the Israel clock
+        {{2}} window        — the pickup window, "HH:MM-HH:MM" on the Israel clock
         {{3}} codes         — the code list, "NNNN (qty)" per order, joined
                               with ", " — e.g. "0431 (2), 0887 (1)"
 
@@ -466,6 +466,19 @@ class ProductOrderNewV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderAutoV1(ProductOrderNewV1):
+    """To the business: an order the site approved in its name (Sapir
+    24/12/2026). The fields of ProductOrderNewV1, whose text asks for approval.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_auto_v1"
+    # Submitted 24/12/2026, approved as UTILITY 25/12. Its switch is
+    # order_destination_outbox.AUTO_APPROVED_LIVE.
+    meta_category: ClassVar[str] = "UTILITY"
+
+
 class ProductOrderWaitingV1(WhatsAppTemplate):
     """To the business, after 4 active hours with no answer.
 
@@ -492,6 +505,45 @@ class ProductOrderConfirmedV1(WhatsAppTemplate):
     day: str
     starts: str
     ends: str
+    total: str
+    link: str
+
+
+class ProductOrderNewParcelV1(WhatsAppTemplate):
+    """To the business, for a nationwide parcel: the day it leaves, no hours.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_new_parcel_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 26/12/2026
+    customer_name: str
+    count: str
+    total: str
+    day: str
+    link: str
+
+
+class ProductOrderAutoParcelV1(ProductOrderNewParcelV1):
+    """ProductOrderNewParcelV1 for an order the site approved by itself.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_auto_parcel_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 26/12/2026
+
+
+class ProductOrderConfirmedParcelV1(WhatsAppTemplate):
+    """To the buyer, for a nationwide parcel: the day it leaves, no hours.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_confirmed_parcel_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 26/12/2026
+    business_name: str
+    day: str
     total: str
     link: str
 

@@ -4,7 +4,7 @@
  * Module:   BusinessInfo
  * Purpose:  The business page's practical facts right after the products:
  *           delivery, pickup, other stores, hours and getting there, as one
- *           card of rows (Sapir 23/12). A phone shows a title and one line per
+ *           list of rows (Sapir 23/12), lines between them and no box. A phone shows a title and one line per
  *           row and opens the details on a tap; from lg they are open. A
  *           business with one such fact gets it as a plain open section.
  * Touches:  window (hash, the reveal event) only to open a row a link names
@@ -42,9 +42,10 @@ import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
 import { israelToday } from "@/lib/israel-date";
 import { useCityLabel } from "@/lib/place-names-context";
 import { useNow } from "@/lib/use-israel-today";
-import { INFO_SECTION_ID, infoGroupLabel, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
+import { INFO_SECTION_ID, infoGroupLabel, infoRowOpenSummary, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
 import { REVEAL_EVENT } from "../lib/reveal-section";
 import { ProducerHoursSection } from "./OrderWindowStrip";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /** @typedef {import("../lib/info-rows").InfoRowKey} InfoRowKey */
 
@@ -95,12 +96,7 @@ function useOpenRows() {
     };
   }, []);
   /** @param {string} id */
-  const toggle = (id) =>
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id) => setOpen((prev) => toggleInSet(prev, id));
   return { open, toggle };
 }
 
@@ -179,15 +175,15 @@ export default function BusinessInfo({ producer }) {
   const single = rows.length === 1;
 
   const drawn = rows.map(({ key, id }) => {
-    // Alone and open, «לכל הארץ» would stand right above DeliveryBlock's own
-    // «משלוחים לכל הארץ».
-    const saidBelow = single && key === "delivery" && producer.delivery_nationwide;
-    const line = saidBelow ? null : infoRowSummary(key, producer, { t, now, cityLabel });
+    const context = { t, now, cityLabel };
+    const line = infoRowOpenSummary(key, producer, context);
+    const closedLine = single ? null : infoRowSummary(key, producer, context);
     return {
       key,
       id,
       title: infoRowTitle(key, t),
       summary: key === "stores" ? <PartnerStoresLine producer={producer} /> : line && <HoursText text={line} />,
+      closedSummary: closedLine && closedLine !== line ? <HoursText text={closedLine} /> : null,
       // Leaflet cannot size itself inside a closed row, so on a phone the map
       // waits for the tap; its box is held (MiniMapLazy).
       details: rowDetails({ rowKey: key, producer, holdMap: !single && !wide && !open.has(id) }),
@@ -215,7 +211,7 @@ export default function BusinessInfo({ producer }) {
           <SectionHeading size="content" className="mb-4">
             {infoGroupLabel(rows.map((r) => r.key), t, { locale })}
           </SectionHeading>
-          <div className="divide-y divide-border rounded-lg border border-border bg-surface-card">
+          <div className="divide-y divide-border border-y border-border">
             {drawn.map((row) => (
               <InfoDisclosureRow
                 key={row.key}
@@ -224,6 +220,7 @@ export default function BusinessInfo({ producer }) {
                 icon={ICONS[row.key]}
                 title={row.title}
                 summary={row.summary}
+                closedSummary={row.closedSummary}
                 open={open.has(row.id)}
                 onToggle={() => toggle(row.id)}
                 action={row.action}

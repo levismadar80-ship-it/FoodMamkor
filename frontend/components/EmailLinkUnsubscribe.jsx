@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { LinkBreak } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import StatusPage from "@/components/StatusPage";
+import DeadEmailLink from "@/components/DeadEmailLink";
 import api from "@/lib/api";
 import BrandLoader from "@/components/BrandLoader";
+import { useDropToken } from "@/lib/use-drop-token";
 
 // The backend's verdict that the TOKEN is bad (400 = refused, 422 = malformed):
 // retrying cannot help. Anything else (429, 5xx, network) may pass on retry.
@@ -52,13 +54,7 @@ export default function EmailLinkUnsubscribe({ token, t, endpoint, successCta, r
   const [status, setStatus] = useState(token ? "loading" : "invalid");
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("token")) return;
-    url.searchParams.delete("token");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  }, []);
+  useDropToken();
 
   useEffect(() => {
     if (!token) return;
@@ -102,13 +98,13 @@ export default function EmailLinkUnsubscribe({ token, t, endpoint, successCta, r
       />
     );
   }
-  const ok = status === "success";
+  if (status === "invalid") return <DeadEmailLink title={t("error_title")} home={t("cta_home")} />;
   return (
     <StatusPage
-      icon={ok ? "seed" : LinkBreak}
-      title={ok ? t("success_title") : t("error_title")}
-      body={ok ? t("success_body") : t("error_body")}
-      primary={ok && successCta ? { href: successCta.href, label: t(successCta.labelKey) } : home}
+      icon="seed"
+      title={t("success_title")}
+      body={t("success_body")}
+      primary={successCta ? { href: successCta.href, label: t(successCta.labelKey) } : home}
     />
   );
 }

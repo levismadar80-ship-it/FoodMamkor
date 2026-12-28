@@ -64,9 +64,9 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
     <fieldset className="sm:col-span-2 space-y-3" data-testid="gb-bulk">
       <legend className="text-sm font-medium text-text mb-1">{t("bulk_toggle")}</legend>
       <p className="text-xs text-fg-muted">{t("bulk_help")}</p>
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         {/* wider than the price: its label is the longer one (no wrap at 390) */}
-        <div className="flex-[3] min-w-0">
+        <div className="flex-[3_1_6rem] min-w-0">
           <Input
             type="number"
             min={2}
@@ -80,7 +80,7 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
             data-testid="gb-bulk-units"
           />
         </div>
-        <div className="flex-[2] min-w-0">
+        <div className="flex-[2_1_5rem] min-w-0">
           <Input
             type="number"
             min={1}

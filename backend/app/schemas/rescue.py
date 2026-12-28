@@ -26,7 +26,7 @@ from pydantic import AfterValidator, BaseModel, Field, field_validator, model_va
 
 from app.allergens import normalize_allergens
 from app.constants import PICKUP_CODE_DIGITS, PICKUP_CODE_PATTERN  # MEH-4443
-from app.limits import MAX_TAG_LIST
+from app.limits import MAX_TAG_LIST, TYPICAL_ITEM_MAX
 from app.models.models import (
     RESCUE_MAX_QTY_PER_OFFER,
     RESCUE_MAX_QTY_PER_ORDER,
@@ -166,7 +166,7 @@ class RescueOrderCreate(BaseModel):
 
 
 class RescueHandedOut(BaseModel):
-    """MEH-4461: one reservation, as the counter gets it back after «נמסר».
+    """MEH-4461: one reservation, as the business gets it back after a mark.
 
     The same fields as `RescueOrderOut` minus `user_id`: order staff mark bags
     handed too, and the business sees codes, never who (MEH-1651).
@@ -226,15 +226,23 @@ class RescuePaidIn(BaseModel):
 
 class RescueReviewCreate(BaseModel):
     """The buyer's review of a collected bag. Every field but `rating` is
-    optional — chunk 4's screen submits one star row and nothing else."""
+    optional. The form sends the text and one photo only when the rating goes
+    public (`RescueMyOrderOut.review_goes_public`)."""
 
     rating: int = Field(ge=1, le=5)
-    contents_tags: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
-    highlight_tags: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
+    contents_tags: list[Annotated[str, Field(max_length=100)]] | None = Field(
+        None, max_length=MAX_TAG_LIST
+    )
+    highlight_tags: list[Annotated[str, Field(max_length=100)]] | None = Field(
+        None, max_length=MAX_TAG_LIST
+    )
     photo_url: str | None = Field(default=None, max_length=500)
     # MEH-4242: the same 500 as the review form, so the business review never
     # cuts it; a shorter-than-10 comment stays with the bag (reviews.py).
     comment: str | None = Field(default=None, max_length=500)
+    # What the form told her, so a rating promised as private never goes
+    # public. Left out: a page from before the field, which promised public.
+    public: bool = True
 
 
 class RescueReviewOut(BaseModel):
@@ -254,11 +262,19 @@ class RescueTypicalItemsIn(SeenMixin):  # MEH-3625
     """«בדרך כלל: …» — the list a business edits once. Bounded so the line
     stays one line on a phone."""
 
-    items: list[str] = Field(default_factory=list, max_length=12)
+    items: list[Annotated[str, Field(max_length=TYPICAL_ITEM_MAX)]] = Field(
+        default_factory=list, max_length=12
+    )
     # MEH-2752: the allergens this business declares for its bag. `None` and
     # `[]` both mean "nothing filled" and are stored as NULL — see the
     # validator and backend/app/allergens.py for why [] must never persist.
     allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
+
+    @field_validator("items")
+    @classmethod
+    def _clean_items(cls, value: list[str]) -> list[str]:
+        cleaned = (sanitize_text(v, max_length=TYPICAL_ITEM_MAX) for v in value)
+        return [v for v in cleaned if v]
 
     @field_validator("allergens")
     @classmethod
@@ -431,6 +447,9 @@ class RescueMyOrderOut(RescueOrderCreatedOut):
     """
 
     reviewed: bool = False
+    # MEH-4467: rating this bag writes her public review of the business (she
+    # has none yet). The form then takes a text and a photo, and says so.
+    review_goes_public: bool = False
     # The business the bag belongs to. The public list drops a sold-out offer,
     # so the buyer of the last bag cannot find her order through `offer_id`
     # alone — the business page matches on this instead.
@@ -439,6 +458,12 @@ class RescueMyOrderOut(RescueOrderCreatedOut):
     # it. Only a cancelled row can carry True; the page says so in words.
     # Required (no default) so the generated zod adds no default export.
     cancelled_by_business: bool
+    # MEH-4467: this reservation's own terms; the business's settings may have
+    # changed since. A paid deposit still leaves the balance for pickup.
+    prepay_timing: Literal["advance", "deposit"] | None = None
+    # She may have paid the business ahead (marked, stored terms or today's
+    # link): once it is cancelled the page says whom to ask about the money.
+    may_have_paid: bool = False
 
 
 class RescueHistoryOut(BaseModel):
@@ -507,6 +532,9 @@ class RescueOwnerOrderOut(BaseModel):
     # MEH-3897: the business shows buyers a prepay link (MEH-3895), so the
     # row offers «סמן כשולם». Same value on every row of the list.
     prepay: bool = False
+    # MEH-4467: this reservation's own terms. On a deposit the mark says the
+    # deposit arrived, and the business still collects the balance.
+    prepay_timing: Literal["advance", "deposit"] | None = None
 
     model_config = {"from_attributes": True}
 

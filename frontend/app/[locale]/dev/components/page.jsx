@@ -3,7 +3,7 @@
 
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { notFound } from "next/navigation";
-import { MagnifyingGlass, Heart, ArrowRight, Leaf } from "@phosphor-icons/react";
+import { MagnifyingGlass, ArrowRight } from "@phosphor-icons/react";
 import { Button, Input, Card, Badge, Heading, Link } from "@/components/ui";
 import ShowMore from "@/components/ui/ShowMore";
 import PasswordField from "@/components/ui/PasswordField";
@@ -156,6 +156,12 @@ export default function DevComponentsPage() {
             <DevTimeRange />
             <Input inline size="xs" type="number" aria-label="Quantity" className="w-20" defaultValue="3" />
           </div>
+          {/* MEH-4467: the currency inside a compact field. */}
+          <div className="flex flex-wrap items-end gap-2">
+            <Input inline size="xs" type="number" aria-label="Delivery fee" startAdornment={MARKET.currencySymbol} className="w-24" defaultValue="1500" />
+            <div className="w-28"><Input size="sm" label="Price" dir="ltr" startAdornment={MARKET.currencySymbol} defaultValue="45.50" /></div>
+            <div className="w-28"><Input size="sm" label="Price" type="number" startAdornment={MARKET.currencySymbol} placeholder="35" /></div>
+          </div>
           {/* MEH-3958: the shared date field, empty and with a day. */}
           <DevDates />
           <Select label="Region" defaultValue="center" helperText="Pick one">
@@ -209,42 +215,11 @@ export default function DevComponentsPage() {
       </Section>
 
       <Section title="Card">
-        <div className="grid gap-5 sm:grid-cols-3">
-          {[
-            { variant: "default", active: false, label: "default" },
-            { variant: "flat", active: false, label: "flat" },
-            { variant: "default", active: true, label: "active" },
-          ].map((c) => (
-            <Card
-              key={c.label}
-              variant={c.variant}
-              active={c.active}
-              href="/dev/components"
-              media={
-                <div className="relative w-full aspect-[4/3] bg-background flex items-center justify-center">
-                  <Leaf size={32} weight="regular" className="text-primary/70" aria-hidden="true" />
-                </div>
-              }
-              overlay={
-                <div className="absolute bottom-3 start-3 z-dev-badge">
-                  <Badge variant="primary" size="sm">
-                    {c.label}
-                  </Badge>
-                </div>
-              }
-              footer={
-                <>
-                  {/* MEH-1140: keeps the gallery honest to the price canon (amount then ₪) */}
-                  <span className="text-sm font-semibold text-accent">{"45\u00A0"}{MARKET.currencySymbol}</span>
-                  <Heart size={18} weight="regular" className="text-primary" aria-hidden="true" />
-                </>
-              }
-            >
-              <p className="text-2xs text-fg-muted">קטגוריה</p>
-              <Heading level={3} variant="editorial" className="text-xl hover:text-primary">
-                שם בית העסק
-              </Heading>
-              <p className="text-sm text-text/85 line-clamp-1">תיאור קצר של מה שהעסק מציע.</p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {/** @type {const} */ (["default", "highlight"]).map((tone) => (
+            <Card key={tone} tone={tone}>
+              <Heading level={3} size={3} className="mb-1">כותרת הקופסה</Heading>
+              <p className="text-sm text-fg-muted">tone=&quot;{tone}&quot;</p>
             </Card>
           ))}
         </div>

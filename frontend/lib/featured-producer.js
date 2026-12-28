@@ -130,6 +130,10 @@ export function reachesPlace(row, { city = null, geo = null, radiusKm = 0 }) {
  */
 export function selectFeaturedProducer(producers, now = undefined, city = null) {
   const eligible = (producers || []).filter((producer) => (producer.short_description || "").trim());
+  // MEH-4825: nothing to pick from, so the clock below is not read. A clock read
+  // in a client component while the page is prerendered makes the page render on
+  // each visit, and with no list from the server that was the home page.
+  if (eligible.length === 0) return null;
   const recommended = eligible.filter((producer) => producer.is_recommended);
   const source = recommended.length > 0 ? newestPick(recommended) : weeklyPick(eligible, now ?? new Date());
   if (!source) return null;

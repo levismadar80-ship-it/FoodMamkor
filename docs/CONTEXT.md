@@ -13,6 +13,13 @@ Mehamakor (`mehamakor.co.il` — the canonical production origin, MEH-1322; stag
 
 **Founder + developer:** Sapir Schnapp (ספיר שנפ), the only founder (Sapir, 22/12/2026).
 
+**B2B or B2C: both, as a two-sided platform (B2B2C) (Sapir, 25/12/2026, MEH-4814).** Two sides, and the usual way platforms such as Wolt or Etsy split them:
+- **Businesses are the paying customers (B2B).** They join free, and any revenue is billed to them (commission or tools subscription, ADR-042). Their terms, pricing and outreach are business-to-business.
+- **Buyers use the site free (B2C).** They find a business and order from it. The sale is between the buyer and the business: Mehamakor is not the seller and money never passes through it (`/terms` §1, §12). Consumer-protection duties toward the buyer fall on the business as the seller.
+- **A business can also be the buyer** (a restaurant or a kindergarten ordering in bulk, MEH-4439; MEH-1292). That sale is B2B between two businesses; it does not change the platform's model.
+
+A form that allows one answer: **B2B** for billing, payments, tax, CRM, contracts and anything about who pays Mehamakor; **B2C** for consumer advertising, social, app stores and audience analytics; **B2B2C** or «marketplace / two-sided» wherever offered (investors, startup directories). The word «marketplace» stays out of site copy until ADR-047 allows it.
+
 **Site descriptor (locked, see ADR-043)** — what the site is, for search engines and AI (the shared-link card and the footer carry the brand sentence, the tagline has no site surface; table in BRAND.md §1b):
 > במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
 
@@ -71,7 +78,7 @@ Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backen
 
 - **GREEN (low risk):** docs-only, copy, i18n, single-file deps, tests, CI YAML without behavior change. Claude Code end-to-end authority. Sapir reviews PR only.
 - **YELLOW (medium risk):** multi-file refactor (3–7 files) non-central, non-shared components, copy-with-logic, CI workflow YAML with behavior change. Plan approval + execute end-to-end with per-chunk summary. Sapir reviews PR.
-- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. Chunk-by-chunk + WAIT gates per chunk. Sapir approves each chunk + merge.
+- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. Chunk-by-chunk + WAIT gates per chunk. Sapir approves each chunk + merge. Exception (Sapir 24/12/2026): a migration that only adds waits for its CI checks and not for her; one that deletes or changes existing data waits for her (`.claude/rules/db.md`).
 
 Default when uncertain: ask before granting authority. Never silently upgrade GREEN → YELLOW or YELLOW → RED.
 
@@ -89,7 +96,7 @@ Linear issue descriptions are the authoritative scope. Fixes after a prompt is s
 **Why:** untested assertions cost more debug time than admitting uncertainty.
 **How:** stop after 2 failed attempts on the same problem. Surface the problem to Sapir. Never silently try a 3rd workaround.
 
-Block merges of untested PRs. Review is one fresh reviewer subagent at the end, after CI (testing.md rule 5a).
+Block merges of untested PRs. Where a review is owed (money, sign-in, privacy, data), it is one fresh reviewer subagent at the end, after CI (testing.md rule 5a).
 
 ## 8 · Connector verification (4-layer)
 
@@ -119,7 +126,7 @@ Every schema change goes through an Alembic revision. Risky changes (DROP COLUMN
 
 **Forbidden:** `_migrate_columns()` in `main.py` — deleted in MEH-267, was root cause of the MEH-265 incident. If Claude Code proposes editing it, STOP — that function does not exist.
 
-## 11 · CC prompt style (Caveman)
+## 11 · CC prompt style
 
 - Numbered plan + file:line evidence required BEFORE any edits.
 - Lazy edits with `// ... existing code ...` markers; no full-file returns.
@@ -149,7 +156,7 @@ Trigger phrases: *defer · adopt · abandon · "decision is" · "we'll go with" 
 
 - ✅ `CI gate (required)` + `Deploy gate (required)` green on the current head (lint, types, API contract), and `Full checks` green once `merge-queue` is on (build, vitest, backend tests; MEH-4782).
 - ✅ UI change: Playwright screenshots at 375 and 1440, compressed, **read by CC**, uploaded to the card's evidence folder and linked from the PR with a `Screenshots:` line — never committed (MEH-3534). There is no human mobile pass (MEH-2302, workflow.md rule 23); a feature-branch Vercel preview exists only for a `[preview]` commit (MEH-2845) — say which evidence the PR carries.
-- ✅ The rule-5a fresh reviewer ran, every finding fixed or answered (testing.md rule 5a).
+- ✅ An owed rule-5a review ran, every finding fixed or answered (testing.md rule 5a).
 - ✅ CHANGELOG.md + HANDOFF.md updated **in a separate docs-only PR**, never in the code PR (workflow.md rule 31), and not armed before the code it describes has merged (rule 31b).
 
 ## 15 · Living vs frozen documents

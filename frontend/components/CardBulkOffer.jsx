@@ -16,6 +16,7 @@
  * Topaz approved: a quantity price is for a business buyer, not a shopper.
  */
 import { Package } from "@phosphor-icons/react";
+import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
 
 /** offer: GET /producers `bulk_offer` ({ min_units, product_name, unit, price_per_unit }), loosely typed on ProducerSummary.
@@ -31,11 +32,10 @@ export default function CardBulkOffer({ offer, t }) {
         {t(offer.product_name ? "producer.card.bulk_offer" : "producer.card.bulk_offer_no_product", {
           product: offer.product_name || "",
           units,
-          unit: offer.unit || t("producer.card.bulk_unit_fallback"),
-          // docs/audits/meh999-feature-matrix.md: a price on a card is
-          // direction-isolated inside the Hebrew sentence (FSI … PDI, the
-          // text form of <bdi>; t() takes strings only).
-          price: `\u2068${formatPrice(price)}\u2069`,
+          unit: isolate(offer.unit || t("producer.card.bulk_unit_fallback")),
+          // No isolate: FSI around an amount with no letters reads left-to-right
+          // and moves the currency sign to the other side (24/12).
+          price: formatPrice(price),
         })}
       </span>
     </p>

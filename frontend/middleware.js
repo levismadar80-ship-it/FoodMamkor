@@ -16,6 +16,7 @@ import {
 import staticRoutes from "./lib/static-routes.json";
 import { wantsMarkdown, markdownTwinPath } from "./lib/md-twins";
 import { cachedLookup, existenceFetch } from "./lib/existence-lookup";
+import { EDGE_CALLER_HEADER } from "./lib/site-server-headers";
 
 /**
  * Module:   middleware
@@ -126,9 +127,9 @@ function reportFiveHundredToSentry(url, status) {
 // /organizers/<slug> joined 14/11 (measured 200 on production; backend 404s an
 // unknown slug; app/[locale]/organizers/ holds only [slug]).
 const ENTITY_404_SEGMENTS = new Set(["events", "group-buys", "experiences", "organizers"]);
-// The two of them whose page renders an owner/admin preview (lib/owner-preview.js).
+// Those whose page renders an owner/admin preview (lib/owner-preview.js).
 // /events/<id> has no preview branch, so it keeps its 404 check on ?preview=1.
-const OWNER_PREVIEW_SEGMENTS = new Set(["group-buys", "experiences"]);
+const OWNER_PREVIEW_SEGMENTS = new Set(["group-buys", "experiences", "producer"]);
 
 // MEH-3024: static routes under app/[locale]/producer/ besides [id]. The
 // MEH-3024 case in MiddlewareProducerId404.test.js reads the directory and
@@ -190,21 +191,25 @@ async function dietPageExists(slug) {
   const entry = getDietPage(slug);
   if (!isDietPageBacked(entry)) return false;
   const url = `${API_URL}/producers?${entry.filterParam}=true&limit=1&offset=0`;
-  try {
-    const res = await existenceFetch(url);
-    if (!res.ok) {
-      report(`backend answered ${res.status} for ${url} — failing open`);
-      return true;
+  // MEH-4900: kept for a minute like the other lookups, so a page asked again
+  // and again costs one backend read.
+  return cachedLookup(url, async () => {
+    try {
+      const res = await existenceFetch(url);
+      if (!res.ok) {
+        report(`backend answered ${res.status} for ${url} — failing open`);
+        return { value: true, keep: false };
+      }
+      const raw = res.headers?.get?.("x-total-count") ?? null;
+      const total = Number(raw);
+      // Number("") is 0, so a blank header must be caught before it reads as zero.
+      if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return { value: true, keep: false };
+      return { value: total >= DIET_PAGE_MIN, keep: true };
+    } catch (err) {
+      report(`fetch threw for ${url} — failing open`, err);
+      return { value: true, keep: false };
     }
-    const raw = res.headers?.get?.("x-total-count") ?? null;
-    const total = Number(raw);
-    // Number("") is 0, so a blank header must be caught before it reads as zero.
-    if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return true;
-    return total >= DIET_PAGE_MIN;
-  } catch (err) {
-    report(`fetch threw for ${url} — failing open`, err);
-    return true;
-  }
+  });
 }
 
 // MEH-3336: { moved: "<slug>" } for a renamed business, else false. Only a
@@ -294,6 +299,7 @@ function edgeStampedHeaders(request) {
   const headers = new Headers(request.headers);
   headers.delete("x-edge-secret");
   headers.delete("x-edge-client-ip");
+  headers.delete(EDGE_CALLER_HEADER);
   const visitorIp = (
     request.headers.get("x-real-ip") ||
     (request.headers.get("x-forwarded-for") || "").split(",")[0] ||
@@ -440,7 +446,7 @@ export default async function middleware(request) {
     // be Hebrew (re-encoding it raw would send %25D7… and mint a false 404).
     exists = await entityExists(`${API_URL}/${segs[0]}/${encodeURIComponent(decodeSlugParam(segs[1]))}`);
   } else if (segs.length === 2 && segs[0] === "producer" && segs[1] &&
-    !PRODUCER_STATIC_CHILDREN.has(segs[1]) && !isPrefetch(request)) {
+    !PRODUCER_STATIC_CHILDREN.has(segs[1]) && !isPrefetch(request) && !ownerPreview) {
     // MEH-3024: /producer/<id> — see the MEH-1632 → MEH-3024 note above.
     // MEH-3708: the same lookup also returns the business's slug.
     exists = await producerIdTarget(API_URL, decodeSlugParam(segs[1]), report);

@@ -9,26 +9,14 @@
  * Touches:  none.
  * Related:  frontend/components/GuideArticle.jsx (the `details` block).
  */
-import { useEffect, useRef } from "react";
+import { useOpenOnHash } from "@/lib/use-open-on-hash";
 
 /** @param {{ id?: string, summary: import("react").ReactNode, children: import("react").ReactNode }} props */
 export default function GuideDetails({ id, summary, children }) {
-  const ref = useRef(/** @type {HTMLDetailsElement | null} */ (null));
-  useEffect(() => {
-    if (!id) return undefined;
-    const openIfTarget = () => {
-      if (window.location.hash === `#${id}` && ref.current) {
-        ref.current.open = true;
-        ref.current.scrollIntoView({ block: "start" });
-      }
-    };
-    openIfTarget();
-    window.addEventListener("hashchange", openIfTarget);
-    return () => window.removeEventListener("hashchange", openIfTarget);
-  }, [id]);
+  const ref = useOpenOnHash(id ? [id] : []);
   return (
     <details ref={ref} id={id} className="mt-8 mb-4 rounded-md border border-border bg-surface-card px-4 py-3" data-testid="guide-details">
-      <summary className="relative -my-2 md:my-0 py-2 md:py-0 cursor-pointer font-headline-md text-lg font-bold text-primary-dark">{summary}</summary>
+      <summary className="relative -my-2 md:-my-1 py-2 md:py-1 cursor-pointer font-headline-md text-lg font-bold text-primary-dark">{summary}</summary>
       <div className="mt-3">{children}</div>
     </details>
   );

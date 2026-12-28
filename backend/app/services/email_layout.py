@@ -30,13 +30,14 @@ from html import escape as html_escape
 
 from app.market import MARKET
 from app.services.email_branding import email_logo_html, email_signoff_html
+from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
 
 # The site palette (frontend/tailwind.tokens.json), same values the
 # hand-built templates use since the 17/11 frame audit.
 BRAND = "#2e6853"
 PAGE_BG = "#F5F0E8"
 TEXT = "#1c1a17"
-MUTED = "#5C584F"
+MUTED = "#4B4840"
 CARD_BORDER = "#e5dfd3"
 
 # A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
@@ -58,11 +59,17 @@ _SENTENCE_BREAK = re.compile(r"[.!?]\s")
 _TRAILING_PUNCT = ".,;:!?…)]»\"'׳״"
 # An opt-out is never the main action of an email, so it is never the filled
 # button (the weekly summary's «להפסקת הסיכום השבועי»).
-_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה)")
+_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה|לא לשלוח)")
+
+_STOP_LINE = re.compile(
+    rf"(?P<label>(?:{_OPT_OUT.pattern})[^:\n]*):\s*(?P<url>https?://\S+)$"
+)
 
 # Copy for an address that had no words of its own in the text body.
 BARE_URL_LABEL = "לפתיחה"
 INLINE_URL_LABEL = "לקישור"
+# Longer than this, the words that lead into a link are a paragraph.
+MAX_LINK_WORDS = 70
 # The frame's footer already signs «צוות מהמקור»; a text body that ends with
 # the same sign-off would print it twice in the HTML part.
 _SIGNOFF = "צוות מהמקור"
@@ -80,9 +87,16 @@ def frame(
     `rows_html` is the body text cell; pass "" when the email brings its own
     `<tr>` rows in `button_html` (a code box, a table). `footer_html` sits above
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
+    Hour ranges are kept in reading order here, for every email (MEH-4467).
     """
+    heading, rows_html, button_html, footer_html = (
+        keep_prices(html_ranges_ltr(part))
+        for part in (heading, rows_html, button_html, footer_html)
+    )
+    # Nothing under the text (no button): it keeps its distance from the card's edge.
+    below = 6 if button_html else 22
     body_row = (
-        f'<tr><td style="padding:18px 22px 6px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
+        f'<tr><td style="padding:18px 22px {below}px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
         if rows_html
         else ""
     )
@@ -124,7 +138,7 @@ def _preheader_html(text: str) -> str:
     return (
         '<div style="display:none;max-height:0;overflow:hidden;opacity:0;'
         f'mso-hide:all;font-size:1px;line-height:1px;color:{PAGE_BG};">'
-        f"{html_escape(text)}</div>\n"
+        f"{html_escape(text_ranges_ltr(text))}</div>\n"
     )
 
 
@@ -137,6 +151,10 @@ _FIELD = re.compile(
     r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX
 )
 _ITEM = re.compile(r"^\d+\s*×\s*\S")
+# One digit is enough: the replacement keeps the digits before it, and `\d+` read
+# a long run of digits again from each of them (CodeQL, 25/12).
+_QUANTITY = re.compile(r"(\d) × (?=\S)")
+_BULLET = re.compile(r"^-\s+(?P<text>\S.*)$")
 _TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
 CARD_BG = "#faf7f2"
 
@@ -156,16 +174,23 @@ _ITEM_PRICE = re.compile(
 ITEM_IMAGE_SIZE = 48
 
 
-# MEH-4467: «08:00–09:00» in a right-to-left line draws its ends swapped.
-_TIME_RANGE = re.compile(r"\d{1,2}:\d{2}\s?[–-]\s?\d{1,2}:\d{2}")
+# A number and its currency sign. Used on text only, never inside a tag.
+_PRICE = re.compile(rf"(\d) ({re.escape(MARKET.currency_symbol)})")
 
 
-def escape_ranges(text: str) -> str:
-    """Escape the text, keeping each hour range left to right."""
-    return _TIME_RANGE.sub(
-        lambda m: f'<span dir="ltr" style="unicode-bidi:isolate;">{m.group(0)}</span>',
-        html_escape(text),
+def keep_prices(html: str) -> str:
+    """A price never breaks before its currency sign, in every email: frame()
+    runs it on every part."""
+    return "".join(
+        part if part.startswith("<") else _PRICE.sub("\\1\u00a0\\2", part)
+        for part in TAG.split(html)
     )
+
+
+def keep_quantities(text: str) -> str:
+    """«2 × חלה»: the line never breaks between the number, the × and the
+    first word of the name (Fable's check of the emails, 24/12/2026)."""
+    return _QUANTITY.sub("\\1\u00a0×\u00a0", text)
 
 
 def _item_row(line: str, image: str | None) -> str:
@@ -187,7 +212,7 @@ def _item_row(line: str, image: str | None) -> str:
         '<tr><td colspan="2" style="padding:0;"><table width="100%" cellpadding="0" '
         f'cellspacing="0" role="presentation"><tr>{pic}'
         f'<td style="padding:{pad};font-size:15px;color:{TEXT};text-align:right;vertical-align:middle;">'
-        f"{html_escape(what)}</td>"
+        f"{html_escape(keep_quantities(what))}</td>"
         f'<td style="padding:6px 14px;font-size:15px;color:{TEXT};text-align:left;'
         f'vertical-align:middle;white-space:nowrap;">{html_escape(price)}</td>'
         "</tr></table></td></tr>"
@@ -216,7 +241,7 @@ def _card_html(
                 f'text-align:right;vertical-align:top;white-space:nowrap;width:1%;">'
                 f"{html_escape(label or '')}</td>"
                 f'<td style="padding:7px 14px;{top}{weight}font-size:15px;color:{TEXT};'
-                f'text-align:right;vertical-align:top;">{escape_ranges(value)}</td></tr>'
+                f'text-align:right;vertical-align:top;">{html_escape(value)}</td></tr>'
             )
     return (
         '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
@@ -225,22 +250,48 @@ def _card_html(
     )
 
 
+def _button_cell(url: str, label: str, primary: bool, display: str) -> str:
+    e = html_escape
+    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    return (
+        f'<td align="center" bgcolor="{fill}" style="background:{fill};'
+        f"border:2px solid {BRAND};border-radius:10px;"
+        'mso-padding-alt:11px 28px;">'
+        f'<a href="{e(url)}" style="display:{display};background:{fill};'
+        f"color:{ink};text-decoration:none;font-size:15px;line-height:22px;font-weight:bold;"
+        f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td>'
+    )
+
+
+_BUTTON_TABLE = (
+    '<table role="presentation" align="center" cellpadding="0" cellspacing="0"'
+    ' style="margin:0 auto;border-collapse:separate;">'
+)
+
+
 def button_table(url: str, label: str, primary: bool = True) -> str:
     """The button itself, for every email of ours. Classic Outlook (Word's
     engine) ignores padding on a link, so there the colour, the border and the
     space come from the table cell (`mso-padding-alt`), and elsewhere from the
-    link, which keeps the whole button tappable (real-screens check 23/12)."""
-    e = html_escape
-    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    link, which keeps the whole button tappable (real-screens check 23/12).
+    The line height is fixed: inherited, one button was 44px high under the
+    text and 52px inside it (24/12)."""
+    cell = _button_cell(url, label, primary, "inline-block")
+    return f"{_BUTTON_TABLE}<tr>{cell}</tr></table>"
+
+
+def _button_group(buttons: Sequence[tuple[str, str, bool]]) -> str:
+    """Buttons that stand together share one table, so the longest label sets
+    the width of all of them (24/12: two buttons, two widths). The gap is a
+    row of its own because Outlook ignores border-spacing."""
+    gap = (
+        '<tr><td height="14" style="height:14px;font-size:0;line-height:14px;">'
+        "&nbsp;</td></tr>"
+    )
+    rows = gap.join(f"<tr>{_button_cell(*b, 'block')}</tr>" for b in buttons)
     return (
-        '<table role="presentation" align="center" cellpadding="0" cellspacing="0"'
-        ' style="margin:0 auto;border-collapse:separate;"><tr>'
-        f'<td align="center" bgcolor="{fill}" style="background:{fill};'
-        f"border:2px solid {BRAND};border-radius:10px;"
-        'mso-padding-alt:11px 28px;">'
-        f'<a href="{e(url)}" style="display:inline-block;background:{fill};'
-        f"color:{ink};text-decoration:none;font-size:15px;font-weight:bold;"
-        f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td></tr></table>'
+        '<tr><td style="padding:8px 22px 8px;text-align:center;">'
+        f"{_BUTTON_TABLE}{rows}</table></td></tr>"
     )
 
 
@@ -263,6 +314,11 @@ def note_row(html: str) -> str:
     )
 
 
+def hi_line(first_name: str | None) -> str:
+    """«היי דנה,», or «היי,» when there is no name to greet."""
+    return f"היי {first_name}," if (first_name or "").strip() else "היי,"
+
+
 def greeting_html(greeting: str) -> str:
     """«שלום דנה,» as the first line of the body, escaped here. A greeting is
     never the heading: the heading says what the email is about (screen survey
@@ -283,18 +339,39 @@ def _split_url(token: str) -> tuple[str, str]:
     return stripped, token[len(stripped) :]
 
 
+_ADDRESS = re.compile(r"[A-Za-z0-9-]\.[A-Za-z]{2}")
+
+
+def _link_words(before: str) -> tuple[str, str]:
+    """The words that say what a link opens: the sentence that leads into it
+    («…נעצרה. אפשר להזמין שוב בעמוד של בית העסק: URL», «לא רוצים עדכונים?
+    URL»). Returns (text before them, the words); no such sentence → «לקישור»,
+    which says nothing about where it goes (WCAG 2.4.4)."""
+    lead = before.rstrip()
+    if not lead.endswith((":", "：", "?")):
+        return before, INLINE_URL_LABEL
+    start = max((m.end() for m in _SENTENCE_BREAK.finditer(lead)), default=0)
+    words = lead[start:].rstrip(":：").strip()
+    # Words that hold an address of their own could name one site and open another.
+    if not 2 <= len(words) <= MAX_LINK_WORDS or _ADDRESS.search(words):
+        return before, INLINE_URL_LABEL
+    return lead[:start], words
+
+
 def _inline(line: str) -> str:
-    """Escape a line; any URL inside a sentence becomes a short link."""
+    """Escape a line; any URL inside a sentence becomes a link on the words
+    that lead into it."""
     out, last = [], 0
     for m in _URL.finditer(line):
         url, tail = _split_url(m.group(0))
-        out.append(escape_ranges(line[last : m.start()]))
+        before, words = _link_words(line[last : m.start()])
+        out.append(html_escape(before))
         out.append(
             f'<a href="{html_escape(url)}" style="color:{BRAND};font-weight:bold;">'
-            f"{INLINE_URL_LABEL}</a>{html_escape(tail)}"
+            f"{html_escape(words)}</a>{html_escape(tail)}"
         )
         last = m.end()
-    out.append(escape_ranges(line[last:]))
+    out.append(html_escape(line[last:]))
     return "".join(out)
 
 
@@ -317,6 +394,28 @@ def _short_label(text: str) -> str | None:
     return None
 
 
+def _list_part(line: str, nxt: str) -> tuple[str, str | None, str] | None:
+    """A «- » line is a list row, whatever it holds: «- X: Y» read as a fact drew
+    one section of the morning digest as a table and the next as text. The line
+    above the first row, when it is a title, is drawn as one."""
+    if bullet := _BULLET.match(line):
+        return ("bullet", None, bullet.group("text"))
+    if _BULLET.match(nxt) and not _URL.search(line) and line[-1] not in ".:：?!":
+        return ("heading", None, line)
+    return None
+
+
+def _fact_or_text(line: str, nxt: str) -> tuple[str, str | None, str]:
+    """A line with no link: an order item, a section title, a fact, or text."""
+    if _ITEM.match(line):
+        return ("item", None, line)
+    if line.endswith((":", "：")) and _ITEM.match(nxt) and _short_label(line):
+        return ("section", None, line.rstrip(":：").strip())
+    if (field := _field(line)) is not None:
+        return ("field", field[0], field[1])
+    return ("text", None, line)
+
+
 def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
     """Each line as ("text", None, line) or ("button", label, url), in order.
 
@@ -328,6 +427,10 @@ def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
     while i < len(lines):
         line = lines[i]
         nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if list_part := _list_part(line, nxt):
+            out.append(list_part)
+            i += 1
+            continue
         tail = _TAIL_LABEL_URL.search(line)
         if tail and not _URL.search(tail.group("label")):
             before = line[: tail.start()].strip()
@@ -348,14 +451,8 @@ def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
             i += 1
         elif _URL.fullmatch(_split_url(line)[0] or "-"):
             out.append(("button", BARE_URL_LABEL, _split_url(line)[0]))
-        elif _ITEM.match(line):
-            out.append(("item", None, line))
-        elif line.endswith((":", "：")) and _ITEM.match(nxt) and _short_label(line):
-            out.append(("section", None, line.rstrip(":：").strip()))
-        elif (field := _field(line)) is not None:
-            out.append(("field", field[0], field[1]))
         else:
-            out.append(("text", None, line))
+            out.append(_fact_or_text(line, nxt))
         i += 1
     return _lone_facts_as_text(out)
 
@@ -401,13 +498,42 @@ def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
     return paras[:-1] + ([last] if last else [])
 
 
+def _split_stop_links(
+    paras: list[list[str]],
+) -> tuple[list[list[str]], list[tuple[str, str]]]:
+    """The «stop these emails» lines that close a reminder, after its sign-off:
+    (the paragraphs before them, [(label, url)]). They go to the small print
+    under the card, as in the weekly summary, never a button in the letter."""
+    stops: list[tuple[str, str]] = []
+    end = len(paras)
+    while end:
+        # Read the line itself: a label too long for a button is still a link.
+        links = [_STOP_LINE.match(line) for line in paras[end - 1]]
+        if not all(links):
+            break
+        stops = [(m["label"].strip(), m["url"]) for m in links if m] + stops
+        end -= 1
+    # Without a sign-off above them they belong to the letter itself.
+    if not stops or not end or paras[end - 1][-1] != _SIGNOFF:
+        return paras, []
+    return paras[:end], stops
+
+
+def _stop_link_html(label: str, url: str) -> str:
+    return (
+        f'<a href="{html_escape(url)}" style="color:{MUTED};'
+        f'text-decoration:underline;">{html_escape(label)}</a>'
+    )
+
+
 class _BodyRows:
     """Collects the HTML rows of a plain-text body, one action at a time."""
 
     def __init__(self, item_images: Sequence[str | None]) -> None:
         self.rows: list[str] = []
         self.text: list[str] = []
-        self.buttons: list[str] = []
+        self.buttons: list[tuple[str, str, bool]] = []
+        self.bullets: list[str] = []
         self.card: list[tuple[str, str | None, str]] = []
         self.first_text: list[str] = []
         self.primary_used = False
@@ -422,12 +548,33 @@ class _BodyRows:
                 '<p style="margin:0 0 14px;">' + "<br>".join(self.text) + "</p>"
             )
             self.text.clear()
+        if self.bullets:
+            self.rows.append(
+                '<ul style="margin:0 0 18px;padding:0 20px 0 0;">'
+                + "".join(self.bullets)
+                + "</ul>"
+            )
+            self.bullets.clear()
         if self.buttons:
+            only = self.buttons[0]
+            rows = (
+                button(*only) if len(self.buttons) == 1 else _button_group(self.buttons)
+            )
             self.rows.append(
                 '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
-                f'style="margin:0 0 14px;">{"".join(self.buttons)}</table>'
+                f'style="margin:0 0 14px;">{rows}</table>'
             )
             self.buttons.clear()
+
+    def _add_list_part(self, kind: str, value: str) -> None:
+        if kind == "heading" or self.card or self.text or self.buttons:
+            self.flush()
+        if kind == "bullet":
+            self.bullets.append(f'<li style="margin:0 0 6px;">{_inline(value)}</li>')
+        else:
+            self.rows.append(
+                f'<p style="margin:0 0 6px;font-weight:bold;">{_inline(value)}</p>'
+            )
 
     def add(self, kind: str, label: str | None, value: str) -> None:
         if kind in _CARD_KINDS:
@@ -435,7 +582,10 @@ class _BodyRows:
                 self.flush()
             self.card.append((kind, label, value))
             return
-        if self.card:
+        if kind in ("bullet", "heading"):
+            self._add_list_part(kind, value)
+            return
+        if self.card or self.bullets:
             self.flush()
         if kind == "text":
             if self.buttons:
@@ -449,7 +599,15 @@ class _BodyRows:
         self.primary_used = self.primary_used or primary
         if self.text and not self.buttons:
             self.flush()
-        self.buttons.append(button(value, label, primary=primary))
+        self.buttons.append((value, label, primary))
+
+
+def _last_block(html: str) -> str:
+    """The last block drops its own space below: the card's 22px edge is
+    enough (44px under a button here, 24 in the hand-built emails)."""
+    return html.replace("margin:0 0 14px;", "margin:0;").replace(
+        "padding:8px 22px 8px;", "padding:8px 22px 2px;"
+    )
 
 
 def text_to_html(
@@ -462,12 +620,18 @@ def text_to_html(
     follow the order of item rows, with None for each item without a photo.
     """
     out = _BodyRows(item_images)
-    for para in _drop_signoff(_paragraphs(body)):
+    letter, stops = _split_stop_links(_paragraphs(body))
+    for para in _drop_signoff(letter):
+        if para == ["---"]:
+            continue  # a divider of the plain text; the spacing divides here
         for kind, label, value in _actions(para):
             out.add(kind, label, value)
         out.flush()
+    if out.rows:
+        out.rows[-1] = _last_block(out.rows[-1])
     return frame(
         html_escape(heading_from_subject(subject)),
         "".join(out.rows),
+        footer_html="<br>\n".join(_stop_link_html(*stop) for stop in stops),
         preheader=_URL.sub("", out.first_text[0]) if out.first_text else "",
     )

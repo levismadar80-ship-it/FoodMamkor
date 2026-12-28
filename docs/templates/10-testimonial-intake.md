@@ -51,7 +51,7 @@
 ## 🧱 Prompt Structure
 
 ```xml
-<role>Editor turning one real message into a publish-ready, brand-locked testimonial draft for mehamakor.online.</role>
+<role>Editor turning one real message into a publish-ready, brand-locked testimonial draft for mehamakor.co.il.</role>
 
 <intent>
 Take the raw message below and produce a testimonial draft: a verbatim quote + attribution + optional editorial framing + a readiness checklist. Never invent, never reword the speaker.

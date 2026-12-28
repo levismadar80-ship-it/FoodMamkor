@@ -14,7 +14,9 @@ Touches:  Reads the DB named by DATABASE_URL — SELECT and COUNT only. NO
 Does NOT: seed anything (backend/scripts/seed_demo_business.py owns that) and
           does NOT run against staging or production. It is CI-LOCAL BY
           DESIGN — see "Scope limit" below, which is the single most important
-          paragraph in this file. Does NOT check row *content*, only presence.
+          paragraph in this file. Does NOT check row *content*, only presence
+          (of a row per surface, and since MEH-4877 of a value per column of a
+          seeded table: _seed_column_coverage.py).
           Does NOT drop or create tables (Alembic is the sole schema authority,
           MEH-267).
 Related:  backend/scripts/seed_demo_business.py (the seed this verifies) ·
@@ -22,7 +24,7 @@ Related:  backend/scripts/seed_demo_business.py (the seed this verifies) ·
           the workflow schema-drift gate whose shape this mirrors ·
           backend/scripts/check_no_demo_data.py (the "Does NOT:" convention
           this docstring follows).
-History:  MEH-1706 chunk C (creation).
+History:  MEH-1706 chunk C (creation); MEH-4877 (the column half).
 
 Scope limit — READ THIS BEFORE TRUSTING A GREEN RUN
 ---------------------------------------------------
@@ -59,6 +61,12 @@ sys.path.insert(0, ROOT)
 from sqlalchemy import text  # noqa: E402  # imports follow sys.path.insert
 from app.database import SessionLocal  # noqa: E402
 from app.models.models import Base  # noqa: E402
+from scripts._seed_column_coverage import (  # noqa: E402  # MEH-4877
+    compare,
+    print_columns,
+    read_baseline,
+    unfilled_columns,
+)
 
 # ---------------------------------------------------------------------------
 # The contract. Each entry is a surface from docs/SEED_COVERAGE.md that the
@@ -397,6 +405,7 @@ EXEMPT_TABLES = {
     "contact_messages": "inbound form submissions — runtime only",
     "inbound_messages": "messaging runtime",
     "outbound_messages": "messaging runtime",
+    "newsletter_past_consents": "MEH-4467 proof of a consent someone gave and ended; a seeded row would be a consent nobody gave",
     "newsletter_subscribers": "runtime opt-ins",
     "holiday_campaigns": "MEH-4210 holiday email campaigns — created and approved by an admin at runtime; a seeded row could be approved and mailed to real subscribers",
     "phone_otp_tokens": "short-lived auth tokens (MEH-51)",
@@ -411,7 +420,9 @@ EXEMPT_TABLES = {
     "billing_tracks": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
     "billing_statements": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
     "billing_adjustments": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_receipts": "MEH-3180 billing records — nothing writes them before a receipts provider is connected, and a demo row would show a receipt nobody issued",
     "billing_state_changes": "MEH-3180 billing records — nothing writes them while billing is off, and a demo row would claim a notice or a charge that never was",
+    "billing_receipt_details": "MEH-3180 billing records — opens only when a business fills it in with its own consent, and a demo row would claim a consent that was never given",
     "review_photos": "MEH-3034 a customer's own photo on a review, uploaded at runtime; a seeded row would show a photo no customer sent",
     "rescue_reviews": "MEH-2644 rescue-bags pilot — written only after a handed order, runtime only",
     "rescue_typical_items": "MEH-2644 rescue-bags pilot — child rows of rescue_offers, runtime only",
@@ -459,6 +470,7 @@ EXEMPT_TABLES = {
     "ended_sessions": "MEH-4467 signed-out sessions — a random id and a date, written only by a logout or a new sign-in; no screen shows it",
     "saved_carts": "MEH-4069 a signed-in buyer's cart, kept only while she asked for the cart reminder; written only by her own order sheet, and deleted 14 days after her last change",
     "cart_reminder_consents": "MEH-4069 proof that a buyer asked for the cart reminder email (s. 30A); written only by her own tick or switch, so a seeded row would be a consent nobody gave",
+    "cart_reminder_past_consents": "MEH-4467 an earlier consent behind a reminder already sent; written only when a buyer agrees again, so a seeded row would be a consent nobody gave",
 }
 
 
@@ -496,6 +508,11 @@ def main() -> None:
     db = SessionLocal()
     try:
         missing = _empty_surfaces(db)
+        # MEH-4877: a new column on a seeded table that no demo row fills.
+        seeded_tables = {s["table"] for s in SEEDED_SURFACES}
+        new_columns, stale_columns = compare(
+            unfilled_columns(db, Base.metadata, seeded_tables), read_baseline()
+        )
     finally:
         db.close()
 
@@ -513,7 +530,12 @@ def main() -> None:
                     "surfaces_covered": covered,
                     "missing": missing,
                     "unclassified_tables": unclassified,
-                    "ok": not missing and not unclassified,
+                    "unfilled_new_columns": new_columns,
+                    "stale_baseline_columns": stale_columns,
+                    "ok": not missing
+                    and not unclassified
+                    and not new_columns
+                    and not stale_columns,
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -533,10 +555,14 @@ def main() -> None:
                 "\nAdd each to SEEDED_SURFACES (with a seed row in "
                 "seed_demo_business.py) or to EXEMPT_TABLES with a reason."
             )
-        if not missing and not unclassified:
-            print(f"All {total} surfaces covered; all mapped tables classified. OK.")
+        print_columns(new_columns, stale_columns)
+        if not missing and not unclassified and not new_columns and not stale_columns:
+            print(
+                f"All {total} surfaces covered; all mapped tables classified; no new unfilled column. OK."
+            )
 
-    sys.exit(1 if (missing or unclassified) else 0)
+    failed = missing or unclassified or new_columns or stale_columns
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":

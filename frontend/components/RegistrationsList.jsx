@@ -32,6 +32,7 @@ import { CaretDown, DownloadSimple } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
 import { downloadCsv } from "@/lib/order-customers";
@@ -53,14 +54,16 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
   const [rows, setRows] = useState(null); // null = not loaded yet
   const [failed, setFailed] = useState(false);
 
-  const onToggle = (e) => {
-    if (!e.currentTarget.open || rows !== null) return;
+  const load = () => {
     setFailed(false);
     api
       // Literal paths, so the API-contract audit can resolve both routes.
       .get(kind === "events" ? `/events/${itemId}/registrations` : `/experiences/${itemId}/registrations`)
       .then((r) => setRows(Array.isArray(r.data) ? r.data : []))
       .catch(() => setFailed(true));
+  };
+  const onToggle = (e) => {
+    if (e.currentTarget.open && rows === null) load();
   };
 
   const replaceRow = (row) => setRows((all) => (all ?? []).map((r) => (r.id === row.id ? row : r)));
@@ -79,9 +82,7 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
       </summary>
       <div className="mt-2">
         {failed ? (
-          <InlineMessage size="inherit">
-            {t("load_error")}
-          </InlineMessage>
+          <ListLoadError inline message={t("load_error")} onRetry={load} testId="registrations-load-error" />
         ) : rows === null ? (
           <SkeletonBlock as="div" className="h-5 w-40 rounded" aria-busy="true" />
         ) : rows.length === 0 ? (
@@ -92,14 +93,17 @@ export default function RegistrationsList({ kind, itemId, count = 0 }) {
           <>
             <ExportButton rows={groups.flatMap((g) => Object.values(blocksOf(g.rows)).flat())} fileName={`registrations-${kind}-${itemId}.csv`} />
             {groups.map((g) => (
-              <section key={g.key} className={g.date ? "mt-3 first:mt-0" : undefined} data-testid="registrations-group">
-                {g.date && (
+              <section key={g.key} className={titled(g, groups) ? "mt-3 first:mt-0" : undefined} data-testid="registrations-group">
+                {/* MEH-4801: beside dates, sign-ups with none say so. */}
+                {titled(g, groups) && (
                   <h4 className="font-medium text-text numeric" data-testid="registrations-group-title">
-                    {t("session_group", {
-                      date: formatDate(g.date, locale, "long"),
-                      time: g.time,
-                      count: placesTaken(g.rows),
-                    })}
+                    {g.date
+                      ? t("session_group", {
+                          date: formatDate(g.date, locale, "long"),
+                          time: g.time,
+                          count: placesTaken(g.rows),
+                        })
+                      : t("undated_group", { count: placesTaken(g.rows) })}
                   </h4>
                 )}
                 <Rows rows={g.rows} onMarked={replaceRow} />
@@ -154,8 +158,8 @@ function ExportButton({ rows, fileName }) {
 
 /**
  * MEH-3447: a recurring workshop with dates — one group per date, in date
- * order, and the undated rows (sign-ups from before the dates existed) last
- * with no title. No dated row → one untitled group, today's list.
+ * order, and the undated rows (sign-ups from before the dates existed) last,
+ * under «בלי תאריך» (MEH-4801). No dated row → one untitled group, today's list.
  * @param {any[]} rows
  */
 function groupBySession(rows) {
@@ -169,6 +173,11 @@ function groupBySession(rows) {
   // "" (undated) sorts after every "YYYY-MM-DD …" key once flipped.
   return [...groups.values()].sort((a, b) => (a.key && b.key ? a.key.localeCompare(b.key) : a.key ? -1 : 1));
 }
+
+/** A date is always named; «בלי תאריך» only beside dates, and only for people
+ * who signed up or wait (the interested have a heading of their own). */
+const titled = (g, groups) =>
+  g.date || (groups.length > 1 && g.rows.some((r) => r.status === "registered" || r.status === "waitlisted"));
 
 /** People holding a place: registered rows, by party size (MEH-3315). */
 const placesTaken = (rows) => rows.filter((r) => r.status === "registered").reduce((n, r) => n + (r.party_size ?? 1), 0);
@@ -293,7 +302,7 @@ function Attendance({ row, onMarked }) {
           <Pressable
             key={value}
             type="button"
-            disabled={saving}
+            busy={saving}
             aria-pressed={on}
             onClick={() => mark(value)}
             className={`${CHIP} ${on ? "bg-primary text-white border-primary" : "bg-surface-card text-text border-border"}`}

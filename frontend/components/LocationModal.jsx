@@ -2,7 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside } from "@/lib/tab-stops";
 import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -20,7 +20,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
 
-export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "" }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
   const t = useTranslations("modals.location");
   const cityLabel = useCityLabel();
   useBackCloses(open, onClose); // the phone's Back closes it (Sapir 22/12)
@@ -78,26 +78,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") { onCloseRef.current(); return; }
-      if (e.key !== "Tab") return;
-
-      // MEH-1430: the X is display:none on mobile (bottom-sheet, no X), so
-      // the trap skips anything not rendered — otherwise a wrap would aim at
-      // an element that cannot take focus and the Tab would leave the panel.
-      const focusables = tabStops(panelRef.current);
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      // MEH-3271: focus that has left the panel (a click on the scrim, a
-      // removed element) is pulled back in, not allowed to walk the page.
-      const outside = !panelRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      // The X is display:none on a phone (MEH-1430); tabStops leaves it out.
+      if (e.key === "Tab") keepTabInside(e, panelRef.current);
     };
     // On the window, not the document (useDialogEscape's rule): the App Router
     // hydrates React onto the document, so a field inside that stops its own
@@ -200,7 +182,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
+      className="fixed inset-0 z-modal !m-0 flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >
@@ -304,12 +286,6 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           className="mb-4"
         />
 
-        {geoError && (
-          <InlineMessage className="-mt-2 mb-4">
-            {geoError}
-          </InlineMessage>
-        )}
-
         <PopularCityChips onPick={handleCityPick} />
 
         {savedCity && (
@@ -321,6 +297,12 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
 
         <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
           label={t("geo_button")} className="mb-3" testId="location-modal-near-me" />
+        {/* Beside the button it answers, not up under the city field (24/12). */}
+        {(geoError || denied) && (
+          <InlineMessage className="-mt-1 mb-3 text-center">
+            {geoError || t("geo_denied")}
+          </InlineMessage>
+        )}
 
         <Pressable
           type="button"

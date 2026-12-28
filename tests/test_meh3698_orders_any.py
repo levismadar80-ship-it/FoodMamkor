@@ -15,9 +15,9 @@ from datetime import timedelta
 
 import pytest
 
+from app.config import settings
 from app.models.models import GroupBuyCommit, RescueOrder
 from app.models.product_orders import ProductOrder
-from app.routers import product_orders as orders_module
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_user
 from tests.test_group_buys_api import _make_group_buy, _producer_user
@@ -28,7 +28,7 @@ URL = "/users/me/orders/any"
 
 @pytest.fixture
 def orders_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _any(client, user):
@@ -74,7 +74,7 @@ def test_a_group_buy_counts(client, db):
 
 
 def test_a_group_buy_of_a_business_no_longer_public_does_not_count(client, db):
-    """/users/me/group-buys hides it (_public_group_buys), so the menu must
+    """/users/me/group-buys hides it (public_group_buys_query), so the menu must
     not lead to a list that has nothing in it."""
     producer, _ = _producer_user(db, email="gone3698@example.com")
     me = make_user(db, email="gbgone3698@example.com")
@@ -93,7 +93,7 @@ def test_a_product_order_counts_only_while_ordering_is_on(
     me = make_user(db, email="po3698@example.com")
     _product_order(db, shop["producer"], me)
     assert _any(client, me) is False  # flag off: /my-orders would show none
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     assert _any(client, me) is True
 
 
@@ -126,9 +126,8 @@ def test_a_bag_counts_only_while_the_pilot_is_on(client, db, shop, monkeypatch):
     )
     db.commit()
     assert _any(client, me) is False
-    from app.routers import rescue as rescue_module
 
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
     assert _any(client, me) is True
 
 

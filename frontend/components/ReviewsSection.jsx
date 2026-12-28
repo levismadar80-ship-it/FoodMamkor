@@ -14,6 +14,7 @@ import {
   pingWhatsAppBeacon,
   resendContactClick,
 } from "@/lib/contact-tracking";
+import AiNotice from "@/components/AiNotice";
 import ReviewInviteCard, { clearDraftStars, peekDraftStars } from "@/components/ReviewInviteCard";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { captureReviewInvite, peekReviewInvite } from "@/lib/review-invite";
@@ -21,6 +22,7 @@ import { useStoredValue } from "@/lib/use-client-store";
 import { useAuth } from "@/lib/auth-context";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
+import { focusWhenShown } from "@/lib/focus-when-shown";
 import { showToast } from "@/lib/toast";
 import { formatEventDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
@@ -40,6 +42,7 @@ import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { usePreviewMode } from "@/lib/preview-mode";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
@@ -69,8 +72,10 @@ export function ReviewInitial({ seedKey, letter }) {
       aria-hidden="true"
       data-testid="review-initial"
       data-seed={seed.name}
-      className="w-10 h-10 shrink-0 rounded-full text-text flex items-center justify-center font-bold"
+      className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold"
       style={{
+        // The circle stays pale at night too, so its letter stays dark.
+        color: COLOR.text,
         background: seedTint(seed.fill, INITIAL_TINT),
         boxShadow: `inset 0 0 0 1.5px ${seedTint(seed.fill, INITIAL_RING)}`,
       }}
@@ -144,7 +149,7 @@ export function StarRow({ value, size = 16, ariaLabel }) {
                 className="absolute inset-y-0 start-0 overflow-hidden"
                 style={{ width: `${Math.round(fill * 100)}%` }}
               >
-                <Star size={size} weight="fill" color={COLOR.accent} />
+                <Star size={size} weight="fill" className="text-accent" />
               </span>
             )}
           </span>
@@ -198,7 +203,7 @@ function RatingDistribution({ counts, total, t }) {
             <span className="w-2 text-center tabular-nums" aria-hidden="true">{n}</span>
             <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
               <span
-                className="absolute inset-y-0 start-0 rounded-full bg-accent"
+                className="absolute inset-y-0 start-0 rounded-full bg-current text-accent"
                 data-testid={`rating-bar-fill-${n}`}
                 style={{ width: `${pct}%` }}
               />
@@ -236,6 +241,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
   const [error, setError] = useState("");
 
   const reply = review.reply;
+  const [justSaved, setJustSaved] = useState(false);
 
   const save = async () => {
     setError("");
@@ -243,6 +249,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
     try {
       const r = await api.put(`/reviews/${review.id}/reply`, { reply: draft.trim() });
       onSaved(r.data);
+      setJustSaved(true);
       setEditing(false);
     } catch (err) {
       setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
@@ -279,6 +286,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           placeholder={t("reply_placeholder")}
           className="w-full resize-none"
         />
+        <AiNotice kind="reply" testId="reply-ai-notice" />
         {error && (
           <InlineMessage className="mt-1">{error}</InlineMessage>
         )}
@@ -304,7 +312,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
       {reply && (
         // MEH-2592: a side rule marks the business's voice — the green box
         // read as a second review card.
-        <div className="mt-3 border-s-2 border-primary/40 ps-3" data-testid="review-reply">
+        <div ref={justSaved ? focusWhenShown : undefined} tabIndex={-1} className="mt-3 border-s-2 border-primary/40 ps-3 focus:outline-none" data-testid="review-reply">
           <p className="text-sm font-semibold text-primary-dark">{t("reply_heading")}</p>
           <p className="text-sm text-text/85 leading-relaxed whitespace-pre-line mt-0.5" lang={hebrewLang(reply)}>
             {reply}
@@ -394,6 +402,7 @@ export default function ReviewsSection({
   // still on its way, which holds «פרסום».
   const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
   const [photoBusy, setPhotoBusy] = useState(false);
+  const preview = usePreviewMode();
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -718,7 +727,8 @@ export default function ReviewsSection({
       {total > 0 && (
         <SectionHeading size="content" className="mb-6">
           {t("section_heading")}
-          <span className="text-base font-normal text-fg-muted ms-2">({total})</span>
+          {/* MEH-4467: the summary line right below says the count itself. */}
+          {!showSummary && <span className="text-base font-normal text-fg-muted ms-2">({total})</span>}
         </SectionHeading>
       )}
 
@@ -772,7 +782,9 @@ export default function ReviewsSection({
       ) : loadError && reviews.length === 0 && total > 0 ? (
         <ListLoadError message={loadError} onRetry={() => fetchPage(1)} testId="reviews-load-error" className="py-6" />
       ) : reviews.length === 0 ? (
-        isOwner ? (
+        // A preview shows what a customer sees, and its page may not be up yet:
+        // «לשיתוף החנות שלכם» would share a page nobody can open.
+        isOwner && !preview ? (
           <>
             {/* MEH-1114: owner-only marker — this empty state renders only for
                 the producer owner (isOwner), never for readers. The eyebrow chip
@@ -880,7 +892,7 @@ export default function ReviewsSection({
             // MEH-2592: a full-width button, like Airbnb's «הצגת כל הביקורות».
             // MEH-3052: the shared ShowMore (block) — one look site-wide.
             <div className="mt-4">
-              <ShowMore onClick={handleShowAll} disabled={loading} label={t("show_all", { count: total })} />
+              <ShowMore onClick={handleShowAll} busy={loading} label={t("show_all", { count: total })} />
             </div>
           )}
         </>
@@ -958,6 +970,8 @@ export default function ReviewsSection({
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>
             </div>
+            {/* Above the photos: a picked photo is checked at once. */}
+            <AiNotice kind="review" testId="reviews-form-notice" />
             {ownReviewKnown && <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />}
             {error && (
               <InlineMessage>

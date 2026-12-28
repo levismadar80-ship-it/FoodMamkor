@@ -2,6 +2,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import {
@@ -13,23 +14,27 @@ import {
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES, PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
-import { prepareUpload } from "@/lib/prepare-upload";
-import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
+import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
+import Card from "@/components/ui/Card";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { validateIsraeliPhone } from "@/lib/validators";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
-import AccountDeleteCard, { PROVIDER_LABEL } from "@/components/AccountDeleteCard"; // MEH-3248
+import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
+import { PROVIDER_LABEL } from "@/components/IdentityReauth";
+import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -38,7 +43,13 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
 import Pressable from "@/components/ui/Pressable";
+import { useMissingFields } from "@/lib/use-missing-fields";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
+
+const WRONG_PASSWORD = 403;
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -87,9 +98,11 @@ export default function SettingsPage() {
 
 function SettingsPageBody() {
   const tCommon = useTranslations("settings.common");
-  const { user } = useAuth();
+  const { user, authUnreachable } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
+  // Asked for here, so the security tab opens with the card already in place.
+  useOwnerPasskeys();
 
   const urlTab = params.get("tab");
   // MEH-1355: the "business" tab was removed — its status/support surface is
@@ -101,8 +114,9 @@ function SettingsPageBody() {
 
   useEffect(() => {
     // MEH-2982: come back to /settings after signing in, not to "/".
-    if (!user) router.push(loginHrefBackHere());
-  }, [user, router]);
+    // MEH-4467: a session the server could not confirm is not signed out.
+    if (!user && !authUnreachable) router.push(loginHrefBackHere());
+  }, [user, authUnreachable, router]);
 
   const selectTab = useCallback(
     (next) => {
@@ -126,7 +140,7 @@ function SettingsPageBody() {
   //   - !user → the effect above is already redirecting to /login; returning
   //     null is deliberate and UNCHANGED (rendering here would flash behind
   //     the redirect). Same split as producer/dashboard/DashboardLayoutClient.jsx:125-132.
-  if (!user) return null;
+  if (!user) return authUnreachable ? <AuthUnreachableState /> : null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
@@ -186,7 +200,8 @@ export function ProfileTab() {
   const { setCity: setUserCity } = useUserCity();
   const tCommon = useTranslations("settings.common");
   const t = useTranslations("settings.profile");
-  const tApi = useTranslations("error.api");
+  const tError = useTranslations("error");
+  const tMissing = useTranslations("auth.register.consumer.validation");
   const [name, setName] = useState(user.name || "");
   const [city, setCity] = useState(user.city || "");
   const [phone, setPhone] = useState(user.phone || "");
@@ -201,9 +216,11 @@ export function ProfileTab() {
     () => !!(user.phone || "").trim() && !validateIsraeliPhone(user.phone),
   );
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  // MEH-4467: what happened to the photo is said under the photo. At the end
+  // of the form it was drawn below the screen, so the tap looked ignored.
+  const [photoNote, setPhotoNote] = useState(/** @type {{ text: string, failed: boolean } | null} */ (null));
 
   const trimmedName = name.trim();
   // MEH-1190: empty phone is allowed (optional field); a non-empty value must
@@ -239,47 +256,24 @@ export function ProfileTab() {
       setMessage(t("saved_msg"));
       setTimeout(() => setMessage(null), 3000);
     } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("save_error_fallback"));
+      setError(formErrorMessage(err, tError, t("save_error_fallback")));
     } finally {
       setSaving(false);
     }
   };
 
-  const handleAvatarChange = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(tApi("person_photo_format"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(t("upload_size_error"));
-      e.target.value = "";
-      return;
-    }
-    setUploading(true);
-    setError(null);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      await api.post("/upload/avatar", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+  const { uploading, pick } = useImageUpload({
+    to: "avatar",
+    words: { t: tError, failed: t("avatar_upload_error_fallback"), type: tError("api.person_photo_format"), size: t("upload_size_error") },
+    onError: (text) => setPhotoNote(text ? { text, failed: true } : null),
+  });
+  const handleAvatarChange = (e) =>
+    pick(e, async () => {
       await refreshUser();
-      setMessage(t("avatar_uploaded_msg"));
-      setTimeout(() => setMessage(null), 3000);
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("avatar_upload_error_fallback"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+      const done = { text: t("avatar_uploaded_msg"), failed: false };
+      setPhotoNote(done);
+      setTimeout(() => setPhotoNote((now) => (now === done ? null : now)), 3000);
+    });
 
   return (
     // MEH-2565: card from md up only. On a phone the profile form uses the full
@@ -295,11 +289,14 @@ export function ProfileTab() {
         >
           {/* MEH-3069: the shared circle; email initial when there is no name. */}
           <Avatar src={user.avatar_url} name={user.name || user.email} size={64} />
-          {/* MEH-222: camera overlay — always visible on mobile (opacity-30) so the tap target is discoverable; desktop hides it until hover.
-              MEH-2418: the md+ hide is gated to hover-capable pointers — with hoverOnlyWhenSupported a touch tablet never fires group-hover, so a bare md:opacity-0 left the overlay invisible there. */}
-          <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-30 md:[@media(hover:hover)_and_(pointer:fine)]:opacity-0 md:group-hover:opacity-100 transition-opacity">
-            <Camera size={24} weight="regular" className="text-white" aria-hidden="true" />
-          </div>
+          {/* MEH-222: says the picture can be changed. A badge on the corner: a
+              camera over the whole circle covered the initial (MEH-4467). */}
+          <span
+            data-testid="avatar-camera"
+            className="absolute -bottom-0.5 -end-0.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark"
+          >
+            <Camera size={14} weight="bold" aria-hidden="true" />
+          </span>
           {uploading && (
             <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
               <ButtonSpinner size={24} className="text-white" />
@@ -307,14 +304,18 @@ export function ProfileTab() {
           )}
         </label>
         <input id="avatar-upload" type="file" accept={PERSON_PHOTO_ACCEPT} className="sr-only" onChange={handleAvatarChange} disabled={uploading} />
-        <div>
+        <div className="min-w-0">
           <p className="font-semibold text-text">{user.name}</p>
-          <p className="text-sm text-fg-muted" dir="ltr">{user.email}</p>
+          <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>
           <p className="text-xs text-fg-muted mt-0.5">{t("avatar_hint")}</p>
+          {photoNote && (
+            <InlineMessage size="xs" tone={photoNote.failed ? "error" : "success"} className="mt-1">{photoNote.text}</InlineMessage>
+          )}
         </div>
       </div>
 
       <form onSubmit={handleSubmit} data-chat-hide="" className="space-y-4">
+        <RequiredNote />
         {/* MEH-1145 Wave E3: plain labeled field → ui/Input (canon; text-align
             via className, dir via ...rest — both pass through unchanged). */}
         <Input
@@ -322,6 +323,7 @@ export function ProfileTab() {
           type="text"
           autoComplete="name"
           label={t("field_name_label")}
+          error={trimmedName ? undefined : tMissing("name_required")}
           value={name}
           dir={typedDir(name)}
           onChange={(e) => setName(e.target.value)}
@@ -329,7 +331,7 @@ export function ProfileTab() {
         />
         <div>
           <label htmlFor="profile-city" className="block text-sm font-medium mb-1">
-            {t("field_city_label")} <span className="text-fg-muted font-normal">{tCommon("optional_suffix")}</span>
+            {t("field_city_label")} <OptionalMark />
           </label>
           <CitySearch
             id="profile-city"
@@ -337,7 +339,7 @@ export function ProfileTab() {
             onChange={setCity}
             placeholder={t("field_city_placeholder")}
           />
-          <p className="text-xs text-fg-muted mt-1 text-right">
+          <p className="text-xs text-fg-muted mt-1 text-start">
             {t("field_city_hint")}
           </p>
         </div>
@@ -357,7 +359,7 @@ export function ProfileTab() {
           {/* Refs MEH-4259: self-serve change, Sapir 09/12 (decision card), so
               «לשינוי מייל, פנו לתמיכה» is gone; a Google / Apple account keeps its hint. */}
           {isOAuth ? (
-            <p className="text-xs text-fg-muted mt-1 text-right">
+            <p className="text-xs text-fg-muted mt-1 text-start">
               {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
             </p>
           ) : (
@@ -374,7 +376,7 @@ export function ProfileTab() {
           label={
             <>
               {t("field_phone_label")}{" "}
-              <span className="text-fg-muted font-normal">{tCommon("optional_suffix")}</span>
+              <OptionalMark />
             </>
           }
           helperText={t("field_phone_hint")}
@@ -393,7 +395,7 @@ export function ProfileTab() {
         />
 
         {message && (
-          <p className="text-sm text-primary inline-flex items-center gap-1" role="status">
+          <p className="text-sm text-primary flex items-center gap-1" role="status">
             <CheckCircle size={16} weight="fill" aria-hidden="true" />
             {message}
           </p>
@@ -423,6 +425,7 @@ function SecurityTab() {
   return (
     <div className="space-y-4">
       <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
+      <OwnerPasskeyCard />
       <ConnectedAiAppsCard />
       <LogoutAllDevicesCard />
       <AccountDeleteCard />
@@ -442,7 +445,9 @@ function PasswordChangeCard({ isOAuth, provider }) {
   const tReset = useTranslations("auth.passwordRecovery.reset");
   // MEH-475 S2-a: card-scoped translator (security.common reserved for S2-b/c).
   const t = useTranslations("settings.security.password");
+  const tError = useTranslations("error");
   const tCommon = useTranslations("settings.security.common");
+  const tMissing = useTranslations("forms.missing");
   const tProfile = useTranslations("settings.profile");
   const [open, setOpen] = useState(false);
   const cardRef = useRef(/** @type {HTMLElement | null} */ (null));
@@ -454,6 +459,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [currentError, setCurrentError] = useState(/** @type {string | null} */ (null));
 
   // Focus follows the row: the first field when the form opens, the button
   // when it closes (the control that had focus is gone by then).
@@ -469,21 +475,28 @@ function PasswordChangeCard({ isOAuth, provider }) {
     moveFocus.current = true;
     setCurrent(""); setNext(""); setConfirm(""); setNextOk(false);
     setError(null);
+    setCurrentError(null);
     setMessage(null);
     setOpen(nextOpen);
   };
 
   const mismatch = confirm.length > 0 && confirm !== next;
+  // MEH-4467: the button stays pressable and the press says what is missing.
+  const missing = useMissingFields([
+    { id: "sec-current", problem: !current && tMissing("password") },
+    { id: "pw-new", problem: !nextOk && t(next ? "new_missing" : "new_empty") },
+    { id: "sec-confirm", problem: (!confirm && t("confirm_empty")) || (next !== confirm && t("mismatch_error")) },
+  ], { open });
   // MEH-306: nextOk comes from <PasswordInput onValidityChange> (length OK
   // + breach not detected). Reuse (same_as_current) is enforced server-side
   // — no client check possible without exposing current_hash.
-  const canSave = !isOAuth && current.length >= 1 && nextOk && next === confirm && !mismatch;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!canSave) return;
+    if (isOAuth || missing.stop()) return;
     setSaving(true);
     setError(null);
+    setCurrentError(null);
     setMessage(null);
     try {
       await api.patch("/users/me/password", { current_password: current, new_password: next });
@@ -506,8 +519,13 @@ function PasswordChangeCard({ isOAuth, provider }) {
         // current_hash); PasswordInput shows a "נבדק בשרת" pending tile
         // pre-submit so the user knows the check happens here.
         setError(firstFailureMessage(detail.failures, tValidation));
+      } else if (status === WRONG_PASSWORD && typeof detail === "string" && !isBlockedAccountError(err)) {
+        // The one 403 with a plain sentence here is the wrong current password:
+        // it belongs on that field, not under the whole form.
+        flushSync(() => setCurrentError(detail));
+        document.getElementById("sec-current")?.focus();
       } else {
-        setError(detailToMessage(detail) || t("error_fallback"));
+        setError(formErrorMessage(err, tError, t("error_fallback")));
       }
     } finally {
       setSaving(false);
@@ -516,17 +534,17 @@ function PasswordChangeCard({ isOAuth, provider }) {
 
   if (isOAuth) {
     return (
-      <section role="tabpanel" aria-label={t("oauth_tabpanel_aria")} className="bg-surface border border-border rounded-lg p-6">
+      <Card as="section" padding="xl" role="tabpanel" aria-label={t("oauth_tabpanel_aria")}>
         <SectionHeading size="tool" className="mb-1">{t("oauth_heading")}</SectionHeading>
         <p className="text-sm text-fg-muted">
           {t("oauth_body", { provider: provider ?? tProfile("email_oauth_provider_fallback") })}
         </p>
-      </section>
+      </Card>
     );
   }
 
   return (
-    <section ref={cardRef} className="bg-surface border border-border rounded-lg p-6" data-testid="password-card">
+    <Card as="section" padding="xl" ref={cardRef} data-testid="password-card">
       <div className="flex items-center justify-between gap-4 min-h-touch">
         <SectionHeading size="tool">{t("oauth_heading")}</SectionHeading>
         {open ? (
@@ -544,14 +562,20 @@ function PasswordChangeCard({ isOAuth, provider }) {
         {message && <InlineMessage tone="success" className="mt-3">{message}</InlineMessage>}
       </div>
 
-      {open && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      {open && <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <RequiredNote />
         {/* Current password */}
         <PasswordField
           id="sec-current"
           label={t("current_label")}
           required
+          autoComplete="current-password"
+          error={missing.of("sec-current") || currentError}
           value={current}
-          onChange={(e) => setCurrent(e.target.value)}
+          onChange={(e) => {
+            setCurrent(e.target.value);
+            setCurrentError(null);
+          }}
           showLabel={t("eye_show_current")}
           hideLabel={t("eye_hide_current")}
         />
@@ -576,6 +600,8 @@ function PasswordChangeCard({ isOAuth, provider }) {
             ariaLabel={tReset("password_aria")}
             showCurrentPasswordReuse={true}
             onValidityChange={setNextOk}
+            invalid={Boolean(missing.of("pw-new"))}
+            error={missing.of("pw-new")}
           />
         </div>
 
@@ -587,31 +613,33 @@ function PasswordChangeCard({ isOAuth, provider }) {
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="new-password"
             invalid={mismatch}
+            error={mismatch ? undefined : missing.of("sec-confirm")}
             showLabel={t("eye_show_confirm")}
             hideLabel={t("eye_hide_confirm")}
           />
           {mismatch && (
-            <InlineMessage size="xs" className="mt-1 text-right">{t("mismatch_error")}</InlineMessage>
+            <InlineMessage size="xs" className="mt-1 text-start">{t("mismatch_error")}</InlineMessage>
           )}
         </div>
 
         {error && <InlineMessage>{error}</InlineMessage>}
 
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button
             type="submit"
-            disabled={!canSave || saving}
+            disabled={saving}
             variant="primary" size="lg"
           >
             {saving ? t("submit_saving") : t("submit_cta")}
           </Button>
-          <Button variant="ghost" size="lg" disabled={saving} onClick={() => toggle(false)}>
+          <Button variant="outlined" size="lg" disabled={saving} onClick={() => toggle(false)}>
             {tCommon("cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </form>}
-    </section>
+    </Card>
   );
 }
 
@@ -623,10 +651,12 @@ function LogoutAllDevicesCard() {
   const { logoutAllDevices } = useAuth();
   // MEH-475 S2-b: card-scoped + shared-common translators.
   const t = useTranslations("settings.security.logout_all");
+  const tError = useTranslations("error");
   const tCommon = useTranslations("settings.security.common");
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [done, setDone] = useState(false);
 
   const handleLogout = async () => {
     setLoading(true);
@@ -634,15 +664,16 @@ function LogoutAllDevicesCard() {
     try {
       await logoutAllDevices();
       setConfirming(false);
-    } catch {
-      setError(tCommon("error_retry"));
+      setDone(true);
+    } catch (err) {
+      setError(blockedRequestMessage(err, tError) || tCommon("error_retry"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-6">
+    <Card as="section" padding="xl">
       <div className="md:flex md:items-center md:justify-between md:gap-8">
         <div>
           <SectionHeading size="tool" className="mb-1">{t("heading")}</SectionHeading>
@@ -651,37 +682,36 @@ function LogoutAllDevicesCard() {
         {!confirming && (
           <Pressable
             type="button"
-            onClick={() => setConfirming(true)}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
+            onClick={() => {
+              setDone(false);
+              setConfirming(true);
+            }}
+            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-700 text-warning-700 px-5 py-2 rounded-full text-sm font-medium hover:bg-warning-50 transition"
           >
             {t("heading")}
           </Pressable>
         )}
       </div>
 
+      {/* Always mounted, so a screen reader announces the text when it lands. */}
+      <div aria-live="polite">
+        {done && <InlineMessage tone="success" className="mt-3">{t("done")}</InlineMessage>}
+      </div>
+
       {confirming && (
         <div className="mt-4 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
           <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
-          <div className="flex gap-2">
-            <Pressable
-              type="button"
-              onClick={handleLogout}
-              disabled={loading}
-              className="min-h-touch md:min-h-0 bg-warning-700 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-800 transition disabled:opacity-50"
-            >
-              {loading ? t("confirm_submitting") : t("confirm_submit")}
-            </Pressable>
-            <Pressable
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
-            >
+          <ActionRow>
+            <Button variant="danger" size="sm" onClick={handleLogout} loading={loading} loadingText={t("confirm_submitting")}>
+              {t("confirm_submit")}
+            </Button>
+            <Button variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
               {tCommon("cancel")}
-            </Pressable>
-          </div>
+            </Button>
+          </ActionRow>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

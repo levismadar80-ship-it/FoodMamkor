@@ -15,6 +15,7 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import heMessages from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
 import { israelWallClockToIso } from "@/lib/dates";
+import { confirmAsked } from "./helpers/ask-first";
 
 function lookup(key) {
   return key.split(".").reduce((o, k) => (o == null ? o : o[k]), heMessages);
@@ -24,6 +25,7 @@ function format(raw, values = {}) {
   return raw.replace(/\{(\w+)\}/g, (_m, k) => (values[k] !== undefined ? String(values[k]) : `{${k}}`));
 }
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => (key, values) => format(lookup(ns ? `${ns}.${key}` : key), values),
 }));
 
@@ -86,6 +88,21 @@ async function openItems() {
   await waitFor(() => expect(screen.getByTestId("rescue-items-input").value).toBe("לחם"));
 }
 const openMore = () => fireEvent.click(screen.getByTestId("rescue-publish-more"));
+
+// MEH-3180: the reminder about an unmarked bag sends the business here.
+describe("a past bag nobody marked", () => {
+  it("shows its date and can be marked «לא הגיע»", async () => {
+    post.mockResolvedValue({ data: {} });
+    mockOrders([
+      order({ id: "old", offer_id: "past", date: "2026-01-05", pickup_start: "2026-01-05T16:00:00Z", pickup_end: "2026-01-05T18:00:00Z" }),
+    ]);
+    render(<RescueTab />);
+    expect((await screen.findByTestId("rescue-today-line")).textContent).toContain("05.01.2026 · ");
+    fireEvent.click(screen.getByTestId("rescue-order-noshow"));
+    confirmAsked(post);
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/old/no-show"));
+  });
+});
 
 // The pickup points arrive asynchronously; publishing before they have is
 // the no-location path, so the publish tests wait for them first.
@@ -155,6 +172,7 @@ describe("«לא הגיע» and the pickup window", () => {
     mockOrders([order({ pickup_end: new Date(Date.now() - 60_000).toISOString() })]);
     render(<RescueTab />);
     fireEvent.click(await screen.findByTestId("rescue-order-noshow"));
+    confirmAsked(post);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/o1/no-show"));
   });
 });

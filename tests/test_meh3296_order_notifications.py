@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from alembic.script import ScriptDirectory
 
 from app.models.product_orders import (
     PRODUCT_ORDER_NOTICE_CHANNELS,
@@ -20,6 +21,7 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services import hebrew_calendar as cal
+from app.services import product_order_copy as order_copy
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
@@ -40,16 +42,17 @@ REVISION = (
     / "backend/alembic/versions/20261115_0900_a8d2c6f4e1b7_meh3296_order_notifications.py"
 )
 # MEH-3624: a later revision may widen the kind CHECK. The model's KINDS must
-# equal the NEWEST revision that defines KINDS (dated file names sort in order).
-KINDS_REVISION = max(
-    (
-        path
-        for path in (
-            Path(__file__).resolve().parents[1] / "backend/alembic/versions"
-        ).glob("2*.py")
-        if re.search(r"^KINDS = \(", path.read_text(encoding="utf-8"), re.M)
-    ),
-    key=lambda path: path.name,
+# equal the LAST revision in the chain that defines KINDS. Not the latest file
+# name: a revision that was moved to follow a later one keeps its old date.
+KINDS_REVISION = next(
+    path
+    for path in (
+        Path(script.path)
+        for script in ScriptDirectory(
+            str(Path(__file__).resolve().parents[1] / "backend/alembic")
+        ).walk_revisions()  # from the head down
+    )
+    if re.search(r"^KINDS = \(", path.read_text(encoding="utf-8"), re.M)
 )
 
 # --- the calendar ------------------------------------------------------------
@@ -278,8 +281,14 @@ class Wire:
         self.headers = []
 
         def fake_mail(  # noqa: PLR0913 — the signature of send_email_result
-            to, subject, body, html=None, reply_to=None, test_cause=False,
-            kind=None, headers=None,
+            to,
+            subject,
+            body,
+            html=None,
+            reply_to=None,
+            test_cause=False,
+            kind=None,
+            headers=None,
         ):
             self.mail.append((to, subject, body, test_cause))
             self.headers.append(headers)
@@ -406,7 +415,9 @@ def test_an_observant_business_sends_nothing_during_shabbat(db, monkeypatch):
     db.expire_all()
     held = db.get(ProductOrderNotification, row.id)
     assert (held.outcome, held.attempts) == ("pending", 0)
-    assert held.send_after == datetime(2026, 11, 21, 19, tzinfo=UTC)  # Saturday 21:00 Israel
+    assert held.send_after == datetime(
+        2026, 11, 21, 19, tzinfo=UTC
+    )  # Saturday 21:00 Israel
     assert wire.wa == []
 
 
@@ -427,11 +438,13 @@ def test_the_business_gets_the_approved_new_order_text_by_email(db, monkeypatch)
     outbox.dispatch_due(db)
     to, subject, body, _ = wire.mail[0]
     assert to == shop.owner.email
-    assert subject.startswith(f"{shop.producer.name}: {outbox.NEW_ORDER_SUBJECT} · ")
+    assert subject.startswith(
+        f"{shop.producer.name}: {order_copy.NEW_ORDER_SUBJECT} · "
+    )
     assert "₪" in subject  # email-structure doc 13/12: the sum in the inbox line
     assert body.startswith("הזמנה חדשה ממהמקור מחכה לאישור שלכם")
     assert "\nלקוח: דנה לוי\nטלפון: " in body and "\nלתשלום: " in body
-    assert "לאישור ההזמנה: " in body
+    assert "לאישור או לדחייה: " in body
     assert "/he/producer/dashboard/orders" in body
 
 
@@ -452,7 +465,8 @@ def test_an_unanswered_request_expires_and_the_buyer_is_told(db):
         "pending",
         "confirmed",
     ]
-    assert owed(db, late.id) == [("closed", "whatsapp")]
+    # MEH-4467: and the business, by email (test_order_answer_emails).
+    assert owed(db, late.id) == [("closed", "whatsapp"), ("expired", "email")]
 
 
 def test_an_observant_business_takes_no_order_during_a_festival(
@@ -606,9 +620,11 @@ def test_an_auto_confirmed_order_is_not_announced_as_waiting(db, monkeypatch):
     assert outcome_of(db, wa) == ("skipped", "auto_confirmed", 0)
     assert wire.wa == []
     _, subject, body, _ = wire.mail[0]
-    assert subject.startswith(f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT} · ")
+    assert subject.startswith(
+        f"{shop.producer.name}: {order_copy.NEW_ORDER_AUTO_SUBJECT} · "
+    )
     assert "לאישור" not in body and "לפרטי ההזמנה: " in body
-    assert body.startswith(outbox.NEW_ORDER_AUTO_OPENING)
+    assert body.startswith(order_copy.NEW_ORDER_AUTO_OPENING)
 
 
 def test_a_business_typing_the_deletion_note_still_tells_the_buyer(db):
@@ -631,7 +647,50 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
     _, subject, body, _ = wire.mail[0]
     assert subject == f"{shop.producer.name}: הזמנה בוטלה"
     assert body.startswith("ההזמנה של דנה לוי ל")
-    assert " בוטלה. פרטים: " in body
+    assert " בוטלה לבקשת הלקוח.\nלפרטי ההזמנה: " in body
+
+
+@pytest.mark.parametrize(
+    ("over", "link", "line"),
+    [
+        (
+            {"confirmed_at": utc_now()},
+            "deposit",
+            "אם המקדמה כבר התקבלה, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+        ({}, "advance", None),  # never confirmed: the pay link was not shown
+        ({"confirmed_at": utc_now()}, None, None),  # pays at pickup
+        (
+            {"confirmed_at": utc_now()},
+            "advance",
+            "אם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+        (
+            {"confirmed_at": utc_now(), "paid_at": utc_now()},
+            None,
+            "סימנתם שהתקבל תשלום. ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+    ],
+)
+def test_the_buyer_cancelled_email_says_what_to_return(
+    db, monkeypatch, over, link, line
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    if link:
+        shop.producer.payment_info = {
+            "methods": ["bit"],
+            "timing": link,
+            "note": None,
+            "link": "https://www.bitpay.co.il/app/me/ABCDEF",
+        }
+    owe_now(db, due_order(db, shop, "cancelled", **over), "buyer_cancelled", "email")
+    outbox.dispatch_due(db)
+    body = wire.mail[0][2]
+    if line is None:
+        assert "החזר" not in body
+    else:
+        assert body.endswith(f"\n{line}")
 
 
 def test_inside_a_three_day_stretch_the_end_is_the_stretch_end():

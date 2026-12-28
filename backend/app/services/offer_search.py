@@ -6,9 +6,9 @@ Purpose:  The offers a general search also finds: upcoming events, listed
           so «סדנה» or a market's name found nothing (Sapir 22/12/2026).
 Does NOT: define what is public. Each kind starts from the ONE query its own
           public list uses, so search never shows an offer that list hides:
-            - events: events.public_event_feed_query
-            - experiences: experiences._public_listing_query
-            - group buys: group_buys._status_tab_query(db, "open", None)
+            - events: public_event_feed_query
+            - experiences: listed_experiences_query
+            - group buys: group_buy_tab_query(db, "open", None)
             - bags: rescue_reads.public_offers_query (off outside the pilot)
           tests/test_offer_search.py pins each kind against its list.
 Related:  services/product_search.py token_conditions (the same Hebrew word
@@ -32,9 +32,19 @@ from app.models.models import (
     RescueOffer,
 )
 from app.schemas.schemas import OfferHit
+from app.services.offer_supply import (
+    group_buy_tab_query,
+    listed_experiences_query,
+    public_event_feed_query,
+)
+from app.services.rescue_reads import (
+    public_offers_query,
+    rescue_bags_enabled,
+    rescue_cities,
+)
 from app.services.product_search import token_conditions
 from app.utils.clock import israel_today
-from app.utils.hebrew_search import strip_hebrew_prefix
+from app.utils.hebrew_search import strip_hebrew_prefix, tokenize
 
 # Rows of one kind: a mention in the list, not the list itself.
 PER_KIND = 3
@@ -53,12 +63,7 @@ KIND_WORDS = {
 def _ranked(query: Query[Any], kind: str, tokens: list[str], columns: list[Any]) -> Any:
     """Every word matches some column or names the kind; a match in the title
     (the first column) comes first."""
-    words = [
-        token
-        for token in tokens
-        if token not in KIND_WORDS[kind]
-        and strip_hebrew_prefix(token) not in KIND_WORDS[kind]
-    ]
+    words = _content_words(kind, tokens)
     if not words:
         return query
     in_title = or_(*token_conditions(words, columns[:1]))
@@ -67,9 +72,23 @@ def _ranked(query: Query[Any], kind: str, tokens: list[str], columns: list[Any])
     )
 
 
-def _events(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.events import public_event_feed_query
+def _content_words(kind: str, tokens: list[str]) -> list[str]:
+    """The words that have to be in a row: not the kind's own name."""
+    return [
+        token
+        for token in tokens
+        if token not in KIND_WORDS[kind]
+        and strip_hebrew_prefix(token) not in KIND_WORDS[kind]
+    ]
 
+
+def word_conditions(kind: str, text: str, columns: list[Any]) -> list[Any]:
+    """One condition per word of `text`, as the general search reads it: every
+    word in some column, in any of its Hebrew forms."""
+    return token_conditions(_content_words(kind, tokenize(text)), columns)
+
+
+def _events(db: Session, tokens: list[str]) -> list[OfferHit]:
     rows = (
         _ranked(
             public_event_feed_query(db).options(contains_eager(Event.producer)),
@@ -95,11 +114,9 @@ def _events(db: Session, tokens: list[str]) -> list[OfferHit]:
 
 
 def _experiences(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.experiences import _public_listing_query
-
     rows = (
         _ranked(
-            _public_listing_query(db).add_columns(Producer.name),
+            listed_experiences_query(db).add_columns(Producer.name),
             "experience",
             tokens,
             [Experience.title, Experience.category, Experience.city, Producer.name],
@@ -124,11 +141,9 @@ def _experiences(db: Session, tokens: list[str]) -> list[OfferHit]:
 
 
 def _group_buys(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.group_buys import _status_tab_query
-
     rows = (
         _ranked(
-            _status_tab_query(db, "open", None).add_columns(Producer.name),
+            group_buy_tab_query(db, "open", None).add_columns(Producer.name),
             "group_buy",
             tokens,
             [GroupBuy.title, GroupBuy.product_name, GroupBuy.city, Producer.name],
@@ -150,9 +165,6 @@ def _group_buys(db: Session, tokens: list[str]) -> list[OfferHit]:
 
 
 def _rescue_bags(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.rescue import rescue_bags_enabled, rescue_cities
-    from app.services.rescue_reads import public_offers_query
-
     query = (
         public_offers_query(db, today=israel_today(), pilot=rescue_cities())
         if rescue_bags_enabled()

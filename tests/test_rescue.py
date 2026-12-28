@@ -27,14 +27,15 @@ import pytest
 from conftest import auth_header, make_producer, make_user
 from sqlalchemy import event
 
+from app.config import settings
 from app.database import engine
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder
 from app.routers import rescue as rescue_module
+from app.services import rescue_reads
 from app.services import rescue_notify
 from app.routers.rescue import (
     NO_SHOW_BLOCK_AT,
     NO_SHOW_WINDOW_DAYS,
-    rescue_bags_enabled,
 )
 from app.utils.clock import israel_today, utc_now
 from app.utils import clock as clock_module
@@ -56,12 +57,12 @@ def rescue_on(monkeypatch):
     seam skips, without depending on whether the real field is there — so it
     stays green both before and after Sapir applies the patch.
     """
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
     # MEH-2649: the pilot is also gated per TOWN, and the default is no town
     # at all — so every functional test has to open the one its fixtures use,
     # or publishing 403s and the public list is empty. Patched as a function
     # for the same reason as the flag: `settings` has no such field yet.
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     # MEH-2943: the seed (`_seed_offer`) and the routes each read
     # `israel_today()` on their own. A test that seeds at 23:59:59 Israel and
     # reserves at 00:00:00 got «הסל אינו של היום» (PR #4813, 21:59 UTC). Pin one
@@ -138,7 +139,7 @@ class TestFlagGate:
         The assertion on `rescue_bags_enabled()` is the discriminating half —
         a 404 alone could come from a typo in the path, while this names WHY.
         """
-        assert rescue_bags_enabled() is False
+        assert rescue_reads.rescue_bags_enabled() is False
         buyer = make_user(db, email="darkbuyer@example.com")
         db.commit()
         assert client.get("/rescue/offers").status_code == 404
@@ -163,11 +164,11 @@ class TestFlagGate:
         class WithoutField:
             pass
 
-        monkeypatch.setattr(rescue_module, "settings", WithField())
-        assert rescue_module.rescue_bags_enabled() is True
+        monkeypatch.setattr(rescue_reads, "settings", WithField())
+        assert rescue_reads.rescue_bags_enabled() is True
 
-        monkeypatch.setattr(rescue_module, "settings", WithoutField())
-        assert rescue_module.rescue_bags_enabled() is False
+        monkeypatch.setattr(rescue_reads, "settings", WithoutField())
+        assert rescue_reads.rescue_bags_enabled() is False
 
     def test_the_list_is_public_once_the_flag_is_on(self, client, rescue_on):
         # Control: the same path that 404'd above answers without any auth, so
@@ -431,9 +432,7 @@ class TestHandOver:
         assert late.status_code == 200
         assert late.json()["status"] == "no_show"
 
-    def test_old_no_show_spelling_is_a_hidden_alias(
-        self, client, db, shop, rescue_on
-    ):
+    def test_old_no_show_spelling_is_a_hidden_alias(self, client, db, shop, rescue_on):
         """MEH-3709: /no_show still answers (a browser on the old bundle during
         the release), with the same owner check, and is not in the contract."""
         now = utc_now()
@@ -459,7 +458,9 @@ class TestHandOver:
     def _ended(self, db, order):
         """Move the pickup window into the past so no_show is allowed."""
         now = utc_now()
-        offer = db.query(RescueOffer).filter(RescueOffer.id == order["offer_id"]).first()
+        offer = (
+            db.query(RescueOffer).filter(RescueOffer.id == order["offer_id"]).first()
+        )
         offer.pickup_start = now - timedelta(hours=3)
         offer.pickup_end = now - timedelta(hours=1)
         db.commit()
@@ -483,22 +484,31 @@ class TestHandOver:
     ):
         """The same two locks, in the same order, as cancel_order — observed on
         the statements the handler issues (the house pattern above)."""
-        _, _, order = self._reserved(client, db, shop, email=f"lock-{action}@example.com")
+        _, _, order = self._reserved(
+            client, db, shop, email=f"lock-{action}@example.com"
+        )
         if action == "no_show":
             self._ended(db, order)
         r, seen = self._statements(
             lambda: client.post(
-                f"/rescue/orders/{order['id']}/{action}", headers=auth_header(shop["owner"])
+                f"/rescue/orders/{order['id']}/{action}",
+                headers=auth_header(shop["owner"]),
             )
         )
         assert r.status_code == 200, r.text
         assert any("rescue_orders" in s for s in seen), "the listener saw nothing"
         locks = [s for s in seen if "FOR UPDATE" in s.upper()]
-        offer_lock = next((i for i, s in enumerate(locks) if "FROM rescue_offers" in s), None)
-        order_lock = next((i for i, s in enumerate(locks) if "FROM rescue_orders" in s), None)
+        offer_lock = next(
+            (i for i, s in enumerate(locks) if "FROM rescue_offers" in s), None
+        )
+        order_lock = next(
+            (i for i, s in enumerate(locks) if "FROM rescue_orders" in s), None
+        )
         assert offer_lock is not None, f"{action}: no FOR UPDATE on rescue_offers"
         assert order_lock is not None, f"{action}: no FOR UPDATE on rescue_orders"
-        assert offer_lock < order_lock, f"{action}: order locked before offer — cancel_order takes them offer-first"
+        assert offer_lock < order_lock, (
+            f"{action}: order locked before offer — cancel_order takes them offer-first"
+        )
 
     @pytest.mark.parametrize("action", ["handed", "no_show"])
     def test_a_cancel_that_lands_first_makes_the_handover_a_409(
@@ -507,7 +517,9 @@ class TestHandOver:
         """The buyer's cancel commits between the handler's unlocked read and
         its lock. The handler must re-read under the lock and refuse — not hand
         over (or count a no-show on) a cancelled order."""
-        _, buyer, order = self._reserved(client, db, shop, email=f"race-{action}@example.com")
+        _, buyer, order = self._reserved(
+            client, db, shop, email=f"race-{action}@example.com"
+        )
         if action == "no_show":
             self._ended(db, order)
         real = rescue_module._offer_for_update
@@ -522,7 +534,9 @@ class TestHandOver:
         r = client.post(
             f"/rescue/orders/{order['id']}/{action}", headers=auth_header(shop["owner"])
         )
-        assert r.status_code == 409, f"{action} went through on a cancelled order: {r.text}"
+        assert r.status_code == 409, (
+            f"{action} went through on a cancelled order: {r.text}"
+        )
         # The simulated cancel ran inside the handler's own transaction, so the
         # 409's rollback undoes it too and the row reads `reserved` again —
         # an artifact of simulating the race in one session. What matters is
@@ -549,25 +563,34 @@ class TestHandOver:
         assert cached.qty_left == 5
         # Another transaction's reservation, as seen from here: the row changed
         # behind the session's back.
-        db.execute(text("UPDATE rescue_offers SET qty_left = 1 WHERE id = :i"), {"i": offer.id})
+        db.execute(
+            text("UPDATE rescue_offers SET qty_left = 1 WHERE id = :i"), {"i": offer.id}
+        )
         locked = rescue_module._offer_for_update(db, offer.id)
-        assert locked.qty_left == 1, "the lock returned the cached qty_left, not the row's"
+        assert locked.qty_left == 1, (
+            "the lock returned the cached qty_left, not the row's"
+        )
         db.rollback()
 
-    def test_the_no_show_counter_is_one_sql_increment(self, client, db, shop, rescue_on):
+    def test_the_no_show_counter_is_one_sql_increment(
+        self, client, db, shop, rescue_on
+    ):
         """Not a Python read-modify-write, which loses a count when two
         no-shows for one buyer land together."""
         _, buyer, order = self._reserved(client, db, shop, email="count@example.com")
         self._ended(db, order)
         r, seen = self._statements(
             lambda: client.post(
-                f"/rescue/orders/{order['id']}/no-show", headers=auth_header(shop["owner"])
+                f"/rescue/orders/{order['id']}/no-show",
+                headers=auth_header(shop["owner"]),
             )
         )
         assert r.status_code == 200, r.text
         updates = [s for s in seen if s.lstrip().upper().startswith("UPDATE USERS")]
         assert updates, "no UPDATE on users was issued"
-        assert any("coalesce(users.rescue_no_show_count" in s.lower() for s in updates), updates
+        assert any(
+            "coalesce(users.rescue_no_show_count" in s.lower() for s in updates
+        ), updates
         db.refresh(buyer)
         assert buyer.rescue_no_show_count == 1
 
@@ -715,7 +738,10 @@ class TestNoShowBlock:
         )
         assert r.status_code == 422
         assert r.json()["detail"]["code"] == "rescue_two_uncollected_blocked"
-        assert detail_text(r.json()["detail"]) == "שני סלים לא נאספו, ולכן אי אפשר לשריין סלים חדשים כרגע. כתבו לנו"
+        assert (
+            detail_text(r.json()["detail"])
+            == "שני סלים לא נאספו, ולכן אי אפשר לשריין סלים חדשים כרגע. כתבו לנו"
+        )
 
     def test_two_no_shows_outside_the_window_do_not_block(
         self, client, db, shop, rescue_on
@@ -841,7 +867,9 @@ class TestPublicList:
         # the end, so a 5-minute remainder is (correctly) unlisted too.
         ended.pickup_end = now + timedelta(minutes=20)
         db.commit()
-        assert [row["id"] for row in client.get("/rescue/offers").json()] == [str(ended.id)]
+        assert [row["id"] for row in client.get("/rescue/offers").json()] == [
+            str(ended.id)
+        ]
 
     def test_reservations_close_15_minutes_before_the_pickup_window_ends(
         self, client, db, shop, rescue_on
@@ -872,7 +900,9 @@ class TestPublicList:
 
         late.pickup_end = now + timedelta(minutes=20)
         db.commit()
-        assert [row["id"] for row in client.get("/rescue/offers").json()] == [str(late.id)]
+        assert [row["id"] for row in client.get("/rescue/offers").json()] == [
+            str(late.id)
+        ]
         ok = client.post(
             "/rescue/orders",
             json={"offer_id": str(late.id), "qty": 1},
@@ -946,8 +976,8 @@ class TestReserveEmail:
         sent = []
         monkeypatch.setattr(
             "app.services.rescue_emails.send_email",
-            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: sent.append(
-                {"to": to, "subject": subject, "body": body, "html": html}
+            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: (
+                sent.append({"to": to, "subject": subject, "body": body, "html": html})
             ),
         )
         return sent
@@ -1086,8 +1116,8 @@ class TestBuyerCancelHardening:
         sent = []
         monkeypatch.setattr(
             "app.services.rescue_emails.send_email",
-            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: sent.append(
-                {"to": to, "subject": subject, "body": body, "html": html}
+            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: (
+                sent.append({"to": to, "subject": subject, "body": body, "html": html})
             ),
         )
         return sent
@@ -1260,7 +1290,9 @@ def test_a_bag_seeded_before_midnight_is_still_reservable_after_it(
     """MEH-2943: the real clock crosses midnight between the seed and the call."""
     offer = _seed_offer(db, shop["location"], qty_total=2)
     real_now = clock_module.israel_now
-    monkeypatch.setattr(clock_module, "israel_now", lambda: real_now() + timedelta(days=1))
+    monkeypatch.setattr(
+        clock_module, "israel_now", lambda: real_now() + timedelta(days=1)
+    )
     buyer = make_user(db, email="midnight@example.com")
     resp = client.post(
         "/rescue/orders",
@@ -1268,3 +1300,90 @@ def test_a_bag_seeded_before_midnight_is_still_reservable_after_it(
         headers=auth_header(buyer),
     )
     assert resp.status_code == 201, resp.text
+
+
+class TestDeletingAPointWithReservedBags:
+    """MEH-4467: rescue_offers cascade with the point, so deleting it took a
+    customer's reservation and pickup code away with no email."""
+
+    def _reserve(self, db, offer, status="reserved"):
+        buyer = make_user(db, email=f"{status}-bag@example.com")
+        db.flush()
+        order = RescueOrder(
+            offer_id=offer.id,
+            user_id=buyer.id,
+            qty=1,
+            pickup_code="0431",
+            status=status,
+        )
+        db.add(order)
+        db.commit()
+        return order.id
+
+    def _delete(self, client, db, shop, who):
+        if who == "owner":
+            url, user = f"/producers/me/locations/{shop['location'].id}", shop["owner"]
+        else:
+            user = make_user(db, email="admin-del@example.com", role="admin")
+            db.commit()
+            url = f"/admin/producers/{shop['producer'].id}/locations/{shop['location'].id}"
+        return client.delete(url, headers=auth_header(user))
+
+    @pytest.mark.parametrize("who", ["owner", "admin"])
+    def test_an_open_reservation_refuses_the_delete(self, client, db, shop, who):
+        order_id = self._reserve(db, _seed_offer(db, shop["location"], qty_left=3))
+        resp = self._delete(client, db, shop, who)
+        assert resp.status_code == 409, resp.text
+        assert resp.json()["detail"]["code"] == "location_has_reserved_bags"
+        db.expire_all()
+        assert db.get(RescueOrder, order_id) is not None
+
+    @pytest.mark.parametrize("status", ["cancelled", "handed"])
+    def test_a_settled_order_does_not_hold_the_point(self, client, db, shop, status):
+        self._reserve(db, _seed_offer(db, shop["location"], qty_left=3), status)
+        assert self._delete(client, db, shop, "owner").status_code == 204
+
+    def test_a_bag_with_no_reservation_does_not_hold_the_point(self, client, db, shop):
+        _seed_offer(db, shop["location"])
+        assert self._delete(client, db, shop, "owner").status_code == 204
+
+    def test_a_reservation_at_another_point_does_not_hold_this_one(
+        self, client, db, shop
+    ):
+        self._reserve(db, _seed_offer(db, shop["location"], qty_left=3))
+        other = ProducerLocation(
+            producer_id=shop["producer"].id,
+            kind="pickup",
+            city="חיפה",
+            label="נקודה שנייה",
+        )
+        shop["producer"].by_arrangement = True  # MEH-4467: a way stays
+        db.add(other)
+        db.commit()
+        url = f"/producers/me/locations/{other.id}"
+        assert client.delete(url, headers=auth_header(shop["owner"])).status_code == 204
+
+    def test_a_past_pickup_nobody_marked_does_not_hold_the_point(
+        self, client, db, shop
+    ):
+        now = utc_now()
+        offer = _seed_offer(
+            db,
+            shop["location"],
+            qty_left=3,
+            pickup_start=now - timedelta(hours=3),
+            pickup_end=now - timedelta(hours=1),
+        )
+        self._reserve(db, offer)
+        assert self._delete(client, db, shop, "owner").status_code == 204
+
+
+def test_an_approximate_point_shows_its_town_and_not_its_address(
+    client, db, rescue_on, shop
+):
+    _seed_offer(db, shop["location"])
+    for precision, address in (("exact", "הנביאים 10"), ("approximate", None)):
+        shop["location"].location_precision = precision
+        db.commit()
+        row = client.get("/rescue/offers").json()[0]["producer"]
+        assert (row["location_city"], row["location_address"]) == ("חיפה", address)

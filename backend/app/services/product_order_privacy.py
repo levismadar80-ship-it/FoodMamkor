@@ -6,7 +6,8 @@ Purpose:  What happens to a buyer's orders when she deletes her account: the
           and so are the businesses' private notes about her (MEH-4038).
 Touches:  DB tables product_orders (the personal columns),
           product_order_repeats and producer_customer_notes (deleted) and, through
-          product_order_state, the status and the event log of open orders.
+          product_order_state, the status and the event log of open orders;
+          a count of such an order comes off billable_events (MEH-3180).
           Does not commit — the account deletion owns the transaction.
 Does NOT: delete an order row: the business's record that it handed
           something over (and what a commission was computed on) stays,
@@ -14,8 +15,8 @@ Does NOT: delete an order row: the business's record that it handed
           A guest order counts as hers when «ההזמנות שלי» showed it as hers
           (product_order_buyer_scope.own_orders_clause, MEH-4070: placed to
           her verified phone before she verified it). Other guest orders are
-          not covered: a guest has no account to delete; the timed purge of
-          closed orders is stage 3 of MEH-3216.
+          not covered: a guest has no account to delete. They lose the same
+          columns two years after they close (retention_purge, MEH-4841).
 Related:  app/services/user_deletion.py (the caller),
           app/services/product_order_guards.py (the business side of delete)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
@@ -23,7 +24,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
           including those on her verified phone at any business); MEH-4070 (guest
           orders shown as hers are released too); MEH-4390 (the photo of a
           custom request); MEH-3684 (the codes sent to her phones, so no device
-          remembers them)
+          remembers them); MEH-4841 (erase_buyer_details, shared with the
+          nightly purge)
 """
 
 from typing import Any
@@ -39,6 +41,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderPhoneCode,
 )
+from app.services import billing_ledger
 from app.services.product_order_actions import clear_proposal
 from app.services.product_order_buyer_scope import own_orders_clause
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
@@ -53,6 +56,34 @@ from app.utils.phone import canonical_il_msisdn
 ACCOUNT_DELETED_NOTE = outbox_note
 
 
+def erase_buyer_details(order: ProductOrder) -> None:
+    """Strip the person from one order; what was ordered, the sums and the
+    payments stay. The one list of an order's personal columns: the account
+    deletion here and the nightly purge of old guest orders (MEH-4841,
+    retention_purge) both use it."""
+    order.customer_name = DELETED_BUYER_NAME  # type: ignore[assignment]
+    order.customer_phone = ""  # type: ignore[assignment]
+    order.delivery_address = None  # type: ignore[assignment]
+    order.note = None  # type: ignore[assignment]
+    # MEH-4390: the photo she attached to a custom request is hers too.
+    order.inspiration_image_url = None  # type: ignore[assignment]
+    order.owner_note = None  # type: ignore[assignment]  # MEH-4038
+    # MEH-3180: what she told us about the order is hers too.
+    order.buyer_answer = None  # type: ignore[assignment]
+    order.buyer_answer_at = None  # type: ignore[assignment]
+    for line in order.items:  # MEH-4073: her note on each dish
+        line.note = None
+    # MEH-4841: what she and the business wrote on a decline, a cancel or a
+    # change. A system note stays: fixed wording, and the outbox reads it.
+    for event in order.events:
+        if event.actor != SYSTEM.kind:
+            event.note = None
+    order.status_token_hash = None  # type: ignore[assignment]
+    order.idempotency_key = None  # type: ignore[assignment]
+    order.pickup_code = None  # type: ignore[assignment]
+    clear_proposal(order)
+
+
 def release_buyer_orders(db: Session, user_id: Any) -> int:
     """Cancel the account's open orders and strip the person from all of
     them. Returns how many orders were touched."""
@@ -64,25 +95,19 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     orders = db.query(ProductOrder).filter(scope).with_for_update().all()
     # MEH-4038: who she was to each business, read before her phone is blanked.
     known = {(o.producer_id, o.customer_phone) for o in orders if o.customer_phone}
+    cancelled: list[ProductOrder] = []
     for order in orders:
         if order.status in PRODUCT_ORDER_OPEN_STATUSES:
             # Logged as the system, with the reason: it was not her tapping
             # «cancel», and a packed (`ready`) order is one she could not
             # cancel herself — her deletion does not wait for the business.
             apply_transition(db, order, "cancelled", SYSTEM, ACCOUNT_DELETED_NOTE)
-        order.customer_name = DELETED_BUYER_NAME  # type: ignore[assignment]
-        order.customer_phone = ""  # type: ignore[assignment]
-        order.delivery_address = None  # type: ignore[assignment]
-        order.note = None  # type: ignore[assignment]
-        # MEH-4390: the photo she attached to a custom request is hers too.
-        order.inspiration_image_url = None  # type: ignore[assignment]
-        order.owner_note = None  # type: ignore[assignment]  # MEH-4038
-        for line in order.items:  # MEH-4073: her note on each dish
-            line.note = None
-        order.status_token_hash = None  # type: ignore[assignment]
-        order.idempotency_key = None  # type: ignore[assignment]
-        order.pickup_code = None  # type: ignore[assignment]
-        clear_proposal(order)
+            cancelled.append(order)
+        erase_buyer_details(order)
+    # MEH-3180: each one may lock its business's monthly summary, so in one fixed
+    # order: two accounts deleted together must not wait for each other.
+    for order in sorted(cancelled, key=lambda o: (o.producer_id, o.slot_end, o.id)):
+        billing_ledger.take_back(db, "product_order", order.id)
     # MEH-3933: her weekly repeats go with her: they are a promise of future
     # orders, not a record, and they hold her name, phone and address.
     db.query(ProductOrderRepeat).filter(ProductOrderRepeat.user_id == user_id).delete(

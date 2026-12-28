@@ -127,7 +127,7 @@ check() {
     echo "business-types-guard: no PR body to read — nothing to check."
     return 2
   fi
-  if printf '%s\n' "$body" | has_line; then
+  if has_line <<<"$body"; then
     echo "business-types-guard: OK — the PR body has a Business types: line."
     return 0
   fi

@@ -11,7 +11,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
-import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
+import { scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 
 // MEH-1411: the sticky CTA mirrors the inline button's per-method icon.
 // MEH-2813: icon AND colour now come from the same map the inline button reads
@@ -104,7 +104,8 @@ export default function StickyContactBar({
         // the edge it starts doing its job: it keeps the CTA off the indicator.
         // MEH-3027: + 16px, the BottomNav gutter — the inset alone is 0 here.
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
-        opacity: isVacation ? 0.85 : 1,
+        // MEH-4467: the same rule as ContactCard, a working order button is not greyed.
+        opacity: isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? 0.85 : 1,
       }}
       // MEH-1333: when parked off-screen the bar must be non-focusable, not just
       // aria-hidden — a bare aria-hidden left the sticky CTA tabbable inside a
@@ -123,22 +124,19 @@ export default function StickyContactBar({
       {/* MEH-3027: the ≥3-review rating that sat beside the CTA is dropped
           from the floating pill (Sapir, 13/11) — it already shows in the page
           header, and a floating control carries the one action only. */}
-      {/* MEH-4001: a business that takes site orders — «להזמנה» with the
-          contact as a circle beside it, the order bar's pairing before any
-          product is picked. OrderBar takes over once one is. */}
+      {/* MEH-4001: a business that takes site orders leads with «להזמנה»,
+          alone (27/12: its contact is in the business card, one screen up).
+          OrderBar takes over once a product is picked. */}
       {takesSiteOrdersFirst(producer) && (
-        <div className="flex w-full gap-3">
-          <ContactCircle producer={producer} className={isBarVisible ? PILL_SHADOW : ""} testId="sticky-site-order-contact" />
-          <Button
-            variant="primary"
-            size="lg"
-            className={`pointer-events-auto flex-1 ${isBarVisible ? PILL_SHADOW : ""}`}
-            onClick={scrollToProducts}
-            data-testid="sticky-site-order-cta"
-          >
-            {t("producer.detail.order_cart.cta")}
-          </Button>
-        </div>
+        <Button
+          variant="primary"
+          size="lg"
+          className={`pointer-events-auto w-full ${isBarVisible ? PILL_SHADOW : ""}`}
+          onClick={scrollToProducts}
+          data-testid="sticky-site-order-cta"
+        >
+          {t("producer.detail.order_cart.cta")}
+        </Button>
       )}
       {/* Primary CTA */}
       {href && !takesSiteOrdersFirst(producer) && (
@@ -151,7 +149,7 @@ export default function StickyContactBar({
           // the attribution beacon never fires for her own look at her own
           // page. Sapir's ruling, 11/11.
           href={isPreview ? undefined : href}
-          {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : {})}
+          {...(isPreview ? { role: "link", "aria-disabled": "true", tabIndex: -1 } : {})}
           data-testid="sticky-primary-cta"
           {...(!isPreview && isPrimaryExternal(producer)
             ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }

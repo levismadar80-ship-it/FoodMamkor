@@ -1,15 +1,8 @@
 // @ts-check
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
-import { MapPin, X } from "@phosphor-icons/react";
+import { useLayoutEffect, useRef } from "react";
 
 import MapProducerCard from "@/components/MapProducerCard";
-import Pressable from "@/components/ui/Pressable";
-import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
-import MapRescueRow from "./MapRescueRow";  // MEH-3824
-import MapPickedCardExtras, { MapPickedCardActions } from "./MapPickedCardExtras";  // MEH-4622
-import { useCityLabel } from "@/lib/place-names-context";
-import { VisitRouteTile } from "./VisitRoute";  // MEH-4784
+import MapPickedCardPanel from "./MapPickedCardPanel";
 
 // The gap between the card and the sheet's top edge, and what it adds to the
 // edge the map controls ride (card height + this gap, on both sides).
@@ -48,39 +41,7 @@ export default function MobileSheetSelectedCard({
   onClose,
   onHeight,
 }) {
-  const t = useTranslations();
-  const cityLabel = useCityLabel();
   const rootRef = useRef(null);
-
-  // MEH-0000: Escape closes the card. It lives HERE and not in MapClient
-  // because this component already owns `onClose` and is mounted exactly when
-  // the card is on screen — so there is no second piece of state to keep in
-  // step, and the central component is left alone.
-  //
-  // Scoped deliberately: a key that went to a text field, a select or anything
-  // inside a dialog belongs to that control (clearing a combobox, closing the
-  // filter sheet — e2e/flows/manual/map-01.spec.ts:252 covers the latter).
-  // `[role="dialog"]` rather than a list of component names, so a future modal
-  // is covered without editing this.
-  //
-  // docs/ACCESSIBILITY.md:50-53 requires Escape for a BLOCKING modal; this card
-  // is not one, so this is above that bar rather than a fix to reach it.
-  useEffect(() => {
-    if (!onClose) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key !== "Escape") return;
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')
-      ) {
-        return;
-      }
-      onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
 
   // MEH-3119: tell the host how much room the card takes above the sheet, so
   // the controls that ride the sheet edge (near-me, the «?» key, the
@@ -100,11 +61,6 @@ export default function MobileSheetSelectedCard({
   }, [onHeight, selectedProducer?.id]);
 
   if (!selectedProducer) return null;
-
-  // MEH-1412 (MEH-1388 chunk 3): business name (in the card) + the CLICKED
-  // location's label. Only shows when the tapped marker carried a label
-  // (pickup / market_stand / named branch).
-  const locationLabel = cityLabel(selectedLocation?.label);
 
   // The compact card is always `active` here, so a tap on it navigates to the
   // profile. Pin re-tap does NOT deselect (useMapSync.handleMarkerClick always
@@ -133,53 +89,12 @@ export default function MobileSheetSelectedCard({
         transitionTimingFunction: "cubic-bezier(0.32,0.72,0,1)",
       }}
     >
-      {locationLabel ? (
-        <div className="mb-1.5 flex">
-          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-fg-muted shadow-sm">
-            <MapPin size={14} weight="fill" className="shrink-0 text-primary" />
-            <span data-testid="map-selected-card-location" className="truncate">{locationLabel}</span>
-          </span>
-        </div>
-      ) : null}
-      {/* dir="rtl": MapProducerCard forces `direction: rtl` on itself (photo on
-          the right in every locale), so `end-0` must resolve in the same
-          direction, or on /en the X would land on the photo. */}
-      <div dir="rtl" className="relative rounded-md bg-background shadow-lg">
+      {/* The card and the X's `end-0` both follow the page's direction, so the
+          X never lands on the photo (Hebrew or /en). */}
+      <div className="relative rounded-md bg-background shadow-lg">
         <MapProducerCard producer={selectedProducer} active />
-        {/* MEH-4622 (Sapir 11/12): open now and live offers, as text. */}
-        <MapPickedCardExtras producer={selectedProducer} location={selectedLocation} />
-        {/* Every pin: Waze / Google Maps (exact points) and «לדף בית העסק»;
-            a pickup point / market stand also says when and how to collect
-            there (MEH-3756). One card for all pins (Sapir 25/11). */}
-        {/* Sapir 20/12: WhatsApp / call and the heart join the nav icons in
-            the panel's one action row. Sapir 21/12: contact first (most
-            businesses work by order or delivery), the heart last. */}
-        <MapPickupPointPanel
-          producer={selectedProducer}
-          location={selectedLocation}
-          lead={<MapPickedCardActions producer={selectedProducer} part="contact" />}
-          actions={
-            <>
-              <VisitRouteTile producer={selectedProducer} location={selectedLocation} />
-              <MapPickedCardActions producer={selectedProducer} part="save" />
-            </>
-          }
-        />
-        {/* MEH-3824: the bag today, when there is one (price, window, link). */}
-        <div className="empty:hidden px-2 pb-2">
-          <MapRescueRow producer={selectedProducer} />
-        </div>
-        <Pressable
-          type="button"
-          onClick={onClose}
-          aria-label={t("common.aria.close")}
-          data-testid="map-selected-card-close"
-          className="absolute top-0 end-0 w-11 h-11 rounded-full flex items-center justify-center text-text hover:text-primary focus-ring"
-        >
-          <span className="w-7 h-7 rounded-full bg-background border border-border shadow-sm flex items-center justify-center" aria-hidden="true">
-            <X size={14} weight="bold" />
-          </span>
-        </Pressable>
+        {/* The same panel opens under the active row on a computer. */}
+        <MapPickedCardPanel producer={selectedProducer} location={selectedLocation} onClose={onClose} />
       </div>
     </div>
   );

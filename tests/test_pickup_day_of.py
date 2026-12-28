@@ -3,8 +3,8 @@ Module:   test_pickup_day_of
 Purpose:  The pickup-day reminder (product_order_today_v1): when it is due, and
           that only a buyer who was asked on an earlier day and tapped neither
           button gets it. Meta refusing it sends nothing else.
-Related:  backend/app/services/product_order_outbox.py (_day_of_at,
-          _awaits_day_of) · tests/test_pickup_cant_come.py (the day before) ·
+Related:  backend/app/services/product_order_outbox.py (_day_of_at),
+          product_order_news.py (_awaits_day_of) · tests/test_pickup_cant_come.py (the day before) ·
           tests/test_order_message_matrix.py (which moves owe it)
 History:  MEH-4772 (creation; Sapir 22/12/2026)
 """

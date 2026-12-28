@@ -3,24 +3,25 @@
  * Module:   NotAPartyLine
  * Purpose:  One line under a buy / reserve / sign-up button that names who the
  *           customer is dealing with, and says Mehamakor is not the seller.
- * Does NOT: show the seller's legal details — the order sheet does that
- *           (SellerDetails.jsx, MEH-3216 · MEH-4008). The full clause lives in
- *           the terms (the «service» section of the terms page).
+ *           Where something is sold (`loadSeller`), «פרטי המוכר» follows the
+ *           sentence and opens the seller's legal details (SellerDetails.jsx).
+ * Does NOT: hold the full clause — that lives in the terms (the «service»
+ *           section of the terms page).
  * History:  MEH-3570 (creation, 21/11/2026) — the food-law check in MEH-3026
  *           rests on Mehamakor never being a party; this puts it where the
- *           customer commits, not only in the terms.
+ *           customer commits, not only in the terms · MEH-4467 (seller details).
  */
 "use client";
 
 import { useTranslations } from "next-intl";
+import SellerDetails from "@/components/public/SellerDetails";
 
-/** @param {{ name?: string | null, testId?: string, className?: string }} props */
-export default function NotAPartyLine({ name, testId = "not-a-party-line", className = "" }) {
+/** @param {{ name?: string | null, loadSeller?: Parameters<typeof SellerDetails>[0]["load"], testId?: string, className?: string }} props */
+export default function NotAPartyLine({ name, loadSeller = null, testId = "not-a-party-line", className = "" }) {
   const t = useTranslations("directory.not_a_party");
   const trimmed = (name || "").trim();
-  return (
-    <p className={`text-xs text-fg-muted text-center ${className}`} data-testid={testId}>
-      {trimmed ? t("named", { name: trimmed }) : t("unnamed")}
-    </p>
-  );
+  const sentence = trimmed ? t("named", { name: trimmed }) : t("unnamed");
+  const look = `text-xs text-fg-muted text-center ${className}`;
+  if (loadSeller) return <SellerDetails intro={sentence} load={loadSeller} className={look} testId={testId} />;
+  return <p className={look} data-testid={testId}>{sentence}</p>;
 }

@@ -26,6 +26,7 @@ import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import ShowMore from "@/components/ui/ShowMore";
 import { dayLabel, groupOrders, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import useOrderSeen from "@/lib/use-order-seen"; // MEH-4858
 import OrderCard, { isUnpriced, useLineText } from "./OrderCard";
 import OrdersBulkSelect from "./OrdersBulkSelect";
 
@@ -37,9 +38,11 @@ function WaitingRow({ order, onOpen }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const lineText = useLineText();
+  const row = useRef(/** @type {HTMLLIElement | null} */ (null));
+  useOrderSeen(row, order); // MEH-4858: the row names the buyer and the order, so it counts as seen
   const what = order.is_custom ? t("card.custom_guests", { guests: order.guests ?? 0 }) : order.items.map(lineText).join(", ");
   return (
-    <li>
+    <li ref={row}>
       <Pressable
         onClick={onOpen}
         aria-expanded={false}
@@ -47,16 +50,16 @@ function WaitingRow({ order, onOpen }) {
         data-testid="orders-waiting-row"
       >
         <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate font-bold text-text">{order.customer_name}</span>
-            <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-text">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="min-w-0 flex-1 basis-24 truncate own-direction font-bold text-text">{order.customer_name}</span>
+            <span className="max-w-full text-sm font-semibold text-text">
               {isUnpriced(order) ? t("card.custom_no_price") : t("card.total", { total: shekelsText(toPayAgorot(order)) })}
             </span>
           </span>
           <span className="block truncate text-sm text-fg-muted">{what}</span>
           {order.expires_at && (
             <span className="block text-sm text-warning-800">
-              {t("waiting.answer_by", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
+              {t("waiting.answer_by", { when: `${dayLabel(order.expires_at, locale)}, ${hhmm(order.expires_at)}` })}
             </span>
           )}
         </span>

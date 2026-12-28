@@ -81,7 +81,8 @@ describe("OfferCard is the one owner of the offer card (MEH-3585)", () => {
     const gb = shape(await screen.findByTestId("producer-group-buy-row"));
     const bag = shape(await screen.findByTestId("rescue-section-card"));
     for (const k of Object.keys(gb)) expect(gb[k], k).toBeTruthy();
-    expect(bag).toEqual(gb);
+    // A bag's worth is an estimate, said in words and never struck (MEH-4467).
+    expect(bag).toEqual({ ...gb, struck: undefined });
     expect(drawn).toContain("producer-group-buy-row");
     expect(drawn).toContain("rescue-section-card");
   });

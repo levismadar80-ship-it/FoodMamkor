@@ -31,6 +31,7 @@ import {
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import {
@@ -45,6 +46,7 @@ import {
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 // Icons appear only here, in the picker (option א) — the public page uses one
 // Wallet icon for the whole answer. Bit and PayBox share the phone glyph: no
@@ -65,7 +67,7 @@ function MethodTile({ method, on, label, onToggle }) {
       aria-pressed={on}
       onClick={onToggle}
       data-testid={`payment-method-${method}`}
-      className={`relative flex flex-col items-center justify-center gap-1.5 min-h-[72px] rounded-lg px-2 py-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      className={`relative flex flex-col items-center justify-start gap-1.5 text-center min-h-[72px] rounded-lg px-2 py-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         on ? "bg-green-50 text-primary font-medium ring-2 ring-primary" : "bg-background-alt text-text hover:bg-green-50"
       }`}
     >
@@ -133,12 +135,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     setErrorMsg(null);
   };
 
-  const toggleMethod = (m) => {
-    const next = new Set(state.methods);
-    if (next.has(m)) next.delete(m);
-    else next.add(m);
-    update({ methods: next });
-  };
+  const toggleMethod = (m) => update({ methods: toggleInSet(state.methods, m) });
 
   const toggleAll = () => update({ methods: new Set(allOn ? [] : PAYMENT_METHODS) });
   const toggleTiming = (k) => update({ timing: state.timing === k ? null : k });
@@ -168,10 +165,10 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     <div className="space-y-5">
       <p className="text-xs text-fg-muted">{t("where")}</p>
 
-      <fieldset className="space-y-3">
+      <fieldset className="[container:payment-methods/inline-size] space-y-3">
         <legend className="sr-only">{t("heading")}</legend>
         <SelectAllSwitch on={allOn} label={t("select_all")} onToggle={toggleAll} />
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-5 [@container_payment-methods_(max-width:12rem)]:grid-cols-1 gap-2">
           {PAYMENT_METHODS.map((m) => (
             <MethodTile
               key={m}
@@ -242,7 +239,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           placeholder={t("note_placeholder")}
           aria-describedby="payment-note-help"
           data-testid="payment-note"
-          className="w-full"
+          className="w-full text-ellipsis"
         />
         <p id="payment-note-help" className="mt-1 text-xs text-fg-muted">{t("note_help")}</p>
       </div>
@@ -254,7 +251,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
         </InlineMessage>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <ActionRow>
         <Button
           onClick={handleSave}
           disabled={saving || !dirty}
@@ -265,17 +262,17 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           {saving ? t("saving") : t("save_cta")}
         </Button>
         {dirty && (
-          <Pressable
+          <Button
             type="button"
             onClick={revert}
-            disabled={saving}
+            busy={saving}
             data-testid="payment-info-revert"
-            className="min-h-touch md:min-h-0 border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {t("revert_cta")}
-          </Pressable>
+          </Button>
         )}
-      </div>
+      </ActionRow>
 
       {saved && !errorMsg && (
         <p className="flex items-center gap-1.5 text-xs text-primary" role="status" data-testid="payment-info-save-success">

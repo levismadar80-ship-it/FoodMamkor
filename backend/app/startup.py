@@ -474,7 +474,7 @@ def _run_admin_pending_reminder_job() -> None:
         db.close()
 
 
-# MEH-3413: monthly «הגיע הזמן» email (terms §11 enforcement audit).
+# MEH-3413: monthly «הגיע הזמן» email (business terms §4 enforcement audit).
 @heartbeat(
     "billing-start-signal-monthly", cron_monitor_config(BILLING_START_SIGNAL_CRON)
 )
@@ -562,10 +562,11 @@ def _run_analytics_rollup_job() -> None:
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("retention-purge-daily", cron_monitor_config(RETENTION_PURGE_CRON))
 def _run_retention_purge_job() -> None:
-    """MEH-2079 chunk C (MEH-2303): daily purge of raw analytics rows past
-    the 90-day window that the roll-up already owns, and alert_log rows past
-    30 days; also erases a suggester's details 180 days after the lead
-    closes (MEH-2638). Same shape as _run_analytics_rollup_job: fresh session, the
+    """MEH-2079 chunk C (MEH-2303): daily purge of every row past its window
+    (docs/data/retention.tsv): raw analytics the roll-up already owns, alert_log,
+    a closed lead's suggester (MEH-2638), old messages (MEH-4467), and the
+    details of people and businesses with no account (MEH-4841).
+    Same shape as _run_analytics_rollup_job: fresh session, the
     service rolls back before re-raising, own Sentry tag, exception swallowed
     so the scheduler thread never dies. A crashed run costs nothing: the next
     run recomputes the boundary and deletes whatever is still eligible.
@@ -726,7 +727,7 @@ def _run_rescue_schedule_job() -> None:
     run; any exception is swallowed so the scheduler thread never dies. A day
     that already has an offer is skipped, so a rerun publishes nothing twice."""
     from app.database import SessionLocal
-    from app.routers.rescue import city_in_pilot
+    from app.services.rescue_reads import city_in_pilot
     from app.services.rescue_schedule import publish_due
     from app.utils.clock import israel_today, utc_now
 
@@ -965,7 +966,7 @@ def _outbox_jobs_run_elsewhere() -> list[tuple[str, Any]]:
     (email to the admin when Sentry is off, MEH-3705)."""
     if not settings.outbox_external_worker:
         return []
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     funcs: list[Any] = [_run_email_outbox_job]
     if product_orders_enabled():
@@ -996,7 +997,7 @@ def _register_outbox_jobs(scheduler: Any) -> None:
 def _register_product_order_job(scheduler: Any) -> None:
     """MEH-3296: adds the on-site order tick, only while ordering is on, so a
     dark feature runs no job at all. Same guards as the rescue digest."""
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     if not product_orders_enabled():
         log.info("[PRODUCT-ORDERS] disabled (PRODUCT_ORDERS_ENABLED=false) — no job")
@@ -1240,8 +1241,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import product_order_repeat_job
 
     product_order_repeat_job.register_order_repeats(followup_scheduler)
-    # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
-    # an admin approved; with none approved the run is a no-op.
+    # MEH-4210: holiday campaigns, hourly 10-19 Israel; only what an admin approved.
     # MEH-4406: licence and kashrut expiry email, 09:00 Israel daily.
     # Refs MEH-4069: one reminder email about a cart left at a business,
     # hourly 09-20 Israel, only to buyers who asked for it.
@@ -1249,6 +1249,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     # MEH-3312, MEH-3610: the evening before an event and a group-buy pickup.
     # (One import for them all, to stay under ruff's 50-statement cap.)
     from app.services import (
+        billing_month,
         billing_notice,
         cart_reminder_job,
         cloudinary_usage_alert,
@@ -1262,6 +1263,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         holiday_campaigns_job.register_holiday_campaigns,
         document_expiry_email.register_document_expiry,
         billing_notice.register_billing_notice,
+        billing_month.register_billing_month,
         cart_reminder_job.register_cart_reminders,
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,

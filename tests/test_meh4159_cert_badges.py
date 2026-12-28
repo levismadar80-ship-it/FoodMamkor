@@ -9,12 +9,18 @@ category slug and the Israel month.
 from datetime import date, timedelta
 from unittest.mock import patch
 
+import pytest
+
 from app.models.models import KashrutBadgeRequest
-from app.config import settings
 from app.services import cert_badges
-from app.services.image_ownership import owner_key
 from app.utils.clock import israel_today, utc_now
-from tests.conftest import auth_header, make_category, make_producer, make_user
+from tests.conftest import (
+    own_cert_url,
+    auth_header,
+    make_category,
+    make_producer,
+    make_user,
+)
 
 CERT_URL = "https://res.cloudinary.com/demo/image/upload/v1/organic.jpg"
 
@@ -212,7 +218,7 @@ def test_owner_may_request_a_certificate_but_not_an_unknown_code(client, db):
     owner.producer_id = producer.id
     owner.is_producer = True
     db.commit()
-    url = _own_photo(owner)
+    url = own_cert_url(owner)
     ok = client.post(
         "/producers/me/kashrut-request",
         json={"badge_code": "organic-certified", "cert_url": url},
@@ -239,15 +245,6 @@ def test_the_list_carries_the_certificate_too(client, db):
 # --- chunk B: the owner sends a certificate from her dashboard ---
 
 
-def _own_photo(user):
-    """A photo in the owner's own upload folder, as the upload endpoint returns."""
-    cloud = settings.cloudinary_cloud_name or "demo"
-    return (
-        f"https://res.cloudinary.com/{cloud}/image/upload/v1/"
-        f"mehamakor/kashrut/u/{owner_key(user.id)}/cert.jpg"
-    )
-
-
 def _owner(db, email):
     producer = make_producer(db, name="משק אורגני")
     owner = make_user(db, role="producer", email=email)
@@ -258,7 +255,7 @@ def _owner(db, email):
 
 
 def _request(client, owner, code, url="own"):
-    url = _own_photo(owner) if url == "own" else url
+    url = own_cert_url(owner) if url == "own" else url
     return client.post(
         "/producers/me/kashrut-request",
         json={"badge_code": code, "cert_url": url},
@@ -286,8 +283,10 @@ def test_a_certificate_request_needs_the_photo(client, db):
     r = _request(client, owner, "olive-oil-lab", url=None)
     assert r.status_code == 400, r.text
     assert r.json()["detail"]["code"] == "badge_request_photo_required"
-    # control: a kashrut request without a photo is still accepted
-    assert _request(client, owner, "rabanut", url=None).status_code == 201
+    # control: the same request with a photo goes through
+    assert _request(client, owner, "olive-oil-lab").status_code == 201
+    # MEH-4467: a kashrut request too, it could never be approved.
+    assert _request(client, owner, "rabanut", url=None).status_code == 400
 
 
 def test_owner_and_admin_lists_carry_the_certificate_expiry(client, db):
@@ -309,25 +308,45 @@ def test_organic_kosher_is_no_longer_requestable(client, db):
     assert _request(client, owner, "organic-kosher").status_code == 400
 
 
-def test_a_certificate_photo_must_be_the_owners_own_upload(client, db):
+@pytest.mark.parametrize("code", ["organic-certified", "rabanut"])
+def test_a_certificate_photo_must_be_the_owners_own_upload(client, db, code):
     """A file on another host could be swapped after the admin approved it."""
     _producer, owner = _owner(db, "owner-external@example.com")
     outside = "https://files.example.com/cert.jpg"
-    r = _request(client, owner, "organic-certified", url=outside)
+    r = _request(client, owner, code, url=outside)
     assert r.status_code == 403, r.text
     # control: her own upload is accepted
     assert _request(client, owner, "organic-certified").status_code == 201
 
 
-def test_a_certificate_without_a_photo_cannot_be_approved(client, db):
-    """Requests filed before the photo became required may still wait."""
+_UPLOADS = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor"
+
+
+@pytest.mark.parametrize(
+    "cert_url",
+    [
+        None,
+        "https://files.example.com/cert.jpg",
+        # A new upload changes the photo behind these two.
+        f"{_UPLOADS}/avatars/user_00000000-0000-4000-8000-000000000001.jpg",
+        f"{_UPLOADS}/owner/owner_00000000-0000-4000-8000-000000000001.jpg",
+    ],
+)
+def test_a_certificate_without_our_photo_cannot_be_approved(client, db, cert_url):
+    """Requests filed before the photo had to be an upload may still wait: the
+    admin can only reject, and the owner sends the photo again."""
     producer, admin, req = _setup(db, "organic-certified")
-    req.cert_url = None
+    req.cert_url = cert_url
     db.commit()
     r = _approve(client, admin, req, 90)
     assert r.status_code == 400, r.text
     assert r.json()["detail"]["code"] == "badge_approval_needs_photo"
     assert _public(client, producer)["cert_badges"] == []
+    # control: an old request whose photo is a real upload is approved
+    req.cert_url = f"{_UPLOADS}/kashrut/u/0123456789abcdef0123/cert.jpg"
+    db.commit()
+    r = _approve(client, admin, req, 90)
+    assert r.status_code == 200, r.text
 
 
 def test_a_waiting_request_for_a_retired_code_cannot_be_approved(client, db):

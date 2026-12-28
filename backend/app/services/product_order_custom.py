@@ -50,7 +50,10 @@ from app.services.product_order_create import (
     _replayed,
     status_token_for,
 )
-from app.config import settings
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_menu import closed_days, takes_orders
 from app.services.product_order_slots import DAY_SPAN_ENDS, DAY_SPAN_STARTS
 from app.services.product_order_state import record_created
@@ -80,11 +83,13 @@ IMAGE_DETAIL = api_error_detail(
 )
 
 
-def custom_request_too_soon_detail(days: int) -> dict[str, Any]:
+def custom_request_too_soon_detail(first: date) -> dict[str, Any]:
+    """Names the first day that is possible, not a count: «לפחות 1 ימים» read
+    wrong for a business that asks for one day or two (MEH-4467)."""
     return api_error_detail(
         "custom_request_too_soon",
-        "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
-        days=days,
+        "בית העסק מקבל בקשות אישיות רק מ-{day} והלאה. צריך לבחור תאריך אחר",
+        day=f"{first.day}/{first.month}",
     )
 
 
@@ -114,8 +119,9 @@ def _check_day(producer: Producer, row: ProducerOrderSettings, day: date) -> Non
     business (Friday and an eve stay open, the hour is agreed)."""
     today = israel_today()
     lead = int(row.custom_lead_days)
-    if day < today + timedelta(days=lead):
-        raise _conflict(custom_request_too_soon_detail(lead))
+    first = today + timedelta(days=lead)
+    if day < first:
+        raise _conflict(custom_request_too_soon_detail(first))
     if day > today + timedelta(days=CUSTOM_MAX_DAYS_AHEAD):
         raise _conflict(TOO_FAR_DETAIL)
     if closed_days(producer).covers(day):
@@ -163,13 +169,9 @@ def custom_request_lead_days(
     """The business page's answer (MEH-4390): the days ahead a custom request
     needs, or None when the business takes none. The same gate as the route
     (takes_orders and the switch), so the row never opens a form that 404s."""
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return None
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     if row is None or not row.custom_requests:
         return None
     if not takes_orders(producer, row, viewer):
@@ -236,6 +238,7 @@ def create_custom_request(
         is_custom=True,
         guests=body.guests,
         inspiration_image_url=image_url,
+        cancel_cutoff_hours=row.cancel_cutoff_hours,
     )
     db.add(order)
     try:

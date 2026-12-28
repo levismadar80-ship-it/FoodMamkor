@@ -22,13 +22,15 @@
  */
 
 import Pressable from "@/components/ui/Pressable";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { buttonLook } from "@/components/ui/button-look";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
-const OUTLINED =
-  "min-h-touch inline-flex items-center rounded-full px-4 border border-primary text-primary text-sm font-medium hover:bg-primary/5 transition focus-ring";
+const OUTLINED = buttonLook("outlined", "sm");
 
 /**
  * @param {{ stage: "draft" | "pending" | "live" }} props
@@ -82,11 +84,11 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
   );
   if (stage === "live") {
     return (
-      <section
+      <Card as="section"
         data-testid="owner-welcome"
         data-stage={stage}
         aria-label={t("title")}
-        className="bg-surface border border-border rounded-lg p-4 mb-4"
+        className="mb-4"
       >
         <p className="text-sm text-text" data-testid="owner-welcome-next">
           {t("next.live")}
@@ -98,19 +100,19 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
           </Link>
           {close}
         </div>
-      </section>
+      </Card>
     );
   }
   return (
-    <section
+    <Card as="section" tone="highlight"
       data-testid="owner-welcome"
       data-stage={stage ?? undefined}
       aria-labelledby="owner-welcome-heading"
-      className="bg-surface border border-primary rounded-lg p-4 mb-6"
+      className="mb-6"
     >
-      <h2 id="owner-welcome-heading" className="font-semibold text-text">
+      <Heading level={2} size={4} id="owner-welcome-heading">
         {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-text mt-2">{t("body")}</p>
       {stage && <StageBar stage={stage} />}
       {children}
@@ -140,6 +142,6 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, chi
         )}
         {close}
       </div>
-    </section>
+    </Card>
   );
 }

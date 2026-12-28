@@ -31,6 +31,7 @@ export const PAGES = {
   about: { ns: "about", dateKeys: ["updated_at"] },
   privacy: { ns: "privacy", dateKeys: ["date_label"] },
   terms: { ns: "terms", dateKeys: ["date_label"] },
+  terms_business: { ns: "terms_business", dateKeys: ["date_label"] }, // MEH-4815
   accessibility: { ns: "accessibility", dateKeys: ["statement_date"] },
 };
 

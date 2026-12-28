@@ -239,6 +239,10 @@ async function createBusiness(
       // otherwise; a licence number is not required since MEH-3026). The
       // photo is the one the other flows use.
       images: [TEST_IMAGE],
+      // MEH-4467: a page created live says how customers get the goods
+      // (services/admin_producer_writes.py, 422 admin_create_no_receiving);
+      // the backend fixtures answer «בתיאום מראש» the same way (tests/conftest.py).
+      by_arrangement: true,
     },
   });
   expect(r.status(), `admin create -> ${r.status()} ${await r.text()}`).toBeLessThan(300);
@@ -316,7 +320,7 @@ test.describe("owner invite — the admin panel", () => {
 
   test("offers the invite on an approved business", async ({ page }) => {
     const business = await createBusiness("panel");
-    await page.goto(`/he/admin/producers/${business.id}/edit`);
+    await page.goto(`/he/admin/producers/${business.id}/edit?tab=owner`);
     const panel = page.getByTestId("owner-invite-panel");
     await expect(panel).toBeVisible({ timeout: 15_000 });
     // 0 invites × closed — the empty state, which is the one a conditional-UI
@@ -336,7 +340,7 @@ test.describe("owner invite — the admin panel", () => {
     page,
   }) => {
     const business = await createBusiness("panel-hidden", "inactive");
-    await page.goto(`/he/admin/producers/${business.id}/edit`);
+    await page.goto(`/he/admin/producers/${business.id}/edit?tab=owner`);
     await expect(page.getByTestId("owner-invite-panel")).toBeVisible({ timeout: 15_000 });
     await openInvite(page);
     // The other arm of the same matrix cell, and the one that proves the panel
@@ -350,7 +354,7 @@ test.describe("owner invite — the admin panel", () => {
     page,
   }) => {
     const business = await createBusiness("panel-mint", "inactive");
-    await page.goto(`/he/admin/producers/${business.id}/edit`);
+    await page.goto(`/he/admin/producers/${business.id}/edit?tab=owner`);
     await expect(page.getByTestId("owner-invite-panel")).toBeVisible({ timeout: 15_000 });
     await openInvite(page);
     // The address field is left EMPTY on purpose: the submit must enable

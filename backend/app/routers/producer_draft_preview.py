@@ -54,7 +54,7 @@ from app.schemas.registration import (
     DraftConsentPublishOut,
     DraftPreviewLinkOut,
 )
-from app.routers.events import _serialize_many
+from app.services.event_views import _serialize_many
 from app.schemas.schemas import EventOut, KashrutCertRef, ProducerDetailOut
 from app.services import indexnow
 from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
@@ -167,9 +167,9 @@ def _draft_from_link(db: Session, token: str, *, with_page: bool) -> Producer:
     query = db.query(Producer)
     if with_page:
         query = query.options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
             selectinload(Producer.locations),
             selectinload(Producer.offers),
         )
@@ -201,7 +201,6 @@ def read_draft_preview(
     attach_favorites_count(producer, db)
     attach_page_badges([producer], db)  # MEH-2716 · MEH-4159
     result = ProducerDetailOut.model_validate(producer)
-    result.report_count = 0
     result.kashrut_certs = [
         KashrutCertRef(badge_code=c.badge_code)
         for c in _servable_kashrut_certs(db, producer)

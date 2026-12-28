@@ -11,9 +11,11 @@ import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import SHARED from "@/lib/server-constants.json";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 function countLetters(s) {
   return (s.match(/[א-תa-zA-Z]/g) || []).length;
@@ -63,18 +65,18 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
   // `e.target === e.currentTarget` guard still separates backdrop from panel.
   // REUSES: LoginPromptModal.jsx:87 for the role="presentation" wrapper.
   return (
-    <Dialog labelledBy="cat-req-title" size="sm" onClose={onClose}>
-        <h2 id="cat-req-title" className="font-headline-md text-lg font-bold text-text mb-4">
+    <Dialog labelledBy="cat-req-title" size="sm" mobileSheet onClose={onClose}>
+        <Heading level={2} size={3} id="cat-req-title" className="mb-4">
           {t("title")}
-        </h2>
+        </Heading>
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          <RequiredNote />
           <Input
             size="sm"
             id="cat-req-name"
             error={missing.of("cat-req-name")}
             type="text"
-            autoFocus
             data-autofocus
             required
             {...serverTextLimit(SHARED.field_max.CategoryRequestCreate.requested_name)}

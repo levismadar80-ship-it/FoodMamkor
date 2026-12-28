@@ -13,6 +13,7 @@ The caller owns everything around the deletion: auth checks, rate limits and
 whether a confirmation email is sent. This function commits.
 """
 
+import logging
 from typing import Any
 from uuid import UUID
 from fastapi import BackgroundTasks
@@ -28,18 +29,28 @@ from app.models.models import (
     HomeProductRating,
     HomeProductWhatsAppClick,
     InboundMessage,
+    NewsletterPastConsent,
     NewsletterSubscriber,
     OutboundMessage,
     OutreachLead,
+    ProducerLocation,
     ProducerReview,
     Report,
     RescueOffer,
     RescueOrder,
+    RescueReview,
     ReviewPhoto,
 )
+from app.sentry import capture_background_exception
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
-from app.services import email_log, retired_slugs  # MEH-3404, MEH-2528
+from app.services import (
+    billing_ledger,
+    billing_receipt_details,
+    billing_report,
+    email_log,  # MEH-3404
+    retired_slugs,  # MEH-2528
+)
 from app.services.booking_cancellations import delist_business  # MEH-3227
 from app.models.product_orders import ProductOrder  # MEH-4839
 from app.services.product_order_buyer_scope import own_orders_clause
@@ -47,10 +58,22 @@ from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.group_buy_delist import withdraw_user_commits  # MEH-2503
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
+from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
+from app.services.rescue_business_emails import queue_business_refund_email
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
+from app.services.signup_race import canonical_email
+from app.services.user_phone_verify import is_opted_out, is_verified
+
+logger = logging.getLogger(__name__)
 
 
-def _release_reserved_bags(db: Session, user: User) -> None:
+def release_reserved_bags(
+    db: Session,
+    user: User,
+    background_tasks: BackgroundTasks,
+    *,
+    upcoming_only: bool = False,
+) -> list[tuple[RescueOffer, RescueOrder, bool]]:
     """Return the bags of ``user``'s still-reserved orders to their offers.
 
     rescue_orders.user_id is ON DELETE CASCADE, so without this the order
@@ -58,7 +81,16 @@ def _release_reserved_bags(db: Session, user: User) -> None:
     the business has no order for. Same lock order and same arithmetic as the
     buyer's own cancel (routers/rescue.py cancel_order) — offer first, then
     the order re-read under the lock.
+
+    MEH-4467: a bag she may have paid for ahead gets the business the same
+    refund note as that cancel. A task queued here runs only once the
+    deletion has answered, so a failed commit sends nothing.
+
+    ``upcoming_only``: the block of an account (blocked_customer_orders) keeps
+    the row, so a bag whose pickup is over stays as the business left it.
+    Returns each released bag and whether its business got the refund note.
     """
+    released: list[tuple[RescueOffer, RescueOrder, bool]] = []
     order_ids = [
         (order_id, offer_id)
         for order_id, offer_id in db.query(RescueOrder.id, RescueOrder.offer_id)
@@ -84,10 +116,42 @@ def _release_reserved_bags(db: Session, user: User) -> None:
         )
         if order.status != "reserved":
             continue
+        if upcoming_only and offer.pickup_end <= utc_now():
+            continue
         order.status = "cancelled"  # type: ignore[assignment]
         order.cancelled_at = utc_now()  # type: ignore[assignment]
+        # MEH-3180: a past bag nobody marked may have been counted.
+        billing_ledger.take_back(db, "rescue_bag", order.id)
         offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
+        told = _tell_bag_business(db, offer, order, background_tasks)
+        released.append((offer, order, told))
     db.flush()
+    return released
+
+
+def _tell_bag_business(
+    db: Session,
+    offer: RescueOffer,
+    order: RescueOrder,
+    background_tasks: BackgroundTasks,
+) -> bool:
+    """Whether a note was queued. Fail-open, in a savepoint: a note never stops an account's deletion.
+
+    Once the pickup is over the bag was collected or not come for: nothing to
+    return, so nothing is sent. After `cancel_until` the note says so."""
+    now = utc_now()
+    if offer.pickup_end <= now:
+        return False
+    try:
+        with db.begin_nested():
+            queued = queue_business_refund_email(
+                background_tasks, db, offer, order, late=bool(offer.cancel_until <= now)
+            )
+        return queued > 0
+    except Exception as exc:  # noqa: BLE001 — fail-open, as every other email
+        capture_background_exception(exc, task="prepay_refund_email")
+        logger.exception("[user-deletion] refund note not queued")
+        return False
 
 
 def delete_user_and_data(
@@ -173,10 +237,12 @@ def delete_user_and_data(
     #    constraint), then delete the producer — children cascade.
     # MEH-2503: a participant leaving the site leaves her live group buys the
     # way /group-buys/{id}/commit DELETE does (funded → open below minimum).
+    # MEH-4467: what she may have paid ahead is told to each business first.
+    queue_mails(background_tasks, user_leaving_mails(db, user.id))
     withdraw_user_commits(db, user, background_tasks)
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
-    _release_reserved_bags(db, user)
+    release_reserved_bags(db, user, background_tasks)
 
     _delete_own_producer(db, user, producer_id, background_tasks)  # type: ignore[arg-type]
 
@@ -263,6 +329,25 @@ def _review_photo_urls(db: Session, user: User, producer_id: UUID | None) -> lis
     return [str(url) for (url,) in photos.all()]
 
 
+def _bag_photo_urls(db: Session, user: User, producer_id: UUID | None) -> list[str]:
+    """MEH-4467: the photos kept with a bag rating, hers and those on bags of
+    her own business (both cascade, as in `_review_photo_urls`)."""
+    photos = (
+        db.query(RescueReview.photo_url)
+        .join(RescueOrder, RescueReview.order_id == RescueOrder.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+        .filter(
+            RescueReview.photo_url.isnot(None),
+            or_(
+                RescueOrder.user_id == user.id,
+                ProducerLocation.producer_id == producer_id,
+            ),
+        )
+    )
+    return [str(url) for (url,) in photos.all()]
+
+
 def _capture_image_urls(
     db: Session, user: User, producer_id: UUID | None
 ) -> tuple[list[str], str | None]:
@@ -280,6 +365,7 @@ def _capture_image_urls(
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
     captured_urls += _review_photo_urls(db, user, producer_id)
+    captured_urls += _bag_photo_urls(db, user, producer_id)
     return captured_urls, old_story_card_url
 
 
@@ -298,6 +384,8 @@ def _delete_own_producer(
         # MEH-2528: her business's URL stays reserved after she leaves, so
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")
+        billing_report.forget_words(db, producer_id)
+        billing_receipt_details.forget_unused(db, producer_id)
     user.producer_id = None  # type: ignore[assignment]
     db.flush()
     if producer is not None:
@@ -321,6 +409,24 @@ def _phone_forms(phone: str | None) -> set[str]:
     return {canonical, "+" + canonical, "0" + canonical[3:]}
 
 
+def _strangers_opt_out(db: Session, user: User) -> UUID | None:
+    """The «הסר» of a phone that this account never proved, or None.
+
+    Any number can be typed on an account. Erasing its latest «הסר» would let
+    WhatsApp templates reach its holder again, so that one row stays, as in the
+    nightly purge (services/retention_messages.py)."""
+    phone = canonical_il_msisdn(user.phone or "")  # type: ignore[arg-type]
+    if phone is None or is_verified(user) or not is_opted_out(db, phone):
+        return None
+    latest = (
+        db.query(InboundMessage.id)
+        .filter(InboundMessage.from_phone == phone)
+        .order_by(InboundMessage.received_at.desc())
+        .first()
+    )
+    return latest[0] if latest else None
+
+
 def _erase_contact_trail(
     db: Session, user: User, producer_id: UUID | None, background_tasks: BackgroundTasks
 ) -> None:
@@ -339,15 +445,23 @@ def _erase_contact_trail(
     Kept on purpose: event/experience registrations. They were handed to the
     business for that date and the policy gives them their own window
     («נמחקים 30 יום אחרי המועד», retention_purge.REGISTRATION_RETENTION_DAYS).
+    Only a VERIFIED address reaches the rows matched by address: sign-up, sign-in
+    and an email change work before it is proved, so an unverified account can
+    carry a stranger's address. Its own rows (by user_id) still go; the rest
+    waits for its window in docs/data/retention.tsv, or for the unsubscribe link.
     A phone match can also clear a WhatsApp log of another account that
     typed the same number; users.phone is not unique, and the log is the
     admin inbox, not anyone's account data.
     """
-    email = (user.email or "").strip().lower()
+    email = canonical_email(str(user.email or "")) if user.email_verified else ""
     email_log.erase_for_account(db, user.id, email)
     if email:
         db.query(NewsletterSubscriber).filter(
             func.lower(NewsletterSubscriber.email) == email
+        ).delete(synchronize_session=False)
+        # Deleting the account deletes the old proof of consent too (MEH-4467).
+        db.query(NewsletterPastConsent).filter(
+            NewsletterPastConsent.email == email
         ).delete(synchronize_session=False)
         # The list is also held in Resend Contacts (MEH-2611): remove it
         # there too, as the unsubscribe link does. Fail-open, post-request.
@@ -383,9 +497,13 @@ def _erase_contact_trail(
         if producer is not None:
             phones |= _phone_forms(producer.phone)  # type: ignore[arg-type]
     if phones:
-        db.query(InboundMessage).filter(InboundMessage.from_phone.in_(phones)).delete(
-            synchronize_session=False
+        messages = db.query(InboundMessage).filter(
+            InboundMessage.from_phone.in_(phones)
         )
+        kept = _strangers_opt_out(db, user)
+        if kept is not None:
+            messages = messages.filter(InboundMessage.id != kept)
+        messages.delete(synchronize_session=False)
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )

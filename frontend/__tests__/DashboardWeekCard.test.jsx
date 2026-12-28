@@ -62,7 +62,7 @@ vi.mock("@phosphor-icons/react", () => ({
   WhatsappLogo: (p) => <span {...p} />,
   Eye: (p) => <span {...p} />,
   EnvelopeSimple: (p) => <span {...p} />,
-  ShoppingBag: (p) => <span {...p} />,
+  ShoppingBag: (p) => <span {...p} />, ShoppingCartSimple: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,
   PaperPlaneTilt: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions

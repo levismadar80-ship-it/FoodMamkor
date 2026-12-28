@@ -24,6 +24,7 @@ import { AddressNavLinks } from "@/components/NavAppGlyphs";
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * @param {{
@@ -48,7 +49,7 @@ export default function WhereSection({ title, headingId, rows, map = null, navLi
               <Icon aria-hidden="true" size={20} className="text-primary shrink-0 mt-0.5" />
               <span className="min-w-0 whitespace-pre-line">
                 {label && <b className="font-semibold">{label} </b>}
-                {text}
+                <span lang={hebrewLang(text)}>{text}</span>
               </span>
             </li>
           ))}

@@ -22,10 +22,8 @@ import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import ProducerForm from "@/components/admin/ProducerForm";
 
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
-vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
+  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), post: vi.fn() },

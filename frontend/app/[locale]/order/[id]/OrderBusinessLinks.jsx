@@ -66,7 +66,7 @@ export default function OrderBusinessLinks({ producerId, pickupAddress = null, u
   const href = producerPath(producer);
   return (
     <div className="rounded-lg border border-border bg-surface" data-testid="order-business">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="space-y-3 p-4">
         {href ? (
           <Link href={href} className="inline-flex items-center gap-2 min-h-touch font-semibold text-primary hover:underline focus-ring" data-testid="order-business-link">
             <Storefront size={20} aria-hidden="true" />
@@ -76,11 +76,11 @@ export default function OrderBusinessLinks({ producerId, pickupAddress = null, u
           <span className="font-semibold text-text">{producer.name}</span>
         )}
         {/* MEH-3459: the contact button is the business page's own, not a copy. */}
-        <PrimaryContactButton producer={producer} />
+        <PrimaryContactButton producer={producer} quiet />
+        {/* MEH-2526: a slot, so this module (which the cart imports for
+            useOrderBusiness) does not import the updates button. */}
+        {updates ? updates(producer) : null}
       </div>
-      {/* MEH-2526: a slot, so this module (which the cart imports for
-          useOrderBusiness) does not import the updates button. */}
-      {updates ? updates(producer) : null}
       {nav}
     </div>
   );

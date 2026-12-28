@@ -18,6 +18,9 @@
  */
 
 const KEY = "pending_action";
+/** «לעדכן אותי» on a sold-out product / on a full time (components/public/PendingAlerts.jsx). */
+export const RESTOCK_INTENT = "restock";
+export const SLOT_ALERT_INTENT = "slot_alert";
 /** An intent older than this is dropped: she gave up on the sign-in. */
 const PENDING_TTL_MS = 30 * 60 * 1000;
 

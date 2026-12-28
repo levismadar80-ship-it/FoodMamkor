@@ -23,9 +23,11 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { PendingProductStampsSchema } from "@/lib/api-responses";
+import ListLoadError from "@/components/ui/ListLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
-import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
@@ -35,6 +37,7 @@ export default function AdminPackagingStamps() {
   const t = useTranslations("admin.kashrut.stamps");
   const [rows, setRows] = useState(/** @type {StampRow[] | null} */ (null));
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -51,16 +54,21 @@ export default function AdminPackagingStamps() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   /** @param {string} id */
   const drop = (id) => setRows((rs) => (rs || []).filter((r) => r.product_id !== id));
 
   return (
     <section className="mb-6 rounded-md border border-border p-4" data-testid="admin-product-stamps">
-      <h2 className="font-semibold text-text">{t("title")}</h2>
+      <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-xs text-fg-muted mt-0.5 mb-3">{t("subtitle")}</p>
-      {failed && <InlineMessage tone="error">{t("load_error")}</InlineMessage>}
+      {failed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="product-stamps-load-error" />}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
       {rows && rows.length > 0 && (
         <AdminPagedList rows={rows}>
@@ -88,7 +96,7 @@ function StampItem({ row, onDone, t }) {
   const decide = async (action) => {
     setBusy(true);
     try {
-      const body = { supervisor: name.trim(), stamp_url: row.stamp_url }; // approve what was seen (409 if swapped)
+      const body = { supervisor: name.trim(), stamp_url: row.stamp_url, product_name: row.product_name }; // approve what was seen (409 if changed)
       if (action === "approve") await api.post(`/admin/product-stamps/${row.product_id}/approve`, body);
       else await api.post(`/admin/product-stamps/${row.product_id}/reject`);
       showToast.success(t(action === "approve" ? "approved_toast" : "rejected_toast"));
@@ -101,7 +109,7 @@ function StampItem({ row, onDone, t }) {
 
   return (
     <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start" data-testid="admin-product-stamp-row">
-      <div className="relative h-40 w-40 shrink-0 overflow-hidden rounded-sm border border-border">
+      <div className="relative aspect-square w-40 max-w-full shrink-0 overflow-hidden rounded-sm border border-border">
         <Image src={optimizeCloudinary(row.stamp_url, { width: 320 })} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-contain" sizes="160px" />
       </div>
       <div className="min-w-0 flex-1 space-y-2">
@@ -110,14 +118,14 @@ function StampItem({ row, onDone, t }) {
           <span className="text-fg-muted"> · {row.producer_name}</span>
         </p>
         <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)} onChange={(e) => setName(e.target.value)} />
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
+        <ActionRow>
+          <Button size="sm" onClick={() => decide("approve")} busy={busy} disabled={!name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}
           </Button>
-          <Button size="sm" variant="outlined" onClick={() => decide("reject")} disabled={busy} data-testid="admin-product-stamp-reject">
+          <Button size="sm" variant="outlined" onClick={() => decide("reject")} busy={busy} data-testid="admin-product-stamp-reject">
             {tCommon("reject")}
           </Button>
-        </div>
+        </ActionRow>
       </div>
     </li>
   );

@@ -1,10 +1,10 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import { useFocusAfterPress, usePressedWhile } from "@/lib/use-press-job";
 import { buttonLook } from "./button-look";
 
 export { buttonLook };
@@ -21,7 +21,8 @@ export { buttonLook };
  *           (.focus-ring, .duration-fast, .ease-quart).
  * History:  MEH-602 (creation).
  *
- * Variants : primary | secondary | ghost | outlined | text | danger
+ * Variants : primary | secondary | ghost | outlined | text | danger |
+ *            dangerOutlined
  * Sizes    : sm | md | lg  (all keep a ≥44px touch target — WCAG 2.5.5)
  * States   : default | hover | active | disabled | loading | saved
  * Slots    : leadingIcon / trailingIcon (logical start/end — RTL-correct by
@@ -35,6 +36,12 @@ export { buttonLook };
  * gerund name (`loadingLabel`, or a11y.button_loading «בטעינה…», MEH-3158) and
  * blocks pointer events. A long job that tells the reader what is happening
  * («קוראים את התפריט…») passes `loadingText`: spinner and text, both seen.
+ *
+ * Busy: when one state greys several buttons (a row, a list), pass `busy` to
+ * each instead of `disabled`: they all stop taking presses, and only the one
+ * whose press started the job draws the spinner. A press that opens a question
+ * draws none: the question's own button does (MEH-4467). For a request that
+ * runs, not for «a form is open», and never next to a `loading` on one state.
  *
  * Saved: `savedText` («נשמר») with `saved` shows a check and the text, in a
  * width that was held for it from the start. For a text-only button. The
@@ -55,6 +62,7 @@ export { buttonLook };
  *   size?: string,
  *   type?: "button" | "submit" | "reset",
  *   loading?: boolean,
+ *   busy?: boolean,
  *   loadingLabel?: string,
  *   loadingText?: string,
  *   saved?: boolean,
@@ -71,7 +79,8 @@ export default function Button({
   variant = "primary",
   size = "md",
   type = "button",
-  loading = false,
+  loading: loadingProp = false,
+  busy,
   loadingLabel,
   loadingText,
   saved = false,
@@ -81,70 +90,23 @@ export default function Button({
   trailingIcon,
   className = "",
   children,
+  onClick,
   ...rest
 }) {
   const t = useTranslations("a11y");
-  const isDisabled = disabled || loading;
+  const [working, startWorking] = usePressedWhile(busy);
+  const loading = loadingProp || working;
+  const isDisabled = disabled || loading || Boolean(busy);
   const showSaved = saved && !loading && !!savedText;
-  // MEH-4467: a disabled button loses focus, so after a send that failed the
-  // keyboard and screen reader were left on <body>. Remember a press made from
-  // the button and give the focus back when it is enabled again.
-  const pressed = useRef(/** @type {HTMLButtonElement | null} */ (null));
-  useEffect(() => {
-    if (!isDisabled || !pressed.current) return undefined;
-    // While it is disabled, a tap or a focus anywhere else means the person
-    // moved on: a resend button waiting out a minute must not grab them back.
-    const movedOn = (/** @type {Event} */ e) => {
-      if (e.target !== pressed.current) pressed.current = null;
-    };
-    document.addEventListener("pointerdown", movedOn, true);
-    document.addEventListener("focusin", movedOn, true);
-    return () => {
-      document.removeEventListener("pointerdown", movedOn, true);
-      document.removeEventListener("focusin", movedOn, true);
-    };
-  }, [isDisabled]);
-  useEffect(() => {
-    if (isDisabled) return;
-    const el = pressed.current;
-    pressed.current = null;
-    if (el?.isConnected && document.activeElement === document.body) el.focus({ preventScroll: true });
-  }, [isDisabled]);
+  const focusBack = useFocusAfterPress(isDisabled);
   // The spinner covers the label only when there is no text of its own to show.
   const covered = loading && !loadingText;
 
-  const label = savedText ? (
-    <span
-      className="hold-width"
-      data-hold={showSaved ? (typeof children === "string" ? children : undefined) : savedText}
-      data-hold-icon={showSaved ? undefined : ""}
-    >
-      {showSaved ? (
-        <span className="inline-flex items-center gap-1.5">
-          <Check size={18} weight="bold" aria-hidden="true" />
-          {savedText}
-        </span>
-      ) : (
-        children
-      )}
-    </span>
-  ) : (
-    children
-  );
-
   const content = (
     <>
-      {leadingIcon && (
-        <span className="inline-flex shrink-0" aria-hidden="true">
-          {leadingIcon}
-        </span>
-      )}
-      {label}
-      {trailingIcon && (
-        <span className="inline-flex shrink-0" aria-hidden="true">
-          {trailingIcon}
-        </span>
-      )}
+      <Affix>{leadingIcon}</Affix>
+      {savedText ? <HeldLabel text={savedText} shown={showSaved}>{children}</HeldLabel> : children}
+      <Affix>{trailingIcon}</Affix>
     </>
   );
 
@@ -167,42 +129,85 @@ export default function Button({
         .join(" ")}
       {...rest}
       onClick={(e) => {
-        pressed.current = document.activeElement === e.currentTarget ? e.currentTarget : null;
-        rest.onClick?.(e);
+        focusBack.onPress(e);
+        if (busy !== undefined) startWorking();
+        onClick?.(e);
       }}
       onBlur={(e) => {
-        // Focus moved by the person, not by `disabled`: nothing to give back.
-        if (!e.currentTarget.disabled) pressed.current = null;
+        focusBack.onBlur(e);
         rest.onBlur?.(e);
       }}
     >
-      {loading && loadingText ? (
-        <>
-          <ButtonSpinner size={22} className="shrink-0" />
-          {loadingText}
-        </>
-      ) : covered || savedText ? (
-        // `contents` keeps the icon and the label as the button's own flex
-        // items; `invisible` is inherited through it, so nothing moves.
-        <span className={covered ? "contents invisible" : "contents"}>{content}</span>
-      ) : (
-        content
-      )}
-      {covered && (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <ButtonSpinner size={22} />
-        </span>
-      )}
+      <Face loading={loading} loadingText={loadingText} wrapped={Boolean(savedText)}>{content}</Face>
     </button>
   );
 
   if (!savedText) return button;
+  const savedNow = showSaved ? savedText : "";
   return (
     <>
       {button}
       <span role="status" className="sr-only">
-        {covered ? loadingLabel : showSaved ? savedText : ""}
+        {covered ? loadingLabel : savedNow}
       </span>
+    </>
+  );
+}
+
+/** An icon beside the label. @param {{ children?: any }} props */
+function Affix({ children }) {
+  if (!children) return null;
+  return (
+    <span className="inline-flex shrink-0" aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
+/** The label that turns into `text` («נשמר») in a width held for both.
+ * @param {{ text: string, shown: boolean, children?: any }} props */
+function HeldLabel({ text, shown, children }) {
+  const label = typeof children === "string" ? children : undefined;
+  return (
+    <span
+      className="hold-width"
+      data-hold={shown ? label : text}
+      data-hold-icon={shown ? undefined : ""}
+    >
+      {shown ? (
+        <span className="inline-flex items-center gap-1.5">
+          <Check size={18} weight="bold" aria-hidden="true" />
+          {text}
+        </span>
+      ) : (
+        children
+      )}
+    </span>
+  );
+}
+
+/** What the button shows: its content, or the work it is doing.
+ * @param {{ loading: boolean, loadingText?: string, wrapped: boolean, children: any }} props */
+function Face({ loading, loadingText, wrapped, children }) {
+  if (loading && loadingText) {
+    return (
+      <>
+        <ButtonSpinner size={22} className="shrink-0" />
+        {loadingText}
+      </>
+    );
+  }
+  if (!loading && !wrapped) return children;
+  return (
+    <>
+      {/* `contents` keeps the icon and the label as the button's own flex
+          items; `invisible` is inherited through it, so nothing moves. */}
+      <span className={loading ? "contents invisible" : "contents"}>{children}</span>
+      {loading && (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <ButtonSpinner size={22} />
+        </span>
+      )}
     </>
   );
 }

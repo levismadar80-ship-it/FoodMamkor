@@ -18,6 +18,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { fetchLandingCategories, fetchListing, landingMetadata } from "@/lib/landing-listing";
@@ -29,6 +30,7 @@ import {
   regionPagePath,
 } from "@/lib/region-pages";
 import BackLink from "@/components/ui/BackLink";
+import Heading from "@/components/ui/Heading";
 import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
@@ -169,6 +171,7 @@ export default async function RegionLandingPage({ params }) {
         {t("count_line", { count: total })}
       </p>
 
+      <BusinessListHeading />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((producer, i) => (
           <ProducerCard
@@ -187,15 +190,15 @@ export default async function RegionLandingPage({ params }) {
           className="mt-10"
           data-testid="region-chips-same-category"
         >
-          <h2 className="text-sm font-semibold text-fg-muted">
+          <Heading level={2} size={5} className="text-fg-muted">
             {t("chips_same_category", { category: categoryName })}
-          </h2>
+          </Heading>
           <ul className="mt-3 flex flex-wrap gap-2">
             {siblings.sameCategory.map((key) => (
               <li key={key}>
                 <Link
                   href={regionPagePath(categorySlug, key)}
-                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
                 >
                   {/* Anchor text is the TARGET's full H1 (MEH-1204 §B): a chip
                       reading only «בשרון» tells a crawler nothing about what it
@@ -214,15 +217,15 @@ export default async function RegionLandingPage({ params }) {
           className="mt-8"
           data-testid="region-chips-same-region"
         >
-          <h2 className="text-sm font-semibold text-fg-muted">
+          <Heading level={2} size={5} className="text-fg-muted">
             {t("chips_same_region", { region_in: regionIn })}
-          </h2>
+          </Heading>
           <ul className="mt-3 flex flex-wrap gap-2">
             {siblings.sameRegion.map((cat) => (
               <li key={cat.id}>
                 <Link
                   href={regionPagePath(cat.slug, regionKey)}
-                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
                 >
                   {t("h1", { category: categoryLabel(tRoot, cat), region_in: regionIn })}
                 </Link>

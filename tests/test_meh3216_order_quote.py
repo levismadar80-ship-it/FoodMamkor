@@ -5,9 +5,9 @@ delivery rules — and writes nothing."""
 
 import pytest
 
+from app.config import settings
 from app.models.models import DeliveryArea
 from app.models.product_orders import ProductOrder
-from app.routers import product_orders as orders_module
 from app.services import product_order_create as create_module
 from app.services import product_order_delivery as delivery
 from tests.test_meh3263_order_route import Shop
@@ -15,7 +15,7 @@ from tests.test_meh3263_order_route import Shop
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def quote(client, shop, **over):
@@ -50,6 +50,7 @@ def test_a_pickup_quote_prices_from_the_db_and_writes_nothing(client, db, flag_o
         "delivery_fee_agorot": 0,
         "total_agorot": 2 * 2800 + 13000,
         "has_estimate": True,
+        "free_above_agorot": None,  # MEH-4857: nothing to waive on a pickup
     }
     assert db.query(ProductOrder).count() == 0
 

@@ -15,7 +15,7 @@
  * Related:  ProducerDetail.jsx (mount site, above the header),
  *           producer/dashboard/ChangesRequestedBanner.jsx (in-flow conditional
  *           banner precedent), producer/dashboard/edit/page.js (link target).
- * History:  MEH-1209 (creation).
+ * History:  MEH-1209 (creation). MEH-4467: not inside a preview.
  */
 
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -23,9 +23,11 @@ import { useTranslations } from "next-intl";
 import { PencilSimple } from "@phosphor-icons/react";
 
 import { useAuth } from "@/lib/auth-context";
+import { usePreviewMode } from "@/lib/preview-mode";
 
 export default function OwnerEditBar({ producer }) {
   const { user } = useAuth();
+  const inPreview = usePreviewMode();
   const t = useTranslations();
 
   // Ownership gate — the ONLY render condition. Guest / consumer / other
@@ -33,7 +35,9 @@ export default function OwnerEditBar({ producer }) {
   // producer_id is null for non-producers, so a null === null false-positive
   // is guarded by requiring a truthy producer.id too.
   const isOwner = !!producer?.id && user?.producer_id === producer.id;
-  if (!isOwner) return null;
+  // MEH-4467: inside the dashboard's preview the band above already says whose
+  // shop this is, and the «עריכה» tab is on the same screen.
+  if (!isOwner || inPreview) return null;
 
   return (
     <div

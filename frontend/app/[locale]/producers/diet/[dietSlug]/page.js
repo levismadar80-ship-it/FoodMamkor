@@ -16,6 +16,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { API_URL } from "@/lib/env";
@@ -272,7 +273,7 @@ export default async function DietLandingPage({ params }) {
       />
 
       <PageTitle kind="page">{label}</PageTitle>
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">
+      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">
         {intro}
       </p>
 
@@ -283,7 +284,7 @@ export default async function DietLandingPage({ params }) {
               <li key={s.slug}>
                 <Link
                   href={dietPagePath(s.slug)}
-                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
                 >
                   {dietPageLabel(s, tRoot)}
                 </Link>
@@ -293,6 +294,7 @@ export default async function DietLandingPage({ params }) {
         </nav>
       )}
 
+      <BusinessListHeading />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((p) => (
           <ProducerCard key={p.id} producer={p} referrer="diet-landing" />
@@ -342,7 +344,7 @@ export default async function DietLandingPage({ params }) {
           {faq.map((f, i) => (
             <div key={i}>
               <dt className="font-semibold text-fg">{f.question}</dt>
-              <dd className="mt-1 leading-relaxed text-fg-muted">{f.answer}</dd>
+              <dd className="mt-1 max-w-read leading-relaxed text-fg-muted">{f.answer}</dd>
             </div>
           ))}
         </dl>

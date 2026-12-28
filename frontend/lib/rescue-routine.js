@@ -11,9 +11,9 @@
  * History:  MEH-3703 (the helpers, taken out of RescueScheduleForm.jsx) ·
  *           MEH-4480 (groups, one form for several points).
  */
-import { israelToday } from "@/lib/israel-date";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
-import { DAY_MS, RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
+import { addDays } from "@/lib/order-date";
+import { RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
 
 /**
  * The form's state. Quantity and price hold the input's text while it is
@@ -41,8 +41,6 @@ export const pointId = (row) => String(row.producer_location_id);
 export const placeOf = (row) => row.label || row.address || row.city || "";
 /** dd/mm of an ISO day. @param {string} d */
 export const dayMonth = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-/** @param {string} today @param {number} n */
-export const dayPlus = (today, n) => israelToday(new Date(Date.parse(`${today}T12:00:00Z`) + n * DAY_MS));
 /** 0 (Sunday) to 6. @param {string} day */
 const weekdayOf = (day) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
@@ -189,12 +187,17 @@ export function savePlan({ rows, origin, ticked, draft, paused }) {
 export function upcomingDays(mask, today) {
   const out = [];
   for (let n = FIRST_LISTED; n <= RESCUE_SKIP_DAYS_AHEAD; n += 1) {
-    const day = dayPlus(today, n);
+    const day = addDays(today, n);
     const weekday = weekdayOf(day);
     if (mask & (1 << weekday)) out.push({ day, weekday });
   }
   return out;
 }
+
+/** A day the server says gets no bag though nobody skipped it: the business
+ * rests or is closed (`closed_days`, no_bag_days in services/rescue_schedule.py).
+ * @param {any} row @param {string} day */
+export const isClosedDay = (row, day) => (row.closed_days || []).includes(day);
 
 /** The listed days a point skips, one entry per point and day. @param {any[]} rows @param {string} today */
 export function upcomingSkips(rows, today) {
@@ -202,21 +205,21 @@ export function upcomingSkips(rows, today) {
     .filter((r) => r.schedule && !r.schedule.paused)
     .flatMap((row) =>
       upcomingDays(row.schedule.weekdays, today)
-        .filter(({ day }) => (row.schedule.skip_dates || []).includes(day))
+        .filter(({ day }) => (row.schedule.skip_dates || []).includes(day) && !isClosedDay(row, day))
         .map((d) => ({ ...d, row })),
     );
 }
 
 /**
  * The skipped days of every point, from the first a holiday may touch,
- * joined into runs (one run = one «להחזיר»). Only routine weekdays are
- * stored, so a day no point works on does not break a run: a two-week
- * holiday of a Sunday-and-Wednesday routine is one run, not four.
+ * joined into runs (one run = one «להחזיר»). A day no point works on does
+ * not break a run: holidays saved before 26/12/2026 hold only the routine's
+ * weekdays, and a two-week one of a Sunday-and-Wednesday routine is one run.
  * @param {any[]} rows @param {string} today
  * @returns {{ start: string, end: string }[]}
  */
 export function skippedRuns(rows, today) {
-  const first = dayPlus(today, HOLIDAY_FIRST_DAY);
+  const first = addDays(today, HOLIDAY_FIRST_DAY);
   const days = [...new Set(rows.flatMap((r) => r.schedule?.skip_dates || []))].filter((d) => d >= first).sort();
   const worked = rows.reduce((mask, r) => mask | (r.schedule?.weekdays || 0), 0);
   /** @param {string} d */
@@ -224,8 +227,8 @@ export function skippedRuns(rows, today) {
   const runs = [];
   for (const d of days) {
     const last = runs[runs.length - 1];
-    let next = last ? dayPlus(last.end, 1) : null;
-    while (next && next < d && !isWorked(next)) next = dayPlus(next, 1);
+    let next = last ? addDays(last.end, 1) : null;
+    while (next && next < d && !isWorked(next)) next = addDays(next, 1);
     if (last && next === d) last.end = d;
     else runs.push({ start: d, end: d });
   }

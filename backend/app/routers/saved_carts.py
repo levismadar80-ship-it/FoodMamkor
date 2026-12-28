@@ -15,8 +15,6 @@ Related:  app/services/cart_reminder.py,
 History:  Refs MEH-4069 (creation, 14/12/2026)
 """
 
-from typing import Literal
-from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -25,7 +23,6 @@ from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_verified_email
-from app.config import settings
 from app.database import get_db
 from app.models.models import Producer, User
 from app.rate_limit import limiter
@@ -37,18 +34,23 @@ from app.schemas.saved_carts import (
 from app.services import cart_reminder
 from app.services.indexnow import is_public_business
 from app.services.product_order_menu import takes_site_orders
+from app.services.email_link_token import token_page
 
 router = APIRouter(tags=["saved-carts"])
 
 CAP_DETAIL = api_error_detail(
     "saved_carts_cap",
-    "אפשר לשמור סלים אצל {max} בתי עסק לכל היותר. כדי להוסיף עוד, רוקנו סל אחר.",
+    "אפשר לשמור עגלות אצל {max} בתי עסק לכל היותר. כדי להוסיף עוד, רוקנו עגלה אחרת.",
     max=cart_reminder.MAX_SAVED_CARTS_PER_USER,
 )
 CLOSED_DETAIL = api_error_detail(
     "saved_cart_business_closed", "בית העסק לא מקבל הזמנות באתר"
 )
-_DONE = "לא נשלח עוד תזכורות על הזמנות שלא נשלחו."
+WORDING_CHANGED_DETAIL = api_error_detail(
+    "consent_wording_changed",
+    "הנוסח השתנה מאז שהעמוד נפתח. רעננו אותו וסמנו שוב.",
+)
+_DONE = "לא נשלח עוד מיילי פרסומת על הזמנות שלא נשלחו."
 _MAX_TOKEN = 2048
 
 
@@ -110,13 +112,18 @@ def get_cart_reminder(
 @limiter.limit("30/hour")
 def put_cart_reminder(
     request: Request,
-    # Where she agreed: the wording she saw there is what is recorded.
-    source: Literal["order_sheet", "settings"] = "settings",
+    # The key of the wording the page showed her (it renders and sends the same
+    # build's key): a tab opened before a wording change must not be recorded
+    # as consent to the new one.
+    wording: str = Query(max_length=60),
     # Verified only: the reminder goes to this address.
     user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> CartReminderOut:
     """She ticked the box. Idempotent while on; the consent's time is kept."""
+    source = cart_reminder.consent_source(wording)
+    if source is None:
+        raise HTTPException(status_code=409, detail=WORDING_CHANGED_DETAIL)
     cart_reminder.give_consent(db, user.id, source)
     return CartReminderOut(on=True)
 
@@ -173,8 +180,6 @@ def one_click_landing_cart_reminders(
 ) -> RedirectResponse:
     """A client that opens the header's URL lands on the email link's page,
     which POSTs on its own. Always our own page; the token is only quoted."""
-    base = settings.frontend_url.rstrip("/")
-    query = urlencode({"token": token[:_MAX_TOKEN]})
     return RedirectResponse(
-        f"{base}{cart_reminder.UNSUBSCRIBE_PATH}?{query}", status_code=303
+        token_page(cart_reminder.UNSUBSCRIBE_PATH, token[:_MAX_TOKEN]), status_code=303
     )

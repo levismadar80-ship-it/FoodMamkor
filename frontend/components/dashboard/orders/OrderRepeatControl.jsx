@@ -26,7 +26,7 @@ export default function OrderRepeatControl({ order, onChanged }) {
   return (
     <div className="space-y-2" data-testid="order-repeat-control">
       <p className="text-sm text-fg-muted">{t("business_line", repeatWhen(order.slot_start, tDays("days_long")))}</p>
-      <OrderRepeatStop variant="ghost" onStop={() => stopRepeatAsBusiness(order.id)} onDone={onChanged} />
+      <OrderRepeatStop variant="text" onStop={() => stopRepeatAsBusiness(order.id)} onDone={onChanged} />
     </div>
   );
 }

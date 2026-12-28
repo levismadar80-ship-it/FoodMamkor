@@ -53,7 +53,10 @@ ORGANIZER = {
 MARKETS = [
     {
         "title": "שוק גלם בנמל תל אביב",
-        "days_ahead": 3,
+        # Tomorrow, on every day of the week: /events offers «סינון» only when an
+        # event falls today, tomorrow or this weekend. With 3 it was gone on a
+        # Monday, and spec 99 turned red on every PR (28/12/2026).
+        "days_ahead": 1,
         "city": "תל אביב",
         "location": "האנגר 11, נמל תל אביב",
         "category": "שוק",

@@ -34,7 +34,11 @@ const KINDS = {
   },
   group_buy: {
     tag: "home.whats_on.type.group_buy",
-    status: Object.fromEntries(["open", "funded", "fulfilled", "cancelled"].map((s) => [s, `my_orders.group_buy_status.${s}`])),
+    status: {
+      ...Object.fromEntries(["open", "funded", "fulfilled", "cancelled"].map((s) => [s, `my_orders.group_buy_status.${s}`])),
+      closed: "group_buys.card.joins_closed",
+      full: "group_buys.detail.full",
+    },
   },
   bag: {
     tag: "home.whats_on.type.rescue",
@@ -51,19 +55,17 @@ const KINDS = {
 /**
  * MEH-4066: the row's two text lines. Line 1 is what was ordered (the group's
  * title, the order's first item and «ועוד N»), or the business when there is
- * no name of its own (a bag). Line 2 is the business and the date, or the date
- * alone when line 1 already named the business.
+ * no name of its own (a bag). Line 2 is the business (`from`) and the date, or
+ * the date alone when line 1 already named the business.
  * @param {import("@/lib/my-orders-merge").MyOrderRow} row
- * @param {string} date
  * @param {(key: string, values?: Record<string, any>) => string} tRoot
  */
-function rowLines(row, date, tRoot) {
-  if (!row.what) return { title: row.business, meta: date };
+function rowLines(row, tRoot) {
+  if (!row.what) return { title: row.business, from: "" };
   const title = row.what.more > 0
     ? tRoot("my_orders.items_more", { name: row.what.name, count: row.what.more })
     : row.what.name;
-  const meta = row.business ? tRoot("my_orders.row_no_status", { business: row.business, date }) : date;
-  return { title, meta };
+  return { title, from: row.business || "" };
 }
 
 /** @param {{ row: import("@/lib/my-orders-merge").MyOrderRow }} props */
@@ -72,21 +74,29 @@ export default function MyOrdersRow({ row }) {
   const locale = useLocale();
   const kind = KINDS[row.kind];
   const statusKey = Object.hasOwn(kind.status, row.status) ? kind.status[row.status] : null;
-  const { title, meta } = rowLines(row, formatDate(row.when, locale), tRoot);
+  const { title, from } = rowLines(row, tRoot);
+  const date = formatDate(row.when, locale);
   return (
     <li>
-      <Link href={row.href} className="flex items-center gap-3 px-4 py-3 min-h-touch hover:bg-background" data-testid="my-orders-row" data-kind={row.kind}>
+      <Link href={row.href} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-touch hover:bg-background" data-testid="my-orders-row" data-kind={row.kind}>
         {/* MEH-4066: the business's first photo, or its initial on a tint.
             Decorative: the business is named in the row's text. */}
         <ProductThumb src={row.image} name={row.business || title} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
-        <span className="flex flex-col gap-1 min-w-0 flex-1">
-          <span className="text-text font-medium truncate" data-testid="my-orders-row-title">{title}</span>
-          <span className="text-sm text-muted truncate" data-testid="my-orders-row-meta">{meta}</span>
+        {/* Under the picture when the text is enlarged and a badge no longer fits beside it. */}
+        <span className="flex flex-col gap-1 min-w-[min(100%,8rem)] flex-1">
+          <span className="text-text font-medium truncate own-direction" data-testid="my-orders-row-title">{title}</span>
+          {/* Two boxes: a long business name is cut, never the date after it,
+              and a Hebrew name does not swap places with the date in English. */}
+          <span className="flex text-sm text-muted" data-testid="my-orders-row-meta">
+            {from && <span className="min-w-0 truncate own-direction">{from}</span>}
+            <span className="shrink-0 whitespace-pre">{from ? ` · ${date}` : date}</span>
+          </span>
           <span className="flex flex-wrap gap-1.5">
             <Badge size="sm">{tRoot(kind.tag)}</Badge>
             {/* A running row's status in the brand green; a past one quiet. */}
+            {/* MEH-4467: the one status that waits for an answer stands out. */}
             {statusKey && (
-              <Badge size="sm" variant={row.active ? "primary" : "muted"}>
+              <Badge size="sm" variant={statusKey.endsWith(".change_proposed") ? "accent" : row.active ? "primary" : "muted"}>
                 {tRoot(statusKey)}
               </Badge>
             )}

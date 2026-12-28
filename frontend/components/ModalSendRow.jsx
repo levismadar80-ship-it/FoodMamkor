@@ -14,23 +14,23 @@
  * <ModalSendRow t={t} loading={loading} onClose={onClose} />
  */
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ t: (key: string) => string, loading: boolean, onClose: () => void }} props t: reads `submit`, `submit_loading`, `close` */
 export default function ModalSendRow({ t, loading, onClose }) {
   return (
-    <div className="flex gap-3 pt-1">
-      <Button type="submit" disabled={loading} variant="primary" size="sm" className="flex-1">
+    <ActionRow>
+      <Button type="submit" disabled={loading} variant="primary" size="sm">
         {loading ? t("submit_loading") : t("submit")}
       </Button>
-      <Pressable
+      <Button
         type="button"
         onClick={onClose}
-        className="min-h-touch md:min-h-0 px-4 py-2 rounded-md text-sm text-fg-muted hover:text-text border transition"
+        variant="outlined" size="sm"
       >
         {t("close")}
-      </Pressable>
-    </div>
+      </Button>
+    </ActionRow>
   );
 }

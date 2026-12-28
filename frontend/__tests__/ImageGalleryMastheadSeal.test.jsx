@@ -18,8 +18,8 @@ vi.mock("next-intl", () => ({
     const flat = {
       verified_label: "מאומת",
       aria_verified_plain: "בית עסק מאומת",
-      verified_popover_title: "עסק מאומת",
-      verified_popover_body_generic: "בדקנו את העסק.",
+      verified_popover_title: "בית עסק מאומת",
+      verified_popover_body_generic: "בית העסק הציג לנו מסמך.",
       verified_popover_body_license: "בית העסק הציג רישיון בתוקף.",
       verified_popover_body_exemption: "בית העסק הציג אישור פטור מרישיון.",
       verified_popover_body_cosmetics:
@@ -49,7 +49,7 @@ vi.mock("@/components/Lightbox", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -90,11 +90,11 @@ describe("ImageGallery masthead verified seal → verification popover (MEH-1358
     const pop = screen.getByTestId("badge-tooltip-verified");
     expect(pop).toBeInTheDocument();
     // Title + body + about-link, byte-same keys as BadgeRow.
-    expect(pop).toHaveTextContent("עסק מאומת");
+    expect(pop).toHaveTextContent("בית עסק מאומת");
     // MEH-1843: the retired absolute sentence claimed every business "operates
     // under licence", which was false for exemption/cosmetics. With no doc type
     // supplied this masthead falls back to the generic claim, which is true.
-    expect(pop).toHaveTextContent("בדקנו את העסק.");
+    expect(pop).toHaveTextContent("בית העסק הציג לנו מסמך.");
     expect(pop).not.toHaveTextContent("ופועל ברישיון");
     // MEH-1840: retargeted to /about/process in lockstep with BadgeRow's popover.
     // Pinning the exact href is what keeps the two surfaces from diverging again.
@@ -154,12 +154,13 @@ describe("ImageGallery cover logo (MEH-3611)", () => {
     expect(screen.queryByTestId("business-logo")).toBeNull();
   });
 
-  it("photos + logo → one circle pinned to the cover corner", () => {
+  it("photos + logo → one circle on the cover corner, from lg only (the business card has it below)", () => {
     render(<ImageGallery images={photos} producerName="מאפיית הגבעה" logoUrl="https://cdn/logo.png" />);
     const logos = screen.getAllByTestId("business-logo");
     expect(logos).toHaveLength(1);
     expect(logos[0].className).toMatch(/\babsolute\b/);
-    expect(logos[0].className).toMatch(/\bbottom-4\b.*\bstart-4\b/);
+    expect(logos[0].className).toMatch(/\bbottom-5\b.*\bstart-5\b/);
+    expect(logos[0].className).toMatch(/\bmax-lg:hidden\b/);
     expect(logos[0].querySelector("img").getAttribute("src")).toBe("https://cdn/logo.png");
   });
 });

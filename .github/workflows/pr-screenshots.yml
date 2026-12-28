@@ -10,7 +10,8 @@
 # for every page, a 2xx shot that ended on that page in both browsers (a
 # Chromium fallback, a 404, a login redirect, a dynamic page with no real URL
 # or two shots sharing a file fail it) AND the upload returned an artifact
-# URL. A diff with no UI file gets a green status at once, no build.
+# URL. A diff with no UI file gets a green status at once, no build, unless a
+# screen whose states are drawn (below) shows its text or uses its code.
 #
 # Rollout (review on #6820): piloted on every ready PR from 18/12 (634 runs
 # by 20/12). Since MEH-3816 follow-up (20/12, Sapir «מאשרת הכל») `PR screenshots` and
@@ -18,8 +19,8 @@
 #
 # Visual review (MEH-3816 follow-up): PR #6413 merged a broken map card whose phone
 # shot only its author had looked at. After the capture, a Claude that did
-# not write the code (Sonnet, over the API) reads every shot with the
-# brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
+# not write the code (Sonnet: over the API, or on the subscription when the key
+# gave no answer) reads every shot with the brief from scripts/ci/visual-review.py: what looks wrong, and is the changed
 # screen in the shots at all. Its open findings fail the status
 # `Visual review`. A finding that is the design is answered with a
 # `Visual review answer: <why>` line in the body; the next run weighs it
@@ -33,6 +34,15 @@
 # at a push) and on a manual run with `pr`. Any other head of a UI PR gets
 # `Visual review` = pending, which the queue does not accept as green. The
 # screenshots are still captured on every ready head.
+#
+# Screen states (MEH-4467, Sapir 24/12): a rejected or paused business has no
+# address to open, so scripts/ci/screen-states.mjs draws each state of a screen
+# the PR touches, from this build and from the commit the PR grew from. Only
+# pictures that changed go to the reader, 12 at most. The screens are chosen on
+# every head, so `Visual review` stays pending until they are drawn; they are
+# drawn only where the paid read runs: one more build, 2:20 minutes together.
+# When it breaks, no status fails and the comment says
+# «לא נבדקו». A state that opens before the PR and not in it does fail.
 #
 # Triggers:
 # - a ready PR to staging, on every new head (opened, synchronize, reopened,
@@ -120,13 +130,23 @@ jobs:
       statuses: write
       id-token: write  # MEH-3816 follow-up: claude-code-action (same as claude-review.yml)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       OUT_DIR: ${{ github.workspace }}/pr-screenshots
       API_URL: https://foodmamkor-staging.up.railway.app
     steps:
+      - name: Check out the capture scripts (this workflow's revision)
+        # First: «Resolve the PR» reads a reused green through scripts/ci too (MEH-4467).
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # claude-code-action runs Git in GITHUB_WORKSPACE. Keep that root
+          # on the workflow revision and exclude top-level agent instructions.
+          sparse-checkout: /scripts/ci/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Resolve the PR
         id: pr
         env:
@@ -158,9 +178,11 @@ jobs:
             number="$EVENT_PR"; sha="$EVENT_SHA"
             if [ "$EVENT_ACTION" = "labeled" ]; then
               # MEH-3816 follow-up: both statuses green, or the run goes ahead (a body
-              # answer to a visual finding is weighed by a new run).
-              have=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/status" \
-                --jq '[.statuses[] | select(.context == "PR screenshots" or .context == "Visual review") | select(.state == "success") | .context] | unique | length')
+              # answer to a visual finding is weighed by a new run). A read that says
+              # its screen states were not checked is not one: the label tries again.
+              # Nor is a «no UI file» green: before MEH-4467 it came from a list cut
+              # at 300 files, so the listing runs again (cheap when it is true).
+              have=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/status" | bash scripts/ci/pr-changed-files.sh --cached-green)
               if [ "$have" = "2" ]; then
                 echo "PR screenshots and Visual review already green on ${sha:0:7}; nothing to backfill"
                 echo "mode=skip" >> "$GITHUB_OUTPUT"; exit 0
@@ -168,25 +190,25 @@ jobs:
             fi
           fi
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}" --jq '.body // ""' > /tmp/pr-body.txt
-          : > /tmp/changed-files.txt
-          for page in 1 2 3; do
-            chunk=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}/files?per_page=100&page=${page}" --jq '.[].filename')
-            [ -z "$chunk" ] && break
-            printf '%s\n' "$chunk" >> /tmp/changed-files.txt
-          done
           review=false
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$QUEUED" = "true" ]; then review=true; fi
           { echo "mode=pr"; echo "number=$number"; echo "sha=$sha"; echo "review=$review"; } >> "$GITHUB_OUTPUT"
 
-      - name: Check out the capture scripts (this workflow's revision)
-        if: steps.pr.outputs.mode != 'skip'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # claude-code-action runs Git in GITHUB_WORKSPACE. Keep that root
-          # on the workflow revision and exclude top-level agent instructions.
-          sparse-checkout: /scripts/ci/
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
+      # MEH-4467: every changed file, or the run fails. The list decides «no UI
+      # file in the diff», so a partial list must never turn the statuses green
+      # (PR #8046: 1,157 files, UI files on page 7, the old loop read 3 pages).
+      - name: List the PR's changed files
+        if: steps.pr.outputs.mode == 'pr'
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # Control first: 300 non-UI paths then a UI file, an incomplete list,
+          # GitHub's 3,000 limit and a moved head, against a fake API.
+          bash scripts/ci/pr-changed-files.sh --self-test
+          bash scripts/ci/pr-changed-files.sh "$NUMBER" "$SHA" > /tmp/changed-files.txt
+          echo "changed files: $(grep -c . /tmp/changed-files.txt)"
 
       - name: Check out the PR head to build
         if: steps.pr.outputs.mode != 'skip'
@@ -199,12 +221,38 @@ jobs:
       - name: Pages to capture
         id: pages
         if: steps.pr.outputs.mode != 'skip'
+        env:
+          MODE: ${{ steps.pr.outputs.mode }}
+          REVIEW: ${{ steps.pr.outputs.review }}
+          HEAD_SHA: ${{ steps.pr.outputs.sha }}
         run: |
           set -euo pipefail
           out=$(CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" \
             PR_SCREENSHOTS_DRY_RUN=1 node scripts/ci/pr-screenshots.mjs)
           echo "$out"
           if grep -qE '^(/|unresolved )' <<<"$out"; then ui=true; else ui=false; fi
+          # Chosen on every head, drawn only where the paid read runs: a head with a
+          # screen to draw must not turn green before the merge-queue label.
+          base=$(gh api "repos/${GITHUB_REPOSITORY}/compare/staging...${HEAD_SHA}" --jq .merge_base_commit.sha) || base=""
+          before_texts=""
+          if [ -n "$base" ] && gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/${GITHUB_REPOSITORY}/contents/frontend/messages/he.json?ref=${base}" > /tmp/base-he.json; then
+            before_texts=/tmp/base-he.json
+          fi
+          selected=$(REPO=app CHANGED_FILES="$(cat /tmp/changed-files.txt)" PAGES="$(grep '^/' <<<"$out" || true)" \
+            BASE_MESSAGES="$before_texts" node scripts/ci/screen-states.mjs select) || selected="states=unknown"
+          states="${selected#states=}"
+          echo "screen states of this PR: ${states:-none}"
+          echo "states=$states" >> "$GITHUB_OUTPUT"
+          if [ -n "$states" ] && { [ "$REVIEW" = "true" ] || [ "$MODE" = "exercise" ]; }; then
+            mkdir -p "$OUT_DIR"
+            echo "**מצבי מסך: לא נבדקו.** ההכנה או הצילום נעצרו באמצע, הסיבה ביומן הריצה." > "$OUT_DIR/states.md"
+            if [ "$states" != "unknown" ] && [ -n "$base" ]; then
+              # A text or a helper that only such a screen shows needs the build too.
+              ui=true
+              { echo "draw=true"; echo "base=$base"; } >> "$GITHUB_OUTPUT"
+            fi
+          fi
           { echo "ui=$ui"; echo "detected=true"; } >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
@@ -255,6 +303,57 @@ jobs:
           set -euo pipefail
           CHANGED_FILES="$(cat /tmp/changed-files.txt)" PR_BODY="$(cat /tmp/pr-body.txt)" node scripts/ci/pr-screenshots.mjs
 
+      - name: Check out the version before the PR
+        id: before
+        if: steps.shots.outcome == 'success' && steps.pages.outputs.draw == 'true'
+        continue-on-error: true  # the comment then says the states were not checked
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pages.outputs.base }}
+          path: before
+          persist-credentials: false
+
+      - name: Build and start the version before the PR
+        id: before_up
+        if: steps.before.outcome == 'success'
+        continue-on-error: true  # as above
+        timeout-minutes: 8
+        working-directory: before/frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: ${{ env.API_URL }}
+        run: |
+          set -euo pipefail
+          if cmp -s package-lock.json ../../app/frontend/package-lock.json; then
+            cp -al ../../app/frontend/node_modules node_modules
+          else
+            npm ci --ignore-scripts
+          fi
+          npm run postinstall
+          npm run build
+          nohup node --require ./scripts/next-proxy-fresh-socket.cjs ./node_modules/next/dist/bin/next start -p 3001 > /tmp/next-before.log 2>&1 &
+          for _ in $(seq 1 30); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3001/ || echo 000)" = "200" ] && exit 0
+            sleep 3
+          done
+          echo "::warning::the version before the PR did not start"; tail -30 /tmp/next-before.log; exit 1
+
+      - name: Draw the screen states, before and after
+        if: steps.shots.outcome == 'success' && steps.pages.outputs.draw == 'true'
+        timeout-minutes: 8
+        continue-on-error: true  # «לא נבדקו», written when the screen was chosen, stays in the comment
+        env:
+          FRONTEND_DIR: ${{ github.workspace }}/app/frontend
+          HEAD_URL: http://localhost:3000
+          BASE_URL: ${{ steps.before_up.outcome == 'success' && 'http://localhost:3001' || '' }}
+          STATES_API: ${{ env.API_URL }}
+          STATES: ${{ steps.pages.outputs.states }}
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          read -ra screens <<<"$STATES"
+          node scripts/ci/screen-states.mjs capture "${screens[@]}"
+
       # MEH-3816 follow-up: a Claude that did not write the code reads the shots.
       - name: Write the visual review brief
         id: vr_brief
@@ -263,18 +362,20 @@ jobs:
           API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
           set -euo pipefail
+          if [ ! -s "$OUT_DIR/manifest.json" ] && [ ! -e "$OUT_DIR/pages.txt" ]; then echo "nothing=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -n "$API_KEY" ]; then echo "api=true" >> "$GITHUB_OUTPUT"; out=-; else out="$OUT_DIR/visual-review.json"; fi
           python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$out" \
             > "$OUT_DIR/visual-review-brief.md"
 
       # MEH-3816 (Sapir 22/12): one API request with the CI key, which has its own
       # monthly cap in the Console. The subscription token below shares one
-      # person's usage limit, and once that ran out no UI PR could merge. It
-      # stays as the reviewer only while the secret is not set.
+      # person's usage limit, and once that ran out no UI PR could merge. So the
+      # key goes first, and the subscription reads only when the key gave no
+      # answer (its cap was used up on 25/12) or is not set (Sapir 25/12).
       - name: Install the API reviewer (this step does not hold the key)
         id: vr_install
         if: steps.vr_brief.outputs.api == 'true'
-        continue-on-error: true  # the reviewer step is then skipped = a red `Visual review`
+        continue-on-error: true  # the subscription reviewer then reads instead
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/vr"
@@ -283,16 +384,27 @@ jobs:
       - name: Visual review over the API (a fresh Claude reads the screenshots)
         id: visual_reviewer_api
         if: steps.vr_install.outcome == 'success'
-        continue-on-error: true  # no answer file = a red `Visual review`, posted below
+        continue-on-error: true  # no answer: the subscription reviewer below reads instead
+        timeout-minutes: 8  # a hung call must leave that reviewer time inside the job's 25
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_CI }}
         run: |
           "$RUNNER_TEMP/vr/bin/python" -I scripts/ci/visual_review_api.py \
             "$OUT_DIR" "$OUT_DIR/visual-review-brief.md" "$OUT_DIR/visual-review.json"
 
+      # The API reviewer answers inline; this one has to be told which file to write.
+      - name: Write the brief for the subscription reviewer
+        id: vr_brief_subscription
+        if: steps.vr_brief.outcome == 'success' && steps.vr_brief.outputs.nothing != 'true' && steps.visual_reviewer_api.outcome != 'success'
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP/claude-execution-output.json"  # the key's error is not this reviewer's
+          python3 -I scripts/ci/visual-review.py brief "$OUT_DIR" /tmp/pr-body.txt "$OUT_DIR/visual-review.json" \
+            > "$OUT_DIR/visual-review-brief.md"
+
       - name: Visual review (a fresh Claude reads the screenshots)
         id: visual_reviewer
-        if: steps.vr_brief.outcome == 'success' && steps.vr_brief.outputs.api != 'true'
+        if: steps.vr_brief_subscription.outcome == 'success'
         continue-on-error: true  # no answer file = a red `Visual review`, posted below
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
@@ -363,7 +475,8 @@ jobs:
             -f state="$state" -f context="PR screenshots" -f description="${desc:0:140}" -f target_url="$target" >/dev/null
           [ -s "$OUT_DIR/manifest.json" ] || exit 0
           marker='<!-- pr-screenshots (rules 23/38) -->'
-          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s, HTTP %s" % (s["route"], s["browser"], s["viewport"]["width"], s.get("status")) for s in json.load(open(sys.argv[1]))))' "$OUT_DIR/manifest.json")
+          shots=$(python3 -I -c 'import json,sys; print("\n".join("- `%s` — %s %s, HTTP %s" % (s["route"], s["browser"], s["viewport"]["width"], s.get("status")) for s in json.load(open(sys.argv[1])) if not s.get("business_state")))' "$OUT_DIR/manifest.json")
+          [ -n "$shots" ] || exit 0  # only screen states: they are in the visual review's comment
           body=$(printf '%s\n**צילומי מסך אוטומטיים (כללים 23/38)** מהבנייה של ה-PR ב-`%s`, מול שרת ה-staging. סטטוס: %s — %s\n\nלהורדה (לשורה `Screenshots:` בגוף ה-PR): %s\n\n%s\n\nכדי לבחור עמודים אחרים: שורה `Screenshot pages: /a, /b` בגוף ה-PR.\n' \
             "$marker" "${HEAD_SHA:0:7}" "$state" "$desc" "$target" "$shots")
           id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
@@ -380,18 +493,26 @@ jobs:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_SHA: ${{ steps.pr.outputs.sha }}
           UI: ${{ steps.pages.outputs.ui }}
+          STATES: ${{ steps.pages.outputs.states }}
           SHOTS_OUTCOME: ${{ steps.shots.outcome }}
           REVIEW: ${{ steps.pr.outputs.review }}
-          REVIEW_OUTCOME: ${{ steps.vr_brief.outputs.api == 'true' && steps.visual_reviewer_api.outcome || steps.visual_reviewer.outcome }}
+          NOTHING: ${{ steps.vr_brief.outputs.nothing }}
+          REVIEW_OUTCOME: ${{ steps.visual_reviewer_api.outcome == 'success' && 'success' || steps.visual_reviewer.outcome }}
         run: |
           set -euo pipefail
           comment=""
-          if [ "$UI" = "false" ]; then
+          if [ "$UI" = "false" ] && [ -z "$STATES" ]; then
             state=success; desc="no UI file in the diff, no visual review needed"
+          elif [ "$UI" = "false" ] && [ "$REVIEW" = "false" ]; then
+            state=pending; desc="screen states not drawn yet: runs when the merge-queue label is added"
+          elif [ "$UI" = "false" ]; then
+            state=success; desc="nothing else to read"
           elif [ "$SHOTS_OUTCOME" != "success" ]; then
             state=failure; desc="no screenshots were captured, so nothing was reviewed"
           elif [ "$REVIEW" = "false" ]; then
             state=pending; desc="not read yet: runs when the merge-queue label is added"
+          elif [ "$NOTHING" = "true" ]; then
+            IFS='|' read -r state desc < <(python3 -I scripts/ci/visual-review.py verdict "$OUT_DIR" "$OUT_DIR/visual-review.json")
           elif [ "$REVIEW_OUTCOME" != "success" ]; then
             # Never print the execution log or reflect model text in a status.
             state=failure
@@ -403,6 +524,8 @@ jobs:
             IFS='|' read -r state desc <<<"$(head -n 1 <<<"$out")"
             comment=$(tail -n +2 <<<"$out")
           fi
+          if grep -qs 'לא נבדקו' "$OUT_DIR/states.md"; then desc="screen states not checked, see the comment; $desc"; fi
+          if [ -s "$OUT_DIR/states.md" ]; then comment=$(printf '%s\n\n%s' "$comment" "$(cat "$OUT_DIR/states.md")"); fi
           echo "Visual review: $state — $desc"
           now=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)
           if [ "$now" != "$HEAD_SHA" ]; then
@@ -419,7 +542,7 @@ jobs:
             -f state="$state" -f context="Visual review" -f description="${desc:0:140}" -f target_url="$RUN_URL" >/dev/null
           [ -n "$comment" ] || exit 0
           marker='<!-- visual-review (MEH-3816 follow-up) -->'
-          body=$(printf '%s\n**קריאת צילומי המסך על ידי Claude שלא כתב את הקוד** (`%s`). סטטוס: %s\n\n%s\n\nממצא שהוא חלק מהעיצוב: שורה `Visual review answer: <למה>` בגוף ה-PR, ואז להסיר ולהוסיף את התווית `merge-queue` כדי שהקורא ישקול אותה.\n' \
+          body=$(printf '%s\n**קריאת צילומי המסך על ידי Claude שלא כתב את הקוד** (`%s`). סטטוס: %s\n\n%s\n\nממצא שהוא חלק מהעיצוב: שורה `Visual review answer: <למה>` בגוף ה-PR, ואז להסיר ולהוסיף את התווית `merge-queue` כדי שהקורא ישקול אותה. אחרי שני סבבי תיקון על אותו מסך עוצרים ומדווחים מה נשאר.\n' \
             "$marker" "${HEAD_SHA:0:7}" "$state" "$comment")
           id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
             --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")

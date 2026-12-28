@@ -61,12 +61,12 @@ beforeEach(() => vi.clearAllMocks());
 describe("the buyer's page shows the business's reason (MEH-3976)", () => {
   it("declined with a reason", () => {
     status({ status: "declined", business_note: "אזל המלאי" });
-    expect(screen.getByTestId("order-business-note").textContent).toBe("מה בית העסק כתב: אזל המלאי");
+    expect(screen.getByTestId("order-business-note").textContent).toBe("בית העסק כתב: \u2068אזל המלאי\u2069");
   });
 
   it("cancelled with a note", () => {
     status({ status: "cancelled", business_note: "התנור התקלקל" });
-    expect(screen.getByTestId("order-business-note").textContent).toBe("מה בית העסק כתב: התנור התקלקל");
+    expect(screen.getByTestId("order-business-note").textContent).toBe("בית העסק כתב: \u2068התנור התקלקל\u2069");
   });
 
   it("cancelled with no note: no line", () => {
@@ -79,7 +79,7 @@ describe("a no-show on the buyer's page (MEH-3976)", () => {
   it("says she was marked as not coming, not that it was cancelled", () => {
     status({ status: "no_show" });
     expect(screen.getByTestId("order-headline").textContent).toBe(
-      "בית העסק סימן שלא הגעתם לקבל את ההזמנה. אם זו טעות, אפשר לפנות לבית העסק.",
+      "בית העסק סימן שההזמנה לא נמסרה",
     );
   });
 });

@@ -23,7 +23,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.config import settings
+from app.config import ai_fast_request_kwargs, settings
 from app.database import engine
 from app.rate_limit import limiter
 from app.services import credential_probes
@@ -141,9 +141,10 @@ def places_health(request: Request) -> dict[str, Any] | JSONResponse:
 
     Unauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an
     uptime monitor can hit it; rate-limited so it cannot be used to spend the
-    key's quota. 503 is the alerting signal.
+    key's quota, and asked of Google once in 10 minutes however many ask us
+    (MEH-4900). 503 is the alerting signal.
     """
-    status, body = _places_probe()
+    status, body = credential_probes.cached("places", _places_probe)
     if status != 200:
         log.warning("[health/places] %s", body)
         _report_places_error(body)
@@ -156,14 +157,35 @@ def places_health(request: Request) -> dict[str, Any] | JSONResponse:
 # (#5154) showed how: the SDK rejected our http_client at construction, every
 # factory caught the TypeError, and every mocked test stayed green. This probe
 # builds the client exactly as the product does (make_anthropic_client) and
-# makes one real, token-free call (list models), so a cron sees the breakage.
+# makes two real calls, so a cron sees the breakage: list models (free), then
+# one output token from the fast model, because listing models also answers when
+# the prepaid credit is used up and every paid call is refused (MEH-4467).
 # Throttle per (stage, code), so a different failure inside the window still
 # reports. The result cache keeps Anthropic at ≤ 1 probe call a minute however
-# many IPs hit the route (models.list spends no tokens but shares the org's
-# request rate limit with the product's real calls).
+# many IPs hit the route: at most a few cents a month.
 _last_ai_report_at: dict[tuple[str, str], float] = {}
 _AI_PROBE_CACHE_SECONDS = 60.0
 _ai_probe_cache: tuple[float, tuple[int, dict[str, Any]]] | None = None
+
+
+def _paid_call_refusal(client: Any) -> str | None:
+    """Why the API refuses a paid call, or None. A busy moment (429, 5xx, a
+    timeout) is not a refusal: the product's own calls retry it."""
+    try:
+        client.messages.create(
+            **ai_fast_request_kwargs(),
+            max_tokens=1,
+            messages=[{"role": "user", "content": "1"}],
+        )
+    except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
+        status = getattr(exc, "status_code", None)
+        # Documented as 402 billing_error; in practice an empty balance answers
+        # 400 «Your credit balance is too low».
+        if status == 402 or "credit balance" in str(exc).lower():
+            return "CreditUsedUp"
+        if status in (400, 401, 403, 404):
+            return type(exc).__name__
+    return None
 
 
 def _ai_probe() -> tuple[int, dict[str, Any]]:
@@ -172,8 +194,9 @@ def _ai_probe() -> tuple[int, dict[str, Any]]:
     disabled — no ANTHROPIC_API_KEY; AI is off by configuration (200).
     ok       — the client was built and the API answered (200).
     error    — the client could not be built (stage "init"), or the API did
-               not answer (stage "call") (503). The body names the exception
-               class only, never the key or a message body.
+               not answer (stage "call"), or a paid call is refused (stage
+               "paid_call"; code "CreditUsedUp" when the credit ran out) (503).
+               The body never carries the key or a message body.
     """
     if not settings.anthropic_api_key:
         return 200, {"status": "disabled"}
@@ -183,9 +206,13 @@ def _ai_probe() -> tuple[int, dict[str, Any]]:
     if client is None:
         return 503, {"status": "error", "stage": "init", "code": "ClientInitFailed"}
     try:
-        client.with_options(
+        probe = client.with_options(
             timeout=_PLACES_PROBE_TIMEOUT_SECONDS, max_retries=0
-        ).models.list(limit=1)
+        )
+        probe.models.list(limit=1)
+        refused = _paid_call_refusal(probe)
+        if refused:
+            return 503, {"status": "error", "stage": "paid_call", "code": refused}
     except Exception as exc:  # noqa: BLE001 — a health probe reports, never raises
         return 503, {"status": "error", "stage": "call", "code": type(exc).__name__}
     finally:
@@ -315,6 +342,8 @@ def liveness() -> dict[str, Any]:
 
 @router.get("/health/readiness", response_model=None)
 @router.head("/health/readiness", response_model=None)
+# DO NOT add a rate limit here: the deploy healthcheck polls it, and a 429 is a
+# failed deploy (test_meh1979). db_bulkhead.py bounds what it asks the database.
 def readiness(request: Request) -> dict[str, Any] | JSONResponse:
     db_state = getattr(request.app.state, "db_init_status", "not_scheduled")
 

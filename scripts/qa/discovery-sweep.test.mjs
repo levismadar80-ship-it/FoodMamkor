@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
+import { launchChromium } from "./screens.mjs";
 import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture, sitemapPaths, installBoundedRoutes, coverageByWidth } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
@@ -208,7 +209,7 @@ test("public sitemap is isolated: no demo cookie, no redirect, no external index
     res.end("<urlset><url><loc>" + base + "/he/events</loc></url><url><loc>" + outside.url + "/not-a-local-page</loc></url></urlset>");
   });
   base = fixture.url;
-  const browser = await pw.chromium.launch();
+  const browser = await launchChromium(pw.chromium);
   try {
     const ctx = await browser.newContext();
     await ctx.addCookies([{ name: "demo", value: "synthetic", url: base }]);
@@ -245,7 +246,7 @@ test("Chromium never reaches either redirect target, another origin, a write or 
     return res.end("control-page");
   });
   fixture.server.on("upgrade", (_req, socket) => { sockets++; socket.destroy(); });
-  const browser = await pw.chromium.launch();
+  const browser = await launchChromium(pw.chromium);
   try {
     // Live synthetic negative control: continuation checks only the first hop.
     const legacy = await browser.newContext({ serviceWorkers: "block" });

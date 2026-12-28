@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
+from app.services import group_buy_capacity as capacity
 from app.services.booking_cancellations import owner_emails
 from app.services.email import send_email
 from app.services.group_buy_notifications import (
@@ -35,7 +36,7 @@ from app.services.group_buy_notifications import (
     send_business_news,
     send_funded_notifications,
 )
-from app.services.group_buy_pickup_text import pickup_lines
+from app.services.group_buy_pickup_place import pickup_text
 from app.utils.clock import utc_now
 
 # DO NOT interpolate a participant list, phone, or email into the body below
@@ -51,6 +52,7 @@ def participant_emails(
         db.query(User.email)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
+        .filter(User.email_verified.is_(True))  # MEH-4900: an address she proved
     )
     if leaving_user_id is not None:
         query = query.filter(User.id != leaving_user_id)
@@ -61,7 +63,8 @@ def _join_count(db: Session, gb: GroupBuy, leaving_user_id: Any = None) -> int:
     query = db.query(GroupBuyCommit).filter(GroupBuyCommit.group_buy_id == gb.id)
     if leaving_user_id is not None:  # her row may still be there, as above
         query = query.filter(GroupBuyCommit.user_id != leaving_user_id)
-    return query.count()
+    # MEH-4802: the goal beside it counts the off-site people too.
+    return capacity.all_people(gb, query.count())
 
 
 def _tell_business(
@@ -85,23 +88,31 @@ def _facts(gb: GroupBuy) -> dict[str, Any]:
     }
 
 
-def send_below_goal_emails(
+def send_below_goal_emails(  # noqa: PLR0913 — keyword facts of one email
     emails: list[str],
     title: str,
     producer_name: str,
     group_buy_id: str,
     test_cause: bool = False,
+    *,
+    someone_left: bool = True,
 ) -> None:
     """BackgroundTask: one email per participant who stayed. Never raises
-    past one recipient — send_email is fail-open."""
-    subject = f'מהמקור: הקבוצה "{title}" ירדה מתחת ליעד'
+    past one recipient — send_email is fail-open. `someone_left` is False when
+    the business lowered its own off-site number (MEH-4802)."""
+    what = (
+        f"מישהו עזב את הקבוצה «{title}» של {producer_name}"
+        if someone_left
+        else f"בית העסק {producer_name} עדכן את מספר המצטרפים לקבוצה «{title}»"
+    )
+    subject = f"מהמקור: הקבוצה «{title}» ירדה מתחת ליעד"
     url = f"{settings.frontend_url}/group-buys/{group_buy_id}"
     body = (
         "שלום,\n\n"
-        f'מישהו עזב את הקבוצה "{title}" של {producer_name}, ועכשיו יש בה פחות '
-        "משתתפים מהמינימום. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
+        f"{what}, ועכשיו חסרים "
+        "בה מצטרפים. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
         "ונעדכן אתכם כשזה יקרה.\n\n"
-        f"ההצטרפות שלכם נשארת בתוקף. לפרטי הקבוצה: {url}\n\n"
+        f"ההצטרפות שלכם נשארת בתוקף.\n\nלדף הקבוצה: {url}\n\n"
         "בברכה,\nצוות מהמקור"
     )
     for to in emails:
@@ -115,6 +126,8 @@ def notify_below_goal(
     gb: GroupBuy,
     background_tasks: BackgroundTasks,
     leaving_user_id: Any = None,
+    *,
+    someone_left: bool = True,
 ) -> int:
     """Call after the leave and the status set back to open. Sends
     only if the group was announced as funded: to the business every time, to
@@ -122,9 +135,10 @@ def notify_below_goal(
     queued."""
     if gb.funded_notified_at is None:
         return 0
-    joins = _join_count(db, gb, leaving_user_id)
-    news = business_below_goal(str(gb.title or ""), joins, int(gb.min_participants))
-    _tell_business(db, gb, background_tasks, news)
+    if someone_left:  # MEH-4802: a drop by its own number is no news to it
+        joins = _join_count(db, gb, leaving_user_id)
+        news = business_below_goal(str(gb.title or ""), joins, int(gb.min_participants))
+        _tell_business(db, gb, background_tasks, news)
     if gb.below_goal_notified_at is not None:
         return 0
     emails = participant_emails(db, gb, leaving_user_id)
@@ -138,6 +152,7 @@ def notify_below_goal(
             f["producer_name"],
             f["group_buy_id"],
             test_cause=f["test_cause"],
+            someone_left=someone_left,
         )
     return len(emails)
 
@@ -154,8 +169,10 @@ def notify_back_at_goal(
     if gb.below_goal_notified_at is None or gb.refunded_notified_at is not None:
         return 0
     emails = participant_emails(db, gb)
-    gb.refunded_notified_at = utc_now()
     if emails:
+        # MEH-4802: stamped only when someone is told; off-site people alone
+        # can take an empty group back to its goal.
+        gb.refunded_notified_at = utc_now()
         f = _facts(gb)
         background_tasks.add_task(
             send_funded_notifications,
@@ -166,8 +183,6 @@ def notify_back_at_goal(
             f["group_buy_id"],
             str(gb.producer_id),
             test_cause=f["test_cause"],
-            pickup=pickup_lines(
-                gb.pickup_starts_at, gb.pickup_ends_at, gb.pickup_note, gb.delivery_note
-            ),  # MEH-3597
+            pickup=pickup_text(gb),  # MEH-3597
         )
     return len(emails)

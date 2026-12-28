@@ -11,10 +11,9 @@ Touches:  DB read only — events, experiences, group_buys (through the same
           «is public» queries the site's lists use).
 Does NOT: decide which business (chat_business_context.find), call the model
           or phrase answers (routers/chat.py).
-Related:  frontend/lib/next-delivery.js (the rule ported in `next_delivery`);
-          frontend/lib/order-window-status.js getSingleOrderCutoff;
-          routers/experiences.py _public_listing_query;
-          routers/group_buys.py _status_tab_query.
+Related:  services/next_handover.py (the one rule for the next date);
+          services/offer_supply.py listed_experiences_query;
+          services/offer_supply.py group_buy_tab_query.
 History:  MEH-3510 (creation; reviews the page shows, no names); MEH-3584
           (contact_channel: the page button's channel)
 """
@@ -22,34 +21,31 @@ History:  MEH-3510 (creation; reviews the page shows, no names); MEH-3584
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
 from app.market import MARKET  # MEH-4443
+from app.services import group_buy_capacity as capacity
 from app.services.group_buy_pricing import (
     committed_units,
     group_buy_unit_price,
 )  # MEH-4416
+from app.services.offer_supply import (
+    group_buy_tab_query,
+    listed_experiences_query,
+)
+from app.services.next_handover import row_cutoff, upcoming_dates, window_cutoff
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
-from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
+from app.services.product_order_slots import ClosedDays, israel_weekday
+from app.utils.clock import ISRAEL_TZ, israel_today
 from app.utils.phone import split_number  # MEH-4465
 from app.models.utc_datetime import as_utc
 
 # frontend/lib/delivery-days.js DELIVERY_DAYS (Sunday = 0).
 DAYS_HE = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
-# frontend/lib/order-window-status.js ORDER_DAY_KEYS.
-ORDER_DAY_KEYS = (
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-)
 # messages/he.json price_unit — the words the page shows next to a price.
 PRICE_UNIT_HE = {
     "unit": "ליחידה",
@@ -67,77 +63,25 @@ PRICE_UNIT_HE = {
 }
 MAX_ACTIVITIES = 10  # per kind; a page's worth
 MAX_REVIEWS = 20  # newest with text; the page's first two pages
-_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
-_WEEK = 7
-
-
-def _minutes(hhmm: Any) -> int | None:
-    m = _HHMM.match(hhmm) if isinstance(hhmm, str) else None
-    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
-
-
-def _ranges(entry: Any) -> list[dict[str, str]]:
-    """order-window-status.js normalizeDayEntries: list or legacy single dict, valid
-    ranges only, sorted by open."""
-    if not entry:
-        return []
-    items = entry if isinstance(entry, list) else [entry]
-    valid = []
-    for r in items:
-        if not isinstance(r, dict):
-            continue
-        o, c = _minutes(r.get("open")), _minutes(r.get("close"))
-        if o is not None and c is not None and c > o:
-            valid.append(r)
-    return sorted(valid, key=lambda r: str(r["open"]))
-
-
-def single_order_cutoff(order_window: Any) -> tuple[int, str] | None:
-    """order-window-status.js getSingleOrderCutoff: (dayIndex, close) when exactly one
-    order day is open; None when none or several (ambiguous)."""
-    if not isinstance(order_window, dict) or not order_window:
-        return None
-    found: tuple[int, str] | None = None
-    for i, key in enumerate(ORDER_DAY_KEYS):
-        entries = _ranges(order_window.get(key))
-        if not entries:
-            continue
-        if found:
-            return None
-        found = (i, str(entries[-1]["close"]))
-    return found
-
-
-def _day_index(now: datetime) -> int:
-    return (now.weekday() + 1) % _WEEK  # Python Monday=0 → Sunday=0
 
 
 def next_delivery(
-    days: list[str], order_window: Any, on_vacation: bool, now: datetime | None = None
+    area: Any, order_window: Any, closed: ClosedDays, now: datetime
 ) -> dict[str, str] | None:
-    """next-delivery.js nextDeliveryDate. One clear order cutoff → the first
-    delivery day on or after it (can be today); otherwise the first delivery
-    day from tomorrow. None on vacation or with no delivery day."""
-    if on_vacation:
+    """The next date this city's delivery still takes orders for: the business
+    page's own rule (next_handover), so the chat never names a holiday, a
+    closed date or a day whose orders have closed."""
+    cutoff = row_cutoff(
+        getattr(area, "order_cutoff_day", None),
+        getattr(area, "order_cutoff_time", None),
+    )
+    dates = upcoming_dates(
+        row_days(area), cutoff or window_cutoff(order_window), closed, now, count=1
+    )
+    if not dates:
         return None
-    wanted = {DAYS_HE.index(d) for d in days if d in DAYS_HE}
-    if not wanted:
-        return None
-    now = now or israel_now()
-    today_idx, now_min = _day_index(now), now.hour * 60 + now.minute
-    cutoff = single_order_cutoff(order_window)
-    close = _minutes(cutoff[1]) if cutoff else None
-    if cutoff is None or close is None:
-        start = 1
-    else:
-        ahead = (cutoff[0] - today_idx + _WEEK) % _WEEK
-        start = _WEEK if ahead == 0 and now_min >= close else ahead
-    for k in range(start, start + _WEEK):
-        idx = (today_idx + k) % _WEEK
-        if idx in wanted:
-            date = now.date() + timedelta(days=k)
-            return {"date": date.isoformat(), "day": DAYS_HE[idx]}
-    return None
+    day = date.fromisoformat(dates[0]["date"])
+    return {"date": day.isoformat(), "day": DAYS_HE[israel_weekday(day)]}
 
 
 def row_days(area: Any) -> list[str]:
@@ -171,6 +115,33 @@ def _israel_date(at: Any) -> str | None:
     return aware.astimezone(ISRAEL_TZ).date().isoformat()
 
 
+def _can_join(gb: Any) -> bool:
+    """MEH-4467: the chat offered a group buy whose joining the business had
+    closed, or that was full."""
+    units = sum(c.quantity or 0 for c in gb.commits)
+    return capacity.takes_joins(gb) and not capacity.is_full(gb, len(gb.commits), units)
+
+
+def _event_places(method: str | None, left: int | None) -> dict[str, int]:
+    """Places left, said only when the site counts them: a sign-up elsewhere
+    or no limit leaves the line out. 0 is «full»."""
+    known = method == "site_form" and left is not None
+    return {"places_left": left} if known and left is not None else {}
+
+
+def _workshop_places(shown: dict[str, Any]) -> dict[str, Any]:
+    """The same for a workshop; one with dates has places per date."""
+    method = shown["registration_method"]
+    if method == "site_form" and shown["sessions"]:
+        return {
+            "dates": [
+                {k: s.get(k) for k in ("date", "time", "spots_left")}
+                for s in shown["sessions"]
+            ]
+        }
+    return dict(_event_places(method, shown["spots_left"]))
+
+
 def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
     """The business's public events, workshops/experiences and open group
     buys — the same «public» predicates the site's lists use."""
@@ -183,8 +154,8 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
     # Imported here: routers import this module's caller, not the reverse.
     from app.models import Event, Experience, Producer
     from app.models.events import GroupBuy
-    from app.routers.experiences import _public_listing_query
-    from app.routers.group_buys import _status_tab_query
+    from app.services.event_views import _serialize_many
+    from app.services.experience_views import _serialize_list
 
     today = israel_today()
     events = (
@@ -199,20 +170,26 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
         .all()
     )
     experiences = (
-        _public_listing_query(db)
+        listed_experiences_query(db)
         .filter(Producer.id == producer.id)
         .order_by(Experience.event_date.asc())
         .limit(MAX_ACTIVITIES)
         .all()
     )
-    buys = (
+    buys = [
+        g
         # The «פתוחות» tab's own query: public, open and not past its deadline.
-        _status_tab_query(db, "open", None)
+        for g in group_buy_tab_query(db, "open", None)
         .filter(GroupBuy.producer_id == producer.id)
         .order_by(GroupBuy.deadline.asc())
         .limit(MAX_ACTIVITIES)
         .all()
-    )
+        if _can_join(g)
+    ]
+    event_places: dict[Any, dict[str, int]] = {
+        shown.id: _event_places(shown.registration_method, shown.spots_left)
+        for shown in _serialize_many(db, events)
+    }
     out = {
         "events": [
             {
@@ -224,6 +201,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "price": (
                     "מחיר בפנייה" if e.price_on_request else _money(e.price) or "חינם"
                 ),
+                **event_places[e.id],
             }
             for e in events
         ],
@@ -238,6 +216,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                     if x.price_on_request
                     else _money(x.price_per_person) or "חינם"
                 ),
+                **_workshop_places(_serialize_list(x)),
             }
             for x in experiences
         ],

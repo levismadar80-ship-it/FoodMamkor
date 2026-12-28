@@ -37,6 +37,7 @@ import {
   visibleAxisChips,
 } from "@/lib/producer-filters";
 import { COLOR } from "./color-tokens";
+import { haversineKm } from "./distance";
 // MEH-3076: group membership comes from the one taxonomy list, by slug.
 import { slugsInGroup } from "./category-taxonomy";
 
@@ -265,14 +266,7 @@ export function chipStateToParams(state, dbCategories) {
  * Map center + corner → approximate radius in kilometers (haversine
  * to the northwest corner of the viewport). Used by the
  * "חפש באזור זה" button to fetch producers inside the viewport.
- *
- * Duplicated here in a trimmed form rather than importing haversineKm
- * from lib/distance.js to keep this file DOM-free for easy testing.
  */
-const EARTH_RADIUS_KM = 6371;
-function toRad(deg) {
-  return (deg * Math.PI) / 180;
-}
 export function boundsToCenterRadius(bounds) {
   if (
     !bounds ||
@@ -285,20 +279,13 @@ export function boundsToCenterRadius(bounds) {
   }
   const lat = (bounds.north + bounds.south) / 2;
   const lng = (bounds.east + bounds.west) / 2;
-  // Haversine from center to NE corner.
-  const dLat = toRad(bounds.north - lat);
-  const dLng = toRad(bounds.east - lng);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat)) *
-      Math.cos(toRad(bounds.north)) *
-      Math.sin(dLng / 2) ** 2;
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  // From the centre to the NE corner.
+  const cornerKm = haversineKm(lat, lng, bounds.north, bounds.east);
   // Round up so the fetched ring just covers the viewport. Clamp at 50 km:
   // the backend Haversine-in-SQL path full-scans the producers table and
   // 500s on very large radii (≥70 km observed). 50 km still covers the
   // largest realistic "zoomed-out Israel" viewport without the timeout.
-  const radius_km = Math.min(50, Math.ceil(EARTH_RADIUS_KM * c));
+  const radius_km = Math.min(50, Math.ceil(cornerKm));
   return { lat, lng, radius_km };
 }
 

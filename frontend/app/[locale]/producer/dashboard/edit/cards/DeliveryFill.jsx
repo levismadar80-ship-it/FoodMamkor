@@ -81,6 +81,7 @@ export default function DeliveryFill({ form, set }) {
   return (
     <FormFillBox
       form="delivery"
+      headingAs="h3"
       title={t("fill_title")}
       intro={t("fill_intro")}
       onDraft={(draft) => set(deliveryDraftPatch(draft, form, suggest))}

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.catalog import ProducerLocation
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
@@ -20,7 +21,6 @@ from app.models.product_orders import (
     ProducerOrderWindow,
     ProductOrder,
 )
-from app.routers import product_orders as orders_module
 from app.schemas import catalog as catalog_schemas
 from app.schemas import product_order_offer as offer_schemas
 from app.services.product_order_slots import SlotRules, compute_slots
@@ -37,7 +37,7 @@ UNKNOWN_ZONE = "order_window_unknown_zone"
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _owner(db, **fields):

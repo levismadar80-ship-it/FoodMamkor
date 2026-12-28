@@ -11,7 +11,7 @@ from pydantic import (
 
 from app.validation_messages import BAD_DATE, invalid_value, not_in_list
 from app.constants import CONTACT_METHODS
-from app.services.sanitization import sanitize_text
+from app.services.sanitization import person_name, plain_name, sanitize_text
 from app.utils.clock import israel_today
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
 
@@ -824,7 +824,8 @@ def _sanitized_business_name(value: str) -> str:
     coerces that None to "" and raises a clean ValueError (422) instead of
     letting None reach the DB as a 500 (the HOT-003 path, schemas.py:59).
     """
-    return _min_letters_validator(reject_emoji(sanitize_text(value, max_length=200)))
+    cleaned = plain_name(sanitize_text(value, max_length=200) or "")
+    return _min_letters_validator(reject_emoji(cleaned))
 
 
 def _sanitized_person_name(value: str) -> str:
@@ -842,8 +843,8 @@ def _sanitized_person_name(value: str) -> str:
     legitimate as a 2-letter given name ("תה"). Shared rather than copied so
     the two can never drift.
     """
-    cleaned = reject_emoji(sanitize_text(value, max_length=PERSON_NAME_MAX))
-    if cleaned is None:
+    cleaned = person_name(sanitize_text(value, max_length=PERSON_NAME_MAX) or "")
+    if not reject_emoji(cleaned):
         raise ValueError("שם לא יכול להיות ריק")
     return cleaned
 
@@ -1163,6 +1164,7 @@ from app.schemas.group_buys_requests import (  # noqa: E402
     GroupBuyWaitlistRequest as GroupBuyWaitlistRequest,
     ProducerNameChangeRequestCreate as ProducerNameChangeRequestCreate,
     ProducerNameChangeRequestOut as ProducerNameChangeRequestOut,
+    ProducerNameChangeRequestOwnerOut as ProducerNameChangeRequestOwnerOut,
     ProducerNameChangeRequestUpdate as ProducerNameChangeRequestUpdate,
 )
 from app.schemas.producer import (  # noqa: E402
@@ -1233,6 +1235,7 @@ from app.schemas.registration import (  # noqa: E402
     ProducerRegistrationResponse as ProducerRegistrationResponse,
     RegisterAck as RegisterAck,
     ResetPasswordRequest as ResetPasswordRequest,
+    ResetTokenCheckRequest as ResetTokenCheckRequest,
     VerifyEmailRequest as VerifyEmailRequest,
     Token as Token,
     UserRegister as UserRegister,
@@ -1249,6 +1252,8 @@ from app.schemas.reviews import (  # noqa: E402
 from app.schemas.site import (  # noqa: E402
     AlertContent as AlertContent,
     AlertPrefsIn as AlertPrefsIn,
+    FavoriteUndoIn as FavoriteUndoIn,
+    SavedUndoIn as SavedUndoIn,
     AlertPrefsOut as AlertPrefsOut,
     AlertReachOut as AlertReachOut,
     AvailabilityStateUpdate as AvailabilityStateUpdate,

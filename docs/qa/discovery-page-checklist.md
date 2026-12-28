@@ -30,7 +30,10 @@ machine measures.
    picks some), takes a full-page screenshot and runs
    `screenChecks` (`frontend/e2e/_screen-checks.mjs`). `--role owner|consumer|admin`
    sweeps staging signed-in pages with an existing demo account fixture; `--changed` only the page
-   files the branch changed; `--only /a,/b` named routes. It writes
+   files the branch changed; `--only /a,/b` named routes; `--stale` only pages with no current picture in
+   the shared set (`scripts/qa/screens.mjs`). An anonymous sweep of staging code adds its whole
+   390 and 1280 pictures to that set (`--commit` names the commit a deployed address runs;
+   `--no-save` turns it off). It writes
    `flagged.md` (screens with a finding, with their PNGs), `report.json` and
    `sweep-list.txt`, and prints the coverage line of
    `scripts/qa/sweep-coverage.mjs`. Then, on the same screen, it measures
@@ -144,8 +147,9 @@ band checks (above, «How it runs»).
 ### Reading and reaching
 
 - **Text at 200%** (WCAG 1.4.4) and **320px width** (WCAG 1.4.10 reflow): no
-  loss of content, no sideways scroll. *eyes* for 200%; the 390 run covers
-  reflow by *script*.
+  loss of content, no sideways scroll. `e2e/flows/94-every-page-big-text`
+  opens every page at 200% on a phone, a dialog or a closed row by *eyes*;
+  the 390 run covers reflow by *script*.
 - **Tap targets** 44px on a phone, 32px from 768px up (docs/DESIGN.md; Apple
   HIG 44pt, Material 3 48dp, WCAG 2.2 2.5.8 is the 24px floor). *script*.
 - **Keyboard and screen reader**: every control reachable by Tab in reading

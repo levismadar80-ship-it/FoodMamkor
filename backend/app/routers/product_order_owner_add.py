@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.rate_limit import limiter
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.product_order_buy import OrderQuoteOut, OwnerOrderCreatedOut
 from app.schemas.product_order_owner_add import (  # MEH-4518
     OwnerOrderCreateIn,
@@ -70,7 +70,12 @@ def add_owner_order(
     owner = Actor("business", access.user.id)  # type: ignore[arg-type]
     # MEH-4518: lines that are not on the menu ride beside the menu lines.
     created = create_order(
-        db, body, access.user, owner=owner, free_items=body.free_items
+        db,
+        body,
+        access.user,
+        owner=owner,
+        free_items=body.free_items,
+        scope=access.scope,
     )
     response.headers["Cache-Control"] = "no-store"
     return {

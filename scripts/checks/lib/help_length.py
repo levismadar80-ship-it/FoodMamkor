@@ -49,7 +49,7 @@ READ_PAGES = (
     "about.", "about_badges.", "about_business.", "about_why_local.", "accessibility.", "business_features.",
     "chat.", "directory.disclaimer.", "group_buys_guide.", "guides.", "join.", "join_types.", "mcp_docs.",
     "oauth_authorize.", "orders_guide.", "owner_assistant.", "presence_check.", "pricing.", "privacy.",
-    "process.", "rescue_guide.", "seo.", "shopper_faq.", "social_consent.", "stories.", "terms.",
+    "process.", "rescue_guide.", "seo.", "shopper_faq.", "social_consent.", "stories.", "terms.", "terms_business.",
 )
 # For a search engine or a screen reader, an example inside a field, a FAQ
 # answer someone opened, the consent line of a sign-in button, or the note a
@@ -140,8 +140,9 @@ def run() -> int:
     gone = [k for k in frozen if k not in current]
     print(f"help-length: {len(current)} lines over {MAX_WORDS} words on screen · baseline {len(frozen)}")
     if gone:
-        # A notice, not a failure: another PR that shortens a line should not go red for it.
-        print(f"  {len(gone)} baseline lines are fixed. Shrink it: bash scripts/checks/help-length-guard.sh --update-baseline")
+        # A failure since MEH-4467: as a notice, five fixed lines stayed listed.
+        print(f"::error::help-length: {len(gone)} baseline lines are fixed or gone. Shrink it: "
+              "bash scripts/checks/help-length-guard.sh --update-baseline\n  " + "\n  ".join(gone), file=sys.stderr)
     if new:
         print(f"::error::help-length: a line over {MAX_WORDS} words printed on a screen "
               "(docs/COPY_STYLE.md §9):", file=sys.stderr)
@@ -150,7 +151,7 @@ def run() -> int:
         print("  Write it shorter, or put it behind the label's «?»: <FieldHelpLabel help={t(…)} />.\n"
               "  Money, privacy, consent, licence or a limit that blocks saving stays visible:\n"
               "  --update-baseline --accept-new, and say why in the PR.", file=sys.stderr)
-    return 1 if new else 0
+    return 1 if new or gone else 0
 
 
 def write_baseline(accept_new: bool) -> int:

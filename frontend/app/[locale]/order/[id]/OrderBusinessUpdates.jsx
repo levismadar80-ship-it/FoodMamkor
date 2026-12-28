@@ -42,9 +42,10 @@ export default function OrderBusinessUpdates({ producer }) {
   // the business page's own button finishes the saved «updates» intent.
   const back = getPathname({ href: producerPath(producer) ?? "/", locale });
   return (
-    <div className="px-4 pb-3" data-testid="order-business-updates">
+    <div data-testid="order-business-updates">
       <ProducerUpdatesButton
         producerId={producer.id}
+        variant="row"
         onOpenAlerts={() => setAlertsOpen(true)}
         onChanged={() => setPanelKey((k) => k + 1)}
         refreshSignal={alertsOpen}

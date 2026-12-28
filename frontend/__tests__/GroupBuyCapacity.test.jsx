@@ -55,31 +55,65 @@ beforeEach(() => vi.clearAllMocks());
 
 const show = async (over) => {
   state.gb = { ...BASE, ...over };
-  render(<GroupBuyDetailClient id="gb-1" />);
+  const { unmount } = render(<GroupBuyDetailClient id="gb-1" />);
   await screen.findByText("קבוצת רכישה לדוגמה", { selector: "h1" });
+  return unmount;
 };
+
+describe("MEH-4802: people who joined off the site", () => {
+  it("counts them with everyone, and says how many they are", async () => {
+    await show({ status: "funded", commits_count: 1, outside_participants: 3, max_participants: 6 });
+    expect(screen.getByText("progress_joined 4")).toBeInTheDocument();
+    expect(screen.getByTestId("group-buy-outside-note").textContent).toBe("outside_note 3");
+    expect(screen.getByTestId("group-buy-spots-left").textContent).toBe("spots_left 2");
+  });
+  it("says nothing when there are none", async () => {
+    await show({ outside_participants: 0 });
+    expect(screen.queryByTestId("group-buy-outside-note")).toBeNull();
+  });
+});
 const text = (id) => screen.queryByTestId(id)?.textContent ?? null;
 
 describe("join form: units left and line total", () => {
   it("no units cap: line total only, no «left» line", async () => {
     await show({});
+    expect(screen.getByTestId("group-buy-how")).toBeTruthy();
+    // The unit is Hebrew on the English page too: isolated, so the price after it keeps its place.
     expect(text("group-buy-units-left")).toBeNull();
-    expect(text("group-buy-line-total")).toBe('line_total 1 ק"ג 13\u00A0₪ 13\u00A0₪');
+    expect(text("group-buy-line-total")).toBe('line_total 1 \u2068ק"ג\u2069 13\u00A0₪ 13\u00A0₪');
   });
 
   it("units cap: «left» line, total follows the quantity, input max = left", async () => {
     await show({ max_units: 10, units_left: 4 });
-    expect(text("group-buy-units-left")).toBe('units_left 4 ק"ג');
+    expect(text("group-buy-units-left")).toBe('units_left 4 \u2068ק"ג\u2069');
     const input = screen.getByRole("spinbutton");
     expect(input.getAttribute("max")).toBe("4");
     fireEvent.change(input, { target: { value: "3" } });
-    expect(text("group-buy-line-total")).toBe('line_total 3 ק"ג 13\u00A0₪ 39\u00A0₪');
+    expect(text("group-buy-line-total")).toBe('line_total 3 \u2068ק"ג\u2069 13\u00A0₪ 39\u00A0₪');
   });
 
   it("units run out: no form, the waitlist instead", async () => {
     await show({ max_units: 10, units_left: 0 });
     expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(screen.getByTestId("group-buy-waitlist-join")).toBeTruthy();
+  });
+
+  it("units run out under a people cap with room: no «places left» beside «full»", async () => {
+    const close = await show({ max_units: 6, units_left: 1, max_participants: 20 });
+    expect(screen.getByTestId("group-buy-spots-left")).toBeTruthy(); // control: it is shown while there is room
+    close();
+    await show({ max_units: 6, units_left: 0, max_participants: 20 });
+    expect(text("group-buy-full")).toBe("full");
+    expect(screen.queryByTestId("group-buy-spots-left")).toBeNull();
+  });
+
+  it.each([
+    ["open", {}, true],
+    ["sold out", { max_units: 6, units_left: 0 }, false],
+    ["the business stopped joins", { joins_closed: true }, false],
+  ])("the price for a large order, group %s", async (_name, over, shown) => {
+    await show({ bulk_min_units: 10, bulk_price_per_unit: 9, ...over });
+    expect(Boolean(screen.queryByTestId("group-buy-bulk-offer"))).toBe(shown);
   });
 });
 
@@ -97,6 +131,9 @@ describe("waitlist (full group)", () => {
     expect(text("group-buy-waitlisted")).toBe("waitlisted");
     expect(screen.queryByTestId("group-buy-waitlist-join")).toBeNull();
     fireEvent.click(screen.getByText("waitlist_leave"));
+    // Leaving gives up the place in line, so it asks first (MEH-3135).
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByTestId("ask-first-confirm"));
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/group-buys/gb-1/waitlist"));
   });
 });
@@ -104,6 +141,8 @@ describe("waitlist (full group)", () => {
 describe("business stopped joins", () => {
   it("visitor: the stop message, no form, no waitlist", async () => {
     await show({ joins_closed: true });
+    // Nothing to sign up for: no «how it works», which starts with signing up.
+    expect(screen.queryByTestId("group-buy-how")).toBeNull();
     expect(text("group-buy-joins-closed")).toBe("joins_closed");
     expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(screen.queryByTestId("group-buy-waitlist")).toBeNull();
@@ -212,10 +251,16 @@ describe("owner settings", () => {
     fireEvent.click(screen.getByTestId("group-buy-joins-switch"));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { joins_open: false }));
     unmount();
-    render(<GroupBuyOwnerSettings gb={{ ...gb, joins_closed: true }} onSaved={vi.fn()} />);
+    render(<GroupBuyOwnerSettings gb={{ ...gb, status: "funded", joins_closed: true }} onSaved={vi.fn()} />);
+    // A funded group stays under its own public tab, so the note doesn't say it left the lists.
     expect(text("group-buy-joins-closed-owner")).toBe("closed_note");
     fireEvent.click(screen.getByTestId("group-buy-settings-toggle"));
     expect(screen.getByTestId("group-buy-joins-switch").textContent).toBe("reopen");
+  });
+
+  it("an open group closed to joins: the note says it left the lists", () => {
+    render(<GroupBuyOwnerSettings gb={{ ...gb, status: "open", joins_closed: true }} onSaved={vi.fn()} />);
+    expect(text("group-buy-joins-closed-owner")).toBe("closed_note_unlisted");
   });
 
   // MEH-3597 (Sapir 21/11): the pickup time changes here too.

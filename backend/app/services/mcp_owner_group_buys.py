@@ -5,7 +5,7 @@ Purpose:  Owner MCP tools for the business's group buys: list them, open one,
           and cancel one or mark it handed over. Writes are preview, then
           confirm, like every owner write tool.
 Touches:  group_buys, only through the dashboard's own paths
-          (routers/group_buys.create_group_buy_for / change_group_buy_status:
+          (services/group_buy_writes.create_group_buy_for / change_group_buy_status:
           the same caps, AI check of the text, follower alerts, participant
           emails and refunds) · the owner tools' shared write budget.
 Does NOT: edit a group buy after it opened (the dashboard has no edit
@@ -26,13 +26,13 @@ from uuid import UUID
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.models import GroupBuy
-from app.routers.group_buys import (
-    OWNER_TRANSITIONS,
-    _enrich,
+from app.services.group_buy_state import OWNER_TRANSITIONS
+from app.services.group_buy_writes import (
     change_group_buy_status,
     create_group_buy_for,
 )
-from app.schemas.group_buys_requests import GroupBuyCreate, GroupBuyStatusUpdate
+from app.services.group_buy_views import _enrich
+from app.schemas.group_buys_requests import GroupBuyCreate
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
 
@@ -57,6 +57,7 @@ _SHOWN = (
     "city",
     "status",
     "commits_count",
+    "outside_participants",
     "units_left",
     "pickup_starts_at",
     "pickup_ends_at",
@@ -93,6 +94,7 @@ def _group_buy_view(gb: GroupBuy) -> dict[str, Any]:
         if view[key] is not None:
             view[key] = float(view[key])
     view["units_total"] = sum(c.quantity or 0 for c in gb.commits)
+    view["outside_units"] = gb.outside_units or 0
     view["url"] = site_url(f"group-buys/{gb.id}")
     return view
 
@@ -260,13 +262,18 @@ def tool_set_group_buy_status(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
     if not _page_token_ok(ctx, tool, args, _status_bound(gb), token):
         db.rollback()
         raise _stale()
-    body = GroupBuyStatusUpdate(status=status, expected_status=gb.status)
-    user_id = ctx.session.user.id
+    seen, user_id = str(gb.status), ctx.session.user.id
     _apply(
         ctx,
         token,
         lambda tasks: change_group_buy_status(
-            db, gb, body, actor_id=user_id, background_tasks=tasks
+            db,
+            gb,
+            status,
+            seen,
+            by="owner",
+            actor_id=user_id,
+            background_tasks=tasks,
         ),
     )
     return _gb_saved(action, gb)

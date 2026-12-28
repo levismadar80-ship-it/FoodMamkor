@@ -85,10 +85,11 @@ permissions:
 #     older, so a burst of merges collapses to "test the latest staging",
 #     instead of every merge queueing 30 min behind the last one.
 concurrency:
+  # MEH-4900: by PR number, since two PRs can carry one branch name.
   # MEH-4782: the `merge-queue` label event has a bucket of its own (it starts
   # the burn-in), so a later label (Mergify's `queued`, once Full checks is
   # green) cannot cancel it, and it cannot cancel a code run's suite.
-  group: e2e-${{ github.head_ref && format('{0}-{1}', github.head_ref, (github.event.action == 'labeled' && github.event.label.name == 'merge-queue') && 'mq-label' || (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
+  group: e2e-${{ github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, (github.event.action == 'labeled' && github.event.label.name == 'merge-queue') && 'mq-label' || (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -103,6 +104,8 @@ jobs:
         (github.event_name != 'pull_request' && (!(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || contains(github.event.pull_request.labels.*.name, 'merge-queue') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))
       runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+      # MEH-4838: a stuck job holds a runner for GitHub's default 6 h. Normal run: about a minute.
+      timeout-minutes: 15
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
       # set for this job only (this job comments on nothing). pull-requests:
@@ -310,7 +313,9 @@ jobs:
     # shard is red.
     name: Playwright E2E (Vercel preview) ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # Was 30: on 25/12 a staging shard whose 1,010 tests had all passed was cut
+    # at 30 minutes (run 51782950411), after 18 to 25 minutes earlier that day.
+    timeout-minutes: 45
     needs: filter
     strategy:
       fail-fast: false
@@ -1128,6 +1133,231 @@ jobs:
           if-no-files-found: warn
 
   # ─────────────────────────────────────────────────────────────────
+  # MEH-4467 — EVERY FORM (nightly): each form of frontend/e2e/form-list.ts is
+  # sent empty, with mistakes, while the server or the network fails, after the
+  # sign-in ended, and right. It saves real
+  # rows, so it runs on a database of its own and never on staging.
+  # Sapir 25/12/2026: on, once every form passes (card in the project thread).
+  # NOT a leg of e2e-gate: it blocks no release. A red night is reported by
+  # scheduled-failure-alert.yml, like the rest of the nightly run.
+  # ─────────────────────────────────────────────────────────────────
+  every-form:
+    name: Every form (nightly)
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    needs: filter
+    if: |
+      (github.event.schedule == '30 1 * * *' || github.event_name == 'workflow_dispatch') &&
+      needs.filter.outputs.nightly_unchanged != 'true'
+    env:
+      E2E_API_URL: http://localhost:8080
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mehamakor_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Make a signing key for this run
+        id: key
+        run: |
+          key="e2e-$(openssl rand -hex 24)"
+          echo "::add-mask::$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies
+        run: uv sync --frozen
+        working-directory: backend
+
+      - name: Start local backend (background)
+        run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          # The links step below signs with the same key, and each form comes
+          # from an address of its own (the limits per minute are per address).
+          JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
+          TRUSTED_PROXY: "1"
+          BACKEND_LOG: /tmp/backend.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install frontend dependencies
+        run: npm ci --ignore-scripts && npm run postinstall
+        working-directory: frontend
+
+      - name: Install Playwright (Chromium only)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Wait for local backend
+        run: |
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/health; then
+              echo "local backend ready (${i}s)"
+              exit 0
+            fi
+            if [ -s /tmp/backend-setup.status ] && [ "$(cat /tmp/backend-setup.status)" != "0" ]; then
+              echo "::error::local backend setup failed (exit $(cat /tmp/backend-setup.status))"
+              break
+            fi
+            sleep 1
+          done
+          echo "::error::local backend not ready — setup log:"
+          cat /tmp/backend-setup.log
+          tail -50 /tmp/backend.log || true
+          exit 1
+
+      # The pages that open only from a personal link (a claim, an invitation, an
+      # order) and the requests that wait for the team. The spec reads the
+      # addresses from this file.
+      - name: Make the personal links and the waiting requests
+        working-directory: backend
+        run: |
+          mkdir -p ../frontend/e2e/.auth
+          .venv/bin/python scripts/example_links.py > "$RUNNER_TEMP/links.tsv"
+          .venv/bin/python scripts/example_admin_queue.py >> "$RUNNER_TEMP/links.tsv"
+          grep "^/" "$RUNNER_TEMP/links.tsv" > ../frontend/e2e/.auth/example-links.tsv
+        env:
+          ENV: development
+          PYTHONPATH: .
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
+          RESCUE_BAGS_ENABLED: "true"
+          PRODUCT_ORDERS_ENABLED: "true"
+
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
+      # ends, over a frontend/ the running server still writes to, and a file that
+      # vanished mid-scan failed two green WebKit runs («Fail to hash files», 22/12).
+      - name: Next.js build cache key
+        id: nextjs-key
+        env:
+          LOCK: ${{ hashFiles('frontend/package-lock.json') }}
+          SOURCES: ${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+        run: |
+          echo "lock=nextjs-$LOCK-" >> "$GITHUB_OUTPUT"
+          echo "key=nextjs-$LOCK-$SOURCES" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: ${{ steps.nextjs-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.nextjs-key.outputs.lock }}
+
+      # The cache is for compiled code. fetch-cache holds the API's answers from
+      # the run that saved it, and each run seeds its own ids: the link crawl
+      # met six links to events of another run's database (23/12).
+      - name: Drop another run's API answers
+        run: rm -rf frontend/.next/cache/fetch-cache
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: 591935721343-jjrco2vpmok72to1fm8rq1ss0i2s0cj7.apps.googleusercontent.com
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Start Next.js server (background)
+        run: nohup npm run start > /tmp/next-start.log 2>&1 &
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Wait for localhost readiness
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)
+            if [ "$code" = "200" ]; then echo "server ready after ${i} attempt(s)"; exit 0; fi
+            sleep 3
+          done
+          echo "::error::next start did not serve 200 within ~90s."
+          tail -50 /tmp/next-start.log
+          exit 1
+
+      - name: Send every form and photo
+        id: forms
+        working-directory: frontend
+        run: npx playwright test e2e/flows/97-every-form.spec.ts --project=mobile --workers=4 --retries=1
+        env:
+          EVERY_FORM: "1"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # Without EVERY_FORM the spec holds only its self-tests and would read as a
+      # pass. With it there are more tests than listed forms (the self-tests).
+      - name: Every form was sent
+        if: always() && steps.forms.outcome != 'skipped' && steps.forms.outcome != 'cancelled'
+        working-directory: frontend
+        run: |
+          read -r ran flaky < <(node -e 'const s=require("./playwright-report/results.json").stats; console.log(s.expected + s.unexpected + s.flaky, s.flaky)')
+          listed=$(grep -c '^  { file:' e2e/form-list.ts)
+          echo "ran $ran tests, $listed forms listed, $flaky passed only on the second try"
+          if [ "$flaky" -gt 0 ]; then echo "::warning::$flaky forms passed only on the second try"; fi
+          if [ "$listed" -eq 0 ] || [ "$ran" -le "$listed" ]; then
+            echo "::error::only $ran tests ran for $listed listed forms."
+            exit 1
+          fi
+
+      - name: Upload the report
+        if: always() && steps.forms.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: every-form-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # ─────────────────────────────────────────────────────────────────
   # MEH-2895 — E2E REPORT: one verdict for the two shards.
   # Merges the shards' blob reports, re-derives the counts the old single job
   # computed (executed / unexpected / flaky / skipped), fails if either shard
@@ -1141,7 +1371,8 @@ jobs:
     timeout-minutes: 10
     needs: [filter, e2e]
     if: >-
-      always() && needs.e2e.result != 'skipped' &&
+      !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') &&
+      needs.e2e.result != 'skipped' &&
       needs.e2e.result != 'cancelled'
     # MEH-4765: the one job that writes to the PR (the QA report comment).
     permissions:
@@ -1401,7 +1632,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────
   # E2E GATE (MEH-1201) — required-check aggregator for the E2E suite.
   # Mirrors ci-gate (pr-checks.yml) / deploy-gate (deploy.yml):
-  # `if: always()` + `needs`, so the gate reports its own status regardless of
+  # an `if` that also runs after a failed leg, so the gate reports its own status regardless of
   # whether the E2E job ran, skipped, or failed. On a docs-only PR the `e2e`
   # job skips via paths-filter (needs.filter.outputs.frontend == 'false') and a
   # skipped need evaluates as pass here — so docs-only merges clean.
@@ -1438,7 +1669,7 @@ jobs:
   # anything engine-specific, not that Safari is fine.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit:
-    name: Playwright E2E (WebKit — shadow, non-blocking)
+    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/2
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-2972: was 20 and every run 10–12/11 hit it and was cancelled with no
     # report — 20 runner-minutes for zero information each time. The full
@@ -1446,8 +1677,19 @@ jobs:
     # fit in 30, MEH-2895), so it now runs nightly only, with room to finish.
     timeout-minutes: 60
     needs: filter
+    # MEH-4467: two halves since the night of 25/12, when the suite (1,807
+    # tests, 313 more than the night before) met a runner 1.5 times slower and
+    # was cancelled at 60 minutes, with no error text and no report. The time
+    # limit on the test step below ends a half that is still too slow with its
+    # results written.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     concurrency:
-      group: e2e-staging-backend-webkit
+      # Per half: one group would run them one after the other. Half 1 keeps
+      # the group it shares with the WebKit core job below.
+      group: e2e-staging-backend-webkit${{ matrix.shard == 2 && '-2' || '' }}
       cancel-in-progress: false
       queue: max
     # Never fails the workflow. See property 1 above.
@@ -1576,7 +1818,7 @@ jobs:
       # the strict flag (MEH-484) — that is the one that gates.
       - name: Run E2E tests (WebKit iPhone 13)
         id: e2e-webkit-run
-        run: npx playwright test --project=webkit-iphone13
+        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/2 --global-timeout=2700000
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -1605,7 +1847,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit iPhone 13 — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) — shadow run"
+            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/2"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -1627,6 +1869,8 @@ jobs:
         working-directory: frontend
         env:
           GH_TOKEN: ${{ github.token }}
+          # One issue per half, or a green half would close the red one's issue.
+          HALF: ${{ matrix.shard }}/2
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           REPORT=playwright-report/results.json
@@ -1637,7 +1881,7 @@ jobs:
             FAILED=0; EXECUTED=0
           fi
           gh label create webkit-nightly --color d73a4a --description "MEH-3153 nightly WebKit/iPhone run" 2>/dev/null || true
-          title="webkit-nightly: iPhone (WebKit) run is red"
+          title="webkit-nightly: iPhone (WebKit) run, half $HALF, is red"
           if ! open=$(gh issue list --state open --label webkit-nightly --search "\"$title\" in:title" --json number --jq '.[0].number // empty'); then
             echo "::error::gh issue list failed; issue state left untouched."
             exit 1
@@ -1647,7 +1891,7 @@ jobs:
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "still red: $summary"
             else
-              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit artifact of that run."
+              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${HALF%/2} artifact of that run."
             fi
           elif [ -n "$open" ]; then
             gh issue close "$open" --comment "green again: $summary"
@@ -1659,7 +1903,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e-webkit-run.outcome == 'failure'
         with:
-          name: playwright-report-webkit
+          name: playwright-report-webkit-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/**/trace.zip
@@ -1920,8 +2164,11 @@ jobs:
     # green «E2E gate» for a suite that did not run. Not a required check on
     # the PR (protect-staging requires CI gate, Deploy gate, Staging health);
     # .mergify.yml reads it on the batch only (merge_conditions).
+    # MEH-4440: a cancelled staging PR run does not wait for a runner just to
+    # report itself (why: ci-gate in pr-checks.yml).
     if: >-
-      always() && github.event.schedule != '30 2 * * 0' &&
+      !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') &&
+      github.event.schedule != '30 2 * * 0' &&
       !(github.event.action == 'labeled' && github.event.label.name != 'run-e2e') &&
       ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))) &&

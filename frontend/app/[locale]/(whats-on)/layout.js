@@ -6,6 +6,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { API_URL } from "@/lib/env";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
+import { OFFER_CITY_GATE_SCRIPT } from "@/lib/offer-city-gate-inline";
 
 /**
  * Module:   (whats-on)/layout
@@ -41,6 +42,7 @@ export default async function WhatsOnLayout({ children }) {
           visitor arriving from a scrolled home page kept that offset and landed
           on the footer. Tab switches stay put: HubShell pushes scroll:false. */}
       {children}
+      <script dangerouslySetInnerHTML={{ __html: OFFER_CITY_GATE_SCRIPT }} />
       <EventsClient initialRows={{ events, experiences }} initialBusinesses={businesses} />
     </RouteMessagesProvider>
   );

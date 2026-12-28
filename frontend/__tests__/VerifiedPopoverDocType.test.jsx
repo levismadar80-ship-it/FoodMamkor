@@ -5,7 +5,7 @@
  * The retired copy ("כל עסק במהמקור עובר אישור ידני ופועל ברישיון") was FALSE for
  * two of the three doc types: an `exemption` business operates lawfully with no
  * licence at all, and `cosmetics` fell through to the same claim. It also
- * contradicted /terms §5, which disclaims any guarantee about licences.
+ * contradicted /terms §4, which disclaims any guarantee about licences.
  *
  * WHY THIS FILE EXISTS RATHER THAN AN EXTENSION OF BadgeRow.test.jsx:
  * that file mocks next-intl with a naive `{param}` string replace, which does
@@ -75,7 +75,7 @@ describe("MEH-1843 — popover body follows verification_doc_type", () => {
 
   it("null doc_type → defensive generic sentence, no licence claim", () => {
     renderHero({ verification_doc_type: null, verified_at: "2026-06-05" });
-    expect(body()).toContain("בדקנו את העסק ב-");
+    expect(body()).toContain("בית העסק הציג לנו מסמך. בדקנו אותו ב-");
     expect(body()).not.toContain("רישיון");
     expect(body()).toContain("5.6.2026");
   });
@@ -110,7 +110,7 @@ describe("MEH-1843 — CONTROL: everything except the body is untouched", () => 
   // guard that the fix stayed inside the body.
   it("title and link keys are unchanged", () => {
     renderHero({ verification_doc_type: "license", verified_at: "2026-06-05" });
-    expect(screen.getByText("עסק מאומת")).toBeInTheDocument();
+    expect(screen.getByText("בית עסק מאומת")).toBeInTheDocument();
     const link = screen.getByText("איך אנחנו מאמתות?").closest("a");
     expect(link).toHaveAttribute("href", "/about/process");
   });

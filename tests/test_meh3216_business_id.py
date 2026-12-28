@@ -7,8 +7,8 @@ somehow has ordering on without it does not take orders.
 
 import pytest
 
+from app.config import settings
 from app.models.product_orders import ProducerOrderSettings
-from app.routers import product_orders as orders_module
 from app.services.product_order_menu import takes_orders
 from tests.conftest import auth_header
 from tests.test_meh3218_product_orders import _owner, valid_settings_payload
@@ -18,7 +18,7 @@ NEEDS_ID = "כדי לקבל הזמנות באתר צריך למלא מספר ע�
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _put(client, owner, **change):

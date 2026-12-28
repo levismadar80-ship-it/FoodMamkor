@@ -497,8 +497,9 @@ class TestProducerAnalytics:
         user.producer_id = p.id
         db.commit()
 
-        for _ in range(3):
-            _seed_view(db, p.id, city="תל אביב")
+        # Three spellings of one town are one line, under its official name.
+        for typed in ("תל אביב", "תל אביב-יפו", "תל אביב - יפו"):
+            _seed_view(db, p.id, city=typed)
         for _ in range(2):
             _seed_view(db, p.id, city="חיפה")
         _seed_view(db, p.id, city="ירושלים")
@@ -509,7 +510,7 @@ class TestProducerAnalytics:
         ).json()
         cities = body["top_cities"]
         assert len(cities) >= 2
-        assert cities[0]["city"] == "תל אביב"
+        assert cities[0]["city"] == "תל אביב-יפו"
         assert cities[0]["count"] == 3
         assert cities[1]["city"] == "חיפה"
         assert cities[1]["count"] == 2
@@ -540,20 +541,20 @@ class TestProducerAnalytics:
 
     def test_analytics_coverage_requests_fold_case_and_spaces(self, client, db):
         """The stored city is typed text: «Haifa», «haifa» and «HAIFA» are one
-        city with 3 requests, and «בת  ים» (double space) is «בת ים» — not five
+        city with 3 requests, and «פתח תקוה» is «פתח תקווה» — not five
         one-request rows that push a real city off the top 5."""
         p = make_producer(db)
         user = make_user(db, email="owner-coverage-fold@test.com", role="producer")
         user.producer_id = p.id
         db.commit()
-        for city in ("Haifa", "haifa", "HAIFA", "בת ים", "בת  ים"):
+        for city in ("Haifa", "haifa", "HAIFA", "פתח תקוה", "פתח תקווה"):
             _seed_coverage_request(db, p.id, city=city, days_ago=1)
 
         body = client.get("/producers/me/analytics", headers=auth_header(user)).json()
         rows = body["coverage_requests"]
         assert [r["count"] for r in rows] == [3, 2], rows
         assert rows[0]["city"].lower() == "haifa"
-        assert " ".join(rows[1]["city"].split()) == "בת ים"
+        assert rows[1]["city"] == "פתח תקווה"
 
     def test_analytics_coverage_requests_empty_when_none(self, client, db):
         """MEH-1676: zero requests → an empty list, not a missing key — the

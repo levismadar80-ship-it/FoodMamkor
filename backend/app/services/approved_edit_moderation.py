@@ -27,14 +27,16 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any
 
 from fastapi import BackgroundTasks, HTTPException
 
-from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
+from app.config import ai_fast_request_kwargs
+from app.services.ai_client import build_client
 from app.services.auth_notifications import _sanitize_wa_param, _skip_test_cause
 from app.services.moderation_fail_open import classify_failure, report_fail_open
-from app.services.moderation_prompt import wrap_submission
+from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 
 log = logging.getLogger(__name__)
@@ -161,7 +163,7 @@ _FIELD_NAMES = {
     "address": "כתובת",
     "opening_hours": "שעות פתיחה",
 }
-_SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — פלטפורמה לאוכל בריא ומקומי בישראל.
+_SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — {site_role}.
 בעלת בית עסק מאושר שינתה טקסט שמופיע בעמוד הציבורי של העסק. בדוק את הטקסט ותחזיר JSON בלבד.
 
 {data_rule}
@@ -173,31 +175,23 @@ APPROVED אם: תיאור של העסק, המוצרים, אירוע, סדנה א
 FLAGGED אם: טענות בריאות מוגזמות, תוכן שלא קשור לעסק, טקסט לא ברור
 REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, טענה שמוצר מרפא או מונע מחלה, פעילות לא חוקית, פרסומת לעסק שאינו קשור לעסק הזה או הפניית לקוחות למתחרה"""
 
+# The call runs inside the owner PUT, under the business's advisory lock
+# (MEH-3261): a slow AI must not hold it, so a short wait and no retry
+# (MEH-4717). A timeout fails open.
+_LOCKED_SAVE_TIMEOUT_S = 10.0
+# Far above one save of a full page of text.
+_MAX_CHECKED_CHARS = 60_000
+
 _client: Any = None
 
 
 def _get_client() -> Any:
-    # REUSES: services/experience_moderation.py:_get_client — lazy, fail-open.
     global _client
-    if _client is not None:
-        return _client
-    if not settings.anthropic_api_key:
-        return None
-    try:
-        import anthropic
-
-        _client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
-            # The call runs inside the owner's save, under the business's
-            # advisory lock (MEH-3261): remove extra retry/backoff (MEH-4717).
-            # The 10 s transport phase timeout is not a total deadline.
-            max_retries=0,
+    if _client is None:
+        _client = build_client(
+            "[approved-edit]", timeout_s=_LOCKED_SAVE_TIMEOUT_S, max_retries=0
         )
-        return _client
-    except Exception:  # pragma: no cover — defensive
-        log.warning("[approved-edit] anthropic client init failed", exc_info=True)
-        return None
+    return _client
 
 
 def _norm(value: object) -> str:
@@ -220,6 +214,19 @@ def changed_texts(
     }
 
 
+def _verdict(raw: str) -> str:
+    start, end = raw.find("{"), raw.rfind("}")
+    parsed = json.loads(raw[start : end + 1]) if 0 <= start < end else None
+    return str(parsed.get("status", "")).upper() if isinstance(parsed, dict) else ""
+
+
+def _cut_verdict(raw: str) -> str:
+    """An answer cut before it closed: the verdict comes first in it, so read
+    it there. With none, a person looks (MEH-4900)."""
+    cut = re.search(r'"status"\s*:\s*"(APPROVED|FLAGGED|REJECTED)"', raw)
+    return cut.group(1) if cut else "FLAGGED"
+
+
 def moderate(texts: dict[str, str], surface: str) -> str | None:
     """'APPROVED' | 'FLAGGED' | 'REJECTED', or None on fail-open (the save goes
     through exactly as for APPROVED; the miss is reported to Sentry)."""
@@ -237,10 +244,8 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         msg = client.messages.create(
             **ai_fast_request_kwargs(json_schema=REVIEW_VERDICT_SCHEMA),
             max_tokens=300,  # same headroom as reviews (MEH-2335)
-            # MEH-3261: the call runs inside the owner PUT, under the business's
-            # advisory lock — a slow AI must not hold it. A timeout fails open.
-            timeout=10.0,
-            system=_SYSTEM.format(data_rule=data_rule),
+            timeout=_LOCKED_SAVE_TIMEOUT_S,
+            system=_SYSTEM.format(site_role=SITE_ROLE, data_rule=data_rule),
             messages=[{"role": "user", "content": user_content}],
         )
         if getattr(msg, "stop_reason", None) == "refusal":
@@ -249,14 +254,10 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         raw = next(
             (b.text for b in msg.content if getattr(b, "type", None) == "text"), ""
         )
-        start, end = raw.find("{"), raw.rfind("}")
-        parsed = json.loads(raw[start : end + 1]) if 0 <= start < end else None
-        status = (
-            str(parsed.get("status", "")).upper() if isinstance(parsed, dict) else ""
-        )
+        status = _cut_verdict(raw) if truncated else _verdict(raw)
         if status in _VALID:
             return status
-        report_fail_open(surface, "truncated" if truncated else "bad_status")
+        report_fail_open(surface, "bad_status")
         return None
     except Exception as exc:  # noqa: BLE001 — moderation fails open
         log.warning("[approved-edit] AI check failed (%s)", surface, exc_info=True)
@@ -269,10 +270,19 @@ def check_or_reject(texts: dict[str, str], surface: str) -> str | None:
     raised before any attribute is written. No changed text → no AI call."""
     if not texts:
         return None
+    if sum(map(len, texts.values())) > _MAX_CHECKED_CHARS:
+        return "FLAGGED"  # too much to check in one call: a person looks (MEH-4891)
     status = moderate(texts, surface)
     if status == "REJECTED":
         raise HTTPException(status_code=422, detail=REJECTED_DETAIL)
     return status
+
+
+def _is_checked(producer: Any) -> bool:
+    """Whose text the AI reads on a save: a live business, and a paused one,
+    since un-pausing puts the page back up with no reading of its text
+    (MEH-4900). Before the first approval the admin reads it all."""
+    return producer is not None and producer.status in ("approved", "inactive")
 
 
 def _json_notes(src: Any, base: Any = None) -> list[str]:
@@ -304,7 +314,7 @@ def check_producer(
     MEH-4242, a new offer headline (`offer` is the popped `active_offer`),
     new delivery-zone names and the notes in payment_info / special_hours.
     A pending business is skipped — the admin reads everything at approval."""
-    if producer.status != "approved":
+    if not _is_checked(producer):
         return None
     texts = changed_texts(producer, payload, PRODUCER_TEXT_FIELDS)
     for field, entry in PRODUCER_LIST_FIELDS.items():
@@ -349,10 +359,10 @@ def fire_content_edit(
     flagged: bool,
     test_cause: bool,
 ) -> None:
-    """One ping per save, only for an APPROVED business whose changed text the
-    AI FLAGGED. MEH-3995: an unflagged save (photos, routine text, fail-open)
+    """One ping per save, for a business whose changed text the AI read and
+    FLAGGED. MEH-3995: an unflagged save (photos, routine text, fail-open)
     sends nothing — an alert is for what needs the admin to act."""
-    if producer.status != "approved" or not changed or not flagged:
+    if not changed or not flagged:
         return
     background_tasks.add_task(
         _content_edit_task, str(producer.name), changed, flagged, test_cause=test_cause
@@ -381,7 +391,7 @@ def check_product(
     one «מוצרים (סומן ע״י AI)» ping. An approved product edit is routine, so
     nothing pings without a flag. Queued before the commit on purpose — if
     the commit raises, Starlette never runs the task."""
-    if producer is None or producer.status != "approved":
+    if not _is_checked(producer):
         return
     texts = changed_texts(product, payload, PRODUCT_TEXT_FIELDS)
     if check_or_reject(texts, "product_content") == "FLAGGED":
@@ -400,7 +410,7 @@ def check_item(  # noqa: PLR0913 — the five of check_product + the kind
     contract as `check_product`: REJECTED → 422 before anything is written,
     FLAGGED → one admin line, a pending business is skipped. The admin's own
     on-behalf routes do not call this — she wrote the text herself."""
-    if producer is None or producer.status != "approved":
+    if not _is_checked(producer):
         return
     fields, surface, label = ITEM_CHECKS[kind]
     texts = changed_texts(item, payload, fields)
@@ -434,7 +444,9 @@ def check_list(  # noqa: PLR0913 — check_item's five, with two lists for one i
     name the AI REJECTS refuses the save (422) before anything is written,
     FLAGGED → one admin line, a pending business is skipped. Called before any
     row lock, so a slow AI holds nothing (menu_import.py does the same)."""
-    if producer is None or producer.status != "approved":
+    # MEH-4900: a bag's usual items are not on the page the admin approves, so
+    # they are read whatever the status.
+    if producer is None or not (kind == "rescue_items" or _is_checked(producer)):
         return
     _entry, surface, label = LIST_CHECKS[kind]
     texts = new_list_texts(before, after, kind)

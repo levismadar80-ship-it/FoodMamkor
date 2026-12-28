@@ -89,7 +89,7 @@ def test_welcome_empty_name_is_guarded(capture):
     ok = send_welcome_email("u@example.com", "", "consumer")
     assert ok is True
     assert capture["html"] is not None
-    assert "שלום ," in capture["html"]
+    assert "שלום," in capture["html"]
 
 
 def test_welcome_skips_without_resend_key(monkeypatch):

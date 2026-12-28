@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { rangePair } from "@/lib/bidi";
 import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import {
@@ -32,6 +33,7 @@ import {
 } from "@/lib/extra-hours";
 import { DAY_KEYS } from "@/lib/hours";
 import { getOrderWindowRanges } from "@/lib/order-window-status";
+import HoursText from "@/components/HoursText";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -39,7 +41,7 @@ import Pressable from "@/components/ui/Pressable";
 import Select from "@/components/ui/Select";
 import LocationHoursField from "./LocationHoursField";
 
-const LINK_CLASS = "text-sm font-medium text-primary underline underline-offset-2";
+const LINK_CLASS = "inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-sm font-medium text-primary underline underline-offset-2";
 
 /**
  * The add / edit form of one service.
@@ -123,7 +125,7 @@ function weekText(hours, tDays) {
         row.fromDay === row.toDay
           ? tDays(DAY_KEYS[row.fromDay])
           : `${tDays(DAY_KEYS[row.fromDay])}–${tDays(DAY_KEYS[row.toDay])}`;
-      return `${days} ${row.ranges.map((r) => `${r.open}–${r.close}`).join(", ")}`;
+      return `${days} ${row.ranges.map((r) => rangePair(r.open, r.close).join("–")).join(", ")}`;
     })
     .join(" · ");
 }
@@ -140,13 +142,13 @@ function ExtraHoursRow({ item, busy, onEdit, onDelete }) {
     <div className="rounded-md bg-primary/5 px-3 py-2.5" data-testid="extra-hours-row" data-kind={item.kind}>
       <p className="text-sm font-semibold text-text">{t(`kinds.${item.kind}`)}</p>
       <p className="text-xs text-fg-muted">
-        {item.always_open ? t("always_open") : weekText(item.hours, tDays)}
+        {item.always_open ? t("always_open") : <HoursText text={weekText(item.hours, tDays)} />}
       </p>
       <div className="mt-1.5 flex gap-4">
-        <Pressable type="button" onClick={onEdit} disabled={busy} className={LINK_CLASS} data-testid="extra-hours-edit">
+        <Pressable type="button" onClick={onEdit} busy={busy} className={LINK_CLASS} data-testid="extra-hours-edit">
           {tRow("action_edit")}
         </Pressable>
-        <Pressable type="button" onClick={onDelete} disabled={busy} className={LINK_CLASS} data-testid="extra-hours-delete">
+        <Pressable type="button" onClick={onDelete} busy={busy} className={LINK_CLASS} data-testid="extra-hours-delete">
           {tRow("action_delete")}
         </Pressable>
       </div>

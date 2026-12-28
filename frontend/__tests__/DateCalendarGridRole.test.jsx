@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import DateCalendar from "@/components/ui/DateCalendar";
+
+vi.mock("next-intl", () => ({ useLocale: () => "he" }));
 
 // MEH-3531: every <table> in the admin shell stacks into cards on a phone,
 // except an ARIA grid (globals.css, `:not(.table-keep, [role="grid"])`). The

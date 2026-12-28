@@ -30,5 +30,7 @@ export default async function ProducerVanityRedirect(props) {
     for (const v of [].concat(value)) query.append(key, v);
   }
   const qs = query.toString();
-  redirect(qs ? `/${params.slug}?${qs}` : `/${params.slug}`);
+  // MEH-4467: next/navigation adds no language, so /en is carried by hand.
+  const path = `${params.locale === "en" ? "/en" : ""}/${params.slug}`;
+  redirect(qs ? `${path}?${qs}` : path);
 }

@@ -133,7 +133,7 @@ def _admin(db):
 
 
 def test_admin_create_rejects_a_disallowed_slug_with_a_code(client, db):
-    """422 with a machine-readable code, not a hard-coded Hebrew sentence (MEH-1943)."""
+    """422 with a machine-readable code and the sentence the admin reads."""
     admin = _admin(db)
     res = client.post(
         "/admin/producers",
@@ -144,6 +144,8 @@ def test_admin_create_rejects_a_disallowed_slug_with_a_code(client, db):
     detail = res.json()["detail"]
     assert detail["code"] == "slug_charset_not_allowed"
     assert detail["characters"] == ["а", "о"]
+    # The sentence the form shows: with a code alone it said «try again» (MEH-4467).
+    assert "אותיות באנגלית" in detail["message"]
 
 
 def test_admin_create_rejects_a_fullwidth_reserved_slug_as_reserved(client, db):
@@ -178,7 +180,9 @@ def test_admin_create_refuses_an_arabic_slug_and_stores_no_slug_without_one(clie
     assert refused.json()["detail"]["code"] == "slug_not_latin"
 
     res = client.post(
-        "/admin/producers", json={"name": "مزرعة الشمس"}, headers=auth_header(admin)
+        "/admin/producers",
+        json={"name": "مزرعة الشمس", "by_arrangement": True},
+        headers=auth_header(admin),
     )
     assert res.status_code == 201, res.text
     assert res.json()["slug"] is None
@@ -189,7 +193,7 @@ def test_admin_create_still_mints_from_the_name_when_no_slug_is_supplied(client,
     admin = _admin(db)
     res = client.post(
         "/admin/producers",
-        json={"name": "חוות הדגן"},
+        json={"name": "חוות הדגן", "by_arrangement": True},
         headers=auth_header(admin),
     )
     assert res.status_code == 201, res.text

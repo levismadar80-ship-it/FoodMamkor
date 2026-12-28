@@ -23,6 +23,7 @@ import Button from "@/components/ui/Button";
 import ProductThumb from "@/components/ui/ProductThumb";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { trackEvent } from "@/lib/analytics";
 import { isolate } from "@/lib/bidi";
 import { stashOrderAgain } from "@/lib/order-again";
@@ -60,7 +61,7 @@ function OrderAgainCard({ order }) {
     <div className={CARD} data-testid="home-order-again-card">
       <ProductThumb src={order.producer_image_url} name={order.producer_name} px={THUMB_PX} className="w-full h-[72px]" decorative />
       <div className="p-2.5 flex flex-col gap-1 flex-1">
-        <p className="font-headline-md font-bold text-sm truncate text-text">{order.producer_name}</p>
+        <p className="font-headline-md font-bold text-sm truncate own-direction text-text">{order.producer_name}</p>
         <p className="text-xs truncate text-fg-muted">{whatLine(order.items, t)}</p>
         <Button size="sm" variant="outlined" className="mt-auto self-start" onClick={go} data-testid="home-order-again-button">
           {t("order_again.button")}
@@ -78,6 +79,9 @@ function OrderAgainCard({ order }) {
  */
 export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true }) {
   const t = useTranslations();
+  // 26/12: the scrollbar is hidden, so a mouse had no way to reach later cards.
+  const affordance = useScrollAffordance();
+  const { scrollRef } = affordance;
   const placeholder = !items.length && (reserve || !hydrated);
   if (!items.length && !placeholder) return null;
   // Server HTML: hidden; the script after it shows it before the first paint
@@ -96,7 +100,9 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
           <SectionHeading>{t("order_again.button")}</SectionHeading>
           <Link href="/my-orders" className={LINK} data-testid="home-order-again-all">{t("home.order_again.all")}</Link>
         </div>
-        <div className="relative flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1" data-testid="home-order-again-rail">
+        <div className="relative">
+        <ScrollArrows affordance={affordance} />
+        <div ref={scrollRef} className="relative flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1" data-testid="home-order-again-rail">
           {placeholder
             ? Array.from({ length: PLACEHOLDER_CARDS }, (_, i) => (
                 <div key={i} aria-hidden="true" className={`${CARD} skeleton-reveal`}>
@@ -111,6 +117,7 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
               ))
             : items.map((o) => <OrderAgainCard key={o.id} order={o} />)}
         </div>
+        </div>
       </section>
       {prepaint && <script dangerouslySetInnerHTML={{ __html: ORDER_AGAIN_PREPAINT_SCRIPT }} />}
     </>
@@ -121,6 +128,7 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
 function whenLine(order, t, locale) {
   const h = handoverOf(order);
   const day = dayLabel(h.start, locale);
+  if (order.fulfilment === "shipping") return t("order_status.when_shipping", { day });
   if (h.open) return t("order_status.when_day", { day });
   const key = order.fulfilment === "delivery" ? "order_status.when_delivery" : "order_status.when_pickup_no_address";
   return t(key, { day, ...rangeEnds(h.start, h.end) });

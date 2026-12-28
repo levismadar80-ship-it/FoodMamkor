@@ -26,6 +26,7 @@ import {
 import SHARED from "@/lib/server-constants.json";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { sumDigits } from "@/lib/utils";
 
 /**
  * Whether the pilot is on for this build.
@@ -37,7 +38,7 @@ import { dateTimeFormat } from "@/lib/intl-cache";
  * refuses with a 404.
  *
  * The comparison is against the string "true" on purpose: every value in
- * `process.env` is a string, so a bare truthiness check treats "false" as on.
+ * An env value is a string, so a bare truthiness check treats "false" as on.
  */
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_FOUND = 404;
@@ -47,8 +48,6 @@ const HTTP_UNPROCESSABLE = 422;
 /** Bags in one offer: RESCUE_MAX_QTY_PER_OFFER in backend/app/models/rescue.py. */
 export const RESCUE_MAX_QTY = SHARED.rescue_max_qty_per_offer;
 
-// One calendar day in ms, for date arithmetic at noon UTC (the same Israel day).
-export const DAY_MS = 86_400_000;
 // Days a business may skip ahead (SKIP_DAYS_AHEAD in schemas/rescue_schedule.py).
 export const RESCUE_SKIP_DAYS_AHEAD = 14;
 /** Minutes before pickup_start that free cancellation ends, and the
@@ -138,8 +137,9 @@ export function walkingMinutes(distanceKm) {
 }
 
 /**
- * The struck-through "worth": the business's own LOW estimate, and only when
- * it is above the price — never a made-up discount. MEH-3586: one copy for
+ * The "worth": the business's own LOW estimate, and only when
+ * it is above the price — never a made-up discount. A bag's is said in words,
+ * an item's regular price is struck (RescueRowPrice.jsx, MEH-4467). MEH-3586: one copy for
  * BagRow, RescueSection and the bag page (each carried its own).
  *
  * @param {{ value_min_agorot?: number|null, price_agorot?: number }|null|undefined} offer
@@ -151,10 +151,10 @@ export function worthAgorot(offer) {
   return v > offer.price_agorot ? v : null;
 }
 
-/** Agorot → whole shekels. Prices in the pilot are whole-shekel by construction. */
+/** Agorot → the sum as people read it: «25.50», «1,240» (MEH-3816: it was rounded, so a 25.50 bag said 26). */
 export function shekels(agorot) {
   if (typeof agorot !== "number" || !Number.isFinite(agorot)) return null;
-  return Math.round(agorot / 100);
+  return sumDigits(agorot / 100);
 }
 
 /**
@@ -177,6 +177,19 @@ export function israelTime(iso) {
     // guard-ok: formats one instant as HH:MM; derives no "today" or "open now".
     timeZone: MARKET_TIME_ZONE,
   }).format(d);
+}
+
+/**
+ * The two ends of a bag's pickup window, for the {from}–{until} of a message
+ * or a line. Marked as ONE left-to-right run (LRI … PDI): without it «17:00–19:00»
+ * is drawn «19:00–17:00» inside Hebrew text. null when an end is missing.
+ * @param {{ pickup_start?: string | null, pickup_end?: string | null } | null | undefined} row
+ * @returns {{ from: string, until: string } | null}
+ */
+export function pickupEnds(row) {
+  const from = israelTime(row?.pickup_start);
+  const until = israelTime(row?.pickup_end);
+  return from && until ? { from: `\u2066${from}`, until: `${until}\u2069` } : null;
 }
 
 /**
@@ -338,6 +351,7 @@ export function reserveErrorKey(error) {
     ) {
       return "errors.max_two";
     }
+    if (detail?.code === "rescue_too_many_reservations") return "errors.too_many";
     return "errors.sold_out";
   }
   return "errors.generic";

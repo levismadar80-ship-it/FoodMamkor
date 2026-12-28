@@ -11,7 +11,14 @@
  * green text) — must also carry `rounded-full`. The shared <Button> and
  * <ShowMore> already do; they are components, not these elements.
  *
- * ALLOWED was a ratchet (13/11) and is now empty: every action is a pill.
+ * 26/12/2026 (MEH-4467): a quieter button (a grey hairline, or a tint, around
+ * one short line) is an action too. The rule above saw green ones only, and
+ * not <Pressable>, so 20 of them in the admin and the owner dashboard had
+ * square corners beside round ones. A tile or a row is not a button: it fills
+ * its place, starts at the text side, or stacks lines (TILE).
+ *
+ * ALLOWED was a ratchet (13/11) and is empty for the green
+ * recipes; QUIET_ALLOWED names what may stay square, each with its reason.
  *
  * Blind spots: className built in a variable or helper (cn(...), a const
  * string such as SHARE_TONE), the dynamic ${…} part of a template literal, a
@@ -25,7 +32,7 @@ import traverseMod from "@babel/traverse";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-const ELEMENTS = new Set(["button", "Link", "a"]);
+const ELEMENTS = new Set(["button", "Link", "LocaleLink", "ExternalLink", "Pressable", "a"]);
 
 /** "filled" | "outlined" | null — the action recipes DESIGN.md binds to a pill. */
 export function actionRecipe(cls) {
@@ -37,6 +44,17 @@ export function actionRecipe(cls) {
   if (greenBg && has(/^text-(?:white|background)$/)) return "filled";
   if (!greenBg && has(/^border-(?:primary|primary-dark|action-primary)$/) && has(/^text-(?:primary|primary-dark|action-primary)$/)) return "outlined";
   return null;
+}
+
+const TILE = /(?:^|\s)(?:w-full|text-start|flex-col|block|flex)(?:\s|$)/;
+const CORNER = /(?:^|\s)rounded(?:-(?:sm|md|lg|xl))?(?:\s|$)/;
+
+/** A short quiet button with a square corner: hairline or tint, padded, one line. */
+export function quietOffShape(cls) {
+  const tokens = cls.split(/\s+/);
+  const has = (re) => tokens.some((tok) => re.test(tok));
+  const drawn = has(/^border$/) || has(/^border-(?:border|primary|danger|warning|accent)(?:[-/]|$)/) || has(/^bg-(?!transparent)/);
+  return drawn && has(/^px-/) && CORNER.test(cls) && !TILE.test(cls) && !cls.includes("rounded-full");
 }
 
 function staticClass(attr) {
@@ -51,7 +69,7 @@ function staticClass(attr) {
   return null;
 }
 
-export function offShapeActions(src, seen = { actions: 0 }) {
+export function offShapeActions(src, seen = { actions: 0 }, quiet = []) {
   const ast = parse(src, { sourceType: "module", plugins: ["jsx"] });
   const hits = [];
   traverse(ast, {
@@ -60,6 +78,7 @@ export function offShapeActions(src, seen = { actions: 0 }) {
       if (!ELEMENTS.has(n)) return;
       const attr = p.node.attributes.find((a) => a.type === "JSXAttribute" && a.name.name === "className");
       const cls = staticClass(attr);
+      if (cls && !actionRecipe(cls) && quietOffShape(cls)) quiet.push(`${n}@${p.node.loc.start.line}`);
       if (!cls || !actionRecipe(cls)) return;
       seen.actions++;
       if (!/(?:^|\s)rounded-full(?:\s|$)/.test(cls)) hits.push(`${n}@${p.node.loc.start.line}`);
@@ -72,6 +91,14 @@ export function offShapeActions(src, seen = { actions: 0 }) {
 // Was a ratchet of 33 offenders in 22 files (13/11); all fixed the same night
 // (Sapir: «תתקן הכל עכשיו לפני הגרסה»). Keep it empty.
 const ALLOWED = {};
+
+// file → quiet square buttons that stay, and why. Shrink only.
+const QUIET_ALLOWED = {
+  "components/Pagination.jsx": 3, // number cells: square, all pagers the same
+  "components/ShareButton.jsx": 1, // the 44px icon square beside the heart
+  "components/PopularCityChips.jsx": 1, // discovery: a grid of equal tiles
+  "app/[locale]/events/EventsClient.jsx": 1, // discovery: a grid of equal tiles
+};
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -106,6 +133,26 @@ describe("MEH-3058 — actions are pills on every element", () => {
     expect(offShapeActions('const X = () => <button className="rounded-lg bg-primary/10 text-primary">x</button>;')).toEqual([]);
   });
 
+  it("self-test: a quiet square button is caught, a tile and a pill are not", () => {
+    const quiet = (jsx) => { const out = []; offShapeActions(`const X = () => ${jsx};`, undefined, out); return out; };
+    expect(quiet('<Pressable className="px-3 py-1.5 rounded-md border border-border text-xs">x</Pressable>')).toEqual(["Pressable@1"]);
+    expect(quiet('<button className="bg-warning-200 px-3 rounded-md">x</button>')).toEqual(["button@1"]);
+    expect(quiet('<Pressable className="px-3 rounded-full border border-border">x</Pressable>')).toEqual([]);
+    expect(quiet('<Pressable className="w-full text-start px-3 rounded-lg border border-border">x</Pressable>')).toEqual([]);
+    expect(quiet('<Link className="text-primary underline rounded">x</Link>')).toEqual([]);
+  });
+
+  it("no new quiet square button (MEH-4467)", () => {
+    const found = {};
+    for (const f of ["app", "components"].flatMap((d) => walk(path.join(ROOT, d)))) {
+      const quiet = [];
+      offShapeActions(fs.readFileSync(f, "utf8"), undefined, quiet);
+      if (quiet.length) found[path.relative(ROOT, f).split(path.sep).join("/")] = quiet;
+    }
+    const counts = Object.fromEntries(Object.entries(found).map(([f, q]) => [f, q.length]));
+    expect(counts, `use <Button variant="outlined" size="sm"> or buttonLook(): ${JSON.stringify(found)}`).toEqual(QUIET_ALLOWED);
+  }, 60_000);
+
   it("no new off-shape action outside the ratchet", () => {
     const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d)));
     expect(files.length, "corpus control").toBeGreaterThan(200);
@@ -121,6 +168,10 @@ describe("MEH-3058 — actions are pills on every element", () => {
     expect(offenders).toEqual([]);
     // control: the walker really sees action-styled elements (all pills now).
     // 12 on 23/12: links that take buttonLook() carry no static recipe to count.
-    expect(seen.actions, "corpus control").toBeGreaterThan(11);
+    // 11 on 24/12: the «sent» screens moved to ui/DoneMessage, which uses it.
+    // 10 on 25/12: the same move, on top of one more link that takes buttonLook().
+    // Then the admin «שינויים» buttons became <Button>: 9.
+    // 26/12: seven owner links and buttons moved to buttonLook() / <Button>: 6.
+    expect(seen.actions, "corpus control").toBeGreaterThan(5);
   }, 60_000);
 });

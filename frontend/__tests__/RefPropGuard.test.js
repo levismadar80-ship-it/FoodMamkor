@@ -46,8 +46,8 @@ describe("ref-needs-forward-ref reports", () => {
     const code = "const B = (p) => <div {...p} />;\nconst M = memo(B);\nexport default () => <M ref={r} />;";
     expect(ids(code)).toEqual(["missing"]);
   });
-  it("ref on a barrel export whose file has no forwardRef (Card via @/components/ui)", () => {
-    const code = 'import { Card } from "@/components/ui";\nexport default () => <Card ref={r} />;';
+  it("ref on a barrel export whose file has no forwardRef (Badge via @/components/ui)", () => {
+    const code = 'import { Badge } from "@/components/ui";\nexport default () => <Badge ref={r} />;';
     expect(ids(code)).toEqual(["missing"]);
   });
 });

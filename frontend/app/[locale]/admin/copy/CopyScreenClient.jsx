@@ -70,6 +70,7 @@ function GroupBlock({ group, all, startOpen }) {
   const t = useTranslations("admin.copy");
   // Rows are drawn only while the group is open.
   const [isOpen, setIsOpen] = useState(startOpen);
+  const named = t.has(`names.${group.name}`);
   return (
     <details
       open={isOpen}
@@ -79,12 +80,13 @@ function GroupBlock({ group, all, startOpen }) {
       className="group"
       data-testid="copy-group"
     >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex flex-wrap min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
         <span
-          dir="ltr"
-          className="min-w-0 font-mono text-sm font-semibold [overflow-wrap:anywhere]"
+          // A screen name reads as text; a group with no name yet is a code key.
+          dir={named ? undefined : "ltr"}
+          className={`min-w-24 flex-1 text-sm font-semibold [overflow-wrap:anywhere] ${named ? "" : "text-end font-mono"}`}
         >
-          {group.name}
+          {named ? t(`names.${group.name}`) : group.name}
         </span>
         <span className="ms-auto shrink-0 text-sm text-muted">
           {t("count", { count: group.rows.length })}
@@ -170,7 +172,7 @@ export default function CopyScreenClient({ messages, index }) {
         {!many && count}
       </p>
       {groups.length === 0 ? (
-        <EmptyState size="sm" title={t("empty")} />
+        <EmptyState headingLevel={2} size="sm" title={t("empty")} />
       ) : (
         <AdminPaged
           paging={paging}

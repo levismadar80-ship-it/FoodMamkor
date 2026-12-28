@@ -4,7 +4,7 @@ Purpose:  MEH-4650 — tell a business about a new order by Web Push, on every
           browser its owner or order staff turned the notification on, even
           when the site is closed.
 Touches:  DB table business_push_subscriptions (read; delete a browser the push
-          service calls gone); producer_staff, users (read). Sends through
+          service calls gone); producer_staff, users, product_orders (read). Sends through
           services/push.send_push_notification (fail-open, production only).
 Does NOT: decide when a new order is owed (product_order_outbox._owe_born).
           Does NOT retry: the push services keep the message for an offline
@@ -14,7 +14,8 @@ Does NOT: decide when a new order is owed (product_order_outbox._owe_born).
 Related:  app/services/product_order_outbox.py (_handle calls push_new_order
           once, on the first attempt of the new order's email row),
           app/routers/business_push.py (the switch), app/models/business_push.py
-History:  MEH-4650 (creation, 17/12/2026)
+History:  MEH-4650 (creation, 17/12/2026; 25/12: the push carries how many
+          orders wait, for the number on the installed app's icon)
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ from app.models.business_push import BusinessPushSubscription
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProductOrder
+from app.services.order_access import active_staff_row
+from app.services.order_scope import ALL_ORDERS, OrderScope, scope_of
 
 log = logging.getLogger(__name__)
 
@@ -92,6 +95,33 @@ def new_order_body(order: ProductOrder) -> str:
     return f"{first} · {items}" if first else items
 
 
+def _device_scope(db: Session, user_id: Any, producer_id: Any) -> OrderScope | None:
+    """The orders this device's person gets: every one for the owner, staff by
+    their row, None for someone removed since the device was read."""
+    user = db.get(User, user_id, populate_existing=True)
+    if user is not None and user.role == "producer" and user.producer_id == producer_id:
+        return ALL_ORDERS
+    row = active_staff_row(db, user_id)
+    if row is None or row.producer_id != producer_id:
+        return None
+    return scope_of(row)
+
+
+def waiting_orders(
+    db: Session, producer_id: Any, scope: OrderScope = ALL_ORDERS
+) -> int:
+    """How many of the business's orders wait for an answer: the same count as
+    the «הזמנות» tab's (GET /producers/me/product-orders?status=pending)."""
+    return int(
+        scope.narrow(
+            db.query(ProductOrder).filter(
+                ProductOrder.producer_id == producer_id,
+                ProductOrder.status == "pending",
+            )
+        ).count()
+    )
+
+
 def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     """Push «הזמנה חדשה» to every live browser of the order's business.
     Returns how many pushes were attempted (all, unless PUSH_BUDGET_SECONDS ran
@@ -125,6 +155,10 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
         )
         if row is None:
             continue
+        # MEH-4467: a branch's staff hear only of their own orders.
+        scope = _device_scope(db, row.user_id, producer_id)
+        if scope is None or not scope.covers_order(order):
+            continue
         if time.monotonic() - started >= PUSH_BUDGET_SECONDS:
             log.warning(
                 "[push] new-order push budget spent: %d of %d browsers",
@@ -143,6 +177,7 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
                 url=ORDERS_URL,
                 ttl=NEW_ORDER_TTL_SECONDS,
                 timeout=PUSH_TIMEOUT_SECONDS,
+                app_badge=waiting_orders(db, producer_id, scope),
             )
         except Exception:  # noqa: BLE001 — a push never costs the email
             log.warning("[push] new-order push raised (non-fatal)")

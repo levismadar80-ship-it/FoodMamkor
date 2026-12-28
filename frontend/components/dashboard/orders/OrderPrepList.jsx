@@ -24,6 +24,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
@@ -85,19 +86,23 @@ function firstRows(/** @type {any[]} */ rows) {
   }));
 }
 
-/** @param {{ orders: any[], onChanged?: (order: any) => void }} props  orders: the page's list, read again when it changes */
-export default function OrderPrepList({ orders, onChanged }) {
+/** @param {{ orders: any[], initial?: { orders: any[], days: any[] } | null, onChanged?: (order: any) => void }} props
+ * orders: the page's list, read again when it changes. initial: the prep list
+ * the page read together with those orders, so nothing is read twice. */
+export default function OrderPrepList({ orders, initial = null, onChanged }) {
   const t = useTranslations("dashboard.producer.orders.prep");
   const tWhat = useTranslations("whats_this"); // MEH-4462
   const tOrders = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
-  const [days, setDays] = useState(/** @type {any[] | null} */ (null));
+  const [days, setDays] = useState(/** @type {any[] | null} */ (initial?.days ?? null));
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // MEH-4296: what «נגמר» did, kept here: its row may be gone after the re-read.
   const [soldOut, setSoldOut] = useState(/** @type {{ result: any, name: string, dayName: string } | null} */ (null));
+  const known = attempt === 0 && initial?.orders === orders;
   useEffect(() => {
+    if (known) return undefined;
     let live = true;
     loadPrepList()
       .then((rows) => {
@@ -109,7 +114,7 @@ export default function OrderPrepList({ orders, onChanged }) {
     return () => {
       live = false;
     };
-  }, [orders, attempt]);
+  }, [orders, attempt, known]);
   const soldOutBox = (
     <div aria-live="polite">
       {soldOut && <SoldOutResult done={soldOut} onClose={() => setSoldOut(null)} />}
@@ -127,7 +132,7 @@ export default function OrderPrepList({ orders, onChanged }) {
   const rows = prepRows(day.lines);
   const first = firstRows(rows);
   return (
-    <details open className="group rounded-lg border border-border bg-surface p-4 space-y-3" data-testid="orders-prep">
+    <Card as="details" open className="group space-y-3" data-testid="orders-prep">
       <summary className="cursor-pointer list-none min-h-touch flex items-center focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
         <Heading level={2} variant="sans" id="orders-prep-title" className="font-bold text-lg text-text">{t("title")}</Heading>
       </summary>
@@ -183,6 +188,6 @@ export default function OrderPrepList({ orders, onChanged }) {
       >
         {t("day_link", { day: prepDayName(day.day, locale, tOrders) })}
       </Link>
-    </details>
+    </Card>
   );
 }

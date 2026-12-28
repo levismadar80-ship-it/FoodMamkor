@@ -36,14 +36,11 @@ vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 vi.mock("next-intl", () => {
   const flat = {
     "admin.content.title": "תוכן",
-    "admin.content.tabs.categories": "קטגוריות",
-    "admin.content.tabs.about": "אודות",
-    "admin.content.tabs.terms": "תקנון",
     "admin.content.categories.name_placeholder": "שם קטגוריה",
     "admin.content.categories.add": "+ הוסף",
     "admin.content.categories.empty": "אין נתונים להצגה",
     "admin.content.categories.save": "שמרו",
-    "admin.content.categories.delete": "מחקו",
+    "admin.users.actions.delete": "מחקו",
     "admin.content.categories.producer_count": "{count} בתי עסק",
     "admin.content.categories.save_error": "שמירת הקטגוריה נכשלה. נסו שוב.",
     "admin.common.cancel": "ביטול",
@@ -67,7 +64,9 @@ const reject422 = (detail) => () =>
 
 const renameTo = async (newName) => {
   render(<AdminContentPage />);
-  const input = await screen.findByDisplayValue("חלב וגבינות");
+  // The row reads as text; «עריכה» puts the field in its place.
+  fireEvent.click(await screen.findByTestId("category-edit-7"));
+  const input = screen.getByDisplayValue("חלב וגבינות");
   fireEvent.change(input, { target: { value: newName } });
   fireEvent.click(screen.getByText("שמרו"));
 };
@@ -109,5 +108,33 @@ describe("AdminContentPage — category rename error surfacing (MEH-1589)", () =
     );
     await waitFor(() => expect(apiMock.get.mock.calls.length).toBeGreaterThan(1));
     expect(toastMock.error).not.toHaveBeenCalled();
+  });
+
+  it("the row turns back into text once the new name arrives, and a refused name stays in the field", async () => {
+    apiMock.put.mockImplementationOnce(reject422(NAME_TAKEN_DETAIL));
+    await renameTo("קטגוריה קיימת");
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+    expect(screen.getByDisplayValue("קטגוריה קיימת")).toBeInTheDocument();
+    apiMock.get.mockImplementationOnce(() =>
+      Promise.resolve({ data: [{ id: 7, name: "קטגוריה קיימת", emoji: null, producer_count: 3 }] }),
+    );
+    screen.getByText("שמרו").focus();
+    fireEvent.click(screen.getByText("שמרו"));
+    expect(await screen.findByTestId("category-edit-7")).toHaveFocus();
+    expect(screen.queryByDisplayValue("קטגוריה קיימת")).toBeNull();
+  });
+
+  it("«עריכה» puts the cursor in the name, «ביטול» brings the old name back and sends nothing", async () => {
+    render(<AdminContentPage />);
+    fireEvent.click(await screen.findByTestId("category-edit-7"));
+    const input = screen.getByDisplayValue("חלב וגבינות");
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "אחר" } });
+    screen.getByText("ביטול").focus();
+    fireEvent.click(screen.getByText("ביטול"));
+    expect(screen.getByText("חלב וגבינות")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("אחר")).toBeNull();
+    expect(screen.getByTestId("category-edit-7")).toHaveFocus();
+    expect(apiMock.put).not.toHaveBeenCalled();
   });
 });

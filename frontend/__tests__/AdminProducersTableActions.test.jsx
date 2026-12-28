@@ -73,12 +73,12 @@ describe("ProducerActions — request-changes button (MEH-1011)", () => {
 });
 
 describe("approveGateReason — 422 detail → chip mapping (MEH-1011)", () => {
-  it("maps the MEH-971 license-gate detail to 'license'", () => {
+  it("a missing licence number is not a gate any more (Sapir 17/11/2026)", () => {
     expect(
       approveGateReason(
         "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת."
       )
-    ).toBe("license");
+    ).toBe(null);
   });
 
   it("maps the MEH-799 photo-gate detail to 'photo'", () => {

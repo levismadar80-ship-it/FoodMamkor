@@ -20,10 +20,12 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import useAdminProductSave from "@/components/admin/useAdminProductSave";
 import { DraftProductSchema } from "@/lib/api-responses";
-import { priceErrors, pricePayload } from "@/lib/admin-product-price";
+import { focusFirstError, priceErrors, pricePayload } from "@/lib/admin-product-price";
 import Input from "@/components/ui/Input";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { MARKET } from "@/lib/site-region";
 
 /** @param {unknown} v */
 const asField = (v) => (v === null || v === undefined ? "" : String(Number(v)));
@@ -46,7 +48,10 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
   const send = async (f) => {
     const next = priceErrors(f, tErr);
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length) {
+      focusFirstError(next, [["price_min", `admin-price-min-${product.id}`], ["price_max", `admin-price-max-${product.id}`]]);
+      return;
+    }
     const body = pricePayload(f);
     const saved = await run(async () => {
       const r = await api.put(`/admin/producers/${producerId}/products/${product.id}/price`, body);
@@ -94,6 +99,7 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
           type="number"
           inputMode="decimal"
           label={tForm("price_min_label")}
+          startAdornment={MARKET.currencySymbol}
           placeholder={tForm("price_min_placeholder")}
           value={form.price_min}
           onChange={field("price_min")}
@@ -104,6 +110,7 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
           type="number"
           inputMode="decimal"
           label={`${tForm("price_max_label")} (${tForm("price_max_optional_suffix")})`}
+          startAdornment={MARKET.currencySymbol}
           placeholder={tForm("price_max_placeholder")}
           value={form.price_max}
           onChange={field("price_max")}
@@ -111,24 +118,24 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
         />
       </span>
       {error && <InlineMessage data-testid="admin-product-price-error">{error}</InlineMessage>}
-      <span className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" size="sm" disabled={saving} data-testid="admin-product-price-save">
+      <ActionRow>
+        <Button type="submit" variant="primary" size="sm" busy={saving} data-testid="admin-product-price-save">
           {tCommon("save")}
         </Button>
         <Button
           type="button"
           variant="outlined"
           size="sm"
-          disabled={saving}
+          busy={saving}
           data-testid="admin-product-price-clear"
           onClick={() => send({ price_min: "", price_max: "" })}
         >
           {t("no_price")}
         </Button>
-        <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => setOpen(false)}>
+        <Button type="button" variant="outlined" size="sm" disabled={saving} onClick={() => setOpen(false)}>
           {tCommon("cancel")}
         </Button>
-      </span>
+      </ActionRow>
     </form>
   );
 }

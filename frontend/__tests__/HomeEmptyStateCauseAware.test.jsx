@@ -261,8 +261,23 @@ describe("HomeProducersGrid fallback day captions (MEH-2198)", () => {
     expect(caption).not.toHaveTextContent("ראשון");
   });
 
-  // The city match lowercases both sides to mirror the backend's
-  // `func.lower(DeliveryArea.city) == city.lower()`. Every OTHER case in this
+  // The server's filter finds a row saved under the town's short name, so the
+  // card it returns must say its days too.
+  it.each([["בנימינה", "בנימינה-גבעת עדה"], ["קריית גת", "קרית גת"]])("a row saved as %s is the town %s", (saved, asked) => {
+    render(
+      <HomeProducersGrid
+        {...baseProps}
+        filters={{ category: [], delivery_city: asked, has_delivery: false }}
+        onClearCategory={() => {}}
+        onClearDays={() => {}}
+        daysActive={["שלישי"]}
+        regionFallback={{ regionName: "השרון", producers: [withAreas("a", [{ city: saved, delivery_day: "רביעי" }])] }}
+      />,
+    );
+    expect(screen.getByTestId("fallback-day-caption")).toHaveTextContent("רביעי");
+  });
+
+  // The city match lowercases both sides, as the backend does. Every OTHER case in this
   // file uses Hebrew city names, where toLowerCase() is a no-op — so without a
   // Latin-script pair the mirroring is unguarded, and deleting it entirely
   // leaves the suite green. Measured: it did. This case is the guard.

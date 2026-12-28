@@ -21,7 +21,11 @@ const ROOT = path.resolve(__dirname, "..");
 
 // file → the AI behind its sparkle.
 const AI_FILES = {
-  "components/Header.jsx": "phone toolbar button that opens the business page's AI chat",
+  "components/AssistantButton.jsx": "the button beside the search and the row in it that open the AI chat",
+  "components/ChatWidget.jsx": "the desktop corner button that opens the AI chat",
+  "components/AccountSheet.jsx": "the account menu's row that opens the AI chat",
+  "components/SupportContactSheet.jsx": "the help sheet's row that opens the owner's AI assistant",
+  "components/producer/DashboardSearch.jsx": "the search's row that asks the owner's AI assistant",
   "components/owner-assistant/OwnerAssistant.jsx": "the owner's AI assistant",
   "components/owner-assistant/OwnerAssistantPanel.jsx": "the owner's AI assistant",
   "components/owner-assistant/OwnerAssistantNudge.jsx": "the owner's AI assistant",

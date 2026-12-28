@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 
 /**
  * MEH-2827 PR 5 — one «שתפו» everywhere the site asks a reader to share.
@@ -27,7 +27,7 @@ vi.mock("next-intl", async () => {
     fn.raw = fn;
     return fn;
   };
-  return { useTranslations: make, useLocale: () => "he" };
+  return { hasLocale: (locales, locale) => locales.includes(locale), useTranslations: make, useLocale: () => "he" };
 });
 vi.mock("@/i18n/navigation", () => ({
   // MEH-3059: Footer prefetches «כל בתי העסק» on intent via router.prefetch.
@@ -43,7 +43,9 @@ vi.mock("@/lib/auth-context", () => ({
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/env", () => ({ SITE_URL: "https://mehamakor.co.il" }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn(() => Promise.resolve({ data: {} })) } }));
-vi.mock("@/components/CitySearch", () => ({ default: () => <input data-testid="city" /> }));
+vi.mock("@/components/CitySearch", () => ({
+  default: ({ value, onChange }) => <input data-testid="city" value={value} onChange={(e) => onChange(e.target.value)} />,
+}));
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false, useExperiencesNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false, useEventsNavGateState: () => ({ visible: !!(false), settled: true }) }));
 
@@ -52,7 +54,6 @@ import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
 import { GET as shareRedirect } from "@/app/[locale]/share/route";
 import Footer from "@/components/Footer";
 import RegistrationCta from "@/components/RegistrationCta";
-import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 
 const SHARE = "שתפו";
@@ -78,9 +79,18 @@ describe("ShareSiteActions", () => {
   it("full: «שתפו» + copy link + email — and no WhatsApp action", () => {
     render(<ShareSiteActions layout="full" />);
     expect(screen.getByTestId("share-native")).toHaveTextContent(SHARE);
-    expect(screen.getByTestId("share-copy")).toHaveTextContent("העתיקו קישור");
+    expect(screen.getByTestId("share-copy")).toHaveTextContent("העתקת הקישור");
     expect(screen.getByTestId("share-email")).toHaveTextContent("שתפו במייל");
     noWhatsApp();
+  });
+
+  it("full stands under the page's own green button, so it is outlined; compact keeps its fill", () => {
+    const { unmount } = render(<ShareSiteActions layout="full" />);
+    expect(screen.getByTestId("share-native").className).not.toMatch(/(^| )bg-primary( |$)/);
+    expect(screen.getByTestId("share-native").className).toContain("border-primary");
+    unmount();
+    render(<ShareSiteActions layout="compact" />);
+    expect(screen.getByTestId("share-native").className).toMatch(/(^| )bg-primary( |$)/);
   });
 
   it("compact: the single «שתפו» button only", () => {
@@ -110,12 +120,13 @@ describe("ShareSiteActions", () => {
 });
 
 describe("/recommend carries «שתפו את מהמקור»", () => {
-  it("under the form: heading, intro, full layout", () => {
+  it("under the form: one text link and nothing else, so the form has the only button", () => {
     render(<RecommendClient />);
     const section = screen.getByTestId("recommend-share");
     expect(section.id).toBe("share");
     expect(section).toHaveTextContent("שתפו את מהמקור");
-    expect(section.querySelector('[data-testid="share-copy"]')).not.toBeNull();
+    expect(within(section).getAllByRole("button")).toHaveLength(1);
+    expect(within(section).queryByRole("heading")).toBeNull();
     expect(screen.getByTestId("recommend-form")).toBeInTheDocument();
     noWhatsApp(section);
   });
@@ -123,19 +134,20 @@ describe("/recommend carries «שתפו את מהמקור»", () => {
   it("after a send: the thank-you panel AND the same section under it", async () => {
     render(<RecommendClient />);
     fireEvent.change(document.getElementById("recommend-name"), { target: { value: "מאפייה" } });
+    fireEvent.change(screen.getByTestId("city"), { target: { value: "חיפה" } });
     fireEvent.change(document.getElementById("recommend-instagram"), { target: { value: "bakery" } });
     fireEvent.submit(screen.getByTestId("recommend-form"));
     expect(await screen.findByTestId("recommend-success")).toBeInTheDocument();
     expect(screen.queryByTestId("recommend-form")).toBeNull();
-    expect(screen.getByTestId("recommend-share")).toBeInTheDocument();
+    expect(within(screen.getByTestId("recommend-share")).getByTestId("share-copy")).toBeInTheDocument();
   });
 
-  it("owner line: a guest sees «יש לכם עסק? בואו אלינו» + «מצטרפים» to /join (MEH-2983)", () => {
+  it("owner line: a guest sees «יש לכם עסק? פותחים חנות» to /join (MEH-2983)", () => {
     render(<RecommendClient />);
     const line = screen.getByTestId("recommend-owner-line");
-    expect(line).toHaveTextContent("יש לכם עסק? בואו אלינו");
+    expect(line).toHaveTextContent("יש לכם עסק? פותחים חנות");
     const link = screen.getByTestId("recommend-owner-link");
-    expect(link).toHaveTextContent("מצטרפים");
+    expect(link).toHaveTextContent("פותחים חנות");
     expect(link.getAttribute("href")).toBe("/join");
   });
 
@@ -195,15 +207,10 @@ describe("event registration success", () => {
     await screen.findByTestId("registration-success");
   }
 
-  it("events: a compact «שתפו» that shares THIS event page", async () => {
+  // The card already carries the page's own «שיתוף» right under the message.
+  it("events: the confirmation adds no second share", async () => {
     await signUp("events");
-    fireEvent.click(screen.getByTestId("share-native"));
-    await waitFor(() => expect(shareSpy).toHaveBeenCalledTimes(1));
-    const payload = shareSpy.mock.calls[0][0];
-    expect(payload.url).toBe(`${window.location.origin}/events/e1`);
-    expect(payload.title).toBe("סדנת מחמצת");
-    expect(payload.text).toBeUndefined();
-    expect(api.post).toHaveBeenCalled();
+    expect(screen.queryByTestId("share-native")).toBeNull();
   });
 
   it("experiences: the plain confirmation, no share", async () => {

@@ -8,7 +8,8 @@
 #              could skip a production build).
 #           2. scripts/vercel-ignore-build.sh --self-test: every case ran and
 #              passed. A self-test that printed nothing is a FAIL.
-# History:  MEH-3094 (creation). No network.
+# History:  MEH-3094 (creation); MEH-4825 merge-queue batches are skipped.
+#           No network.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
@@ -48,7 +49,9 @@ run "staging, no previous sha → build" 1 staging "x" ""
 run "staging, nothing changed since previous build → skip" 0 staging "x" "$head_sha"
 run "feature with [preview] → build" 1 feature/x "x [preview]" ""
 run "feature without [preview] → skip" 0 feature/x "x" ""
-run "merge-queue batch (MEH-4440) → build" 1 mergify/merge-queue/abc "Merge queue: embarking #1 and #2" ""
+# MEH-4825: no check reads a batch's preview (E2E runs on a local `next start`),
+# and 22-25 of them a day were most of the paid build minutes.
+run "merge-queue batch → skip" 0 mergify/merge-queue/abc "Merge queue: embarking #1 and #2" ""
 
 out="$(bash scripts/vercel-ignore-build.sh --self-test 2>&1)"; code=$?
 pass="$(printf '%s\n' "$out" | grep -c '^PASS' || true)"

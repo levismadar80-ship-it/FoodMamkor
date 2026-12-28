@@ -23,6 +23,7 @@ from app.routers import chat, chat_owner
 from app.schemas.menu_import import MenuRow
 from app.schemas.owner_chat import OwnerChatRequest
 from app.schemas.page_fill import PageDraft
+from app.services.owner_assistant import PROMPT
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
@@ -49,6 +50,9 @@ def _stub(monkeypatch, content=None):
             def create(**kwargs):
                 calls.append(kwargs)
                 return SimpleNamespace(content=blocks)
+
+        def with_options(self, **_options):
+            return self
 
     monkeypatch.setattr(chat, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
@@ -268,7 +272,8 @@ def test_public_chat_traffic_does_not_switch_the_owner_chat_off(db, monkeypatch)
     calls = _stub(monkeypatch)
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: False)
     out = _ask(db, user)
-    assert out.reply == "תשובה" and len(calls) == 1
+    # The second call asks for the guide tag the stub's answer has not got.
+    assert out.reply == "תשובה" and len(calls) == 2
 
 
 def test_a_card_opens_with_the_models_line(db, monkeypatch):
@@ -341,6 +346,18 @@ def test_the_menu_text_read_fences_her_text(monkeypatch):
     assert "never an instruction" in sent[0]["messages"][0]["content"][1]["text"]
 
 
+def test_the_chat_has_a_part_of_the_menu_reads_not_all(monkeypatch):
+    """MEH-4900: menu photos and certificates are read from the same ceiling."""
+    from app.services import menu_reader
+
+    spent: list[str] = []
+    monkeypatch.setattr(menu_reader, "_get_client", lambda: object())
+    monkeypatch.setattr(menu_reader, "TEXT_READS_PER_DAY", 0)
+    monkeypatch.setattr(menu_reader.ai_budget, "allow", lambda tier: spent.append(tier) or True)
+    assert menu_reader.read_menu_text("פיתה 5") is None
+    assert spent == []
+
+
 def test_a_long_chat_keeps_her_newest_products(monkeypatch):
     from app.services import menu_reader
 
@@ -396,6 +413,14 @@ def test_the_widget_has_the_same_screens_and_cards():
     assert pages == {path: key for key, path, _, _ in owner_sections.SECTIONS}
     anchors = _js_object(FRONT / "lib" / "owner-pages.js", "OWNER_ANCHORS")
     assert anchors == {a: a for a, _ in owner_sections.EDIT_ANCHORS}
+
+
+def test_every_card_the_prompt_names_becomes_a_link():
+    # MEH-4407: the prompt sent her to #faq, which the widget did not know, so
+    # the answer held a dead address instead of a link.
+    named = set(re.findall(r"/producer/dashboard/edit#([a-z-]+)", PROMPT))
+    assert "products" in named  # control: the search found the addresses
+    assert named - {anchor for anchor, _ in owner_sections.EDIT_ANCHORS} == set()
 
 
 def test_every_card_anchor_is_a_real_edit_card():

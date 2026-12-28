@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
  *
  * HOW. (1) #main-content starts at the same y on every phone discovery page,
  * read after the page is quiet, and home's photo still starts at the top of
- * the screen (the hero is pulled up under the transparent header band). (2) /group-buys → / and / → /group-buys by a
+ * the screen (the hero is pulled up under the transparent header band). (2) /group-buys → / and / → /events by a
  * tap, with the route's RSC payload held back 900 ms so the commit lands past
  * the 500 ms input window: every animation frame from the tap until the new
  * route shows has #main-content at the same y, and no layout shift outside the
@@ -36,13 +36,16 @@ async function mainTop(page: Page) {
   return page.evaluate(() => Math.round(document.getElementById("main-content")!.getBoundingClientRect().top + scrollY));
 }
 
+/** Where home's first block starts: the policy line while it shows, then the hero. */
 async function heroTop(page: Page) {
   const hero = page.getByTestId("home-hero").filter({ visible: true });
   await expect(hero).toHaveCount(1);
-  return hero.evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+  const notice = page.locator("[data-policy-notice]").filter({ visible: true });
+  return notice.or(hero).first().evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
   test.skip(testInfo.project.name !== "mobile", "phone header only; one project is enough");
   await page.setViewportSize(PHONE);
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
@@ -63,11 +66,13 @@ test("#main-content starts at the same y on home and on every discovery page", a
 });
 
 // [locale prefix, from, to, link]. The /en case puts the bottom bar's
-// highlight on a non-zero tab in LTR, where its direction sign is +1.
+// highlight on a non-zero tab in LTR, where its direction sign is +1. From
+// home the hub is reached through «אירועים»: events and group buys share that
+// tab since the cart took the fifth place (MEH-4821, 25/12).
 for (const [prefix, from, to, link] of [
   ["", "/group-buys", "/", '[data-chrome-track] a[href="/"]'],
-  ["", "/", "/group-buys", 'nav a[href="/group-buys"]'],
-  ["/en", "/", "/group-buys", 'nav a[href$="/group-buys"]'],
+  ["", "/", "/events", '[data-testid="bottom-nav"] a[href="/events"]'],
+  ["/en", "/", "/events", '[data-testid="bottom-nav"] a[href$="/events"]'],
 ] as const) {
   test(`a slow ${prefix}${from} → ${prefix}${to} navigation does not move #main-content`, async ({ page }) => {
     await page.goto(`${prefix}${from}`, { waitUntil: "load" });

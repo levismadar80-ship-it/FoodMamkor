@@ -42,7 +42,10 @@ from app.models import (
     RescueOrder,
     User,
 )
+from app.services.business_owner import owner_account
+from app.services.hour_ranges import plain_range  # MEH-4467
 from app.services.rescue_emails import israel_hhmm
+from app.services.rescue_reads import city_in_pilot, rescue_bags_enabled
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import RescueCodesDigestV1
 from app.config import settings
@@ -89,14 +92,17 @@ def build_codes_param(orders: list[RescueOrder]) -> str:
 
 
 def build_window_param(offer: RescueOffer) -> str:
-    """The {{2}} parameter: "18:00–20:00" on the Israel clock.
+    """The {{2}} parameter: "18:00-20:00" on the Israel clock.
 
     `pickup_start`/`pickup_end` are naive-UTC columns; `israel_hhmm` is the
-    repo's one owner of that conversion. An en dash, matching the buyer-facing
-    copy.
+    repo's one owner of that conversion. A hyphen, because an en dash reads
+    reversed in a Hebrew message (services/hour_ranges.py).
     """
     return _clean_param(
-        f"{israel_hhmm(offer.pickup_start)}–{israel_hhmm(offer.pickup_end)}"  # type: ignore[arg-type]
+        plain_range(
+            israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
+            israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+        )
     )
 
 
@@ -110,7 +116,7 @@ def digest_enabled() -> bool:
     this PR sends nothing.
 
     Read through `getattr`, for the same reason `rescue_bags_enabled` is
-    (`routers/rescue.py:145`): `config.py` is denied to Claude Code, so Sapir
+    (services/rescue_reads.py): `config.py` is denied to Claude Code, so Sapir
     adds the field from the patch in the PR body, and until she does this
     reads False rather than raising.
     """
@@ -196,7 +202,7 @@ def _resolve_target(
     # not arrive, "the business has no number" and "the business has no owner
     # account" send you to different places, and a tick log that merges them
     # costs the reader that distinction.
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    owner = owner_account(db, producer.id)
     if owner is None:
         return "skipped_no_owner"
 
@@ -324,12 +330,6 @@ def send_rescue_digests(db: Session) -> dict[str, int]:
         "failed": 0,
         "skipped_gate_off": 0,
     }
-
-    # Imported here, not at module scope: these are owned by the router module,
-    # and a service that imports a router at import time drags the whole route
-    # tree into the scheduler worker's first tick. One owner for the pilot
-    # gates (MEH-271) without the import-order cost.
-    from app.routers.rescue import city_in_pilot, rescue_bags_enabled
 
     if not rescue_bags_enabled():
         return counts

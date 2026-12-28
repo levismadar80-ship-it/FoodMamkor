@@ -35,6 +35,14 @@ describe("ui/Heading", () => {
     expect(h).not.toHaveAttribute("size");
   });
 
+  // MEH-4467: both classes used to be written, and text-text won in the stylesheet.
+  it("a text colour in className replaces the default ink; a size class does not", () => {
+    render(<Heading className="mb-2 text-primary">x</Heading>);
+    expect(screen.getByRole("heading")).not.toHaveClass("text-text");
+    render(<Heading level={3} className="text-center">y</Heading>);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveClass("text-text");
+  });
+
   it("applies the editorial font by default", () => {
     render(<Heading>x</Heading>);
     expect(screen.getByRole("heading").className).toContain("font-headline-md");

@@ -2,11 +2,11 @@
 /**
  * Module:   marker-glyph
  * Purpose:  Stringify a Phosphor icon component to a white, fill-weight SVG for
- *           the Leaflet divIcon marker fallback on /map (MEH-936).
+ *           the Leaflet divIcon markers of the site's maps (MEH-936).
  * Does NOT: pick WHICH glyph — that's styleForProducer in lib/map-categories.js;
  *           this only renders a given component to a cached SVG string.
- * Related:  components/MapComponent.jsx::createCategoryMarker (sole caller),
- *           components/HomepageMiniMap.jsx:64-67 (same renderToStaticMarkup path).
+ * Related:  components/MapComponent.jsx::createCategoryMarker,
+ *           components/{MiniMap,HomepageMiniMap}.jsx (their pins use it too).
  * History:  MEH-936 (extracted from MapComponent.jsx so the glyph path is unit-
  *           testable without importing the leaflet-heavy module; re-keyed the
  *           memo on the component reference instead of an iconName string).

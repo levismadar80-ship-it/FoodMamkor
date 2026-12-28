@@ -26,6 +26,7 @@ import { Warning } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
@@ -65,7 +66,6 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
   const [body, setBody] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [days, setDays] = useState(DEFAULT_DAYS);
-  const [uploading, setUploading] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(false);
   const [error, setError] = useState("");
@@ -95,22 +95,8 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
   const length = body.trim().length;
   const tooLong = length > POST_MAX_CHARS;
 
-  const upload = async (/** @type {any} */ e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      setImageUrl((await api.post("/upload/image", fd)).data.url);
-    } catch (error_) {
-      setError(detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) || t("upload_error"));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const { uploading, pick } = useImageUpload({ words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
+  const upload = (/** @type {any} */ e) => pick(e, setImageUrl);
 
   const publish = async () => {
     if (!length || tooLong || full) return;
@@ -184,7 +170,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
               data-testid="posts-body"
             />
             <p
-              className={`text-2xs mt-1 ${tooLong ? "text-error" : "text-fg-muted"}`}
+              className={`text-xs mt-1 ${tooLong ? "text-error" : "text-fg-muted"}`}
               aria-live="polite"
               data-testid="posts-counter"
             >
@@ -305,18 +291,18 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
         {!loadError && posts && posts.length > 0 && (
           <ul className="divide-y divide-border" data-testid="posts-list">
             {posts.map((post) => (
-              <li key={post.id} className="py-3 flex gap-3" data-testid="posts-item">
+              <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
                 {post.image_url && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-32">
                   <p className="text-sm whitespace-pre-line break-words">{post.body}</p>
-                  <p className="text-2xs text-fg-muted mt-1">
+                  <p className="text-xs text-fg-muted mt-1">
                     {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
                   </p>
                 </div>
-                <div className="shrink-0 flex flex-col items-end gap-1">
+                <div className="ms-auto flex flex-col items-end gap-1">
                   {confirmId === post.id ? (
                     <>
                       <Button
@@ -331,7 +317,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                       <Pressable
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="text-xs text-fg-muted underline min-h-touch"
+                        className="text-xs text-fg-muted underline min-h-touch min-w-touch"
                       >
                         {tCancel("cancel")}
                       </Pressable>
@@ -340,7 +326,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                     <Pressable
                       type="button"
                       onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text underline min-h-touch"
+                      className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
                       data-testid="posts-delete"
                     >
                       {tDash("manage_events.action_delete")}

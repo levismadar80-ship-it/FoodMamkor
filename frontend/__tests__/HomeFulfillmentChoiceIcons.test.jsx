@@ -22,8 +22,8 @@ describe("HomeFulfillmentChoice icons", () => {
     const pickup = within(group).getByRole("radio", { name: "home.location.fulfillment_pickup_only" });
     expect([glyphs(all), glyphs(delivery), glyphs(pickup)]).toEqual([2, 1, 1]);
     expect(all).toBeChecked();
-    // Her preview's layout: three equal tiles in one row, glyph above the words.
-    expect(all.parentElement.className).toContain("grid-cols-3");
+    // Her preview's layout: three equal tiles in one row, glyph above the words. One column when the text is enlarged.
+    expect(all.parentElement.className).toContain("33%");
   });
 
   it("the kept «both» value also carries both glyphs, and a tap still picks", () => {

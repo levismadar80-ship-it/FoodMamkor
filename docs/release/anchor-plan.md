@@ -11,7 +11,7 @@
 > | A.4 · drill, data restore | done, weekly | `backup-restore-verify.yml` job `staging-drill` restores the real staging dump into a scratch database; every row count matches (run 47747711357, 07/12) |
 > | A.4 · manual §2b/§2c, schema downgrade on real rows | not drilled | stays a plan; `alembic downgrade` is denied to CC, and since v1.5.1 rollback mode (§2d) covers expand-only releases |
 > | B · action map + guard | done | `action-map.md`, `scripts/release/action_map.py`, `tests/test_action_map_complete.py` (MEH-2894); top gaps tested (MEH-2899); round-3 leftovers in MEH-2898 |
-> | C · golden path, checklist, `is_test` | done; runs on staging weekly (Mon 04:00 UTC) and by hand | `frontend/e2e/golden/` (MEH-2897), `manual-checklist.md` (MEH-2896), `is_test` (MEH-2952). Personas are seeded on staging. Unblocked 10/12: the host check accepts staging (#6211) and `.github/workflows/golden-path.yml` runs it (#6274). First run 11/12, run 48678457947: 15 passed, 2 failed, both because a product or review created seconds earlier was expected on the public page, which is cached for 60 s; fixed in the specs (`frontend/e2e/golden/public-page.ts`). Run 48682742763 on that fix: **17 passed** |
+> | C · golden path, checklist, `is_test` | done; runs on staging weekly (Mon 04:00 UTC) and by hand | `frontend/e2e/golden/` (MEH-2897), `manual-checklist.md` (MEH-2896), `is_test` (MEH-2952). Personas are seeded on staging. Unblocked 10/12: the host check accepts staging (#6211) and `.github/workflows/golden-path.yml` runs it (#6274). First run 11/12, run 48678457947: 15 passed, 2 failed, both because a product or review created seconds earlier was expected on the public page, which is cached for 60 s; fixed in the specs (`golden/public-page.ts`, removed 25/12: the specs check the public API). Run 48682742763 on that fix: **17 passed** |
 > | D · break → Linear | done, 09/12 | see §D «Record» |
 > | E · rules | superseded | E1 was replaced by later rulings (full E2E on every PR that touches `frontend/` or `backend/app`, rule 40; full run per release, MEH-1932; burn-in, MEH-4371). E2 lives in `docs/TESTING.md` «Golden path». Two shards + 429-safe login: MEH-2895 |
 >
@@ -254,13 +254,13 @@ The server default fills existing rows with `false` (on PostgreSQL 11+ a constan
 | 2 | search (hero search, autocomplete) | search router | pytest |
 | 3 | map (markers, clusters, mini-map) | map/producers-geo endpoint | pytest |
 | 4 | sitemap | `frontend/app/sitemap.js` reads the same filtered endpoint | vitest on the sitemap builder + pytest on the endpoint |
-| 5 | JSON-LD (business page, WebSite/ItemList) | the business page omits it, and the page is `noindex` for a test business | vitest |
+| 5 | JSON-LD (business page, WebSite/ItemList) | a test business has no public page (404) | vitest |
 | 6 | IndexNow | `services/indexnow.py` skips any URL of a test business | pytest (no ping scheduled) |
 | 7 | emails / WhatsApp to real recipients | the send layer (`email.send_email`, `whatsapp.send_*`): for anything triggered by a test business or a test user, only `@example.com` addresses or `OTP_TEST_NUMBERS` go out; the rest is dropped and logged | pytest with the send layer recorded |
 | 8 | counts | the «N בתי עסק» counter, admin analytics, follower and alert fan-out, ratings aggregates, footer «only while they have items» gates | pytest per counter |
 | 9 | group buys / events / experiences / rescue / recipes lists that belong to a test business | the same filter, through the owner join | pytest per list |
 
-**Not excluded on purpose:** the test business's own dashboard, its direct URL for the golden-path run (`noindex`), and the admin views, where test rows get a marker. Its copy goes to Sapir for approval with the PR.
+**Not excluded on purpose:** the test business's own dashboard, its page by id for a signed-in admin (`/producer/<id>?preview=1`; its short address is 404), and the admin views, where test rows get a marker. Its copy goes to Sapir for approval with the PR.
 
 *Unverified, Phase 0 of C:* whether Resend accepts or drops sends to `example.com`.
 

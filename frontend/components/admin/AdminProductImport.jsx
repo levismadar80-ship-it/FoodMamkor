@@ -24,7 +24,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PRICE_UNITS } from "@/lib/product-price";
 import api from "@/lib/api";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
+import ListLoadError from "@/components/ui/ListLoadError";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -55,6 +59,8 @@ function parseRows(text) {
 export default function AdminProductImport({ producerId, onApproved, onDraftsChange, groupsVersion = 0 }) {
   const t = useTranslations("admin.producers.product_import");
   const tUnit = useTranslations("price_unit");  // MEH-2936
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState(/** @type {any[] | null} */ (null));
   const [result, setResult] = useState(/** @type {any} */ (null));
@@ -179,8 +185,9 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   const count = drafts?.length ?? 0;
 
   return (
-    <section className="bg-surface rounded-md border border-border p-4 md:p-6 space-y-4" data-testid="admin-product-import">
-      <h2 className="font-semibold text-lg text-primary">{t("title")}</h2>
+    <Card as="section" padding="wide" className="space-y-4" data-testid="admin-product-import">
+      {question}
+      <Heading level={2} size={3} className="text-primary">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
       <Textarea
@@ -192,7 +199,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
         dir="ltr"
         className="font-mono text-xs resize-y"
       />
-      <Button type="button" size="sm" onClick={onImport} disabled={busy || !text.trim()}>
+      <Button type="button" size="sm" onClick={onImport} busy={busy} disabled={!text.trim()}>
         {t("import_cta")}
       </Button>
 
@@ -227,12 +234,12 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-medium">{t("drafts_title", { count })}</h3>
         {count > 0 && (
-          <Button type="button" size="sm" variant="outlined" onClick={onApproveAll} disabled={busy}>
+          <Button type="button" size="sm" variant="outlined" onClick={onApproveAll} busy={busy}>
             {t("approve_all_cta", { count })}
           </Button>
         )}
       </div>
-      {loadFailed && <InlineMessage tone="error">{t("load_failed")}</InlineMessage>}
+      {loadFailed && <ListLoadError inline message={t("load_failed")} onRetry={load} testId="product-drafts-load-error" />}
       {drafts !== null && count === 0 && <p className="text-sm text-fg-muted" data-testid="drafts-empty">{t("drafts_empty")}</p>}
       {/* MEH-3872: until the drafts answer, the empty line's place is held
           unseen, so its arrival does not push the form below it down (the
@@ -247,7 +254,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
           {drafts?.map((d) => (
             <li key={d.id} className="flex items-center gap-3 py-2">
               <span className="flex-1 min-w-0">
-                <span className="block truncate">{d.name}</span>
+                <span className="block truncate own-direction">{d.name}</span>
                 {d.group_id && groupNames[d.group_id] && (
                   <span className="block truncate text-xs text-fg-muted" data-testid="draft-group">
                     {t("draft_group", { name: groupNames[d.group_id] })}
@@ -255,20 +262,20 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
                 )}
               </span>
               <span className="text-fg-muted shrink-0">
-                <span className="numeric" dir="ltr">
+                <span className="numeric">
                   {Number(d.price_min ?? 0)}
                   {"\u00A0"}
                   {MARKET.currencySymbol}
                 </span>{" "}
                 {tUnit(UNIT_KEYS.has(d.price_unit) ? d.price_unit : "unit")}
               </span>
-              <Button type="button" size="sm" variant="text" onClick={() => onDelete(d.id)} disabled={busy}>
+              <Button type="button" size="sm" variant="text" onClick={() => ask({ title: tAsk("draft.title", { name: d.name }), body: tAsk("draft.body"), confirm: tAsk("draft.confirm"), run: () => onDelete(d.id) })} busy={busy}>
                 {t("delete_cta")}
               </Button>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

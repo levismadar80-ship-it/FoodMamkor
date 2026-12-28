@@ -24,6 +24,7 @@ from _test_meh3263_order_route__common import OTHER_PHONE  # noqa: F401
 from _test_meh3263_order_route__common import PHONE  # noqa: F401
 from _test_meh3263_order_route__common import Shop  # noqa: F401
 from _test_meh3263_order_route__common import _status_assignments  # noqa: F401
+from _test_meh3263_order_route__common import owner_no_show  # noqa: F401
 from _test_meh3263_order_route__common import send  # noqa: F401
 from _test_meh3263_order_route__common import sent  # noqa: F401
 from _test_meh3263_order_route__common import slot_of  # noqa: F401
@@ -284,7 +285,7 @@ def test_asking_for_a_code_does_not_say_whether_a_phone_is_blocked(
     shop = Shop(db)
     recent = utc_now() - timedelta(days=1)
     for _ in range(create_module.NO_SHOW_LIMIT):
-        stored_order(db, shop, "no_show", closed_at=recent)
+        owner_no_show(db, shop, closed_at=recent)
     res = client.post(
         "/product-orders/phone-code", json={"producer_id": shop.id, "phone": PHONE}
     )

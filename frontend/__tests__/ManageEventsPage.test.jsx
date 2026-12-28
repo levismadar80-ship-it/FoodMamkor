@@ -3,7 +3,7 @@
  *
  * Covers the new logic: renders GET /events/mine (incl. inactive), the
  * cancel/reactivate toggle (PUT is_active flip, optimistic), and delete
- * (window.confirm → DELETE → row removed). AddressSearch/forms are not
+ * (our own question → DELETE → row removed). AddressSearch/forms are not
  * involved here. Mirrors the mocking style of EventExperienceAddress.test.jsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -11,6 +11,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
+import { confirmAsked } from "./helpers/ask-first";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -83,31 +84,34 @@ describe("MEH-1405 — ManageEventsPage", () => {
     expect(screen.queryByRole("button", { name: L.action_cancel })).toBeNull();
     openMenu("אירוע פעיל");
     pick(L.action_cancel);
+    confirmAsked(api.put);
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/events/e1", { is_active: false }),
     );
   });
 
-  it("delete confirms then DELETEs and removes the row", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("delete of an event with sign-ups asks, then DELETEs and removes the row", async () => {
+    api.get.mockResolvedValue({ data: EVENTS.map((event) => ({ ...event, registered_count: 3 })) });
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action_delete })).toBeNull();
     openMenu("אירוע פעיל");
     pick(L.action_delete);
+    expect(await screen.findByTestId("ask-first")).toHaveTextContent("אירוע פעיל");
+    confirmAsked(api.delete);
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/events/e1"));
     await waitFor(() => expect(screen.queryByText("אירוע פעיל")).not.toBeInTheDocument());
-    confirmSpy.mockRestore();
   });
 
-  it("delete does nothing when confirm is dismissed", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+  it("delete does nothing when the question is cancelled", async () => {
+    api.get.mockResolvedValue({ data: EVENTS.map((event) => ({ ...event, registered_count: 3 })) });
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     openMenu("אירוע פעיל");
     pick(L.action_delete);
+    fireEvent.click(await screen.findByTestId("ask-first-cancel"));
+    expect(screen.queryByTestId("ask-first")).toBeNull();
     expect(api.delete).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   // MEH-1655 — create-CTA count per list state. Numeric assertions on purpose:
@@ -184,5 +188,62 @@ describe("MEH-1405 — ManageEventsPage", () => {
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
     expect(screen.queryByTestId("events-pending-note")).toBeNull();
+  });
+});
+
+describe("MEH-4800 — «נרשמו מחוץ לאתר» on an event row", () => {
+  const OFFLINE = he.registration.list.offline_label;
+  const EV = {
+    id: "e1", title: "אירוע פעיל", event_date: "2099-01-01", city: "תל אביב", is_active: true,
+    registration_method: "site_form", max_participants: 10, registered_count: 4, participants_count: 2,
+  };
+  const show = async (over = {}) => {
+    api.get.mockResolvedValue({ data: [{ ...EV, ...over }] });
+    await renderPage();
+    expect(await screen.findByText(EV.title)).toBeInTheDocument();
+  };
+  const type = (n) => {
+    const field = screen.getByLabelText(OFFLINE);
+    fireEvent.change(field, { target: { value: String(n) } });
+    fireEvent.blur(field);
+    return field;
+  };
+
+  it.each([0, 1, 6])("shows the stored number (%i)", async (n) => {
+    await show({ participants_count: n });
+    expect(screen.getByLabelText(OFFLINE).value).toBe(String(n));
+  });
+
+  it("saves the number alone", async () => {
+    await show();
+    api.put.mockResolvedValue({ data: { ...EV, participants_count: 5 } });
+    type(5);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/events/e1", { participants_count: 5 }));
+  });
+
+  it("holds the number to the places the site sign-ups leave", async () => {
+    await show();
+    api.put.mockResolvedValue({ data: { ...EV, participants_count: 6 } });
+    type(9);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/events/e1", { participants_count: 6 }));
+  });
+
+  it("a failed save puts the old number back and says so", async () => {
+    await show();
+    api.put.mockRejectedValue({ response: { data: {} } });
+    const field = type(5);
+    await waitFor(() => expect(field.value).toBe("2"));
+    const { showToast } = await import("@/lib/toast");
+    expect(showToast.error).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no cap", { max_participants: null }],
+    ["another sign-up method", { registration_method: "whatsapp" }],
+    ["cancelled", { is_active: false }],
+    ["past", { event_date: "2020-01-01" }],
+  ])("no field: %s", async (_name, over) => {
+    await show(over);
+    expect(screen.queryByLabelText(OFFLINE)).toBeNull();
   });
 });

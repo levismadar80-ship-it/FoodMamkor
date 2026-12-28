@@ -2,6 +2,7 @@
 "use client";
 
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
+import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
 
 /**
@@ -47,20 +48,22 @@ export function SkeletonBlock({ as: Tag = "span", tone = "neutral", className = 
 
 /**
  * ProducerCard-shaped skeleton. Matches the flat white card (Sapir 15/12)
- * so we don't regress CLS: a 4:3 photo, body of name +
- * location + description + pills + footer rows, no icon grid.
+ * so we don't regress CLS: the card's tall photo, body of name +
+ * two lines of description + location + pills + footer rows, no icon grid.
  */
 export function SkeletonProducerCard() {
   return (
     <div
       className={`${CARD_SURFACE} skeleton-reveal flex flex-col`}
+      data-producer-card-skeleton=""
       aria-hidden="true"
     >
-      <div className="bg-background w-full aspect-[4/3]" />
+      <div className="bg-background w-full aspect-[25/27] sm:aspect-square" />
       <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1.5">
         <div className="skeleton-box rounded-lg h-[20px] w-[80%]" />
-        <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
         <div className="skeleton-box rounded-lg h-[14px] w-[90%]" />
+        <div className="skeleton-box rounded-lg h-[14px] w-[65%]" />
+        <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
         <div className="flex gap-1.5 mt-1">
           <div className="skeleton-box rounded-full h-[20px] w-[54px]" />
           <div className="skeleton-box rounded-full h-[20px] w-[48px]" />
@@ -336,10 +339,10 @@ export function SkeletonTiles({ count = 4, label, className = "", testId }) {
       testId={testId}
     >
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-surface-card border border-border rounded-lg p-4 space-y-3" aria-hidden="true">
+        <Card key={i} className="space-y-3" aria-hidden="true">
           <div className="skeleton-box rounded-lg h-[10px] w-[55%]" />
           <div className="skeleton-box rounded-lg h-[28px] w-[40%]" />
-        </div>
+        </Card>
       ))}
     </SkeletonStatus>
   );

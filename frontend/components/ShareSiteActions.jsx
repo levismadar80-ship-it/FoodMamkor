@@ -16,14 +16,15 @@ import Pressable from "@/components/ui/Pressable";
  * Purpose:  The ONE way the site asks a reader to share: a «שתפו» button that
  *           opens the phone's own share sheet (WhatsApp, Instagram, Facebook…
  *           are all inside it), with copy-link as the fallback where there is
- *           no sheet. `full` adds copy-link + email cards under it.
+ *           no sheet. `full` adds copy-link + email cards under it;
+ *           `line` is one text link, for a page whose own action is another.
  * Touches:  navigator.share · lib/clipboard (copyText) · mailto.
  * Does NOT: offer a WhatsApp-only share (Sapir 08/11 — sharing is the generic
  *           sheet; contact-the-business WhatsApp buttons are a different thing
  *           and live elsewhere) or share a single business page (ShareButton.jsx).
  * Related:  app/[locale]/share/ShareClient.jsx (the «ספרו עלינו» section on
  *           /recommend) · components/Footer.jsx (after the newsletter) ·
- *           components/RegistrationCta.jsx (after an event sign-up).
+ *           (not after an event sign-up: that is ui/DoneMessage).
  * History:  MEH-1160 (actions created in ShareClient) · MEH-1220/1223 (silent
  *           mailto + honest copy toasts) · MEH-2827 PR 5 (extracted, one
  *           «שתפו» replaces the WhatsApp button and «עוד דרכים לשתף»).
@@ -43,13 +44,17 @@ const SHARE_TONE = {
   dark: "bg-background text-primary hover:bg-surface-card",
 };
 
+// `full` stands under a form with its own green button: outlined, so the page
+// has one filled action (DESIGN.md «Action hierarchy», MEH-4467).
+const SHARE_OUTLINE = "border border-primary bg-surface-card text-primary hover:bg-primary/5 active:bg-primary/10";
+
 // MEH-3058: secondary actions are outlined pills, same shape as «שתפו» above them.
 const CARD_CLASSES =
   "flex items-center justify-center gap-2 rounded-full border border-primary bg-surface-card px-3 min-h-touch text-sm font-semibold text-primary text-center leading-tight hover:bg-primary/5 active:bg-primary/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * @param {object} props
- * @param {"full"|"compact"} [props.layout] full = «שתפו» + copy/email cards; compact = «שתפו» only.
+ * @param {"full"|"compact"|"line"} [props.layout] full = «שתפו» + copy/email cards; compact = «שתפו» only; line = a text link.
  * @param {"light"|"dark"} [props.tone] dark = on a bg-primary-dark surface (the footer).
  * @param {string} [props.url] what is shared; the site root by default.
  * @param {string} [props.title] share-sheet title; the brand by default.
@@ -114,12 +119,28 @@ export default function ShareSiteActions({
     }, MAIL_FALLBACK_MS);
   };
 
+  if (layout === "line") {
+    return (
+      <div className={className} data-testid="share-site-actions">
+        <Pressable
+          type="button"
+          onClick={share}
+          data-testid="share-native"
+          className="inline-flex min-h-touch items-center gap-2 rounded text-base font-semibold text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-ring"
+        >
+          <ShareNetwork size={18} aria-hidden="true" />
+          {t("h1")}
+        </Pressable>
+      </div>
+    );
+  }
+
   const shareButton = (
     <Pressable
       type="button"
       onClick={share}
       data-testid="share-native"
-      className={`flex w-full items-center justify-center gap-2 rounded-full ${SHARE_TONE[tone] ?? SHARE_TONE.light} ${layout === "full" ? "min-h-[52px] text-base" : "min-h-touch text-sm"} px-4 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`flex w-full items-center justify-center gap-2 rounded-full ${layout === "full" ? SHARE_OUTLINE : (SHARE_TONE[tone] ?? SHARE_TONE.light)} ${layout === "full" ? "min-h-[48px] text-base" : "min-h-touch text-sm"} px-4 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       <ShareNetwork size={18} aria-hidden="true" />
       {tShare("trigger")}

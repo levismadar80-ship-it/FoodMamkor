@@ -12,7 +12,7 @@ import { PickupIcon } from "@/lib/fulfillment-icons";
 // filter already established. The neutral is deliberately NOT a faded green — an
 // absent service axis must not read as a weaker version of a present one, which
 // a green tint would imply — so it takes the sand `background-alt` with
-// `fg-muted` text (#5c584f, the palette's quiet-but-AA foreground).
+// `fg-muted` text (the palette's quiet-but-AA foreground).
 //
 // Both are CLASSES, not inline values. An earlier revision of this block wrote
 // `var(--color-fg-muted, #6b6b6b)`, and no such custom property exists: the
@@ -57,6 +57,8 @@ export const FULFILLMENT_ICON_PX = 13;
  * Keys: with ONE service the delivery / pickup keys keep their `_only` names
  * (MEH-2046 test ids); with two or more each tag uses its bare key.
  * «בתיאום מראש» remains the only neutral tag — the one cell no filter returns.
+ * Sapir 26/12: it needs the owner's own answer. Nothing declared → no tag
+ * (this replaces the «neither» fallback above and below).
  *
  * MEH-2447: `byArrangement` is the owner's own answer («איסוף או ביקור בתיאום
  * מראש», producers.by_arrangement AND has_physical_location). It is a fourth
@@ -87,7 +89,9 @@ export function fulfillmentTags(
     if (partnerStores && !byArrangement) {
       return [{ key: "partner_stores", label: t("fulfillment.partner_stores"), Icon: null, neutral: true }];
     }
-    return [arranged];
+    // Sapir 26/12: nothing declared → nothing said. «בתיאום מראש» there was a
+    // claim nobody made (4 of 34 live businesses).
+    return byArrangement ? [arranged] : [];
   }
   const solo = count === 1;
   const tags = [];

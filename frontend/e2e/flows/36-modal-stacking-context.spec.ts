@@ -72,8 +72,6 @@ async function centreOf(page: Page, selector: string) {
 }
 
 test.describe("MEH-2215 — login prompt is not trapped in a stacking context", () => {
-  // Tall enough for the tab bar of a business with a long header: at 727 it sat
-  // below the fold for one seeded business in six, where a hit test finds nothing.
   test.use({ viewport: { width: 393, height: 960 } });
 
   test("a guest's gallery heart, when the browser keeps nothing, opens a modal that paints over Header AND tab bar", async ({
@@ -103,6 +101,13 @@ test.describe("MEH-2215 — login prompt is not trapped in a stacking context", 
       heart,
       `no visible favourite control on ${detailPath(producer)}`,
     ).toBeVisible({ timeout: 20_000 });
+    // The tab bar sits under the business's header, which has no fixed height: a
+    // long name or description put it below the fold, where a hit test finds
+    // nothing. The window grows to hold it, whichever business the feed gave.
+    const bar = page.locator("nav.sticky.z-30").first();
+    await expect(bar, "the /producer mobile tab bar must render on this viewport").toBeVisible();
+    const barBox = await bar.boundingBox();
+    await page.setViewportSize({ width: 393, height: Math.max(960, Math.ceil(barBox!.y + barBox!.height) + 80) });
     await heart.click();
 
     const dialog = page.getByRole("dialog").filter({ visible: true }).first();

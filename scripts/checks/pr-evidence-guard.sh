@@ -21,6 +21,10 @@
 #                       names Fable, or says Fable was refused (testing.md)
 #             security.md — backend/app/routers/ or auth.py change → a
 #                       `Security review:` line (the built-in /security-review)
+#             security.md — a sign-in, upload or permission file (is_cve_file)
+#                       → a `CVE check:` line (warns until CVE_BLOCK_FROM)
+#             rule 5a, money — a money file (is_money_file) → a `Money review:`
+#                       line, and a Reviewer that ran (warns until MONEY_BLOCK_FROM)
 # Touches:  nothing — reads the PR event (body, labels) and the diff; stdout only.
 # Does NOT: check that the evidence is true: that the screenshots were read,
 #           that the self-check was done, that the approval is real. It makes
@@ -51,6 +55,14 @@
 set -uo pipefail
 
 BLOCK_FROM="2026-11-22"
+# The `CVE check:` line (security.md, MEH-4467 24/12). The rule had no evidence
+# line, so a login change could merge with nobody having looked. Only a warning
+# until this day, so PRs that were already open get to add it.
+CVE_BLOCK_FROM="2026-12-30"
+# The `Money review:` line (MEH-3180, 27/12: the owner does not read code, so
+# the review of money code is done by a fresh model against a fixed list,
+# .claude/commands/adversarial-review-money.md). A warning until this day.
+MONEY_BLOCK_FROM="2027-01-03"
 HE_FILE="frontend/messages/he.json"
 
 . "$(dirname "${BASH_SOURCE[0]}")/lib/merge-queue-batch.sh"
@@ -59,6 +71,38 @@ if is_merge_queue_batch; then
   echo "pr-evidence-guard: skipped — Mergify batch PR; each queued PR passed it on its own (MEH-4440)"
   exit 0
 fi
+
+# Code that decides what is charged, returned or shown as paid. By name, so a new
+# file is in without an edit here; tests/test_money_scenarios.py makes a file
+# that talks to a payment provider carry one of these names.
+is_money_file() {
+  case "$1" in
+    backend/app/pricing.py|backend/app/services/group_buy_pricing.py) return 0 ;;
+    backend/app/services/product_order_paid.py|backend/app/services/product_order_quote.py) return 0 ;;
+    backend/app/services/product_order_create.py|backend/app/services/product_order_actions.py) return 0 ;;
+    backend/app/services/product_order_delivery.py|backend/app/services/product_order_shipping.py) return 0 ;;
+    backend/app/services/product_options.py|backend/app/services/capabilities.py) return 0 ;;
+    backend/app/utils/money.py|tests/test_money_scenarios.py) return 0 ;;
+    frontend/lib/money.js|frontend/lib/pricing.js|frontend/lib/pricing-today.js) return 0 ;;
+    frontend/lib/order-payments.js|frontend/lib/delivery-fee.js) return 0 ;;
+    backend/app/*|backend/alembic/versions/*)
+      case "${1##*/}" in
+        *billing*|*billable*|*payment*|*prepay*|*refund*|*receipt*|*invoice*|*charge*|*checkout*|*payout*) return 0 ;;
+      esac ;;
+  esac
+  return 1
+}
+
+# no_review LABEL BODY — every answer under LABEL (its line, or the first line
+# under its heading) says that no review was done. One real answer is enough.
+no_review() {
+  awk -v l="$(tr '[:upper:]' '[:lower:]' <<<"$1")" '
+    { t=tolower($0); gsub(/[*]/, "", t); sub(/^[[:space:]-]+/, "", t) }
+    index(t, l ":") == 1 { print substr(t, length(l) + 2); head=0; next }
+    t ~ ("^#+[[:space:]]+" l "[[:space:]]*$") { head=1; next }
+    head && t ~ /[^[:space:]]/ { print t; head=0 }' <<<"$2" |
+    { ! grep -qviE '^[[:space:]]*((skipped|not (needed|required|applicable|relevant)|n/?a|לא (נדרש|רלוונטי|צריך))([^[:alnum:]]|$)|(no|none|-+)?[[:space:].]*$)'; }
+}
 
 today_il() { [ -n "${PR_EVIDENCE_TODAY:-}" ] && { echo "$PR_EVIDENCE_TODAY"; return; }; TZ=Asia/Jerusalem date +%F; }
 
@@ -113,6 +157,14 @@ changed_files() {  # 0 ok, 1 no base, 2 git failed
     || git diff --name-only --diff-filter=d "${r/.../ }" 2>/dev/null || return 2
 }
 
+all_changed_files() {  # deleted files and the old name of a renamed one included
+  [ -n "${PR_EVIDENCE_ALL_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_ALL_FILES"; return 0; }
+  [ -n "${PR_EVIDENCE_FILES+x}" ] && { printf '%s\n' "$PR_EVIDENCE_FILES"; return 0; }
+  [ -n "$diff_range" ] || return 2
+  git diff --name-only --no-renames "$diff_range" 2>/dev/null \
+    || git diff --name-only --no-renames "${diff_range/.../ }" 2>/dev/null || return 2
+}
+
 he_added() {
   [ -n "${PR_EVIDENCE_HE_ADDED+x}" ] && { printf '%s\n' "$PR_EVIDENCE_HE_ADDED" | moved_out; return 0; }
   local r="$diff_range" d; [ -n "$r" ] || return "$diff_status"
@@ -141,6 +193,19 @@ is_ui_file() {
   # .md: a note for authors, never rendered — not a UI change (#5069)
   case "$1" in *__tests__*|*.test.*|*.spec.*|*.md) return 1 ;; esac
   return 0
+}
+
+# is_cve_file FILE — sign-in, token, upload and permission code, where
+# security.md asks for a web search of known holes in the libraries used.
+is_cve_file() {
+  case "$1" in
+    backend/app/auth.py|backend/app/routers/auth.py|backend/app/routers/auth_*.py|backend/app/routers/oauth.py|\
+    backend/app/routers/upload.py|backend/app/services/oauth_server.py|backend/app/services/oauth_verifiers.py|\
+    backend/app/services/verify_session.py|backend/app/middleware.py|backend/app/services/order_access.py|\
+    backend/app/routers/admin_passkey.py|backend/app/services/admin_passkey.py|\
+    backend/app/routers/chat_owner_photo.py|backend/app/routers/menu_import.py) return 0 ;;
+  esac
+  return 1
 }
 
 # Keep actual top-level declarations; Markdown examples and comments are not evidence.
@@ -255,7 +320,7 @@ no_capture = re.compile(
     r"\b(?:the )?(?:line itself|changed (?:UI|state|feature)) is not in "
     r"(?:them|the (?:screenshots|captures))\b", re.I
 )
-label = re.compile(r"^(reviewer|fable|security review|/security-review|screenshots|self-check|copy approved)\s*:\s*(.*)$", re.I)
+label = re.compile(r"^(reviewer|fable|security review|/security-review|screenshots|self-check|copy approved|cve check|money review)\s*:\s*(.*)$", re.I)
 heading = re.compile(r"^#{1,6}\s+(.+)$")
 section = ""
 section_started = False
@@ -288,7 +353,7 @@ for raw in sys.stdin:
         section = field(m.group(1)) if h else ""
         check_value(field(m.group(1)), m.group(2).strip())
         continue
-    names = {"reviewer", "independent review", "fable", "security review", "/security-review", "screenshots", "self-check", "copy approved"}
+    names = {"reviewer", "independent review", "fable", "security review", "/security-review", "screenshots", "self-check", "copy approved", "cve check", "money review"}
     if h and line.lower() in names:
         section = "reviewer" if line.lower() == "independent review" else field(line)
         continue
@@ -351,7 +416,7 @@ for line in chunks:
     plain = re.sub(r"^[-*+]\s+", "", line).replace("**", "")
     if re.match(r"(?i)^skills\s*:", plain):
         continue
-    lab = re.match(r"(?i)^(self-check|screenshots|copy approved|security review|/security-review|fable)\s*:", plain)
+    lab = re.match(r"(?i)^(self-check|screenshots|copy approved|security review|/security-review|fable|money review)\s*:", plain)
     if lab and lab.group(1).lower().lstrip("/") in skip:
         continue
     plain = re.sub(r"`[^`]*`", " ", plain)
@@ -372,7 +437,7 @@ skipped_screenshot_review() {
 }
 
 check() {
-  local incomplete body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" missing=()
+  local incomplete body labels files rc he diff_range="" diff_status=1 ui="" code="" router="" red="" cve="" money="" missing=()
   body="$(pr_body)"; rc=$?
   if [ "$rc" -eq 1 ]; then echo "pr-evidence-guard: skipped — not a pull request"; return 0; fi
   [ "$rc" -eq 3 ] && missing+=("this is a pull_request event but its payload could not be read")
@@ -398,6 +463,7 @@ check() {
       case "$f" in frontend/*|backend/app/*) code="$f" ;; esac
       case "$f" in backend/app/routers/*|backend/app/auth.py) router="$f" ;; esac
       case "$f" in backend/alembic/versions/*|backend/app/auth.py|backend/app/routers/upload.py) red="$f" ;; esac
+      is_cve_file "$f" && cve="$f"
     done <<<"$files"
     he="$(he_added)"; rc=$?
     [ "$rc" -eq 2 ] && missing+=("could not read the $HE_FILE diff")
@@ -419,7 +485,8 @@ check() {
     if [ -n "$code" ]; then
       local owed s
       # Labels whose rule does not apply to this diff are not owed (same scopes as above).
-      local skip=()
+      # A money answer says what is still not known («not checked: no provider yet»).
+      local skip=("money review")
       [ -n "$ui" ] || skip+=("self-check" "screenshots")
       { [ "$rc" -eq 0 ] && printf '%s\n' "$he" | has_hebrew; } || skip+=("copy approved")
       [ -n "$router" ] || skip+=("security-review" "security review")
@@ -459,6 +526,46 @@ check() {
       answered "Security review" "$body" ||
         grep -qiE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?/security-review:(\*\*)?[[:space:]]*[^[:space:]*]' <<<"$body" ||
         missing+=("security.md: $router changed but no 'Security review:' or '/security-review:' line (findings, or 'no findings')")
+    fi
+  fi
+  if [ -n "$cve" ]; then
+    local cve_msg=""
+    if grep -qx "cve check" <<<"$incomplete"; then
+      cve_msg="security.md: $cve changed but the CVE check is explicitly pending or incomplete"
+    elif ! answered "CVE check" "$body" ||
+      grep -qiE '^[^[:alnum:]]*CVE check:[[:space:]*]*(skipped|no|n/?a|-+|none)[[:space:].*]*$' <<<"$body"; then
+      cve_msg="security.md: $cve changed but no 'CVE check:' line (the libraries you searched for known holes, and what you found or 'none apply')"
+    fi
+    if [ -n "$cve_msg" ] && [[ "$(today_il)" < "$CVE_BLOCK_FROM" ]]; then
+      echo "::warning::pr-evidence-guard WARNING (blocking from $CVE_BLOCK_FROM): $cve_msg"
+    elif [ -n "$cve_msg" ]; then
+      missing+=("$cve_msg")
+    fi
+  fi
+  # Deleted and renamed files too: removing a check on money is a money change.
+  if [ "$rc" -ne 2 ]; then
+    local every=""
+    every="$(all_changed_files)" || missing+=("could not list every changed file, deleted ones included, so money files cannot be ruled out")
+    while IFS= read -r f; do
+      [ -n "$f" ] && is_money_file "$f" && money="$f"
+    done <<<"$every"
+  fi
+  if [ -n "$money" ]; then
+    local money_msg=""
+    if grep -qx "money review" <<<"$incomplete"; then
+      money_msg="rule 5a: $money changed but the Money review is explicitly pending or incomplete"
+    elif ! answered "Money review" "$body" || no_review "Money review" "$body"; then
+      money_msg="rule 5a: $money changed but no 'Money review:' line (what the fresh reviewer found with .claude/commands/adversarial-review-money.md; money code always gets one)"
+    elif ! reviewed "$body"; then
+      # The rule-5a check above sees no deleted file, so a PR that only deletes one lands here.
+      money_msg="rule 5a: $money changed but no 'Reviewer:' line; money code always gets a review"
+    elif answered "Reviewer" "$body" && no_review "Reviewer" "$body"; then
+      money_msg="rule 5a: $money changed but the Reviewer line says no review was needed; money code always gets one"
+    fi
+    if [ -n "$money_msg" ] && [[ "$(today_il)" < "$MONEY_BLOCK_FROM" ]]; then
+      echo "::warning::pr-evidence-guard WARNING (blocking from $MONEY_BLOCK_FROM): $money_msg"
+    elif [ -n "$money_msg" ]; then
+      missing+=("$money_msg")
     fi
   fi
   if [ "${#missing[@]}" -eq 0 ]; then echo "pr-evidence-guard: OK"; return 0; fi
@@ -611,6 +718,51 @@ self_test() {
   # freshly fetched base needs (120 commits past it, more than --depth=100).
   if range_case >/dev/null 2>&1; then echo "  [ok] base moved past the fetch depth → merge base found"
   else echo "  [XX] base moved past the fetch depth → no merge base"; status=1; fi
+  local red_ok=$'Reviewer: Sonnet\nFable: none open\nSecurity review: no findings'
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth.py, no CVE line" FAIL "$red_ok" "" "backend/app/auth.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "auth router, CVE line pending" FAIL "$red_ok"$'\nCVE check: pending' "" "backend/app/routers/auth.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "admin passkey, CVE line only says skipped" FAIL "$red_ok"$'\nCVE check: skipped' "" "backend/app/services/admin_passkey.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "middleware, no CVE line" FAIL "$red_ok" "" "backend/app/middleware.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "upload.py, CVE line answered" PASS "$red_ok"$'\nCVE check: pillow, python-multipart: none apply' "" "backend/app/routers/upload.py" ""
+  CASE_TODAY="$CVE_BLOCK_FROM" run_case "another router owes no CVE line" PASS "$red_ok" "" "backend/app/routers/orders.py" ""
+  CASE_TODAY="2026-12-29" run_case "auth.py, no CVE line, the day before only warns" PASS "$red_ok" "" "backend/app/auth.py" ""
+  local rv="Reviewer: Sonnet, 1 fixed" mr=$'\nMoney review: double press and refund read, 1 fixed'
+  local ms="backend/app/services/billing_month.py" d="$MONEY_BLOCK_FROM"
+  CASE_TODAY="$d" run_case "money file, no Money review line" FAIL "$rv" "" "$ms" ""
+  CASE_TODAY="$d" run_case "money file, Money review answered" PASS "$rv$mr" "" "$ms" ""
+  CASE_TODAY="$d" run_case "money file, Money review pending" FAIL "$rv"$'\nMoney review: pending' "" "$ms" ""
+  CASE_TODAY="$d" run_case "money file, Money review n/a" FAIL "$rv"$'\nMoney review: n/a, small change' "" "$ms" ""
+  CASE_TODAY="$d" run_case "money review found nothing is an answer" PASS "$rv"$'\nMoney review: nothing found; 6 of 14 lines fit' "" "$ms" ""
+  local m; for m in "no findings" "none found, lines 1-6 checked" "No business pays more; 6 lines read" \
+    "lines 1-6 read, refund path not checked" "העמלה יורדת. לא נבדק: בדיקה מול הספק, כי אין עדיין ספק."; do
+    CASE_TODAY="$d" run_case "a real money answer: $m" PASS "$rv"$'\n**Money review:** '"$m" "" "$ms" ""
+  done
+  for m in "none" "No." "not applicable" "not needed, small change" "לא נדרש, שינוי קטן"; do
+    CASE_TODAY="$d" run_case "no money review: $m" FAIL "$rv"$'\n- Money review: '"$m" "" "$ms" ""
+    CASE_TODAY="$d" run_case "no money review, heading: $m" FAIL "$rv"$'\n## Money review\n\n'"$m" "" "$ms" ""
+  done
+  CASE_TODAY="$d" run_case "money review as a heading" PASS "$rv"$'\n## Money review\nrefund read, fine' "" "$ms" ""
+  CASE_TODAY="$d" run_case "a skipped second reviewer beside a real one" PASS "$rv"$'\nReviewer: skipped Fable'"$mr" "" "$ms" ""
+  CASE_TODAY="$d" run_case "none left is a real Reviewer line" PASS $'Reviewer: none of the 3 findings left (Sonnet)'"$mr" "" "$ms" ""
+  CASE_TODAY="$d" run_case "a deleted money file" FAIL "$rv" "" "backend/app/main.py" "" $'backend/app/main.py\nbackend/app/services/prepay_refunds.py'
+  local gone="backend/app/services/prepay_refunds.py"
+  CASE_TODAY="$d" run_case "only deletes a money file, no Reviewer" FAIL "${mr#?}" "" "" "" "$gone"
+  CASE_TODAY="$d" run_case "only deletes a money file, both lines" PASS "$rv$mr" "" "" "" "$gone"
+  CASE_TODAY="$d" run_case "renames a money file away, no Reviewer" FAIL "${mr#?}" "" "docs/a.md" "" $'docs/a.md\n'"$gone"
+  # The list with the deleted files could not be read: red, never «no money file».
+  if (all_changed_files() { return 2; }; PR_EVIDENCE_TODAY="$d" PR_EVIDENCE_BODY="$rv" PR_EVIDENCE_LABELS="" PR_EVIDENCE_FILES="docs/a.md" \
+      PR_EVIDENCE_HE_ADDED="" GITHUB_HEAD_REF="" check >/dev/null 2>&1); then
+    echo "  [XX] unreadable list of changed files → PASS, expected FAIL"; status=1
+  else echo "  [ok] unreadable list of changed files → FAIL"; fi
+  # Every file is_money_file names is a real one: a renamed file must not drop out.
+  for m in $(declare -f is_money_file | grep -oE '(backend|frontend|tests)/[A-Za-z0-9_./-]+\.(py|js)'); do
+    [ -f "$m" ] || { echo "  [XX] is_money_file names a file that does not exist: $m"; status=1; }
+  done
+  CASE_TODAY="$d" run_case "money file, Reviewer not needed" FAIL $'Reviewer: not needed, tests pass'"$mr" "" "$ms" ""
+  CASE_TODAY="$d" run_case "a new payment client is a money file" FAIL "$rv" "" "backend/app/services/payment_provider.py" ""
+  CASE_TODAY="$d" run_case "the price list is a money file" FAIL "$rv" "" "backend/app/pricing.py" ""
+  CASE_TODAY="$d" run_case "another service owes no Money review" PASS "$rv" "" "backend/app/services/search.py" ""
+  CASE_TODAY="2027-01-02" run_case "money file the day before only warns" PASS "$rv" "" "$ms" ""
   CASE_TODAY="2026-11-21" run_case "before BLOCK_FROM only warns" PASS "" "" "backend/app/main.py" ""
   local got; got="$(GITHUB_HEAD_REF= GITHUB_BASE_REF= GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/nonexistent PR_EVIDENCE_TODAY="$BLOCK_FROM" \
     PR_EVIDENCE_FILES="docs/a.md" PR_EVIDENCE_HE_ADDED="" check >/dev/null 2>&1; echo $?)"

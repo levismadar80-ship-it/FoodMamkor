@@ -32,6 +32,7 @@ from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
+from app.services.sanitization import person_name
 
 Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be
@@ -185,7 +186,7 @@ class OrderCreateIn(BaseModel):
     @field_validator("customer_name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = _clean(value) or ""
+        cleaned = person_name(value)  # MEH-4900
         if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
             raise ValueError(NAME_DETAIL)
         return cleaned
@@ -243,6 +244,9 @@ class OrderQuoteOut(BaseModel):
     delivery_fee_agorot: int
     total_agorot: int
     has_estimate: bool
+    # MEH-4857: the total from which delivery or shipping is free, when
+    # there is a fee to waive; the sheet shows how much is left to it.
+    free_above_agorot: int | None = None
 
 
 class BuyerRefIn(BaseModel):
@@ -254,6 +258,14 @@ class BuyerRefIn(BaseModel):
 
     token: str | None = Field(default=None, min_length=20, max_length=100)
     order_id: UUID | None = None
+
+
+# MEH-3180: PRODUCT_ORDER_BUYER_ANSWERS, spelled out for the API contract.
+BuyerAnswer = Literal["came", "received", "not_received", "paid_more"]
+
+
+class BuyerReportIn(BuyerRefIn):
+    answer: BuyerAnswer
 
 
 class OrderLineOut(BaseModel):
@@ -329,10 +341,22 @@ class BuyerOrderOut(_OrderOut):
     # Present only while the order is confirmed or ready.
     pickup_code: str | None
     can_cancel: bool
+    # MEH-4467: the deadline to show after sending; None when there is none.
+    cancel_until: datetime | None = None
     # MEH-3620: the verified-review link, only once the order was handed.
     review_url: str | None = None
     # MEH-3976: what the business wrote when it declined or cancelled.
     business_note: str | None = None
+    # MEH-4467: it expired waiting for the buyer, not for the business.
+    lapsed_proposal: bool = False
+    # A cancelled order she may already have paid for: the page says whom to ask.
+    refund_note: bool = False
+    # MEH-4467: who cancelled, so the page can say it.
+    cancelled_by_business: bool = False
+    # MEH-4467: she answered the reminder that she can't come at the agreed time.
+    cant_come: bool = False
+    # MEH-4858: the business's board showed it while it was pending.
+    seen_by_business: bool = False
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
     # MEH-4199: the business's prepay link while this order is owed for at
@@ -340,6 +364,10 @@ class BuyerOrderOut(_OrderOut):
     prepay_link: str | None = None
     # "advance" or "deposit" with a link (the button's «מראש» / «מקדמה»).
     prepay_timing: str | None = None
+    # MEH-3180: the answers this order takes now ([] = it asks nothing), and
+    # the one she gave.
+    answer_options: list[BuyerAnswer] = []
+    buyer_answer: BuyerAnswer | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -376,6 +404,8 @@ class BusinessOrderOut(_OrderOut):
     arrival_asked_at: datetime | None = None
     # Sapir 16/12: the buyer tapped «לא מסתדר לי»; None = not.
     arrival_cant_at: datetime | None = None
+    # MEH-3180: marked «לא הגיע», and the buyer says she came.
+    buyer_says_came: bool = False
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
@@ -515,6 +545,25 @@ class DeclineIn(NoteIn):
 # fits (the board pages open orders by 50); more is a second tap.
 BULK_ORDERS_MAX = 50
 BULK_ORDERS_DETAIL = f"אפשר לעדכן עד {BULK_ORDERS_MAX} הזמנות בפעם אחת"
+
+
+class SeenIn(BaseModel):
+    """MEH-4858: the pending orders the business's board has on screen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    order_ids: list[UUID] = Field(min_length=1, max_length=BULK_ORDERS_MAX)
+
+    @field_validator("order_ids", mode="before")
+    @classmethod
+    def _cap_ids(cls, value: Any) -> Any:
+        return cap_list(value, BULK_ORDERS_MAX, BULK_ORDERS_DETAIL)
+
+
+class SeenOut(BaseModel):
+    """How many of them were stamped now (a seen or moved order is not)."""
+
+    seen: int
 
 
 class BulkActionIn(BaseModel):

@@ -243,7 +243,12 @@ class TestProducerWritePoints:
     def test_admin_create_pings_the_auto_approved_page(self, client, db, posts):
         resp = client.post(
             "/admin/producers",
-            json={"name": "משק אינדקס", "city": "חיפה", "slug": "meshek-index"},
+            json={
+                "name": "משק אינדקס",
+                "city": "חיפה",
+                "slug": "meshek-index",
+                "by_arrangement": True,
+            },
             headers=_admin(db),
         )
         assert resp.status_code == 201, resp.text

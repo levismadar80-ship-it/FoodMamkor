@@ -130,11 +130,6 @@ vi.mock("next-intl", () => {
     "admin.users.confirm.demote":
       "את בטוחה שברצונך להסיר הרשאות אדמין מ{name}?",
     "admin.users.confirm.submitting": "...",
-    "admin.users.confirm.confirm": "אישור",
-    "admin.users.pagination.page_size": "שורות בעמוד",
-    "admin.users.pagination.prev": "הקודם",
-    "admin.users.pagination.next": "הבא",
-    "admin.users.pagination.page_of": "עמוד {page} מתוך {total}",
     "admin.common.search": "חיפוש",
     "admin.common.cancel": "ביטול",
     "admin.common.loading_f": "בטעינה…",

@@ -15,7 +15,7 @@
  *           (backend/app/services/product_lead_days.py).
  * Related:  lib/product-weekdays.js `takesSlot` (the same rule in the sheet)
  * History:  MEH-3932 (creation, 27/11/2026) · MEH-3957 (no fixed width) ·
- *           MEH-4012 (up to 30 days)
+ *           MEH-4012 (up to 30 days) · MEH-4467 (keeps focus while saving)
  */
 
 import { useTranslations } from "next-intl";
@@ -55,8 +55,11 @@ export default function LeadDaysField({ id, value, busy, onSave }) {
         // the select under its label when both don't fit.
         className="max-w-full min-h-touch"
         value={current}
-        disabled={busy}
+        // aria-busy, not disabled: a disabled select drops keyboard focus on
+        // every save (as the switches in OrderProductsCard.jsx).
+        aria-busy={busy}
         onChange={(/** @type {any} */ e) => {
+          if (busy) return;
           const next = e.target.value;
           if (next !== current) onSave(next === "" ? null : Number(next));
         }}

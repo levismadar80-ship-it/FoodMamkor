@@ -36,6 +36,11 @@ describe("serving hours on the slots", () => {
     expect(starts).toEqual(["08:00", "11:30"]);
   });
 
+  it("a parcel leaves on a day, so its slot ignores the serving hours", () => {
+    const parcel = { ...at("07:30"), fulfilment: "shipping" };
+    expect(slotsForProducts([parcel, at("07:30")], [dish("a", BREAKFAST)], NOW)).toEqual([parcel]);
+  });
+
   it("many dishes with hours that never meet: no slot, and the one to name frees one", () => {
     const breakfast = dish("breakfast", BREAKFAST);
     const dinner = dish("dinner", { start: "14:00", end: "22:00" });

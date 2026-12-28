@@ -1,5 +1,4 @@
 // @ts-check
-
 /**
  * RadioCard — one option of a radio group, as a bordered row (MEH-3180).
  *
@@ -8,14 +7,20 @@
  *           tappable row that turns green when picked. The caller wraps the
  *           options in a <fieldset> with a <legend>.
  * Does NOT: hold the group's state or its legend; a short on/off choice with
- *           no explanation is PillChoice.
- * Related:  components/RegistrationMethodField.jsx (the look comes from it),
+ *           no explanation is PillChoice; a list that folds to the option
+ *           picked is ChoiceDisclosure. Here every option stays on screen,
+ *           because the choice is about money and nothing is preselected.
+ * Related:  ui/Checkbox.jsx (the input and its row),
  *           components/producer/BillingTrackChoice.jsx.
- * History:  MEH-3180 (creation: the second place that needed this row).
+ * History:  MEH-3180 (creation).
  *
  * @example
  * <RadioCard id="a" name="how" value="a" label="..." hint="..." checked onPick={pick} />
- *
+ */
+
+import Checkbox from "@/components/ui/Checkbox";
+
+/**
  * @param {{
  *   id: string,
  *   name: string,
@@ -31,23 +36,19 @@
 export default function RadioCard({ id, name, value, label, hint, hintSize = "xs", checked, disabled = false, onPick }) {
   const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <label
-      htmlFor={id}
-      className={`flex items-start gap-3 rounded-sm border px-3 py-3 min-h-touch ${
+    <Checkbox
+      radio
+      id={id}
+      name={name}
+      value={value}
+      checked={checked}
+      disabled={disabled}
+      aria-describedby={hintId}
+      onChange={() => onPick(value)}
+      className={`flex items-start gap-3 rounded-sm border px-3 py-3 ${
         checked ? "border-primary bg-green-50" : "border-border bg-surface"
-      } ${disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:border-primary"}`}
+      } ${disabled ? "" : "hover:border-primary"}`}
     >
-      <input
-        id={id}
-        type="radio"
-        name={name}
-        value={value}
-        checked={checked}
-        disabled={disabled}
-        aria-describedby={hintId}
-        onChange={() => onPick(value)}
-        className="mt-1 accent-primary"
-      />
       <span className="min-w-0">
         <span className="block font-medium text-text">{label}</span>
         {hint && (
@@ -56,6 +57,6 @@ export default function RadioCard({ id, name, value, label, hint, hintSize = "xs
           </span>
         )}
       </span>
-    </label>
+    </Checkbox>
   );
 }

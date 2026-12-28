@@ -1,7 +1,7 @@
 // MEH-3540: part 3 of 3 of the former home.spec.ts, split mechanically by
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_home-shared.ts.
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { test, expect } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
@@ -429,7 +429,7 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
     expect(counted || first.includes(CTA.body_l1), "line 1 is the count or the generic line").toBe(true);
     expect(counted && first.includes(CTA.body_l1), "never both").toBe(false);
     for (const line of [CTA.body_l2, CTA.body_l3]) await expect(cta).toContainText(line);
-    // MEH-2824: the band's one button is «מצטרפים», like /join (home.cta.button retired).
+    // MEH-2824: the band's one button is «פותחים חנות», like /join (home.cta.button retired).
     // MEH-2983: the home band leads to /join, the main door for businesses.
     await expect(cta.getByRole("link", { name: he.join.cta })).toHaveAttribute("href", /\/join$/);
   });
@@ -487,6 +487,20 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
 
 });
 
+/**
+ * Answers the page a fixture business links to. The businesses here exist only
+ * in the stubs, so the real address asked the backend for one it does not have,
+ * and on staging runs a slow answer drew an error page (React error 441,
+ * MEH-4796) or a late not-found page (CLS 1.0, MEH-4834) after the click under
+ * test had already worked. That page is not what these tests check. Next opens
+ * an answer that is not its own as a full page load; moving without one is
+ * covered by «Back from a third business» below.
+ */
+async function answerBusinessPage(page: Page, slug: string): Promise<void> {
+  await page.route((url) => url.pathname === `/${slug}`, (route) =>
+    route.fulfill({ contentType: "text/html", body: `<!doctype html><title>${slug}</title><main>${slug}</main>` }));
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › recently viewed (task 13)", () => {
   const stamped = (ids: string[]) =>
@@ -496,6 +510,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   //   horizontal row of image+name+city cards, and a card navigates.
   test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id, P5.id])); // three: one or two show nothing (MEH-3080)
+    await answerBusinessPage(page, P1.slug);
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
     await expect(band).toBeVisible(FIRST_PAINT);
@@ -779,7 +794,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     for (const heading of [HERO_SEARCH.section_producers, HERO_SEARCH.section_categories, HERO_SEARCH.section_cities]) {
       await expect(dropdown).toContainText(heading);
     }
-    await expect(dropdown.getByRole("option"), "one row per group in this fixture").toHaveCount(3);
+    await expect(dropdown.getByRole("option"), "one row per group in this fixture, under the «search for …» row").toHaveCount(4);
   });
 
   // MT:MEH-99:5 — ArrowDown/Up walk the FLAT row list and Enter opens the
@@ -794,6 +809,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
         cities: [CITY],
       },
     });
+    await answerBusinessPage(page, P1.slug);
     await gotoHome(page);
     await openSearch(page);
     // A keyboard walk: park the pointer off the list first. The tap that opened
@@ -805,7 +821,8 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     // A typed query keeps Enter for broad search until keyboard navigation starts.
     const options = dropdown.getByRole("option");
-    await expect(options).toHaveCount(3, FIRST_PAINT);
+    await expect(options).toHaveCount(4, FIRST_PAINT);
+    await expect(options.first().getByTestId("hero-search-query")).toBeVisible();
     await expect(heroSearch(page)).not.toHaveAttribute("aria-activedescendant");
     const expectActive = async (index: number) => {
       const option = options.nth(index);
@@ -818,8 +835,10 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await expectActive(0);
     await heroSearch(page).press("ArrowDown");
     await expectActive(1);
+    await heroSearch(page).press("ArrowDown");
+    await expectActive(2);
     await heroSearch(page).press("ArrowUp");
-    await expectActive(0);
+    await expectActive(1);
     await heroSearch(page).press("Enter");
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });
@@ -873,7 +892,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   });
 });
 
-test("neighboring business cards keep descriptions with their titles and align their details rows", async ({ page }) => {
+test("neighboring business cards start their descriptions and details rows at one height", async ({ page }) => {
   await consent(page);
   await gotoWithFeed(page);
   const grid = scope(page).getByTestId("home-producers-grid");
@@ -889,28 +908,23 @@ test("neighboring business cards keep descriptions with their titles and align t
       return {
         top: Math.round(card.getBoundingClientRect().top),
         divider: details.getBoundingClientRect().top,
-        contextGap: context.getBoundingClientRect().top - context.previousElementSibling!.getBoundingClientRect().bottom,
+        context: context.getBoundingClientRect().top,
         stroke: getComputedStyle(details).borderBlockStartWidth,
         detailsOverflow: details.scrollWidth - details.clientWidth,
         mediaHeight: media.getBoundingClientRect().height,
       };
     });
-    const namePlates = [...el.querySelectorAll('[data-testid="card-name-plate"]')].map((name) => {
-      const style = getComputedStyle(name);
-      return style.display === "none"
-        || Math.abs(name.getBoundingClientRect().height - parseFloat(style.lineHeight)) <= 1;
-    });
-    return { cards, namePlates, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
+    return { cards, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
   });
   const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
   expect(firstRow.length).toBeGreaterThanOrEqual(2);
-  expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
-  // No divider line any more (Sapir 15/12: a flat white card with no rules
-  // inside); the details row still never spills sideways.
-  expect(firstRow.every((card) => card.stroke === "0px" && card.detailsOverflow <= 1)).toBe(true);
+  // One thin line above the details (the short card Sapir picked 26/12, instead
+  // of the 15/12 card with no line); the details row still never spills sideways.
+  expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
   expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
-  expect(firstRow.every((card) => card.contextGap >= 0 && card.contextGap <= 8),
-    "one- and two-line titles should not reserve a blank title row in their neighbors").toBe(true);
+  // Sapir 26/12/2026: the description starts at one height across the row.
+  const contexts = firstRow.map((card) => card.context);
+  expect(layout.hasSubgrid ? Math.max(...contexts) - Math.min(...contexts) : 0).toBeLessThanOrEqual(1);
   const dividers = firstRow.map((card) => card.divider);
   expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
 });

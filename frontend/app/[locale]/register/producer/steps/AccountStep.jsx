@@ -9,12 +9,14 @@ import { useState } from "react";
 import PasswordStrength from "@/components/PasswordStrength";
 import ProducerOAuthButtons from "@/components/ProducerOAuthButtons";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import { passwordValid, validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { STEP } from "../registerProducerShared";
 import { typedDir } from "@/lib/typed-dir";
+import RequiredNote from "@/components/ui/RequiredNote";
 import MissingCount from "./MissingCount";
 
 const V = "auth.register.producer.validation";
@@ -48,7 +50,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
   const emailError = showEmail && problems.email ? t(problems.email) : "";
   return (
     <div className="space-y-4" data-testid="register-frame-account">
-      <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</h2>
+      <Heading level={2} size={3}>{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</Heading>
       {/* MEH-3663: the step-top «אפשר לעצור…» line and the «כל בית עסק עובר
           אישור אישי» card are gone (Sapir 22/11) — the frame opens on the
           sign-in options. Manual approval itself is unchanged (DNA lock). */}
@@ -77,6 +79,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           key is repurposed as an example placeholder. required attr added.
           (F3): min-h-touch enforces the WCAG 2.5.5 touch-target floor,
           matching CitySearch.jsx:118. */}
+      <RequiredNote />
       <Input
         id="producer-account-name"
         label={t("auth.register.producer.fields.name_label")}
@@ -117,7 +120,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           finger would miss that press. The negative margin sits it in the
           normal gap between two fields, so an empty line leaves no hole.
           After «הבא» every error gets the full gap below it. */}
-      <p id="register-email-error" aria-live="polite" className={`min-h-4 text-xs text-error text-start ${attempted && emailError ? "mt-1.5" : "mt-1 -mb-2.5"}`}>{emailError}</p>
+      <p id="register-email-error" aria-live="polite" className={`min-h-5 md:min-h-4 text-xs text-error text-start ${attempted && emailError ? "mt-1.5" : "mt-1 -mb-2.5"}`}>{emailError}</p>
       </div>
       <EmailTypoHint fieldId="producer-account-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       {/* MEH-328 Chunk C: emailExistsWarning render block removed
@@ -134,7 +137,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           id="producer-account-password"
           type="password"
           data-testid="register-account-password"
-          placeholder={t("auth.register.producer.fields.password")}
+          placeholder={t("forms.password.placeholder_default")}
           value={form.password}
           onChange={set("password")}
           error={passwordError}

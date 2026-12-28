@@ -80,4 +80,19 @@ test.describe("MEH-3878 the footer waits for the page", () => {
     await expect.poll(() => display(true)).not.toBe("none");
     await expect(footer).toBeVisible();
   });
+
+  // /producers draws its own placeholder (8 cards for a list of 24). Without
+  // the marker the footer showed under it, and the cards pushed it away from a
+  // reader who had scrolled: CLS 0.6 in 88-focus-not-covered, on and off.
+  test("/producers: the placeholder for the list carries the marker", async ({ page }) => {
+    await page.goto("/producers");
+    // The HTML as sent: in the live page the placeholder is gone within 300 ms.
+    const found = await page.evaluate(async () => {
+      const html = await (await fetch("/producers")).text();
+      const placeholders = Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll(".skeleton-reveal"));
+      return { count: placeholders.length, bare: placeholders.filter((el) => !el.closest("[data-route-loader]")).length };
+    });
+    expect(found.count, "placeholder cards in the HTML").toBeGreaterThan(0);
+    expect(found.bare, "placeholder cards outside the marker").toBe(0);
+  });
 });

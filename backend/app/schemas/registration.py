@@ -21,6 +21,7 @@ from pydantic import (
 )
 from app.limits import (
     DELIVERY_CITIES_DETAIL,
+    ID_TOKEN_MAX,
     MAX_DELIVERY_CITIES,
     MAX_SMALL_LIST,
     cap_list,
@@ -38,9 +39,12 @@ from app.schemas.market_stands import (  # MEH-4423
 )
 from app.schemas.partner_stores import (
     LOCATION_MODE_MESSAGE,
+    MAX_PARTNER_STORES,
     NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
+    has_location_way,
+    normalize_partner_stores,
 )
-from app.validation_messages import not_in_list
+from app.validation_messages import NUL_IN_TEXT, not_in_list
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
@@ -60,7 +64,34 @@ from app.schemas.schemas import (
 )
 
 
-class UserRegister(BaseModel):
+class _StorableText(BaseModel):
+    """MEH-4891: Postgres text cannot hold a NUL character. Refused here, before
+    the handler does anything, as every other bad value of the form is."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_nul(cls, data: Any) -> Any:
+        if _has_nul(data):
+            raise ValueError(NUL_IN_TEXT)
+        return data
+
+
+def _has_nul(value: Any) -> bool:
+    # A list of what is left, not recursion: a deeply nested body must not
+    # reach Python's recursion limit.
+    left = [value]
+    while left:
+        item = left.pop()
+        if isinstance(item, dict):
+            left.extend(item.values())
+        elif isinstance(item, list):
+            left.extend(item)
+        elif isinstance(item, str) and "\x00" in item:
+            return True
+    return False
+
+
+class UserRegister(_StorableText):
     email: EmailStr = Field(max_length=EMAIL_MAX_LENGTH)
     # MEH-1626 chunk 1: bleach only — NO letter floor. Two-letter Hebrew given
     # names (גל, טל, בר, רן) are legitimate, so the ≥3-letter floor used for
@@ -115,8 +146,12 @@ class VerifyEmailRequest(BaseModel):
     token: str = Field(max_length=200)
 
 
+class ResetTokenCheckRequest(BaseModel):
+    token: str = Field(max_length=200)
+
+
 class ResetPasswordRequest(BaseModel):
-    token: str
+    token: str = Field(max_length=200)
     # MEH-306: PasswordField — 12-char floor; full policy + reuse check run
     # inside the reset_password handler.
     new_password: PasswordField
@@ -128,7 +163,7 @@ class CheckPasswordRequest(BaseModel):
     candidate: PasswordField
 
 
-class ProducerRegister(BaseModel):
+class ProducerRegister(_StorableText):
     # User account — optional when upgrading an already-authenticated user
     # (MEH-143). Required for new (unauthenticated) registrations; the
     # router validates and raises 422 when they are absent in that case.
@@ -166,8 +201,8 @@ class ProducerRegister(BaseModel):
     # siblings (out of scope for this PR — they're unmodified elsewhere).
     city: str = Field(..., min_length=1, max_length=100)
     address: str | None = Field(default=None, max_length=255)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     phone: str | None = None
     instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: str | None = Field(default=None, max_length=200)
@@ -304,6 +339,12 @@ class ProducerRegister(BaseModel):
     sells_at_markets: bool = False
     market_stands: list[MarketStandIn] = Field(
         default_factory=list, max_length=MAX_MARKET_STANDS
+    )
+    # MEH-4467: «נמכר דרך חנויות אחרות» — the fifth answer, the same list the
+    # dashboard and the admin form write (MEH-3977); alone it satisfies
+    # producer_location_mode too.
+    partner_stores: list[str] = Field(
+        default_factory=list, max_length=MAX_PARTNER_STORES
     )
     # MEH-3026 (F11): the outreach prefill token from `?prefill=` — when it
     # names a live lead, that lead is marked «registered». Optional; an
@@ -493,6 +534,7 @@ class ProducerRegister(BaseModel):
             self.license_pending = False
             self.sells_at_markets = False  # MEH-4423: she runs markets, no stand
             self.market_stands = []
+            self.partner_stores = []  # MEH-4467
             # Review #3711 F5: no street address and no map point — the form
             # does not ask, and coordinates would mint a producer_locations
             # row (create_primary_branch_location skips when lat/lng is None).
@@ -505,11 +547,7 @@ class ProducerRegister(BaseModel):
         self.market_stands = stands_follow_flag(
             self.sells_at_markets, self.market_stands
         )
-        if (
-            not self.has_physical_location
-            and not self.offers_delivery
-            and not self.sells_at_markets
-        ):
+        if not has_location_way(self):
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
@@ -525,6 +563,11 @@ class ProducerRegister(BaseModel):
         # MEH-3022: Hebrew sentence before pydantic's English max_length one.
         return cap_list(v, MAX_DELIVERY_CITIES, DELIVERY_CITIES_DETAIL)
 
+    @field_validator("partner_stores", mode="before")
+    @classmethod
+    def _partner_stores_meh4467(cls, v: Any) -> Any:
+        return normalize_partner_stores(v)
+
     @field_validator("market_stands", mode="before")
     @classmethod
     def _cap_market_stands_meh4423(cls, v: Any) -> Any:
@@ -532,7 +575,7 @@ class ProducerRegister(BaseModel):
 
 
 class GoogleAuthRequest(BaseModel):
-    id_token: str
+    id_token: str = Field(max_length=ID_TOKEN_MAX)
     # MEH-2080 chunk 2: the /register checkbox, forwarded when the consumer
     # signs up with Google. Optional — /login sends nothing — and only a True
     # value is ever written (NULL stays the honest state).
@@ -553,7 +596,7 @@ class GoogleCodeResponse(BaseModel):
 
 
 class AppleAuthRequest(BaseModel):
-    id_token: str
+    id_token: str = Field(max_length=ID_TOKEN_MAX)
     # MEH-3671: emoji dropped, not refused — the person cannot edit this name.
     name: SanitizedImportedNameField | None = None  # Apple sends it once
     terms_accepted: bool = False  # MEH-2080 chunk 2, as GoogleAuthRequest
@@ -565,14 +608,14 @@ class AppleAuthRequest(BaseModel):
 # (the UI then redirects to /login instead of silently logging in).
 class ProducerOAuthSignupRequest(BaseModel):
     provider: str = Field(pattern="^(google|apple)$")
-    id_token: str
+    id_token: str = Field(max_length=ID_TOKEN_MAX)
     # MEH-3671: emoji dropped, not refused — the person cannot edit this name.
     name: SanitizedImportedNameField | None = None  # Apple sends it once
 
 
 class LoginRequest(BaseModel):
     email: EmailStr = Field(max_length=EMAIL_MAX_LENGTH)
-    password: str
+    password: str = Field(max_length=1024)
 
 
 class Token(BaseModel):

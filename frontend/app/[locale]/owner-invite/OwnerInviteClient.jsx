@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { OwnerInvitePublicSchema } from "@/lib/api-responses";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -27,14 +27,17 @@ import PasswordInput from "@/components/PasswordInput";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
+import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
-import SHARED from "@/lib/server-constants.json";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   OwnerInviteClient
@@ -86,6 +89,13 @@ const VIEW = {
   READY: "ready",
 };
 
+/** @param {unknown} user @param {boolean} unreachable */
+const isSessionUnknown = (user, unreachable) => !user && unreachable;
+
+/** @param {string} view @param {boolean} authLoading */
+const isWaiting = (view, authLoading) =>
+  view === VIEW.LOADING || (view === VIEW.READY && authLoading);
+
 export default function OwnerInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("owner_invite");
   const tReg = useTranslations("auth.register.producer");
@@ -104,7 +114,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, refreshUser } = useAuth();
   // MEH-3675: the Google credential from a sign-in on THIS page. The
   // existing-account form sends it instead of an email code; the server
   // takes it only while it is a few minutes old.
@@ -263,7 +273,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setView(VIEW.INVALID);
         return;
       }
-      setSubmitError(detailToMessage(error?.response?.data?.detail) || tErr("generic"));
+      setSubmitError(formErrorMessage(error, tErr, tErr("generic")));
     } finally {
       setSendingCode(false);
     }
@@ -325,7 +335,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setSubmitError(firstFailureMessage(detail.failures, tPasswordValidation));
         return;
       }
-      setSubmitError(detailToMessage(detail) || t("submit_error"));
+      setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
     } finally {
       setSubmitting(false);
     }
@@ -333,7 +343,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   // MEH-3256 (D8): wait for the session before choosing a form, or a
   // signed-in owner sees the new-account form flash first.
-  if (view === VIEW.LOADING || (view === VIEW.READY && authLoading)) {
+  if (isWaiting(view, authLoading)) {
     return (
       <Shell>
         <BrandLoader label={t("loading")} testId="owner-invite-loading" className="min-h-0 py-8" />
@@ -343,8 +353,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   if (view === VIEW.INVALID) {
     return (
-      // Same heading as the other dead links (draft preview, claim); the body
-      // says only what to do, so the two do not repeat each other.
+      // The same title as every other link that stopped working.
       <StatusPage
         testid="owner-invite-invalid"
         icon={LinkBreak}
@@ -370,6 +379,10 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       />
     );
   }
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // new-account form.
+  if (isSessionUnknown(user, authUnreachable)) return <AuthUnreachableState />;
 
   return (
     <Shell
@@ -486,20 +499,12 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
         {codeIsLive && (
           <div>
-            <Input
+            <OneTimeCodeInput
               label={t("code_label")}
               id="owner-invite-code"
               data-testid="owner-invite-code"
-              // `inputMode` + `autoComplete` so a phone offers the digit pad and
-              // the OS one-time-code suggestion, the same affordances the phone
-              // OTP field in the dashboard relies on.
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              // 6-digit code; the server (OwnerInviteAccept.code) takes up to 12 so a pasted spaced code still arrives.
-              maxLength={SHARED.one_time_code_digits}
-              dir="ltr"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={setCode}
               className="tracking-[0.3em]"
             />
           </div>
@@ -595,7 +600,7 @@ function Preview({ preview }) {
       </p>
       {preview.city && <p className="text-fg-muted mt-1">{cityLabel(preview.city)}</p>}
       {preview.short_description && (
-        <p className="text-text mt-3">{preview.short_description}</p>
+        <p className="text-text mt-3" lang={hebrewLang(preview.short_description)}>{preview.short_description}</p>
       )}
     </div>
   );
@@ -653,7 +658,7 @@ function reserveBelowCard({ codeIsLive, codeComplete, hasPassword, farmerRequire
 function Shell({ children, testid, reserve = null }) {
   return (
     <div className="max-w-xl mx-auto px-4 py-10" data-testid={testid}>
-      <div className="bg-surface rounded-md border border-border p-6">{children}</div>
+      <Card padding="xl">{children}</Card>
       {reserve && <div aria-hidden="true" className={reserve} data-testid="owner-invite-reserve" />}
     </div>
   );

@@ -13,7 +13,6 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { HeartStraight } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { ProducerDetailSchema } from "@/lib/schemas";
@@ -24,6 +23,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import { SkeletonProducerCard, SkeletonProducerGrid } from "@/components/Skeleton";
 import { buttonLook } from "@/components/ui/Button";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
@@ -127,16 +127,10 @@ export default function GuestFavorites() {
       </PageTitle>
       <SignInLine text={ids.length ? t("guest.kept_here") : t("guest.have_account")} />
       {ids.length === 0 ? (
-        <Empty
-          icon={HeartStraight}
-          circle
-          size="lg"
-          headingLevel={2}
-          title={t("empty_title")}
-          description={t("empty_subtitle")}
-          ctaLabel={t("empty_cta")}
-          ctaHref="/producers"
-        />
+        <>
+          <Empty quiet headingLevel={2} title={t("empty_title")} description={t("empty_subtitle")} />
+          <EmptyPageBusinesses kind="season" />
+        </>
       ) : loading ? (
         <SkeletonProducerGrid count={Math.min(ids.length, 6)} />
       ) : (

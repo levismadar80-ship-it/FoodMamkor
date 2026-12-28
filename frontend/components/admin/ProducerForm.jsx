@@ -3,7 +3,7 @@
 
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
 import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
@@ -27,11 +27,14 @@ import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 // MEH-3333: the owner's locations editor, reused with an admin base path.
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import LocationHoursField from "@/app/[locale]/producer/dashboard/edit/LocationHoursField";
 // MEH-4423: the stand rows of registration step 2, reused on admin create.
 import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStandsField";
 import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import { EMPTY_PRODUCER_FORM, formFromInitial, seedFromInitial } from "@/components/admin/producer-form-initial";
@@ -40,9 +43,11 @@ import {
   requiresProducerLicense,
 } from "@/lib/license-required-categories";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminDuplicateMatches, { duplicateMatchesOf } from "@/components/admin/AdminDuplicateMatches";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
@@ -134,7 +139,7 @@ function ProducerLicenseField({ form, categories, update }) {
         dir="ltr"
       />
       {warning && (
-        <p className="text-xs text-warning-800 mt-1">
+        <p role="status" className="text-xs text-warning-800 mt-1">
           {t("producers.form.fields.license_format_warning")}
         </p>
       )}
@@ -230,10 +235,10 @@ function changedOnly(payload, form, seed) {
 /** @param {{ title: import("react").ReactNode, children?: import("react").ReactNode, testId?: string }} props */
 function Section({ title, children, testId }) {
   return (
-    <div className="bg-surface rounded-md border border-border p-4 md:p-6" data-testid={testId}>
-      <h2 className="font-semibold text-lg mb-4 text-primary">{title}</h2>
+    <Card padding="wide" data-testid={testId}>
+      <Heading level={2} size={3} className="mb-4">{title}</Heading>
       {children}
-    </div>
+    </Card>
   );
 }
 
@@ -293,6 +298,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-1943 chunk 3: the delivery 422s resolve to the owner DeliveryCard's
   // copy (dashboard.producer.delivery.errors.<code>) — one home per sentence.
   const tDelivery = useTranslations("dashboard.producer.delivery");
+  const tPlaces = useTranslations("settings.locations");
   const tAvail = useTranslations("dashboard.producer.availability");
   const router = useRouter();
   const { run, isBusy } = useAdminAction();
@@ -323,7 +329,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // first paint instead of being inserted into it a moment later and pushing
   // every field below it down (CLS 0.12–0.20, MEH-3809 guard; field p75
   // 0.28 on edit and 1.0 on new, Sentry 25/11).
-  const { data: categoriesData } = useApi("/categories");
+  const categoriesRead = useApi("/categories");
+  const categoriesData = categoriesRead.data;
   const categories = Array.isArray(categoriesData) ? categoriesData : [];
   // MEH-1242 PR2: free-text address backing the AddressSearch combobox.
   const [addressText, setAddressText] = useState("");
@@ -340,9 +347,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // `initial` (after a save or a page fill). Done during render, so the new
   // values are on screen in the same frame (MEH-4467: was an effect).
   const [formFor, setFormFor] = useState(initial);
+  // MEH-4467: the hours picker seeds its rows once, so a refill remounts it.
+  const [hoursSeed, setHoursSeed] = useState(0);
+  const [hoursValid, setHoursValid] = useState(true);
+  const [hoursBlocked, setHoursBlocked] = useState(false);
+  const hoursRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   if (initial !== formFor) {
     setFormFor(initial);
     if (initial) {
+      setHoursSeed((n) => n + 1);
+      setHoursValid(true);
       setSeed(seedFromInitial(initial));
       setForm(formFromInitial(initial));
     }
@@ -431,6 +445,12 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     // its own «שמירה» (delivery, order window, payment) would be lost unseen.
     if (unsavedSections.length) {
       setBlockedByUnsaved(true);
+      return;
+    }
+    setHoursBlocked(!hoursValid);
+    if (!hoursValid) {
+      // The picker is far above «שמירה»: bring the wrong day to her.
+      hoursRef.current?.querySelector('[role="alert"]')?.scrollIntoView?.({ block: "center" });
       return;
     }
     // Explicit field list (no {...form} spread): the legacy delivery_cities
@@ -550,16 +570,19 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             ...changedOnly(payload, form, seed),
             ...(reservistChanged && { reservist_owned: !!form.reservist_owned }),
           }, initial));
+          showToast.success(tRoot("settings.profile.saved_msg"));
         } else if (asDraft) {
           // MEH-2325: land on the draft's edit page, where the claim-link
           // panel lives — the next thing the admin does is mint the link.
           const r = await api.post("/admin/producers", { ...payload, as_draft: true, allow_duplicate: allowDuplicate });
+          showToast.success(t("producers.form.toast_draft"));
           const created = ProducerAdminCreatedSchema.safeParse(r.data);
           // The draft exists either way; without an id the list is where she finds it.
           router.push(created.success ? `/admin/producers/${created.data.id}/edit` : "/admin?tab=producers");
           return;
         } else {
           await api.post("/admin/producers", { ...payload, allow_duplicate: allowDuplicate });
+          showToast.success(t("producers.form.toast_created"));
         }
         router.push("/admin?tab=producers");
       },
@@ -575,6 +598,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       },
     );
   };
+
+  // Create only: what keeps «save» off. Said beside the fields and again beside
+  // the button, which is a full screen further down.
+  const noReach = !producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets;
+  const standsProblem = !producerId && form.sells_at_markets ? marketStandsProblem(form.market_stands) : null;
 
   return (
     <>
@@ -619,18 +647,21 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             value={form.instagram}
             onChange={(e) => update("instagram", e.target.value)}
             placeholder={t("producers.form.fields.instagram_placeholder")}
+            dir="ltr"
           />
           <Input
             label={t("producers.form.fields.website")}
             value={form.website}
             onChange={(e) => update("website", e.target.value)}
             placeholder={t("producers.form.fields.website_placeholder")}
+            dir="ltr"
           />
           <Input
             label={t("producers.form.fields.whatsapp_group")}
             value={form.whatsapp_group}
             onChange={(e) => update("whatsapp_group", e.target.value)}
             placeholder={t("producers.form.fields.whatsapp_group_placeholder")}
+            dir="ltr"
             // MEH-2626: group OR channel; the hint recommends a channel.
             helperText={t("producers.form.fields.whatsapp_group_hint")}
           />
@@ -723,16 +754,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             />
             {producerId && (
               <div>
-                <Pressable
+                <Button
                   type="button"
                   onClick={handleGooglePlaceSearch}
                   disabled={placeSearching}
-                  className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-sm text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  variant="outlined" size="sm"
                 >
                   {placeSearching
                     ? t("producers.form.fields.google_place_searching")
                     : t("producers.form.fields.google_place_search")}
-                </Pressable>
+                </Button>
                 <p className="mt-1 text-xs text-muted">
                   {t("producers.form.fields.google_place_search_hint")}
                 </p>
@@ -810,7 +841,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               </p>
             )}
             <details className="mt-3">
-              <summary className="-my-3.5 md:my-0 py-3.5 md:py-0 min-w-touch md:min-w-0 text-xs text-primary underline cursor-pointer w-fit">
+              <summary className="-my-3.5 md:-my-2 py-3.5 md:py-2 min-w-touch md:min-w-0 text-xs text-primary underline cursor-pointer w-fit">
                 {t("common.edit")}
               </summary>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
@@ -836,10 +867,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
 
       <Section title={t("producers.form.sections.categories_tags")}>
         {/* MEH-1297: primary-first + ≤3 cap hint (parity with the register CategorySelector) */}
-        <p className="text-2xs text-fg-muted mb-2">
+        <p className="text-xs text-fg-muted mb-2">
           {t("producers.form.category_cap_hint")}
         </p>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-4">
+        {categoriesData === undefined && categoriesRead.error && !categoriesRead.isValidating && (
+          // Not the owner's «רעננו את הדף»: a refresh here loses what was typed.
+          <div className="mb-4">
+            <AdminLoadError onRetry={() => categoriesRead.mutate()} testId="admin-categories-error" />
+          </div>
+        )}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] md:grid-cols-3 gap-2 mb-4">
           {categories.map((c) => {
             // MEH-1297: first-selected = primary; cap blocks new picks at 3.
             const checked = form.category_ids.includes(c.id);
@@ -854,15 +891,17 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 disabled={capDisabled}
                 onChange={() => toggleCategory(c.id)}
               >
-                <span>{c.name}</span>
-                {isPrimary && (
-                  <span
-                    data-testid="admin-primary-badge"
-                    className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
-                  >
-                    {t("producers.form.primary_badge")}
-                  </span>
-                )}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                  <span className="min-w-0">{c.name}</span>
+                  {isPrimary && (
+                    <span
+                      data-testid="admin-primary-badge"
+                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
+                    >
+                      {t("producers.form.primary_badge")}
+                    </span>
+                  )}
+                </span>
               </Checkbox>
             );
           })}
@@ -973,58 +1012,66 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {/* MEH-1508 ch2: business-level dietary scope — admin sees + cross-checks
               the owner's declaration during manual approval. YES/NO → all/some for
               vegan/vegetarian; 3-way facility state for gluten. Lactose omitted
-              (§6.3). Copy is the owner form's locked §6.5 strings (tDiet). */}
-          <Field label={tDiet("q_vegan")}>
-            <Select inline size="sm"
-              value={form.vegan_scope}
-              onChange={(e) => update("vegan_scope", e.target.value)}
-              className="w-full"
-            >
-              <option value="all">{tDiet("opt_yes")}</option>
-              <option value="some">{tDiet("opt_no")}</option>
-              <option value="unknown">{tDiet("opt_unknown")}</option>
-            </Select>
-          </Field>
-          {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
-          <DietaryScopeNotes
-            axis="vegan"
-            scope={form.vegan_scope}
-            categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
-          />
-          <Field label={tDiet("q_vegetarian")}>
-            <Select inline size="sm"
-              value={form.vegetarian_scope}
-              onChange={(e) => update("vegetarian_scope", e.target.value)}
-              className="w-full"
-            >
-              <option value="all">{tDiet("opt_yes")}</option>
-              <option value="some">{tDiet("opt_no")}</option>
-              <option value="unknown">{tDiet("opt_unknown")}</option>
-            </Select>
-          </Field>
-          {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
-          <DietaryScopeNotes
-            axis="vegetarian"
-            scope={form.vegetarian_scope}
-            categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
-          />
-          <Field label={tDiet("q_gluten")}>
-            <Select inline size="sm"
-              value={form.gluten_free_facility}
-              onChange={(e) => update("gluten_free_facility", e.target.value)}
-              className="w-full"
-            >
-              <option value="dedicated">{tDiet("gluten_dedicated")}</option>
-              <option value="shared">{tDiet("gluten_shared")}</option>
-              <option value="unknown">{tDiet("opt_unknown")}</option>
-            </Select>
-          </Field>
-          <DietaryScopeNotes
-            axis="gluten"
-            scope={form.gluten_free_facility}
-            categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
-            text={`${form.short_description ?? ""} ${form.description ?? ""}`}
-          />
+              (§6.3). Copy is the owner form's locked §6.5 strings (tDiet).
+              One grid cell per question: alone in the grid, a note stood
+              beside the next question (MEH-4467). */}
+          <div className="space-y-1">
+            <Field label={tDiet("q_vegan")}>
+              <Select inline size="sm"
+                value={form.vegan_scope}
+                onChange={(e) => update("vegan_scope", e.target.value)}
+                className="w-full"
+              >
+                <option value="all">{tDiet("opt_yes")}</option>
+                <option value="some">{tDiet("opt_no")}</option>
+                <option value="unknown">{tDiet("opt_unknown")}</option>
+              </Select>
+            </Field>
+            {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
+            <DietaryScopeNotes
+              axis="vegan"
+              scope={form.vegan_scope}
+              categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
+            />
+          </div>
+          <div className="space-y-1">
+            <Field label={tDiet("q_vegetarian")}>
+              <Select inline size="sm"
+                value={form.vegetarian_scope}
+                onChange={(e) => update("vegetarian_scope", e.target.value)}
+                className="w-full"
+              >
+                <option value="all">{tDiet("opt_yes")}</option>
+                <option value="some">{tDiet("opt_no")}</option>
+                <option value="unknown">{tDiet("opt_unknown")}</option>
+              </Select>
+            </Field>
+            {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
+            <DietaryScopeNotes
+              axis="vegetarian"
+              scope={form.vegetarian_scope}
+              categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
+            />
+          </div>
+          <div className="space-y-1">
+            <Field label={tDiet("q_gluten")}>
+              <Select inline size="sm"
+                value={form.gluten_free_facility}
+                onChange={(e) => update("gluten_free_facility", e.target.value)}
+                className="w-full"
+              >
+                <option value="dedicated">{tDiet("gluten_dedicated")}</option>
+                <option value="shared">{tDiet("gluten_shared")}</option>
+                <option value="unknown">{tDiet("opt_unknown")}</option>
+              </Select>
+            </Field>
+            <DietaryScopeNotes
+              axis="gluten"
+              scope={form.gluten_free_facility}
+              categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
+              text={`${form.short_description ?? ""} ${form.description ?? ""}`}
+            />
+          </div>
         </div>
 
         {/* MEH-530: producer-license field — required when any selected
@@ -1093,7 +1140,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             {t("producers.form.fields.offers_delivery")}
           </Checkbox>
           {form.offers_delivery && (
-            <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
+            <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
               <Checkbox
                 className="flex items-center gap-2 text-sm"
                 checked={form.delivery_nationwide}
@@ -1154,7 +1201,6 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {form.sells_at_markets && (() => {
             // Same rule as registration step 2; save stays off until it holds,
             // so the reason is shown, as the location-mode line below does.
-            const standsProblem = marketStandsProblem(form.market_stands);
             return (
               <>
                 <MarketStandsField
@@ -1172,34 +1218,23 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               </>
             );
           })()}
-          {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets && (
+          {noReach && (
             <p className="text-xs text-danger-600">{t("producers.form.fields.type_validation")}</p>
           )}
         </div>
       </Section>
       )}
 
-      <Section title={t("producers.form.sections.delivery_pickup")}>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* MEH-2048: the pickup checkbox is gone. Since MEH-2046 the filter,
-              the card tag and the map pin all derive pickup from
-              ProducerLocation rows (the locations editor above), and admin.py
-              already drops the field on write (MEH-2060) — so a checkbox here
-              could only claim pickup that no consumer surface would show. */}
-          {/* MEH-3333: on the edit page the admin manages the business's
-              locations (pickup points included) with the owner's own editor,
-              against /admin/producers/{id}/locations. A business being created
-              has no id yet, so the create form keeps the pointer text. */}
-          {!producerId && (
-            <p className="text-sm text-fg-muted self-center">
-              {t("producers.form.fields.pickup_managed_in_locations")}
-            </p>
-          )}
-          {/* MEH-903 A: the legacy comma-separated delivery_area_cities input was
-              removed — cities are now entered once via the CitiesAutocomplete in
-              the location-mode block above (single store: delivery_areas). */}
-        </div>
-      </Section>
+      {/* MEH-3333: a business being created has no id for the locations editor
+          below, so the create form keeps the pointer text. On the edit page this
+          section had nothing in it (MEH-4467). */}
+      {!producerId && (
+        <Section title={t("producers.form.sections.delivery_pickup")}>
+          <p className="text-sm text-fg-muted">
+            {t("producers.form.fields.pickup_managed_in_locations")}
+          </p>
+        </Section>
+      )}
 
       <Section title={t("producers.form.sections.description_price")}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1246,15 +1281,20 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
 
       <Section title={t("producers.form.sections.images")}>
         <AdminLogoField url={form.logo_url} onChange={(v) => update("logo_url", v)} candidate={logoCandidate} />
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          aria-label={t("producers.form.sections.images")}
-          onChange={handleImageUpload}
-          disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
-          className="min-h-touch md:min-h-0 text-sm w-full max-w-full"
-        />
+        {/* MEH-4467: the native control read «Choose Files» in a Hebrew page. */}
+        <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleImageUpload}
+            disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
+            className="peer sr-only"
+          />
+          <span className="inline-flex items-center min-h-touch md:min-h-0 cursor-pointer whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm peer-disabled:cursor-default peer-disabled:opacity-50">
+            {t("producers.form.fields.add_images")}
+          </span>
+        </label>
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
         {gallery.failure && (
           <InlineMessage className="mt-2" data-testid="gallery-upload-error">
@@ -1271,22 +1311,18 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
 
       <Section title={t("producers.form.sections.hours")}>
-        <Input
-          label={t("producers.form.fields.opening_hours_label")}
-          value={form.opening_hours}
-          onChange={(e) => update("opening_hours", e.target.value)}
-          placeholder={t("producers.form.fields.opening_hours_placeholder")}
-          dir="ltr"
-          // Design sweep 21/12: the format example sat inside the Hebrew label,
-          // where bidi scrambled it. It is a data format the parser reads
-          // (lib/hours-serialize.js), so it stays English, isolated LTR.
-          helperText={
-            <>
-              {t("producers.form.fields.opening_hours_format")}{" "}
-              <bdi dir="ltr">{t("producers.form.fields.opening_hours_placeholder")}</bdi>
-            </>
-          }
-        />
+        {/* The owner's own day picker. A saved value nobody touches is sent
+            back as it was, and one the picker cannot read is shown above it. */}
+        <div ref={hoursRef}>
+          <LocationHoursField
+            key={hoursSeed}
+            value={form.opening_hours}
+            onChange={(v) => update("opening_hours", v)}
+            onValidityChange={setHoursValid}
+            // Not a location, so no «where these hours appear» line.
+            kind="business"
+          />
+        </div>
       </Section>
 
       <Section title={<>{t("producers.form.sections.availability")} <InfoTooltip content={t("producers.form.sections.availability_tooltip")} label={t("producers.form.sections.availability_tooltip_label")} position="bottom" /></>}>
@@ -1377,10 +1413,18 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {t("producers.form.errors.unsaved_sections", { sections: unsavedSections.join(", ") })}
         </InlineMessage>
       )}
+      {hoursBlocked && !hoursValid && (
+        <InlineMessage data-testid="hours-invalid-error">{t("producers.form.errors.hours_invalid")}</InlineMessage>
+      )}
       {saveError && (
         <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>
       )}
-      <div className="flex gap-3">
+      {(noReach || standsProblem) && (
+        <InlineMessage tone="info" data-testid="producer-save-locked">
+          {noReach ? t("producers.form.fields.type_validation_by_save") : standsProblem?.messageKeys.map((key) => tRoot(key)).join(" ")}
+        </InlineMessage>
+      )}
+      <ActionRow>
         <Button
           type="submit"
           disabled={
@@ -1388,22 +1432,22 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             // MEH-3915: a save mid-upload wrote the gallery without the photos
             // still on their way and left the page.
             gallery.busy ||
-            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets) ||
+            noReach ||
             // MEH-4423: a stand-only business needs at least one complete stand.
-            (!producerId && form.sells_at_markets && marketStandsProblem(form.market_stands) !== null)
+            standsProblem !== null
           }
           variant="primary" size="lg"
         >
           {isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
         </Button>
-        <Pressable
+        <Button
           type="button"
           onClick={() => router.push("/admin?tab=producers")}
-          className="bg-surface border border-border px-8 py-3 rounded-md hover:bg-background transition"
+          variant="outlined" size="lg"
         >
           {t("common.cancel")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
     </form>
     {/* MEH-3333: the locations editor lives OUTSIDE the form above. It has its
         own <form> per location, and nested inside this one its submit bubbled
@@ -1411,7 +1455,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         save. It saves by itself, so it needs nothing from the form's button. */}
     {producerId && (
       <div className="mt-6 max-w-4xl" data-testid="admin-locations-editor">
-        <Section title={t("producers.form.sections.delivery_pickup")}>
+        <Section title={tPlaces("section_heading")}>
           <LocationsEditor basePath={`/admin/producers/${producerId}/locations`} reportDirty={reportDirty} />
         </Section>
       </div>

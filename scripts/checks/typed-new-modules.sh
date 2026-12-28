@@ -7,8 +7,9 @@
 #               listed in [tool.mypy].files (backend/pyproject.toml) — the
 #               backend-mypy ratchet then holds it to --strict;
 #           (2) every frontend source .js/.jsx not in the frozen legacy list
-#               must carry `// @ts-check` in its first 5 lines — the vitest
-#               test frontend/__tests__/ts-check-files.test.js then type-checks it.
+#               must carry `// @ts-check` in its first 5 lines — CI's
+#               «Frontend tsc strict» job then type-checks it
+#               (frontend/scripts/ts-check-files.mjs).
 # Touches:  nothing — reads tracked files, prints file:line, exits 0/1.
 # Does NOT: ask anyone to type legacy files, convert JS to TypeScript, or
 #           check tests, e2e, generated or config files.
@@ -56,6 +57,14 @@ while IFS= read -r f; do
   echo "$f:1: new frontend file has no \`// @ts-check\` — add it as the first line of the file"
   fail=1
 done < <(js_files)
+
+# A baseline line for a file that is gone or type-checked by now is stale (MEH-4467).
+while IFS= read -r f; do
+  case "$f" in "" | \#*) continue ;; esac
+  if [ -f "$f" ] && ! grep -qxF "$f" <<<"$typed" && ! sed -n '1,5p' "$f" | grep -qx '[[:space:]]*// @ts-check[[:space:]]*'; then continue; fi
+  echo "$BASELINE:1: $f is gone or type-checked by now, delete its line"
+  fail=1
+done < "$BASELINE"
 
 if [ "$npy" -lt 100 ] || [ "$njs" -lt 100 ]; then
   echo "typed-new-modules: listed $npy .py and $njs .js/.jsx files — the listing is broken, every pass is void"; exit 1

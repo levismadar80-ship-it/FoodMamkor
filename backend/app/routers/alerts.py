@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.rate_limit import limiter
 from app.auth import get_current_user
-from app.data.cities import city_key
+from app.data.cities import town_key
 from app.database import end_transaction, get_db
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
@@ -282,10 +282,10 @@ def _record_alert_send(
 def _normalize_city(value: str | None) -> str:
     """Collapse a city string to a comparison form; "" when unusable.
 
-    MEH-2456: the rule lives in app.data.cities.city_key, shared with
-    GET /cities, so the two cannot drift apart.
+    MEH-2456: the rule lives in app.data.cities (town_key), shared with the
+    site's filters, so a town's everyday name matches its official one.
     """
-    return city_key(value)
+    return town_key(value)
 
 
 def _matched_target_cities(

@@ -146,7 +146,7 @@ describe("MEH-2031 — EventForm upload control accessibility", () => {
     await selectFile(fileInput());
     await waitFor(() => expect(preview()).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: T.image_remove_aria }));
+    fireEvent.click(screen.getByRole("button", { name: T.image_remove }));
 
     expect(preview()).toBeNull();
     expect(fileInput()).toBeTruthy();

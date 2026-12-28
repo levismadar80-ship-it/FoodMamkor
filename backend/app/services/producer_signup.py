@@ -82,6 +82,7 @@ def create_registered_producer(
         by_arrangement=data.by_arrangement,  # MEH-2447
         delivery_nationwide=data.delivery_nationwide,
         sells_at_markets=data.sells_at_markets,  # MEH-4423
+        partner_stores=data.partner_stores,  # MEH-4467
     )
     db.add(producer)
     db.flush()

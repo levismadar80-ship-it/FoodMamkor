@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from html import escape as html_escape
 from typing import Any, Literal
 from uuid import UUID
 
@@ -31,11 +32,15 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.data.cities import city_key
+from app.data.cities import city_key, city_variants, town_key
 from app.database import end_transaction
 from app.models import DeliveryWaitlistEntry, Producer, User
+from app.rate_limit import within_mailbox_budget
 from app.services.email import send_email
+from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
+from app.services.registration_emails import _button
 from app.services.producer_listing import is_business
+from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
 from app.models.utc_datetime import as_utc
 
@@ -51,7 +56,6 @@ __all__ = [
     "claim_host_confirm_send",
     "send_host_confirmation",
     "find_entry",
-    "normalize_email",
     "notify_cities",
 ]
 
@@ -140,8 +144,10 @@ def _decode(token: str, scope: str) -> tuple[UUID | None, str]:
     return entry_id, "ok"
 
 
-def normalize_email(email: str) -> str:
-    return email.strip().lower()
+def _stored_keys(city: str) -> set[str]:
+    """Every key a saved request for this town may hold: `town_key` since the
+    everyday names are folded, the typed spelling's own key before that."""
+    return {k for k in (town_key(city), *map(city_key, city_variants(city))) if k}
 
 
 def find_entry(
@@ -151,8 +157,8 @@ def find_entry(
         db.query(DeliveryWaitlistEntry)
         .filter(
             DeliveryWaitlistEntry.producer_id == producer_id,
-            DeliveryWaitlistEntry.city_key == city_key(city),
-            DeliveryWaitlistEntry.email == normalize_email(email),
+            DeliveryWaitlistEntry.city_key.in_(_stored_keys(city)),
+            DeliveryWaitlistEntry.email == canonical_email(email),
         )
         .first()
     )
@@ -173,8 +179,8 @@ def add_entry(
     entry = DeliveryWaitlistEntry(
         producer_id=producer.id,
         city=city.strip(),
-        city_key=city_key(city),
-        email=normalize_email(email),
+        city_key=town_key(city),
+        email=canonical_email(email),
         user_id=user.id if user is not None else None,
     )
     db.add(entry)
@@ -197,20 +203,34 @@ def _unsubscribe_url(entry_id: UUID) -> str:
 
 def _email_copy(
     producer_name: str, city: str, producer_id: UUID, entry_id: UUID
-) -> tuple[str, str]:
+) -> tuple[str, str, str]:
+    """Subject, text and HTML."""
     # Copy approved by Sapir 30/10 («מאשרת הכל», thread «בירור הודעה כשקבוצת
     # רכש לא מגיעה לעיר»). {city} is the VISITOR's spelling — it is her city.
     # MEH-3594: no «צוות מהמקור» line here. The unsubscribe line follows it,
     # so text_to_html could not drop it, and the frame footer signed it again.
-    subject = f"{producer_name} מגיעים עכשיו גם ל{city}"
-    body = (
-        f"היי,\n\n"
-        f"ביקשתם שנעדכן כש{producer_name} יגיעו ל{city}, וזה קרה. "
-        f"עכשיו אפשר להזמין:\n{_producer_url(producer_id)}\n\n"
-        f"לא רוצים עדכונים על המשלוחים האלה? {_unsubscribe_url(entry_id)}\n"
-        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    subject = f"המשלוחים של {producer_name} מגיעים עכשיו גם ל{city}"
+    # MEH-4467: the button says where it goes, and the opt-out is a quiet link
+    # under it, apart from the closing line.
+    news = f"ביקשתם שנעדכן כשהמשלוחים של {producer_name} יגיעו ל{city}, וזה קרה. עכשיו אפשר להזמין."
+    order = f"להזמנה מ{producer_name}"
+    order = order if len(order) <= MAX_LABEL else "להזמנה"
+    opt_out = "להסרה מהעדכונים"
+    about = "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    page, off = _producer_url(producer_id), _unsubscribe_url(entry_id)
+    body = f"שלום,\n\n{news}\n\n{order}: {page}\n\n{opt_out}: {off}\n\n{about}"
+    e = html_escape
+    quiet = (
+        f'<tr><td style="padding:6px 22px 24px;text-align:right;font-size:13px;color:{MUTED};line-height:1.7;">'
+        f'<a href="{e(off)}" style="color:{MUTED};text-decoration:underline;">{opt_out}</a>'
+        f'<div style="margin:14px 0 0;">{e(about)}</div></td></tr>'
     )
-    return subject, body
+    html = frame(
+        e(subject),
+        greeting_html("שלום,") + e(news),
+        _button(page, order, primary=True) + quiet,
+    )
+    return subject, body, html
 
 
 def notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
@@ -243,7 +263,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     Nothing is sent for a business that is not live (MEH-2513: every link
     points at a page that is a 404 for the public).
     """
-    keys = {k for k in (city_key(c) for c in cities) if k}
+    keys = {k for c in cities for k in _stored_keys(c)}
     if not keys:
         return
     producer = (
@@ -261,7 +281,12 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         .all()
     )
     for entry in entries:
-        subject, body = _email_copy(producer.name, entry.city, producer.id, entry.id)  # type: ignore[arg-type]
+        subject, body, html = _email_copy(
+            producer.name,  # type: ignore[arg-type]
+            entry.city,  # type: ignore[arg-type]
+            producer.id,  # type: ignore[arg-type]
+            entry.id,  # type: ignore[arg-type]
+        )
         try:
             # MEH-2952: is_business() above already drops a test row; the
             # flag is the send layer's own guard for the same rule.
@@ -269,6 +294,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
                 entry.email,  # type: ignore[arg-type]
                 subject,
                 body,
+                html=html,
                 test_cause=bool(producer.is_test),
                 kind="delivery_city_opened",
             )
@@ -294,8 +320,9 @@ def _host_confirm_copy(
     # MEH-2673 — copy approved word for word by Sapir 05/11 («מאשרת», thread
     # «בדיקת פתרון לניהול נקודות איסוף לבתי עסק»). Neutral reader address
     # per ADR-037.
-    subject = f"אישור: נקודת מסירה של {producer_name} ב{city}"
+    subject = f"נדרש אישור: נקודת מסירה של {producer_name} ב{city}"
     body = (
+        "שלום,\n\n"
         f"קיבלנו בקשה לארח נקודת מסירה של {producer_name} ב{city}. "
         f"אם זה אתם, אשרו בלחיצה, והמייל שלכם יועבר ל{producer_name} "
         f"כדי לתאם איתכם. אם לא ביקשתם, אפשר להתעלם מהמייל הזה.\n\n"
@@ -351,9 +378,8 @@ def claim_host_confirm_send(
     an address can burn its cap with three other business/city combos, so
     the real request answers "limit_reached" for up to 24 h — the cost is a
     one-day delay on an opt-in, not data exposure, and the route's per-IP
-    limit makes it manual work; (b) the key is the normalised string, so
-    Gmail `+tag` / dot aliases count as separate addresses — the per-IP
-    limit is the backstop for that inbox-flood shape."""
+    limit makes it manual work. Spellings of one inbox (a `+tag`, Gmail dots)
+    share one budget, counted in memory beside the rows (MEH-4900)."""
     db.execute(
         text("SELECT pg_advisory_xact_lock(hashtext(:email))"),
         {"email": entry.email},
@@ -373,7 +399,9 @@ def claim_host_confirm_send(
         )
         .count()
     )
-    if sent_to_address >= HOST_CONFIRM_ADDRESS_CAP:
+    if sent_to_address >= HOST_CONFIRM_ADDRESS_CAP or not within_mailbox_budget(
+        f"{HOST_CONFIRM_ADDRESS_CAP}/day", "host-confirm", str(entry.email)
+    ):
         return "limit_reached"
     entry.host_confirm_sent_at = now  # type: ignore[assignment]
     return "send"

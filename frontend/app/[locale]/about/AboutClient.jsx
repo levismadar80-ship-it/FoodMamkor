@@ -50,11 +50,11 @@ const STORY_IMAGE =
 // two listed businesses' own photos instead of stock, and the caption names
 // and links them (lib/about-duo.js).
 
-// Delivered widths. On the c_fill path w_ CAN upscale, so each stays at or
-// below its source width — feature-produce 3732px · business-meshek-24 1200x781
-// (its 4:3 crop is ~1041 wide) · business-meshek-dvir 1200x1600 (all measured
-// via the Admin API). The bread entry went
-// with the band it fed (MEH-2211).
+// Delivered widths. On the c_fill path w_ CAN upscale, so the story photo stays
+// below its source width (feature-produce, 3732px, measured via the Admin API).
+// The duo has no crop, so it is never upscaled: 900 gets our stored 1200 copy,
+// the full width of both photos. The bread entry went with the band it fed
+// (MEH-2211).
 const STORY_IMAGE_WIDTH = 1040;
 const DUO_WIDTH = 900;
 
@@ -91,10 +91,10 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
-      <ArrowLeft size={16} aria-hidden="true" />
+      <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
     </LocaleLink>
   );
 }
@@ -106,7 +106,7 @@ function CloseLink({ href, testId, children }) {
     <Link
       href={href}
       data-testid={testId}
-      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:text-background-alt rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
     >
       {children}
     </Link>
@@ -166,7 +166,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
             className="mt-6 inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-white rounded-full font-body-md font-semibold text-base hover:bg-primary-dark transition-colors focus-ring"
           >
             {t("hero.cta_map")}
-            <ArrowLeft size={20} aria-hidden="true" />
+            <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
           </Link>
           {/* MEH-2192: dateline. Small muted line, start-aligned like the rest
               of the hero — an E-E-A-T freshness signal a reader can check. */}
@@ -238,7 +238,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           row under the signature (Sapir 23/12/2026). There is no photograph of
           the founder on this page (MEH-1130, «face-not-focal»). */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pt-8 pb-4 md:py-14 scroll-mt-24">
-        <div className="max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base md:text-lg text-text/90 leading-relaxed space-y-3.5 md:space-y-5">
+        <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base md:text-lg text-text/90 leading-relaxed space-y-3.5 md:space-y-5">
           <SectionHeading size="content" data-testid="about-story-h2" className="leading-tight">
             {t("story.greeting")}
           </SectionHeading>
@@ -336,7 +336,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           /about/badges#<anchor> (lib/badges.js) or /about/process.
           SHOW_VERIFICATION still gates the verified seal. */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
-        <div className="max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
+        <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
           <SectionHeading size="content" className="leading-tight">
             {t("values.heading")}
           </SectionHeading>
@@ -366,7 +366,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               <li>
                 <span
                   data-testid="editors-pick-chip"
-                  className={`inline-flex items-center text-xs px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
+                  className={`inline-flex items-center text-compact px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
                 >
                   {tBadgeCopy("recommended.label")}
                 </span>
@@ -375,7 +375,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
                 {/* TrustBadge's tier-4 face without its tooltip wrapper (a
                     role-less span with aria-label). AboutTrustCards.test.jsx
                     asserts the classes match the real TrustBadge. */}
-                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
+                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
                   {tTrust("tier_4.label")}
                 </span>
               </li>
@@ -406,7 +406,10 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               ].map(({ photo, alt }) => (
                 <div key={photo.slug} className="relative aspect-[5/4] rounded-lg overflow-hidden bg-background-alt">
                   <Image
-                    src={optimizeCloudinary(photo.src, { aspectRatio: "5:4", width: DUO_WIDTH })}
+                    // No ratio: 5:4 is not a crop we store, and asking for it kept
+                    // both photos on Cloudinary, uncropped, for every view. The
+                    // box crops them (object-cover), as before.
+                    src={optimizeCloudinary(photo.src, { width: DUO_WIDTH })}
                     alt={tAbout(alt)}
                     fill
                     sizes="(min-width: 768px) 328px, 46vw"
@@ -442,7 +445,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
                 className="inline-flex items-center gap-2 mt-6 text-primary font-semibold hover:underline"
               >
                 {t("testimonials.cta")}
-                <ArrowLeft size={18} aria-hidden="true" />
+                <ArrowLeft size={18} aria-hidden="true" className="ltr:rotate-180" />
               </Link>
             </div>
           </div>
@@ -467,7 +470,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
             className={`${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
           >
             {t("cta.explore")}
-            <ArrowLeft size={20} aria-hidden="true" />
+            <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
           </Link>
           <SectionHeading size="content" className="mt-7 text-background leading-snug">{t("cta.heading")}</SectionHeading>
           <div className="mt-1 flex flex-wrap gap-x-5">

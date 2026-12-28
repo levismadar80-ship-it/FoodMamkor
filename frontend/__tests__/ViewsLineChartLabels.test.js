@@ -73,11 +73,11 @@ function renderWith(views_by_day) {
   );
 }
 
-// X-axis labels are the fontSize=10 <text> nodes; Y ticks are fontSize=9.
+// X-axis labels are the DD.MM <text> nodes; Y ticks are whole numbers.
 async function xLabels(container) {
   let nodes = [];
   await waitFor(() => {
-    nodes = [...container.querySelectorAll('svg[role="img"] text[font-size="10"]')];
+    nodes = [...container.querySelectorAll('svg[role="img"] text')].filter((n) => /\d\.\d/.test(n.textContent));
     expect(nodes.length).toBeGreaterThan(0);
   });
   return nodes.map((n) => ({ text: n.textContent, anchor: n.getAttribute("text-anchor") }));

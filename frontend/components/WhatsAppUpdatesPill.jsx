@@ -52,7 +52,7 @@ export default function WhatsAppUpdatesPill({ producer, className = "" }) {
       {/* The logo is the only green thing on the pill; the text stays text. */}
       <WhatsappLogo size={18} weight="fill" className="text-whatsapp shrink-0" aria-hidden="true" />
       {t("full")}
-      <ArrowUpLeft size={16} className="text-fg-muted shrink-0" aria-hidden="true" />
+      <ArrowUpLeft size={16} className="text-fg-muted shrink-0 ltr:-scale-x-100" aria-hidden="true" />
     </ExternalLink>
   );
 }

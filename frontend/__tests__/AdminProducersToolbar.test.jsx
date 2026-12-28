@@ -81,5 +81,9 @@ describe("AdminProducersToolbar — no import (MEH-2516)", () => {
     expect(container.querySelector('input[type="file"]')).toBeNull();
     // the neighbouring export button is still there — the toolbar rendered
     expect(screen.getByText("admin.producers.toolbar.export")).toBeInTheDocument();
+    // MEH-4467: it downloads; the chips beside it choose what the table shows.
+    const edged = /(^| )border-border( |$)/;
+    expect(screen.getByTestId("admin-freshness-stale-toggle").className).toMatch(edged);
+    expect(screen.getByRole("button", { name: "admin.producers.toolbar.export" }).className).not.toMatch(edged);
   });
 });

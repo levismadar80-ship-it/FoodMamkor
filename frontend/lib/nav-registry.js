@@ -219,15 +219,14 @@ export const NAV_ITEMS = Object.freeze([
     href: "/cart",
     surfaces: {
       header: { labelKey: "nav.cart_aria", audience: "all" },
+      bottomNav: { labelKey: "nav.cart", audience: "all" },
     },
-    only: "desktop",
     note:
-      "Desktop only in the nav sense, like search: the Header owns the cart " +
-      "link at BOTH widths (one mount: last in the phone row, first in the " +
-      "desktop action cluster), and no mobile shell renders one of its own. " +
-      "On the phone home page, where the header row is hidden, HomeHero mounts " +
-      "the same HeaderCartLink after its docked search bar (Sapir 22/12). " +
-      "Not on the pill, which is at its five-tab cap.",
+      "MEH-4821 (25/12): on a phone the cart is a button of its own at the end " +
+      "of the bottom bar (BottomNavCart.jsx), apart from the tabs. The header " +
+      "has it on desktop, and on a phone only where there is no bottom bar " +
+      "(a business page). With the cart the bar holds five places at most: " +
+      "events and opportunities share one tab when both have supply.",
   },
   {
     id: "search",

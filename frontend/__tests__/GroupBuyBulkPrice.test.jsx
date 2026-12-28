@@ -77,7 +77,7 @@ describe("GroupBuyBulkOffer (group page)", () => {
   it("joinable: one line with the minimum, unit and price", () => {
     wrap(<GroupBuyBulkOffer gb={gb} joinable />);
     const line = screen.getByTestId("group-buy-bulk-offer").textContent;
-    expect(line).toContain("מזמינים 10 ק\"ג או יותר בהזמנה אחת?");
+    expect(line).toContain("מזמינים 10 \u2068ק\"ג\u2069 או יותר בהזמנה אחת?");
     expect(line).toContain(" 9\u00A0₪ ליחידה.");
   });
   it("a tier already at or below the discount: nothing (no empty promise)", () => {

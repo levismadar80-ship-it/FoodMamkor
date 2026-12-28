@@ -295,7 +295,7 @@ class TestTomorrowEmails:
         assert len(sent) == 1
         assert "עכשיו מסלי ההפתעה של מחר." in sent[0]
         assert "איסוף מחר " in sent[0]
-        assert "את כל השריונים של היום ושל מחר אפשר לראות בלוח הבקרה:" in sent[0]
+        assert "לשריונים של היום ושל מחר:" in sent[0]
 
     def test_a_buyer_hears_the_business_cancelled_tomorrows_bag(
         self, client, db, shop, rescue_on, monkeypatch
@@ -311,7 +311,7 @@ class TestTomorrowEmails:
         assert r.status_code == 200, r.text
         assert len(sent) == 1
         assert sent[0].startswith(
-            "בית העסק מאפיית ההצלה ביטל את סל ההפתעה של מחר, ולכן גם השריון שלכם בוטל. "
+            "שלום,\nבית העסק מאפיית ההצלה ביטל את סל ההפתעה של מחר, ולכן גם השריון שלכם בוטל. "
             "אין צורך להגיע ואין מה לשלם."
         )
 

@@ -27,10 +27,10 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.auth import get_current_user, require_producer
 from app.database import get_db
-from app.models.catalog import ProductOptionGroup
+from app.models.catalog import Product, ProductOptionGroup
 from app.models.models import Producer, User
 from app.rate_limit import limiter
 from app.routers.product_variants import _writable_product
@@ -43,15 +43,9 @@ from app.schemas.product_options import (
     ProductOptionLinksIn,
 )
 from app.services import approved_edit_moderation, product_options
+from app.services.edit_conflict import merge_with_newer  # MEH-3625
 
 router = APIRouter(tags=["product-options"])
-
-
-def _owner_business(user: User, db: Session) -> Producer:
-    producer = db.get(Producer, user.producer_id) if user.producer_id else None
-    if producer is None:
-        raise business_not_found()
-    return producer
 
 
 def _refused(refused: product_options.OptionRefused) -> HTTPException:
@@ -78,7 +72,7 @@ def list_option_groups(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    return product_options.list_groups(db, _owner_business(user, db).id)  # type: ignore[arg-type]
+    return product_options.list_groups(db, get_producer_or_404(db, user.producer_id).id)  # type: ignore[arg-type]
 
 
 @router.post(
@@ -92,7 +86,7 @@ def create_option_group(  # noqa: PLR0913 — FastAPI-injected parameters
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     _check_names(
         background_tasks, producer, user, [], product_options.group_in_names(body)
     )
@@ -129,7 +123,7 @@ def update_option_group(  # noqa: PLR0913 — FastAPI-injected parameters
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     _check_names(
         background_tasks,
         producer,
@@ -156,7 +150,7 @@ def delete_option_group(
 ) -> Response:
     """The group leaves every dish that used it. Orders already sent keep
     their own copy of what was picked."""
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     try:
         group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
     except product_options.OptionRefused as refused:
@@ -180,7 +174,7 @@ def put_option_stock(  # noqa: PLR0913 — FastAPI-injected parameters
     db: Session = Depends(get_db),
 ) -> Any:
     """«אזל» (or back) for one option, in every dish that uses the group."""
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     try:
         group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
         product_options.set_option_stock(group, option_id, body.in_stock)
@@ -203,10 +197,17 @@ def set_option_group_products(  # noqa: PLR0913 — FastAPI-injected parameters
     db: Session = Depends(get_db),
 ) -> Any:
     """Every dish that uses the group («להחיל על…»), from the group's side."""
-    producer = _owner_business(user, db)
+    producer = get_producer_or_404(db, user.producer_id)
     try:
         group = product_options.owned_group(db, producer.id, group_id)  # type: ignore[arg-type]
-        product_options.link_products(db, group, body.product_ids)
+        body = product_options.without_linked_drafts(db, group, body)  # MEH-4467
+        body = merge_with_newer(  # MEH-3625
+            body,
+            {"product_ids": product_options.owner_dict(db, group)["product_ids"]},
+            unordered=("product_ids",),
+        )
+        if "product_ids" in body.model_fields_set or not body.seen:
+            product_options.link_products(db, group, body.product_ids)
     except product_options.OptionRefused as refused:
         raise _refused(refused) from refused
     db.commit()
@@ -228,7 +229,13 @@ def set_product_option_groups(
     or an admin (the same gate as the dish's sizes)."""
     product = _writable_product(db, user, product_id)
     try:
-        product_options.set_product_groups(db, product, body.group_ids)
+        if body.seen:  # MEH-3625
+            db.refresh(product, with_for_update={"of": Product})
+            now = [g["id"] for g in product_options.dish_groups(product)]
+            # The form sends the library's order, the dish may hold another one.
+            body = merge_with_newer(body, {"group_ids": now}, unordered=("group_ids",))
+        if "group_ids" in body.model_fields_set or not body.seen:
+            product_options.set_product_groups(db, product, body.group_ids)
     except product_options.OptionRefused as refused:
         raise _refused(refused) from refused
     db.commit()

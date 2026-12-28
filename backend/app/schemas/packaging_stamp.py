@@ -31,7 +31,9 @@ _KOSHER_WORDS = frozenset({"כשר", "כשרה", "כשרים", "kosher"})
 NO_KOSHER_WORD_DETAIL = "כתבו רק את שם הגוף המשגיח כמו שמודפס, בלי המילה «כשר»."
 
 
-def _no_kosher_word(value: str) -> str:
+def _no_kosher_word(value: str | None) -> str:
+    if value is None:  # sanitize_text turns a blank name into None
+        raise ValueError("כתבו את שם הגוף המשגיח כמו שמודפס על האריזה.")
     tokens = re.split(r"[^0-9a-z\u05d0-\u05ea]+", value.casefold())
     if any(t in _KOSHER_WORDS for t in tokens):
         raise ValueError(NO_KOSHER_WORD_DETAIL)
@@ -83,9 +85,12 @@ class AdminPackagingStampRow(BaseModel):
 
 
 class AdminPackagingStampApproveIn(BaseModel):
-    """Approve exactly what admin reviewed: the photo she saw (`stamp_url`,
-    409 if the owner replaced it meanwhile) and the body's name as it will be
+    """Approve exactly what admin reviewed: the photo and the product's name
+    she saw (409 if the owner changed either meanwhile) and the body's name as it will be
     shown — the owner's, or her correction to match the print."""
 
     supervisor: PackagingSupervisorField = Field(min_length=1)
     stamp_url: str = Field(min_length=1, max_length=500)
+    # Optional only for a page opened before MEH-4900: it gets the 409 that asks
+    # for a reload, not a 422.
+    product_name: str | None = Field(default=None, max_length=500)

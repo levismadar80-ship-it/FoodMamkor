@@ -98,6 +98,13 @@ describe("HomeActiveOrderBar", () => {
     expect(screen.queryByTestId("home-active-order-bar")).toBeNull();
   });
 
+  it("a parcel says the day it goes out, not a pickup with hours (MEH-4293)", () => {
+    render(<HomeActiveOrderBar orders={[order({ status: "confirmed", fulfilment: "shipping" })]} />);
+    const bar = screen.getByTestId("home-active-order-bar").textContent;
+    expect(bar).toContain("order_status.when_shipping");
+    expect(bar).not.toContain("when_pickup");
+  });
+
   it("1 running order → label, business, status and hand-over, linking to its page", () => {
     render(<HomeActiveOrderBar orders={[order({ status: "confirmed" })]} />);
     const bar = screen.getByTestId("home-active-order-bar");

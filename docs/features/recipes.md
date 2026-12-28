@@ -16,6 +16,7 @@
 * `backend/app/services/content_publish.py` — הפרסום עצמו, משותף לאישור האדמין ולפרסום האוטומטי (MEH-4150). פרסום אוטומטי מוסיף שורה לסיכום הבוקר של האדמין (MEH-4188).
 * `backend/app/routers/form_fill.py` · `backend/app/services/form_filler.py` · `backend/app/data/form_maps/recipe.json` — «יש לכם מתכון כתוב?» (MEH-3740): מדביקים מתכון ומקבלים טיוטה של הטופס, בלי שמירה. מפת השדות היא המקור לרשימת השדות; ההסבר של כל «?» נמצא ב-`recipes.form.help` בקבצי ההודעות.
 * `frontend/components/FormFillBox.jsx` · `frontend/components/FieldHelpLabel.jsx` · `frontend/lib/recipe-draft.js` — התיבה בראש הטופס (מצב יצירה בלבד), ה-«?» ליד כל שדה, והכנסת הטיוטה לטופס.
+* `frontend/lib/use-undo-rows.js` — מחיקה ב«המתכונים שלי» (MEH-4467): בלי שאלה, עם «ביטול המחיקה» ל-8 שניות. פרסום מתכון חדש ממתין למחיקה שעוד לא נשלחה, כדי שהתקרה של 50 לא תספור אותה.
 * `frontend/components/RecipeForm.jsx`, בחירת «מוצרים קשורים» — רשימה שלא נטענה מציגה הודעה עם «נסו שוב», לא «עוד אין» (MEH-3625).
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף המתכונים באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
 * `frontend/components/public/RecipeDetail.jsx` — דף המתכון. בתיבת בית העסק בתחתית: עסק שמקבל הזמנות באתר ויש לו מוצרים מוביל ב«להזמנה» אל המוצרים בדף שלו, והקשר בעיגול לידו; כל עסק אחר מקבל את כפתור הקשר (MEH-4692, ספיר 21/12). שומר: `frontend/__tests__/SiteOrderLeadsEverywhere.test.jsx`.

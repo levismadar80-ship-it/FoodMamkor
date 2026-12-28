@@ -7,7 +7,11 @@ import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import revealOnMount from "@/lib/reveal-on-mount";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -112,7 +116,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
           {busy && !confirming ? t("saving") : on ? t("regrant") : t("grant")}
         </Button>
         {on && !confirming && (
-          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} disabled={busy} data-testid="verified-revoke">
+          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} busy={busy} data-testid="verified-revoke">
             {t("revoke")}
           </Button>
         )}
@@ -121,22 +125,22 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
       {confirming && (
         <div className="mt-4" data-testid="verified-confirm">
           <p className="text-sm mb-2">{t("confirm_revoke")}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="danger" size="sm" onClick={revoke} disabled={busy} data-testid="verified-revoke-yes">
+          <ActionRow>
+            <Button type="button" variant="danger" size="sm" onClick={revoke} busy={busy} data-testid="verified-revoke-yes">
               {t("confirm_yes")}
             </Button>
             <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
               {t("confirm_no")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
 
       {done && (
-        <InlineMessage tone="success" className="mt-4" data-testid="verified-done">{done}</InlineMessage>
+        <InlineMessage ref={revealOnMount} tone="success" className="mt-4" data-testid="verified-done">{done}</InlineMessage>
       )}
       {error && (
-        <InlineMessage className="mt-4" data-testid="verified-error">{error}</InlineMessage>
+        <InlineMessage ref={revealOnMount} className="mt-4" data-testid="verified-error">{error}</InlineMessage>
       )}
     </Shell>
   );
@@ -145,12 +149,12 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
 /** @param {{ t: (k: string) => string, children: import("react").ReactNode }} props */
 function Shell({ t, children }) {
   return (
-    <section data-testid="verified-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
-      <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
+    <Card as="section" padding="wide" data-testid="verified-panel" className="mb-6 max-w-4xl">
+      <Heading level={2} size={3} className="mb-2 text-primary flex items-center gap-2">
         <SealCheck size={20} aria-hidden="true" /> {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {children}
-    </section>
+    </Card>
   );
 }

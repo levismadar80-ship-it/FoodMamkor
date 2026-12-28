@@ -9,7 +9,7 @@ const VARIANT_CLASSES = {
   primary:
     "bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent",
   secondary:
-    "bg-primary/10 hover:bg-primary/20 active:bg-primary/25 text-primary border border-transparent",
+    "bg-primary/10 hover:bg-primary/20 active:bg-primary/25 text-primary-dark border border-transparent",
   outlined:
     "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-action-primary border border-action-primary",
   ghost:
@@ -22,6 +22,9 @@ const VARIANT_CLASSES = {
   // MEH-1687 phase 6: destructive actions (delete, reject, block). ADR-038 tokens.
   danger:
     "bg-danger-600 hover:bg-danger-700 active:bg-danger-700 text-white border border-transparent",
+  // A destructive action beside another choice: red, and not the loudest button.
+  dangerOutlined:
+    "bg-transparent hover:bg-danger-50 active:bg-danger-100 text-danger-600 border border-danger-300",
 };
 
 const SIZE_CLASSES = {

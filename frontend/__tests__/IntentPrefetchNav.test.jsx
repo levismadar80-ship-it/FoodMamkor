@@ -33,7 +33,7 @@ vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => 
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@phosphor-icons/react", () => ({
   Compass: () => null, MapTrifold: () => null, Flower: () => null,
-  CalendarBlank: () => null, Basket: () => null, User: () => null,
+  CalendarBlank: () => null, ShoppingBag: () => null, ShoppingCartSimple: () => null, Basket: () => null, ShoppingBagOpen: () => null, User: () => null,
 }));
 vi.mock("@/components/AccountSheet", () => ({ default: () => null }));
 
@@ -63,7 +63,7 @@ describe("bottom nav — prefetch on intent (MEH-3628)", () => {
     const open = tabs.filter((a) => a.getAttribute("aria-current") === "page");
     const others = tabs.filter((a) => a.getAttribute("aria-current") !== "page");
     expect(open.map((a) => a.getAttribute("href"))).toEqual(["/"]);
-    expect(others.map((a) => a.getAttribute("href"))).toEqual(["/map"]);
+    expect(others.map((a) => a.getAttribute("href"))).toEqual(["/map", "/cart"]);
     for (const a of tabs) fireEvent.pointerEnter(a);
     expect(prefetch.mock.calls.map(([h]) => h).sort()).toEqual(others.map((a) => a.getAttribute("href")).sort());
   });

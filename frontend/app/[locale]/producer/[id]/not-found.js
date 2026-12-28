@@ -8,13 +8,14 @@ import StatusPage from "@/components/StatusPage";
 // for the locale-aware Link inside it). Copy unchanged.
 export default function ProducerNotFound() {
   const t = useTranslations("errors.producer_not_found");
+  const nav = useTranslations("errors.not_found");
   return (
     <StatusPage
       icon="seed"
       title={t("heading")}
       body={t("message")}
-      primary={{ href: "/map", label: t("discover") }}
-      secondary={{ href: "/", label: t("home") }}
+      primary={{ href: "/map", label: nav("discover") }}
+      secondary={{ href: "/", label: nav("home") }}
     />
   );
 }

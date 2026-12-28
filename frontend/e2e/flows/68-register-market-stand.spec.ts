@@ -16,7 +16,7 @@ import { checkSettled } from "./_check-settled";
  * Does NOT: assert Hebrew copy (every locator is a data-testid), nor the
  *           server's 422 for an unknown town (pytest
  *           test_a_stand_in_an_unknown_town_is_422_and_writes_nothing).
- * History:  MEH-4423 (creation).
+ * History:  MEH-4423 (creation); MEH-4467 («נמכר דרך חנויות אחרות», stores-only).
  *
  * ── STATES ──────────────────────────────────────────────────────────────────
  *   box   : closed (no rows) / open (one empty row)
@@ -134,5 +134,28 @@ test.describe("MEH-4423 — «דוכן בשוק» on DETAILS", () => {
       { label: "שוק האיכרים", city: "חיפה", opening_hours: "שישי 8:00–13:00" },
       { label: "שוק הנמל", city: "תל אביב-יפו", opening_hours: null },
     ]);
+  });
+});
+
+test.describe("MEH-4467 — «נמכר דרך חנויות אחרות» on DETAILS", () => {
+  test("a business sold only by other stores: blocked without a name, then sent", async ({ page }) => {
+    const capture = { body: null as unknown };
+    await mockBackend(page, capture);
+    await reachDetails(page);
+    const names = page.getByTestId("register-partner-stores-names");
+    await expect(names).toHaveCount(0);
+    await checkSettled(page.getByTestId("register-partner-stores-toggle"));
+    // The message stands at the names field, which takes the focus.
+    await page.getByTestId("register-details-next").click();
+    await expect(names).toHaveAttribute("aria-invalid", "true");
+    await expect(names).toBeFocused();
+    await expect(page.getByTestId("register-frame-category")).toHaveCount(0);
+    await names.fill("חנות הכפר, מעדניית השוק");
+    await advanceAndSubmit(page);
+    const body = capture.body as Record<string, unknown>;
+    expect(body, "the register POST must have been captured").not.toBeNull();
+    expect(body.has_physical_location).toBe(false);
+    expect(body.offers_delivery).toBe(false);
+    expect(body.partner_stores).toEqual(["חנות הכפר", "מעדניית השוק"]);
   });
 });

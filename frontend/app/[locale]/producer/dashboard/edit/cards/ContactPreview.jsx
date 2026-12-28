@@ -113,7 +113,7 @@ export default function ContactPreview({ producer, productsCount = null }) {
         <p id="contact-preview-heading" className="text-sm font-medium text-text">
           {t("preview_heading")}
         </p>
-        <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-fg-muted">{t("preview_live")}</span>
+        <span className="rounded-full bg-surface px-2 py-0.5 text-compact text-fg-muted">{t("preview_live")}</span>
       </div>
       {/* MEH-3999: inert — a look, not a working button. MEH-1522: the value
           comes from lib/inert-attr.js, the one that React 19 renders. */}

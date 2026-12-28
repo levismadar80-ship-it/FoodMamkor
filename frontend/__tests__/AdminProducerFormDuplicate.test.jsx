@@ -7,6 +7,7 @@
  * 1 unowned · many (each listed) · another error (toast, no list).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { createElement } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -16,8 +17,11 @@ import ProducerForm from "@/components/admin/ProducerForm";
 import { heFmt } from "./helpers/he-format";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }) => createElement("a", { href, ...props }, children),
   useRouter: () => ({ push }),
+}));
+vi.mock("next/navigation", () => ({
   useParams: () => ({}),
 }));
 vi.mock("@/lib/auth-context", () => ({

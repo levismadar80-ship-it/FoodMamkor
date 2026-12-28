@@ -55,7 +55,7 @@ export default function RescueHomeModule({ city = "" }) {
 
   // MEH-3702: the block says «היום», so tomorrow's bags wait for /rescue.
   const offers =
-    answer && answer.city === city ? answer.rows.filter((o) => bagDay(o.date, day) === "today") : null;
+    answer && answer.city === city ? answer.rows.filter((o) => bagDay(o.date, day) === "today") : null; // guard-ok: is the answer the one for the town now picked
   if (!enabled || !city || !offers || offers.length === 0) return null;
 
   const total = offers.length;
@@ -70,7 +70,7 @@ export default function RescueHomeModule({ city = "" }) {
         <Link
           href="/rescue"
           data-testid="rescue-home-all"
-          className="font-body-sm text-sm text-primary font-semibold underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+          className="tap-area font-body-sm text-sm text-primary font-semibold underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
         >
           {total > 1 ? t("home.all_count", { count: total }) : t("home.all")}
         </Link>

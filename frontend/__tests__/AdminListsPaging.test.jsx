@@ -28,9 +28,10 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "admin-1", role: "admin" }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 const AT = "2026-12-01T10:00:00Z";
 const uuid = (at) => `00000000-0000-4000-8000-${String(at).padStart(12, "0")}`;
@@ -54,7 +55,7 @@ const CASES = [
   ["videos", Videos, "/admin/videos/pending", video],
   ["testimonials", Testimonials, "/admin/testimonials", (at) => ({ producer_id: uuid(at), producer_name: `עסק ${at}`, items: [] })],
   ["name changes", NameChanges, "/admin/name-change-requests", (at) => ({ id: uuid(at), current_name: `עסק ${at}`, requested_name: "חדש", status: "pending", created_at: AT })],
-  ["category requests", Categories, "/admin/category-requests", (at) => ({ requested_name: `עסק ${at}`, count: 0, examples: [], requests: [] })],
+  ["category requests", Categories, "/admin/category-requests", (at) => ({ requested_name: `עסק ${at}`, count: 1, examples: [], requests: [{ id: uuid(at), status: "pending", producer_name: "בית עסק", created_at: AT }] })],
   ["social posts", SocialPosts, "/admin/social-posts", (at) => ({ id: uuid(at), producer_id: uuid(at), producer_name: `עסק ${at}`, status: "published", image_url: "https://example.com/a.jpg", caption: "", scheduled_for: AT })],
   ["WhatsApp failures", WhatsappFailures, "/admin/whatsapp/failed", (at) => ({ id: uuid(at), to_phone: `עסק ${at}`, kind: "k", status: "failed", created_at: AT })],
 ];

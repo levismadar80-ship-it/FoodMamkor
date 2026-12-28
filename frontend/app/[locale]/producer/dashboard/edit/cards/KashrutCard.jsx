@@ -34,9 +34,14 @@ import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
 // LicenseCard (MEH-1270 role="status" success), components/KashrutBadgeStrip.
 // ============================================================
 
+// MEH-4467: a badatz is named in «מי משגיח» (SupervisorCard.jsx), not asked for
+// here as a bare «בד״ץ». Badges already given keep their label above.
+const REQUESTABLE_CODES = KASHRUT_CODES.filter((code) => code !== "badatz");
+
 // Exported for isolation tests (EditTabKashrutCard.test.jsx) — see CategoriesCard.
 export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
+  const tCert = useTranslations("dashboard.producer.certificates");
   const labelOf = useBadgeCodeLabel();
   // MEH-4159: kashrut codes only; the same list also carries certificates.
   const { requests, loaded: requestsLoaded, reload } = useBadgeRequests(KASHRUT_CODES);
@@ -134,7 +139,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
                 key={r.id}
                 label={labelOf(r.badge_code)}
                 status={t(`status_${r.status}`)}
-                tone={closed ? "bad" : "good"}
+                tone={closed ? "error" : r.status === "pending" ? "warning" : "success"}
                 note={closed ? r.notes : null}
               />
             );
@@ -147,8 +152,9 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       {/* Zone 3 — request form. */}
       <BadgeRequestForm
         idPrefix="kashrut"
-        codes={KASHRUT_CODES}
-        text={{ select: t("select_label"), placeholder: t("select_placeholder"), success: t("success") }}
+        codes={REQUESTABLE_CODES}
+        text={{ select: t("select_label"), placeholder: t("select_placeholder"), success: t("success"), photoHint: tCert("photo_hint") }}
+        needsPhoto
         reportDirty={reportDirty}
         onSent={() => {
           reload();

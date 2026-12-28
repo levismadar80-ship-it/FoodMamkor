@@ -10,16 +10,15 @@
  */
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import DisclosureRow from "@/components/ui/DisclosureRow";
+import FaqRow from "@/components/FaqRow";
 
 /** @param {{ locale: string }} props */
 export default async function LogoStory({ locale }) {
   const t = await getTranslations({ locale, namespace: "about.consumer.logo" });
   return (
-    <DisclosureRow
-      look="card"
+    <FaqRow
       testId="about-logo"
-      label={
+      question={
         <span className="flex items-center gap-2.5">
           {/* Decorative here: the words next to it already say «the logo». */}
           <Image src="/logo.svg" alt="" width={28} height={28} unoptimized className="shrink-0" />
@@ -32,6 +31,6 @@ export default async function LogoStory({ locale }) {
         <p>{t("body2")}</p>
         <p>{t("closing")}</p>
       </div>
-    </DisclosureRow>
+    </FaqRow>
   );
 }

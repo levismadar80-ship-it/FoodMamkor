@@ -51,7 +51,7 @@ describe("ui/Link", () => {
     );
     const a = screen.getByRole("link");
     expect(a).toHaveAttribute("aria-current", "page");
-    expect(a.className).toContain("after:bg-accent");
+    expect(a.className).toContain("after:bg-current after:text-accent");
   });
 
   it("does not set aria-current on a non-active nav link", () => {

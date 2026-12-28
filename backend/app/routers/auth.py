@@ -56,6 +56,7 @@ from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services import resend_verify_cap  # MEH-2906
 from app.services import one_time_secret  # stored tokens are hashes
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
+from app.services import owner_passkey as owner_passkey_service
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
 from app.services.order_access import staff_of  # MEH-3526
@@ -63,6 +64,7 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    email_taken_error,  # MEH-4467
     user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services.staff_membership import end_staff_membership  # MEH-4138
@@ -79,9 +81,10 @@ from app.services.oauth_verifiers import (
     verify_apple_token as _verify_apple_token,
     verify_google_token as _verify_google_token,
 )
-from app.constants import TERMS_VERSION
+from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
+from app.services.sanitization import person_name
 from app.database import get_db
 from app.middleware import refuse_other_sites, refuse_page_opens  # MEH-4467
 from app.models import Producer, User
@@ -101,6 +104,7 @@ from app.schemas.schemas import (
     LoginRequest,
     RegisterAck,
     ResetPasswordRequest,
+    ResetTokenCheckRequest,
     Token,
     UserOut,
     UserRegister,
@@ -220,12 +224,12 @@ def refresh_token(
     claims = decode_refresh_token(cookie)
     if claims is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     user_id = claims.get("sub")
     if user_id is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
@@ -238,7 +242,7 @@ def refresh_token(
     # MEH-4467: is_ended: this session was signed out.
     if tv is None or tv != user.token_version or is_ended(db, claims):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     # MEH-305 launch-safe migration: iat is missing from refresh tokens
     # issued before this deploy. Fail-open for up to 14d
@@ -487,7 +491,8 @@ def google_auth(
 
     google_id = user_info["sub"]
     email = user_info.get("email", "")
-    name = (user_info.get("name") or "")[:200]  # MEH-4443: users.name is String(200)
+    # MEH-4443: users.name is String(200)
+    name = person_name(user_info.get("name") or "")[:200]
 
     # Check if user exists by google_id or email
     is_new = False
@@ -527,10 +532,7 @@ def google_auth(
             # let an account linked to a DIFFERENT Google identity through,
             # marked verified and signed in.
             if user.google_id != google_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "google")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 
@@ -758,10 +760,7 @@ def apple_auth(
             # account was registered via a different method (password or another OAuth).
             # MEH-3104: same as Google — the provider id must be THIS one.
             if user.apple_id != apple_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "apple")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 
@@ -865,27 +864,18 @@ async def reset_password(
     """Consume a reset token and update the password. Token is single-use, expires 1 hour."""
     # MEH-4715: the token lookup and the commit run in a thread, off the
     # event loop; HIBP and bcrypt are awaited between them.
-    user = await run_db_worker_for_session(db, _user_by_reset_token, db, data.token)
-    if not user:
-        logger.warning("[RESET] token_not_found token_prefix=%s", data.token[:8])
-        raise HTTPException(status_code=404, detail="הקישור לא תקין")
-    now = utc_now()
-    if not user.reset_token_expires_at or user.reset_token_expires_at < now:
-        logger.warning(
-            "[RESET] token_expired user_id=%s expires=%s now=%s",
-            user.id,
-            user.reset_token_expires_at,
-            now,
-        )
-        raise HTTPException(
-            status_code=410, detail="קישור האיפוס פג תוקף. בקשו קישור חדש"
-        )
+    found = await run_db_worker_for_session(db, _user_by_reset_token, db, data.token)
+    user = _live_reset_user(found, data.token)
     # MEH-306: full policy + reuse check. current_hash passed so user can't
     # re-set the same password (frequent attacker target on credential-stuffing
     # incidents). HIBP fail-open is internal to validate_password.
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
+    # Read before the commit: a failure here then leaves nothing half done.
+    passkeys = await run_db_worker_for_session(
+        db, owner_passkey_service.count, db, user
+    )
     # MEH-306: bcrypt blocks; offload (see register handler comment).
     user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
     # MEH-306: stamp the column. MEH-305 invalidates every access + refresh
@@ -904,8 +894,43 @@ async def reset_password(
         send_password_changed_notice,
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
+        passkeys=passkeys,
     )
     return {"detail": "הסיסמה עודכנה בהצלחה"}
+
+
+@router.post("/reset-password/check", response_model=None)
+# Read-only twin of /reset-password, so the page can say a link is dead before
+# asking for a new password. Same per-IP token-guessing cap, a little wider.
+@limiter.limit("20/15 minutes")
+async def check_reset_token(
+    request: Request,
+    data: ResetTokenCheckRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """404 unknown or used link, 410 expired, else {"ok": true}. Changes nothing."""
+    found = await run_db_worker_for_session(db, _user_by_reset_token, db, data.token)
+    _live_reset_user(found, data.token)
+    return {"ok": True}
+
+
+def _live_reset_user(user: User | None, token: str) -> User:
+    """The user a reset link still works for; 404 / 410 otherwise."""
+    if not user:
+        logger.warning("[RESET] token_not_found token_prefix=%s", token[:8])
+        raise HTTPException(status_code=404, detail="הקישור לא תקין")
+    now = utc_now()
+    if not user.reset_token_expires_at or user.reset_token_expires_at < now:
+        logger.warning(
+            "[RESET] token_expired user_id=%s expires=%s now=%s",
+            user.id,
+            user.reset_token_expires_at,
+            now,
+        )
+        raise HTTPException(
+            status_code=410, detail="קישור האיפוס פג תוקף. בקשו קישור חדש"
+        )
+    return user
 
 
 def _user_by_reset_token(db: Session, token: str) -> User | None:
@@ -1053,7 +1078,7 @@ def delete_account(
     deletion commits so they don't keep counting reviews that no longer exist.
     """
     assert_deletable(user, door="self")
-    verify_deletion_credentials(user, body)
+    verify_deletion_credentials(db, user, body)
     user_email = user.email
     user_name = user.name
     # MEH-2952: captured BEFORE the row is deleted — a test account's

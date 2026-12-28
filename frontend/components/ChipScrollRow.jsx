@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { arrowStep } from "@/hooks/useTabsKeyboard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
@@ -8,6 +9,8 @@ import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED } from "@/components/ui/discovery-chip";
+import { scrollBehavior } from "@/lib/reduced-motion";
+import { catInk } from "@/lib/category-ink";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -48,12 +51,8 @@ const TRAILING_FILLER_PX = 56;
 const START_FADE_PX = 12;
 const END_FADE_PX = 48;
 
-// MEH-2199 chunk 1: ArrowLeft = next, ArrowRight = prev. The VISUAL mapping for
-// Hebrew reading order, and the same one Lightbox.jsx:58 and
-// hooks/useTabsKeyboard.js:35 use, so a keyboard user meets one convention
-// across the site. Deliberately NOT the LTR mapping — this is the documented
-// arrow-mirroring exception in .claude/rules/rtl.md, not an oversight.
-const CHIP_ARROW_DELTA = { ArrowLeft: 1, ArrowRight: -1 };
+// MEH-2199 chunk 1: the key moves to the chip the eye sees on that side, as in
+// hooks/useTabsKeyboard.js (`arrowStep`), so one rule holds across the site.
 
 // MEH-3911: the row snaps (snap-proximity, snap-start on every chip). A
 // "nearest" landing for a chip cut off at the END edge is then re-snapped to
@@ -175,7 +174,7 @@ export default function ChipScrollRow({
   const affordance = useScrollAffordance({
     trailingFillerPx: spacerMounted ? TRAILING_FILLER_PX : 0,
   });
-  const { scrollRef, showArrows, canScrollStart, canScrollEnd, hasOverflow } = affordance;
+  const { scrollRef, showArrows, canScrollStart, canScrollEnd, hasOverflow, rtl } = affordance;
   if (spacerMounted !== hasOverflow) setSpacerMounted(hasOverflow);
   const prevActiveKeysRef = useRef(null);
 
@@ -207,12 +206,13 @@ export default function ChipScrollRow({
   // ROVING TABINDEX. One chip is tabbable; the arrows move within the row. The
   // stop follows, in order: whatever the user last arrowed to, else the first
   // ACTIVE chip (so Tab lands on the selection a returning user cares about),
-  // else the first chip.
+  // else the first chip. A lit reset is no selection: where it ends the row
+  // (home), stopping on it would scroll the row to its far end.
   const [rovedKey, setRovedKey] = useState(null);
   const rovedStillPresent = rovedKey !== null && chips.some((c) => c.key === rovedKey);
   const tabStopKey =
     (rovedStillPresent ? rovedKey : null) ??
-    chips.find((c) => isActive(c))?.key ??
+    chips.find((c) => c.key !== "all" && isActive(c))?.key ??
     chips[0]?.key;
 
   // WHY THIS IS NOT `useTabsKeyboard` — the difference is behavioural, not
@@ -233,10 +233,9 @@ export default function ChipScrollRow({
     if (from === -1) return;
 
     let to;
-    // Object.hasOwn, not `in` — same defensive choice, and same honest caveat,
-    // as hooks/useTabsKeyboard.js: the two are indistinguishable here today.
-    if (Object.hasOwn(CHIP_ARROW_DELTA, e.key)) {
-      to = (from + CHIP_ARROW_DELTA[e.key] + buttons.length) % buttons.length;
+    const step = arrowStep(e.key, e.currentTarget);
+    if (step) {
+      to = (from + step + buttons.length) % buttons.length;
     } else if (e.key === "Home") {
       to = 0;
     } else if (e.key === "End") {
@@ -272,7 +271,7 @@ export default function ChipScrollRow({
     const chip = chipRefs.current.get(key);
     if (!chip) return;
     const inline = chipPastEndEdge(chip) ? "start" : "nearest"; // MEH-3911
-    chip.scrollIntoView({ behavior: "smooth", inline, block: "nearest" });
+    chip.scrollIntoView({ behavior: scrollBehavior(), inline, block: "nearest" });
   }
 
   // On mount — if no chip is actively filtering, pin the scroll
@@ -387,32 +386,37 @@ export default function ChipScrollRow({
       const maxScroll = el.scrollWidth - el.clientWidth;
       if (maxScroll <= 0) return;
       const dy = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * WHEEL_LINE_PX : e.deltaY;
-      // dir="rtl": scrollLeft is 0 at inline-start and grows NEGATIVE
-      // toward inline-end (Chrome/Firefox), hence Math.abs + negated delta.
+      // RTL: scrollLeft is 0 at inline-start and grows NEGATIVE toward
+      // inline-end (Chrome/Firefox), hence Math.abs + negated delta. On /en
+      // it grows positive.
       const scrolled = Math.abs(el.scrollLeft);
       const towardEnd = dy > 0;
       if (towardEnd ? scrolled >= maxScroll - 1 : scrolled <= 1) return;
       e.preventDefault();
-      scrollRowBy(el, -dy);
+      scrollRowBy(el, rtl ? -dy : dy);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [showArrows, scrollRef]);
+  }, [showArrows, scrollRef, rtl]);
 
   // MEH-1572: edge fades. The gradient itself lives in globals.css
   // (.chip-scroll-fade-mask); this component publishes only the two stop
   // depths. A side with nothing hidden past it publishes 0px, which collapses
   // that end of the mask to fully opaque — so a non-overflowing row shows no
   // fade at all, exactly as the MEH-1340 conditional divs did.
+  const startPx = canScrollStart ? START_FADE_PX : 0;
+  const endPx = canScrollEnd ? END_FADE_PX : 0;
+  // The gradient runs `to left`, so its start stop is the physical RIGHT edge:
+  // the row's start in Hebrew, its end on /en (as in SectionAnchorNav).
   /** @type {import("react").CSSProperties & Record<`--${string}`, string>} */
   const fadeVars = {
     "--chip-category-clearance": `${END_FADE_PX}px`,
-    "--chip-fade-start": `${canScrollStart ? START_FADE_PX : 0}px`,
-    "--chip-fade-end": `${canScrollEnd ? END_FADE_PX : 0}px`,
+    "--chip-fade-start": `${rtl ? startPx : endPx}px`,
+    "--chip-fade-end": `${rtl ? endPx : startPx}px`,
   };
 
   return (
-    <div className={`relative min-w-0 ${className}`} dir="rtl">
+    <div className={`relative min-w-0 ${className}`}>
       {/* MEH-1383/MEH-1391: desktop-only edge scroll arrows. They sit
           OUTSIDE the masked scroller (siblings, not children), so the mask
           cannot fade the arrows themselves — the reason they stay here
@@ -477,9 +481,9 @@ export default function ChipScrollRow({
               ) : (
                 chip.icon && (
                   <span
-                    className="shrink-0"
+                    className={!active && chip.iconColor ? "shrink-0 cat-ink" : "shrink-0"}
                     aria-hidden="true"
-                    style={!active && chip.iconColor ? { color: chip.iconColor } : undefined}
+                    style={!active && chip.iconColor ? catInk(chip.iconColor) : undefined}
                   >
                     {chip.icon}
                   </span>

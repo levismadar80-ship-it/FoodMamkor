@@ -67,6 +67,7 @@ def test_without_a_value_a_campaign_leaves_from_the_usual_address(
         == "sent"
     )
     assert payloads[0]["from"] == USUAL
+    # An answer reaches a mailbox from the usual address too (MEH-4467).
     assert payloads[0]["reply_to"] == "contact@mehamakor.co.il"
 
 

@@ -267,7 +267,7 @@ async function renderWizard() {
 async function fillAccountToDetails() {
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
   fireEvent.click(nextBtn());
   await screen.findByText(`${K}.steps.business.title`); // DETAILS marker
 }
@@ -306,8 +306,8 @@ describe("RegisterProducerClient — logged-in producer/admin gate (MEH-1489)", 
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("register-producer-gate")).toBeInTheDocument();
     expect(screen.getByText(`${K}.gate.producer_heading`)).toBeInTheDocument();
-    // CTA reuses the account-menu dashboard label (no new i18n key).
-    expect(screen.getByText("account.menu.dashboard")).toBeInTheDocument();
+    // The same words as the dashboard button on the sign-up «done» screens.
+    expect(screen.getByText(`${K}.success.cta`)).toBeInTheDocument();
     // No wizard entry surfaces leak past the gate.
     expect(screen.queryByTestId("register-preflight")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-frame-account")).not.toBeInTheDocument();
@@ -539,7 +539,7 @@ describe("non-upgrade confirm screen — the way in that exists (MEH-2920)", () 
     const cta = await screen.findByTestId("register-confirm-dashboard-cta");
     expect(cta.tagName).toBe("A");
     expect(cta.getAttribute("href")).toBe("/login?redirect=%2Fproducer%2Fdashboard");
-    expect(cta.textContent).toBe(`${K}.success.inbox_cta`);
+    expect(cta.textContent).toBe(`${K}.success.cta`);
     expect(screen.getByTestId("register-confirm-home").textContent).toBe(`${K}.success.back_home`);
   });
 });
@@ -803,7 +803,7 @@ describe("MEH-2241 chunk B — a typed town CitySearch could not match is as mis
     );
     const cityInput = screen.getByTestId("city");
     expect(cityInput).toHaveAttribute("aria-invalid", "true");
-    expect(document.activeElement).toBe(cityInput);
+    expect(cityInput).toHaveFocus();
   });
 
   it("C→B — the async verdict (onKnownChange) unblocks without a re-emit of the value", async () => {
@@ -972,7 +972,7 @@ describe("RegisterProducerClient — a step change starts at the top (MEH-2927)"
     // Without this assertion the one below would pass on a form that never
     // moved at all, which is exactly how the previous version failed.
     expect(await screen.findByTestId("register-frame-details")).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByTestId("register-details-name"));
+    expect(screen.getByTestId("register-details-name")).toHaveFocus();
     // …and the step effect left the viewport to MEH-1807.
     expect(scrollToSpy).not.toHaveBeenCalled();
   });
@@ -1049,8 +1049,8 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
     expect(ph("name").value).toBe("טסט");
     expect(ph("email").value).toBe("t@example.com");
-    expect(ph("password").value, "the password is re-typed").toBe("");
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    expect(screen.getByTestId("register-account-password").value, "the password is re-typed").toBe("");
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     await screen.findByText(`${K}.steps.business.title`);
     expect(ph("phone").value).toBe("0546077823");
@@ -1087,10 +1087,10 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     );
     await renderWizard();
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
-    expect(ph("password").value).toBe("");
+    expect(screen.getByTestId("register-account-password").value).toBe("");
     fireEvent.change(ph("name"), { target: { value: "טסט" } });
     fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     await screen.findByText(`${K}.steps.business.title`);
     expect(ph("producer_name").value).toBe("");

@@ -49,11 +49,13 @@ import frankRuhlLibreHebrewUrl from "@/app/fonts/frank-ruhl-libre-hebrew.woff2";
 import frankRuhlLibreLatinUrl from "@/app/fonts/frank-ruhl-libre-latin.woff2";
 import heeboHebrewUrl from "@/app/fonts/heebo-hebrew.woff2";
 import heeboLatinUrl from "@/app/fonts/heebo-latin.woff2";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
+import CaptionPreview from "@/components/producer/CaptionPreview";
 
 const W = 1080;
 const H = 1920;
@@ -373,7 +375,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
   const [rendered, setRendered] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState(producer.story_card_url || null);
-  const [captionCopied, setCaptionCopied] = useState(false);
+  const { copy, copied: captionCopied } = useCopied({ ms: 2500 });
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -432,17 +434,10 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
     // absent in an insecure context and some in-app WebViews, and a denied
     // write rejects, so the old form produced an unhandled rejection and a
     // button that silently did nothing. Same class as the null-context crash
-    // fixed on the draw path above. REUSES:
-    // components/producer/RequestReviewCard.jsx:62-71.
-    copyOrThrow(caption)
-      .then(() => {
-        setCaptionCopied(true);
-        setTimeout(() => setCaptionCopied(false), 2500);
-      })
-      .catch(() => {
-        setCaptionCopied(false);
-        showToast.error(tError("generic"));
-      });
+    // fixed on the draw path above.
+    copy(caption).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
+    });
   };
 
   return (
@@ -482,16 +477,16 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       </div>
 
       {/* Actions */}
-      <div className="flex flex-wrap gap-2">
-        <Pressable
+      <ActionRow>
+        <Button
           onClick={download}
           disabled={!rendered}
           data-testid="story-card-download"
-          className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition disabled:opacity-50"
+          variant="outlined" size="sm"
         >
-          <DownloadSimple size={16} className="inline align-[-2px]" aria-hidden="true" />{" "}
+          <DownloadSimple size={16} aria-hidden="true" />
           {downloadLabel}
-        </Pressable>
+        </Button>
         {/* MEH-1428: the Cloudinary upload is admin-only — POST
             /admin/producers/{id}/story-card sits behind require_admin, so in
             owner mode the button is not rendered at all (a disabled button
@@ -506,14 +501,14 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
             {uploading ? t("uploading") : t("save_cloudinary")}
           </Button>
         )}
-        <Pressable
+        <Button
           onClick={copyCaption}
           data-testid="story-card-copy-caption"
-          className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
+          variant="outlined" size="sm"
         >
           {captionCopied ? copiedLabel : copyLabel}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
 
       {/* The uploaded Cloudinary URL is an admin artifact — never surfaced to
           the owner, who has no upload path to produce it. */}
@@ -522,9 +517,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       )}
 
       {/* Caption preview */}
-      <pre className="text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap text-text font-body-md text-right" dir="rtl">
-        {caption}
-      </pre>
+      <CaptionPreview dir="rtl" text={caption} data-testid="story-card-caption" />
     </div>
   );
 }

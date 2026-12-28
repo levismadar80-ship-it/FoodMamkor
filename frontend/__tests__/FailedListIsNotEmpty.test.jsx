@@ -10,6 +10,13 @@ import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
 import ManageEventsPage from "@/app/[locale]/producer/dashboard/events/page";
 import ManageExperiencesPage from "@/app/[locale]/producer/dashboard/experiences/page";
+import ManageRecipesPage from "@/app/[locale]/producer/dashboard/recipes/page";
+import ManageGroupBuysPage from "@/app/[locale]/producer/dashboard/group-buys/page";
+import NewProducerPage from "@/app/[locale]/admin/producers/new/page";
+import AdminContentPage from "@/app/[locale]/admin/content/page";
+import AdminReportsPage from "@/app/[locale]/admin/reports/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields";
 import AdminTestimonialsPage from "@/app/[locale]/admin/testimonials/page";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
 import RescueTab from "@/components/dashboard/RescueTab";
@@ -25,7 +32,8 @@ vi.mock("@/i18n/navigation", async () => ({
   usePathname: () => "/",
   Link: (await vi.importActual("next/link")).default,
 }));
-const AUTH = { user: { id: "u1", role: "producer", producer_status: "approved" }, loading: false };
+const OWNER = { id: "u1", role: "producer", producer_status: "approved" };
+const AUTH = { user: OWNER, loading: false };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH, useOptionalAuth: () => AUTH }));
 
 let failing; // the routes that answer 429
@@ -33,12 +41,13 @@ let answers; // url → data
 beforeEach(() => {
   vi.clearAllMocks();
   failing = new Set();
+  AUTH.user = OWNER;
   answers = {};
   api.get.mockImplementation((url) =>
     failing.has(url) ? Promise.reject({ response: { status: 429, data: {} } }) : Promise.resolve({ data: answers[url] ?? [] }),
   );
 });
-const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he} onError={(e) => { throw e; }}>{ui}</NextIntlClientProvider>);
+const show = (ui) => render(<NextIntlClientProvider locale="he" messages={he} onError={(e) => { throw e; }}><FreshSwr>{ui}</FreshSwr></NextIntlClientProvider>);
 const settle = () => act(async () => { await Promise.resolve(); });
 const calls = (url) => api.get.mock.calls.filter(([u]) => u === url).length;
 
@@ -46,6 +55,8 @@ const D = he.dashboard.producer;
 const CASES = [
   ["my events", "/events/mine", () => <ManageEventsPage />, "manage-events-error", D.manage_events.empty_title],
   ["my experiences", "/experiences/mine", () => <ManageExperiencesPage />, "manage-experiences-error", D.manage_experiences.empty_title],
+  ["my recipes", "/producers/me/recipes", () => <ManageRecipesPage />, "manage-recipes-error", he.recipes.dashboard.empty_title],
+  ["my group buys", "/producers/me/group-buys", () => <ManageGroupBuysPage />, "manage-group-buys-error", he.group_buys.dashboard.empty_title],
   ["the recipe form's products", "/producers/me/products", () => <RecipeForm />, "recipe-products-error", he.recipes.form.no_products],
   ["the admin's screenshots queue", "/admin/testimonials", () => <AdminTestimonialsPage />, "testimonial-queue-error", he.admin.testimonials.empty],
 ];
@@ -74,6 +85,59 @@ describe("a failed list", () => {
     await settle();
     expect(screen.queryByTestId(testId)).toBeNull();
     expect(calls(url)).toBe(2);
+  });
+});
+
+// The reads that only one part of a form needs: the part says it, the form stays.
+describe("a form whose choices failed to load", () => {
+  it("a group buy's places", async () => {
+    const PLACES = "/producers/me/locations";
+    failing.add(PLACES);
+    show(<GroupBuySafetyFields idPrefix="gb" allergens={[]} onAllergens={() => {}} locationId="" onLocation={() => {}} />);
+    expect(await screen.findByTestId("gb-places-error")).toBeInTheDocument();
+    failing.clear();
+    answers[PLACES] = [{ id: "l1", name: "הסניף ברחוב הראשי", city: "חיפה" }];
+    fireEvent.click(screen.getByTestId("gb-places-error-retry"));
+    expect(await screen.findByTestId("gb-place")).toBeInTheDocument();
+    expect(screen.queryByTestId("gb-places-error")).toBeNull();
+  });
+
+  describe("the admin's new business", () => {
+    beforeEach(() => { AUTH.user = { ...OWNER, role: "admin" }; });
+
+    it("no categories: says so, and the retry keeps what was typed", async () => {
+      failing.add("/categories");
+      show(<NewProducerPage />);
+      expect(await screen.findByTestId("admin-categories-error")).toBeInTheDocument();
+      const name = document.querySelector('input:not([type="hidden"]):not([type="checkbox"])');
+      fireEvent.change(name, { target: { value: "מאפיית הבוקר" } });
+      let answer;
+      api.get.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+      fireEvent.click(screen.getByTestId("admin-categories-error-retry"));
+      await settle();
+      expect(name).toBeInTheDocument(); // the form is not swapped for a loader
+      await act(async () => answer({ data: [{ id: 1, name: "לחמים", slug: "bread" }] }));
+      expect(name).toHaveValue("מאפיית הבוקר");
+      expect(screen.queryByTestId("admin-categories-error")).toBeNull();
+    });
+  });
+});
+
+describe("a list that has not answered yet is loading, not empty", () => {
+  beforeEach(() => {
+    AUTH.user = { ...OWNER, role: "admin" };
+    api.get.mockImplementation(() => new Promise(() => {}));
+  });
+
+  it.each([
+    ["the admin's categories", () => <AdminContentPage />, he.admin.content.categories.empty],
+    ["the admin's reports", () => <AdminReportsPage />, he.admin.reports.no_reports],
+    ["the admin's new business", () => <NewProducerPage />, null],
+  ])("%s", async (_n, ui, emptyText) => {
+    const { container } = show(ui());
+    await settle();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(emptyText && screen.queryByText(emptyText)).toBeNull();
   });
 });
 
@@ -123,7 +187,7 @@ describe("the rescue tab", () => {
       failing.add(url);
       show(<RescueTab />);
       expect(await screen.findByTestId("rescue-load-failed")).toBeInTheDocument();
-      if (url !== SCHEDULES) expect(screen.queryByTestId("rescue-lead")).toBeNull();
+      expect(url === SCHEDULES ? null : screen.queryByTestId("rescue-lead")).toBeNull();
       failing.clear();
       fireEvent.click(screen.getByTestId("rescue-load-retry"));
       expect(screen.queryByTestId("rescue-load-failed")).toBeNull();

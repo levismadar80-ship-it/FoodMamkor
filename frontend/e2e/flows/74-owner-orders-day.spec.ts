@@ -8,7 +8,7 @@ import { BOARD, addManualOrder, orderCardOf as cardOf } from "./_manual-order";
  *           «כאילו אתה אופה עוגיות אמיתי»), end to end against the real
  *           backend: she has entered what a product costs her, takes the same
  *           customer's order twice by «הוספת הזמנה», and then on the board
- *           sees «לקוח חוזר · שתי הזמנות» and «נשאר לכם אחרי העלות», logs a
+ *           sees «לקוח חוזר · שתי הזמנות» and «הרווח מההזמנה אחרי עלות המוצרים», logs a
  *           deposit by Bit and reads what is left to pay, finds the order in
  *           «לפי תאריך» on its day, downloads the month's payments for the
  *           accountant, and makes the private calendar link: the feed has the
@@ -54,7 +54,7 @@ test.describe("a baker's day with orders (MEH-3962)", () => {
       await expect(card).toBeVisible({ timeout: 20_000 });
       // One of the two cards is her second order; the newest is listed with the count.
       await expect(cardOf(board, name).getByTestId("order-repeat-customer").first()).toContainText("שתי הזמנות");
-      await expect(card.getByTestId("order-margin")).toContainText(/נשאר לכם אחרי העלות: \d+\s₪/); // \s: a no-break space before ₪ (MEH-3816)
+      await expect(card.getByTestId("order-margin")).toContainText(/הרווח מההזמנה אחרי עלות המוצרים: \d+\s₪/); // \s: a no-break space before ₪ (MEH-3816)
 
       // A deposit by Bit: «שולמו 10 ₪ מתוך …» and what is left, by the pickup day.
       await card.getByTestId("order-payment-add").click();
@@ -106,7 +106,7 @@ async function monthFile(page: Page, name: string) {
   const month = page.getByTestId("orders-month");
   await expect(month.getByTestId("orders-month-received")).toBeVisible({ timeout: 15_000 });
   const download = page.waitForEvent("download");
-  await month.getByTestId("orders-month-csv").click();
+  await month.getByTestId("orders-files-payments").click();
   const file = await download;
   const text = await (await file.createReadStream()).toArray().then((parts) => Buffer.concat(parts).toString("utf8"));
   const row = text.split(/\r?\n/).find((line) => line.includes(name));
@@ -122,7 +122,12 @@ async function calendarLink(page: Page, owner: BrowserContext, who: { first: str
   // A link left by an earlier run on the same database is replaced.
   const remake = feed.getByTestId("orders-feed-remake");
   await expect(feed.getByTestId("orders-feed-make").or(remake)).toBeVisible();
-  await ((await remake.isVisible()) ? remake : feed.getByTestId("orders-feed-make")).click();
+  if (await remake.isVisible()) {
+    await remake.click();
+    await page.getByTestId("ask-first-confirm").click();
+  } else {
+    await feed.getByTestId("orders-feed-make").click();
+  }
   await expect(feed.getByTestId("orders-feed-url")).toBeVisible({ timeout: 15_000 });
   const shown = (await feed.getByTestId("orders-feed-url").textContent()) ?? "";
   const path = new URL(shown).pathname;

@@ -62,7 +62,7 @@ vi.mock("@phosphor-icons/react", () => {
   return Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
-      "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
+      "CalendarX", "UsersThree", "ShoppingBagOpen", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
       "X",
     ].map((name) => [name, Stub]),
@@ -84,6 +84,8 @@ vi.mock("@/components/CitySearch", () => ({ default: () => <input data-testid="c
 // do not land in this file's api.get expectations. The four-tab row has
 // its own file: __tests__/ListingHubTabs.test.jsx.
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: !!(false), settled: true }) }));
+vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false }));
+vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false }));
 vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ onChipClick }) => (
     <button type="button" data-testid="chip-harvest" onClick={() => onChipClick("harvest")} />

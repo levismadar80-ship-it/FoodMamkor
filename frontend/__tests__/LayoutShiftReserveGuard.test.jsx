@@ -28,7 +28,7 @@ describe("MEH-3343 layout-shift reservations", () => {
     // reads the rule: selector, property and value, inside @supports(:has).
     const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
     const supports = css.slice(css.indexOf("@supports selector(:has(*))"));
-    const rule = supports.match(/#main-content:has\(\[data-map-shell\]\)\s*\{([^}]*)\}/);
+    const rule = supports.match(/#main-content:has\(\[data-map-shell\]:not\(\[style\*="display: none"\]\)\)\s*\{([^}]*)\}/);
     expect(rule, "the /map exception for <main>").not.toBeNull();
     expect(rule[1].replace(/\s+/g, "")).toContain("min-height:0;");
   });

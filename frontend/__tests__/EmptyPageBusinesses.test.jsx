@@ -100,7 +100,8 @@ describe("the row and the button", () => {
     show(<EmptyPageBusinesses kind="visit" />);
     await waitFor(() => expect(screen.queryByTestId("empty-page-strip-loading")).toBeNull());
     expect(screen.queryByTestId("empty-page-strip")).toBeNull();
-    expect(screen.getByTestId("empty-page-all")).toBeInTheDocument();
+    // Under the text it follows, not alone in the middle of the page.
+    expect(screen.getByTestId("empty-page-all").parentElement).not.toHaveClass("justify-center");
   });
 
   it("three: all of them, with the heading, the note and the tag of a place to visit", async () => {

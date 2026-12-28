@@ -13,7 +13,7 @@ Does NOT: take a business id from the request: every route works on the
           types it, the server compares.
 Related:  app/services/product_order_actions.py (the moves),
           app/services/product_order_views.py (business_view),
-          app/routers/product_orders.py (the flag gate)
+          app/services/product_order_guards.py (the flag gate)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history);
           MEH-4034 (GET /customer-messages); MEH-3962 (POST /{id}/paid,
@@ -32,12 +32,12 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.auth import require_producer
 from app.database import get_db
-from app.models.models import Producer, User
+from app.models.models import User
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.utils.clock import ISRAEL_TZ
-from app.routers.product_orders import (
+from app.utils.clock import ISRAEL_TZ, utc_now
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
 )
@@ -55,6 +55,8 @@ from app.schemas.product_order_buy import (
     OrderHistoryOut,
     PaidIn,
     ProposeChangeIn,
+    SeenIn,  # MEH-4858
+    SeenOut,
 )
 from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
@@ -79,6 +81,7 @@ from app.services.product_order_search import (
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(
     prefix="/producers/me/product-orders",
@@ -357,11 +360,7 @@ def list_customer_messages(
     """MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an
     order, filled in with a sample order. Owner only, like /customers."""
     # REUSES: list_business_customers above — owner-only + Hebrew 404
-    producer = db.get(Producer, user.producer_id) if user.producer_id else None
-    if producer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
-        )
+    producer = get_producer_or_404(db, user.producer_id)
     response.headers["Cache-Control"] = "no-store"
     return {"messages": customer_messages(db, producer)}
 
@@ -412,6 +411,48 @@ def bulk_action(
         "orders": [business_view(db, o, owner=access.is_owner) for o in moved],
         "skipped": len(ids) - len(moved),
     }
+
+
+@router.post("/seen", response_model=SeenOut)
+@limiter.limit("60/minute")
+def mark_seen(
+    request: Request,
+    response: Response,
+    body: SeenIn,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4858: the board had these pending orders on screen. Stamps the first
+    time only, and only orders this caller may handle; an admin never reaches
+    here (require_order_access), so her look is not the business's."""
+    mine = visible_orders(db.query(ProductOrder.id), access).filter(
+        ProductOrder.id.in_(set(body.order_ids)),
+        ProductOrder.status == "pending",
+        ProductOrder.seen_at.is_(None),
+    )
+    ids = [row[0] for row in mine.all()]  # at most BULK_ORDERS_MAX
+    seen = (
+        db.query(ProductOrder)
+        .filter(
+            ProductOrder.id.in_(ids),
+            ProductOrder.status == "pending",
+            ProductOrder.seen_at.is_(None),
+        )
+        .update(
+            {
+                ProductOrder.seen_at: utc_now(),
+                # A look changes nothing in the order: onupdate would move
+                # updated_at, which the AI assistants' confirm tokens are bound to.
+                ProductOrder.updated_at: ProductOrder.updated_at,
+            },
+            synchronize_session=False,
+        )
+        if ids
+        else 0
+    )
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"seen": seen}
 
 
 @router.post("/{order_id}/confirm", response_model=BusinessOrderOut)
@@ -634,6 +675,7 @@ def sold_out_day(  # noqa: PLR0913
         body.day,
         _actor(access),
         mark_product=access.is_owner,
+        scope=access.scope,
     )
     db.commit()
     response.headers["Cache-Control"] = "no-store"

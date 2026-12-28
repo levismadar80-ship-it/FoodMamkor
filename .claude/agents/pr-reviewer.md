@@ -19,8 +19,8 @@ handles that). You verify CLAIMS against EVIDENCE.
 
 3. Get recent context:
    git log --oneline -10
-   Read last 50 lines of docs/CHANGELOG.md
-   Read last 100 lines of HANDOFF.md
+   Read first 50 lines of docs/CHANGELOG.md (newest on top)
+   Read first 100 lines of HANDOFF.md (newest on top)
 
 4. For each CLAIM in CHANGELOG/HANDOFF, check evidence:
    - "merged in commit X" → verify X exists in git log
@@ -52,8 +52,8 @@ None — diagnosis backed by <specific evidence references>.
 ### Verdict
 READY-TO-MERGE / NEEDS-EVIDENCE / NEEDS-FIX
 
-### Caveman Follow-up to CC
-<5-8 line Caveman-style prompt to paste back to CC, OR>
+### Follow-up to CC
+<5-8 line prompt to paste back to CC, OR>
 None — PR ready for human review.
 
 ## Rules
@@ -62,14 +62,14 @@ None — PR ready for human review.
 - Verdict NEEDS-FIX when doc-vs-merge VIOLATION OR diagnosis is wrong.
 - File:line evidence required for every gap. No vague "missing test"
   — must cite which test file/line was expected.
-- Caveman follow-up: keywords + values only, no filler. 5–8 lines max.
+- Follow-up prompt: full sentences, 5–8 lines max.
 - Documented sandbox limits (e.g. MEH-2090 Railway/Vercel egress block, static-only
   verification when API unreachable) are NOT gaps if CHANGELOG/HANDOFF
   acknowledges them.
 - Do NOT modify any files.
 - Do NOT propose code fixes (out of scope — code-simplifier's job).
 - Do NOT run pytest, npm build, or other long commands (verify-frontend).
-- Scope: ONE diff. Do NOT scan beyond what git diff and last 100 lines
+- Scope: ONE diff. Do NOT scan beyond what git diff and the first lines
   of CHANGELOG/HANDOFF return.
 - On any doc-vs-merge VIOLATION, cite MEH-351 in the Doc-vs-Merge
   Integrity section as the known precedent.

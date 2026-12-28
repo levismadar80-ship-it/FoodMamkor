@@ -297,21 +297,21 @@ class TestEmailWithoutADate:
         line = self._lines(
             monkeypatch, registration_emails.send_registrant_cancelled, "יום שישי 20/11"
         )
-        assert 'ביטלו את "סדנת לחם" שתוכנן ל-יום שישי 20/11, ולכן' in line
+        assert "ביטלו את «סדנת לחם» שתוכנן ליום שישי 20/11, ולכן" in line
 
     def test_cancelled_drops_the_clause_without_one(self, monkeypatch):
         line = self._lines(
             monkeypatch, registration_emails.send_registrant_cancelled, ""
         )
-        assert 'ביטלו את "סדנת לחם", ולכן ההרשמה שלכם בוטלה.' in line
+        assert "ביטלו את «סדנת לחם», ולכן ההרשמה שלכם בוטלה." in line
         assert "שתוכנן" not in line
 
     def test_delisted_drops_the_clause_without_one(self, monkeypatch):
         line = self._lines(
             monkeypatch, registration_emails.send_registrant_delisted, ""
         )
-        assert 'ההרשמה שלכם ל-"סדנת לחם" בוטלה.' in line
-        assert " ב-" not in line.split("ההרשמה שלכם")[1]
+        assert "ההרשמה שלכם ל«סדנת לחם» בוטלה." in line
+        assert " ביום" not in line.split("ההרשמה שלכם")[1]
 
 
 def test_recurring_seed_is_really_in_the_past(db):

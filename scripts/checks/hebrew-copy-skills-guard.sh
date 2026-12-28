@@ -105,6 +105,23 @@ has_cold_read() {
     && ! grep -iqE '^[[:space:]]*([-*][[:space:]]+)?(\*\*)?cold read:(\*\*)?[[:space:]]*n/?a([[:space:]]|$)' <<<"$1"
 }
 
+# leaves_findings_uncarded — the `Cold read:` entry (its line and the lines it
+# wraps onto) puts a finding off and names no card that holds it. The PR's own
+# `Closes` card does not count: it closes with this PR (MEH-4844).
+leaves_findings_uncarded() {
+  local cr own card
+  cr="$(awk '
+    tolower($0) ~ /^[[:space:]]*([-*][[:space:]]+)?(\*\*)?cold read:/ { on=1; print; next }
+    on && (/^[[:space:]]*$/ || /^[[:space:]]*([-*][[:space:]]+)?(\*\*)?[A-Z\/][A-Za-z \/-]*:/) { on=0 }
+    on { print }' <<<"$1" | tr '\n' ' ')"
+  grep -iqE '(^|[^0-9])[1-9][0-9]* ([a-z-]+ ){0,4}(left|deferred|postponed|not fixed)([^a-z]|$)|(for|in|to) (a|the) (later|next|follow[ -]?up)([^a-z]|$)' <<<"$cr" || return 1
+  own="$(grep -ioE 'closes MEH-[0-9]+' <<<"$1" | grep -oE 'MEH-[0-9]+')"
+  while read -r card; do
+    [ -n "$card" ] && ! grep -qxF -- "$card" <<<"$own" && return 1
+  done < <(grep -oE 'MEH-[0-9]+' <<<"$cr")
+  return 0
+}
+
 # check — 0 clean or not applicable, 1 violation.
 check() {
   local body added line missing="" s rc
@@ -143,6 +160,12 @@ check() {
   done
   if [ -z "$missing" ]; then
     if has_cold_read "$body"; then
+      if leaves_findings_uncarded "$body"; then
+        echo "$HE_FILE: the 'Cold read:' line leaves findings for later and names no card."
+        echo "  Fix them here, or open a Linear card today and write its number on the line:"
+        echo "  'Cold read: fresh subagent, /terms, 50 strings, 2 fixed, 9 left for MEH-4843'."
+        return 1
+      fi
       echo "hebrew-copy-skills-guard: OK — Hebrew copy changed, both skills named, cold read recorded"
       return 0
     fi
@@ -201,6 +224,11 @@ self_test() {
   CASE_TODAY="2026-12-16"       run_case "no cold read the day before warns only" PASS "$sk" "$he"
   CASE_TODAY="$COLD_BLOCK_FROM" run_case "bare 'Cold read:' is not a read"        FAIL "$sk"$'Cold read:\n' "$he"
   CASE_TODAY="$COLD_BLOCK_FROM" run_case "'Cold read: n/a' is not a read"         FAIL "$sk"$'Cold read: n/a — copy only\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "findings put off with no card"          FAIL "$sk"$'Cold read: fresh subagent, 50 strings, 2 fixed, 9 left for a follow-up\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "put off on a wrapped line"              FAIL "$sk"$'Cold read: fresh subagent, 50 strings,\n  9 pre-existing findings left for later\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "put off to the card this PR closes"     FAIL "$sk"$'Cold read: 50 strings, 9 left for MEH-1\n\nCloses MEH-1\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "nothing left is not a deferral"         PASS "$sk"$'Cold read: fresh subagent, 50 strings, 14 fixed, none left, no follow-up needed\n' "$he"
+  CASE_TODAY="$COLD_BLOCK_FROM" run_case "findings put off to a card"             PASS "$sk"$'Cold read: fresh subagent, 50 strings, 2 fixed, 9 left for MEH-4843\n' "$he"
   CASE_TODAY="$COLD_BLOCK_FROM" run_case "bold bullet cold read"                  PASS "$sk"$'- **Cold read:** fresh subagent, 12 strings, none fixed\n' "$he"
   CASE_TODAY="$COLD_BLOCK_FROM" run_case "no Hebrew, no cold read needed"         PASS $'no lines\n' "$en_only"
   # Anchored to the real file: a line taken from the current he.json must count as Hebrew.

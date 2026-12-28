@@ -38,13 +38,13 @@ const renderSheet = () =>
   render(<AccountSheet open onClose={vi.fn()} user={user} logout={vi.fn()} />);
 
 describe("AccountSheet layer and surface", () => {
-  it("panel and scrim paint above the phone chat launcher", () => {
+  it("panel and scrim paint above the header, where the assistant button is", () => {
     renderSheet();
     const panel = screen.getByRole("dialog");
     const scrim = panel.previousElementSibling;
-    const chat = Number(Z["chat-launcher-mobile"]);
-    expect(chat).toBeGreaterThan(0); // control: the launcher token resolves
-    expect(zOf(scrim)).toBeGreaterThan(chat);
+    const header = Number(Z.header);
+    expect(header).toBeGreaterThan(0); // control: the header token resolves
+    expect(zOf(scrim)).toBeGreaterThan(header);
     expect(zOf(panel)).toBeGreaterThan(zOf(scrim));
   });
 

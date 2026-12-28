@@ -4,9 +4,7 @@
 /**
  * Module:   CustomerQuestionsCard
  * Purpose:  «שאלות שלקוחות שואלים עסקים כמו שלכם» as a card of its own on the
- *           dashboard home of a live business whose page is complete. Such a
- *           business never sees the setup checklist (MEH-1397), which is where
- *           the questions sat, so until 15/12 it never saw them at all.
+ *           dashboard home of every business that sent its page, live or not.
  * States:   A question open, or one just hidden (for «ביטול») → the card:
  *           the questions, then the save error / «להחזיר את מה שהסתרתם».
  *           None open but some hidden → one line, no card, so a question
@@ -15,11 +13,12 @@
  *           MEH-1397). Ids this build doesn't know count as not open, as in
  *           CustomerQuestions.jsx.
  * Does NOT: decide which questions are open (services/customer_questions.py)
- *           or show for a business still setting up (the checklist holds the
- *           questions then, ProfileCompletenessCard.jsx).
+ *           or show on a draft, before it is sent (page.js).
  * History:  MEH-4463, 15/12/2026. MEH-4467, 23/12: closed to one row (the
  *           title and «X מתוך Y»); the questions open on tap. On a phone the
  *           open card was 856px, taller than everything above it together.
+ *           24/12: also beside the setup checklist, which held the questions
+ *           open until then.
  */
 
 import { useTranslations } from "next-intl";
@@ -33,8 +32,9 @@ import useDismissedHints from "@/hooks/useDismissedHints";
 const BOX = "bg-surface border border-border rounded-lg p-4 mb-8";
 const HASHES = ["customer-questions"];
 
-/** @param {{ producer: any }} props */
-export default function CustomerQuestionsCard({ producer }) {
+/** @param {{ producer: any, besideChecklist?: boolean }} props besideChecklist: the setup checklist is on the screen too */
+export default function CustomerQuestionsCard({ producer, besideChecklist = false }) {
+  const part = besideChecklist ? "questions" : "all";
   const dh = useDismissedHints(producer);
   const tQ = useTranslations("dashboard.producer.questions");
   if (!producer) return null;
@@ -52,7 +52,7 @@ export default function CustomerQuestionsCard({ producer }) {
         {google}
         <div data-testid="customer-questions-hidden-only" className="mb-8 text-sm text-fg-muted">
           <p>{tQ("hidden_only", { count: hiddenCount })}</p>
-          <DismissedHintsFooter dh={dh} />
+          <DismissedHintsFooter dh={dh} part={part} />
         </div>
       </>
     );
@@ -77,7 +77,7 @@ export default function CustomerQuestionsCard({ producer }) {
         }
       >
         <CustomerQuestions producer={producer} dh={dh} standalone />
-        <DismissedHintsFooter dh={dh} />
+        <DismissedHintsFooter dh={dh} part={part} />
       </FoldCard>
     </>
   );

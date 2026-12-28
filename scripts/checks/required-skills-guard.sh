@@ -181,7 +181,7 @@ EOF
   CASE_TODAY="2026-12-22" run_case "before BLOCK_FROM warns only" PASS $'Skills: none\n' "$ui"
   CASE_HEAD="dependabot/npm/x" run_case "dependabot skipped" PASS $'x\n' "$ui"
   # Anchored to the real table: a real component path must need critique.
-  if printf 'frontend/components/ProducerCard.jsx\n' | TABLE="$REPO/.claude/required-skills.json" needed | grep -q '^critique'; then
+  if printf 'frontend/components/ProducerCard.jsx\n' | TABLE="$REPO/.claude/required-skills.json" needed | grep '^critique' >/dev/null; then
     echo "  [ok] real table: ProducerCard.jsx needs critique"
   else echo "  [XX] real table: ProducerCard.jsx does not need critique"; status=1; fi
   rm -f "$tbl"

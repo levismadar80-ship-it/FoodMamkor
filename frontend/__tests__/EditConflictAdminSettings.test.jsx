@@ -36,10 +36,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.get.mockImplementation(answer);
   api.put.mockResolvedValue({ data: {} });
-  vi.stubGlobal("confirm", () => true);
 });
 
-const saveSettings = () => fireEvent.click(screen.getByText(he.admin.settings.save.submit));
+const saveSettings = () => {
+  fireEvent.click(screen.getByText(he.admin.settings.save.submit));
+  fireEvent.click(screen.getByTestId("ask-first-confirm"));
+};
 
 describe("admin settings", () => {
   const pick = async (from, to) => fireEvent.change(await screen.findByDisplayValue(from), { target: { value: to } });
@@ -78,7 +80,8 @@ describe("review checklist", () => {
   it("sends the list as it was opened, and a refused save says why", async () => {
     api.put.mockRejectedValue(CONFLICT);
     render(<ChecklistSettings />);
-    fireEvent.change(await screen.findByDisplayValue("תמונות"), { target: { value: "תמונות חדות" } });
+    fireEvent.click(await screen.findByLabelText("עריכה: «תמונות»"));
+    fireEvent.change(screen.getByDisplayValue("תמונות"), { target: { value: "תמונות חדות" } });
     fireEvent.click(screen.getByText("שמירת הרשימה"));
     expect(await screen.findByText(COPY)).toBeInTheDocument();
     const [, body] = api.put.mock.calls[0];

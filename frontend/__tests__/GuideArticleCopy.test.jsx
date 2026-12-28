@@ -28,7 +28,7 @@ async function renderGuide(locale, messages, blocks = []) {
 describe("GuideArticle shell copy", () => {
   it("he: neutral eyebrow with the minutes, byline and back link from messages", async () => {
     await renderGuide("he", he);
-    expect(screen.getByText("מדריך לבעלי עסקים · קריאה כ-4 דקות")).toBeTruthy();
+    expect(screen.getByText("מדריך לבעלי עסקים · קריאה של כ-4 דקות")).toBeTruthy();
     expect(screen.queryByText(/לבעלות עסק/)).toBeNull();
     expect(screen.getByText(he.guides.article.back)).toBeTruthy();
     expect(screen.getByText("צוות מהמקור")).toBeTruthy();

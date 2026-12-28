@@ -5,9 +5,10 @@
  * Purpose:  One business's saved cart on /cart: the business, each line
  *           with its photo and the same − n + stepper as the order sheet
  *           (OrderSheetLines: a quantity is changed or a line taken out here),
- *           the total, how much is missing to the business's minimum, and two
- *           actions: «להמשך ההזמנה» (the business page, where the same cart
- *           is restored and sent) and «לרוקן».
+ *           the total (and, for a business that delivers, that a delivery fee is
+ *           not in it yet), how much is missing to the business's minimum, and two
+ *           actions: «להמשך ההזמנה» (the business page with the order sheet
+ *           open on the same cart, MEH-4821) and «לרוקן».
  * Touches:  GET /producers/{id} (name, page link) and
  *           GET /producers/{id}/order-menu (what is orderable now, prices);
  *           localStorage through saveCart / clearSavedCart.
@@ -16,7 +17,8 @@
  *           the same rules as the business page's bar (lib/order-cart.js).
  * States:   loading (skeleton, for the name and for the lines) · the business no longer takes site orders
  *           (menu returns 404) · temporary menu error with retry · every line gone
- *           from the menu (same) · some lines gone (a note) · all orderable.
+ *           from the menu (same) · some lines gone (a note) · no time open (the reason, and
+ *           the contact button in place of «להמשך ההזמנה») · all orderable.
  * Layout:   (22/12/2026, Sapir «מאשרת») the business's photo and name with a
  *           chevron to its page, a bin at the inline end that asks first
  *           (CartClearDialog); the lines with the price and «ליחידה», and an outlined
@@ -35,6 +37,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
 import Button, { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import BusinessLogo from "@/components/BusinessLogo";
 import IconButton from "@/components/ui/IconButton";
 import ProductThumb from "@/components/ui/ProductThumb";
@@ -43,8 +46,14 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
+import { openOrderPath } from "@/lib/order-link";
+import { fulfilmentsOffered, withShippable } from "@/lib/order-sheet";
+import { splitKey } from "@/lib/product-variants";
 import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import { dismissToast, showToast } from "@/lib/toast";
+import NoOpenTimes from "@/components/public/NoOpenTimes";
+import PrimaryContactButton from "@/components/PrimaryContactButton";
+import { getPrimaryContactHref } from "@/lib/contact-method";
 import MinOrderProgress from "@/components/public/MinOrderProgress";
 import { formatAgorot } from "@/lib/money";
 import { shekelsText } from "@/lib/product-orders";
@@ -76,6 +85,18 @@ function cartLines(picks, menu) {
   const shown = Object.fromEntries(lines.map(({ key, qty }) => [key, qty]));
   const short = menu.min_order_agorot != null && total < menu.min_order_agorot ? menu.min_order_agorot - total : 0;
   return { lines, shown, byId, total, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
+}
+
+/**
+ * Whether this cart can be sent to her: a delivery fee is then added to «סה״כ»
+ * in the order window.
+ * @param {import("@/lib/order-cart").OrderMenu} menu
+ * @param {ReturnType<typeof cartLines>} priced
+ */
+function cartDelivers(menu, { shown: picks, byId }) {
+  const hasAlcohol = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.contains_alcohol);
+  const ways = withShippable(fulfilmentsOffered(menu, hasAlcohol), { picks, byId, split: splitKey });
+  return ways.some((way) => way !== "pickup");
 }
 
 // Long enough to read the line and reach the button (Gmail offers 5 to 30 s).
@@ -115,6 +136,13 @@ export default function CartBusinessCard({ producerId, picks }) {
   const name = producer?.name ?? tShare("wa_message_business_fallback");
   const priced = menu ? cartLines(picks, menu) : null;
   const usable = Boolean(priced && priced.lines.length > 0);
+  // MEH-4467: nothing to pick in the order window, so the main button is the
+  // business's own contact channel. The page stays one tap away, on its name.
+  const noTimes = menu?.slots?.length === 0;
+  const contactable = Boolean(producer && getPrimaryContactHref(producer));
+  const canContact = noTimes && contactable;
+  // No online order here any more: the way on is to ask the business itself.
+  const closed = !isLoading && !retryableError && !usable;
   const clear = () => {
     setAsking(false);
     dropCartUndo();
@@ -150,8 +178,8 @@ export default function CartBusinessCard({ producerId, picks }) {
   };
 
   return (
-    <section className="rounded-lg border border-border bg-surface p-4" data-testid="cart-business" data-producer-id={producerId}>
-      <div className="flex items-center gap-3 pb-3">
+    <Card as="section" data-testid="cart-business" data-producer-id={producerId}>
+      <div className="flex flex-wrap items-center gap-3 pb-3">
         {businessLoading ? (
           // Not the «בית עסק» fallback: that is for a read that failed, and
           // while loading it looks like the business's name.
@@ -180,7 +208,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       ) : retryableError ? (
         <div className="space-y-2">
           <p role="status" className="text-base text-fg-muted">{tError("generic")}</p>
-          <Button variant="text" size="sm" disabled={isValidating} onClick={() => void mutate()}>
+          <Button variant="text" size="sm" busy={isValidating} onClick={() => void mutate()}>
             {tError("retry")}
           </Button>
         </div>
@@ -190,23 +218,30 @@ export default function CartBusinessCard({ producerId, picks }) {
             {/* − to 0 takes the line out; the last line out removes the cart. */}
             <OrderSheetLines cartLook picks={priced.shown} byId={priced.byId} onChange={change} />
           </div>
+          {/* MEH-4467: on vacation or with no window, said here and not only in the order window. */}
+          {noTimes && <div className="mt-2"><NoOpenTimes producer={producer} allFull={Boolean(menu?.full_slots?.length)} testId="cart-no-slots" /></div>}
           {priced.gone > 0 && <p className="mt-2 text-sm text-fg-muted" data-testid="cart-some-gone">{t("some_gone")}</p>}
           <MinOrderProgress className="mt-2" total={priced.total} minimum={priced.minimum} shortText={t("min_short", { sum: formatAgorot(priced.short) })} />
         </>
       ) : (
         <p className="border-t border-border pt-3 text-base text-fg-muted" data-testid="cart-not-orderable">{menu ? t("all_gone") : t("not_taking")}</p>
       )}
+      {closed && contactable && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
       {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
-      {usable && href && (
-        <Link href={href} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
-          {t("continue")}
+      {menu && priced && usable && cartDelivers(menu, priced) && (
+        <p className="mt-1 text-sm text-fg-muted" data-testid="cart-delivery-later">{t("delivery_fee_later")}</p>
+      )}
+      {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
+      {usable && href && !canContact && (
+        <Link href={noTimes ? href : openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
+          {t(noTimes ? "to_business" : "continue")}
         </Link>
       )}
       {usable && businessLoading && <SkeletonBlock className="block h-11 w-full mt-3" />}
       {asking && <CartClearDialog name={name} onConfirm={clear} onClose={() => setAsking(false)} />}
-    </section>
+    </Card>
   );
 }
 
@@ -224,7 +259,7 @@ function BusinessName({ producer, href, name }) {
     </>
   );
   return href ? (
-    <Link href={href} className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
+    <Link href={href} className="flex-auto basis-40 min-w-0 min-h-11 flex items-center gap-3 text-primary hover:underline focus-ring rounded-md" data-testid="cart-business-link">
       {face}
       <CaretLeft size={16} weight="bold" aria-hidden="true" className="shrink-0 ltr:rotate-180" />
     </Link>

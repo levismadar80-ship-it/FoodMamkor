@@ -36,6 +36,16 @@ describe("UnverifiedEmailNotice (MEH-1164 B)", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
+  it("says that it is sending while the request is open", async () => {
+    let answer = () => {};
+    api.post.mockReturnValueOnce(new Promise((ok) => { answer = ok; }));
+    render(<UnverifiedEmailNotice />);
+    fireEvent.click(screen.getByText(RESEND_TEXT));
+    expect(await screen.findByText("auth.verify.sending")).toBeDisabled();
+    answer({ data: {} });
+    expect(await screen.findByText("auth.verify.sent")).toBeInTheDocument();
+  });
+
   it("fires POST /auth/resend-verify and shows the sent state on click", async () => {
     api.post.mockResolvedValueOnce({});
     render(<UnverifiedEmailNotice />);

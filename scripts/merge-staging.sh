@@ -45,8 +45,15 @@ git config merge.regen.driver "true"
 
 git fetch origin staging || { echo "merge-staging: fetch failed" >&2; exit 2; }
 
+# A branch cut before a file got its driver has no line for it in its own
+# .gitattributes, and git reads the branch's copy during a merge. So staging's
+# copy is given as a fallback: it applies only where the branch says nothing.
+# (25/12: docs/CI_CATALOG.md stopped ~20 queued PRs this way, MEH-4467.)
+staging_attrs="$(mktemp)"
+git show origin/staging:.gitattributes >"$staging_attrs" 2>/dev/null || true
+
 before="$(git rev-parse HEAD)"
-git merge --no-edit origin/staging
+git -c core.attributesFile="$staging_attrs" merge --no-edit origin/staging
 merge_rc=$?
 
 if [ "$merge_rc" -ne 0 ]; then

@@ -4,7 +4,7 @@ import he from "../messages/he.json";
 
 /**
  * MEH-4254 — «השגחה על האריזה» in the owner's product form. Cells: the body
- * sent blank → null; status pending / rejected / approved / none; typing a
+ * sent blank → null; status pending / approved / rejected / none; typing a
  * new name drops the stored status (it says nothing about an unsaved edit);
  * removing the photo clears it.
  */
@@ -42,20 +42,21 @@ describe("PackagingStampField", () => {
     renderField({});
     expect(screen.getByLabelText("השגחה על האריזה (לא חובה)")).toBeTruthy();
     expect(screen.getByPlaceholderText("לדוגמה: בד״ץ קהילת חב״ד בת חפר")).toBeTruthy();
-    expect(screen.getByText(/פרטי הכשרות יופיעו במוצר אחרי שנבדוק/)).toBeTruthy();
+    expect(screen.getByText(/פרטי הכשרות יופיעו במוצר אחרי בדיקה/)).toBeTruthy();
     expect(screen.getByText("העלאת צילום החותמת")).toBeTruthy();
   });
 
   it.each([
     ["pending", "בבדיקה"],
+    ["approved", "חותמת מאושרת"],
     ["rejected", "לא אושר. העלו צילום חד של החותמת וכתבו את השם בדיוק כמו שמודפס."],
   ])("status %s → «%s»", (status, text) => {
     renderField({ packaging_supervisor: "רבנות", packaging_stamp_url: STAMP, packaging_stamp_status: status });
     expect(screen.getByTestId(`product-stamp-status-${status}`).textContent).toBe(text);
   });
 
-  it.each([["approved"], [null]])("status %s → no status line", (status) => {
-    renderField({ packaging_supervisor: "רבנות", packaging_stamp_url: STAMP, packaging_stamp_status: status });
+  it("no stored status → no status line", () => {
+    renderField({ packaging_supervisor: "רבנות", packaging_stamp_url: STAMP, packaging_stamp_status: null });
     expect(screen.queryByTestId(/product-stamp-status-/)).toBeNull();
   });
 

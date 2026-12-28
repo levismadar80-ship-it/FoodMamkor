@@ -45,9 +45,12 @@ const readList = (path) => listOrNull(api.get(path));
  * `slug`: null while the producer is not loaded yet (recipes are read by
  * slug, so `ready` waits); "" or left out = no recipes to read.
  *
- * @param {{ producerId?: string | null, slug?: string | null, initial?: { events: any[], experiences: any[], groupBuys: any[], recipes?: any[] } | null }} args
+ * `attempt`: a new number reads the lists again and waits for them, for the
+ * page's «נסו שוב» after a failed load.
+ *
+ * @param {{ producerId?: string | null, slug?: string | null, initial?: { events: any[], experiences: any[], groupBuys: any[], recipes?: any[] } | null, attempt?: number }} args
  */
-export function useProducerActivities({ producerId, slug = "", initial = null }) {
+export function useProducerActivities({ producerId, slug = "", initial = null, attempt = 0 }) {
   const [state, setState] = useState(() =>
     initial
       ? { ...initial, ready: true }
@@ -57,6 +60,13 @@ export function useProducerActivities({ producerId, slug = "", initial = null })
     list: /** @type {any[]} */ (initial?.recipes ?? []),
     ready: Boolean(initial) || slug === "",
   }));
+
+  // Same pattern as below: a new attempt holds the page until its lists answer.
+  const [readFor, setReadFor] = useState(attempt);
+  if (readFor !== attempt) {
+    setReadFor(attempt);
+    if (!initial) setState((s) => ({ ...s, ready: false }));
+  }
 
   // No slug to read by → no recipes, decided during render (React's «adjust
   // state while rendering» pattern) rather than by a set-state in an effect.
@@ -123,7 +133,7 @@ export function useProducerActivities({ producerId, slug = "", initial = null })
       cancelled = true;
       clearTimeout(cap);
     };
-  }, [producerId, initial]);
+  }, [producerId, initial, attempt]);
 
   return { ...state, recipes: recipes.list, ready: state.ready && recipes.ready };
 }

@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
@@ -118,6 +118,12 @@ describe("OrderSheet", () => {
     forgetOrderDrafts();
   });
 
+  // MEH-4821: beside a long business name the 44px close shrank to 30px.
+  it("the close button keeps its width beside a long title", async () => {
+    renderSheet();
+    expect(await screen.findByTestId("order-sheet-x")).toHaveClass("w-11", "shrink-0");
+  });
+
   it("shows the server's total and the disclosure lines before sending", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
@@ -132,7 +138,7 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-seller").textContent).toContain(NOT_A_PARTY);
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
-    expect(refund.textContent).toBe("אחרי שקיבלתם את ההזמנה אי אפשר להחזיר מזון טרי. אם משהו הגיע פגום או שונה ממה שהזמנתם, פנו לבית העסק.");
+    expect(refund.textContent).toBe(he.producer.detail.order_sheet.refund_line);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
@@ -142,11 +148,11 @@ describe("OrderSheet", () => {
     const details = () => screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent;
     const { unmount } = renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: "רחובות" });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    expect(details()).toBe("המוכר: המאפייה של רותי · מס׳ עוסק / ת״ז 512345678 · רחובות.");
+    expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק / ת״ז 512345678רחובות");
     unmount();
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: " " });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    expect(details()).toBe("המוכר: המאפייה של רותי · מס׳ עוסק / ת״ז 512345678.");
+    expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק / ת״ז 512345678");
   });
 
   it("asks for the age declaration when a line is alcohol", () => {
@@ -297,7 +303,9 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
-    expect(screen.getByTestId("order-sheet-terms").textContent).toBe(
+    // Beside the send, not among the small print (MEH-4467).
+    expect(screen.queryByTestId("order-sheet-terms")).toBeNull();
+    expect(screen.getByTestId("order-sheet-cancel-passed").textContent).toBe(
       "אחרי שההזמנה מאושרת אי אפשר לבטל או לשנות אותה באתר, רק מול בית העסק.",
     );
   });
@@ -311,6 +319,9 @@ describe("OrderSheet", () => {
   });
 
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
+    // The slots are on 20/11/2026: freeze the day, or their cancel time is past.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T08:00:00Z"));
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     const { unmount } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
@@ -323,6 +334,7 @@ describe("OrderSheet", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     // The deadline follows the picked slot: the cancel sentence joins the line.
     expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל או לשנות עד /);
+    vi.useRealTimers();
     unmount();
     renderSheet();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));
@@ -352,14 +364,14 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(2);
   });
 
-  it("keeps the note behind «+ הוספת הערה» until she opens it, and sends what she wrote", async () => {
+  it("keeps the note behind «+ הערה להזמנה» until she opens it, and sends what she wrote", async () => {
     vi.mocked(api.post).mockImplementation(async (url) => {
       if (url === "/product-orders/quote") return { data: QUOTE };
       return { data: { id: ORDER, status_token: TOKEN } };
     });
     renderSheet();
     expect(screen.queryByTestId("order-sheet-note")).toBeNull();
-    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הוספת הערה");
+    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הערה להזמנה");
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(screen.queryByTestId("order-sheet-add-note")).toBeNull();
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });
@@ -382,7 +394,7 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
-    expect(document.activeElement).toBe(screen.getByTestId("order-sheet-note"));
+    expect(screen.getByTestId("order-sheet-note")).toHaveFocus();
   });
 
   it("gives the slot group one tab stop, and arrow keys pick the next slot", () => {
@@ -395,7 +407,7 @@ describe("OrderSheet", () => {
     expect(radios().map((b) => b.tabIndex)).toEqual([0, -1]);
     fireEvent.keyDown(radios()[0], { key: "ArrowDown" });
     expect(radios().map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true"]);
-    expect(document.activeElement).toBe(radios()[1]);
+    expect(radios()[1]).toHaveFocus();
     expect(radios().map((b) => b.tabIndex)).toEqual([-1, 0]);
     fireEvent.keyDown(radios()[1], { key: "ArrowDown" });
     expect(radios()[0].getAttribute("aria-checked")).toBe("true");

@@ -72,7 +72,7 @@ function presentCategoryIds(rows, total) {
  *   read off the whole answer, so a category past the budget still counts.
  *   The «היכרות» pick is not made here: it reads the clock (MEH-4406 weekly
  *   rotation), and the page reads the clock under "use cache"
- *   (lib/home-clock-ssr.js).
+ *   (app/[locale]/page.js fetchFirstPaint).
  */
 export function budgetHomeFeed(rows, total) {
   if (!Array.isArray(rows)) {

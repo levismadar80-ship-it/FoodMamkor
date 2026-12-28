@@ -1,6 +1,6 @@
 ---
 name: israeli-accessibility-compliance
-description: Implement Israeli web accessibility compliance per IS 5568 standard and WCAG 2.1 AA for Hebrew RTL applications. Use when user asks about Israeli accessibility law, "negishot" (accessibility), IS 5568, "teken negishot" (accessibility standard), "nachim" (disabilities), Hebrew screen reader support, RTL ARIA patterns, or accessibility audit for Israeli websites. Covers mandatory legal requirements under the Equal Rights for Persons with Disabilities Act, Hebrew screen reader compatibility (NVDA, JAWS, VoiceOver), RTL-specific ARIA patterns, and penalties for non-compliance. Do NOT use for general WCAG guidance without Israeli context (use standard a11y resources instead).
+description: "Israeli web accessibility (negishot): IS 5568, WCAG 2.1 AA, Hebrew screen readers, RTL ARIA, the legal duty and penalties. Use for forms, modals, keyboard, contrast, an accessibility statement or audit. For store law such as returns and price display, see israeli-ecommerce-compliance."
 license: MIT
 allowed-tools: Bash(python:*) Bash(pip:*)
 compatibility: Works with any web framework. Python 3.9+ for audit script. No network required for core patterns. axe-core for automated testing.

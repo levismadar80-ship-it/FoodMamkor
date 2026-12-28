@@ -19,7 +19,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
-  return { CaretDown: Stub, ChatCircle: Stub, ArrowDown: Stub, Wallet: Stub };
+  return { CaretDown: Stub, WhatsappLogo: Stub, ArrowDown: Stub, Wallet: Stub };
 });
 
 import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
@@ -70,8 +70,8 @@ describe("«שאלות נפוצות» is its own page section (Sapir 20/11)", ()
     render(<WhatsAppQuestionChips producer={{ ...producer, offers_delivery: true }} />);
     const toggles = screen.getAllByTestId("quick-answer-toggle");
     expect(toggles).toHaveLength(1);
-    expect(toggles[0]).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("quick-answer-content")).toBeInTheDocument();
+    expect(screen.getByTestId("quick-answer").open).toBe(true);
+    expect(screen.getByTestId("quick-answer-content")).toBeVisible();
   });
 
   it("one answer-first question beside WhatsApp questions: the answer is open", () => {
@@ -79,15 +79,15 @@ describe("«שאלות נפוצות» is its own page section (Sapir 20/11)", ()
     const toggles = screen.getAllByTestId("quick-answer-toggle");
     expect(toggles).toHaveLength(1);
     expect(screen.getAllByTestId("question-link").length).toBeGreaterThan(0);
-    expect(toggles[0]).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("quick-answer").open).toBe(true);
   });
 
   it("two answer-first questions: both stay closed until tapped", () => {
     render(<WhatsAppQuestionChips producer={producer} />);
     const toggles = screen.getAllByTestId("quick-answer-toggle");
     expect(toggles).toHaveLength(2);
-    toggles.forEach((b) => expect(b).toHaveAttribute("aria-expanded", "false"));
-    expect(screen.queryByTestId("quick-answer-content")).not.toBeInTheDocument();
+    screen.getAllByTestId("quick-answer").forEach((row) => expect(row.open).toBe(false));
+    screen.getAllByTestId("quick-answer-content").forEach((a) => expect(a).not.toBeVisible());
   });
 
   // MEH-1334 chunk 2 (moved from ContactCard.test, 20/11): cap visible

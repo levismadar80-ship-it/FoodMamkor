@@ -45,6 +45,8 @@ ALLOW=(
   "app/[locale]/accessibility/page.js|the accessibility statement must name a way to reach us by mail"
   "app/[locale]/privacy/page.js|privacy policy: the mailbox for privacy requests"
   "app/[locale]/terms/page.js|terms of use name the mailbox"
+  "app/[locale]/terms/business/page.js|business terms are part of the terms of use and name the mailbox (MEH-4815)"
+  "components/legal/TermsOperatorBlock.jsx|operator block of both terms pages, moved out of terms/page.js (MEH-4815)"
   "app/[locale]/contact/ContactClient.jsx|the contact page itself, beside the form"
   "app/[locale]/register/producer/steps/ConsentSubmit.jsx|the consent text names the mailbox"
   "app/[locale]/about/for-businesses/page.js|shown beside the /contact?topic=business form link"

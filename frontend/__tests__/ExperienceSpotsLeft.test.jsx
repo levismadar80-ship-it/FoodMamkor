@@ -63,7 +63,8 @@ describe("experience page — spots", () => {
     [3, "נשארו 3 מקומות"],
     [2, "נשארו 2 מקומות"],
     [1, "נשאר מקום אחרון"],
-    [0, "הסדנה מלאה"],
+    // Full is said once, above the sign-up button.
+    [0, "עד 8 משתתפים"],
   ])("spots_left %i → «%s»", async (spots, text) => {
     await page({ spots_left: spots, participants_count: 8 - spots });
     expect(screen.getByTestId("experience-capacity").textContent).toBe(text);

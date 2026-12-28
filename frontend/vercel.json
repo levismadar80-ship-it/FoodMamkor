@@ -5,7 +5,7 @@
   "regions": [
     "fra1"
   ],
-  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in main) exit 1 ;; mergify/*) exit 1 ;; staging) bash ../scripts/vercel-ignore-build.sh; exit $? ;; esac; case \"$VERCEL_GIT_COMMIT_MESSAGE\" in *\"[preview]\"*) exit 1 ;; esac; echo \"skip: no [preview] (MEH-1378)\"; exit 0",
+  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in main) exit 1 ;; staging) bash ../scripts/vercel-ignore-build.sh; exit $? ;; esac; case \"$VERCEL_GIT_COMMIT_MESSAGE\" in *\"[preview]\"*) exit 1 ;; esac; echo \"skip: no [preview] (MEH-1378)\"; exit 0",
   "git": {
     "deploymentEnabled": {
       "staging": true,

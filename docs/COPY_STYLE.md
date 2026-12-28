@@ -25,7 +25,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Reader address is gender-neutral (plural, verbal noun, impersonal) | [ADR-037](./decisions/ADR-037-neutral-reader-address.md), [BRAND.md §9](./BRAND.md) | Partly: `scripts/checks/brand-lexicon-guard.sh` rules `slash-gender`, `feminine-address`. Feminine imperatives are not checked |
 | No slash or dot gender forms (`מסכים/ה`, `ספר/י`) | BRAND.md §9, ADR-037 | `brand-lexicon-guard.sh` `slash-gender` |
 | CTA / button voice: plural imperative | [ADR-014](./decisions/ADR-014-voice-rules-hebrew-hybrid.md) | Not enforced |
-| «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran` |
+| «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran`; «עסק» alone on the screens a customer chooses on: `CopyVariantsGuard.test.js` |
 | What a business gets here: «חנות אונליין במהמקור» in a first offer, «החנות שלכם» after it, «העמוד שלכם» for workshop hosts and market organizers | BRAND.md §11, [ADR-049](./decisions/ADR-049-owner-gets-a-site.md) | `owner-word-guard.sh`, `retired-wording-guard.sh` |
 | Not a marketplace; no home-cooking framing; not a periodical | BRAND.md §3 + §7 | `brand-lexicon-guard.sh` `marketplace`, `home-cooking`, `periodical` |
 | «קבוצת רכישה» is the feature's name | BRAND.md §7 (MEH-2827) | `brand-lexicon-guard.sh` `group-buy-term` |
@@ -167,6 +167,14 @@ now fails a new `אימייל` in shipped copy.
 
 ---
 
+### English capitals (24/12/2026)
+
+English labels, headings and buttons are in sentence case: a capital only for the
+first word and for names («Sign in», «Bread & baking»). Names are Mehamakor,
+other companies, places, businesses, a legal document called by its title
+(Terms of Use, Privacy Policy, Accessibility Statement), and a button or tab
+quoted as it reads on the screen. Guard: `EnglishSentenceCase.test.jsx`.
+
 ## 4. RTL directional-arrow rule
 
 **LOCKED (Sapir, 2026-11-21, MEH-3665 — replaces the 2026-06-13 lock):** Hebrew
@@ -215,6 +223,19 @@ authors don't have to context-switch. BRAND.md is authoritative.
 
 ---
 
+## 6b. Proof before approval (Sapir 25/12/2026)
+
+A sentence that says what the site does is checked against the code **before**
+anyone reads it for approval, Fable included. Next to each one, write the file
+that does it, and follow the value to where it is **used**: a field that saves
+and shows a check mark proves nothing (24/12, the workshops page promised that
+free places drop after an outside sign-up; the number was saved and never
+read). Check every screen that shows the thing, not only the obvious one (an
+address hidden on the workshop page still stood on the map). No code, no
+sentence. `SiteClaimsEnforced.test.js` then holds the proof, for the groups of
+texts in its scope and every FAQ answer; its `OUTSIDE_SCOPE` list says what it
+does not cover.
+
 ## 7. Say it once (MEH-4451, Sapir 08/12/2026)
 
 Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות» on every row:
@@ -231,6 +252,12 @@ Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות»
   `frontend/lib/distinct-text.js`).
 - **One sentence says one thing.** «כדאי לוודא ישירות מול בית העסק» after
   «בית העסק מצהיר…» says «בית העסק» twice; «כדאי לשאול אותם ישירות» does not.
+- **A closed row's line leaves when its details are in view.** The line sums up
+  what is hidden; on a desktop the details are always open, so «ל־3 יישובים»
+  stood over «לכל אזורי המשלוח (3 יישובים)» (Sapir 26/12). Pass the closed line
+  as `closedSummary` of `ui/InfoDisclosureRow.jsx`, and leave in `summary` only
+  what the details do not say. Rendered check: `repeatedFactChecks` in
+  `frontend/e2e/_screen-checks.mjs` (a number with its noun, phone and desktop).
 - Labels next to their own field are not repeats: «איסוף או משלוח» beside each
   order's field is how a form reads.
 

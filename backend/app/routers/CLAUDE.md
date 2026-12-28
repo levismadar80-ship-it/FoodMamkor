@@ -16,9 +16,9 @@ new router:
   then `body`, then `user = Depends(<auth-dep>)`, then `db: Session = Depends(get_db)`
 
 ## Conventions specific to this dir
-- **Auth deps** (`backend/app/auth.py`): `get_current_user:222`,
-  `get_current_user_optional:271`, `get_current_user_lenient:311`,
-  `require_admin:344`, `require_verified_email:374`. Order matters — see
+- **Auth deps** (`backend/app/auth.py`): `get_current_user`,
+  `get_current_user_optional`, `get_current_user_lenient`,
+  `require_admin`, `require_verified_email`. Order matters — see
   Workflow regression rule 6.
 - **Optional auth is a THREE-state contract (MEH-1627).** Picking the wrong
   dep is silent, so pick deliberately:
@@ -53,13 +53,14 @@ new router:
   UI label, carries an English word or lists internal values, and a file whose count of
   raw Hebrew details rises above its baseline.
 - **Hebrew errors (existing)**: `raise HTTPException(status_code=…, detail="<עברית>")`.
-  Use feminine grammar unless the surface is a functional UI string
-  (gerund) — see brand voice in `.claude/rules/workflow.md` § brand voice.
+  Address the reader in neutral form, except admin messages (ADR-037,
+  `docs/BRAND.md` §4).
   A non-Hebrew literal `detail=` here fails `scripts/checks/prose-rules-guard.sh` (R1); a machine-facing
   answer goes in `scripts/checks/hebrew-detail-allowlist.tsv` with its reason.
 
 ## Gotchas
-- `anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S)` must be passed to
+- An Anthropic client comes only from `services/ai_client.build_client` (MEH-4467).
+  `anthropic.DefaultHttpxClient(timeout=…)` must be passed to
   the Anthropic SDK explicitly, with a timeout (MEH-4443) — since SDK 1.0 a plain `httpx.Client` raises TypeError
   (httpx2), and fail-open hides it (`.claude/rules/backend.md`).
 - Resend, never SMTP — Railway blocks ports 25/465/587

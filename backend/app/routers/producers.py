@@ -19,6 +19,7 @@ from fastapi import (
     Response,
 )
 from fastapi.responses import JSONResponse
+from limits import parse as parse_limit
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
@@ -33,7 +34,7 @@ from app.models import (
     Producer,
     User,
 )
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 
 # MEH-460 Pkg 5 (FINAL): ContactClickIn relocated to app.schemas.schemas per ADR-006 R1.
 from app.schemas.schemas import (
@@ -66,6 +67,7 @@ from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
+from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
 from app.services.order_date_filter import validate_order_date  # MEH-4074
@@ -137,6 +139,8 @@ router = APIRouter(tags=["producers"])
 # ~100-producer payload up to 60x more often for a lower-stakes staleness. Do
 # not read the 90s as site-wide.
 _PUBLIC_CATALOG_CACHE = "public, s-maxage=30, stale-while-revalidate=30"
+# The filter panel asks once for a run of quick taps.
+FACETS_LIMIT = "40/minute"
 
 
 _LISTING_JSON = TypeAdapter(list[ProducerListOut])
@@ -157,14 +161,21 @@ def _listing_page(
     )
 
 
-def _listing_headers(
-    request: Request, response: Response, *, total: int, end: int, as_of: datetime
+def _listing_headers(  # noqa: PLR0913 — one call, keyword-only
+    request: Request,
+    response: Response,
+    *,
+    total: int,
+    end: int,
+    as_of: datetime,
+    shared: bool = True,
 ) -> None:
     """Total, shared-cache policy and the next page's cursor. `end` is the
-    position after the last row sent; `as_of` the moment the rows were read."""
+    position after the last row sent; `as_of` the moment the rows were read.
+    `shared` is False for an answer that lacks something only for this caller."""
     response.headers["X-Total-Count"] = str(total)
     # MEH-1833: public catalog listing — safe to cache at the edge.
-    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE if shared else "no-store"
     if end >= total:
         return
     next_cursor = list_cursor.encode(end, as_of)
@@ -184,8 +195,22 @@ def _facet_header(response: Response, counts: dict[str, int] | None) -> None:
         response.headers["X-Facet-Counts"] = json.dumps(counts, separators=(",", ":"))
 
 
+def _may_count_facets(request: Request) -> bool:
+    """MEH-4900: the counts are some 40 queries, so they have a smaller limit
+    than the list. Past it the list still comes, without the numbers."""
+    try:
+        return bool(
+            limiter._limiter.hit(
+                parse_limit(FACETS_LIMIT), "facet-counts", public_read_key(request)
+            )
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort, logged
+        logger.warning("facet_count_limit_unavailable", error=str(e))
+        return True
+
+
 @router.get("/producers", response_model=list[ProducerListOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_producers(
     request: Request,
     lat: float | None = None,
@@ -252,6 +277,10 @@ def list_producers(
     # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
     # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
     cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),
+    # MEH-4467: «מי משגיח» — repeatable, OR within; says nothing about ?kosher.
+    supervisor: list[SupervisorCode] | None = Query(
+        None, max_length=len(SUPERVISOR_CODES)
+    ),
     # MEH-4475: «פתוח בשבת» — hours or order window on Saturday
     # (services/open_saturday.py). Only `true` filters; false/absent = all.
     open_saturday: bool | None = None,
@@ -378,6 +407,9 @@ def list_producers(
         offset, as_of = list_cursor.decode(cursor)
     else:
         as_of = datetime.now(timezone.utc)
+    facets = facets and cursor is None
+    counted = not facets or _may_count_facets(request)
+    facets = facets and counted
     # MEH-4366: every business search goes through search_service.
     filters = SearchFilters(
         lat=lat,
@@ -402,6 +434,7 @@ def list_producers(
         kosher_level=kosher_level,
         kashrut_dairy=kashrut_dairy,
         cuisine=cuisine,  # MEH-4368
+        supervisor=supervisor,  # MEH-4467
         open_saturday=open_saturday,  # MEH-4475
         no_kashrut_certificate=no_kashrut_certificate,  # MEH-4476
         open_for_orders_now=open_for_orders_now,  # MEH-1881
@@ -446,7 +479,12 @@ def list_producers(
         )
         cached = Response(content=page.body, media_type="application/json")
         _listing_headers(
-            request, cached, total=page.total, end=offset + page.count, as_of=page.as_of
+            request,
+            cached,
+            total=page.total,
+            end=offset + page.count,
+            as_of=page.as_of,
+            shared=counted,
         )
         _facet_header(cached, page.facets)
         return cached
@@ -470,7 +508,12 @@ def list_producers(
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(
-            request, response, total=total_count, end=offset + len(results), as_of=as_of
+            request,
+            response,
+            total=total_count,
+            end=offset + len(results),
+            as_of=as_of,
+            shared=counted,
         )
     return results
 
@@ -512,7 +555,7 @@ def random_producer(
 
 
 @router.get("/producers/by-slug/{slug}", response_model=ProducerDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_producer_by_slug(
     slug: str, request: Request, db: Session = Depends(get_db)
 ) -> ProducerDetailOut:
@@ -523,7 +566,7 @@ def get_producer_by_slug(
 
 
 @router.get("/producers/{producer_id}", response_model=ProducerDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_producer(
     producer_id: UUID,
     request: Request,
@@ -647,8 +690,10 @@ def record_item_click_beacon(
     if is_bot_user_agent(request.headers.get("user-agent")):
         return
     producer = get_producer_or_404(db, producer_id)
-    if not is_business_row(producer) or is_internal_viewer(current_user, producer_id):
+    if is_internal_viewer(current_user, producer_id):
         return
+    if not is_business_row(producer):  # MEH-4900: as the page itself, a 404
+        raise business_not_found()
     images: list[str] | None = producer.images  # type: ignore[assignment]
     record_item_click(db, producer_id, images, data.kind, data.item)
 
@@ -680,7 +725,12 @@ def record_whatsapp_click(
     per IP to bound abuse. Unknown producer IDs return 404.
     """
     # existence check — full row acceptable at 10/min rate limit
-    get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
+    # MEH-4900: the same gate as record_producer_view above.
+    if not is_business_row(producer) and not is_internal_viewer(
+        current_user, producer_id
+    ):
+        raise business_not_found()
     # MEH-2156: the owner's own clicks (and any admin's) are not audience, so
     # they are not logged. The check gates the WRITE and not the return, so
     # there is exactly one exit and the two paths cannot drift apart — an
@@ -758,7 +808,12 @@ def record_contact_click(
     if data.method not in _VALID_CONTACT_METHODS:
         raise HTTPException(status_code=422, detail="סוג הפנייה לא תקין")
     # existence check — full row acceptable at 10/min rate limit
-    get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
+    # MEH-4900: the same gate as record_producer_view above.
+    if not is_business_row(producer) and not is_internal_viewer(
+        current_user, producer_id
+    ):
+        raise business_not_found()
     # MEH-2156: owner/admin clicks are not audience, so they are not logged.
     # Same shape as record_whatsapp_click deliberately — gate the WRITE, not
     # the return. Placed after the 422 and the 404 so validation is identical
@@ -784,6 +839,9 @@ def record_contact_click(
     response_model=DeliveryWaitlistOut,
     status_code=201,
 )
+# One visitor, all businesses together: the line below counts per business. First
+# in the list, so counted last (MEH-4900).
+@limiter.shared_limit("30/hour", scope="delivery-waitlist")
 @limiter.limit("10/minute")  # anonymous write — same cap as whatsapp-click
 def join_delivery_waitlist(
     request: Request,
@@ -861,7 +919,7 @@ def unsubscribe_delivery_waitlist(
 
 
 @router.get("/categories", response_model=list[CategoryOut])
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=public_read_key)
 def list_categories(
     request: Request, response: Response, db: Session = Depends(get_db)
 ) -> list[CategoryOut] | list[Category]:

@@ -3,7 +3,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
@@ -15,6 +14,7 @@ import { israelToday } from "@/lib/israel-date";
 import { readOrderDate } from "@/lib/order-date";
 import { getUserLocation, roundCoord } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
+import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { rememberNearMe, rememberedNearMe } from "@/lib/home-near-me";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
@@ -35,11 +35,10 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 // omission MEH-1083 fixed once for the diet keys. Deriving removes the class.
 const HOME_CHIP_KEYS = CHIPS_CONFIG.map((c) => c.key);
 // MEH-1774: attribute chips deep-link to /producers instead of filtering here.
-// The LOCALE-AWARE router is required, not the next/navigation one imported
-// above: under localePrefix "as-needed" a bare push("/producers?…") drops an
+// The LOCALE-AWARE router is required, not next/navigation's: under localePrefix "as-needed" a bare push("/producers?…") drops an
 // /en session onto the default locale — the class MEH-1157 closed on the
 // dashboard login redirect.
-import { useRouter as useLocaleRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
@@ -55,6 +54,7 @@ import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // Server Component can import (constants of this "use client" file reach the
 // server only as client references).
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
 const PAGE_SIZE = HOME_FIRST_PAGE;
@@ -222,11 +222,11 @@ export function useHomePage({
   const { user } = useAuth();
   // MEH-1288: real navigation to a random producer page (a page change, unlike
   // the MEH-1293 same-URL History-API mirroring below — push is correct here).
+  // MEH-1774: locale-preserving (see import note), for the chip deep-link too.
   const router = useRouter();
-  // MEH-1774: locale-preserving push for the chip deep-link (see import note).
-  const localeRouter = useLocaleRouter();
   // MEH-3139: the old flat-key remap is gone; callers pass next-intl keys.
   const t = useTranslations();
+  const tError = useTranslations("error");
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
   // MEH-2863: home is kept alive on Back (React Activity), so the mount effect
   // below runs again when it is shown again. Train 11 (v1.5.47) caught one
@@ -286,6 +286,10 @@ export function useHomePage({
   // skeletons where the cards should be and the whole SSR win is invisible.
   // The skeleton still reserves the same space on the no-server-data path.
   const [producersLoading, setProducersLoading] = useState(!initialProducers);
+  // MEH-4467: the re-read of a feed that did not load, or null. Without it a
+  // failed city choice left the old businesses under «עסקים באזור <the city>».
+  const [retryFeed, setRetryFeed] = useState(/** @type {(() => unknown) | null} */ (null));
+  const feedRead = useRef(0);
   // MEH-3887: a filtered URL holds a skeleton until its own list lands, so the
   // server's default list is never swapped under the reader.
   useHomeFilterGate(producersLoading);
@@ -580,6 +584,7 @@ export function useHomePage({
   // MEH-3080: one setter for a feed the browser fetched: the rows, how many the
   // API says there are (its X-Total-Count; missing → the rows are all of it).
   const showFeed = (rows, total) => {
+    setRetryFeed(null);
     setProducers(rows);
     setProducersTotal(Number.isFinite(total) && total >= rows.length ? total : null);
   };
@@ -587,7 +592,8 @@ export function useHomePage({
   const loadProducers = (params = {}) => {
     setProducersLoading(true);
     setListParams(params);
-    api
+    const read = ++feedRead.current;
+    return api
       .get("/producers", { params })
       .then((r) => {
         // Rule-19: validate the home grid feed (NOT the map feed — that's
@@ -616,7 +622,10 @@ export function useHomePage({
           setVisibleCount(PAGE_SIZE);
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        // A newer read decides what is shown.
+        if (read === feedRead.current) setRetryFeed(() => () => loadProducers(params));
+      })
       .finally(() => setProducersLoading(false));
   };
 
@@ -636,7 +645,7 @@ export function useHomePage({
     // empty result — don't read it again. `regionFallback` is deliberately not
     // a dependency: it is this dedupe guard only, and the effect must run on a
     // new result or city, not on its own write.
-    if (regionFallback?.city === city) return;
+    if (regionFallback?.city === city) return; // guard-ok: is the answer the one for the town now picked
     let cancelled = false;
     fetchRegionFallback(city).then((fallback) => {
       if (!cancelled) setRegionFallback(fallback);
@@ -656,7 +665,7 @@ export function useHomePage({
   // (brand LOCK), and nothing on the page called it.
 
   const scrollToProducers = () => {
-    document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // MEH-1774: an attribute chip is a DEEP-LINK, not an in-place filter. One
@@ -712,7 +721,7 @@ export function useHomePage({
       (filters.delivery_days || []).forEach((d) => params.append("delivery_days", d));
     }
     if (filters.available_on) params.set("available_on", filters.available_on);
-    localeRouter.push(`/producers?${params.toString()}`);
+    router.push(`/producers?${params.toString()}`);
   };
 
   // MEH-1269: geographic listing fetch with a one-shot empty-guard. Runs the
@@ -746,6 +755,7 @@ export function useHomePage({
   const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters, quiet = false } = {}) => {
     setGeoLoading(true);
     setProducersLoading(true);
+    const read = ++feedRead.current;
     const chipParams = buildChipParams(chipsState);
     const catParam = { ...categoryParams(filtersState), ...whenParams(filtersState) };
     const fetchAtRadius = (radius) =>
@@ -759,7 +769,7 @@ export function useHomePage({
           return parsed.success ? { rows: parsed.data, total: keptTotal(r, parsed.data) } : { rows: [], total: null };
         });
     };
-    fetchAtRadius(GEO_RADIUS_KM)
+    return fetchAtRadius(GEO_RADIUS_KM)
       .then((page) =>
         page.rows.length > 0 || !allowExpansion ? page : fetchAtRadius(GEO_RADIUS_KM_RETRY)
       )
@@ -792,7 +802,10 @@ export function useHomePage({
         // the final state indistinguishable from "nothing happened".
         setGeoEmptyNotice(true);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (read !== feedRead.current) return;
+        setRetryFeed(() => () => loadProducersGeo(lat, lng, chipsState, { allowExpansion, filtersState, quiet }));
+      })
       .finally(() => {
         setProducersLoading(false);
         setGeoLoading(false);
@@ -810,7 +823,7 @@ export function useHomePage({
     setGeoFilter({ lat, lng });
     rememberNearMe(true);
     updateURL(newFilters);
-    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // A fresh, explicit near-me choice is not a saved delivery destination.
@@ -890,7 +903,7 @@ export function useHomePage({
       ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
-    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // MEH-2036: drop the WHOLE day set at once (days reach home only from an
@@ -1129,13 +1142,13 @@ export function useHomePage({
     try {
       const r = await api.get("/producers/random");
       const parsed = RandomProducerSchema.safeParse(r.data);
-      if (!parsed.success) return;
+      if (!parsed.success) throw new Error("unexpected /producers/random answer");
       const { slug, id } = parsed.data;
       router.push(producerPath({ slug, id }));
-    } catch {
-      // no-op — best-effort surprise
+    } catch (err) {
+      showToast.error(errorMessage(err, tError)); // MEH-4467: it used to say nothing
     }
-  }, [router]);
+  }, [router, tError]);
 
   // Derived values
   const visibleProducers = producers.slice(0, visibleCount);
@@ -1189,6 +1202,7 @@ export function useHomePage({
     filterSheetOpen,
     visibleCount,
     producersLoading,
+    retryFeed,
     geoLoading,
     recentlyViewed, recentlyViewedSettled,
     showNewUserHint,

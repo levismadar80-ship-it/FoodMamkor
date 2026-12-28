@@ -16,7 +16,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Images } from "@phosphor-icons/react";
-import Lightbox from "./Lightbox";
+import Lightbox from "@/components/LazyLightbox";
 import Pressable from "@/components/ui/Pressable";
 
 const MIN_IMAGES = 2;

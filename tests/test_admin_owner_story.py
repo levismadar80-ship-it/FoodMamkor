@@ -123,6 +123,7 @@ def test_admin_create_accepts_a_sanitized_capped_bio(client, db):
         "/admin/producers",
         json={
             "name": "סנדרה פירות איכותיים",
+            "by_arrangement": True,
             "owner_bio": "<b>אני סנדרה</b>, בת לחקלאים " + "א" * 400,
         },
         headers=auth_header(_admin(db)),

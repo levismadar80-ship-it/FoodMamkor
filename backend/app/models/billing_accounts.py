@@ -3,16 +3,20 @@
 Module:   billing_accounts
 Purpose:  What billing a business has to remember (MEH-3180 stage 2): the
           written notices it got, the track it chose, each month's statement,
-          corrections to one, and every change of its billing state.
+          corrections to one, every change of its billing state, on whose
+          name and to which address its receipts go, and which were issued.
 Touches:  billing_notices, billing_tracks, billing_statements,
-          billing_adjustments, billing_state_changes.
-Does NOT: charge. Statements and adjustments have no writer yet; the other
-          three are written by services/billing_track.py and billing_notice.py.
-          Does NOT hold a card, a bank account or a payment provider's id
-          (stage 5 adds what the chosen provider needs), an email address or the text of a message.
+          billing_adjustments, billing_state_changes,
+          billing_receipt_details, billing_receipts.
+Does NOT: charge. The writers are services/billing_notice.py, billing_track.py,
+          billing_month.py, billing_report.py and billing_receipt_details.py;
+          billing_receipts has none before a provider is chosen (stage 5).
+          Does NOT hold a card, a bank account, a payment token or the text
+          of a message. The one email address is where receipts are sent.
 Related:  app/models/billing.py (the ledger and the current state) ·
-          app/services/billing_statement.py (computes a statement) · terms §11.
-History:  MEH-3180 (creation, 2026-12-23).
+          app/services/billing_statement.py (computes a statement) · business terms §4.
+History:  MEH-3180 (creation, 2026-12-23; receipt details, 24/12; receipts,
+          25/12).
 
 Kept after the business is deleted, like the ledger (MEH-3208): `producer_id`
 goes NULL and `producer_ref` stays. These rows are the proof behind a charge,
@@ -41,6 +45,7 @@ TRACK_CHOSEN_BY = ("owner", "admin", "notice_ended")
 STATEMENT_STATUSES = ("draft", "sent", "due", "paid", "unpaid", "nothing_due")
 ADJUSTMENT_KINDS = ("dispute", "objection", "refund", "manual")
 ADJUSTMENT_STATUSES = ("open", "accepted", "rejected")
+RECEIPT_KINDS = ("receipt", "refund")
 
 
 def _value_in(column: str, values: tuple[str, ...]) -> str:
@@ -85,7 +90,7 @@ def _updated_at() -> sa.Column[Any]:
 
 
 class BillingNotice(Base):
-    """One written notice terms §11 requires before something changes. Without
+    """One written notice business terms §4 requires before something changes. Without
     a row here nothing may be charged: `ends_on` is the last day of it."""
 
     __tablename__ = "billing_notices"
@@ -236,7 +241,7 @@ class BillingStatement(Base):
 class BillingAdjustment(Base):
     """A correction to one statement, always with a reason: `dispute`, a booking
     the business says did not happen; `objection`, a written objection to the
-    charge itself (terms §11: not a debt until answered, and the answer starts
+    charge itself (business terms §4: not a debt until answered, and the answer starts
     a new 14 days); `refund`, money returned; `manual`, an admin's change."""
 
     __tablename__ = "billing_adjustments"
@@ -326,4 +331,93 @@ class BillingStateChange(Base):
             name="ck_billing_state_changes_states",
         ),
         sa.Index("ix_billing_state_changes_ref_created", "producer_ref", "created_at"),
+    )
+
+
+class BillingReceiptDetails(Base):
+    """On whose name a business's receipts are issued, where they are emailed,
+    and its dated consent to get them that way. A change closes the row
+    (`replaced_at`) and opens a new one, so an older consent stays readable."""
+
+    __tablename__ = "billing_receipt_details"
+
+    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    producer_id = _producer_id()
+    producer_ref = _producer_ref()
+    # As registered with the tax authority; not the name on the page.
+    payer_name = sa.Column(sa.String(200), nullable=False)
+    email = sa.Column(sa.String(255), nullable=False)
+    # Which wording was ticked: app/pricing.py RECEIPT_CONSENT_VERSION.
+    consent_version = sa.Column(sa.String(20), nullable=False)
+    consented_at = sa.Column(sa.DateTime(timezone=True), nullable=False)
+    # NULL once that account is deleted.
+    consented_by_user_id = sa.Column(
+        UUID(as_uuid=True),
+        sa.ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # NULL = in force.
+    replaced_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    created_at = _created_at()
+    updated_at = _updated_at()
+
+    __table_args__ = (
+        sa.CheckConstraint(
+            "replaced_at IS NULL OR replaced_at >= consented_at",
+            name="ck_billing_receipt_details_dates",
+        ),
+        sa.Index("ix_billing_receipt_details_producer_ref", "producer_ref"),
+        sa.Index(
+            "uq_billing_receipt_details_one_open",
+            "producer_id",
+            unique=True,
+            postgresql_where=sa.text("replaced_at IS NULL"),
+        ),
+    )
+
+
+class BillingReceipt(Base):
+    """One document the receipts provider issued to a business: a receipt on
+    a payment, or the document on money returned. The document itself stays
+    with the provider; this row says which it is and where it opens."""
+
+    __tablename__ = "billing_receipts"
+
+    id = sa.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    producer_id = _producer_id()
+    producer_ref = _producer_ref()
+    # NULL = not about one month, such as a yearly subscription.
+    statement_id = sa.Column(
+        UUID(as_uuid=True),
+        sa.ForeignKey("billing_statements.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    kind = sa.Column(sa.String(10), nullable=False)
+    # The running number printed on the document.
+    number = sa.Column(sa.String(40), nullable=False)
+    issued_on = sa.Column(sa.Date, nullable=False)
+    # Always above 0; `kind` says which way the money went.
+    amount_agorot = sa.Column(sa.BigInteger, nullable=False)
+    provider = sa.Column(sa.String(30), nullable=False)
+    provider_document_id = sa.Column(sa.String(100), nullable=False)
+    document_url = sa.Column(sa.String(1000), nullable=False)
+    created_at = _created_at()
+    updated_at = _updated_at()
+
+    __table_args__ = (
+        # A provider's message that arrives twice never adds a second row.
+        sa.UniqueConstraint(
+            "provider", "provider_document_id", name="uq_billing_receipts_document"
+        ),
+        sa.CheckConstraint(
+            _value_in("kind", RECEIPT_KINDS), name="ck_billing_receipts_kind"
+        ),
+        sa.CheckConstraint("amount_agorot > 0", name="ck_billing_receipts_amount"),
+        # The owner's browser opens it.
+        sa.CheckConstraint(
+            "document_url LIKE 'https://%'", name="ck_billing_receipts_url"
+        ),
+        sa.Index("ix_billing_receipts_ref_issued", "producer_ref", "issued_on"),
     )

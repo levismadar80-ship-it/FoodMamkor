@@ -26,8 +26,10 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func, or_
+from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models import Registration
 from app.utils.clock import israel_today
 from app.utils.phone import canonical_il_msisdn
@@ -75,13 +77,30 @@ def registered_counts(
     return out
 
 
-def refuse_too_few_places(
+def lock_item(db: Session, item: Any) -> None:
+    """Lock the event or experience row and read it again, first thing in every
+    edit, cancel and delete. A sign-up takes the same lock
+    (routers/registrations.py), so none can land between reading who signed up
+    and the commit: it would stay «registered» for something that is off, with
+    no email, or push the count above a smaller cap. 404 when another window
+    deleted the row meanwhile."""
+    try:
+        db.refresh(item, with_for_update={"of": type(item)})
+    except InvalidRequestError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("report_item_not_found", "לא מצאנו את הפריט הזה"),
+        ) from exc
+
+
+def refuse_too_few_places(  # noqa: PLR0913 — the item, its cap, its off-site count
     db: Session,
     changes: dict[str, Any],
     *,
     event_id: UUID | None = None,
     experience_id: UUID | None = None,
     stored_max: Any = None,
+    outside: int = 0,
 ) -> None:
     """MEH-2871 (Sapir 18/11): a host may not set fewer places than the
     sign-ups already taken — the extra sign-ups had no way out. Eventbrite and
@@ -102,7 +121,8 @@ def refuse_too_few_places(
         event_ids=[event_id] if event_id else (),
         experience_ids=[experience_id] if experience_id else (),
     )
-    taken = counts.get(item_id, 0) if item_id else 0
+    # MEH-4800: `outside` = an event's sign-ups made off the site.
+    taken = (counts.get(item_id, 0) if item_id else 0) + outside
     if int(new_max) < taken:
         raise HTTPException(
             status_code=422,

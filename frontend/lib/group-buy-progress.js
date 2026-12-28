@@ -1,5 +1,15 @@
 // @ts-check
 /**
+ * MEH-4802: everyone in the group — who joined on the site and who the
+ * business wrote down from off it. The goal, the places and every «N הצטרפו»
+ * read this, as the server does (services/group_buy_capacity.py::all_people).
+ * @param {{ commits_count?: number|null, outside_participants?: number|null }} gb
+ */
+export function groupBuyJoined(gb) {
+  return (gb?.commits_count ?? 0) + (gb?.outside_participants ?? 0);
+}
+
+/**
  * MEH-2540: progress toward the group price, for the list card and the page.
  *
  * Measured against `min_participants` — the number both labels show

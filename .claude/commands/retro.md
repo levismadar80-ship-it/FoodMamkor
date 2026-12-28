@@ -29,7 +29,7 @@ Route each finding to **exactly one** source-of-truth target. If two targets see
 | `CLAUDE.md` | Structural / cross-cutting decisions only. Hard cap ≤80 lines — prefer a rule file unless the finding is truly cross-cutting. |
 | `.claude/rules/workflow.md` | Workflow rules, branch flow, PR discipline, DoD, custom commands, retro patterns, risk-tiering, session lifecycle. |
 | `.claude/rules/rtl.md` | RTL / Hebrew direction, logical vs physical Tailwind properties, bidi text, Hebrew-specific gotchas. |
-| `templates/01-07` | Recurring prompt templates (the 7 numbered Caveman specs). Use this when the finding is a reusable spec pattern, not a project rule. |
+| `templates/01-07` | Recurring prompt templates (the 7 numbered specs). Use this when the finding is a reusable spec pattern, not a project rule. |
 | `DROP` | One-off context with no durable lesson. Discard. Do not emit output for DROP findings. |
 
 If a finding doesn't fit any non-DROP target → it's DROP. Don't force a fit.

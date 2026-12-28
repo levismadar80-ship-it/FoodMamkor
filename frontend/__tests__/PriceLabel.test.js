@@ -35,8 +35,8 @@ describe("priceLabelText", () => {
   it.each([
     ["380", "380\u00A0₪"],
     [" 380 ", "380\u00A0₪"],
-    ["30-45", "30\u00A0₪–45\u00A0₪"],
-    ["30 – 45", "30\u00A0₪–45\u00A0₪"],
+    ["30-45", "\u206630–45\u2069\u00A0₪"],
+    ["30 – 45", "\u206630–45\u2069\u00A0₪"],
   ])("bare number %s → %s", (input, out) => {
     expect(priceLabelText(input)).toBe(out);
   });

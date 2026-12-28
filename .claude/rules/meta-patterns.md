@@ -1,3 +1,10 @@
+---
+paths:
+  - "HANDOFF.md"
+  - "docs/decisions/**"
+  - ".claude/hooks/**"
+---
+
 # Meta-patterns (cross-session shaping rules)
 
 Source: claude.ai userMemories 2026-05. Shaping rules only — patterns that

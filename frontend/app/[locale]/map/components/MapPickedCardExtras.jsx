@@ -53,7 +53,7 @@ import { withReferralParams } from "@/lib/utils";
 import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 
 const DEAL_TAG =
-  "inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-primary/10 border border-primary/30 text-primary px-2 py-0.5 text-2xs font-semibold";
+  "inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-primary/10 border border-primary/30 text-primary-dark px-2 py-0.5 text-xs font-semibold";
 
 // Sapir 21/12 («זה אחיד»): the row's first column is the business's own main
 // channel, whatever it chose, with the same word the business page uses

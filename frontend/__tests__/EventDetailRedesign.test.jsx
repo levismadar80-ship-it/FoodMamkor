@@ -5,7 +5,7 @@
  * EventDetailOrganizer.test.jsx. "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, queryAllByAttribute } from "@testing-library/react";
 import api from "@/lib/api";
 import EventDetailClient from "@/app/[locale]/events/[id]/EventDetailClient";
 import { PRICE_BASE } from "@/components/EventEntryRow";
@@ -34,7 +34,7 @@ vi.mock("next-intl", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return {
-    Basket: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
+    Basket: Stub, ShoppingBagOpen: Stub, Calendar: Stub, CalendarBlank: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub,
     CookingPot: Stub, ChalkboardTeacher: Stub, Ticket: Stub, ForkKnife: Stub, Leaf: Stub, MapPin: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub,
     Storefront: Stub, UsersThree: Stub,
   };
@@ -76,9 +76,9 @@ async function renderEvent(extra = {}, more = []) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("MEH-2548 — cover", () => {
-  it("no photo → a green band, never an empty frame", async () => {
+  it("no photo → the page starts at its title, no band and no empty frame", async () => {
     await renderEvent();
-    expect(screen.getByTestId("event-cover-band")).toBeTruthy();
+    expect(screen.getByTestId("event-no-cover").className).toMatch(/\bh-0\b/);
     expect(screen.queryByTestId("event-cover")).toBeNull();
     expect(screen.getByTestId("event-date-tile")).toBeTruthy();
   });
@@ -195,10 +195,12 @@ describe("MEH-2548 — an event that already happened", () => {
     expect(screen.queryByTestId("event-when")).toBeNull();
   });
 
-  it("no next event → the notice alone, no dangling «the next one:»", async () => {
+  it("no next event → the owner's page instead, no dangling «the next one:»", async () => {
     await renderEvent({ event_date: "2026-10-20" }, []);
     const notice = screen.getByTestId("event-past-notice");
-    expect(notice.textContent).toBe("events.detail.past_notice");
+    expect(notice.querySelector("p").textContent).toBe("events.detail.past_notice");
+    expect(screen.queryByTestId("event-past-next")).toBeNull();
+    expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/organizers/gelem");
   });
 });
 
@@ -219,14 +221,14 @@ describe("MEH-2548 — byline under the title", () => {
 // MEH-2559: the heart sits on the cover's corner (photo or band), and stays on
 // a past event (the saved list keeps past events, labelled «עברו»).
 describe("MEH-2559 — save heart", () => {
-  it("no photo: a heart for this event on the band's corner, none in the action row", async () => {
+  it("no photo: a heart for this event in the page's corner, none in the action row", async () => {
     await renderEvent();
     const hearts = [...screen.getByTestId("event-cover-actions").querySelectorAll('[data-testid="save-event"]')];
     expect(hearts).toHaveLength(1);
     expect(hearts[0].getAttribute("data-id")).toBe("ev-1");
     // MEH-2671: the inline-END corner (top-left in RTL).
-    expect(screen.getByTestId("event-cover-actions").className).toMatch(/\bend-3\b/);
-    expect(screen.getByTestId("event-cover-actions").className).not.toMatch(/\bstart-3\b/);
+    expect(screen.getByTestId("event-cover-actions").className).toMatch(/\b(float-end|end-\d)\b/);
+    expect(screen.getByTestId("event-cover-actions").className).not.toMatch(/\b(float-start|start-\d)\b/);
     expect(screen.getByTestId("event-actions").querySelector('[data-testid="save-event"]')).toBeNull();
   });
 
@@ -265,6 +267,7 @@ describe("MEH-2675 — category chip", () => {
   it("a known category → link to the events list filtered by it", async () => {
     await renderEvent();
     const chip = screen.getByTestId("event-category");
+    expect(chip.classList.contains("tap-area")).toBe(true);
     expect(chip.tagName).toBe("A");
     expect(chip.getAttribute("href")).toBe(`/events?category=${encodeURIComponent("שוק")}`);
   });
@@ -285,7 +288,7 @@ describe("MEH-2989 — no repeated information", () => {
     await renderEvent();
     const tile = screen.getByTestId("event-date-tile");
     expect(screen.getByTestId("event-info").contains(tile)).toBe(true);
-    expect(screen.getByTestId("event-cover-band").parentElement.contains(tile)).toBe(false);
+    expect(screen.getByTestId("event-no-cover").contains(tile)).toBe(false);
     expect(screen.getAllByTestId("event-date-tile")).toHaveLength(1);
   });
 
@@ -332,5 +335,42 @@ describe("MEH-2989 — no repeated information", () => {
     expect(screen.queryByTestId("event-business-line")).toBeNull();
     expect(screen.queryByTestId("event-organizer-line")).toBeNull();
     expect(screen.queryByText("events.detail.all_events")).toBeNull();
+  });
+});
+
+describe("a cancelled event says so", () => {
+  it("shows the notice and no add-to-calendar", async () => {
+    await renderEvent({ is_active: false });
+    expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
+    expect(screen.queryByTestId("event-past-notice")).toBeNull();
+    expect(screen.queryByText("events.calendar.add")).toBeNull();
+  });
+});
+
+describe("few places left", () => {
+  it.each([
+    [2, "experiences.detail.spots_left_few"],
+    [12, "events.detail.participants_limit"],
+  ])("%i free → %s", async (spots_left, key) => {
+    await renderEvent({ max_participants: 20, spots_left });
+    expect(screen.getByTestId("event-info").textContent).toContain(key);
+  });
+
+  it("a cancelled event does not count places left", async () => {
+    await renderEvent({ is_active: false, max_participants: 20, spots_left: 2 });
+    expect(screen.getByTestId("event-info").textContent).not.toContain("spots_left_few");
+  });
+});
+
+// MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
+describe("the chat button steps aside for the sign-up controls", () => {
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("event-actions"))) ?? null;
+  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+    await renderEvent();
+    expect(actions()).not.toBeNull();
+  });
+  it("a past event has nothing to sign up to: no mark", async () => {
+    await renderEvent({ event_date: "2020-01-01" });
+    expect(actions()).toBeNull();
   });
 });

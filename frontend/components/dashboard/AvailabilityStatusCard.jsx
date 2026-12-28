@@ -82,7 +82,7 @@ export default function AvailabilityStatusCard(props) {
                 : t(away ? "availability.options.on_vacation" : "availability.options.accepting_orders")}
               {away && savedUntil && (
                 <span className="font-normal text-fg-muted">
-                  {" "}· {t("availability.vacation_return_label")} <bdi>{formatDate(savedUntil, locale)}</bdi>
+                  {" "}· {t.rich("availability.returning", { date: () => <bdi>{formatDate(savedUntil, locale)}</bdi> })}
                 </span>
               )}
               {away && !savedUntil && (
@@ -161,7 +161,7 @@ function VacationForm({
         </Button>
         {/* Only before the first save: once the POST lands there is nothing to cancel. */}
         {selected && saved !== "on_vacation" && (
-          <Button type="button" onClick={onCancel} variant="ghost" size="sm" data-testid="availability-pause-cancel">
+          <Button type="button" onClick={onCancel} variant="outlined" size="sm" data-testid="availability-pause-cancel">
             {t("video.remove_cancel")}
           </Button>
         )}

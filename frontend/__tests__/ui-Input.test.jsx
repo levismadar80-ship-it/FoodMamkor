@@ -20,6 +20,16 @@ describe("ui/Input", () => {
     expect(screen.getByLabelText("a")).toHaveAttribute("type", "email");
   });
 
+  // MEH-4467: in a Hebrew field an address drew with its slashes on the wrong side.
+  it("a web address is typed left to right, unless the caller says otherwise", () => {
+    const { rerender } = render(<Input label="a" type="url" />);
+    expect(screen.getByLabelText("a")).toHaveAttribute("dir", "ltr");
+    rerender(<Input label="a" type="url" dir="rtl" />);
+    expect(screen.getByLabelText("a")).toHaveAttribute("dir", "rtl");
+    rerender(<Input label="a" />);
+    expect(screen.getByLabelText("a")).not.toHaveAttribute("dir");
+  });
+
   it("renders helper text linked via aria-describedby", () => {
     render(<Input label="שם" helperText="לא נשתף עם אף אחד" />);
     const input = screen.getByLabelText("שם");
@@ -103,6 +113,21 @@ describe("ui/Input", () => {
     const input = screen.getByLabelText("יישוב");
     expect(input.className).toContain("ps-10");
     expect(input.className).not.toContain("px-3");
+  });
+
+  it.each([["md", {}], ["sm", { size: "sm" }], ["inline xs", { size: "xs", inline: true, label: undefined, "aria-label": "מחיר" }]])(
+    "a unit is drawn in the field and read out with it (%s)", (_, props) => {
+      render(<Input label="מחיר" startAdornment="₪" aria-describedby="help" {...props} />);
+      const input = screen.getByLabelText("מחיר");
+      const ids = input.getAttribute("aria-describedby").split(" ");
+      expect(ids).toContain("help");
+      expect(document.getElementById(ids.at(-1))).toHaveTextContent("₪");
+      expect(input.className).toMatch(/\bps-(7|10)\b/);
+    });
+
+  it("an icon stays decoration: no description", () => {
+    render(<Input label="טלפון" startAdornment={<svg />} />);
+    expect(screen.getByLabelText("טלפון")).not.toHaveAttribute("aria-describedby");
   });
 
   it("keeps px-3 and renders no adornment wrapper without startAdornment", () => {

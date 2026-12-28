@@ -43,6 +43,7 @@ SITE_PAGES: Final[tuple[tuple[str, str, str], ...]] = (
     ("about", "/about", "אודות"),
     ("contact", "/contact", "יצירת קשר"),
     ("terms", "/terms", "תנאי השימוש"),
+    ("terms_business", "/terms/business", "התנאים לבתי עסק"),
     ("privacy", "/privacy", "מדיניות הפרטיות"),
     ("accessibility", "/accessibility", "הצהרת נגישות"),
 )
@@ -81,6 +82,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/about/process": _ABOUT,
     "/about/why-local": _ABOUT,
     "/help": "questions and answers the assistant gives itself, linked from the footer",
+    "/help/cancel": "how to cancel; the assistant gives these steps itself, linked from the footer",
     "/account-deleted": _FLOW,
     "/business-gone": _FLOW,
     # MEH-4232: the handover list, opened only from the owner's private link.
@@ -95,6 +97,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/holiday-hours/confirm": _FLOW,  # MEH-4568
     "/join/orders": "a guide page for businesses, linked from /join; the assistant points to /join",
     "/join/tools": "the full tool list for businesses, linked from /join (MEH-4024); the assistant points to /join",
+    "/join/compare": "Social media, phone or an own site compared with a shop here, for businesses, linked from /join (MEH-4574); the assistant points to /join",
     "/join/rescue": "a guide page for businesses on surprise bags, linked from the dashboard (MEH-4316); the assistant points to /join",
     "/join/group-buys": "a guide page for businesses on group buys, linked from the dashboard (MEH-4316); the assistant points to /join",
     "/join/check": "the free presence check for business owners, linked from the top of /join/tools (MEH-4619); the assistant points to /join",

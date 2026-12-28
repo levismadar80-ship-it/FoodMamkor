@@ -48,6 +48,7 @@ def _publish(pid):
 
 def _draft(db, **kw):
     kw.setdefault("images", [SUBMIT_READY_IMAGE])
+    kw.setdefault("by_arrangement", True)
     return make_producer(db, status="draft", **kw)
 
 

@@ -51,7 +51,7 @@ from app.utils.clock import ISRAEL_TZ, israel_today  # noqa: E402
 PASSWORD_ENV = "DEMO_OWNER_PASSWORD"
 CATEGORY_NAME = "לחמים ואפייה"  # seed_demo_business DEMO_CATEGORY_NAME
 BUSINESS_ID_NUMBER = "000000018"  # check digit holds; not a real one
-DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg"
 PRODUCTS = [
     {"name": "לחם כפרי לימי משלוח", "price_min": 28},
     {"name": "עוגת שמרים לימי משלוח", "price_min": 45},

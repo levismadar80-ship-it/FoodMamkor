@@ -30,7 +30,7 @@ vi.mock("@/i18n/navigation", async () => ({
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/api", () => ({ default: api }));
-vi.mock("@/lib/toast", () => ({ showToast: toast }));
+vi.mock("@/lib/toast", () => ({ showToast: toast, dismissToast: vi.fn() }));
 vi.mock("@/components/LoginPromptModal", async () => {
   const { default: Button } = await import("@/components/ui/Button");
   return { default: ({ open, onClose }) => (open ? <div role="dialog"><Button onClick={onClose}>close</Button></div> : null) };
@@ -107,7 +107,7 @@ describe.each([
     expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(toast.success).toHaveBeenLastCalledWith(T.button.saved_toast,
-      expect.objectContaining({ action: { label: T.guest.see_list, href: "/favorites" } }));
+      expect.objectContaining({ action: { label: T.button.see_list, href: "/favorites" } }));
     unmount();
     render(heart("a"));
     expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
@@ -242,7 +242,8 @@ describe("/favorites signed out", () => {
     expect(screen.getByText(T.empty_title)).toBeInTheDocument();
     expect(screen.getByText(T.guest.have_account)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: SIGN_IN })).toHaveAttribute("href", expect.stringContaining("/login"));
-    expect(api.get).not.toHaveBeenCalled();
+    // The businesses under the empty state are public; nothing asks for an account.
+    expect(accountCalls()).toEqual([]);
   });
 
   it.each([[1], [3]])("%i saved: the cards, no bell, no account call; an emptied heart takes its card away", async (n) => {

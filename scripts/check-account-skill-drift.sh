@@ -7,8 +7,9 @@
 #           copies with conflicting rules, so a session could follow either.
 # Touches:  nothing; reads the synced account skills (cloud sessions only:
 #           ~/.claude/skills/synced/<id>/<name>/SKILL.md).
-# Does NOT: run in CI (CI has no account skills) or fix anything. The fix is
-#           the repo copy first, then the account copy proposed from it.
+# Does NOT: run in CI (CI has no account skills) or fix anything. Since
+#           24/12/2026 no repo skill may have an account copy at all; use
+#           scripts/skills/account-copy-check.sh, which fails on any copy.
 # Usage:    bash scripts/check-account-skill-drift.sh   (exit 1 = drift)
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

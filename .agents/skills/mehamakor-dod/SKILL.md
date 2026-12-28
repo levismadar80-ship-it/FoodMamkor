@@ -1,6 +1,6 @@
 ---
 name: mehamakor-dod
-description: Run Mehamakor's Definition-of-Done as one executable gate. Invoke before declaring any /goal loop or agentic task "done", and before opening a PR to staging. Runs frontend build, vitest, backend pytest, the RTL physical-props scan, the lucide-react import ban, the forbidden-"יצרן" UI-string check, and en.json key parity — exit 0 means the DoD is met, non-zero names every failed gate.
+description: "Run Mehamakor's Definition of Done as one gate: build, vitest, pytest, RTL scan, lucide import ban, forbidden «יצרן» strings, en.json parity. Use before saying a code task or /goal loop is done and before opening a PR to staging. Exit 0 means done; otherwise it names each failed gate."
 ---
 
 # mehamakor-dod — Definition-of-Done self-check
@@ -19,9 +19,9 @@ itself with one exit code instead of a human re-running each gate by hand.
 - Any time you want a single deterministic answer to "is the working tree
   DoD-clean?".
 
-Not a replacement for `/adversarial-review` (rule 5a) — that is a judgment
+Not a replacement for the rule-5a reviewer — that is a judgment
 pass a script can't encode. This gate covers the mechanical half of the DoD;
-run `/adversarial-review` for the rest.
+start the reviewer for the rest where rule 5a owes one.
 
 ## How to run
 

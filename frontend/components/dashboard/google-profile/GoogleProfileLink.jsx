@@ -17,6 +17,8 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, errorMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
@@ -75,12 +77,12 @@ export default function GoogleProfileLink({ linked, onChange }) {
   };
 
   return (
-    <section data-testid="google-profile-link" className="bg-surface border border-border rounded-lg p-5">
-      <h2 className="font-headline-md text-lg font-bold text-text mb-3">{t("link_title")}</h2>
+    <Card as="section" padding="lg" data-testid="google-profile-link">
+      <Heading level={2} size={3} className="mb-3">{t("link_title")}</Heading>
       {linked ? (
         <div className="flex flex-wrap items-center gap-3">
           <InlineMessage tone="success" size="sm" data-testid="google-profile-linked">{t("linked")}</InlineMessage>
-          <Button variant="secondary" size="sm" loading={busy} onClick={() => save(null)} data-testid="google-profile-unlink">
+          <Button variant="secondary" size="sm" busy={busy} onClick={() => save(null)} data-testid="google-profile-unlink">
             {t("unlink")}
           </Button>
         </div>
@@ -94,19 +96,21 @@ export default function GoogleProfileLink({ linked, onChange }) {
               search();
             }}
           >
-            <div className="flex-1 min-w-[12rem]">
+            <div className="flex-1 min-w-[min(12rem,100%)]">
               <Input
                 label={t("search_label")}
-                helperText={t("search_helper")}
+                aria-describedby="google-profile-query-hint"
                 value={query}
                 maxLength={SHARED.google_search_query_max}
                 onChange={(/** @type {any} */ e) => setQuery(e.target.value)}
                 data-testid="google-profile-query"
               />
             </div>
-            <Button type="submit" size="sm" loading={busy} data-testid="google-profile-search">
+            <Button type="submit" loading={busy} className="w-full sm:w-auto" data-testid="google-profile-search">
               {t("search")}
             </Button>
+            {/* Not the field's own helper text: from sm the button lines up with the box. */}
+            <p id="google-profile-query-hint" className="basis-full text-xs text-fg-muted">{t("search_helper")}</p>
           </form>
           {found && found.length === 0 && (
             <p data-testid="google-profile-none" className="mt-4 text-sm text-fg-muted">{t("none")}</p>
@@ -119,7 +123,7 @@ export default function GoogleProfileLink({ linked, onChange }) {
                     <p className="font-medium text-text">{c.display_name || c.place_id}</p>
                     {c.formatted_address && <p className="text-sm text-fg-muted">{c.formatted_address}</p>}
                   </div>
-                  <Button size="sm" disabled={busy} onClick={() => save(c.place_id)} data-testid="google-profile-pick">
+                  <Button size="sm" busy={busy} onClick={() => save(c.place_id)} data-testid="google-profile-pick">
                     {t("pick")}
                   </Button>
                 </li>
@@ -131,6 +135,6 @@ export default function GoogleProfileLink({ linked, onChange }) {
       {error && (
         <InlineMessage tone="error" size="sm" className="mt-3" data-testid="google-profile-error">{error}</InlineMessage>
       )}
-    </section>
+    </Card>
   );
 }

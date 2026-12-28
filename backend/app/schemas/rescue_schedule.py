@@ -18,6 +18,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StrictInt, model_validator
 
 from app.models.models import RESCUE_MAX_QTY_PER_OFFER
+from app.schemas.seen import SeenMixin  # MEH-3625
 
 # Sunday = 1 … Saturday = 64, the products.available_weekdays convention
 # (MEH-3618), so one mask means the same days everywhere.
@@ -117,6 +118,10 @@ class RescueScheduleIn(BaseModel):
         )
 
 
+class RescueScheduleEditIn(SeenMixin, RescueScheduleIn):
+    """A save also says what the form was opened with (MEH-3625)."""
+
+
 class RescueScheduleStored(RescueScheduleIn):
     """The column's JSON: the routine plus the days the business skipped."""
 
@@ -153,6 +158,7 @@ class RescueScheduleRow(BaseModel):
     # town outside the pilot, paid tool closed): the strip then promises nothing.
     publishing: bool = False
     # Days the routine will not publish although they are on it: a bag there
-    # was cancelled (by hand or by a skip), and a cancelled day never comes back.
+    # was cancelled (by hand or by a skip), and a cancelled day never comes back;
+    # or the business rests or is closed that day (no_bag_days, two weeks ahead).
     closed_days: list[date_type] = Field(default_factory=list)
     schedule: RescueScheduleStored | None = None

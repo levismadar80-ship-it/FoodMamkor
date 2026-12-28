@@ -12,6 +12,7 @@ import heMessages from "../messages/he.json";
 
 const lookup = (key) => key.split(".").reduce((o, k) => (o == null ? o : o[k]), heMessages);
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => (key, values = {}) => {
     const raw = lookup(ns ? `${ns}.${key}` : key);
     return typeof raw === "string" ? raw.replace(/\{(\w+)\}/g, (_m, k) => String(values[k] ?? `{${k}}`)) : raw;

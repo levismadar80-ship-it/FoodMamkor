@@ -66,6 +66,13 @@ describe("LoginPromptModal", () => {
     expect(link.getAttribute("href")).toBe("/login?redirect=%2Fproducer%2F42");
   });
 
+  it("on an English page it leads to the English login page (MEH-4467)", () => {
+    window.history.replaceState(null, "", "/en/producers");
+    render(<LoginPromptModal open={true} onClose={() => {}} nextPath="/en/producer/42" />);
+    expect(screen.getByText("היכנסו").getAttribute("href")).toBe("/en/login?redirect=%2Fen%2Fproducer%2F42");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("calls onClose when X button is clicked", () => {
     const onClose = vi.fn();
     render(<LoginPromptModal open={true} onClose={onClose} />);

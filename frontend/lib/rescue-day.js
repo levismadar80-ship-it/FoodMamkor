@@ -12,14 +12,13 @@
  * History:  MEH-4480 (creation). `tomorrowOf` and `tomorrowRows` came from
  *           RescueScheduleStrip.jsx (MEH-3703), which this screen replaced.
  */
-import { israelToday } from "@/lib/israel-date";
-import { bagDay, DAY_MS, israelTime, routinePlan } from "@/lib/rescue";
+import { addDays } from "@/lib/order-date";
+import { bagDay, israelTime, routinePlan } from "@/lib/rescue";
 
 /** Tomorrow on the Israel clock, and its mask bit (Sunday = 1). @param {string} today */
 export function tomorrowOf(today) {
-  const next = new Date(Date.parse(`${today}T12:00:00Z`) + DAY_MS);
-  // Noon UTC is the same calendar day in Israel, so israelToday reads it right.
-  return { day: israelToday(next), bit: 1 << next.getUTCDay() };
+  const day = addDays(today, 1);
+  return { day, bit: 1 << new Date(`${day}T12:00:00Z`).getUTCDay() };
 }
 
 /**
@@ -151,7 +150,12 @@ function tomorrowPoints({ offers, orders, schedules, now, today }) {
  */
 export function rescueDay({ offers, orders, schedules, now, today }) {
   const on = (/** @type {any[] | null} */ rows, /** @type {string} */ day) => (rows ?? []).filter((r) => bagDay(r.date, today) === day);
-  const todayOrders = on(orders, "today");
+  // MEH-3180: a past bag nobody marked. The server lists it only once unmarked
+  // bags are counted. A bag still in the list only passed midnight on an open
+  // screen, and stays where it was until the next read.
+  const listed = new Set((offers ?? []).map((o) => String(o.id)));
+  const past = (/** @type {any} */ o) => o.status === "reserved" && typeof o.date === "string" && o.date < today && !listed.has(String(o.offer_id));
+  const todayOrders = on(orders, "today").filter((o) => !past(o));
   const ifRead = (/** @type {any[]} */ rows) => (orders === null ? null : rows);
   const cards = cardsOf(on(offers, "today"), ifRead(todayOrders), now);
   const points = tomorrowPoints({ offers: on(offers, "tomorrow"), orders: ifRead(on(orders, "tomorrow")), schedules: schedules ?? [], now, today });
@@ -159,6 +163,8 @@ export function rescueDay({ offers, orders, schedules, now, today }) {
   const leftovers = (offers ?? []).filter((o) => Number(o.leftover) > 0);
   return {
     cards,
+    // Newest last: the server's order.
+    earlier: cardsOf([], (orders ?? []).filter(past), now).map((c) => ({ ...c, date: c.orders[0].date })),
     ordersRead: orders !== null,
     counters: { reserved: countOf(todayOrders, "reserved"), handed: countOf(todayOrders, "handed"), no_show: countOf(todayOrders, "no_show") },
     // Someone may still come with a code: an open order, or a window that is

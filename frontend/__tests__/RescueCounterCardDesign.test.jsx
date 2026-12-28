@@ -1,5 +1,5 @@
 /**
- * MEH-4292 — the counter card redesign: an icon and a number per step, the
+ * MEH-4292, MEH-4467 — the counter card: a large number per step, the
  * four code boxes only on the «ask» step, the no-show case on its own line,
  * and an A5 page rule for print.
  */
@@ -23,12 +23,11 @@ import CounterCardPage from "@/app/[locale]/producer/dashboard/rescue/counter-ca
 const STEPS = ["ask", "check", "hand", "mark"];
 
 describe("MEH-4292 counter card design", () => {
-  it("every step has an icon and its number, in order", async () => {
+  it("every step has its large number, in order, and no icon", async () => {
     render(await CounterCardPage({ params: Promise.resolve({ locale: "he" }) }));
     STEPS.forEach((key, i) => {
-      const icon = screen.getByTestId(`counter-step-${key}-icon`);
-      expect(icon.querySelector("svg")).not.toBeNull();
-      expect(icon.textContent).toBe(String(i + 1));
+      expect(screen.getByTestId(`counter-step-${key}-number`).textContent).toBe(String(i + 1));
+      expect(screen.getByTestId(`counter-step-${key}`).querySelector("svg")).toBeNull();
     });
   });
 

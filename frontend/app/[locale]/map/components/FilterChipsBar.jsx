@@ -1,73 +1,57 @@
 // @ts-check
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Faders } from "@phosphor-icons/react";
 
-import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
-import FilterSheet from "@/components/FilterSheet";
 import DeliveryContextBanner from "./DeliveryContextBanner";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useMediaQuery } from "@/lib/use-client-store";
 import { useFacetCounts } from "@/lib/use-facet-counts";
 import Pressable from "@/components/ui/Pressable";
-import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import dynamic from "next/dynamic";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
+
+// Loaded on the first open, like the events page (keeps it out of /map's first-load JS, spec 60).
+const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
 /**
- * The /map filter bar: one category chip row + a "סינון" button + a
- * conditional active-filter tag list. MEH-1368 consolidated the prior TWO
- * chip rows into one — the inline quick-chip toggle row (verified /
- * has_delivery) was removed because those attributes already live in
- * FilterSheet, so the row was pure duplication (both surfaces rendered
- * them). The "סינון" button opens FilterSheet (mobile bottom sheet / lg+
- * panel anchored to this button's `relative` wrapper); sheet state is
- * per-instance, and the desktop and mobile shells each mount their own bar
- * (only one displayed at a time).
+ * The /map filter bar: the category chips, a tag list of what is applied, and
+ * the «סינון» panel. The panel and the city are opened from the header's bar
+ * (city · search · «סינון»), as on every list page. The desktop and mobile
+ * shells each mount their own bar; only the shown one registers.
  *
  * Props are state and handlers from useMapFilters. `onToggleChipClick` is
  * retained for the active-attribute tag row's per-tag removal (no longer
  * for an inline quick-chip row).
  */
-export default function FilterChipsBar(props) {
+export default function FilterChipsBar(allProps) {
+  const { scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity, ...props } = allProps;
+  const { singleRow = false } = props;
+  const tFilters = useTranslations("filters");
   const [sheetOpen, setSheetOpen] = useState(false);
   const openSheet = useCallback(() => setSheetOpen(true), []);
-  const toggleSheet = useCallback(() => setSheetOpen((open) => !open), []);
   // Stable ref: a rerender with new facet values must not reset sheet focus.
   const closeSheet = useCallback(() => setSheetOpen(false), []);
-  const sheetProps = { sheetOpen, openSheet, toggleSheet, closeSheet };
-  return props.singleRow
-    ? <RegisteredMobileBar {...props} {...sheetProps} />
-    : <FilterChipsBarLayout {...props} {...sheetProps} />;
-}
-
-/** @param {any} allProps — useMapFilters state and handlers, passed through to the layout. */
-function RegisteredMobileBar(allProps) {
-  const { scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, savedCity, ...props } = allProps;
-  const tFilters = useTranslations("filters");
+  // Both shells are mounted and CSS shows one, so only the shown one answers
+  // the header's city and «סינון» (Sapir 26/12: the same bar at every width).
+  const shown = (useMediaQuery("(min-width: 1024px)") === true) !== singleRow;
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
     scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity,
-    open: props.sheetOpen,
+    open: sheetOpen,
     onOpen: openSheet,
     count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
+    enabled: shown,
   });
-  const { closeSheet, sheetOpen } = props;
-  // FilterSheet is portaled on phone; don't leave it open on a resize to the
-  // desktop map, which has its own separately anchored filter panel.
-  useEffect(() => {
-    if (!sheetOpen) return;
-    const desktop = window.matchMedia?.("(min-width: 1024px)");
-    if (!desktop) return;
-    const closeOnDesktop = (event) => { if (event.matches) closeSheet(); };
-    if (desktop.matches) closeSheet();
-    desktop.addEventListener?.("change", closeOnDesktop);
-    return () => desktop.removeEventListener?.("change", closeOnDesktop);
-  }, [closeSheet, sheetOpen]);
-  return <FilterChipsBarLayout {...props} connected={connected} />;
+  // A resize across lg swaps the shell; its open panel does not stay behind.
+  if (sheetOpen && !shown) setSheetOpen(false);
+  return <FilterChipsBarLayout {...props} sheetOpen={sheetOpen} closeSheet={closeSheet} connected={connected} />;
 }
 
 function FilterChipsBarLayout({
@@ -99,20 +83,15 @@ function FilterChipsBarLayout({
   singleRow = false,
   connected = false,
   mobileCitySearch = null,
-  // MEH-3080: the city line for md..lg, where the header's city button is
-  // gone and the phone layout stays (the desktop shell starts at lg).
-  tabletCity = null,
   scopeDetails = null,
   // «מתי?» (MEH-4074): the panel's first topic.
   whenFilter = null,
-  whenOn = false,
   // The phone shell's sort, first in the sheet as on /producers.
   sortControl = null,
   matchingListLink = null,
   // MEH-4239: the params of the list on screen; null = no numbers.
   listParams = null,
   sheetOpen,
-  toggleSheet,
   closeSheet,
 }) {
   const t = useTranslations();
@@ -159,18 +138,12 @@ function FilterChipsBarLayout({
       trailing={trailing}
     />
   );
-  // MEH-3080: desktop has no service chips on the row any more, so a lit
-  // «הזמנה במהמקור» (now in «סינון») gets its tag and its count there.
-  // משלוח / איסוף show on the city line, which names the fulfilment.
-  const deskSheetServices = singleRow ? [] : ["site_orders"].filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" }));
-  const activeTags = singleRow
-    ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
-    : [...deskSheetServices, ...activeFilterTags];
-  const sheetCount = activeFilterTags.length + deskSheetServices.length + Number(whenOn);
+  // A lit service (משלוח, איסוף עצמי, הזמנה במהמקור) is named in the tags at
+  // every width: the header's city button shows the city alone.
+  const activeTags = [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags];
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
-        dir="rtl"
         data-testid="map-active-filter-tags"
         className={`${inRow ? "" : "mb-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
@@ -185,47 +158,12 @@ function FilterChipsBarLayout({
         >
           {t("producers.filters.clear_all")}
         </Pressable>}
+        <AppliedFiltersNote applied={activeTags} />
       </div>
     );
 
-  const filtersButton = (
-    <Pressable
-      type="button"
-      onClick={toggleSheet}
-      data-testid="map-filters-button"
-      aria-expanded={sheetOpen}
-      aria-controls="filter-sheet-panel"
-      // REUSES: frontend/components/ChipScrollRow.jsx:118-122 — chip
-      // visuals, inactive variant (the button itself is not a filter).
-      // MEH-2514: `max-[374px]:px-3` + the sr-only word below — at 320 the
-      // row's three buttons are 320px wide in a 296px row and this one
-      // sat 12px off the left edge (ServiceChipRow.jsx has the rest).
-      // `min-h-11` (MEH-3195): every filter chip is now a 44px touch
-      // target; it also keeps this button from shrinking to 38px when
-      // the word is hidden and there is no count (was max-[359px]:42px).
-      className={`${FILTER_TRIGGER_CLASS} max-[374px]:px-3`}
-    >
-      <Faders size={16} aria-hidden="true" />
-      {/* MEH-2514: under 360px the word is for screen readers only — the
-          Faders glyph + the count carry it visually, and the button's
-          accessible name stays «סינון» at every width. */}
-      <span className="max-[359px]:sr-only">{t("filters.button")}</span>
-      {/* MEH-1368: inline "· N" count, replacing the old corner badge.
-          MEH-2500: N counts only what is NOT already on the bar — the
-          sheet-only toggles, i.e. exactly the tag strip below. With both
-          service chips lit it used to read «סינון · 2», which looked like
-          two hidden filters (Sapir 28/10). `.numeric` = tabular/LTR digit
-          in the RTL button, matching the corner badge's prior treatment. */}
-      {sheetCount > 0 && (
-        <span className="numeric">
-          <span className="max-[359px]:sr-only">{" · "}</span>
-          {sheetCount}
-        </span>
-      )}
-    </Pressable>
-  );
-  const optionCounts = useFacetCounts(sheetOpen, listParams);
-  const filterSheet = (
+  const { counts: optionCounts, settled: optionCountsSettled } = useFacetCounts(sheetOpen, listParams);
+  const filterSheet = sheetOpen && (
     <FilterSheet
       open={sheetOpen}
       onClose={closeSheet}
@@ -234,6 +172,7 @@ function FilterChipsBarLayout({
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
       optionCounts={optionCounts}
+      optionCountsSettled={optionCountsSettled}
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}
@@ -272,7 +211,7 @@ function FilterChipsBarLayout({
   ) : null;
 
   return (
-    <div dir="rtl" className="min-w-0">
+    <div className="min-w-0">
       {originTag || committedScopePills ? (
         // mt-3 / mb-1: the origin ✕ keeps a 44px hit area that reaches 12px
         // past the tag on both sides — clear of the buttons above, and inside
@@ -293,33 +232,17 @@ function FilterChipsBarLayout({
           {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
         </div>
       ) : null}
-      {/* MEH-1368: consolidated to ONE row — the scrollable category chips
-          (flex-1) share the line with the "סינון" button (pinned inline-end).
-          The old second row (inline quick-chip toggles [מאומתים] [משלוח]) is
-          gone; every attribute filter now lives only in FilterSheet. */}
+      {/* The categories only: city and «סינון» are in the header's bar at
+          every width, home's own bar (Sapir 26/12). */}
       {singleRow ? (
-        <>
-          {connected && tabletCity && <div className="hidden md:block mb-2">{tabletCity}</div>}
-          <div data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
-            <div data-discovery-fallback="map" data-testid="map-filters-fallback" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
-              {filtersButton}
-            </div>
-            {categoryRow("flex-1", serviceTail)}
-          </div>
-          {filterSheet}
-        </>
+        <div data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
+          {categoryRow("flex-1", serviceTail)}
+        </div>
       ) : (
-        // MEH-3080 (Sapir 15/12, «האם בכוונה יש 2 שורות במחשב במפה»): the
-        // shared DiscoveryBar, one row: «סינון» then the categories, as on
-        // /producers. משלוח / איסוף עצמי are picked in the city dialog (the
-        // city line above opens it) and «הזמנה במהמקור» is in «סינון», the
-        // /producers desktop split. The city line stays above the row: the
-        // list pane is 320–640px wide, a phone's width, so the row keeps the
-        // phone's shape there.
-        <DiscoveryBar testId="map-desktop-row"
-          filter={<>{filtersButton}{filterSheet}</>}
-          chipRow={categoryRow("")} />
+        // Not pinned: only the list under it scrolls.
+        <DiscoveryBar pinned={false} testId="map-desktop-row" chipRow={categoryRow("")} />
       )}
+      {filterSheet}
       {/* MEH-2425: the MEH-2046 decision-8 line ("בתי עסק בתיאום אישי לא
           מוצגים בסינון הזה") was removed — on a phone it read as an unexplained
           sentence (Sapir 27/10: "המשתמש לא יבין למה התכוונתי"). A literal

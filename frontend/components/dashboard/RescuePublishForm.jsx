@@ -13,7 +13,9 @@
  *           cancel time folded).
  */
 import { useState } from "react";
+import { PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { BagAllergensField, BagItemsField, PickupNotePointer } from "@/components/dashboard/RescueBagContents";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueItemFields, { itemIncomplete } from "@/components/dashboard/RescueItemFields";
@@ -28,6 +30,7 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
+import { MARKET } from "@/lib/site-region";
 
 /** @typedef {{ qty_total: number | string, price: number | string, worth: number | string, from: string, to: string, cancelMin: number | string }} PublishForm */
 
@@ -52,7 +55,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
   const set = (/** @type {Partial<PublishForm>} */ patch) => setForm({ ...form, ...patch });
   const cutoff = RESCUE_CANCEL_CUTOFFS.find(([minutes]) => minutes === Number(form.cancelMin)) ?? RESCUE_CANCEL_CUTOFFS[0];
   const labels = { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price };
-  const blocked = busy || !ready || itemIncomplete(item);
+  const blocked = !ready || itemIncomplete(item);
   return (
     <section id="rescue-publish-form" className={`${RESCUE_CARD} space-y-3`} data-notice-scope="publish" data-testid="rescue-publish-form" aria-label={t("publish_title")}>
       {/* Opened from the button, which already says it. */}
@@ -63,7 +66,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
         <Select label={t("field.point")} size="md" value={pointId} onChange={(/** @type {any} */ e) => setPointId(e.target.value)} data-testid="rescue-publish-point">
           {points.map((l) => (
             <option key={l.id} value={String(l.id)}>
-              {[l.label, l.address].filter(Boolean).join(" · ") || l.city}
+              {[l.label, l.address].filter(Boolean).join(" · ") || <CityName city={l.city} />}
             </option>
           ))}
         </Select>
@@ -72,7 +75,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
       {contents && !isItem && <BagItemsField contents={contents} />}
       <div className="grid grid-cols-2 gap-3">
         <Input label={isItem ? tItem("qty") : t("field.qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={form.qty_total} onChange={(e) => set({ qty_total: e.target.value })} data-testid="rescue-publish-qty" />
-        <Input label={isItem ? tItem("price") : t("field.price")} type="number" inputMode="numeric" min={0} value={form.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-publish-price" />
+        <Input label={isItem ? tItem("price") : t("field.price")} startAdornment={MARKET.currencySymbol} type="number" inputMode="numeric" min={0} value={form.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-publish-price" />
         {/* MEH-3823: hour and minute selects, not <input type="time">, which
             shows AM/PM on an iPhone set to English. min-w-0 keeps the row
             inside its column on iOS (MEH-2730). */}
@@ -85,6 +88,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
           <TimeOfDaySelect value={form.to} onChange={(v) => set({ to: v })} hourLabel={t("field.to_hour")} minuteLabel={t("field.to_minute")} testId="rescue-publish-to" className="mt-1" />
         </div>
       </div>
+      <PriceVatHint />
       <div className="border-t border-border">
         <RescueDisclosure
           title={t("more_title")}
@@ -98,7 +102,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
             {!isItem && (
               <div>
                 <FieldHelpLabel htmlFor="rescue-publish-worth" helpId="rescue-publish-worth-about" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
-                <Input id="rescue-publish-worth" aria-describedby="rescue-publish-worth-about" inline type="number" min={0} inputMode="numeric" value={form.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-publish-worth" className="w-full" />
+                <Input id="rescue-publish-worth" startAdornment={MARKET.currencySymbol} aria-describedby="rescue-publish-worth-about" inline type="number" min={0} inputMode="numeric" value={form.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-publish-worth" className="w-full" />
               </div>
             )}
             {contents && !isItem && <BagAllergensField contents={contents} />}
@@ -111,10 +115,10 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
           </div>
         </RescueDisclosure>
       </div>
-      <Button onClick={() => onPublish(0)} disabled={blocked} data-testid="rescue-publish-today" className="w-full">
+      <Button onClick={() => onPublish(0)} busy={busy} disabled={blocked} data-testid="rescue-publish-today" className="w-full">
         {(isItem ? tItem : t)("publish_today", labels)}
       </Button>
-      <Button variant="outlined" onClick={() => onPublish(1)} disabled={blocked} data-testid="rescue-publish-tomorrow" className="w-full">
+      <Button variant="outlined" onClick={() => onPublish(1)} busy={busy} disabled={blocked} data-testid="rescue-publish-tomorrow" className="w-full">
         {(isItem ? tItem : t)("publish_tomorrow", labels)}
       </Button>
       <RescueNotice notice={notice} at="publish" />

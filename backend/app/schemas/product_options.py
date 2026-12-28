@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.limits import cap_list
 
 from app.models.catalog import OPTION_NAME_MAX, VARIANT_NAME_MAX
+from app.schemas.seen import SeenMixin  # MEH-3625
 
 # Groups one dish shows; options in one group; sizes priced on one option
 # (a dish has at most MAX_VARIANTS_PER_PRODUCT sizes); one option's count.
@@ -98,7 +99,7 @@ class ProductOptionIn(BaseModel):
         return cleaned
 
 
-class ProductOptionGroupIn(BaseModel):
+class ProductOptionGroupIn(SeenMixin):
     """One group as the owner saves it, whole."""
 
     model_config = ConfigDict(extra="forbid")
@@ -133,7 +134,7 @@ class ProductOptionGroupIn(BaseModel):
         return self
 
 
-class OptionGroupProductsIn(BaseModel):
+class OptionGroupProductsIn(SeenMixin):
     """Every dish that uses the group, from the group's side («להחיל על…»)."""
 
     model_config = ConfigDict(extra="forbid")
@@ -148,7 +149,7 @@ class OptionGroupProductsIn(BaseModel):
         return cap_list(value, MAX_LINKED_PRODUCTS, TOO_MANY_PRODUCTS_DETAIL)
 
 
-class ProductOptionLinksIn(BaseModel):
+class ProductOptionLinksIn(SeenMixin):
     """The groups one dish uses, in the order the buyer sees them."""
 
     model_config = ConfigDict(extra="forbid")

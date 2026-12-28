@@ -23,7 +23,7 @@
  * ON DUPLICATING THE BACKEND. This is a deliberate second implementation, and
  * the alternative was worse: the only way to know what is missing without one
  * is to POST and read the 422, which means the CTA is always enabled and the
- * owner discovers the gate by failing it. The duplication is bounded — five
+ * owner discovers the gate by failing it. The duplication is bounded — a few
  * boolean rules, no copy. The code lists and their order are the server's,
  * read from the generated server-constants.json, and
  * __tests__/SubmissionGateParity.test.js fails when a named code below is not
@@ -32,6 +32,7 @@
 
 import { producerPoints } from "./producer-points.js";
 import { isDefaultDescription } from "./producer-completeness.js";
+import { resolveStoreHours } from "./hours.js";
 import SHARED from "@/lib/server-constants.json";
 
 // The machine-readable codes. These MUST match
@@ -42,6 +43,8 @@ export const MISSING_IMAGE = "image";
 export const MISSING_PRODUCT = "product";
 export const MISSING_CATEGORY = "category";
 export const MISSING_LOCATION = "location";
+// MEH-4467: how customers get what the business sells (declaresReceiving).
+export const MISSING_RECEIVING = "receiving";
 export const MISSING_PHONE_VERIFIED = "phone_verified";
 // MEH-3660: the owner's email is confirmed — businesses only. GET
 // /producers/me fills `owner_email_verified` (submission_gate
@@ -74,6 +77,12 @@ export function isOrganizer(producer) {
  */
 export function hasWorkshops(producer) {
   return (Number(producer?.owner_experiences_count) || 0) > 0;
+}
+
+/** MEH-4467: a host who sells workshops and has no product to point at. */
+export function sellsOnlyWorkshops(producer) {
+  const products = Number(producer?.products?.length ?? producer?.products_count) || 0;
+  return hasWorkshops(producer) && products === 0;
 }
 
 function organizerMissingItems(producer) {
@@ -124,18 +133,45 @@ function hasLocation(producer) {
       (loc) => loc?.kind === "market_stand" && (loc?.city || "").trim(),
     );
   }
-  if (isDeliveryOnly(producer)) {
-    if (producer?.delivery_nationwide) return true;
-    return (producer?.delivery_areas || []).some((area) =>
-      (area?.city || "").trim(),
-    );
-  }
+  if (isDeliveryOnly(producer)) return deliversSomewhere(producer);
 
   // Physical: a producer_locations row with usable coordinates — the only
   // source since MEH-1938 chunk 5a (the Producer.lat/lng fallback is gone on
   // both sides: producerPoints() here, submission_gate._has_location there).
   // Reused rather than re-derived so the two cannot drift.
   return producerPoints(producer).length > 0;
+}
+
+const deliversSomewhere = (producer) =>
+  !!producer?.delivery_nationwide || (producer?.delivery_areas || []).some((area) => (area?.city || "").trim());
+
+/**
+ * MEH-4467: does the page say how customers get what the business sells?
+ * The server's submission_gate.declares_receiving, case for case: both read
+ * tests/fixtures/receiving_cases.json.
+ */
+export function declaresReceiving(producer) {
+  if (isOrganizer(producer)) return true;
+  if (producer?.offers_delivery && deliversSomewhere(producer)) return true;
+  // A point that names no place tells nobody where to come.
+  const names = (loc) => !!((loc?.city || "").trim() || (loc?.address || "").trim());
+  const points = (producer?.locations || []).filter((loc) => loc?.kind === "pickup" || loc?.kind === "market_stand");
+  if (points.some(names)) return true;
+  if ((producer?.partner_stores || []).some((name) => (name || "").trim())) return true;
+  const statesWhen = !!producer?.by_arrangement || !!resolveStoreHours(producer);
+  if (producer?.has_physical_location !== false && statesWhen) return true;
+  // A host who only holds workshops hands over no goods.
+  return sellsOnlyWorkshops(producer);
+}
+
+/**
+ * Where MISSING_RECEIVING is filled in (an anchor of the edit page). A business
+ * not marked «בתיאום מראש» said at sign-up that customers come at fixed hours, so
+ * it lacks the hours (pickup points are in the same place); one that ticked
+ * delivery lacks the cities, on the delivery card.
+ */
+export function receivingAnchor(producer) {
+  return producer?.offers_delivery ? "delivery" : "hours";
 }
 
 /**
@@ -170,7 +206,11 @@ export function submissionMissingItems(producer) {
 
   if ((producer.categories || []).length === 0) missing.push(MISSING_CATEGORY);
 
-  if (!hasLocation(producer)) missing.push(MISSING_LOCATION);
+  const located = hasLocation(producer);
+  if (!located) missing.push(MISSING_LOCATION);
+  // With no place of its own, the location row already asks for the same thing.
+  const askedAlready = producer.has_physical_location === false && !located;
+  if (!askedAlready && !declaresReceiving(producer)) missing.push(MISSING_RECEIVING);
 
   // MEH-745: the WhatsApp number is the channel every customer contact runs
   // through. Read from the `phone_verified` column, NOT inferred from a status

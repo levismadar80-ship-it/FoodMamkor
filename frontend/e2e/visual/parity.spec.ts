@@ -733,7 +733,7 @@ test.describe("Visual parity — MEH-991", () => {
   // experience share the first row, each under its category label and a
   // calendar tile, and the group buy gets its own row with its heading, its
   // explanation and both prices. None carries a photo, so the frame pins the
-  // name plate rather than a third-party image. Baskets stay on preparePage's
+  // category icon rather than a third-party image. Baskets stay on preparePage's
   // empty pin — the pilot is a build-time flag, so a basket row is not
   // reproducible from a route fixture alone.
   //
@@ -1356,10 +1356,7 @@ test.describe("Visual parity — MEH-991", () => {
     // sections above it settle at different heights.
     // MEH-3666: the fixture has one in-page answer (pickup only), and a lone
     // answer starts open, so no click: a click would close it.
-    await expect(page.locator('[data-testid="quick-answer-toggle"]:visible').first()).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(page.locator('details[data-testid="quick-answer"]:visible').first()).toHaveAttribute("open", "");
     const answer = page.locator('[data-testid="quick-answer-content"]:visible').first();
     await answer.waitFor({ timeout: 5_000 });
     await settle(page);

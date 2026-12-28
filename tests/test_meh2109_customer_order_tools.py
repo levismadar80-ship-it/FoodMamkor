@@ -12,9 +12,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from app.config import settings
 from app.models.oauth import OAuthGrant
 from app.models.product_orders import ProductOrder
-from app.routers import product_orders as orders_module
 from app.services import mcp_confirm_token, oauth_server
 from app.services import product_order_create as create_module
 from app.utils.clock import utc_now
@@ -39,7 +39,7 @@ ORDER_TOOLS = {
 @pytest.fixture
 def on(monkeypatch):
     monkeypatch.setenv("MCP_CUSTOMER_ENABLED", "1")
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _buyer(db, verified=True):

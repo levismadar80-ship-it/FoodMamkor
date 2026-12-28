@@ -20,3 +20,7 @@ H Sweep result (2026-08-09) — where this actually bites
 N Workflow rules 1–20 | 16 | Git worktrees for parallel
 N Workflow rules 1–20 | 7 | `/compact` discipline — proactive,
 N Workflow rules 1–20 | 8 | Use "ultrathink" for complex
+# 24/12/2026, MEH-4467 (Sapir chose «להסיר» on the card «להסיר את הכלל לכתוב הוראות לקלוד בסגנון Caveman?»):
+#   - workflow rule 15 and prompting.md «Prompt compression (Caveman style)»: keywords-only prompts lose the reason.
+H Prompt compression (Caveman style)
+N Workflow rules 1–20 | 15 | Prompt compression (Caveman style).

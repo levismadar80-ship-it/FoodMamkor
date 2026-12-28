@@ -5,7 +5,8 @@
  *           feed + categories on the server so the first HTML byte already
  *           carries producer cards, then hands them to HomeClient.
  * Touches:  GET /producers (the feed, in season, Friday delivery) and GET
- *           /categories via serverFetch (revalidate 60).
+ *           /categories via serverFetch (HOME_CACHE: ten minutes, and at once
+ *           when a business saves, MEH-4825).
  *           MEH-3080: the feed reaches the browser cut to the page budget
  *           (lib/home-feed-budget.js), with its total beside it.
  * Does NOT: own any interactivity — geo, chips, friday strip,
@@ -15,6 +16,7 @@
  *           app/[locale]/producers/page.jsx:23 (the serverFetch pattern reused).
  * History:  MEH-1832 chunk 1 (creation — split out of the client page).
  */
+import { cacheLife, cacheTag } from "next/cache";
 import HomeClient from "@/app/[locale]/home/HomeClient";
 import { serverFetch } from "@/lib/server-fetch";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
@@ -34,7 +36,7 @@ import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { budgetHomeFeed } from "@/lib/home-feed-budget"; // MEH-3080
 import { selectFeaturedProducer } from "@/lib/featured-producer"; // MEH-4406
 import { withFeaturedProducts } from "@/lib/featured-products-ssr";
-import { homeClockNow } from "@/lib/home-clock-ssr"; // MEH-4406
+import { HOME_CACHE, HOME_LIFE, HOME_RETRY_LIFE, PRODUCERS_TAG } from "@/lib/producer-cache"; // MEH-4825
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -95,6 +97,14 @@ async function homeUrlMetadata(locale) {
  * exactly today's client-fetched behaviour rather than an error page.
  */
 async function fetchFirstPaint() {
+  // MEH-4825: one cache scope for every read, kept ten minutes and dropped when
+  // a business saves. Outside "use cache" one failed read turned the page into
+  // a shell that is rendered on each visit, and it stayed so after the backend
+  // was back, until the next save (measured 25/12). The scope also allows the
+  // clock reads: the week's «היכרות» pick (MEH-4406) and which holiday is up.
+  "use cache";
+  cacheLife(HOME_LIFE);
+  cacheTag(PRODUCERS_TAG);
   // MEH-4063: X-Total-Count per path, so the chip gate knows whether the
   // catalog it counted is the whole one (the browser's snapshot reads the
   // same header).
@@ -102,7 +112,7 @@ async function fetchFirstPaint() {
   const totals = {};
   const get = async (path) => {
     try {
-      const res = await serverFetch(`${API_URL}${path}`, { next: { revalidate: 60 } });
+      const res = await serverFetch(`${API_URL}${path}`, HOME_CACHE);
       if (!res.ok) return null;
       totals[path] = Number(res.headers.get("x-total-count"));
       const json = await res.json();
@@ -125,7 +135,7 @@ async function fetchFirstPaint() {
   // own reader; null means "ask from the browser", as before.
   const getStats = async () => {
     try {
-      const res = await serverFetch(`${API_URL}/stats`, { next: { revalidate: 60 } });
+      const res = await serverFetch(`${API_URL}/stats`, HOME_CACHE);
       if (!res.ok) return null;
       const json = await res.json();
       return json && typeof json === "object" && !Array.isArray(json) ? json : null;
@@ -133,7 +143,7 @@ async function fetchFirstPaint() {
       return null;
     }
   };
-  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes, clock] = await Promise.all([
+  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes] = await Promise.all([
     get("/producers"),
     get("/categories"),
     get("/producers?in_season=true"),
@@ -146,9 +156,6 @@ async function fetchFirstPaint() {
     fetchHolidayShelfSeed(),
     // MEH-4447: «מתכונים מהעונה», in the first HTML like the strip above it.
     get("/recipes/in-season"),
-    // MEH-4406: the clock the weekly «היכרות» pick reads (a clock read while
-    // prerendering must be cached, lib/home-clock-ssr.js).
-    homeClockNow(),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
@@ -157,8 +164,12 @@ async function fetchFirstPaint() {
   // The band's products come with the page: read later, a business without
   // product photos closed the row's place and moved the page under the reader.
   const featured = await withFeaturedProducts(
-    selectFeaturedProducer(Array.isArray(cards) ? cards : [], new Date(clock)),
+    selectFeaturedProducer(Array.isArray(cards) ? cards : [], new Date()),
   );
+  // A page with a hole in it (the browser fills it) is built again in a minute;
+  // cacheLife keeps the shortest clock. The holiday shelf shortens it itself.
+  const reads = [producers, categories, inSeason, friday, stats, seasonalRecipes, ...Object.values(whatsOn ?? {})];
+  if (reads.includes(null) || (featured && !featured.products)) cacheLife(HOME_RETRY_LIFE);
   return {
     // MEH-3080: at most HOME_SSR_PRODUCER_BUDGET rows reach the browser.
     producers: feed.producers,

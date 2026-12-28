@@ -42,7 +42,7 @@ this file gets its new integrity line.
    `VITEST_FLAKY=1 VITEST_FLAKY_SEED=<n> npx vitest run --config qa-scratch/vitest.vf.mjs --sequence.shuffle --sequence.seed=<n>`
    (about 16 minutes a round in the sandbox).
 4. Every failure: rerun that file alone with the same seed. Reproduced → it is
-   a flaky test, and testing.md «A card is not the end» applies: find the
+   a flaky test, and testing.md «E2E flake prevention» applies: find the
    cause and fix it the same day (no more retries, no longer timeout, no skip).
    Not reproduced → write down the seed and the test, run the file 10 more
    times; still nothing → report it as «חשד, לא מאומת».

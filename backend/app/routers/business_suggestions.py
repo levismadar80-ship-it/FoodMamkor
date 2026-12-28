@@ -29,6 +29,8 @@ from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
 from app.services.human_check import require_human  # MEH-4467
+from app.services.listing_delivery_filters import _city_matches
+from app.services.producer_duplicates import phone_key
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -67,7 +69,7 @@ def _norm(s: str | None) -> str:
 
     REUSES: backend/app/routers/admin_outreach.py:38 — the same normalisation
     the admin create path uses, so a community suggestion and an admin-typed
-    lead collide on exactly the same (lower(name), lower(city)) pairs. Copied
+    lead collide on exactly the same name and town. Copied
     rather than imported to keep this public router free of any dependency on
     a require_admin module.
     """
@@ -76,13 +78,18 @@ def _norm(s: str | None) -> str:
 
 def _find_existing_lead(db: Session, name: str, city: str) -> OutreachLead | None:
     """The soft-uniqueness lookup from admin_outreach.create_lead (:74-79),
-    unchanged: case-and-trim insensitive on name AND city, with NULL city
-    coalesced to "" so a city-less legacy row still matches a city-less query.
+    unchanged: case-and-trim insensitive on the name, any spelling of the town,
+    and a request with no town matches only a lead with no town.
     """
+    same_town = (
+        _city_matches(OutreachLead.city, city)
+        if city
+        else func.coalesce(OutreachLead.city, "") == ""
+    )
     return (
         db.query(OutreachLead)
         .filter(func.lower(OutreachLead.name) == name)
-        .filter(func.lower(func.coalesce(OutreachLead.city, "")) == city)
+        .filter(same_town)
         .first()
     )
 
@@ -97,7 +104,8 @@ def _append_second_suggestion_note(lead: OutreachLead, reason: str | None) -> No
         f"{SECOND_SUGGESTION_PREFIX}: {reason}" if reason else SECOND_SUGGESTION_PREFIX
     )
     merged = f"{lead.notes}\n{line}" if lead.notes else line
-    if len(merged) > NOTES_MAX_LEN:
+    # MEH-4900: a repeat suggestion leaves room for what the business sends.
+    if len(merged) > NOTES_MAX_LEN // 2:
         return
     lead.notes = merged  # type: ignore[assignment]
 
@@ -267,20 +275,19 @@ def _update_existing_for_own_request(
 ) -> None:
     """The business asked about a lead we already have.
 
-    Moves it to `self_request`, so it shows under «ביקשו עמוד»; fills a contact
-    the lead lacks; never overwrites one it has. A different phone goes into
-    the note instead, because the dedupe key (name + city) is public: an
-    anonymous caller must not be able to redirect the /v/ link of a lead to a
-    number of their choosing.
+    Moves it to `self_request`, so it shows under «ביקשו עמוד»; fills a link
+    the lead lacks; never overwrites one it has. A phone the lead does not have
+    goes into the note instead, because the dedupe key (name + city) is public:
+    an anonymous caller must not be able to direct the /v/ link of a lead to a
+    number of their choosing. A lead that said no stays «declined»: the note
+    and the mail tell the admin, and she decides (MEH-4900).
     """
     lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
-    if lead.status == "declined":
-        lead.status = "new"  # type: ignore[assignment]
-        lead.status_changed_at = utc_now()  # type: ignore[assignment]  # MEH-2638
+    # MEH-4841: a repeat request may change no other column, and the two-year
+    # purge of leads counts from here.
+    lead.updated_at = utc_now()  # type: ignore[assignment]
     note = OWN_REQUEST_NOTE
-    if not lead.phone:
-        lead.phone = body.phone  # type: ignore[assignment]
-    elif body.phone and body.phone != lead.phone:
+    if body.phone and phone_key(body.phone) != phone_key(str(lead.phone or "")):
         note = f"{OWN_REQUEST_NOTE}: {body.phone}"
     if not lead.instagram and body.instagram:
         lead.instagram = body.instagram  # type: ignore[assignment]

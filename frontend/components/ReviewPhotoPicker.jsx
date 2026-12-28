@@ -22,9 +22,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, X } from "@phosphor-icons/react";
 
-import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check";
-import { detailToMessage } from "@/lib/errors";
+import { sendImage, uploadErrorMessage } from "@/lib/image-upload";
 import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -36,13 +35,12 @@ import serverConstants from "@/lib/server-constants.json";
 // The server's cap (backend services/review_photos.py), read, never copied.
 const MAX_REVIEW_PHOTOS = serverConstants.max_review_photos;
 const TILE_PX = 64;
-// MEH-4399: the routes this picker uploads to, written out so the API
-// contract check and the unwired-route guard see each call.
+// MEH-4399: the two places this picker sends to (routes: lib/image-upload.js).
 const UPLOADERS = {
-  review: (/** @type {FormData} */ fd) => api.post("/upload/review-photo", fd),
+  review: (/** @type {File} */ file) => sendImage(file, "reviewPhoto"),
   // MEH-4467: the sender has no account here, so the robot check stands in.
-  request: async (/** @type {FormData} */ fd, /** @type {Element | null} */ host) =>
-    api.post("/upload/request-photo", fd, ...(await humanCheck("request_photo", host))),
+  request: async (/** @type {File} */ file, /** @type {Element | null} */ host) =>
+    sendImage(file, "requestPhoto", ...(await humanCheck("request_photo", host))),
 };
 
 /**
@@ -92,19 +90,14 @@ export default function ReviewPhotoPicker({
     setUploading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await UPLOADERS[kind](fd, host);
+      const url = await UPLOADERS[kind](file, host);
       if (!mounted.current) return;
-      onChange((prev) => [...prev, res.data.url].slice(0, max));
+      onChange((prev) => [...prev, url].slice(0, max));
     } catch (err) {
       if (!mounted.current) return;
       // The server's own words for «too large», «only images» and the AI
       // refusal; anything else is the generic «didn't upload».
-      setError(
-        detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) ||
-          tReq("photo_failed"),
-      );
+      setError(uploadErrorMessage(err, { failed: tReq("photo_failed") }));
     } finally {
       if (mounted.current) setUploading(false);
       else onBusy?.(false);
@@ -127,7 +120,7 @@ export default function ReviewPhotoPicker({
             <IconButton
               label={tImg("image_remove_aria")}
               onClick={() => onChange(value.filter((u) => u !== url))}
-              className="absolute top-1 start-1 h-6 w-6 min-h-0 min-w-0 rounded-full bg-background text-text ring-1 ring-border shadow-sm"
+              className="absolute top-1 start-1 flex items-center justify-center h-6 w-6 min-h-0 min-w-0 rounded-full bg-background text-text ring-1 ring-border shadow-sm"
               data-testid="review-photo-remove"
             >
               <X size={12} weight="bold" aria-hidden="true" />

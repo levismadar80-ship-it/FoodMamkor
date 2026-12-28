@@ -30,6 +30,14 @@ describe("buildPricingMd", () => {
     expect(md).toContain("https://mehamakor.co.il/join/pricing");
   });
 
+  it("tells the three steps the page opens with, in its order", () => {
+    const t = /** @type {any} */ (translator());
+    const md = buildPricingMd(t, false, pricingCopyValues());
+    const at = ["launch_title", "step2_title", "step3_title"].map((k) => md.indexOf(t(k, pricingCopyValues())));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect(at).toEqual([...at].sort((x, y) => x - y));
+  });
+
   it("prices a product order, as the page does", () => {
     const t = /** @type {any} */ (translator());
     expect(buildPricingMd(t, false, pricingCopyValues())).toContain(t("fee_item_order", pricingCopyValues()));

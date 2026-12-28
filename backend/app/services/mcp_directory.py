@@ -29,18 +29,19 @@ from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
 from app.services.producer_queries import SORT_DAILY
-from app.services.producer_listing import is_business_row
 from app.services.producer_images import first_image
 from app.services.image_mirror import r2_image_url  # MEH-4190
 from app.services.mcp_business_out import (
+    AGOROT_PER_SHEKEL,
     delivery_extra,
     detail_extra,
+    price_span,
     product_extra,
     summary_extra,
 )
 from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
 from app.services.mcp_search_args import parse as parse_search_args
-from app.services.search_service import SearchFilters, search  # MEH-4366
+from app.services.search_service import SearchFilters, search_result  # MEH-4366
 from app.services.kashrut_status import kashrut_current  # MEH-4476
 
 SEARCH_DEFAULT_LIMIT = 10
@@ -238,7 +239,10 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     filters.setdefault("sort", SORT_DAILY)
     # MEH-4548: page 1 pins the walk to now; later pages keep the cursor's moment.
     as_of = filters.get("created_before") or datetime.now(timezone.utc)
-    rows, total = search(db, SearchFilters(**filters))
+    # No AI steps, as in the site's chat: the assistant that asks here words the
+    # next search itself, and the daily AI share stays for the site (MEH-4900).
+    found = search_result(db, SearchFilters(**filters), ai_fallbacks=False)
+    rows, total = found.rows, found.total
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
     # MEH-4610: each business on this page was shown to an assistant.
     agent_usage.record_producers(agent_usage.SHOWN, (cast(UUID, p.id) for p in rows))
@@ -254,11 +258,22 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def _product_summary(p: Any) -> dict[str, Any]:
     price = None
-    if p.price_min is not None:
-        low, high = float(p.price_min), float(p.price_max or p.price_min)
+    low = None if p.price_min is None else float(p.price_min)
+    span = price_span(
+        low,
+        float(p.price_max) if p.price_max else low,
+        (
+            (
+                None if v.price_agorot is None else v.price_agorot / AGOROT_PER_SHEKEL,
+                v.in_stock,
+            )
+            for v in p.variants
+        ),
+    )
+    if span is not None:
         price = {
-            "min": low,
-            "max": high,
+            "min": span[0],
+            "max": span[1],
             "currency": MARKET.currency,
             "unit": p.price_unit,
         }
@@ -294,9 +309,6 @@ def business_by_slug(db: Session, arguments: dict[str, Any]) -> Any:
         producer = producer_by_slug_or_raise(db, slug)
     except HTTPException as exc:
         raise ToolInputError(f"No business with slug {slug!r}.") from exc
-    # by-slug serves a seeded test row (MEH-2952); the MCP server never does.
-    if not is_business_row(producer):
-        raise ToolInputError(f"No business with slug {slug!r}.")
     return producer
 
 

@@ -45,9 +45,10 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const stableUser = { id: "u1", role: "producer" };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: stableUser, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: stableUser, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 // Mutable fixture the api mock reads — set per test before render.
 const fixture = { status: "approved", groupBuys: [] };
@@ -93,7 +94,7 @@ vi.mock("@/lib/api", () => ({
 import ProducerGroupBuysPage from "@/app/[locale]/producer/dashboard/group-buys/page";
 
 const K = {
-  openForm: "group_buys.dashboard.btn_open_form",
+  openForm: "group_buys.dashboard.form.heading",
   closeForm: "group_buys.dashboard.btn_close_form",
   emptyTitle: "group_buys.dashboard.empty_title",
   emptyDescription: "group_buys.dashboard.empty_description",

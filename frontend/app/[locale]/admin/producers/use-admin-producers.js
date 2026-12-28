@@ -13,6 +13,7 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import { detailToMessage, errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useDecisionFlow } from "./use-reject-flow";
+import { alreadyDecided } from "@/lib/already-decided";
 import { CHANGES, decisionValue } from "./ProducerDecisionModal";
 
 // Default rows-per-page on the admin producers table (MEH-23 pagination).
@@ -25,7 +26,6 @@ const DEFAULT_PER_PAGE = 25;
 const GATE_CODES = {
   approval_phone_unverified: "phone",
   approval_photo_missing: "photo",
-  approval_license_missing: "license",
 };
 
 export function approveGateReason(detail) {
@@ -37,17 +37,15 @@ export function approveGateReason(detail) {
   // match before a final newline). Never infer a gate from a keyword alone.
   if (typeof detail !== "string" || !detail.endsWith(".")) return null;
   if (/^לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ\. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "phone";
-  if (/^לא ניתן לאשר בית עסק בקטגוריה הדורשת (?:רישיון יצרן|רישיון ייצור) ללא מספר רישיון\. אמתי את הרישיון, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "license";
   if (/^לא ניתן לאשר בית עסק ללא תמונה\. בקשי מבעלת העסק להעלות תמונה אחת לפחות\.$/.test(detail)) return "photo";
   return null;
 }
 
 // MEH-2209: the same gate, mapped to the decision modal's completion-group
-// preset. The chip TEXT is kept as well (prefilled into the free text) — it is
-// more specific than the label on the licence side ("חסר מספר רישיון יצרן" vs
-// "מסמכים חסרים / לא קריאים"), so dropping it would make the owner's mail
-// vaguer than it is today.
-const GATE_PRESET_KEY = { photo: "missing_image", license: "missing_docs" };
+// preset. The chip TEXT is kept as well (prefilled into the free text).
+// A missing licence number is not a gate: such a business is approved without
+// the «מאומת» badge (Sapir 17/11/2026).
+const GATE_PRESET_KEY = { photo: "missing_image" };
 
 // Sub-hook 1 — data state, list fetch, filter/page state.
 function useProducersData() {
@@ -127,6 +125,8 @@ function useProducersData() {
   return {
     producers, setProducers,
     loadError,
+    // The rows on screen are from before a filter, a search or a write.
+    reading: list.validating,
     firstLoadDone,
     producerSearch, setProducerSearch,
     producerStatus, setProducerStatus,
@@ -165,11 +165,11 @@ function useProducerActions(loadAllProducers, deps) {
     run(
       `approve:${producer.id}`,
       async () => {
-        // A one-argument call without a slug, as before (AdminApproveWithoutLicense).
-        // The path is written out in both calls so unwired-route-guard sees the caller.
-        await (slug
-          ? api.post(`/admin/producers/${producer.id}/approve`, undefined, { params: { slug } })
-          : api.post(`/admin/producers/${producer.id}/approve`));
+        // `expected_status` (MEH-4467): the server refuses a business another
+        // admin already decided on while this list was open.
+        await api.post(`/admin/producers/${producer.id}/approve`, undefined, {
+          params: { ...(slug ? { slug } : {}), expected_status: producer.status },
+        });
         setSlugPrompt(null);
         loadAllProducers();
         showToast.success(t("producers.toast_approved")); // MEH-1446
@@ -179,6 +179,7 @@ function useProducerActions(loadAllProducers, deps) {
       // the gate-matched chip prefilled so the admin can send it in one click.
       (err) => {
         const detail = err?.response?.data?.detail;
+        if (alreadyDecided(err)) loadAllProducers();
         if (detail?.code === "slug_required" || detail?.code === "slug_taken") {
           // slug_taken (409): the typed address belongs to another business;
           // the dialog reopens on the free variant the server proposes.
@@ -186,13 +187,17 @@ function useProducerActions(loadAllProducers, deps) {
           setSlugPrompt({ producer, suggested: detail.suggested || "" });
           return;
         }
-        // Any other refusal ends the address step: the dialog would otherwise
-        // stay open over the request-changes modal or the toast below.
-        setSlugPrompt(null);
-        if (
-          err?.response?.status === 422 && detail && typeof detail === "object" &&
-          !Array.isArray(detail) && !approveGateReason(detail) && detailToMessage(detail)
-        ) {
+        const status = err?.response?.status;
+        const addressRefused =
+          status === 422 && detail && typeof detail === "object" &&
+          !Array.isArray(detail) && !approveGateReason(detail) && detailToMessage(detail);
+        // Another refusal ends the address step: the dialog would otherwise
+        // stay open over the request-changes modal. A request that failed (no
+        // network, a server error, a sign-in that ended) is one to press again,
+        // so the address that was typed stays (MEH-4467).
+        const pressAgain = !status || status === 401 || status === 429 || status >= 500;
+        if (!addressRefused && !pressAgain) setSlugPrompt(null);
+        if (addressRefused) {
           // A typed address was refused (slug_not_latin, …): say why, keep the dialog.
           showToast.error(detailToMessage(detail));
           return;
@@ -221,11 +226,11 @@ function useProducerActions(loadAllProducers, deps) {
         }
       },
     );
-  const toggleStatus = (id) =>
+  const toggleStatus = ({ id, status }) =>
     run(
       `status:${id}`,
       async () => {
-        await api.post(`/admin/producers/${id}/toggle-status`);
+        await api.post(`/admin/producers/${id}/toggle-status`, undefined, { params: { expected_status: status } });
         loadAllProducers();
         showToast.success(t("producers.toast_status_updated")); // MEH-1446
       },
@@ -233,12 +238,15 @@ function useProducerActions(loadAllProducers, deps) {
       // (pending / rejected) — surface the message-key copy that steers the
       // admin to the approve/reject flow. Any other error falls back to the
       // central errorMessage toast (MEH-251).
-      (err) =>
+      (err) => {
+        const decided = alreadyDecided(err);
+        if (decided) loadAllProducers();
         showToast.error(
-          err?.response?.status === 409
+          err?.response?.status === 409 && !decided
             ? t("producers.toggle.invalid_transition")
             : errorMessage(err, tError),
-        ),
+        );
+      },
     );
   // MEH-1027 Chunk B: the native browser confirm was replaced by a modal dialog
   // (page.js renders it — mirrors the content/page.js category-delete dialog,
@@ -258,6 +266,7 @@ function useProducerActions(loadAllProducers, deps) {
       `delete:${id}`,
       async () => {
         await api.delete(`/admin/producers/${id}`);
+        showToast.success(t("producers.table.deleted_toast"));
         loadAllProducers();
         setConfirmDelete(null);
       },

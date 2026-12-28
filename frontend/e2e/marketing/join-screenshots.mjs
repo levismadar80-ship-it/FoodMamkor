@@ -82,20 +82,15 @@
  */
 import { chromium } from "playwright";
 import { expect } from "@playwright/test";
-// `sharp` IS NOT DECLARED IN package.json — it resolves transitively.
-// Measured 2026-11-08: `node_modules/sharp` is 0.35.3, pulled in by Next.js
-// (package-lock.json), and `frontend/scripts/compress-qa-screenshots.mjs`
-// already imports it the same way. A lockfile or Next change that drops it
-// breaks this script at import time, before the pre-flight can report
-// anything. The proper fix is an explicit devDependency, which needs Sapir's
-// sign-off per regression rule 8 — until then this line is the warning.
-import sharp from "sharp";
 import { execFile } from "node:child_process";
 import { mkdir, writeFile, readFile, rm, readdir, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { scopeBypassToOrigin } from "../_bypass-scope.mjs";
+import { signInDemoOwner } from "./_demo-login.mjs";
+import { assertNotFlat, assertNotLoading, testMarkLine } from "./_frame-guards.mjs";
+import { useSampleData } from "./_sample-data.mjs";
 import { dwell, settled, slowScroll } from "./_pacing.mjs";
 
 const run = promisify(execFile);
@@ -115,9 +110,12 @@ const DIRECT_IMAGES = process.argv.includes("--direct-images");
 const BYPASS_HEADERS = BYPASS
   ? { "x-vercel-protection-bypass": BYPASS, "x-vercel-set-bypass-cookie": "true" }
   : {};
-const OWNER_EMAIL = "demo-owner@example.com";
 const OWNER_PASSWORD = process.env.DEMO_OWNER_PASSWORD || "";
 const STILLS_ONLY = process.argv.includes("--stills-only");
+// Only the clips, all of them or the ones named: --clips clip-page,clip-trust
+const CLIPS_ARG = process.argv.indexOf("--clips");
+const CLIPS_ONLY = CLIPS_ARG > 0;
+const CLIP_NAMES = (CLIPS_ONLY && process.argv[CLIPS_ARG + 1] ? process.argv[CLIPS_ARG + 1] : "").split(",").filter(Boolean);
 
 const OUT = path.resolve(import.meta.dirname, "../../public/images/join");
 const TMP = path.resolve(import.meta.dirname, "../../.join-capture-tmp");
@@ -150,124 +148,10 @@ const SLUG = "ruach-hasadeh";
 //      looked.
 const TEST_ROW = "(בדיקה)";
 
-// TEST_ROW IS ONE SPELLING, NOT THE WHOLE SET (run 3, 21/11). A frame passed
-// with «דמו גולדן — סדנת בוקר … לבדיקות האוטומטיות» in it, and search-diet
-// would have passed with «דמו QA — מטבח…»: neither carries "(בדיקה)". So a
-// frame is also refused on the other names test fixtures are given. «דמו» is
-// matched as a whole word only, so «דמות» or «לדוגמה» (MARKER_CSS) never hit.
-const TEST_MARKS = [/\(בדיקה\)/, /לבדיקות/, /(^|[^א-ת])דמו($|[^א-ת])/, /\bQA\b/];
-function testMarkLine(text) {
-  return (text || "")
-    .split("\n")
-    .map((l) => l.trim())
-    .find((l) => TEST_MARKS.some((re) => re.test(l)));
-}
-
-// A WRITTEN FILE IS NOT A CAPTURED SHOT — ASSERT THE PIXELS.
-//
-// On 2026-11-08 this script reported «✓ page-hero.webp» five times and wrote
-// five files holding a single colour. Measured: every pixel of page-hero,
-// page-products, page-contact, reviews and offer was the same grey, while the
-// DOM behind them was complete — right text, opacity 1, fonts loaded. The run
-// said 19/24 captured; five of those nineteen showed nothing. That is exactly
-// what this file's header calls worse than a missing picture, because it
-// passes review.
-//
-// The floor is derived from that run, not guessed — see assertNotFlat below
-// for the measured spread on both sides of it. The thinnest real shot
-// (dash-qr, a QR code on white) is what sets how low this can go, so it is
-// named there rather than left for the next person to rediscover by tripping
-// it.
-const FLAT_FRAME_STDEV = 2;
-
-// A NOT-FLAT FRAME IS NOT A RENDERED FRAME.
-//
-// FLAT_FRAME_STDEV catches a frame of one colour. It does not catch a frame
-// whose only content is chrome: measured 2026-11-08, dash-qr (empty page
-// under the tab bar), dash-insights («טעינת סטטיסטיקות…») and dash-recipes
-// (four grey skeleton rows) all cleared the floor at 8.38, 13.10 and 21.80
-// and were written and counted as captured. The tab bar and the skeleton
-// shapes supply the variance; the subject supplies none.
-//
-// Both shots gate on `main`, which is visible the instant the route mounts
-// while its data is still in flight, so `waitFor({state:"visible"})` is
-// satisfied by an empty page. This asks the frame directly whether it is
-// still loading.
-const LOADING_TEXT = /בטעינה|טעינת|טוען|מכינים את התמונה/;
-const SKELETON_SELECTOR = '[class*="skeleton"]';
-
-// Throws when the framed element is still a loading state. Runs BEFORE the
-// write, for the same reason as assertNotFlat: a loading screen on disk is a
-// picture that passes review.
 /** MEH-4467: on a phone the delivery details are closed until a tap. */
 async function openDeliveryRow(page) {
   const toggle = page.getByTestId("info-delivery-toggle");
   if ((await toggle.count()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
-}
-
-async function assertNotLoading(locator, label) {
-  const { skeletons, text } = await locator.evaluate(
-    (el, sel) => ({
-      skeletons: el.querySelectorAll(sel).length,
-      text: (el.innerText || "").trim(),
-    }),
-    SKELETON_SELECTOR,
-  );
-  if (skeletons > 0) {
-    throw new Error(
-      `the frame is still a skeleton — ${skeletons} placeholder element(s) ` +
-        `inside it. ${label}`,
-    );
-  }
-  const hit = text.split("\n").map((l) => l.trim()).find((l) => LOADING_TEXT.test(l));
-  if (hit) {
-    throw new Error(`the frame is still loading — «${hit.slice(0, 50)}». ${label}`);
-  }
-}
-
-// IT MEASURES THE FRAME ABOVE MARKER_CSS, NOT THE WHOLE FRAME.
-//
-// MARKER_CSS stamps «עסק ונתונים לדוגמה» into the bottom of every clip frame.
-// That label is this script's own ink, and it is enough to clear a floor on
-// its own: the four blank posters of 2026-11-08 — white frames carrying
-// nothing but the label — measured 5.81 over the whole frame, against 7.71
-// for the thinnest real shot. A guard separating 5.81 from 7.71 is a coin
-// toss. Measured over the top 85% instead, the same files read 0.00 and the
-// thinnest real one 8.38 — the label is excluded, so the number describes the
-// page rather than the overlay.
-//
-//   blank above the marker   clip-page / clip-contact / clip-trust /
-//                            clip-found posters: 0.00
-//   real                     dash-qr 8.38 · dash-insights 13.10 ·
-//                            dash-group-buys 23.28 · dash-share-kit 27.98 ·
-//                            rescue-bag 41.07 · recipe 58.15 ·
-//                            dash-rescue 65.31 · clip-insights 95.99 ·
-//                            group-buy 115.16
-//
-// `.extract()` must be materialised with `.toBuffer()` before `.stats()`:
-// chained onto the same pipeline, `stats()` reads the ORIGINAL image and the
-// crop is silently ignored. It returns a plausible number either way — the
-// first version of this check measured all 15 files and printed the uncropped
-// value for every one of them.
-//
-// Throws rather than returning a boolean: a caller that forgot to check one
-// would write the blank file and report success, which is the defect this
-// exists to prevent. It does not catch — if sharp cannot read the file, that
-// is a failed capture, not a clean one.
-async function assertNotFlat(file, label) {
-  const meta = await sharp(file).metadata();
-  const height = Math.max(1, Math.floor(meta.height * 0.85));
-  const cropped = await sharp(file)
-    .extract({ left: 0, top: 0, width: meta.width, height })
-    .toBuffer();
-  const stats = await sharp(cropped).stats();
-  const stdev = Math.max(...stats.channels.map((c) => c.stdev));
-  if (stdev < FLAT_FRAME_STDEV) {
-    throw new Error(
-      `the frame is flat — one colour above the demo marker (max channel ` +
-        `stdev ${stdev.toFixed(2)}, floor ${FLAT_FRAME_STDEV}). ${label}`,
-    );
-  }
 }
 
 // Visible text intersecting the viewport right now. `innerText` of the body
@@ -329,7 +213,9 @@ const isLocal = targetHost === "127.0.0.1" || targetHost === "localhost";
 // demo owner and photographs a dashboard; against production it would be
 // photographing a real business's private numbers. Encoded here rather than
 // left to whoever sets the variable.
-if (/(^|\.)mehamakor\.co\.il$/.test(targetHost)) {
+// Staging lives under the same domain now (staging.mehamakor.online redirects
+// there), so that one name is let through and every other one stays refused.
+if (/(^|\.)mehamakor\.co\.il$/.test(targetHost) && targetHost !== "staging.mehamakor.co.il") {
   console.error(`REFUSING to run against production (${targetHost}).`);
   process.exit(2);
 }
@@ -602,15 +488,21 @@ const CLIPS = [
     route: "/map",
     steps: async (page) => {
       await dwell(page, 1000);
-      const box = page.locator('[data-testid="city-search"] input').first();
-      if (await box.count()) {
-        await box.fill("זכרון");
-        await page.getByRole("option").first().waitFor({ timeout: 10_000 });
-        await page.keyboard.press("ArrowDown");
-        await page.keyboard.press("Enter");
-        await settled(page);
-        await dwell(page, 2500);
-      }
+      // MEH-4407: the city is chosen in the window behind the header's «בחרו עיר».
+      // No `if`: a step that finds nothing must fail, not record a still map.
+      await expect(page.getByTestId("header-discovery-location")).toBeInViewport();
+      await page.getByTestId("header-discovery-location").click();
+      const sheet = page.getByRole("dialog");
+      await sheet.locator("input").first().waitFor({ timeout: 10_000 });
+      await dwell(page, 900);
+      await sheet.locator("input").first().pressSequentially("זכרון", { delay: 90 });
+      const option = page.getByRole("option").first();
+      await option.waitFor({ timeout: 10_000 });
+      await dwell(page, 700);
+      await option.click();
+      await sheet.waitFor({ state: "hidden", timeout: 10_000 });
+      await mapDrawn(page);
+      await dwell(page, 2500);
       await dwell(page, 1000);
     },
   },
@@ -716,6 +608,19 @@ function contextOptions(extra = {}) {
     reducedMotion: "reduce",
     ...extra,
   };
+}
+
+/** A map counts as loaded only once its background is: every tile on screen
+ *  drawn. On a page with no map it returns at once (MEH-4407: a clip opened on
+ *  pins over an empty ground). */
+async function mapDrawn(page) {
+  if (!(await page.locator(".leaflet-container").count())) return;
+  await expect(async () => {
+    const seen = await page.locator("img.leaflet-tile").evaluateAll((tiles) =>
+      tiles.map((tile) => tile.classList.contains("leaflet-tile-loaded") && Number(getComputedStyle(tile).opacity) === 1));
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(Boolean)).toBe(true);
+  }).toPass({ intervals: [300], timeout: 20_000 });
 }
 
 /** Hide the chat launcher + anything that must not appear in a marketing shot. */
@@ -876,51 +781,7 @@ async function login(page) {
         "MEH-1241 mechanism.)",
     );
   }
-  await page.goto(`${BASE}/he/login`, { waitUntil: "domcontentloaded" });
-  // Fill, then VERIFY the value stuck. Measured on staging: filling at
-  // `domcontentloaded` races React's hydration, which re-renders the form and
-  // blanks the EMAIL field while leaving the password — the click then submits
-  // a half-empty form and this threw a bare `waitForURL` timeout 20s later.
-  // Gate on the field's own value, not on a duration.
-  const EMAIL_SEL = 'input[type="email"], #email';
-  const PW_SEL = 'input[type="password"], #password';
-  const emailField = page.locator(EMAIL_SEL);
-  const pwField = page.locator(PW_SEL);
-  const fillBoth = async () => {
-    await emailField.fill(OWNER_EMAIL);
-    await pwField.fill(OWNER_PASSWORD);
-    // BOTH fields, not just the email. Hydration happened to blank the email
-    // in the run that was measured, but nothing guarantees it is always that
-    // one — checking a single field would let the other slip through with
-    // `stuck` still true (reviewer on #4145).
-    return (
-      (await emailField.inputValue()) === OWNER_EMAIL &&
-      (await pwField.inputValue()) === OWNER_PASSWORD
-    );
-  };
-  // Refill until both values hold (the old loop: 6 tries, 500 ms apart).
-  let stuck = await expect(async () => {
-    expect(await fillBoth(), "both login fields keep their value").toBe(true);
-  })
-    .toPass({ intervals: [500], timeout: 3_000 })
-    .then(() => true, () => false);
-  // A late re-render can blank the field AFTER the loop passed, so re-read
-  // both immediately before clicking and refill once if either slipped.
-  // A late re-render can blank a field AFTER the loop passed, so re-verify
-  // both immediately before clicking and refill once if either slipped.
-  if (
-    stuck &&
-    ((await emailField.inputValue()) !== OWNER_EMAIL ||
-      (await pwField.inputValue()) !== OWNER_PASSWORD)
-  ) {
-    stuck = await fillBoth();
-  }
-  if (!stuck) {
-    throw new Error("the login form kept discarding its field values — hydration never settled");
-  }
-  await page.getByRole("button", { name: /התחבר|כניסה/ }).first().click();
-  // Gate on the thing that proves login, not on a timeout.
-  await page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 20_000 });
+  await signInDemoOwner(page, BASE, OWNER_PASSWORD);
 }
 
 // ───────────────────────────── pre-flight control ─────────────────────────────
@@ -1247,7 +1108,7 @@ async function captureStills(browser) {
 
 async function captureClips(browser) {
   const results = [];
-  for (const clip of CLIPS) {
+  for (const clip of CLIPS.filter((c) => !CLIP_NAMES.length || CLIP_NAMES.includes(c.name))) {
     const dir = path.join(TMP, clip.name);
     await mkdir(dir, { recursive: true });
     const entry = { file: `${clip.name}.mp4`, route: clip.route, kind: "clip" };
@@ -1273,6 +1134,8 @@ async function captureClips(browser) {
     const context = await browser.newContext(
       contextOptions({ recordVideo: { dir, size: VIEWPORT }, ...(storageState ? { storageState } : {}) }),
     );
+    // MEH-4407: the same date and numbers as the pictures (site-pictures.mjs).
+    await useSampleData(context, { moving: true });
     const page = await context.newPage();
     try {
       await installOverlayStyles(page);
@@ -1287,6 +1150,7 @@ async function captureClips(browser) {
       await expect(async () => {
         await assertNotLoading(main, `${clip.name} opened on a loading state`);
       }).toPass({ intervals: [300], timeout: 20_000 });
+      await mapDrawn(page);
       // The loaded frame painted, plus a beat of it on screen, before the
       // point the mp4 is trimmed to.
       await settled(page);
@@ -1426,6 +1290,13 @@ async function main() {
 
   try {
     await preflight(browser);
+
+    // The manifest records a whole run, so a run of clips alone leaves it.
+    if (CLIPS_ONLY) {
+      const taken = await captureClips(browser);
+      if (!taken.length || taken.some((c) => c.status !== "ok")) process.exitCode = 1;
+      return;
+    }
 
     console.log("\n[stills]");
     const stills = await captureStills(browser);

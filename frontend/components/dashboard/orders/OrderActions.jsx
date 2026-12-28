@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { act, handoverOf, offeredSlots } from "@/lib/product-orders";
@@ -90,44 +91,53 @@ export function buttonsFor(order, now) {
 // of the row; its dialog still asks first.
 const CANCEL_CLASS = "!text-danger-700 hover:!text-danger-800";
 
-/** @param {{ open: string|null, order: any, slots: any[], close: () => void, done: (order: any) => void }} props */
-function OpenDialog({ open, order, slots, close, done }) {
+/** @param {{ open: string|null, order: any, slots: any[] | null, readSlots: () => unknown, close: () => void, done: (order: any) => void }} props */
+function OpenDialog({ open, order, slots, readSlots, close, done }) {
   const common = { order, onClose: close, onDone: done };
   if (open === "confirm") return <ConfirmWeighedDialog {...common} />;
   if (open === "decline") return <DeclineDialog {...common} />;
-  if (open === "propose") return <ProposeDialog {...common} slots={slots} />;
+  if (open === "propose") return <ProposeDialog {...common} slots={slots} readSlots={readSlots} />;
   if (open === "handed") return <HandedDialog {...common} />;
   if (open === "cancel") return <CancelDialog {...common} />;
   if (open === "no_show") return <NoShowDialog {...common} />;
   return null;
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void }} props */
-export default function OrderActions({ order, onChanged }) {
+/** @param {{ order: any, onChanged: (order: any) => void, inWaiting?: boolean }} props */
+export default function OrderActions({ order, onChanged, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const tStatus = useTranslations("dashboard.producer.orders.status");
   const [open, setOpen] = useState(/** @type {string|null} */ (null));
   const [busy, setBusy] = useState(/** @type {string|null} */ (null));
   const [error, setError] = useState(/** @type {string|null} */ (null));
-  const [slots, setSlots] = useState(/** @type {any[]} */ ([]));
+  // null = the read failed: the form says so, never an empty list of times.
+  const [slots, setSlots] = useState(/** @type {any[] | null} */ ([]));
   const buttons = buttonsFor(order, new Date());
   if (buttons.length === 0) return null;
 
-  const done = (/** @type {any} */ updated) => {
-    setOpen(null);
+  // The order moves to another list, so a line says where it is now. The
+  // waiting list has its own line for an approval (OrdersWaiting).
+  const changed = (/** @type {any} */ updated) => {
+    if (!(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
     onChanged(updated);
   };
+  const done = (/** @type {any} */ updated) => {
+    setOpen(null);
+    changed(updated);
+  };
+  const readSlots = async () => setSlots(await offeredSlots(order.producer_id).catch(() => null));
   const press = async (/** @type {any} */ button) => {
     if (busy) return undefined;
     setError(null);
     if (button.dialog === "propose" && !order.is_custom) {
       setBusy(button.key);
-      setSlots(await offeredSlots(order.producer_id).catch(() => []));
+      await readSlots();
       setBusy(null);
     }
     if (button.dialog) return setOpen(button.dialog);
     setBusy(button.key);
     try {
-      onChanged(await act(order.id, button.action));
+      changed(await act(order.id, button.action));
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed"));
     } finally {
@@ -154,7 +164,7 @@ export default function OrderActions({ order, onChanged }) {
         ))}
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <OpenDialog open={open} order={order} slots={slots} close={() => setOpen(null)} done={done} />
+      <OpenDialog open={open} order={order} slots={slots} readSlots={readSlots} close={() => setOpen(null)} done={done} />
     </div>
   );
 }

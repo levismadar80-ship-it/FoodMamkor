@@ -11,7 +11,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 // next/link on the strength of a sibling file doing the same, which is
 // precedent, not verification.
 import { Link, useRouter } from "@/i18n/navigation";
-import { MagnifyingGlass, ClockCounterClockwise } from "@phosphor-icons/react";
+import { MagnifyingGlass, ClockCounterClockwise, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -20,11 +20,14 @@ import { categoryLabel } from "@/lib/category-label";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { useApi } from "@/lib/use-api";
 import { popularSearchCategories } from "@/lib/home-categories";
-import api from "@/lib/api";
 import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { useCombobox } from "@/lib/use-combobox";
 import { avatarInitial } from "@/components/ui/Avatar";
+import api from "@/lib/api";
+import { categoriesForLetter, EMPTY_RESULT, isQuestion, letterRank, listState, MAX_PER_SECTION, resultRows, searchKeyAction, visibleResults } from "@/lib/hero-search-model";
 import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
+import { AssistantRow } from "@/components/AssistantButton";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
@@ -33,6 +36,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -55,43 +59,90 @@ import { SkeletonRows } from "@/components/Skeleton";
 // --- Recent searches helpers (localStorage) ---
 const RECENT_KEY = "mehamakor_recent_searches";
 const MAX_RECENT = 5;
-const DEBOUNCE_MS = 300;
-const MAX_PER_SECTION = 5;
 // Businesses offered under a search that found nothing.
 const NO_RESULTS_BUSINESSES = 3;
-// MEH-1685: total visible suggestions across ALL sections (Baymard choice-
-// paralysis threshold). Three sections × MAX_PER_SECTION used to reach 15.
-// The cap trims rows, never whole sections — see allocateCaps.
-const MAX_TOTAL_MOBILE = 8;
-const MAX_TOTAL_DESKTOP = 10;
 // MEH-1685: thumbnail renders at 40px; 80px delivered = 2× for retina.
 const THUMB_PX = 80;
-const EMPTY_RESULT = { producers: [], products: [], offers: [], cities: [], categories: [], forQuery: null, forAsTyped: false, failed: false };
+
+const DEBOUNCE_MS = 300;
 
 /**
- * MEH-1685: split a total budget across sections round-robin, so each
- * non-empty section keeps at least one row before any section gets a second.
- * Pure. `counts` = rows available per section (already ≤ perSection).
- *   allocateCaps([5, 5, 5], 8)  → [3, 3, 2]
- *   allocateCaps([5, 5, 5], 10) → [4, 3, 3]
- *   allocateCaps([1, 5, 0], 8)  → [1, 5, 0]
+ * The live answer of GET /search for the words in the field.
+ * @param {string} value the field's text
+ * @param {boolean} asTyped search with no keyboard-layout re-read (MEH-3415)
  */
-function allocateCaps(counts, total) {
-  const caps = counts.map(() => 0);
-  let left = total;
-  let progressed = true;
-  while (left > 0 && progressed) {
-    progressed = false;
-    for (let i = 0; i < counts.length && left > 0; i++) {
-      if (caps[i] < counts[i]) {
-        caps[i] += 1;
-        left -= 1;
-        progressed = true;
-      }
-    }
-  }
-  return caps;
+function useSearchAnswer(value, asTyped) {
+  const [results, setResults] = useState(/** @type {any} */ (EMPTY_RESULT));
+  const [loading, setLoading] = useState(false);
+  const [attempt, setAttempt] = useState(0); // bumped by «נסו שוב» after a failed search
+
+  // Under two characters there is no autocomplete: drop the last answer
+  // during render (MEH-4467), so typing back up to two characters never
+  // shows an older query's rows.
+  if (value.trim().length < 2 && results !== EMPTY_RESULT) setResults(EMPTY_RESULT);
+
+  // Debounced autocomplete fetch.
+  useEffect(() => {
+    const q = value.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    const handle = setTimeout(() => {
+      setLoading(true);
+      api
+        .get("/search", {
+          params: { q, limit: MAX_PER_SECTION, offers: true, ...(asTyped ? { as_typed: true } : {}) },
+          signal: controller.signal,
+        })
+        // MEH-3415: remember which query these results answer, so the
+        // correction note never pairs one query's correction with another's
+        // text during the debounce.
+        .then((r) => {
+          if (!controller.signal.aborted) setResults({ ...(r.data || EMPTY_RESULT), forQuery: q, forAsTyped: asTyped });
+        })
+        // A failed request is marked, so it never reads as «אין תוצאות».
+        .catch(() => {
+          if (!controller.signal.aborted) setResults({ ...EMPTY_RESULT, forQuery: q, forAsTyped: asTyped, failed: true });
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, DEBOUNCE_MS);
+    return () => {
+      clearTimeout(handle);
+      controller.abort();
+    };
+  }, [value, asTyped, attempt]);
+
+  const retry = () => {
+    setResults(EMPTY_RESULT);
+    setAttempt((n) => n + 1);
+  };
+
+  return { results, loading, setLoading, retry };
 }
+
+// In the phone's full-screen sheet the list is the screen itself: a shadowed
+// card there was a box in a box, scrolling inside a page that scrolls. It
+// stays opaque and at least a screen tall, so nothing of the sheet shows
+// through, and its padding lets the last row clear the keyboard.
+const PANEL = "absolute z-hero-suggestions top-full mt-2 inset-x-0 text-start";
+const LOOK_SCREEN = {
+  field: "md:relative",
+  panel: `${PANEL} bg-background min-h-dvh pb-[45dvh] md:min-h-0 md:pb-0 md:bg-surface md:border md:border-border md:rounded-md md:shadow-xl`,
+  scroll: "",
+  guide: "max-md:hidden",
+};
+const LOOK_CARD = {
+  field: "relative",
+  panel: `${PANEL} bg-surface border border-border rounded-md shadow-xl`,
+  scroll: "max-h-[70vh] overflow-auto",
+  guide: "",
+};
+
+// One row of the list. On a phone the list is the screen: body-size text, a
+// taller row and a hairline between rows instead of the card around them.
+const ROW_CLASS =
+  "px-3 py-2.5 text-sm cursor-pointer min-h-touch max-md:px-2 max-md:text-base max-md:border-b max-md:border-border";
 
 function readRecentRaw() {
   // eslint-disable-next-line no-restricted-syntax -- a store read: null on the server and while hydrating (lib/use-client-store.js)
@@ -154,12 +205,17 @@ export default function HeroSearch({
   className = "",
   takeFocus = false,
   showEmptyGuide = false,
+  fillScreen = false,
   initialValue = "",
   onDraftChange = undefined,
   onSearch = undefined,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
+  /** @type {((from: "search" | "no_results", ask?: string) => void) | undefined} */
+  onAskAssistant = undefined,
 }) {
   const t = useTranslations("search.hero");
+  // The two product lines were written with this group (MEH-4019).
+  const tProducts = useTranslations("search.smart");
   const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const router = useRouter();
@@ -172,15 +228,15 @@ export default function HeroSearch({
   const listboxId = `${uid}-listbox`;
   const rowId = (i) => `${uid}-row-${i}`;
   const [value, setValue] = useState(initialValue);
-  const [results, setResults] = useState(EMPTY_RESULT);
   const [isOpen, setIsOpen] = useState(false);
-  const [highlightIdx, setHighlightIdx] = useState(0);
+  // -1: nothing is marked until the keyboard or a pointer marks it, so Enter
+  // searches what is typed and never opens a row nobody chose (MEH-4821).
+  const [highlightIdx, setHighlightIdx] = useState(-1);
   const [keyboardSelected, setKeyboardSelected] = useState(false);
-  const [loading, setLoading] = useState(false);
   // MEH-3415: «לחפש בכל זאת» — re-run the query with no keyboard-layout
   // re-read. Any new keystroke clears it (see onChange).
   const [asTyped, setAsTyped] = useState(false);
-  const [attempt, setAttempt] = useState(0); // bumped by «נסו שוב» after a failed search
+  const { results, loading, setLoading, retry } = useSearchAnswer(value, asTyped);
   // MEH-4467: storage read as a store (empty on the server and while
   // hydrating); a write here replaces it for the rest of the visit.
   const storedRecentRaw = useStoredValue(readRecentRaw, null);
@@ -210,98 +266,26 @@ export default function HeroSearch({
     fallback: placeholder,
   });
 
-  // Under two characters there is no autocomplete: drop the last answer
-  // during render (MEH-4467), so typing back up to two characters never
-  // shows an older query's rows.
-  if (value.trim().length < 2 && results !== EMPTY_RESULT) setResults(EMPTY_RESULT);
-
-  // Debounced autocomplete fetch.
-  useEffect(() => {
-    const q = value.trim();
-    if (q.length < 2) return;
-    const controller = new AbortController();
-    const handle = setTimeout(() => {
-      setLoading(true);
-      api
-        .get("/search", {
-          params: { q, limit: MAX_PER_SECTION, offers: true, ...(asTyped ? { as_typed: true } : {}) },
-          signal: controller.signal,
-        })
-        // MEH-3415: remember which query these results answer, so the
-        // correction note never pairs one query's correction with another's
-        // text during the debounce.
-        .then((r) => {
-          if (!controller.signal.aborted) setResults({ ...(r.data || EMPTY_RESULT), forQuery: q, forAsTyped: asTyped });
-        })
-        // A failed request is marked, so it never reads as «אין תוצאות».
-        .catch(() => {
-          if (!controller.signal.aborted) setResults({ ...EMPTY_RESULT, forQuery: q, forAsTyped: asTyped, failed: true });
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setLoading(false);
-        });
-    }, DEBOUNCE_MS);
-    return () => {
-      clearTimeout(handle);
-      controller.abort();
-    };
-  }, [value, asTyped, attempt]);
-
   const retrySearch = () => {
-    setResults(EMPTY_RESULT);
-    setAttempt((n) => n + 1);
+    retry();
     inputRef.current?.focus();
   };
 
   // Outside-click closes dropdown.
-  useEffect(() => {
-    const handler = (e) => {
-      if (!containerRef.current?.contains(e.target)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismiss(isOpen, [containerRef], () => setIsOpen(false), { escape: false });
 
   // MEH-1685: the ONE capped view of the results — both the rendered rows and
   // the keyboard model read from it, so arrow keys can never land on a row
   // that was sliced away.
   const trimmed = value.trim();
   const resultsAreCurrent = results.forQuery === trimmed && results.forAsTyped === asTyped;
-  const visible = useMemo(() => {
-    if (!resultsAreCurrent) return EMPTY_RESULT;
-    const producers = results.producers.slice(0, MAX_PER_SECTION);
-    const categories = results.categories.slice(0, MAX_PER_SECTION);
-    const cities = results.cities.slice(0, MAX_PER_SECTION);
-    const offers = offersOf(results).slice(0, MAX_PER_SECTION);
-    const [pCap, oCap, cCap, cityCap] = allocateCaps(
-      [producers.length, offers.length, categories.length, cities.length],
-      isDesktop ? MAX_TOTAL_DESKTOP : MAX_TOTAL_MOBILE
-    );
-    return {
-      producers: producers.slice(0, pCap),
-      offers: offers.slice(0, oCap),
-      categories: categories.slice(0, cCap),
-      cities: cities.slice(0, cityCap),
-    };
-  }, [results, resultsAreCurrent, isDesktop]);
+  const visible = useMemo(
+    () => (resultsAreCurrent ? visibleResults(results, offersOf(results), isDesktop) : EMPTY_RESULT),
+    [results, resultsAreCurrent, isDesktop]
+  );
 
   // Flat rows for keyboard navigation in autocomplete mode.
-  const flatRows = useMemo(() => {
-    const rows = [];
-    for (const p of visible.producers) {
-      rows.push({ kind: "producer", id: p.id, data: p });
-    }
-    for (const offer of visible.offers) {
-      rows.push({ kind: "offer", id: offer.id, data: offer });
-    }
-    for (const c of visible.categories) {
-      rows.push({ kind: "category", id: c.id, data: c });
-    }
-    for (const city of visible.cities) {
-      rows.push({ kind: "city", id: city, data: city });
-    }
-    return rows;
-  }, [visible]);
+  const flatRows = useMemo(() => resultRows(visible), [visible]);
 
   // Empty-state rows (recent searches) as keyboard-navigable options,
   // so the dropdown is one listbox model in both states (ARIA APG combobox).
@@ -313,23 +297,35 @@ export default function HeroSearch({
     () => popularSearchCategories(/** @type {{ id: number, name: string, slug?: string | null }[] | undefined} */ (categoriesData)),
     [categoriesData]
   );
+  // One letter is too short for the server, so the rows held here are narrowed
+  // to it. The fixed list used to stay, with its first row marked: «ח» and
+  // Enter opened «ירקות» (MEH-4821).
+  const letter = trimmed.length === 1 ? trimmed : "";
+  const shownRecent = useMemo(
+    () => (letter ? recentSearches.filter((q) => letterRank(q, letter) === 0) : recentSearches),
+    [recentSearches, letter]
+  );
+  const shownCategories = useMemo(() => {
+    if (!letter) return popular;
+    const all = /** @type {{ id: number, name: string, slug?: string | null }[]} */ (Array.isArray(categoriesData) ? categoriesData : []);
+    return categoriesForLetter(all, letter, (c) => categoryLabel(tRoot, c));
+  }, [popular, categoriesData, letter, tRoot]);
   const emptyRows = useMemo(
     () => [
-      ...recentSearches.map((q) => ({ kind: "recent", id: q, data: q })),
-      ...popular.map((c) => ({ kind: "category", id: c.id, data: c })),
+      ...shownRecent.map((q) => ({ kind: "recent", id: q, data: q })),
+      ...shownCategories.map((c) => ({ kind: "category", id: c.id, data: c })),
     ],
-    [recentSearches, popular]
+    [shownRecent, shownCategories]
   );
 
   // Derived open/mode flags (used by both the keyboard handler and render).
-  const isAutocomplete = trimmed.length >= 2;
   const hasAutoResults = flatRows.length > 0;
   // Sapir 22/12 (Baymard «no results»: offer related paths, not only advice):
   // a search that found nothing offers the same five categories and the first
   // businesses of the catalog, read only then. A failed read offers nothing.
-  const answered = isOpen && isAutocomplete && !loading && resultsAreCurrent;
-  const searchFailed = answered && Boolean(results.failed);
-  const foundNothing = answered && !results.failed && !hasAutoResults;
+  const { isAutocomplete, searchFailed, foundNothing, corrected, queryRows } = listState({
+    isOpen, typed: trimmed, asTyped, results, settled: !loading && resultsAreCurrent, hasRows: hasAutoResults,
+  });
   const { data: catalogData } = useApi(foundNothing ? `/producers?limit=${NO_RESULTS_BUSINESSES}` : null);
   const suggestRows = useMemo(
     () => [
@@ -341,11 +337,21 @@ export default function HeroSearch({
     [popular, catalogData]
   );
   const showAutocomplete = isOpen && isAutocomplete;
-  const showEmpty = isOpen && !isAutocomplete && emptyRows.length > 0;
+  const showEmpty = isOpen && !isAutocomplete && emptyRows.length + queryRows.length > 0;
   const showGuide = showEmptyGuide && !trimmed && recentSearches.length === 0;
   // The single set of rows the arrow keys + activedescendant address.
-  const navRows = foundNothing ? suggestRows : showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
+  const listRows = showAutocomplete ? flatRows : emptyRows;
+  const navRows = foundNothing ? suggestRows : [...queryRows, ...(showAutocomplete || showEmpty ? listRows : [])];
 
+  // The answer can take the «לחפש «…»» row away, and the marked index would then
+  // name a row nobody chose: Enter would open the first business or category.
+  const rowsMode = `${queryRows.length}|${foundNothing}`;
+  const [markedMode, setMarkedMode] = useState(rowsMode);
+  if (markedMode !== rowsMode) {
+    setMarkedMode(rowsMode);
+    setHighlightIdx(-1);
+    setKeyboardSelected(false);
+  }
   // A stale highlight must never turn into a selection of the first suggestion.
   if (highlightIdx >= navRows.length && highlightIdx !== -1) {
     setHighlightIdx(-1);
@@ -354,7 +360,7 @@ export default function HeroSearch({
 
   // Unified selection dispatch — autocomplete rows navigate, query rows search.
   const selectRow = (row) => {
-    if (row.kind === "recent") {
+    if (row.kind === "recent" || row.kind === "query") {
       submitRaw(row.data);
     } else {
       navigate(row);
@@ -363,7 +369,7 @@ export default function HeroSearch({
 
   const handleFocus = () => {
     setIsOpen(true);
-    setHighlightIdx(isAutocomplete ? -1 : 0);
+    setHighlightIdx(-1);
     setKeyboardSelected(false);
     // MEH-1684: freeze the rotating placeholder for as long as the field is
     // focused (blur re-arms it — see handleBlur).
@@ -385,6 +391,16 @@ export default function HeroSearch({
     if (row.kind === "producer") {
       const path = producerPath(row.data);
       router.push(path);
+    } else if (row.kind === "product") {
+      // The business page opens the product's own sheet for `?product=`.
+      const { id, producer_id, producer_slug } = row.data;
+      const path = producerPath({ slug: producer_slug, id: producer_id });
+      const query = `?product=${encodeURIComponent(id)}`;
+      // Already on that business's page: a same-path push closes nothing and
+      // the page has read its `?product=`, so load it again.
+      const here = decodeURI(window.location.pathname);
+      if (here.endsWith(decodeURI(path))) window.location.assign(window.location.pathname + query);
+      else router.push(path + query);
     } else if (row.kind === "offer") {
       router.push(offerPath(row.data));
     } else if (row.kind === "category") {
@@ -396,66 +412,60 @@ export default function HeroSearch({
     }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" && onSearch && initialValue && !value.trim() && highlightIdx === 0) {
-      e.preventDefault();
-      submitRaw("");
-      return;
-    }
-    if (!isOpen) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitRaw();
-      }
-      return;
-    }
+  const { handleArrow, inputProps, optionProps } = useCombobox({
+    listId: listboxId,
+    optionId: rowId,
+    open: isOpen,
+    count: navRows.length,
+    active: highlightIdx,
+    setActive: setHighlightIdx,
+    expanded: showAutocomplete || showEmpty,
+  });
 
-    // One keyboard model for both dropdown states (autocomplete + recent):
-    // ArrowUp/Down move the active option; Enter selects it or submits typed text,
-    // Escape closes, Delete removes the active recent query (APG combobox).
-    if (navRows.length > 0) {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setKeyboardSelected(true);
-        setHighlightIdx((i) => Math.min(i + 1, navRows.length - 1));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setKeyboardSelected(true);
-        setHighlightIdx((i) => i < 0 ? navRows.length - 1 : Math.max(i - 1, 0));
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        const row = navRows[highlightIdx];
-        if (row && (!isAutocomplete || keyboardSelected)) {
-          selectRow(row);
-        } else {
-          // Keep direct navigation for an unambiguous exact business name,
-          // never for a fuzzy suggestion (including a pointer hovering its row).
-          const name = trimmed.toLocaleLowerCase();
-          const exact = navRows.filter((r) => r.kind === "producer" && r.data.name?.trim().toLocaleLowerCase() === name);
-          if (exact.length === 1) selectRow(exact[0]);
-          else submitRaw();
-        }
-      } else if (e.key === "Escape") {
-        setIsOpen(false);
-      } else if (e.key === "Delete" && navRows[highlightIdx]?.kind === "recent") {
-        e.preventDefault();
-        const next = deleteRecent(navRows[highlightIdx].data);
-        setRecentSearches(next);
-        setHighlightIdx((i) => Math.max(0, Math.min(i, next.length - 1)));
-      }
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      submitRaw();
-    } else if (e.key === "Escape") {
-      setIsOpen(false);
-    }
+  const forgetRecent = (query) => {
+    const next = deleteRecent(query);
+    setRecentSearches(next);
+    const left = letter ? next.filter((q) => letterRank(q, letter) === 0) : next;
+    setHighlightIdx((i) => Math.min(i, queryRows.length + left.length - 1));
   };
 
+  const handleKeyDown = (e) => {
+    if (handleArrow(e)) {
+      setKeyboardSelected(true);
+      return;
+    }
+    const action = searchKeyAction(e.key, { isOpen, rows: navRows, marked: highlightIdx, byKeyboard: keyboardSelected, typed: trimmed });
+    if (!action) return;
+    if (action.do === "close") {
+      setIsOpen(false);
+      return;
+    }
+    e.preventDefault();
+    if (action.do === "select") selectRow(action.row);
+    else if (action.do === "forget") forgetRecent(action.row.data);
+    else submitRaw();
+  };
+
+  const look = fillScreen ? LOOK_SCREEN : LOOK_CARD;
   let cursor = 0;
+  const queryRow = queryRows.length > 0 && (
+    <Row
+      key="query"
+      id={rowId(cursor++)}
+      active={highlightIdx === 0}
+      onSelect={() => submitRaw()}
+      onHover={() => setHighlightIdx(0)}
+    >
+      <span className="flex items-center gap-3 min-w-0 text-primary font-medium" data-testid="hero-search-query">
+        <MagnifyingGlass size={20} weight="regular" aria-hidden="true" className="shrink-0" />
+        <span className="min-w-0 break-words">{t.rich("search_typed", { query: trimmed, bdi: (chunks) => <bdi>{chunks}</bdi> })}</span>
+      </span>
+    </Row>
+  );
 
   return (
     <>
-    <div ref={containerRef} className={`relative flex items-center gap-2 min-w-0 ${className}`}>
+    <div ref={containerRef} className={`${look.field} flex items-center gap-2 min-w-0 ${className}`}>
       {srLabel && (
         <label htmlFor={inputId} className="sr-only">
           {srLabel}
@@ -475,7 +485,7 @@ export default function HeroSearch({
           onDraftChange?.(e.target.value);
           setAsTyped(false);
           setIsOpen(true);
-          setHighlightIdx(e.target.value.trim().length >= 2 ? -1 : 0);
+          setHighlightIdx(-1);
           setKeyboardSelected(false);
         }}
         onFocus={handleFocus}
@@ -489,20 +499,11 @@ export default function HeroSearch({
         // INPUT, not on the wrapper — the dropdown is inset-x-0 against the
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
-        className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
-        autoComplete="off"
+        className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-muted text-base rounded-full"
         name="q"
         enterKeyHint="search"
         spellCheck={false}
-        role="combobox"
-        aria-expanded={showAutocomplete || showEmpty}
-        aria-autocomplete="list"
-        aria-controls={listboxId}
-        aria-activedescendant={
-          isOpen && highlightIdx >= 0 && navRows.length > 0
-            ? rowId(Math.min(highlightIdx, navRows.length - 1))
-            : undefined
-        }
+        {...inputProps}
       />
 
       {/* Magnifying glass on the end-side (left in RTL) */}
@@ -517,22 +518,22 @@ export default function HeroSearch({
         // ~1.6:1 and fails WCAG 1.4.11's 3:1 for focus indicators. On the cream
         // chips the same ring is fine; on this control the browser default
         // outline is the stronger indicator, so it is deliberately left alone.
-        className="shrink-0 bg-action-primary hover:bg-action-primary-hover text-white rounded-full transition p-1 min-h-touch min-w-touch flex items-center justify-center"
+        className="shrink-0 text-primary md:bg-action-primary md:hover:bg-action-primary-hover md:text-white rounded-full transition p-1 min-h-touch min-w-touch flex items-center justify-center"
         label={t("submit_aria")}
         data-testid="hero-search-submit"
       >
-        <MagnifyingGlass size={24} weight="bold" aria-hidden="true" />
+        <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
       </IconButton>
 
       {/* ---- Autocomplete dropdown (≥2 chars) ---- */}
       {showAutocomplete && (
         <div
           data-testid="hero-search-dropdown"
-          className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl max-h-[70vh] overflow-auto text-start"
+          className={`${look.panel} md:max-h-[70vh] md:overflow-auto ${look.scroll}`}
         >
-          {!loading && !asTyped && resultsAreCurrent && results.corrected_query && (
+          {corrected && (
             <SearchCorrectionNote
-              corrected={results.corrected_query}
+              corrected={corrected}
               original={trimmed}
               onSearchAsTyped={() => {
                 setAsTyped(true);
@@ -541,10 +542,6 @@ export default function HeroSearch({
                 setKeyboardSelected(false);
               }}
             />
-          )}
-          {(loading || !resultsAreCurrent) && !hasAutoResults && (
-            // The rows below: the same thumbnail, two lines and padding.
-            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
           )}
           {/* MEH-1975: a no-results state has to offer a way out, not just
               report absence (NN/g: explain, then give one clear next action).
@@ -562,24 +559,33 @@ export default function HeroSearch({
             </div>
           )}
           {foundNothing && (
-            <div className="px-3 py-3">
-              <p className="text-xs text-fg-muted">
+            <div className="px-3 py-3 max-md:px-2">
+              <p className="text-xs text-fg-muted max-md:text-base max-md:text-text">
                 {t("no_results_for")} &quot;{trimmed}&quot;
               </p>
-              <p className="mt-1 text-xs text-fg-muted">{t("no_results_hint")}</p>
+              <p className="mt-1 text-xs text-fg-muted max-md:text-sm">{t("no_results_hint")}</p>
               <Link
                 href={resultsHref(trimmed)}
                 {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
-                className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                className="mt-2 inline-block text-xs font-medium text-primary hover:underline max-md:mt-0 max-md:inline-flex max-md:items-center max-md:min-h-touch max-md:text-sm"
               >
                 {t("no_results_cta")}
               </Link>
             </div>
           )}
 
+          {/* Right under «no results», before the long lists of suggestions:
+              this is where a question helps most (MEH-4821). Typed words
+              that are a question get it too, whatever the search found; the
+              assistant is asked those words. */}
+          {(foundNothing || isQuestion(trimmed)) && onAskAssistant && (
+            <AssistantRow onClick={() => onAskAssistant(foundNothing ? "no_results" : "search", trimmed)} />
+          )}
+
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
-          <div id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
+          <div key={rowsMode} id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
+          {queryRow && <ul role="presentation">{queryRow}</ul>}
           {foundNothing && popular.length > 0 && (
             <Section title={t("section_categories")} testId="hero-search-no-results-categories">
               {popular.map((c) => {
@@ -636,6 +642,28 @@ export default function HeroSearch({
             </Section>
           )}
 
+          {visible.products.length > 0 && (
+            <Section title={tProducts("section_products")} testId="hero-search-products">
+              {visible.products.map((product) => {
+                const i = cursor++;
+                return (
+                  <Row
+                    key={`product-${product.id}`}
+                    id={rowId(i)}
+                    active={i === highlightIdx}
+                    onSelect={() => navigate({ kind: "product", data: product })}
+                    onHover={() => setHighlightIdx(i)}
+                  >
+                    <div className="font-medium">{highlightMatch(product.name, trimmed, { inverted: true })}</div>
+                    <div className="text-xs text-fg-muted mt-0.5">
+                      {tProducts("product_by_prefix")} {product.producer_name}
+                    </div>
+                  </Row>
+                );
+              })}
+            </Section>
+          )}
+
           {visible.offers.length > 0 && (
             <Section title={tRoot("search.offers.heading")} testId="hero-search-offers">
               {visible.offers.map((offer) => {
@@ -667,14 +695,8 @@ export default function HeroSearch({
                     onSelect={() => navigate({ kind: "category", data: c })}
                     onHover={() => setHighlightIdx(i)}
                   >
-                    {/* MEH-3076: on /en the English name (the match is on the Hebrew
-                        name, so there is nothing to highlight in it). */}
                     <CategoryLine category={c}>
-                      <span>
-                        {categoryLabel(tRoot, c) === c.name
-                          ? highlightMatch(c.name, trimmed, { inverted: true })
-                          : categoryLabel(tRoot, c)}
-                      </span>
+                      <CategoryName category={c} typed={trimmed} />
                     </CategoryLine>
                   </Row>
                 );
@@ -694,79 +716,47 @@ export default function HeroSearch({
                     onSelect={() => navigate({ kind: "city", data: city })}
                     onHover={() => setHighlightIdx(i)}
                   >
-                    {/* MEH-3080: one span, or the flex-col Row put each part
-                        of a highlighted name («בית» «לחם» «הגלילית») on its own line. */}
-                    <span>
-                      {cityLabel(city) === city ? null : `${cityLabel(city)} · `}
-                      {cityLabel(city) === city
-                        ? highlightMatch(city, trimmed, { inverted: true })
-                        : <bdi lang="he">{highlightMatch(city, trimmed, { inverted: true })}</bdi>}
-                    </span>
+                    <TypedCityName city={city} typed={trimmed} />
                   </Row>
                 );
               })}
             </Section>
           )}
           </div>
+          {(loading || !resultsAreCurrent) && !hasAutoResults && (
+            // The rows to come: the same thumbnail, two lines and padding. Under
+            // the list, so «לחפש …» keeps its place when the answer lands.
+            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
+          )}
         </div>
       )}
 
       {/* ---- Empty-input dropdown (recent searches) ---- */}
       {showEmpty && (
-        <div
-          id={listboxId}
-          role="listbox"
-          data-testid="hero-search-discovery"
-          className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl text-start"
-        >
-          {recentSearches.length > 0 && (
+        <div className={look.panel}>
+        <div id={listboxId} role="listbox" data-testid="hero-search-discovery">
+          {queryRow && <ul role="presentation">{queryRow}</ul>}
+          {shownRecent.length > 0 && (
           <Section title={t("recent_heading")} testId="hero-search-history">
-            {recentSearches.map((q, i) => (
-              <li
+            {shownRecent.map((q, j) => {
+              const i = queryRows.length + j;
+              return (
+              <RecentRow
                 key={q}
-                id={rowId(i)}
-                role="option"
-                aria-selected={i === highlightIdx}
-                className={`flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer min-h-touch ${
-                  i === highlightIdx ? "bg-green-50 text-primary" : "text-text hover:bg-green-50/50"
-                }`}
-                onMouseEnter={() => setHighlightIdx(i)}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  submitRaw(q);
-                }}
-              >
-                <span className="flex items-center gap-2">
-                  <ClockCounterClockwise
-                    size={16}
-                    className="text-fg-muted shrink-0"
-                    aria-hidden="true"
-                  />
-                  {q}
-                </span>
-                {/* tabIndex -1: not a tab stop inside the option; keyboard
-                    users remove via the Delete key (handleKeyDown). */}
-                <Pressable
-                  type="button"
-                  tabIndex={-1}
-                  className="text-fg-muted hover:text-text p-1.5 min-h-touch min-w-touch flex items-center justify-center"
-                  aria-label={t("remove_recent_aria", { q })}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setRecentSearches(deleteRecent(q));
-                  }}
-                >
-                  ×
-                </Pressable>
-              </li>
-            ))}
+                option={optionProps(i)}
+                query={q}
+                active={i === highlightIdx}
+                onSelect={() => submitRaw(q)}
+                onRemove={() => setRecentSearches(deleteRecent(q))}
+              />
+              );
+            })}
           </Section>
           )}
-          {popular.length > 0 && (
+          {shownCategories.length > 0 && (
             <Section title={t("section_categories")} testId="hero-search-categories">
-              {popular.map((c, j) => {
-                const i = recentSearches.length + j;
+              {shownCategories.map((c, j) => {
+                const i = queryRows.length + shownRecent.length + j;
                 return (
                   <Row
                     key={`popular-${c.id}`}
@@ -775,17 +765,24 @@ export default function HeroSearch({
                     onSelect={() => navigate({ kind: "category", data: c })}
                     onHover={() => setHighlightIdx(i)}
                   >
-                    <CategoryLine category={c}><span data-testid="hero-search-popular">{categoryLabel(tRoot, c)}</span></CategoryLine>
+                    <CategoryLine category={c}>
+                      <span data-testid="hero-search-popular">
+                        {letter ? highlightMatch(categoryLabel(tRoot, c), letter, { inverted: true }) : categoryLabel(tRoot, c)}
+                      </span>
+                    </CategoryLine>
                   </Row>
                 );
               })}
             </Section>
           )}
         </div>
+        {/* Outside the listbox, which may hold only options. */}
+        {onAskAssistant && <AssistantRow onClick={() => onAskAssistant("search")} />}
+        </div>
       )}
     </div>
     {showGuide && (
-      <p className="mt-2 px-3 text-sm text-fg-muted" data-testid="hero-search-empty-guide">
+      <p className={`mt-2 px-3 text-sm text-fg-muted ${look.guide}`} data-testid="hero-search-empty-guide">
         {[t("section_producers"), t("section_categories"), t("section_cities")].join(" · ")}
       </p>
     )}
@@ -860,13 +857,80 @@ function BusinessLine({ name, label, image, city }) {
   );
 }
 
+/** A town as the page names it, with the typed part marked in its Hebrew name.
+ * @param {{ city: string, typed: string }} props */
+function TypedCityName({ city, typed }) {
+  const cityLabel = useCityLabel();
+  const shown = cityLabel(city);
+  const marked = highlightMatch(city, typed, { inverted: true });
+  return (
+    // MEH-3080: one span, or the flex-col Row put each part
+    // of a highlighted name («בית» «לחם» «הגלילית») on its own line.
+    <span>
+      {shown === city ? null : `${shown} · `}
+      {shown === city ? marked : <bdi lang="he">{marked}</bdi>}
+    </span>
+  );
+}
+
+/** MEH-3076: on /en the English name (the match is on the Hebrew name, so there
+ * is nothing to highlight in it).
+ * @param {{ category: { name: string, slug?: string | null }, typed: string }} props */
+function CategoryName({ category, typed }) {
+  const label = categoryLabel(useTranslations(), category);
+  return <span>{label === category.name ? highlightMatch(category.name, typed, { inverted: true }) : label}</span>;
+}
+
+/** @param {{ option: { id: string, onMouseEnter: () => void }, query: string, active: boolean, onSelect: () => void, onRemove: () => void }} props */
+function RecentRow({ option, query, active, onSelect, onRemove }) {
+  const t = useTranslations("search.hero");
+  return (
+    <li
+      {...option}
+      role="option"
+      aria-selected={active}
+      className={`${ROW_CLASS} flex items-center justify-between max-md:py-0.5 ${
+        active ? "bg-green-50 text-primary" : "text-text hover:bg-green-50/50"
+      }`}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        onSelect();
+      }}
+    >
+      <span className="flex items-center gap-3 min-w-0">
+        <ClockCounterClockwise
+          size={20}
+          className="text-fg-muted shrink-0"
+          aria-hidden="true"
+        />
+        {query}
+      </span>
+      {/* tabIndex -1: not a tab stop inside the option; keyboard
+          users remove via the Delete key (handleKeyDown). */}
+      <Pressable
+        type="button"
+        tabIndex={-1}
+        className="text-fg-muted hover:text-text p-1.5 min-h-touch min-w-touch flex items-center justify-center"
+        aria-label={t("remove_recent_aria", { q: query })}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onRemove();
+        }}
+      >
+        <X size={16} aria-hidden="true" />
+      </Pressable>
+    </li>
+  );
+}
+
 /** @param {{title: string, children: import("react").ReactNode, testId?: string}} props */
 function Section({ title, children, testId }) {
   return (
     <div role="group" aria-label={title} data-testid={testId} className="py-1">
       {/* MEH-1103: uppercase/tracking-wider dropped (MEH-867 rule — Hebrew has
           no uppercase and letter-spacing harms RTL legibility). Refs MEH-1073 T10. */}
-      <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted">
+      <div className="px-3 pt-2 pb-1 text-xs font-semibold text-fg-muted max-md:px-2 max-md:pt-4 max-md:text-sm">
         {title}
       </div>
       {/* Audit 14/12 (axe aria-required-children/-parent): the options belong
@@ -888,7 +952,7 @@ function Row({ id, active, onSelect, onHover, children }) {
         onSelect();
       }}
       onMouseEnter={onHover}
-      className={`px-3 py-2.5 cursor-pointer text-sm min-h-touch flex items-start flex-col justify-center ${
+      className={`${ROW_CLASS} flex items-start flex-col justify-center max-md:py-3 ${
         active ? "bg-green-50 text-primary" : "text-text hover:bg-green-50/50"
       }`}
     >

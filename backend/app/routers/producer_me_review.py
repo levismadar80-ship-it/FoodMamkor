@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404, business_not_found
 from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
@@ -24,10 +24,17 @@ from app.rate_limit import limiter
 from app.services.whatsapp import is_configured as whatsapp_is_configured
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import OtpCodeV1
+from app.kashrut_supervisors import MAX_PENDING_OTHER
 from app.models import Producer, User
 import logging
 from app.models.models import KashrutBadgeRequest
-from app.services.claim_phone_code import issue_claim_code, spend_claim_code
+from app.services.claim_phone_code import (
+    CODES_PER_DAY,
+    PHONE_CODE_DAILY_CAP,
+    codes_sent_today,
+    issue_claim_code,
+    spend_claim_code,
+)
 from app.schemas.schemas import (
     KashrutNoneIn,
     KashrutNoneOut,
@@ -46,7 +53,7 @@ from app.services.business_identity import (  # MEH-3884
     queue_identity_alerts,
 )
 from app.services.submission_gate import submission_missing_items
-from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
+from app.services.trust_tier import REQUESTABLE_BADGE_CODES, STANDALONE_CODES
 from app.services.kashrut_status import (  # MEH-4476
     kashrut_current,
     kashrut_status,
@@ -70,7 +77,8 @@ def _send_whatsapp_otp(phone: str, code: str, test_cause: bool = False) -> bool:
 
     MEH-2122 B: a failed send where WhatsApp IS configured raises 503 — it
     used to answer «קוד נשלח» and the owner waited for nothing. Unconfigured
-    (dev / CI) and test rows still return False quietly. The token stays live.
+    (dev / CI) and test rows still return False quietly. The caller
+    (issue_claim_code) removes the code that was not sent.
 
     MEH-754: switched from `send_text` (free-form) to the Meta
     AUTHENTICATION template `producer_otp_v1`. Free-form text is only
@@ -158,13 +166,19 @@ def send_phone_otp(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id, lock=True)
     if not producer.phone:
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
         return {"detail": "הטלפון כבר מאומת"}
+    # MEH-4467: the claim page's daily cap, per business. 3 per 10 minutes
+    # alone let one account send 432 WhatsApp messages a day. 429, as the shopper's own code
+    # answers: the card shows a 429's sentence. A test number sends nothing.
+    if (
+        _otp_test_code_for(str(producer.phone)) is None
+        and codes_sent_today(db, producer) >= CODES_PER_DAY
+    ):
+        raise HTTPException(status_code=429, detail=PHONE_CODE_DAILY_CAP)
 
     # MEH-2231: a TEST number gets the fixed code and NO WhatsApp send; every
     # other number takes exactly the path it took before this line existed.
@@ -197,9 +211,7 @@ def confirm_phone_otp(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     if producer.phone_verified:
         return {"detail": "הטלפון כבר מאומת"}
 
@@ -307,30 +319,30 @@ def request_kashrut_badge(
                 "params": {"allowed": sorted(REQUESTABLE_BADGE_CODES)},
             },
         )
-    # MEH-4159: a certificate badge says a document was checked, so there is no
-    # request without one. (A kashrut request may still arrive without a photo.)
-    is_cert = body.badge_code in CERT_BADGE_CODES
-    if is_cert and not body.cert_url:
+    # MEH-4159: a badge says a document was checked, so there is no request
+    # without one. MEH-4467: a kashrut badge too, it could never be approved.
+    # A body of «מי משגיח» (MEH-4467) too: neither says «תעודת כשרות».
+    is_cert = body.badge_code in STANDALONE_CODES
+    if not body.cert_url:
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
                 "badge_request_photo_required", "צריך לצרף צילום של התעודה"
             ),
         )
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
 
-    existing = (
-        db.query(KashrutBadgeRequest)
-        .filter(
+    waiting = [
+        name
+        for (name,) in db.query(KashrutBadgeRequest.supervisor_name).filter(
             KashrutBadgeRequest.producer_id == producer.id,
             KashrutBadgeRequest.badge_code == body.badge_code,
             KashrutBadgeRequest.status == "pending",
         )
-        .first()
-    )
-    if existing:
+    ]
+    # Two bodies that are not on the list are two requests (MEH-4467), up to
+    # MAX_PENDING_OTHER: typed names have no list to bound them.
+    if body.supervisor_name in waiting or len(waiting) >= MAX_PENDING_OTHER:
         # MEH-1943: was «בקשה לbadge זה…» — an English word at a business owner.
         raise HTTPException(
             status_code=409,
@@ -339,19 +351,14 @@ def request_kashrut_badge(
             ),
         )
 
-    from app.services.image_ownership import (  # MEH-3247
-        assert_own_new_images,
-        assert_own_upload,
-    )
+    from app.services.image_ownership import assert_own_upload  # MEH-3247
 
-    if is_cert:
-        # Evidence we hold: a photo on another host could change after approval.
-        assert_own_upload(user, body.cert_url)
-    else:
-        assert_own_new_images(user, body.cert_url)
+    # Evidence we hold: a photo on another host could change after approval.
+    assert_own_upload(user, body.cert_url)
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,
+        supervisor_name=body.supervisor_name,
         cert_url=body.cert_url,
     )
     db.add(req)
@@ -453,9 +460,7 @@ def get_review_invite_link(
     custom slug, else `{frontend_url}/producer/{id}?rt=<token>` — both are
     the live public routes (frontend/app/[locale]/p/[slug], .../producer/[id]).
     """
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
     if producer.status != "approved":
         raise HTTPException(
             status_code=403,
@@ -514,14 +519,7 @@ def request_producer_review(
     # from the same owner at count=2 both read 2 and both write 3, and the
     # business gets a 4th lifetime resubmission. FOR UPDATE serialises them on
     # the producer row for the length of this request (released at commit).
-    producer = (
-        db.query(Producer)
-        .filter(Producer.id == user.producer_id)
-        .with_for_update()
-        .first()
-    )
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id, lock=True)
     # MEH-2210: `rejected` is the second admitted status — the resubmit loop.
     # Fail-closed (MEH-1587 pattern): explicit membership, every other status
     # (draft / approved / inactive / anything unknown) stays 409.
@@ -643,9 +641,7 @@ def submit_for_review(
     not required — Google precedent). Both remain enforced where they belong;
     see submission_gate.py's "Does NOT" header.
     """
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, user.producer_id)
 
     if producer.status != "draft":
         raise HTTPException(

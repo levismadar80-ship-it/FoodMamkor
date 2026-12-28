@@ -34,14 +34,15 @@ from uuid import UUID
 from joserfc import jwt as jose_jwt
 from joserfc.errors import JoseError
 from joserfc.jwt import JWTClaimsRegistry
-from sqlalchemy import or_, update
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.auth import _jwt_key
 from app.config import settings
 from app.market import MARKET
-from app.models import Producer, User
-from app.services.send_stamp import send_stamp
+from app.models import Producer
+from app.services.business_owner import verified_owner
+from app.services.send_stamp import unclaim_stamp, claim_stamp
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 from app.services.customer_questions import email_question  # MEH-4463
@@ -124,8 +125,8 @@ QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסק
 # «כן, הכול נכון» link confirms it too (its id is in the signed token).
 OLD_ANSWER_LINE = """\
 ויש גם תשובה שכתובה בחנות שלכם כבר יותר מחצי שנה. היא עדיין נכונה?
-{question}
-{answer}
+השאלה: {question}
+התשובה שלכם: {answer}
 
 """
 
@@ -153,8 +154,11 @@ def build_email(  # noqa: PLR0913 — one mail, its optional parts
     if old_answer:
         q, a = OLD_ANSWER_LINE.split("{question}")
         old = q + old_answer[0] + a.replace("{answer}", old_answer[1])
+    # Under the answers, not above them: an open question on top of «כן, הכול
+    # נכון» made the one-click answer read as an answer to it.
+    letter, sign = links.split("צוות מהמקור")
     line = QUESTION_LINE.replace("{question}", question) if question else ""
-    return subject, head + lead.block + line + ask + old + links
+    return subject, head + lead.block + ask + old + letter + line + "צוות מהמקור" + sign
 
 
 # ---------------------------------------------------------------------------
@@ -235,22 +239,6 @@ def _is_business() -> Any:
     """`producer_listing.is_business()`: THE live-business rule (ADR-036).
     Loaded by name for the same mypy reason as weekly_owner_summary."""
     return importlib.import_module("app.services.producer_listing").is_business()
-
-
-def _owner(db: Session, producer_id: Any) -> Any:
-    """The business's earliest account with a verified email, or None."""
-    owner: Any = (
-        db.query(User)
-        .filter(
-            User.producer_id == producer_id,
-            User.email.isnot(None),
-            User.email_verified.is_(True),
-            User.is_blocked.isnot(True),
-        )
-        .order_by(User.created_at.asc())
-        .first()
-    )
-    return owner
 
 
 def _not_after_day30(now: datetime) -> Any:
@@ -391,29 +379,11 @@ def _candidates(db: Session, now: datetime) -> list[_Candidate]:
 
 
 def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
-    """Atomically stamp the row for this run; True only for the winner. The
-    WHERE re-checks the window inside the UPDATE, so a parallel run gets 0."""
-    stmt = (
-        update(Producer)
-        .where(Producer.id == producer_id, _due(now))
-        .values(**send_stamp(freshness_email_sent_at=now))  # MEH-4455: holds updated_at
-        .returning(Producer.id)
-        .execution_options(synchronize_session=False)
-    )
-    won = db.execute(stmt).first() is not None
-    db.commit()
-    return won
+    return claim_stamp(db, producer_id, _due(now), freshness_email_sent_at=now)
 
 
 def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> None:
-    db.execute(
-        update(Producer)
-        .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        # MEH-4455: send_stamp holds updated_at.
-        .values(**send_stamp(freshness_email_sent_at=previous))
-        .execution_options(synchronize_session=False)
-    )
-    db.commit()
+    unclaim_stamp(db, producer_id, "freshness_email_sent_at", now, previous)
 
 
 def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str, int]:
@@ -440,7 +410,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
         counters["scanned"] += 1
         claimed = False
         try:
-            owner = _owner(db, pid)
+            owner = verified_owner(db, pid)
             if owner is None:
                 counters["no_owner"] += 1
                 continue

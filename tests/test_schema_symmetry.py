@@ -71,6 +71,10 @@ ALLOWLIST = {
     # Real-time form validation: "No auth, no persistence" (schemas.py docstring).
     # A >=3-letter floor would 422 the user mid-keystroke while they type.
     "ExperienceValidateRequest.description",
+    # SupervisorNamed cleans and checks it in a model validator (three letters,
+    # no link, no bare «כשר»): the rule depends on badge_code, so no field type fits.
+    "AdminKashrutGrantIn.supervisor_name",
+    "KashrutRequestCreate.supervisor_name",
 }
 
 

@@ -39,10 +39,6 @@ vi.mock("next-intl", () => ({
     };
     if (flat[key]) return flat[key];
     if (key === "producer.card.aria.image_missing") return `${values.name} — תמונה חסרה`;
-    if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for `{count} שמרו` (one/two/other).
-      return `${values.count} שמרו`;
-    }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —
     // interpolating the sentinel here, not returning a pre-split literal.
@@ -320,7 +316,7 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
   // badge line — «משלוחים בלבד» stays in the body, under the name.
   it("the badge strip is on the photo; the «איך מקבלים» line is in the body", () => {
     room = 400;
-    render(<ProducerCard producer={{ ...threeBadges, has_physical_location: false, offers_delivery: true }} />);
+    render(<ProducerCard producer={{ ...threeBadges, has_physical_location: false, offers_delivery: true, delivers: true }} />);
     const strip = screen.getByTestId("card-badge-strip");
     expect(strip.className.split(/\s+/)).toEqual(expect.arrayContaining(["absolute", "bottom-3", "start-3"]));
     const body = screen.getByTestId("card-body");
@@ -339,7 +335,7 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
   });
 
   it("0 badges + delivery-only, no fee: no strip, no pill row — one delivery line (MEH-3508)", () => {
-    const deliveryOnly = { ...base, has_physical_location: false, offers_delivery: true };
+    const deliveryOnly = { ...base, has_physical_location: false, offers_delivery: true, delivers: true };
     expect(allBadges(deliveryOnly), "control: still no BADGE_CONFIG badge").toHaveLength(0);
     render(<ProducerCard producer={deliveryOnly} />);
     expect(screen.queryByTestId("card-badge-strip")).toBeNull();

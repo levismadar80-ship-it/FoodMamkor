@@ -198,8 +198,7 @@ class Producer(ProducerNotificationColumns, Base):
     # MEH-2952 (MEH-2892 §C.3): a seeded test business that may run on
     # production for the post-release smoke. Hidden from every public list,
     # search and count by `producer_listing.is_business()` (the one rule;
-    # `include_test=True` only where a guard test allows it: by-slug, whose
-    # answer then says `noindex`, chunk 3). Expand-only, NOT NULL + server
+    # `include_test=True` only where a guard test allows it). Expand-only, NOT NULL + server
     # default false (revision b8cb5480552f). Writers: the seed script and an
     # admin toggle only (chunk 4) — never a self-service form, never a public
     # response (tests/test_meh2952_is_test_guards.py).
@@ -1434,6 +1433,7 @@ from app.models.engagement import (  # noqa: E402
     DeliveryWaitlistEntry as DeliveryWaitlistEntry,
     Favorite as Favorite,
     FavoriteAlert as FavoriteAlert,
+    NewsletterPastConsent as NewsletterPastConsent,
     NewsletterSubscriber as NewsletterSubscriber,
     ProducerReview as ProducerReview,
     ReviewPhoto as ReviewPhoto,
@@ -1472,7 +1472,6 @@ from app.models.rescue import (  # noqa: E402
     RescueOrder as RescueOrder,
     RescueReview as RescueReview,
     RescueTypicalItems as RescueTypicalItems,
-    _check_in as _check_in,
 )
 
 

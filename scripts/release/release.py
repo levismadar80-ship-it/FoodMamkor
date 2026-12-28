@@ -44,6 +44,8 @@ GROUPS = [  # (title, conventional-commit prefixes)
     ("CI, tests and docs", ("ci", "test", "docs", "build", "chore", "refactor")),
 ]
 MARK = "<!-- release.py -->"
+# A PR opened from a project thread starts with who asked for it; MARK follows.
+ATTRIBUTION = re.compile(r"\A<!-- claude-projects-attribution: [^\n]*-->\s*(?:_Requested by [^\n]*_\s*)?")
 
 
 def sh(*args: str, check: bool = True) -> str:
@@ -130,8 +132,20 @@ def open_release_pr() -> dict | None:
     return prs[0] if prs else None
 
 
+def pictures_note() -> None:
+    """Say so when the nightly pictures PR still waits (docs/features/product-shots.md)."""
+    waiting = gh(f"repos/{REPO}/pulls?state=open&base=staging&head=levismadar80-ship-it:feature/meh-4467-product-pictures") or []
+    if waiting:
+        print(f"product pictures are older than the screens: merge {waiting[0]['html_url']} to staging before this release")
+
+
+def release_body(pr: dict) -> str:
+    """The PR body without the thread's attribution lines."""
+    return ATTRIBUTION.sub("", pr.get("body") or "")
+
+
 def check_notes(pr: dict, sha: str) -> None:
-    body = pr.get("body") or ""
+    body = release_body(pr)
     if not re.fullmatch(r"[0-9a-f]{40}", sha) or not body.startswith(MARK) or (
         f"Promotes staging (`{sha}`) to main." not in body
     ):
@@ -140,6 +154,7 @@ def check_notes(pr: dict, sha: str) -> None:
 
 def prepare(minor: bool, dry: bool) -> None:
     sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
+    pictures_note()
     existing = open_release_pr()
     staging = sh("git", "rev-parse", "origin/staging")
     main_sha = sh("git", "rev-parse", "origin/main")
@@ -205,7 +220,7 @@ def finish(pr_number: int) -> None:
     if (
         rel.get("number") != pr_number
         or not rel.get("merged_at")
-        or not (rel.get("body") or "").startswith(MARK)
+        or not release_body(rel).startswith(MARK)
         or not title
         or head.get("ref") != "staging"
         or base.get("ref") != "main"
@@ -232,7 +247,7 @@ def finish(pr_number: int) -> None:
             published = True
             print(f"already done: release {version}")
     if not published:
-        notes = rel["body"].replace(MARK, "").strip()
+        notes = release_body(rel).replace(MARK, "").strip()
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "notes.md"
             path.write_text(notes + f"\n\nRelease PR: #{rel['number']}\n", encoding="utf-8")

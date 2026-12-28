@@ -32,9 +32,8 @@ never from `main`.
 - **Auto-deploy on merge to `main` or `staging`** is wired and verified
   end-to-end. Vercel ships the frontend via its native GitHub
   integration; [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)
-  runs `railway redeploy` via the Railway CLI against the matching
-  environment in the `believable-tenderness` Railway project so the
-  backend can't lag behind. Two env-scoped tokens
+  waits for Railway's own deployment of the commit and asks for it when
+  none came, then ends green only when every service is up on it. Two env-scoped tokens
   (`RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN`); environment is
   selected via the `RAILWAY_ENVIRONMENT` env var, **not** the
   `--environment` flag (the current CLI rejects it).
@@ -68,7 +67,8 @@ After every PR, send the Vercel preview URL when one exists
   for a commit whose message contains `[preview]` (MEH-2845); every other push
   is `CANCELED` by the `ignoreCommand`. `main` always builds; `staging` builds
   only when something that ships changed (`scripts/vercel-ignore-build.sh`,
-  MEH-3094).
+  MEH-3094). A merge-queue batch (`mergify/*`) is not built: no check reads its
+  preview (MEH-4825).
 - **Every feature push spends one of Hobby's 100 deployments a day**, built or
   cancelled (MEH-2062), and a spent quota blocks `staging` and `main` too. Keep
   feature pushes few. `dependabot/*` and `vrt-regen/*` are off in

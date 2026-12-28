@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { showToast } from "@/lib/toast";
 import Pressable from "@/components/ui/Pressable";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
  * Module:   ReviewInviteCard
@@ -78,7 +79,7 @@ function scrollToContactCard() {
     .../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-testid="contact-card"]')),
   ];
   const visible = cards.find((el) => el.offsetParent !== null) || cards[0];
-  visible?.scrollIntoView({ behavior: "smooth", block: "center" });
+  visible?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
 }
 
 const STAR_TAP =

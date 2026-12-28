@@ -27,6 +27,7 @@ from app.models.product_orders import (
     PriceUnit,
 )
 from app.schemas.rescue import UtcDatetimeOut  # MEH-4462
+from app.schemas.seen import SeenMixin  # MEH-3625
 
 TOO_MANY_WINDOWS_DETAIL = f"אפשר להגדיר עד {PRODUCT_ORDER_MAX_WINDOWS} חלונות זמן"
 WINDOW_ENDS_BEFORE_START_DETAIL = "שעת הסיום צריכה להיות אחרי שעת ההתחלה"
@@ -83,7 +84,7 @@ class OrderWindowIn(BaseModel):
         return (self.weekday, self.fulfilment, self.location_id, self.zone_name)
 
 
-class OrderWindowsIn(BaseModel):
+class OrderWindowsIn(SeenMixin):
     """The whole week. PUT replaces every window of the business."""
 
     model_config = ConfigDict(extra="forbid")

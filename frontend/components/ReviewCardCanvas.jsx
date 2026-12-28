@@ -50,10 +50,11 @@ import {
   loadFonts,
   wrapText,
 } from "@/components/StoryCardCanvas";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
-import Pressable from "@/components/ui/Pressable";
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
 
 const W = 1080;
 const H = 1920;
@@ -286,8 +287,7 @@ export default function ReviewCardCanvas({ producer }) {
   const [failed, setFailed] = useState(false);
   const [index, setIndex] = useState(0);
   const [rendered, setRendered] = useState(false);
-  const [captionCopied, setCaptionCopied] = useState(false);
-  const copiedTimer = useRef(null);
+  const { copy, copied: captionCopied } = useCopied({ ms: COPIED_MS });
 
   const producerId = producer?.id;
 
@@ -369,8 +369,6 @@ export default function ReviewCardCanvas({ producer }) {
       .catch(() => setRendered(false));
   }, [producerName, review, t]);
 
-  useEffect(() => () => clearTimeout(copiedTimer.current), []);
-
   const download = () => {
     if (!canvasRef.current) return;
     const link = document.createElement("a");
@@ -396,20 +394,12 @@ export default function ReviewCardCanvas({ producer }) {
     ]
       .filter(Boolean)
       .join("\n");
-    copyOrThrow(caption)
-      .then(() => {
-        setCaptionCopied(true);
-        clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setCaptionCopied(false), COPIED_MS);
-      })
-      // A denied clipboard, or none at all (insecure context, some in-app
-      // WebViews), must SAY so — silently doing nothing reads as a dead button.
-      // REUSES: components/producer/RequestReviewCard.jsx:71.
-      .catch(() => {
-        setCaptionCopied(false);
-        showToast.error(tError("generic"));
-      });
-  }, [review, producer, t, tError]);
+    // A denied clipboard, or none at all (insecure context, some in-app
+    // WebViews), must SAY so — silently doing nothing reads as a dead button.
+    copy(caption).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
+    });
+  }, [review, producer, t, tError, copy]);
 
   return (
     <div className="mt-6 border-t border-border pt-5" data-testid="review-card-block">
@@ -503,26 +493,26 @@ export default function ReviewCardCanvas({ producer }) {
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Pressable
+          <ActionRow>
+            <Button
               type="button"
               onClick={download}
               disabled={!rendered}
               data-testid="review-card-download"
-              className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition disabled:opacity-50"
+              variant="outlined" size="sm"
             >
-              <DownloadSimple size={16} className="inline align-[-2px]" aria-hidden="true" />{" "}
+              <DownloadSimple size={16} aria-hidden="true" />
               {t("owner.download_review")}
-            </Pressable>
-            <Pressable
+            </Button>
+            <Button
               type="button"
               onClick={copyCaption}
               data-testid="review-card-copy-caption"
-              className="min-h-touch md:min-h-0 text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
+              variant="outlined" size="sm"
             >
               {captionCopied ? t("owner.copied") : t("owner.copy_caption")}
-            </Pressable>
-          </div>
+            </Button>
+          </ActionRow>
         </div>
       )}
     </div>

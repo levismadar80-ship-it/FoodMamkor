@@ -16,7 +16,7 @@ Related:  services/product_order_margin.py (order_margin, one order's figure),
           orders for the «דרך האתר» line),
           services/product_order_payments.py:47 (to_pay_agorot, the price)
 History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products, 10/12/2026) ·
-          MEH-4575 (channels, 10/12/2026)
+          MEH-4575 (channels, 10/12/2026) · MEH-3180 (cancellations, 24/12/2026)
 """
 
 from datetime import date, datetime
@@ -24,11 +24,20 @@ from typing import Any, TypedDict
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
+from app import pricing
 from app.api_errors import api_error_detail
+from app.models.models import GroupBuy, GroupBuyCommit, ProducerLocation
 from app.models.product_order_payments import ProductOrderPayment
-from app.models.product_orders import PRODUCT_ORDER_CHANNELS, ProductOrder
+from app.models.product_orders import (
+    NOT_A_SALE,
+    PRODUCT_ORDER_CHANNELS,
+    ProductOrder,
+    ProductOrderEvent,
+)
+from app.models.rescue import RescueOffer, RescueOrder
 from app.services.billing_summary import Month
 from app.services.product_order_margin import order_margin
 
@@ -39,8 +48,6 @@ from app.services.product_order_payments import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
 
-# Not on the calendar at all (A's rule), and a no-show is not a sale.
-NOT_COUNTED = ("declined", "cancelled", "expired", "no_show")
 # One month of a small business; a cap keeps one response bounded.
 MAX_ORDERS = 5000
 MAX_PAYMENTS = 5000
@@ -117,7 +124,7 @@ def _orders(db: Session, producer_id: UUID, month: Month) -> list[Any]:
             ProductOrder.producer_id == producer_id,
             ProductOrder.slot_start >= _utc_naive(month.start()),
             ProductOrder.slot_start < _utc_naive(month.next().start()),
-            ProductOrder.status.notin_(NOT_COUNTED),
+            ProductOrder.status.notin_(NOT_A_SALE),
         )
         .order_by(ProductOrder.slot_start)
         .limit(MAX_ORDERS + 1)
@@ -125,14 +132,68 @@ def _orders(db: Session, producer_id: UUID, month: Month) -> list[Any]:
     )
 
 
-def _payments(db: Session, producer_id: UUID, month: Month) -> list[PaymentRow]:
+def _cancellations(db: Session, producer_id: UUID, month: Month) -> tuple[int, int]:
+    """(site orders the business accepted, those it then cancelled itself).
+    An order belongs to the month it was due to be handed over in, as on the
+    rest of this card, whenever it was accepted. One the buyer, or a deleted
+    account, cancelled is not the business's."""
+    by_business = (
+        db.query(ProductOrderEvent.id)
+        .filter(
+            ProductOrderEvent.order_id == ProductOrder.id,
+            ProductOrderEvent.to_status == "cancelled",
+            ProductOrderEvent.actor == "business",
+        )
+        .exists()
+    )
+    # One SELECT, so an order cancelled meanwhile can't show as «2 of 1».
+    accepted, cancelled = (
+        db.query(
+            func.count(ProductOrder.id),
+            func.count(ProductOrder.id).filter(
+                ProductOrder.status == "cancelled", by_business
+            ),
+        )
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.slot_start >= _utc_naive(month.start()),
+            ProductOrder.slot_start < _utc_naive(month.next().start()),
+            ProductOrder.source == "site",
+            ProductOrder.confirmed_at.isnot(None),
+        )
+        .one()
+    )
+    return accepted, cancelled
+
+
+def _has_reservations(db: Session, producer_id: UUID) -> bool:
+    """Did anyone ever join a group buy of the business or reserve its bag? A
+    business that sells only those has its orders file too."""
+    joined = (
+        db.query(GroupBuyCommit.id)
+        .join(GroupBuy, GroupBuyCommit.group_buy_id == GroupBuy.id)
+        .filter(GroupBuy.producer_id == producer_id)
+    )
+    reserved = (
+        db.query(RescueOrder.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+        .filter(ProducerLocation.producer_id == producer_id)
+    )
+    return joined.first() is not None or reserved.first() is not None
+
+
+def _payments(
+    db: Session, producer_id: UUID, month: Month, last: Month | None = None
+) -> list[PaymentRow]:
+    """The payments of `month`, or of every month from it to `last`."""
     rows = (
         db.query(ProductOrderPayment, ProductOrder)
         .join(ProductOrder, ProductOrder.id == ProductOrderPayment.order_id)
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrderPayment.paid_on >= month.start().date(),
-            ProductOrderPayment.paid_on < month.next().start().date(),
+            ProductOrderPayment.paid_on < (last or month).next().start().date(),
         )
         .order_by(ProductOrderPayment.paid_on, ProductOrderPayment.created_at)
         .limit(MAX_PAYMENTS + 1)
@@ -165,6 +226,11 @@ def month_report(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]
         )
     margins = [order_margin(order) for order in orders]
     known = [m for m in margins if m is not None]
+    accepted, cancelled = (
+        _cancellations(db, producer_id, month)
+        if pricing.CANCELLATIONS_SHOWN
+        else (None, None)
+    )
     cost = sum(m["materials_agorot"] + m["labour_agorot"] for m in known)
     return {
         "month": month.label(),
@@ -177,4 +243,7 @@ def month_report(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]
         "payments": payments,
         "top_products": _top_products(orders),
         "channels": _channels(orders),
+        "accepted_orders": accepted,
+        "cancelled_by_business": cancelled,
+        "has_reservations": _has_reservations(db, producer_id),
     }

@@ -92,6 +92,22 @@ def test_small_sample_lists_what_is_missing_without_numbers(client, db):
     assert all(i["with_per_100"] is None and i["without_per_100"] is None for i in items)
 
 
+def test_product_photos_item_counts_missing_out_of_total(client, db):
+    # Products-without-photo reminder (25/12/2026): the card says how many,
+    # not «some». Whitespace counts as no photo, as in the site-wide split.
+    producer, owner = _owner(client, db, name="מחלבת הגבעה", images=PHOTOS)
+    producer.owner_photo_url = "https://res.cloudinary.com/x/owner.jpg"
+    db.add(Product(producer_id=producer.id, name="גבינה", image_url="https://res.cloudinary.com/x/p.jpg"))
+    db.add(Product(producer_id=producer.id, name="יוגורט", image_url="  "))
+    db.add(Product(producer_id=producer.id, name="לבנה"))
+    db.commit()
+    items = client.get(URL, headers=auth_header(owner)).json()["page_payoffs"]
+    assert [(i["key"], i["missing_count"], i["total"]) for i in items] == [
+        ("product_photos", 2, 3)
+    ]
+    assert pp.product_photo_counts(db, producer.id) == (3, 1)
+
+
 def test_no_products_means_no_product_photo_item(client, db):
     producer, owner = _owner(client, db, name="חוות הזיתים", images=PHOTOS)
     db.commit()
@@ -113,7 +129,15 @@ def test_numbers_shown_when_both_sides_are_large_and_the_gap_is_clear(client, db
     producer, owner = _owner(client, db, name="העסק שלי", images=PHOTOS)
     db.commit()
     items = client.get(URL, headers=auth_header(owner)).json()["page_payoffs"]
-    assert items == [{"key": "owner_photo", "with_per_100": 6.0, "without_per_100": 2.0}]
+    assert items == [
+        {
+            "key": "owner_photo",
+            "with_per_100": 6.0,
+            "without_per_100": 2.0,
+            "missing_count": None,
+            "total": None,
+        }
+    ]
 
 
 def test_unclear_gap_shows_no_numbers(db):

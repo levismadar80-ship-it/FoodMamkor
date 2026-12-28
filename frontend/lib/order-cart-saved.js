@@ -7,7 +7,8 @@
  * Touches:  browser localStorage `meh_cart_<producerId>`, one entry per
  *           business, written on every change she makes and removed when the
  *           order is sent or the cart is emptied. Two tabs on one business:
- *           the last write wins (no `storage` listener).
+ *           the last write wins and the other tab follows it
+ *           (isSavedCartChange, read by lib/use-order-cart.js).
  * Does NOT: decide what is still orderable. A saved cart is passed through
  *           lib/order-cart.js `keepOrderable` against the menu read now, so a
  *           product that sold out or left the menu drops out on restore.
@@ -37,6 +38,16 @@ export const SAVED_CART_MAX_AGE_MS = KEEP_DAYS * DAY_MS;
 /** @param {string} producerId */
 function savedCartKey(producerId) {
   return `${PREFIX}${producerId}`;
+}
+
+/**
+ * Whether a `storage` event (another tab wrote) is about this business's cart;
+ * a null key means that everything was cleared.
+ * @param {{ key: string | null }} event
+ * @param {string} producerId
+ */
+export function isSavedCartChange(event, producerId) {
+  return event.key === null || event.key === savedCartKey(producerId);
 }
 
 /**

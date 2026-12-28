@@ -1,6 +1,6 @@
 ---
 name: backlog-groom
-description: Groom the Mehamakor Linear backlog — verify each card against the code, assign exactly one verdict, fix labels, and route what is genuinely Sapir's to her. Use when asked to groom, triage, or sweep the backlog, when a weekly grooming pass is due, or when a queue's seed list needs its anti-stale check. Grooming only — this skill does not build, does not open work tickets, and does not classify incoming requests.
+description: "Groom the Mehamakor Linear backlog: check each card against the code, give one verdict, fix labels, route Sapir's cards to her. Use for groom, triage or sweep the backlog, the weekly grooming, or a queue's stale check. It does not build and does not open tickets."
 ---
 
 # Backlog groom

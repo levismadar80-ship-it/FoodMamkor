@@ -10,11 +10,13 @@
  * Related:  backend/app/services/order_delivery_days.py (the same rule; the
  *           server refuses an hour this would hide) · lib/handover-options.js
  *           (a looser city match).
- * History:  MEH-4207 (creation).
+ * History:  MEH-4207 (creation); Refs MEH-4467 (an hour whose city stopped
+ *           taking orders for that day is not offered).
  */
 
 import { CITY_ALIASES } from "@/data/cities";
 import { DELIVERY_DAYS } from "./delivery-days";
+import { cutoffOfRow, cutoffPassed } from "./next-delivery";
 import { israelWeekday } from "./product-weekdays";
 
 /** backend/app/data/cities.py city_key: geresh/gershayim, dashes and «קריית»
@@ -47,14 +49,14 @@ export function cityMatchKey(value) {
  * The buyer's city as the delivery rules see it.
  * @param {any[] | null | undefined} areas  producer.delivery_areas
  * @param {string | null | undefined} city
- * @returns {{ zone: string | null, days: Set<number> }}
+ * @returns {{ zone: string | null, days: Set<number>, cutoff: { dayIndex: number, close: string } | null }}
  */
 export function cityDays(areas, city) {
   const wanted = cityMatchKey(city);
   const row = wanted ? (areas || []).find((a) => a && cityMatchKey(a.city) === wanted) : null;
-  if (!row) return { zone: null, days: new Set() };
+  if (!row) return { zone: null, days: new Set(), cutoff: null };
   const days = new Set((row.delivery_days || []).map((/** @type {string} */ d) => DELIVERY_DAYS.indexOf(d)).filter((/** @type {number} */ i) => i >= 0));
-  return { zone: row.zone_name || null, days };
+  return { zone: row.zone_name || null, days, cutoff: cutoffOfRow(row) };
 }
 
 /**
@@ -72,13 +74,15 @@ export function deliveryVariesByCity(areas) {
  * @param {S[]} slots
  * @param {any[] | null | undefined} areas
  * @param {string | null | undefined} city
+ * @param {Date} [now]
  * @returns {S[]}
  */
-export function deliverySlotsForCity(slots, areas, city) {
-  const { zone, days } = cityDays(areas, city);
+export function deliverySlotsForCity(slots, areas, city, now = new Date()) {
+  const { zone, days, cutoff } = cityDays(areas, city);
   const zonesWithHours = new Set(slots.filter((s) => s.fulfilment === "delivery" && s.zone_name).map((s) => s.zone_name));
   return slots.filter((s) => {
     if (s.fulfilment !== "delivery") return true;
+    if (cutoffPassed(s.start, cutoff, now)) return false;
     if (s.zone_name) return s.zone_name === zone;
     if (zone && zonesWithHours.has(zone)) return false; // the zone's own hours win
     return days.size === 0 || days.has(israelWeekday(s.start));

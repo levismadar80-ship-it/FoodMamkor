@@ -24,6 +24,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
@@ -34,6 +35,7 @@ import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import SHARED from "@/lib/server-constants.json";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
 
@@ -46,9 +48,10 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
   const t = useTranslations("reviews.report");
   const tInfo = useTranslations("modals.report_info");
   const tMissing = useTranslations("forms.missing");
-  const [reason, setReason] = useState("");
-  const [details, setDetails] = useState("");
-  const [email, setEmail] = useState("");
+  const [form, setForm, forgetForm] = useKeptDraft(`review-report:${reviewId}`, { reason: "", details: "", email: "" });
+  const { reason, details, email } = form;
+  /** @param {(old: string) => string} change */
+  const setEmail = (change) => setForm((old) => ({ ...old, email: change(old.email) }));
   useAccountPrefillValue(setEmail, "email");
   const [loading, setLoading] = useState(false);
 
@@ -77,6 +80,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
         reporter_email: email.trim() || null,
       }, ...(await humanCheck("report", host)));
       showToast.success(t("success_toast"), { duration: 4000 });
+      forgetForm();
       onClose();
     } catch (err) {
       showToast.error(robotRefusal(err) || tInfo("toasts.error"));
@@ -87,10 +91,10 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
 
   const titleId = `review-report-title-${reviewId}`;
   return (
-    <Dialog labelledBy={titleId} size="sm" onClose={onClose}>
-      <h2 id={titleId} className="font-headline-md text-lg font-bold text-text mb-2">
+    <Dialog labelledBy={titleId} size="sm" mobileSheet onClose={onClose}>
+      <Heading level={2} size={3} id={titleId} className="mb-2">
         {t("dialog_title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("dialog_intro")}</p>
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-1">
@@ -106,7 +110,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
                 name={reasonId}
                 value={r}
                 checked={reason === r}
-                onChange={() => setReason(r)}
+                onChange={() => setForm((old) => ({ ...old, reason: r }))}
                 data-autofocus={i === 0 ? true : undefined}
                 className="accent-primary size-4"
               />
@@ -126,7 +130,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           {...serverTextLimit(SHARED.field_max.ReviewReportCreate.details)}
           rows={3}
           value={details}
-          onChange={(/** @type {any} */ e) => setDetails(e.target.value)}
+          onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, details: e.target.value }))}
           className="text-start resize-none"
         />
 
@@ -139,7 +143,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           autoComplete="email"
           maxLength={SHARED.field_max.ReviewReportCreate.reporter_email}
           value={email}
-          onChange={(/** @type {any} */ e) => setEmail(e.target.value)}
+          onChange={(/** @type {any} */ e) => setEmail(() => e.target.value)}
           className="text-start"
         />
 

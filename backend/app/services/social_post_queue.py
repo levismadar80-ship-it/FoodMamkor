@@ -29,12 +29,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.types import Date
 
-from app.models import Producer, User
+from app.models import Producer
 from app.models.social_posts import SocialPost
-from app.cloudinary_utils import _looks_like_cloudinary_upload
 from app.market import MARKET
+from app.services.business_owner import owner_account
 from app.services.business_identity import instagram_key
 from app.services.hebrew_calendar import is_rest_day
+from app.services.image_ownership import fixed_upload_pid
+from app.services.kashrut_claim_words import strip_kashrut_claims  # MEH-2572
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.models.utc_datetime import as_utc
 
@@ -81,7 +83,8 @@ def page_path(producer: Producer) -> str:
 
 def build_caption(producer: Producer) -> str:
     """Copy 3 of MEH-3324 as Sapir amended it on 10/12 (the page address on
-    its own line instead of «בקישור בביו»), word for word. No short
+    its own line instead of «בקישור בביו»). MEH-4467, 24/12: the last line no
+    longer promises products, which a workshop host has none of. No short
     description → that line is left out; no city → the name stands alone.
     skip_reason guarantees a slug before a post is queued."""
     name = (producer.name or "").strip()
@@ -92,10 +95,12 @@ def build_caption(producer: Producer) -> str:
         else f"בית עסק חדש במהמקור: {name}"
     )
     lines = [head]
-    short = (producer.short_description or "").strip()
+    # MEH-2572: a post stays up after a certificate ends, so it never says it.
+    typed: str | None = producer.short_description  # type: ignore[assignment]
+    short = (strip_kashrut_claims(typed) or "").strip()
     if short:
         lines.append(short)
-    lines.append("העמוד המלא, עם המוצרים ודרכי ההזמנה:")
+    lines.append("העמוד המלא, עם כל הפרטים ודרכי הקשר:")
     lines.append(page_address(producer))
     lines.append("#מהמקור")
     return "\n".join(lines)
@@ -109,9 +114,10 @@ def post_image_url(producer: Producer) -> str | None:
     if not images:
         return None
     url = str(images[0]).strip()
-    # Only a Cloudinary upload URL can be turned into the 4:5 JPEG Meta takes;
-    # anything else (another host, a fetch URL) counts as no photo.
-    if not _looks_like_cloudinary_upload(url):
+    # Only an upload to our own Cloudinary can be turned into the 4:5 JPEG Meta
+    # takes, and stays the photo Sapir approved (MEH-4899); anything else
+    # (another host or cloud, a fetch URL) counts as no photo.
+    if fixed_upload_pid(url) is None:
         return None
     head, tail = url.split(_CLOUDINARY_MARK, 1)
     url = head + _CLOUDINARY_MARK + _POST_TRANSFORM + tail
@@ -155,8 +161,8 @@ def _taken_days(db: Session, start: date) -> set[date]:
 def owned_by_test(db: Session, producer: Producer) -> bool:
     if producer.is_test:
         return True
-    owner = db.query(User.is_test).filter(User.producer_id == producer.id).first()
-    return bool(owner and owner[0])
+    owner = owner_account(db, producer.id)
+    return bool(owner and owner.is_test)
 
 
 def _has_live_post(db: Session, producer: Producer) -> bool:
@@ -252,9 +258,14 @@ def cancel_queued(db: Session, producer_id: object) -> int:
         return 0
     # Business row first, the same order as queue_for_producer and the
     # consent toggle: a queue racing this cancel waits, then reads the
-    # committed status. Only the id is selected, so the caller's unflushed
+    # committed status. key_share (FOR NO KEY UPDATE): a sign-up holds its event
+    # and writes a billing row that points at this business; a full lock here and
+    # the event lock after it (booking_cancellations) would wait for each other.
+    # Only the id is selected, so the caller's unflushed
     # change on the row (status inactive) is left alone.
-    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().first()
+    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update(
+        key_share=True
+    ).first()
     return int(
         db.query(SocialPost)
         .filter(SocialPost.producer_id == producer_id, SocialPost.status == "queued")
@@ -388,7 +399,7 @@ def owner_mail_args(
     """Arguments for content_notifications.notify_owner_brand_post once a post
     is live (Sapir 10/12), the last one test_cause, or None when there is
     nobody to tell. Shared by the admin outcome route and the publisher."""
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    owner = owner_account(db, producer.id)
     if owner is None or not owner.email or not producer.slug:
         return None
     return (

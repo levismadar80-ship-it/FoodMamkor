@@ -12,8 +12,10 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { useAskFirst } from "@/lib/use-ask-first";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -26,6 +28,8 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [verifyFirst, setVerifyFirst] = useState(false); // MEH-4900
+  const { ask, question } = useAskFirst();
 
   const act = async (/** @type {"join" | "leave"} */ kind) => {
     if (!user) {
@@ -40,10 +44,14 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
       await onChanged();
     } catch (error_) {
       setError(detailToMessage(error_.response?.data?.detail) || t("errors.action_failed"));
+      setVerifyFirst(isUnverifiedEmailError(error_));
     } finally {
       setBusy(false);
     }
   };
+
+  // Emails go out in the order people signed up, so leaving gives the turn up (MEH-3135).
+  const leave = () => ask({ title: t("waitlist_leave_title"), body: t("waitlist_leave_body"), confirm: t("waitlist_leave_confirm"), run: () => act("leave") });
 
   return (
     <div className="space-y-3" data-testid="group-buy-waitlist">
@@ -55,8 +63,8 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
           <p className="text-sm text-text text-center" data-testid="group-buy-waitlisted">{t("waitlisted")}</p>
           <Pressable
             type="button"
-            onClick={() => act("leave")}
-            disabled={busy || waiting}
+            onClick={leave}
+            busy={busy} disabled={waiting}
             className="w-full text-sm text-fg-muted hover:text-error transition text-center"
           >
             {t("waitlist_leave")}
@@ -64,13 +72,14 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
         </>
       ) : (
         <>
-          <Button variant="outlined" size="lg" className="w-full" disabled={busy || waiting} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
+          <Button variant="outlined" size="lg" className="w-full" busy={busy} disabled={waiting} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
             {t("waitlist_cta")}
           </Button>
           <p className="text-xs text-fg-muted text-center">{t("waitlist_hint")}</p>
         </>
       )}
-      {error && <InlineMessage>{error}</InlineMessage>}
+      {error && (verifyFirst ? <UnverifiedEmailNotice text={error} /> : <InlineMessage>{error}</InlineMessage>)}
+      {question}
     </div>
   );
 }

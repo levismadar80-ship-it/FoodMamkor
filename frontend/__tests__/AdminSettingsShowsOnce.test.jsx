@@ -68,7 +68,7 @@ describe("MEH-3818 — the settings page shows once", () => {
     await act(async () => releaseChecklist());
     expect(await screen.findByText(HOLIDAY)).toBeInTheDocument();
     expect(screen.getByText(CHECKLIST_TITLE)).toBeInTheDocument();
-    expect(screen.getByDisplayValue("פרטים בסיסיים")).toBeInTheDocument();
+    expect(screen.getByText("פרטים בסיסיים")).toBeInTheDocument();
     expect(placeholderSeen, "the card's one-line «טוענת…» was painted").toBe(false);
   });
 
@@ -86,7 +86,7 @@ describe("MEH-3818 — the settings page shows once", () => {
     expect(screen.getByText(CHECKLIST_TITLE)).toBeInTheDocument();
     // …and the late list still lands in the card.
     await act(async () => releaseChecklist());
-    expect(screen.getByDisplayValue("פרטים בסיסיים")).toBeInTheDocument();
+    expect(screen.getByText("פרטים בסיסיים")).toBeInTheDocument();
   });
 
   // MEH-4724: staging answered /auth/passkey after the cap (18/12). The card was
@@ -139,7 +139,7 @@ describe("MEH-3818 — a card given the page's read", () => {
     expect(screen.getByText(he.admin.settings.checklist.load_error)).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
     await act(async () => screen.getByText(he.admin.settings.checklist.retry).click());
-    expect(await screen.findByDisplayValue("פרטים בסיסיים")).toBeInTheDocument();
+    expect(await screen.findByText("פרטים בסיסיים")).toBeInTheDocument();
   });
 
   it("a preload body that is not a list is a failed read, not a crash", () => {
@@ -152,4 +152,15 @@ describe("MEH-3818 — a card given the page's read", () => {
     expect(screen.getByTestId("passkey-empty")).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
   });
+});
+
+it("the save button sits right after the cards it saves, before the vacation card (MEH-4467)", async () => {
+  render(<AdminSettingsPage />);
+  await flush();
+  await act(async () => releaseChecklist());
+  const S = he.admin.settings;
+  const save = await screen.findByRole("button", { name: S.save.submit });
+  const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(after(screen.getByText(S.sections.friday_mode), save)).toBe(true);
+  expect(after(save, screen.getByText(S.sections.vacation))).toBe(true);
 });

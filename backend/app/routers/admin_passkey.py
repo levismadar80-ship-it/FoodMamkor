@@ -25,7 +25,6 @@ from sqlalchemy.orm import Session
 from app.auth import (
     end_presented_session,
     require_admin,
-    verify_password,
 )
 from app.database import get_db
 from app.models import User
@@ -45,6 +44,7 @@ from app.schemas.admin_passkey import (
 )
 from app.schemas.registration import Token
 from app.services import admin_passkey as pk
+from app.services import email_change_guard
 from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/auth/passkey", tags=["auth"])
@@ -76,11 +76,44 @@ def _out(row: AdminPasskey) -> PasskeyOut:
     )
 
 
+def _own_passkey(db: Session, user: User, passkey_id: UUID) -> AdminPasskey:
+    row = (
+        db.query(AdminPasskey)
+        .filter(AdminPasskey.id == passkey_id, AdminPasskey.user_id == user.id)
+        .first()
+    )
+    # Another account's passkey answers exactly like a missing one.
+    if row is None:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("admin_passkey_not_found", "מפתח הגישה לא נמצא"),
+        )
+    return row
+
+
 def _issue_session(
     request: Request, response: Response, db: Session, user: User
 ) -> Token:
     end_presented_session(request, db)  # MEH-4467: the sign-in this one replaces
     return Token(access_token=issue_session(response, user))
+
+
+def _check_password(db: Session, user: User, password: str | None) -> None:
+    # MEH-4900: wrong tries are counted per account, as in the settings.
+    email_change_guard.lock_account(db, user)
+    try:
+        email_change_guard.check_current_password(
+            user.id,  # type: ignore[arg-type]
+            str(user.password_hash),
+            password,
+        )
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            raise
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+        )
 
 
 def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
@@ -97,9 +130,13 @@ def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
             if pk.spend_recovery_code(db, user, proof.recovery_code):
                 return
             pk.record_recovery_failure(user)
+            # MEH-4804: name the code, as the sign-in step does. The refusal and
+            # its budget are the same as before.
             raise HTTPException(
                 status_code=403,
-                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
+                detail=api_error_detail(
+                    "admin_passkey_recovery_code_wrong", _CODE_WRONG
+                ),
             )
         if not proof.ticket or proof.credential is None:
             raise HTTPException(
@@ -118,14 +155,7 @@ def _check_step_up(db: Session, user: User, proof: StepUp) -> None:
             )
         return
     if user.password_hash:
-        if not proof.password or not verify_password(
-            proof.password,
-            user.password_hash,  # type: ignore[arg-type]
-        ):
-            raise HTTPException(
-                status_code=403,
-                detail=api_error_detail("admin_passkey_reauth_required", _STEP_UP),
-            )
+        _check_password(db, user, proof.password)
     # No passkey and no password (a Google / Apple account): the session is
     # the only proof there is, and the same proof the sign-in itself gave.
 
@@ -235,17 +265,7 @@ def delete_passkey(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> None:
-    row = (
-        db.query(AdminPasskey)
-        .filter(AdminPasskey.id == passkey_id, AdminPasskey.user_id == user.id)
-        .first()
-    )
-    # Another account's passkey answers exactly like a missing one.
-    if row is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("admin_passkey_not_found", "מפתח הגישה לא נמצא"),
-        )
+    row = _own_passkey(db, user, passkey_id)
     _check_step_up(db, user, proof)
     db.delete(row)
     db.flush()

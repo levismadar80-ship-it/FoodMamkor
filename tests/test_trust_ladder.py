@@ -6,7 +6,7 @@ from app.services import one_time_secret
 from app.models.models import KashrutBadgeRequest, PhoneOtpToken
 from app.services.trust_tier import compute_trust_tier, VALID_BADGE_CODES
 
-from tests.conftest import make_producer, make_user, auth_header
+from tests.conftest import own_cert_url, make_producer, make_user, auth_header
 from app.utils.clock import israel_today, utc_now
 from app.api_errors import detail_text
 
@@ -216,7 +216,7 @@ def test_kashrut_request_success(client, db):
 
     r = client.post(
         "/producers/me/kashrut-request",
-        json={"badge_code": "badatz", "cert_url": "https://example.com/cert.pdf"},
+        json={"badge_code": "badatz", "cert_url": own_cert_url(user)},
         headers=auth_header(user),
     )
     assert r.status_code == 201
@@ -231,7 +231,10 @@ def test_kashrut_request_duplicate_pending(client, db):
     user.producer_id = producer.id
     db.commit()
 
-    payload = {"badge_code": "rabanut"}
+    payload = {
+        "badge_code": "rabanut",
+        "cert_url": own_cert_url(user),
+    }
     client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     r = client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     assert r.status_code == 409
@@ -281,7 +284,8 @@ def test_admin_approve_kashrut(client, db):
     # Create a pending request directly
     req = KashrutBadgeRequest(
         producer_id=producer.id,
-        badge_code="chalak",
+        badge_code="rabanut",
+        cert_url="https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
     )
     db.add(req)
     db.commit()
@@ -294,7 +298,7 @@ def test_admin_approve_kashrut(client, db):
     )
     assert r.status_code == 200
     db.refresh(producer)
-    assert "chalak" in (producer.kashrut_badges or [])
+    assert "rabanut" in (producer.kashrut_badges or [])
     assert producer.kashrut_verified_at is not None
     assert producer.kashrut_expires_at is not None
 

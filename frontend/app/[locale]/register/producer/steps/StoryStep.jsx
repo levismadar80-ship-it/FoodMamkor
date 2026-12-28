@@ -6,6 +6,7 @@
  * RegisterProducerClient.jsx — this file holds no hooks.
  */
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
 import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
@@ -18,7 +19,7 @@ import { typedDir } from "@/lib/typed-dir";
 export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, socialConsentBox, setStep, setStepError, t }) {
   return (
     <div className="space-y-4" data-testid="register-frame-story">
-      <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.story.title"), STEP.STORY)}</h2>
+      <Heading level={2} size={3}>{numberedTitle(t("auth.register.producer.steps.story.title"), STEP.STORY)}</Heading>
       {/* MEH-2185: the step-top expectation line (photo_next_hint, added by
           MEH-2183) is GONE, and deliberately not replaced. It overlapped in
           substance with photo_disclosure further down this same step, which

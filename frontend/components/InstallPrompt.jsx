@@ -6,7 +6,27 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { DeviceMobile, Export } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { trackEvent } from "@/lib/analytics";
+import { COOKIE_CONSENT_EVENT, hasFullCookieConsent } from "@/lib/cookie-consent";
 import { useHydrated } from "@/lib/use-client-store";
+
+const OPEN_KEY = "app_open_counted";
+const isInstalledApp = () => window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
+
+// MEH-4793: iOS fires no install event, so an open from the icon is the only
+// sign there that someone added the site. Counted once per session, and only with
+// consent: without it nothing is sent, so nothing is marked as counted either.
+function countAppOpen() {
+  if (!isInstalledApp() || !hasFullCookieConsent()) return;
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- only counts an open; nothing on screen reads it
+    if (sessionStorage.getItem(OPEN_KEY)) return;
+    sessionStorage.setItem(OPEN_KEY, "1");
+  } catch {
+    return;
+  }
+  trackEvent("app_opened_from_icon");
+}
 
 const listeners = new Set();
 let nativePrompt = null;
@@ -30,12 +50,18 @@ export default function InstallPrompt() {
       event.preventDefault();
       publishPrompt(event);
     };
-    const installed = () => publishPrompt(null);
+    const installed = () => {
+      publishPrompt(null);
+      trackEvent("app_installed");
+    };
+    countAppOpen();
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("appinstalled", installed);
+    window.addEventListener(COOKIE_CONSENT_EVENT, countAppOpen);
     return () => {
       window.removeEventListener("beforeinstallprompt", capture);
       window.removeEventListener("appinstalled", installed);
+      window.removeEventListener(COOKIE_CONSENT_EVENT, countAppOpen);
     };
   }, []);
   return null;
@@ -46,14 +72,18 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
   const hydrated = useHydrated();
   const deferred = useSyncExternalStore(subscribeToPrompt, () => nativePrompt, () => null);
   const [showInstructions, setShowInstructions] = useState(false);
-  const standalone = hydrated && (window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true);
+  const standalone = hydrated && isInstalledApp();
   const ios = hydrated && /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (!hydrated || standalone || (!ios && !deferred)) return null;
 
   const start = () => {
+    if (deferred || !showInstructions) trackEvent("install_row_clicked", { way: deferred ? "browser_prompt" : "ios_steps" });
     if (deferred) {
       try {
         void Promise.resolve(deferred.prompt()).catch(() => {});
+        void Promise.resolve(deferred.userChoice)
+          .then((choice) => { if (choice) trackEvent("install_prompt_answered", { outcome: choice.outcome }); })
+          .catch(() => {});
       } finally {
         publishPrompt(null);
       }
@@ -97,6 +127,5 @@ export function IosAddToHomeSteps() {
 export function useIosBrowserTab() {
   const hydrated = useHydrated();
   if (!hydrated) return false;
-  const standalone = window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
-  return !standalone && /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return !isInstalledApp() && /iphone|ipad|ipod/i.test(navigator.userAgent);
 }

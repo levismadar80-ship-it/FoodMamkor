@@ -5,8 +5,9 @@
  * the ones on the site.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import api from "@/lib/api";
 import he from "@/messages/he.json";
 import AdminUsersPage from "@/app/[locale]/admin/users/page";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -66,5 +67,25 @@ describe("/admin/users: admin decisions belong to the main admin (Refs MEH-4467)
     state.users = [{ ...USERS[2], is_blocked: true }];
     show();
     expect(await buttonsOf("ראשית")).toEqual([L.unblock]);
+  });
+});
+
+describe("/admin/users: a user's saved businesses", () => {
+  it("a failed read is said in the opened row, and «נסו שוב» brings the list", async () => {
+    state.me = { id: "s", role: "admin", is_super_admin: true, can_manage_admins: true };
+    state.users = [{ ...USERS[0], favorites_count: 1 }];
+    let reads = 0;
+    vi.mocked(api.get).mockImplementation(async (url) => {
+      if (!String(url).endsWith("/favorites")) return { data: state.users };
+      reads += 1;
+      if (reads === 1) throw new Error("network");
+      return { data: [{ producer_id: "p1", producer_name: "מאפיית הדגמה" }] };
+    });
+    show();
+    await screen.findAllByText("נועה לקוחה");
+    fireEvent.click(screen.getByTestId("admin-user-favorites"));
+    fireEvent.click(await screen.findByTestId("admin-user-favorites-error-retry"));
+    expect(await screen.findByText("מאפיית הדגמה")).toBeTruthy();
+    expect(screen.queryByTestId("admin-user-favorites-error")).toBeNull();
   });
 });

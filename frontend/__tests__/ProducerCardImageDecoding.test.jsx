@@ -46,32 +46,7 @@ vi.mock("@/lib/favorites-cache", () => ({
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => ({
-  // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
-  ShoppingBag: () => null, // MEH-4000: site_orders chip icon
-  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
-  UsersThree: () => null,
-  CalendarBlank: () => null,
-  CookingPot: () => null,
-  Leaf: (p) => <span data-testid="leaf-icon" {...p} />,
-  HeartStraight: ({ weight, ...p }) => <span data-testid="icon-heart" {...p} />,
-  Star: (p) => <span data-testid="icon-star" {...p} />,
-  Truck: (p) => <span data-testid="icon-truck" {...p} />,
-  // MEH-2584: BadgeRow now imports lib/chip-icons.js (badge glyphs).
-  SealCheck: () => null,
-  Package: () => null,
-  Storefront: () => null, // MEH-2598: chip-icons on_site
-  Certificate: () => null,
-  Carrot: () => null,
-  GrainsSlash: () => null,
-  Barn: () => null,
-  Medal: () => null,
-  HandHeart: () => null,
-  DropSlash: () => null,
-  Cube: () => null,
-  Clock: () => null,
-}));
+vi.mock("@phosphor-icons/react", async () => (await import("./helpers/phosphor-card-icons")).phosphorCardIcons);
 
 
 const producer = {
@@ -82,7 +57,7 @@ const producer = {
   images: ["https://res.cloudinary.com/demo/image/upload/sample.jpg"],
 };
 
-const photo = () => screen.getByRole("img", { name: producer.name });
+const photo = () => screen.getByRole("img", { name: producer.name, hidden: true });
 
 describe("ProducerCard — photo decoding on a return (MEH-3983)", () => {
   it("a returning grid decodes the photo synchronously", () => {

@@ -47,11 +47,19 @@ const SETTINGS = {
 const WINDOW = { weekday: 5, start_time: "08:00:00", end_time: "12:00:00", fulfilment: "pickup" };
 const PRODUCT = { id: "22222222-2222-4222-8222-222222222222", name: "לחם", has_price: true, is_orderable: false, in_stock: true, price_unit: "unit", contains_alcohol: false };
 
-function reads({ windows = [WINDOW], products = [PRODUCT], groupBuys = [] } = {}) {
+const ORDER = {
+  id: "0a000000-0000-4000-8000-000000000001", producer_id: "7e57a6f0-0000-4000-8000-000000000007", status: "confirmed", fulfilment: "pickup",
+  slot_start: "2026-12-10T08:00:00Z", slot_end: "2026-12-10T09:00:00Z", estimated_total_agorot: 22000, final_total_agorot: null, delivery_fee_agorot: 0,
+  items: [{ name: "לחם", qty: 1, unit_price_agorot: 22000, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }],
+  delivery_city: null, customer_name: "שירן כהן", customer_phone: "972501234567", delivery_address: null, note: null, proposal: null,
+  created_at: "2026-12-01T10:00:00Z", expires_at: null, age_declared: false, has_estimate: false, repeat: null, paid_at: null, owed: true,
+};
+
+function reads({ windows = [WINDOW], products = [PRODUCT], groupBuys = [], orders = [] } = {}) {
   apiMock.get.mockImplementation((url) => {
     if (url === "/producers/me/order-settings") return Promise.resolve({ data: SETTINGS });
     if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows } });
-    if (url === "/producers/me/product-orders" || url === "/producers/me/product-orders/board") return Promise.resolve({ data: { orders: [], total: 0 } });
+    if (url === "/producers/me/product-orders" || url === "/producers/me/product-orders/board") return Promise.resolve({ data: { orders, total: orders.length } });
     if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products } });
     if (url === "/producers/me/group-buys") return Promise.resolve({ data: groupBuys });
     return Promise.resolve({ data: null });
@@ -93,10 +101,32 @@ describe("MEH-4375 — the orders page tabs", () => {
     await waitFor(() => expect(shown()).toEqual(["orders"]));
   });
 
+  it("MEH-3962: selling only group buys → the orders file is there, without the month's sums", async () => {
+    reads({ windows: [], groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T14:00:00", deadline: "2026-12-07T20:00:00" }] });
+    const others = apiMock.get.getMockImplementation();
+    const month = { month: "2026-12", orders: 0, total_agorot: 0, received_agorot: 0, cost_agorot: null, left_agorot: null, without_cost: 0, payments: [], top_products: [], channels: {}, has_reservations: true };
+    apiMock.get.mockImplementation((url) => (url === "/producers/me/product-orders/month" ? Promise.resolve({ data: month }) : others(url)));
+    await renderPage();
+    expect(await screen.findByTestId("orders-files-orders")).toBeVisible();
+    expect(screen.queryByTestId("orders-files-payments")).toBeNull();
+  });
+
   it("MEH-4464: not set up and no group buy or bag → the settings open first", async () => {
     reads({ windows: [] });
     await renderPage();
     expect(shown()).toEqual(["settings"]);
+  });
+
+  it.each([
+    ["no order yet: the list without the sort and the search", [], []],
+    ["one order: with both", [ORDER], ["orders-mode", "orders-search"]],
+  ])("MEH-4467: %s", async (_name, orders, extras) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-08T07:00:00Z") });
+    reads({ groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T10:00:00", deadline: "2026-12-07T20:00:00" }], orders });
+    await renderPage();
+    await screen.findByTestId("orders-board");
+    expect(["orders-mode", "orders-search"].filter((id) => panel("orders").querySelector(`[data-testid="${id}"]`))).toEqual(extras);
+    vi.useRealTimers();
   });
 
   it("five tabs in order, named as Sapir chose, the orders open", async () => {
@@ -167,7 +197,7 @@ describe("MEH-4375 — the orders page tabs", () => {
     await renderPage();
     fireEvent.keyDown(tab("orders"), { key: "ArrowLeft" });
     expect(shown()).toEqual(["customers"]);
-    expect(document.activeElement).toBe(tab("customers"));
+    expect(tab("customers")).toHaveFocus();
     fireEvent.keyDown(tab("customers"), { key: "End" });
     expect(shown()).toEqual(["messages"]);
   });

@@ -38,6 +38,7 @@ import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
 // Review #3726: deadlines are naive UTC — parse as UTC, never as local time.
 import { parseNaiveUtc } from "./dates";
+import { groupBuyJoinState } from "./group-buy-join";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -1265,24 +1266,13 @@ export function buildOrganizerJsonLd(organizer, locale = "he") {
   };
 }
 
-/**
- * MEH-2478: the ONE rule for "this group buy can still be joined" — open or
- * funded (MEH-3289: a funded group takes joiners until full) AND before its
- * deadline. The deadline job (MEH-3287) runs once a day, so status alone is
- * not enough. Shared by the sitemap and the Offer availability below.
- */
-export function isGroupBuyLive(groupBuy, now = new Date()) {
-  const joinable = groupBuy?.status === "open" || groupBuy?.status === "funded";
-  if (!joinable || !groupBuy.deadline) return false;
-  const deadline = parseNaiveUtc(groupBuy.deadline);
-  return deadline != null && deadline > now;
-}
-
-/** Review #3726: commits at the cap — joining is refused, so it is not InStock. */
-function isGroupBuyFull(groupBuy) {
-  const max = Number(groupBuy?.max_participants);
-  return Number.isFinite(max) && max > 0 && Number(groupBuy?.commits_count ?? 0) >= max;
-}
+/** What a search engine is told for each join state (lib/group-buy-join.js). */
+const GROUP_BUY_AVAILABILITY = {
+  open: "https://schema.org/InStock",
+  full: "https://schema.org/SoldOut",
+  closed: "https://schema.org/OutOfStock",
+  ended: "https://schema.org/OutOfStock",
+};
 
 /**
  * MEH-2478: schema.org Product + Offer for /group-buys/[id]. The offer is the
@@ -1304,11 +1294,7 @@ export function buildGroupBuyJsonLd(groupBuy, locale = "he", now = new Date()) {
     "@type": "Offer",
     price,
     priceCurrency: MARKET.currency,
-    availability: !isGroupBuyLive(groupBuy, now)
-      ? "https://schema.org/OutOfStock"
-      : isGroupBuyFull(groupBuy)
-        ? "https://schema.org/SoldOut"
-        : "https://schema.org/InStock",
+    availability: GROUP_BUY_AVAILABILITY[groupBuyJoinState(groupBuy, now)],
     url,
   };
   // Review #3726: the deadline's ISRAEL date — a naive-UTC 22:30 on 1 Nov is

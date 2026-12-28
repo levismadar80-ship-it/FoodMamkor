@@ -172,9 +172,9 @@ describe("israelTime / israelDayKey — Israel wall-clock, padded (MEH-2383)", (
 // MEH-2596: the tag tints its own text colour by 10%; `muted` fails AA on
 // that tint (4.33:1), so the grey states darken to fg-muted in the tag only.
 describe("statusTagTone — AA on the tinted tag (MEH-2596)", () => {
-  it("darkens the grey states and keeps the coloured ones", () => {
+  it("darkens the grey and the green states and keeps the gold one", () => {
     expect(statusTagTone("text-muted")).toBe("text-fg-muted");
-    expect(statusTagTone("text-primary")).toBe("text-primary");
+    expect(statusTagTone("text-primary")).toBe("text-primary-dark");
     expect(statusTagTone("text-gold-deep")).toBe("text-gold-deep");
   });
 });

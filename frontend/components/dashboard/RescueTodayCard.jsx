@@ -2,7 +2,8 @@
 "use client";
 /**
  * Module:   RescueTodayCard
- * Purpose:  One of today's bags: where, when, how many are reserved, its
+ * Purpose:  One of today's bags, or a past one nobody marked (it carries its
+ *           date): where, when, how many are reserved, its
  *           orders with «אשר מסירה», and «לבטל את הסל».
  * Does NOT: decide what is shown or call the server (lib/rescue-day.js builds
  *           the card, RescueTab acts).
@@ -12,11 +13,12 @@
  *           separate lists, so a business with several points had to match
  *           them by hand).
  */
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import RescueNotice from "@/components/dashboard/RescueNotice";
 import RescueOfferCancel, { pickupWindow } from "@/components/dashboard/RescueOfferCancel";
 import RescueOrderRow from "@/components/dashboard/RescueOrderRow";
 import Heading from "@/components/ui/Heading";
+import { formatDate } from "@/lib/format-date";
 
 /** The box every block of this screen sits in. */
 export const RESCUE_CARD = "bg-surface-card border border-border rounded-md p-4";
@@ -49,6 +51,7 @@ export function bagLine(t, card, first) {
 export default function RescueTodayCard({ card, place, actions, cancel, notice }) {
   const t = useTranslations("rescue.dashboard");
   const tShared = useTranslations();
+  const locale = useLocale();
   const { offer, orders } = card;
   return (
     <section className={RESCUE_CARD} data-testid="rescue-today-card">
@@ -57,7 +60,7 @@ export default function RescueTodayCard({ card, place, actions, cancel, notice }
       </Heading>
       <p className="mt-0.5 text-sm text-fg-muted" data-testid="rescue-today-line">
         {/* An item card is titled by the item, so its point goes on the line. */}
-        {bagLine(t, card, offer?.item_name && place)}
+        {bagLine(t, card, card.date ? formatDate(card.date, locale) : offer?.item_name && place)}
       </p>
       <div className="mt-3 border-t border-border pt-2 space-y-2">
         {orders.length === 0 ? card.ordersRead && (

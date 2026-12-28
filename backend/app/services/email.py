@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from html import escape
 from typing import Any, Literal
 
@@ -44,6 +45,7 @@ from app.services.outbound_guard import (
     route_email,
     scheduled_send_blocked,
 )
+from app.services.hour_ranges import text_ranges_ltr  # MEH-4467
 from app.services.resend_client import configure_resend
 from app.utils.pii import mask_email_for_log
 
@@ -65,6 +67,29 @@ KIND_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
 # offers it. Its test reads he.json, so the two cannot drift. Not an env var:
 # it is already hardcoded on the surfaces it mirrors (regression rule 8).
 SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
+
+
+# Resend's error names when the plan's emails for the day or month are used up
+# (resend.com/docs/api-reference/errors). Free plan: 100 a day.
+_QUOTA_ERRORS = frozenset({"daily_quota_exceeded", "monthly_quota_exceeded"})
+# Per thread: a queue asks about the send it has just made itself.
+_last_send = threading.local()
+
+
+def quota_was_reached() -> bool:
+    """Was this thread's last send refused because the plan's quota is used up?
+
+    A queue asks after a "failed": the quota comes back hours later, so
+    retries minutes apart would all be spent before it does."""
+    return bool(getattr(_last_send, "quota_reached", False))
+
+
+def _is_passing(exc: BaseException) -> bool:
+    """A failure that a second try minutes later may get past: too many sends
+    at once (429), Resend down (5xx), the network. A refused address or key
+    (any other 4xx) fails the same way again."""
+    code = str(getattr(exc, "code", "") or "")
+    return code == "429" or not code.startswith("4")
 
 
 def _kind_tag(kind: str | None) -> list[dict[str, str]]:
@@ -192,7 +217,7 @@ def _route_outside_production(
         # (email-structure doc 13/12). Production never shows it.
         html = (
             '<p dir="rtl" style="margin:0;padding:6px 12px;font-size:12px;'
-            'color:#5C584F;background:#F5F0E8;font-family:Arial,sans-serif;">'
+            'color:#4B4840;background:#F5F0E8;font-family:Arial,sans-serif;">'
             f"{escape(note.strip())}</p>{html}"
         )
     return route.to, route.subject, route.reply_to, note + body, html
@@ -234,6 +259,10 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
 ) -> None:
     """Send a plain-text + HTML email via Resend. Always fail-open.
 
+    MEH-4467: a passing failure (Resend down, too many at once, the day's
+    quota) hands the email to the queue, which tries again
+    (email_quota_wait.keep_for_later says which kinds).
+
     MEH-3587: `html` defaults to the branded frame built from `body`.
 
     MEH-2112, MEH-4467: an answer to any email reaches SUPPORT_REPLY_TO
@@ -272,7 +301,13 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     if _skipped_in_scheduled_job(to, subject):
         return
 
-    _deliver(to, subject, body, html, reply_to, headers, kind)
+    outcome = _deliver(to, subject, body, html, reply_to, headers, kind)
+    if outcome == "failed" and getattr(_last_send, "passing", False):
+        # MEH-4467: one failed try used to be the end of it.
+        # Lazy: email_quota_wait imports this module.
+        from app.services.email_quota_wait import keep_for_later
+
+        keep_for_later(kind, to, subject, body, html, reply_to)
 
 
 def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
@@ -320,6 +355,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     kind: str | None = None,
     sender: str | None = None,
 ) -> str:
+    _last_send.quota_reached = _last_send.passing = False
     # MEH-4443: text a business or customer typed (a business name, a
     # customer's name, an event title) reaches ~20 subjects, and only some
     # callers flattened it. One place for all: a line break or tab in a
@@ -371,9 +407,10 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
 
     # MEH-3587: every email goes out in the one branded frame. A caller that
     # wrote only text gets it built from the text (links become buttons);
-    # the text part itself is sent unchanged. DO NOT make this opt-in per
+    # the text part keeps its words. DO NOT make this opt-in per
     # caller — 49 of 73 call sites were text-only when this landed.
     html = html or _branded_html(to, subject, body)
+    body = text_ranges_ltr(body)  # MEH-4467: «10:00–11:00» in reading order
 
     # MEH-3402: outside production a real person never receives mail.
     # DO NOT move this below the Resend call or make it opt-in per caller.
@@ -425,6 +462,8 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # Resend 5xx, network). Was logger.warning WITH THE FULL ADDRESS and no
         # Sentry event. Reported every time: it fires only on actual failures,
         # so there is no flood to latch against.
+        _last_send.quota_reached = getattr(e, "error_type", None) in _QUOTA_ERRORS
+        _last_send.passing = _is_passing(e)
         _report(e, to=to, subject=subject, stage="send-failed")
         record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"

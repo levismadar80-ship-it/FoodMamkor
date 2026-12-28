@@ -14,8 +14,9 @@ import he from "../messages/he.json";
  * no-anchor case goes red.
  */
 
+const qr = vi.hoisted(() => ({ never: false }));
 vi.mock("qrcode", () => ({
-  default: { toString: () => Promise.resolve("<svg data-testid='stub-qr'></svg>") },
+  default: { toString: () => (qr.never ? new Promise(() => {}) : Promise.resolve("<svg data-testid='stub-qr'></svg>")) },
 }));
 
 const replace = vi.fn();
@@ -161,5 +162,30 @@ describe("print kit — the CTA follows site orders (MEH-4386)", () => {
     const card = screen.getByTestId("print-kit-a6");
     expect(card.textContent).toContain(he.qr_card.cta);
     expect(card.textContent).not.toContain(he.qr_card.cta_orders);
+  });
+});
+
+// Sweep 24/12 (#21): the print screen had no print button, so a phone user had
+// to find «print» in the browser menu.
+describe("print kit — printing from the screen", () => {
+  it("cannot print before the code is drawn; the back link names «שיתוף»", async () => {
+    qr.never = true;
+    await renderPage();
+    expect(screen.getByTestId("print-kit-print")).toBeDisabled();
+    expect(screen.getByRole("link", { name: he.qr_card.back }).getAttribute("href")).toBe("/producer/dashboard/share");
+    qr.never = false;
+  });
+
+  it("«הדפסה» opens the print dialog once the code is drawn, and stays off the paper", async () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    await renderPage();
+    const button = screen.getByTestId("print-kit-print");
+    expect(button.textContent).toContain(he.dashboard.producer.orders.day.print);
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(button.matches(".print\\:hidden *")).toBe(true);
+    vi.unstubAllGlobals();
   });
 });
