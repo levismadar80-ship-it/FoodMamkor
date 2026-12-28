@@ -198,7 +198,7 @@ export function rowEstimateKey(product) {
 /**
  * Which kinds of estimate are said once under the products instead of on each
  * one: a kind that at least two of them share. The price in the row already
- * names the amount («22–28 ₪»), so such a row needs no line of its own.
+ * names the amount, so such a row needs no line of its own.
  * @param {Iterable<MenuProduct>} products
  * @returns {string[]} the kinds' `rowEstimateKey`s, in the order they appear
  */
