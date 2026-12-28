@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import PrivateScreen, { PrivateName } from "@/components/PrivateScreen";
 import { PERSONAL_ROUTES } from "@/components/i18n/RouteMessagesProvider";
 import Dialog from "@/components/ui/Dialog";
+import Pressable from "@/components/ui/Pressable";
 
 const read = (file) => readFileSync(path.join(process.cwd(), file), "utf8");
 
@@ -67,7 +68,7 @@ describe("screens with people's details are masked in session recordings", () =>
   });
 
   it("PrivateName names its control and is masked", () => {
-    render(<><PrivateName id="n">הסרה של דנה כהן</PrivateName><button type="button" aria-labelledby="n">הסרה</button></>);
+    render(<><PrivateName id="n">הסרה של דנה כהן</PrivateName><Pressable aria-labelledby="n">הסרה</Pressable></>);
     expect(screen.getByRole("button", { name: "הסרה של דנה כהן" })).toBeInTheDocument();
     expect(screen.getByText("הסרה של דנה כהן")).toHaveAttribute("data-clarity-mask", "true");
   });
