@@ -1,7 +1,7 @@
 // The products of a business page as photos (Sapir 23/12): when it is used,
 // what a card says, and the «+» on the photo.
 import { describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -34,10 +34,11 @@ function show(props) {
 describe("the final-price line on a photo", () => {
   const range = "producer.detail.order_cart.estimate_range";
   const menu = [orderable("a", { price_is_estimate: true })];
-  it("shows on the product, and leaves when the note says it for all", () => {
+  it("shows on the product when no note says it for all", () => {
     show({ products: [product("a")], menu });
     expect(screen.getByTestId("order-estimate")).toHaveTextContent("עד 25");
-    cleanup();
+  });
+  it("leaves the product when the note says it for all", () => {
     show({ products: [product("a")], menu, sharedEstimates: [range] });
     expect(screen.queryByTestId("order-estimate")).toBeNull();
   });
