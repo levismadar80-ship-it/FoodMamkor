@@ -326,7 +326,6 @@ test.describe("Map", () => {
     await panel.getByTestId("chip-kosher").click();
     const rows = (await (await answered).json()) as Array<{ id: string }>;
     expect(rows.length, "control: the filter must leave something to draw").toBeGreaterThan(0);
-    await page.unrouteAll({ behavior: "wait" });
     await expect.poll(() => cards.count()).toBeLessThanOrEqual(rows.length);
     await expect(page.locator(`[id="card-${rows[0].id}"]`).filter({ visible: true })).toBeVisible();
   });
