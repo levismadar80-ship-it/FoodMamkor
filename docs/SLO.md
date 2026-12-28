@@ -123,6 +123,16 @@ last release that met both targets, and:
 
 It never rolls back by itself. The baseline needs 500 requests.
 
+**A slow release can be a slow machine (28/12/2026, release 1.5.52).** Railway
+puts each deploy on a machine of its choice, they are not all alike, and no
+setting picks one. When the finding is only about speed, the check also compares
+`/health/readiness`, which does the same small work in every release. If that
+takes 1.5 times as long or more, the issue recommends redeploying the same
+release and measuring again after an hour, and going back only if it is still
+slow. A redeploy changes the machine often, not always. The counts of a release
+cover its whole life, so after a redeploy look at the last hour in Sentry: the
+issue itself closes with the next good release.
+
 By hand, when the workflow is off or for an older release:
 
 1. `python scripts/release/reliability.py queries --new <new sha> --old <old sha>`

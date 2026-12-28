@@ -12,7 +12,7 @@
  * Does NOT: decide which ways a business offers (lib/fulfillment*.js).
  */
 import { createElement } from "react";
-import { ChalkboardTeacher, PersonSimpleWalk, Ticket, Truck } from "@phosphor-icons/react";
+import { ChefHat, PersonSimpleWalk, Ticket, Truck } from "@phosphor-icons/react";
 
 /** @param {Record<string, unknown>} props */
 export function DeliveryIcon(props) {
@@ -28,10 +28,10 @@ export function PickupIcon(props) {
 export function ExperienceIcon(props) {
   return createElement(Ticket, props);
 }
-/** A workshop is someone teaching, so it is not drawn as a cooking pot. */
+/** A chef hat: the person who teaches. The teacher at a board could not be read at 20px (Sapir, 28/12). CookingPot stays «בישול». */
 /** @param {Record<string, unknown>} props */
 export function WorkshopIcon(props) {
-  return createElement(ChalkboardTeacher, props);
+  return createElement(ChefHat, props);
 }
 
 // Components, not aliases: the glyph is read at render, so a test that mocks
