@@ -55,7 +55,10 @@ from app.services import (
 from app.services.booking_cancellations import delist_business  # MEH-3227
 from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
-from app.services.group_buy_delist import withdraw_user_commits  # MEH-2503
+from app.services.group_buy_delist import (  # MEH-2503
+    offer_places_she_leaves,
+    withdraw_user_commits,
+)
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
 from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
 from app.services.rescue_business_emails import queue_business_refund_email
@@ -237,6 +240,7 @@ def delete_user_and_data(
     # MEH-4467: what she may have paid ahead is told to each business first.
     queue_mails(background_tasks, user_leaving_mails(db, user.id))
     withdraw_user_commits(db, user, background_tasks)
+    offer_places_she_leaves(db, user, background_tasks)  # MEH-4467
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
     release_reserved_bags(db, user, background_tasks)
