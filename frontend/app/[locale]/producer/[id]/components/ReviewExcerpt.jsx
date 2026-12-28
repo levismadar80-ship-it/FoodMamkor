@@ -78,14 +78,16 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
   const Anchor = href.startsWith("#") ? "a" : Link;
 
   // MEH-1334: the editorial pull-quote, quiet source footer.
-  // MEH-2596: a gold rule at the inline-start replaces the hairline frame and
-  // the small quote mark, and the text is upright — Hebrew has no italic, so
-  // `italic` only made the browser slant the letters. Display face, 20px.
+  // MEH-2596: no frame and no quote mark, and the text is upright — Hebrew has
+  // no italic, so `italic` only made the browser slant the letters. Display
+  // face, 20px. 27/12/2026 (Sapir): the gold side bar went too (DESIGN.md
+  // «Do's and Don'ts»); the face, the size and the source line mark the quote.
+  // -mx-2 px-2 keeps the text on the column's edge and gives the hover tint room.
   // The #reviews anchor, self-hiding guards, and testids are unchanged.
   return (
     <Anchor
       href={href}
-      className="mt-6 block border-s-[3px] border-accent ps-4 py-1 rounded-none transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+      className="mt-6 -mx-2 block rounded-md px-2 py-1 transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       data-testid="review-excerpt"
     >
       <span className="block font-headline-md text-xl leading-normal text-text">

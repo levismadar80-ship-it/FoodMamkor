@@ -1512,6 +1512,11 @@ reads as a rendering bug (the ghost-strip class). Rules:
   cards, values or section marks is the generic template tell; numerals stay
   only where they order something the reader follows (the 4 steps on
   `/about/process`, `/join`, the register wizard) (MEH-2439).
+- **Don't** decorate with a bar: no short rule above or beside a heading, no
+  coloured side bar on a quote. It is the generic template tell; type size,
+  face and space mark the order (Sapir 27/12/2026). A thin line that carries
+  meaning stays: the active nav item, a timeline, a reply under a review, form
+  fields nested under a choice.
 - **Don't** set Frank Ruhl Libre in `italic` or letter-space Hebrew. The font
   ships no italic face, so the browser fakes a slant; tracking pulls Hebrew
   letters apart. Emphasis in a headline = weight or the `accent` colour
