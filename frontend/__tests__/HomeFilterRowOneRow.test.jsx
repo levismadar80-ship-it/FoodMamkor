@@ -133,7 +133,7 @@ describe("the compact row holds no date control", () => {
     const list = producers.map((x, i) => ({ ...x, date_match: late.includes(i) ? "arrangement" : "day" }));
     render(<HomeProducersGrid {...props({ producers: list, visibleProducers: list, filters: { category: [], delivery_city: "", delivery_days: [], available_on: today } })} />);
     const headings = screen.queryAllByTestId("arrangement-heading");
-    const cells = [...screen.getByTestId("home-producers-grid").children].filter((el) => el.dataset.testid !== "home-trust-band");
+    const cells = [...screen.getByTestId("home-producers-grid").children];
     expect(headings.map((heading) => cells.indexOf(heading))).toEqual(at);
   });
 });

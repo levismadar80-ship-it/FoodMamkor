@@ -9,10 +9,11 @@
  */
 
 /* Date/weekday-dependent surfaces — presence varies by calendar day.
- * MEH-3080 (11/12): the holiday shelf now sits inside the one seasonal section
- * (holiday heading, story line, shelf, season items), whose whole shape follows
- * the date, so the section is hidden with it. */
+ * MEH-3080 (11/12): the holiday section (heading, shelf, story line) follows
+ * the date whole, and so does the «עכשיו בעונה» row in the businesses list. */
 [data-testid="home-season"],
+[data-testid="home-season-slot"],
+[data-testid="home-seasonal-now"],
 [data-testid="home-holiday-shelf"],
 [data-testid="friday-delivery-strip"] {
   display: none !important;

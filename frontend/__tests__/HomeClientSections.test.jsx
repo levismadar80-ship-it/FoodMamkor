@@ -44,10 +44,8 @@ vi.mock("@/lib/use-favorite-producers", () => ({ useFavoriteProducers: () => ({ 
 vi.mock("@/lib/use-home-orders", () => ({ useHomeOrders: () => ({ active: [], again: [], reserve: false }) }));
 vi.mock("@/app/[locale]/home/HomeCategoryGrid", () => ({ HomeCategoryGrid: () => null }));
 vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
-  // The stub renders the grid's old slots too, so a band or a location row
-  // handed back into the grid would show up here and fail the tests below.
-  HomeProducersGrid: ({ afterFirstRow = null, locationControlProps = null }) => (
-    <div data-testid="grid-stub">{locationControlProps && <div data-testid="home-location-control" />}{afterFirstRow}</div>
+  HomeProducersGrid: ({ locationControlProps = null, inSeason = null }) => (
+    <div data-testid="grid-stub" data-season={JSON.stringify(inSeason)}>{locationControlProps && <div data-testid="home-location-control" />}</div>
   ),
 }));
 // MEH-1287 chunk B added a child to HomeClient. It is stubbed for the same
@@ -57,7 +55,7 @@ vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
 // next-intl navigation import does not resolve under vitest's ESM loader
 // ("Cannot find module .../next/navigation"). The suite then fails to LOAD —
 // zero tests run, and the red says nothing about the trust band.
-vi.mock("@/app/[locale]/home/HomeSeasonalNow", () => ({ default: () => null }));
+vi.mock("@/app/[locale]/home/HomeSeasonalNow", () => ({ default: () => null, seasonRowOf: (rows) => rows ?? [] }));
 // MEH-4447: «מתכונים מהעונה» is stubbed for the same reason: it imports the
 // threshold from the HomeSeasonalNow module mocked above.
 vi.mock("@/app/[locale]/home/HomeSeasonalRecipes", () => ({ default: () => null }));
@@ -201,5 +199,17 @@ describe("MEH-4110 — the «מה קורה» strip on the home page", () => {
     const grid = screen.getByTestId("grid-stub");
     const strip = screen.getByTestId("whats-on-stub");
     expect(grid.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("ADR-046 — «עכשיו בעונה» in the businesses list", () => {
+  it("hands the server's businesses in season to the list", () => {
+    useHomePage.mockReturnValue(hookState(30));
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <HomePage initialInSeason={[{ id: "a" }, { id: "b" }, { id: "c" }]} />
+      </NextIntlClientProvider>,
+    );
+    expect(JSON.parse(screen.getByTestId("grid-stub").dataset.season).map((p) => p.id)).toEqual(["a", "b", "c"]);
   });
 });

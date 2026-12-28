@@ -80,7 +80,7 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
   // browser. `compact` itself is now caller-less — removing it is a separate
   // card, not this one's business.
 
-  test("seasonal ProducerCard grid: equal card heights", async ({ page }) => {
+  test("«עכשיו בעונה» row: equal card heights", async ({ page }) => {
     const n = await apiCount(page, "/api/producers?in_season=true");
     test.skip(n < SEASONAL_MIN, `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`);
 
@@ -90,7 +90,7 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
     await cards.first().scrollIntoViewIfNeeded();
 
     const rows = rowsOf(await boxes(cards)).filter((r) => r.length >= MIN_CARDS);
-    expect(rows.length, "the 3-up grid put ≥2 cards in one row at 1280px").toBeGreaterThan(0);
+    expect(rows.length, "the row holds ≥2 cards side by side at 1280px").toBeGreaterThan(0);
     for (const row of rows) {
       expect(spread(row.map((b) => b.height)), `card heights ${row.map((b) => b.height)}`).toBeLessThanOrEqual(
         TOLERANCE_PX,

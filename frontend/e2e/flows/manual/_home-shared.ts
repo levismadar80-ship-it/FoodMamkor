@@ -970,10 +970,10 @@ const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 
 // MEH-2747: the rescue-bags module may sit between the grid and the map
 // (MEH-2648 puts it right after the grid); it renders null unless the pilot is
-// on for the visitor's town. ADR-046 rows 6a/6b (mobile preview, 15/12) put the
+// on for the visitor's town. ADR-046 rows 6a/6b/6d (mobile preview, 15/12) put the
 // Friday strip and the personal shelves («להזמין שוב», «המועדפים שלך», «צפית לאחרונה») after
 // the list too, with their same-height placeholders; each hides itself when
-// empty. «מה קורה» sits right above the map since 24/12/2026 (ADR-046 row 7).
+// empty. «מה קורה» sits right under the list since 28/12/2026 (ADR-046 row 6c).
 // Anything else between the two is still a stranger.
 const ALLOWED_BETWEEN = [
   "rescue-home-module",

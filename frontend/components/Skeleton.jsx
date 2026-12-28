@@ -87,7 +87,7 @@ export function SkeletonProducerCard() {
  *
  * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number }} props
  *   slot — a full-width block drawn after the first `slotAfter` cards, where
- *   the real grid draws it (the home trust band, MEH-3080), so it does not
+ *   the real grid draws it (home's «עכשיו בעונה» row), so it does not
  *   move when the cards arrive.
  */
 export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
@@ -104,7 +104,7 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
       {slot ? (
         <>
           {cards.slice(0, slotAfter)}
-          <div className="col-span-2 lg:col-span-4">{slot}</div>
+          <div className="col-span-full my-4 min-w-0">{slot}</div>
           {cards.slice(slotAfter)}
         </>
       ) : (
