@@ -36,7 +36,7 @@ export function GroupIconButton({ group, open, onToggle, t }) {
       className={`${TILE} shrink-0 md:w-8 md:h-8 ${open ? "border-primary" : "border-border hover:border-primary/40"} ${shown ? "text-primary" : "text-fg-muted"}`}
       data-testid="product-group-icon-open"
     >
-      {shown ? <GroupIcon id={shown} size={22} /> : <Plus size={18} aria-hidden="true" />}
+      {shown ? <GroupIcon id={shown} size={24} /> : <Plus size={18} aria-hidden="true" />}
     </IconButton>
   );
 }
@@ -60,7 +60,7 @@ export function GroupIconSet({ group, onPick, t }) {
             className={`${TILE} text-primary ${id === shown ? "border-primary ring-1 ring-primary bg-green-50" : "border-border hover:border-primary/40"}`}
             data-testid="product-group-icon"
           >
-            <GroupIcon id={id} size={22} />
+            <GroupIcon id={id} size={24} />
           </IconButton>
         ))}
       </div>
