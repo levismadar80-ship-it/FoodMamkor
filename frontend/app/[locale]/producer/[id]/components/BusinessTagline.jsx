@@ -57,7 +57,7 @@ export default function BusinessTagline({ text, className = "" }) {
         <span className={open ? "block" : OVER_TEXT}>
           <ShowMore
             size="inline"
-            label={t(open ? "contact_card.less" : "contact_card.more")}
+            label={t(open ? "sections.products.show_less" : "sections.about_more")}
             onClick={() => setOpen((v) => !v)}
             expanded={open}
             aria-controls={id}

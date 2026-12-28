@@ -149,7 +149,7 @@ frontend/__tests__/AdminSocialPostsPage.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/AdminTestimonialsQueue.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/AdminUsersDeleteAction.test.jsx	design-system/no-html-button	1
 frontend/__tests__/AdminUsersDeleteAction.test.jsx	testing-library/no-node-access	2
-frontend/__tests__/AdminUsersPagination.test.jsx	testing-library/no-node-access	9
+frontend/__tests__/AdminUsersPagination.test.jsx	testing-library/no-node-access	10
 frontend/__tests__/AdminUsersRescueBlock.test.jsx	design-system/no-html-button	1
 frontend/__tests__/AdminUsersRoleConfirmDialog.test.jsx	design-system/no-html-button	1
 frontend/__tests__/AdminUsersRoleConfirmDialog.test.jsx	testing-library/no-node-access	1
@@ -159,6 +159,7 @@ frontend/__tests__/AiGapsCard.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/AlertPrefsGroupBuyRow.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/AllergenHighlight.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/ApiResponsesNoFieldLists.test.js	sonarjs/super-linear-regex	2
+frontend/__tests__/ArrowLink.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/AskFirst.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/AuthBootstrapTransient.test.jsx	design-system/no-html-button	3
 frontend/__tests__/AuthBootstrapTransient.test.jsx	no-restricted-syntax	8
@@ -189,7 +190,7 @@ frontend/__tests__/BadgeRow.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/BadgeRow.test.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/__tests__/BadgeRow.test.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/__tests__/BadgeRow.test.jsx	testing-library/no-container	4
-frontend/__tests__/BadgeRow.test.jsx	testing-library/no-node-access	20
+frontend/__tests__/BadgeRow.test.jsx	testing-library/no-node-access	18
 frontend/__tests__/BadgeRowIcons.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/BadgeRowIcons.test.jsx	testing-library/no-node-access	6
 frontend/__tests__/BadgeRowInfoIcon.test.jsx	design-system/no-html-anchor	1
@@ -229,11 +230,11 @@ frontend/__tests__/BusinessFaqNewSite.test.jsx	testing-library/no-node-access	17
 frontend/__tests__/BusinessFaqOrganizers.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/BusinessFaqOrganizers.test.jsx	testing-library/no-container	2
 frontend/__tests__/BusinessFaqOrganizers.test.jsx	testing-library/no-node-access	4
-frontend/__tests__/BusinessInfo.test.jsx	testing-library/no-node-access	2
+frontend/__tests__/BusinessInfo.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/BusinessLogo.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/BusinessLogo.test.jsx	testing-library/prefer-screen-queries	1
-frontend/__tests__/BusinessQuestions.test.jsx	testing-library/no-container	5
-frontend/__tests__/BusinessQuestions.test.jsx	testing-library/no-node-access	15
+frontend/__tests__/BusinessQuestions.test.jsx	testing-library/no-container	4
+frontend/__tests__/BusinessQuestions.test.jsx	testing-library/no-node-access	8
 frontend/__tests__/ButtonFocusReturn.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/CalendarView.test.jsx	no-restricted-syntax	3
 frontend/__tests__/CalendarView.test.jsx	testing-library/no-node-access	3
@@ -286,7 +287,6 @@ frontend/__tests__/ChipScrollRowNoScrollApi.test.jsx	testing-library/no-containe
 frontend/__tests__/ChipScrollRowNoScrollApi.test.jsx	testing-library/no-node-access	8
 frontend/__tests__/CitiesAutocomplete.test.jsx	design-system/no-html-button	1
 frontend/__tests__/CityAliasParity.test.js	sonarjs/super-linear-regex	1
-frontend/__tests__/CityPickedOnce.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/CitySearchActiveDescendant.test.jsx	testing-library/no-node-access	7
 frontend/__tests__/CitySearchEnterNoSubmit.test.jsx	testing-library/render-result-naming-convention	3
 frontend/__tests__/CitySearchErrorAssociation.test.jsx	design-system/no-html-anchor	1
@@ -395,6 +395,7 @@ frontend/__tests__/DashboardFooterSlot.test.jsx	design-system/no-html-button	1
 frontend/__tests__/DashboardFooterSlot.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/DashboardHelpRow.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/DashboardHelpRow.test.jsx	testing-library/no-node-access	1
+frontend/__tests__/DashboardHomeOrder.test.jsx	sonarjs/unused-import	1
 frontend/__tests__/DashboardHomeRescueCard.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/DashboardHomeRescueCard.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/DashboardInsightsFollowersCopy.test.jsx	design-system/no-html-anchor	1
@@ -458,6 +459,7 @@ frontend/__tests__/DeliveryWaitlistForm.test.jsx	testing-library/prefer-screen-q
 frontend/__tests__/DeliveryWaitlistForm.test.jsx	testing-library/render-result-naming-convention	2
 frontend/__tests__/DeliveryZonesEditor.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/DeliveryZonesEditor.test.jsx	testing-library/no-node-access	2
+frontend/__tests__/DesignSystemLintRules.test.js	testing-library/render-result-naming-convention	1
 frontend/__tests__/DesignSystemLintRules.test.js	vitest/valid-title	1
 frontend/__tests__/DialogFocusAndContactAlert.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/DietDefinitions.test.jsx	testing-library/no-node-access	9
@@ -688,6 +690,7 @@ frontend/__tests__/ExplainerCopyGuard.test.js	sonarjs/super-linear-regex	2
 frontend/__tests__/ExtensionDraftFill.test.jsx	design-system/no-html-button	1
 frontend/__tests__/ExtensionDraftMenu.test.js	sonarjs/code-eval	1
 frontend/__tests__/ExtraHours.test.jsx	testing-library/no-node-access	2
+frontend/__tests__/FacetCounts.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/FadeInSectionFailVisible.test.jsx	sonarjs/code-eval	1
 frontend/__tests__/FadeInSectionFailVisible.test.jsx	testing-library/no-container	2
 frontend/__tests__/FadeInSectionFailVisible.test.jsx	testing-library/no-node-access	4
@@ -696,7 +699,6 @@ frontend/__tests__/FadeInSectionRef.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/FadeInSectionRef.test.jsx	testing-library/no-unnecessary-act	3
 frontend/__tests__/FailedListIsNotEmpty.test.jsx	testing-library/no-container	1
 frontend/__tests__/FailedListIsNotEmpty.test.jsx	testing-library/no-node-access	3
-frontend/__tests__/FavoriteButton.test.jsx	no-restricted-syntax	2
 frontend/__tests__/FavoriteButton.test.jsx	testing-library/no-container	1
 frontend/__tests__/FavoriteButton.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/FavoritesBellLabel.test.jsx	design-system/no-html-anchor	1
@@ -714,9 +716,8 @@ frontend/__tests__/FieldLookGuard.test.js	sonarjs/no-duplicated-branches	1
 frontend/__tests__/FileInputKeyboardAccessibility.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/FileInputKeyboardAccessibility.test.jsx	testing-library/no-node-access	7
 frontend/__tests__/FilterChipsBarOriginTag.test.jsx	testing-library/no-node-access	6
-frontend/__tests__/FilterChipsBarSingleRow.test.jsx	testing-library/no-container	1
 frontend/__tests__/FilterChipsBarSingleRow.test.jsx	testing-library/no-node-access	1
-frontend/__tests__/FilterSheet.test.jsx	testing-library/no-node-access	18
+frontend/__tests__/FilterSheet.test.jsx	testing-library/no-node-access	19
 frontend/__tests__/FilterSheetClosesWhenHidden.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/FirstMoments.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/FirstMoments.test.jsx	no-restricted-syntax	4
@@ -826,6 +827,7 @@ frontend/__tests__/GroupBuyFulfillmentRequired.test.jsx	jsx-a11y/anchor-is-valid
 frontend/__tests__/GroupBuyFulfillmentRequired.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/GroupBuyGuestLogin.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/GroupBuyGuestLogin.test.jsx	no-restricted-syntax	2
+frontend/__tests__/GroupBuyJoinBar.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/GroupBuyJoinBar.test.jsx	testing-library/render-result-naming-convention	1
 frontend/__tests__/GroupBuyJoinBar.test.jsx	vitest/no-conditional-expect	1
 frontend/__tests__/GroupBuyJoinSignInInPlace.test.jsx	design-system/no-html-anchor	2
@@ -852,6 +854,7 @@ frontend/__tests__/GroupBuysGatedEmptyState.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/GroupBuysSavedCity.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/GroupBuysSavedCity.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/GroupBuysSavedCity.test.jsx	no-restricted-syntax	1
+frontend/__tests__/GroupBuysSavedCity.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/GroupBuysServerFirstList.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/GroupBuysServerFirstList.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/GroupBuysServerFirstList.test.jsx	testing-library/no-container	1
@@ -874,6 +877,7 @@ frontend/__tests__/GuideDashboardLinks.test.jsx	testing-library/no-manual-cleanu
 frontend/__tests__/GuideDashboardLinks.test.jsx	testing-library/no-node-access	11
 frontend/__tests__/GuideDashboardLinks.test.jsx	testing-library/prefer-screen-queries	1
 frontend/__tests__/GuideDashboardLinks.test.jsx	vitest/no-conditional-expect	1
+frontend/__tests__/GuideDetailsTermPlace.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/GuideJumpNav.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/GuideJumpNav.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/GuideJumpNav.test.jsx	testing-library/no-container	2
@@ -1015,9 +1019,9 @@ frontend/__tests__/ImageGalleryFocusReturn.test.jsx	design-system/no-html-anchor
 frontend/__tests__/ImageGalleryFocusReturn.test.jsx	design-system/no-html-button	1
 frontend/__tests__/ImageGalleryFocusReturn.test.jsx	vitest/no-commented-out-tests	1
 frontend/__tests__/ImageGalleryGrid.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/ImageGalleryGrid.test.jsx	testing-library/no-node-access	15
-frontend/__tests__/ImageGalleryMastheadSeal.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/ImageGalleryMastheadSeal.test.jsx	testing-library/no-node-access	2
+frontend/__tests__/ImageGalleryGrid.test.jsx	testing-library/no-node-access	8
+frontend/__tests__/ImageGalleryLogo.test.jsx	testing-library/no-container	1
+frontend/__tests__/ImageGalleryLogo.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/ImageGalleryPreload.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ImageGalleryPreload.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/ImageGalleryUpdatesSlot.test.jsx	design-system/no-html-anchor	1
@@ -1190,7 +1194,6 @@ frontend/__tests__/MapProducerCardFulfillment.test.jsx	design-system/no-html-anc
 frontend/__tests__/MapProducerCardFulfillment.test.jsx	testing-library/no-node-access	5
 frontend/__tests__/MapRescueOnMap.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/MarketSettings.test.js	no-restricted-syntax	1
-frontend/__tests__/MastheadPopoverRealIntl.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/McpGuide.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/McpServerUrl.test.jsx	testing-library/no-node-access	6
 frontend/__tests__/McpServerUrl.test.jsx	testing-library/no-unnecessary-act	1
@@ -1360,7 +1363,7 @@ frontend/__tests__/OwnBusinessRequest.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/OwnBusinessRequest.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/OwnerAssistant.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/OwnerAssistant.test.jsx	no-restricted-syntax	2
-frontend/__tests__/OwnerAssistant.test.jsx	testing-library/no-node-access	6
+frontend/__tests__/OwnerAssistant.test.jsx	testing-library/no-node-access	7
 frontend/__tests__/OwnerAssistant.test.jsx	testing-library/render-result-naming-convention	1
 frontend/__tests__/OwnerAssistantPhotos.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/OwnerAttentionCard.test.jsx	design-system/no-html-anchor	1
@@ -1471,9 +1474,9 @@ frontend/__tests__/ProducerActivitiesDaysLeftHydration.test.jsx	testing-library/
 frontend/__tests__/ProducerCard.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/ProducerCard.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/ProducerCard.test.jsx	sonarjs/no-unused-vars	1
-frontend/__tests__/ProducerCard.test.jsx	testing-library/no-container	3
+frontend/__tests__/ProducerCard.test.jsx	testing-library/no-container	2
 frontend/__tests__/ProducerCard.test.jsx	testing-library/no-manual-cleanup	1
-frontend/__tests__/ProducerCard.test.jsx	testing-library/no-node-access	33
+frontend/__tests__/ProducerCard.test.jsx	testing-library/no-node-access	34
 frontend/__tests__/ProducerCard.test.jsx	testing-library/prefer-presence-queries	1
 frontend/__tests__/ProducerCardBadgeStripFit.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/ProducerCardBadgeStripFit.test.jsx	design-system/no-html-anchor	2
@@ -1504,7 +1507,7 @@ frontend/__tests__/ProducerGroupBuyCard.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducerGroupBuyCard.test.jsx	testing-library/no-container	1
 frontend/__tests__/ProducerGroupBuyCard.test.jsx	testing-library/no-node-access	18
 frontend/__tests__/ProducerHeaderAlertsReentry.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/ProducerHeaderAlertsReentry.test.jsx	design-system/no-html-button	4
+frontend/__tests__/ProducerHeaderAlertsReentry.test.jsx	design-system/no-html-button	2
 frontend/__tests__/ProducerHeaderAlertsReentry.test.jsx	testing-library/no-unnecessary-act	3
 frontend/__tests__/ProducerHeaderAvailabilityConfirmed.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducerHeaderAvailabilityConfirmed.test.jsx	design-system/no-html-button	2
@@ -1514,18 +1517,18 @@ frontend/__tests__/ProducerHeaderGoogleRating.test.jsx	design-system/no-html-anc
 frontend/__tests__/ProducerHeaderGoogleRating.test.jsx	design-system/no-html-button	2
 frontend/__tests__/ProducerHeaderMetaLines.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducerHeaderMetaLines.test.jsx	design-system/no-html-button	2
-frontend/__tests__/ProducerHeaderMetaLines.test.jsx	testing-library/no-node-access	3
+frontend/__tests__/ProducerHeaderMetaLines.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/ProducerHeaderMetaLines.test.jsx	testing-library/render-result-naming-convention	3
 frontend/__tests__/ProducerHeaderPreorder.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducerHeaderPreorder.test.jsx	design-system/no-html-button	2
 frontend/__tests__/ProducerHeaderReservistBadge.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducerHeaderReservistBadge.test.jsx	design-system/no-html-button	2
 frontend/__tests__/ProducerHeaderReservistBadge.test.jsx	testing-library/no-container	2
-frontend/__tests__/ProducerHeaderReservistBadge.test.jsx	testing-library/no-node-access	6
+frontend/__tests__/ProducerHeaderReservistBadge.test.jsx	testing-library/no-node-access	5
 frontend/__tests__/ProducerHeaderTrustStrip.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducerHeaderTrustStrip.test.jsx	design-system/no-html-button	2
 frontend/__tests__/ProducerHeaderUpdatesButton.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/ProducerHeaderUpdatesButton.test.jsx	design-system/no-html-button	4
+frontend/__tests__/ProducerHeaderUpdatesButton.test.jsx	design-system/no-html-button	3
 frontend/__tests__/ProducerHoursSection.test.jsx	@next/next/no-img-element	1
 frontend/__tests__/ProducerHoursSection.test.jsx	testing-library/no-node-access	13
 frontend/__tests__/ProducerOAuthButtons.test.jsx	no-restricted-syntax	2
@@ -1550,7 +1553,6 @@ frontend/__tests__/ProducerUpdatesButton.test.jsx	testing-library/no-node-access
 frontend/__tests__/ProducersClientCategoryAxis.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducersClientCategoryAxis.test.jsx	design-system/no-html-button	1
 frontend/__tests__/ProducersClientCategoryAxis.test.jsx	testing-library/no-node-access	2
-frontend/__tests__/ProducersClientCategoryAxis.test.jsx	testing-library/render-result-naming-convention	1
 frontend/__tests__/ProducersClientCityChip.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducersClientCityChip.test.jsx	design-system/no-html-button	2
 frontend/__tests__/ProducersClientCityChip.test.jsx	testing-library/no-node-access	1
@@ -1568,7 +1570,6 @@ frontend/__tests__/ProducersClientSort.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/ProducersEmptyCategoryPick.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ProducersFilterSheet.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/ProducersFilterSheet.test.jsx	design-system/no-html-button	1
-frontend/__tests__/ProducersFilterSheet.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/ProductDescriptionSuggest.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/ProductGroupHours.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/ProductLeadDays.test.jsx	testing-library/no-node-access	2
@@ -1713,7 +1714,7 @@ frontend/__tests__/RegistrationsList.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/RegistrationsList.test.jsx	testing-library/render-result-naming-convention	2
 frontend/__tests__/RejectedBannerResubmit.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/RenamedCategorySlugRedirect.test.js	sonarjs/super-linear-regex	1
-frontend/__tests__/ReportInfoModal.test.jsx	testing-library/no-node-access	8
+frontend/__tests__/ReportInfoModal.test.jsx	testing-library/no-node-access	6
 frontend/__tests__/ReportInfoModal.test.jsx	testing-library/no-unnecessary-act	3
 frontend/__tests__/RequestReviewCard.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/RequestReviewCard.test.jsx	jsx-a11y/anchor-is-valid	1
@@ -1748,7 +1749,7 @@ frontend/__tests__/RescueHolidayRange.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/RescueHolidayRange.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/RescueListFilters.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/RescueListFilters.test.jsx	no-restricted-syntax	3
-frontend/__tests__/RescueListFilters.test.jsx	testing-library/prefer-presence-queries	2
+frontend/__tests__/RescueListFilters.test.jsx	testing-library/prefer-presence-queries	1
 frontend/__tests__/RescueMultiBranch.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/RescueMultiBranch.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/RescueMultiBranch.test.jsx	no-restricted-syntax	1
@@ -1865,6 +1866,7 @@ frontend/__tests__/ShareSiteActions.test.jsx	testing-library/prefer-presence-que
 frontend/__tests__/SharedPageShellsMeh3623.test.jsx	vitest/no-commented-out-tests	1
 frontend/__tests__/SignInAgain.test.jsx	testing-library/no-node-access	4
 frontend/__tests__/SilentFetchFailureFeedback.test.jsx	design-system/no-html-anchor	1
+frontend/__tests__/SiteChromeApprovedGuard.test.jsx	testing-library/no-container	1
 frontend/__tests__/SkeletonDetail.test.jsx	testing-library/no-container	5
 frontend/__tests__/SkeletonDetail.test.jsx	testing-library/no-node-access	8
 frontend/__tests__/SkeletonShapes.test.jsx	testing-library/no-container	2
@@ -1877,7 +1879,7 @@ frontend/__tests__/SmoothScrollProviderTouch.test.jsx	testing-library/no-manual-
 frontend/__tests__/SmoothScrollProviderTouch.test.jsx	testing-library/prefer-screen-queries	1
 frontend/__tests__/SocialConsent.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/SpecialHoursEditor.test.jsx	testing-library/no-unnecessary-act	8
-frontend/__tests__/StaffCard.test.jsx	testing-library/no-node-access	5
+frontend/__tests__/StaffCard.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/StaffHandOverCodes.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/StaffInviteClient.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/StaffInvitePreview.test.jsx	design-system/no-html-anchor	1
@@ -1974,6 +1976,7 @@ frontend/__tests__/VideoChipMeh339.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/ViewsLineChartLabels.test.js	testing-library/no-container	1
 frontend/__tests__/ViewsLineChartLabels.test.js	testing-library/no-node-access	2
 frontend/__tests__/ViewsLineChartLabels.test.js	testing-library/prefer-screen-queries	1
+frontend/__tests__/VisitRoute.test.jsx	testing-library/no-node-access	2
 frontend/__tests__/VisitorJourneyEvents.test.js	no-restricted-syntax	1
 frontend/__tests__/VisualOrderGuard.test.js	security/detect-unsafe-regex	1
 frontend/__tests__/WeeklySummaryToggle.test.jsx	testing-library/no-unnecessary-act	3
@@ -2019,7 +2022,7 @@ frontend/__tests__/ui-Heading.test.jsx	design-system/no-look-on-shared	1
 frontend/__tests__/ui-Input.test.jsx	design-system/no-placeholder-as-label	2
 frontend/__tests__/ui-Input.test.jsx	design-system/no-readonly-or-disabled-inputs	2
 frontend/__tests__/ui-Input.test.jsx	testing-library/no-container	4
-frontend/__tests__/ui-Input.test.jsx	testing-library/no-node-access	6
+frontend/__tests__/ui-Input.test.jsx	testing-library/no-node-access	7
 frontend/__tests__/ui-Link.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ui-PasswordField.test.jsx	testing-library/no-container	1
 frontend/__tests__/ui-PasswordField.test.jsx	testing-library/no-node-access	2
@@ -2101,7 +2104,6 @@ frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-raw-spacing	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	sonarjs/cognitive-complexity	36
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	sonarjs/unused-import	2
-frontend/app/[locale]/help/HelpClient.jsx	sonarjs/unused-import	1
 frontend/app/[locale]/home/HomeHero.jsx	design-system/no-hand-drawn-button	1
 frontend/app/[locale]/home/HomeHero.jsx	design-system/no-raw-spacing	1
 frontend/app/[locale]/home/HomeHolidayShelf.jsx	sonarjs/cognitive-complexity	9
@@ -2135,7 +2137,6 @@ frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-syste
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-look-on-shared	1
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-look-on-shared	1
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	sonarjs/cognitive-complexity	4
-frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-line-beside-icon	2
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-look-on-shared	1
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-raw-spacing	1
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	sonarjs/cognitive-complexity	22
@@ -2247,7 +2248,6 @@ frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/KashrutBadgeStrip.jsx	design-system/no-hand-drawn-button	1
 frontend/components/KashrutBadgeStrip.jsx	design-system/no-html-status-pill	1
 frontend/components/Lightbox.jsx	sonarjs/cognitive-complexity	2
-frontend/components/LocationModal.jsx	design-system/no-html-heading	1
 frontend/components/LocationModal.jsx	sonarjs/cognitive-complexity	2
 frontend/components/MapBottomSheet.jsx	design-system/no-line-beside-icon	1
 frontend/components/MapBottomSheet.jsx	design-system/no-look-on-shared	1
@@ -2370,6 +2370,7 @@ frontend/lib/api.js	sonarjs/cognitive-complexity	15
 frontend/lib/buyer-order.js	no-restricted-syntax	1
 frontend/lib/buyer-order.js	sonarjs/cognitive-complexity	2
 frontend/lib/contact-tracking.js	sonarjs/cognitive-complexity	4
+frontend/lib/guide-suggestions.js	no-restricted-syntax	1
 frontend/lib/hours.js	sonarjs/cognitive-complexity	4
 frontend/lib/http-client.js	sonarjs/cognitive-complexity	28
 frontend/lib/map-view-state.js	sonarjs/no-unused-vars	2
