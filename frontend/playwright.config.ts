@@ -6,6 +6,16 @@ import { webkitTlsEnabled, WEBKIT_TLS_URL } from "./e2e/webkit-tls";
 const WEBKIT_TLS = webkitTlsEnabled();
 const webkitBase = WEBKIT_TLS ? { baseURL: WEBKIT_TLS_URL } : {};
 
+// MEH-4854: Chromium drawing in software can lose the wake-up of a background
+// tile job, and then the page waits for its own frame for good: a click hangs
+// 20 s and even `Debugger.pause` gets no answer (seen on 160.0.8195.19, about 1
+// run in 540). With this switch those jobs never run in the background. The
+// fault is in Chromium: github.com/microsoft/playwright/issues/44939, analysis
+// and measurements in github.com/zoonk/zoonk/issues/3991. Remove it once a
+// Chromium with the fix ships. Per project and not in the shared `use`, because
+// WebKit does not know the switch.
+const chromiumLaunch = { launchOptions: { args: ["--disable-best-effort-tasks"] } };
+
 // MEH-1044 — CI runs E2E against a local `next start`. PLAYWRIGHT_BASE_URL is
 // the explicit override; TEST_URL is kept for manual runs against
 // staging/preview URLs (testing.md TLS note).
@@ -53,7 +63,7 @@ const goldenProject = defineGoldenProject(process.argv, typeof process.send === 
         // cleanup already ran; every spec cleans up in a finally instead.
         retries: 0,
         timeout: 120_000,
-        use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+        use: { ...devices["Desktop Chrome"], ...chromiumLaunch, viewport: { width: 1440, height: 900 } },
       },
     ]
   : [];
@@ -188,13 +198,14 @@ export default defineConfig({
     {
       name: "desktop",
       testIgnore: GOLDEN_DIR, // MEH-2897: golden specs run only in `golden`
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      use: { ...devices["Desktop Chrome"], ...chromiumLaunch, viewport: { width: 1440, height: 900 } },
     },
     {
       name: "mobile",
       testIgnore: GOLDEN_DIR, // MEH-2897: golden specs run only in `golden`
       use: {
         ...devices["Pixel 5"],
+        ...chromiumLaunch,
         // MEH-1788: this project is Chromium by design and stays that way.
         // Precise status of webkit, which this comment has now twice got wrong:
         //   sandbox — AVAILABLE, behind PW_WEBKIT=1 (see the projects below,

@@ -305,10 +305,10 @@ async function capture(names) {
   // A sandbox run needs the bypass header; the CI reaches the server directly. It goes on this
   // API client only, never on a browser, which would hand it to every host a page loads (MEH-3607).
   const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET } : {};
-  const desk = await chromium.launch({ args: ["--ssl-version-max=tls1.2"] });
+  const desk = await chromium.launch({ args: ["--ssl-version-max=tls1.2", "--disable-best-effort-tasks"] }); // MEH-4854: see chromiumLaunch in frontend/playwright.config.ts
   const phone = await webkit.launch().catch((e) => {
     console.log(`screen-states: WebKit unavailable (${e.message.split("\n")[0]}), the phone pictures use Chromium`);
-    return chromium.launch();
+    return chromium.launch({ args: ["--disable-best-effort-tasks"] });
   });
   const widths = [
     { width: 390, browser: phone, scale: 2, options: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },

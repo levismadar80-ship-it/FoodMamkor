@@ -39,6 +39,8 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..",
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const OUT = path.resolve(process.env.OUT_DIR || "pr-screenshots");
+// MEH-4854: Chromium can freeze a page for good without it; see chromiumLaunch in frontend/playwright.config.ts.
+const CHROMIUM_LAUNCH = { args: ["--disable-best-effort-tasks"] };
 const MAX_PAGES = 6;
 const SAFE_PATH = /^\/[A-Za-z0-9/_.\-]*$/;
 
@@ -717,12 +719,12 @@ async function shoot(browserType, name, contextOptions) {
   let browser;
   let used = browserType;
   try {
-    browser = await browserType.launch();
+    browser = await browserType.launch(browserType === chromium ? CHROMIUM_LAUNCH : {});
   } catch (e) {
     if (browserType === chromium) throw e;
     console.log(`pr-screenshots: ${name} browser unavailable (${e.message.split("\n")[0]}), using Chromium`);
     used = chromium;
-    browser = await chromium.launch();
+    browser = await chromium.launch(CHROMIUM_LAUNCH);
     name += "-chromium";
   }
   const sessions = new Map();
