@@ -237,3 +237,36 @@ def test_guard_sees_a_real_unsafe_relationship():
     """Control: the scan is alive — it reports the known-safe exception, which
     is exactly the shape it exists to catch."""
     assert "HomeProductWhatsAppClick.rating" in _unsafe_one_to_many()
+
+
+def test_a_deleted_account_offers_its_place_to_the_waitlist(db, monkeypatch):
+    """MEH-4467 (31): a leave offered the freed place, a deletion did not."""
+    from fastapi import BackgroundTasks
+
+    from app.models.models import GroupBuyWaitlist
+    from app.services import group_buy_capacity as capacity
+    from app.services.user_deletion import delete_user_and_data
+
+    producer, _ = _business(db)
+    gb = _group(db, producer, status="funded", min_participants=2)
+    gb.max_participants = 3
+    gb.funded_notified_at = utc_now()
+    members = []
+    for i in range(3):
+        user = make_user(db, email=f"m{i}@example.com")
+        db.add(GroupBuyCommit(group_buy_id=gb.id, user_id=user.id, quantity=1))
+        members.append(user)
+    waiting = make_user(db, email="w@example.com")
+    db.add(GroupBuyWaitlist(group_buy_id=gb.id, user_id=waiting.id, quantity=1))
+    db.commit()
+    told = []
+    monkeypatch.setattr(
+        capacity, "send_waitlist_place", lambda to, *_a, **_k: told.append(to)
+    )
+    tasks = BackgroundTasks()
+    delete_user_and_data(db, members[0], tasks, context="test")
+    for task in tasks.tasks:
+        task.func(*task.args, **task.kwargs)
+    db.expire_all()
+    assert db.query(GroupBuyWaitlist).one().offered_at is not None
+    assert told == ["w@example.com"]

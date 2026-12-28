@@ -135,6 +135,24 @@ def test_joining_again_after_a_missed_offer_waits_for_the_next_one(client, db, m
     assert [m[1] for m in mail if m[0] == "offer"] == ["w1@example.com"]
 
 
+def test_when_she_turns_the_offer_down_the_next_one_waiting_gets_it(client, db, mail):
+    # MEH-4467: the place stayed open and w2 was never told.
+    ev = _full_event(client, db, mail)
+    _join(client, ev, "w1@example.com")
+    _join(client, ev, "w2@example.com")
+    first = db.query(Registration).filter_by(email="first@example.com").one()
+    client.post(f"/registrations/{first.cancel_token}/cancel")
+    mail.clear()
+    w1 = db.query(Registration).filter_by(email="w1@example.com").one()
+    link = f"/registrations/{w1.cancel_token}/cancel"
+    assert client.post(link).status_code == 200
+    assert [m[1] for m in mail if m[0] == "offer"] == ["w2@example.com"]
+    # The same link again offers nothing more.
+    mail.clear()
+    client.post(link)
+    assert mail == []
+
+
 def test_the_offered_visitor_signing_up_keeps_her_row(client, db, mail):
     ev = _full_event(client, db, mail)
     _join(client, ev, "w1@example.com")

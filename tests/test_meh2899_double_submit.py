@@ -86,7 +86,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from app.database import SessionLocal
 from app.models.models import Producer
+from app.routers import producer_me_review
 
 from conftest import auth_header, make_submit_ready_producer
 from app.api_errors import detail_text
@@ -222,3 +224,25 @@ def test_second_submit_sends_no_duplicate_notification(client, db, monkeypatch):
     assert after_second == {name: 1 for name in calls}, (
         f"each side effect must have fired exactly once in total, got {after_second}"
     )
+
+
+def test_a_press_that_waited_for_the_first_one_is_refused(client, db, monkeypatch):
+    """MEH-4467: both presses read «draft»; the first commits before the second
+    checks. The second must not send the admin and the owner the news again."""
+    _producer, user = make_submit_ready_producer(db)
+    read = producer_me_review.get_producer_or_404
+
+    def then_the_first_press_lands(session, producer_id):
+        row = read(session, producer_id)
+        with SessionLocal() as other:
+            other.get(Producer, producer_id).status = "pending"
+            other.commit()
+        return row
+
+    monkeypatch.setattr(
+        producer_me_review, "get_producer_or_404", then_the_first_press_lands
+    )
+    calls = _patch_side_effects(monkeypatch)
+    res = client.post("/producers/me/submit-for-review", headers=auth_header(user))
+    assert res.status_code == 409, res.text
+    assert not any(calls.values())
