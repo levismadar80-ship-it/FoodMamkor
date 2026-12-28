@@ -42,7 +42,11 @@ def _url(order) -> str:
 
 def _line(product, price, qty=1, **over):
     return ProductOrderItem(
-        product_id=product.id, name=str(product.name), unit_price_agorot=price, qty=qty, **over
+        product_id=product.id,
+        name=str(product.name),
+        unit_price_agorot=price,
+        qty=qty,
+        **over,
     )
 
 
@@ -55,7 +59,9 @@ def _order(db, shop, status, lines, **over):
 
 
 def _cake(db, shop):
-    cake = Product(producer_id=shop.producer.id, name="עוגת גבינה", price_min=90, price_max=90)
+    cake = Product(
+        producer_id=shop.producer.id, name="עוגת גבינה", price_min=90, price_max=90
+    )
     db.add(cake)
     db.commit()
     return cake
@@ -98,7 +104,9 @@ def _edits(db, order) -> list[ProductOrderEvent]:
 
 def test_a_quantity_up_moves_the_total_and_logs_one_event(client, db, flag_on):
     shop = Shop(db)
-    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)], pickup_code="1234")
+    order = _order(
+        db, shop, "confirmed", [_line(shop.bread, BREAD)], pickup_code="1234"
+    )
     res = _send(client, order, {"keep": _keep(order, **{"חלה": 3})}, shop.headers)
     assert res.status_code == 200, res.text
     assert res.json()["items"][0]["qty"] == 3
@@ -133,8 +141,12 @@ def test_a_line_off_and_a_menu_line_and_a_free_line_added(client, db, flag_on):
 def test_a_set_final_price_moves_with_the_change(client, db, flag_on):
     shop = Shop(db)
     order = _order(
-        db, shop, "confirmed", [_line(shop.bread, BREAD, 2)],
-        final_total_agorot=2 * BREAD - 600, pickup_code="1234",
+        db,
+        shop,
+        "confirmed",
+        [_line(shop.bread, BREAD, 2)],
+        final_total_agorot=2 * BREAD - 600,
+        pickup_code="1234",
     )
     res = _send(client, order, {"keep": _keep(order, **{"חלה": 1})}, shop.headers)
     assert res.status_code == 200, res.text
@@ -145,14 +157,20 @@ def test_an_estimate_with_a_set_final_price_needs_a_new_one(client, db, flag_on)
     shop = Shop(db)
     weighed = _line(shop.cheese, 13000, price_is_estimate=True, price_unit="kg")
     order = _order(
-        db, shop, "confirmed", [_line(shop.bread, BREAD), weighed],
-        final_total_agorot=14000, pickup_code="1234",
+        db,
+        shop,
+        "confirmed",
+        [_line(shop.bread, BREAD), weighed],
+        final_total_agorot=14000,
+        pickup_code="1234",
     )
     keep = _keep(order, **{"גבינה": 2})
     refused = _send(client, order, {"keep": keep}, shop.headers)
     assert refused.status_code == 409
     assert refused.json()["detail"]["code"] == "order_edit_needs_final_total"
-    done = _send(client, order, {"keep": keep, "final_total_agorot": 30000}, shop.headers)
+    done = _send(
+        client, order, {"keep": keep, "final_total_agorot": 30000}, shop.headers
+    )
     assert done.status_code == 200, done.text
     assert _fresh(db, order).final_total_agorot == 30000
 
@@ -162,9 +180,19 @@ def test_refused_whole_nothing_left_closed_proposal_stale_twin(client, db, flag_
     order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     empty = _send(client, order, {"keep": []}, shop.headers)
     assert empty.json()["detail"]["code"] == "order_edit_empty"
-    stale = _send(client, order, {"keep": [{"line_id": str(uuid.uuid4()), "qty": 1}]}, shop.headers)
+    stale = _send(
+        client,
+        order,
+        {"keep": [{"line_id": str(uuid.uuid4()), "qty": 1}]},
+        shop.headers,
+    )
     assert stale.json()["detail"]["code"] == "order_edit_line_gone"
-    twin = _send(client, order, {"keep": _keep(order), "items": [{"product_id": str(shop.bread.id), "qty": 1}]}, shop.headers)
+    twin = _send(
+        client,
+        order,
+        {"keep": _keep(order), "items": [{"product_id": str(shop.bread.id), "qty": 1}]},
+        shop.headers,
+    )
     assert twin.json()["detail"]["code"] == "order_edit_twin_line"
     for status in ("pending", "handed", "change_proposed", "cancelled"):
         other = _order(db, shop, status, [_line(shop.bread, BREAD)])
@@ -180,10 +208,14 @@ def test_refused_whole_nothing_left_closed_proposal_stale_twin(client, db, flag_
 def test_the_days_limit_counts_the_new_lines_once(client, db, flag_on):
     shop = Shop(db)
     shop.bread.daily_limit = 3
-    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD, 2)], pickup_code="1234")
+    order = _order(
+        db, shop, "confirmed", [_line(shop.bread, BREAD, 2)], pickup_code="1234"
+    )
     fits = _send(client, order, {"keep": _keep(order, **{"חלה": 3})}, shop.headers)
     assert fits.status_code == 200, fits.text
-    over = _send(client, order, {"keep": _keep(_fresh(db, order), **{"חלה": 4})}, shop.headers)
+    over = _send(
+        client, order, {"keep": _keep(_fresh(db, order), **{"חלה": 4})}, shop.headers
+    )
     assert over.status_code == 409
     assert _fresh(db, order).items[0].qty == 3
 
@@ -200,7 +232,9 @@ def test_staff_can_and_another_business_cannot(client, db, flag_on, mails):
     shop = Shop(db)
     order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     person = _staff(client, db, shop, mails)
-    res = _send(client, order, {"keep": _keep(order, **{"חלה": 2})}, auth_header(person))
+    res = _send(
+        client, order, {"keep": _keep(order, **{"חלה": 2})}, auth_header(person)
+    )
     assert res.status_code == 200, res.text
     stranger = Shop(db)
     other = _send(client, order, {"keep": _keep(order, **{"חלה": 5})}, stranger.headers)
@@ -210,7 +244,9 @@ def test_staff_can_and_another_business_cannot(client, db, flag_on, mails):
 
 def test_a_request_outside_the_menu_is_not_edited(client, db, flag_on):
     shop = Shop(db)
-    order = stored_order(db, shop, "confirmed", is_custom=True, guests=8, pickup_code="1234")
+    order = stored_order(
+        db, shop, "confirmed", is_custom=True, guests=8, pickup_code="1234"
+    )
     body = {"items": [{"product_id": str(shop.bread.id), "qty": 1}]}
     res = _send(client, order, body, shop.headers)
     assert res.json()["detail"]["code"] == "order_edit_closed"
@@ -218,7 +254,9 @@ def test_a_request_outside_the_menu_is_not_edited(client, db, flag_on):
 
 def test_the_history_says_what_changed(client, db, flag_on):
     shop = Shop(db)
-    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)], pickup_code="1234")
+    order = _order(
+        db, shop, "confirmed", [_line(shop.bread, BREAD)], pickup_code="1234"
+    )
     _send(client, order, {"keep": _keep(order, **{"חלה": 3})}, shop.headers)
     res = client.get(_url(order).replace("/lines", "/history"), headers=shop.headers)
     assert [e["edit_note"] for e in res.json()["events"]] == ["חלה: כמות 3 במקום 1"]
@@ -227,7 +265,10 @@ def test_the_history_says_what_changed(client, db, flag_on):
 def test_alcohol_needs_the_buyers_own_age_declaration(client, db, flag_on):
     shop = Shop(db, alcohol_licensed=True)
     order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
-    body = {"keep": _keep(order), "items": [{"product_id": str(shop.wine.id), "qty": 1}]}
+    body = {
+        "keep": _keep(order),
+        "items": [{"product_id": str(shop.wine.id), "qty": 1}],
+    }
     res = _send(client, order, body, shop.headers)
     assert res.status_code == 409
     assert res.json()["detail"]["code"] == "order_edit_alcohol"
@@ -244,23 +285,36 @@ def test_alcohol_needs_the_buyers_own_age_declaration(client, db, flag_on):
         (BREAD // 2, 1, True),  # a deposit, then marked by hand: cheaper still holds
     ],
 )
-def test_the_paid_mark_follows_the_new_total(client, db, flag_on, logged, qty, still_paid):
+def test_the_paid_mark_follows_the_new_total(
+    client, db, flag_on, logged, qty, still_paid
+):
     shop = Shop(db)
     order = _order(
-        db, shop, "confirmed", [_line(shop.bread, BREAD, 2)],
-        pickup_code="1234", paid_at=utc_now(),
+        db,
+        shop,
+        "confirmed",
+        [_line(shop.bread, BREAD, 2)],
+        pickup_code="1234",
+        paid_at=utc_now(),
     )
     if logged:
-        db.add(ProductOrderPayment(
-            order_id=order.id, amount_agorot=logged, method="cash", paid_on=israel_today()
-        ))
+        db.add(
+            ProductOrderPayment(
+                order_id=order.id,
+                amount_agorot=logged,
+                method="cash",
+                paid_on=israel_today(),
+            )
+        )
         db.commit()
     res = _send(client, order, {"keep": _keep(order, **{"חלה": qty})}, shop.headers)
     assert res.status_code == 200, res.text
     assert (_fresh(db, order).paid_at is not None) is still_paid
 
 
-def test_an_order_is_changed_a_bounded_number_of_times(client, db, flag_on, monkeypatch):
+def test_an_order_is_changed_a_bounded_number_of_times(
+    client, db, flag_on, monkeypatch
+):
     monkeypatch.setattr(product_order_edit, "MAX_EDITS_PER_ORDER", 1)
     shop = Shop(db)
     order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
@@ -276,7 +330,9 @@ def test_a_form_opened_before_another_change_is_refused(client, db, flag_on):
     order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     seen, keep = _lines_now(order), _keep(order, **{"חלה": 2})
     gift = [{"name": "קופסת מתנה", "qty": 1, "unit_price_agorot": 1500}]
-    first = _send(client, order, {"keep": _keep(order), "free_items": gift}, shop.headers)
+    first = _send(
+        client, order, {"keep": _keep(order), "free_items": gift}, shop.headers
+    )
     assert first.status_code == 200, first.text
     second = _send(client, order, {"keep": keep}, shop.headers, seen=seen)
     assert second.status_code == 409
@@ -287,7 +343,9 @@ def test_a_form_opened_before_another_change_is_refused(client, db, flag_on):
 def test_a_full_day_still_lets_the_order_shrink(client, db, flag_on):
     shop = Shop(db)
     cake = _cake(db, shop)
-    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD, 5), _line(cake, CAKE)])
+    order = _order(
+        db, shop, "confirmed", [_line(shop.bread, BREAD, 5), _line(cake, CAKE)]
+    )
     shop.bread.daily_limit = 3
     db.commit()
     less = _send(client, order, {"keep": _keep(order, **{"חלה": 4})}, shop.headers)
@@ -300,7 +358,9 @@ def test_a_full_day_still_lets_the_order_shrink(client, db, flag_on):
 
 def test_a_price_alone_says_so_in_the_history(client, db, flag_on):
     shop = Shop(db)
-    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)], final_total_agorot=BREAD)
+    order = _order(
+        db, shop, "confirmed", [_line(shop.bread, BREAD)], final_total_agorot=BREAD
+    )
     body = {"keep": _keep(order), "final_total_agorot": 3000}
     assert _send(client, order, body, shop.headers).status_code == 200
     assert "30" in _edits(db, order)[0].note
@@ -316,8 +376,12 @@ def _deal_order(db, shop, qty, saving):
     return order
 
 
-@pytest.mark.parametrize(("qty", "total"), [(2, 2 * BREAD), (4, 7000 + BREAD), (6, 14000)])
-def test_a_quantity_deal_is_counted_again_for_the_new_quantity(client, db, flag_on, qty, total):
+@pytest.mark.parametrize(
+    ("qty", "total"), [(2, 2 * BREAD), (4, 7000 + BREAD), (6, 14000)]
+)
+def test_a_quantity_deal_is_counted_again_for_the_new_quantity(
+    client, db, flag_on, qty, total
+):
     shop = Shop(db)
     order = _deal_order(db, shop, 3, 3 * BREAD - 7000)
     res = _send(client, order, {"keep": _keep(order, **{"חלה": qty})}, shop.headers)
@@ -345,7 +409,9 @@ SALE = 2000  # what the bread cost while its sale ran
 @pytest.mark.parametrize("deal", ["set", "percent"])
 def test_a_line_bought_in_a_sale_gets_no_deal_on_top(client, db, flag_on, deal):
     shop = Shop(db)
-    order = _order(db, shop, "confirmed", [_line(shop.bread, SALE, qty=2)], pickup_code="1234")
+    order = _order(
+        db, shop, "confirmed", [_line(shop.bread, SALE, qty=2)], pickup_code="1234"
+    )
     if deal == "set":
         shop.bread.multi_buy_qty, shop.bread.multi_buy_price_agorot = 3, 7000
     else:
@@ -362,7 +428,10 @@ def test_a_sale_line_stays_out_of_the_set_the_new_units_make(db):
     shop = Shop(db)
     shop.bread.multi_buy_qty, shop.bread.multi_buy_price_agorot = 3, 7000
     addon = [{"group": "תוספות", "name": "שומשום", "price_agorot": 900, "qty": 1}]
-    lines = [_line(shop.bread, SALE + 900, qty=2, options=addon), _line(shop.bread, BREAD, qty=3)]
+    lines = [
+        _line(shop.bread, SALE + 900, qty=2, options=addon),
+        _line(shop.bread, BREAD, qty=3),
+    ]
     product_multi_buy.apply(lines, {shop.bread.id: shop.bread})
     assert [line.discount_agorot for line in lines] == [0, 3 * BREAD - 7000]
 
@@ -373,7 +442,10 @@ def test_a_free_line_leaves_the_saving_of_a_deleted_product(client, db, flag_on)
     order = _deal_order(db, shop, 3, 3 * BREAD - 7000)
     order.items[0].product_id = None
     db.commit()
-    body = {"keep": _keep(order), "free_items": [{"name": "קופסה", "qty": 1, "unit_price_agorot": 500}]}
+    body = {
+        "keep": _keep(order),
+        "free_items": [{"name": "קופסה", "qty": 1, "unit_price_agorot": 500}],
+    }
     res = _send(client, order, body, shop.headers)
     assert res.status_code == 200, res.text
     assert _fresh(db, order).items[0].discount_agorot == 3 * BREAD - 7000
