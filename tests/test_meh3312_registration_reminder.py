@@ -80,17 +80,30 @@ def test_one_off_workshop_is_reminded_recurring_is_not(db, sent):
     assert sent[0][1].place == "בנימינה-גבעת עדה"  # the official name; a home address stays private
 
 
-def test_unapproved_or_inactive_workshop_is_skipped(db, sent):
+def test_rejected_or_inactive_workshop_is_skipped(db, sent):
     _, owner = _business(db)
-    pending = _on(db, _experience(db, owner), TOMORROW)
-    pending.status = "pending"
-    _signup(db, pending, "pending@example.com")
+    rejected = _on(db, _experience(db, owner), TOMORROW)
+    rejected.status = "rejected"
+    _signup(db, rejected, "rejected@example.com")
     off = _on(db, _experience(db, owner), TOMORROW)
     off.is_active = False
     _signup(db, off, "off@example.com")
     db.commit()
     assert mod.send_registration_reminders(db, today=TODAY) == 0
     assert sent == []
+
+
+@pytest.mark.parametrize("status", ["pending", "changes_requested"])
+def test_a_workshop_whose_edit_waits_for_review_still_reminds(db, sent, status):
+    """MEH-4467 (24): an edit in review hides the page, not the day. Its
+    sign-ups were made while it was public, and the workshop happens."""
+    _, owner = _business(db)
+    ex = _on(db, _experience(db, owner), TOMORROW)
+    _signup(db, ex, "a@example.com")
+    ex.status = status
+    db.commit()
+    assert mod.send_registration_reminders(db, today=TODAY) == 1
+    assert [to for to, *_ in sent] == ["a@example.com"]
 
 
 def test_a_test_business_mails_the_test_sink(db, sent):

@@ -74,7 +74,7 @@ from app.services.registration_cancel import (  # MEH-4467
     signup_day,
     signup_item,
 )
-from app.services.registrations import registered_counts
+from app.services.registrations import lock_item, registered_counts
 from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.services.seller_details import (  # MEH-4467
     SellerDetails,
@@ -237,6 +237,15 @@ def _new_registration(
     )
 
 
+def _take_details(row: Registration, data: RegistrationCreate) -> None:
+    """Her waitlisted row takes what she sent now. MEH-4467 (32): the
+    business got the phone she gave when she joined the list, not the one she
+    just typed."""
+    row.name = data.name  # type: ignore[assignment]
+    row.phone = data.phone  # type: ignore[assignment]
+    row.party_size = data.party_size  # type: ignore[assignment]
+
+
 def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
     db: Session,
     data: RegistrationCreate,
@@ -262,18 +271,13 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         waitlist.refuse_if_waitlist_full(db, column, item_id, *scope)
     existing = waitlist.active_row(db, column, item_id, data.email, *scope)
     item: dict[str, Any] = {column.key: item_id, **on}
-    if (
-        full
-        and existing is not None
-        and existing.status == "waitlisted"
-        and existing.waitlist_offered_at is not None
-    ):
+    if full and waitlist.missed_offer(existing):
         # MEH-4467: she was offered a place, missed it and joins again. An offer
         # is made once, so without this her row waited for an email that never
         # came. She is next in line from now, behind whoever is waiting.
         existing.waitlist_offered_at = None  # type: ignore[assignment]
         existing.created_at = utc_now()  # type: ignore[assignment]
-        existing.party_size = data.party_size  # type: ignore[assignment]
+        _take_details(existing, data)
         db.commit()
         return None
     if existing is not None and (full or existing.status == "registered"):
@@ -285,7 +289,7 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         return reg
     if existing is not None:
         existing.status = "registered"  # type: ignore[assignment]
-        existing.party_size = data.party_size  # type: ignore[assignment]
+        _take_details(existing, data)
         return existing
     reg = _new_registration(data, **item)
     db.add(reg)
@@ -725,6 +729,9 @@ def cancel_registration(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> RegistrationCancelInfoOut:
+    # The item's lock before her row's, in the order a sign-up takes them
+    # (it may update her waitlisted row): cancel_signup locks the item too.
+    lock_item(db, signup_item(_by_token(db, token)))
     reg = _by_token(db, token, lock=True)
     item = signup_item(reg)
     mails = cancel_signup(db, reg)
