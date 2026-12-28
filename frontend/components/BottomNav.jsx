@@ -54,7 +54,7 @@ const BAR_CLEARANCE = "calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0
  * Floating mobile tab bar: the tabs in one pill, the cart in a circle of its own
  * beside it (Sapir 28/12/2026; solid, without glass or blur). Its
  * measures and movement follow a recording of the bar Sapir likes: 60px high, a
- * 50px grey fill under the open tab that glides over from the last one,
+ * 50px grey fill under the open tab that glides in from the side of the last one,
  * and a bar that swells a little under the finger. Site destinations and icons are independent of the
  * presentation. One local tint capsule marks the selected tab, with no scroll-
  * driven changes. A house, a map, a person and a cart say what they are, so they
@@ -291,14 +291,16 @@ export default function BottomNav() {
     ].join(" ");
   const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(isActive);
   const slotCount = destinations.length + 1;
-  // The fill glides over from the last tab and appears on the way, while the bar
-  // settles from its swell. `translate` adds to the `transform` that holds the
+  // The fill glides in from the side of the last tab and appears on the way,
+  // while the bar settles from its swell; before paint, so it never flashes at the
+  // new place first. A tab that joins the bar moves the fill without a glide. `translate` adds to the `transform` that holds the
   // fill's place, and none of this is a layout shift.
   const fillRef = useRef(/** @type {HTMLSpanElement | null} */ (null));
-  const lastIndex = useRef(selectedIndex);
-  useEffect(() => {
-    const from = lastIndex.current;
-    lastIndex.current = selectedIndex;
+  const last = useRef({ index: selectedIndex, slots: slotCount });
+  useLayoutEffect(() => {
+    const { index: from, slots } = last.current;
+    last.current = { index: selectedIndex, slots: slotCount };
+    if (slots !== slotCount) return;
     const fill = fillRef.current;
     if (!fill?.animate || from < 0 || from === selectedIndex) return;
     if (prefersReducedMotion()) return;
@@ -312,7 +314,7 @@ export default function BottomNav() {
       duration: 200,
       easing: "ease-out",
     });
-  }, [selectedIndex]);
+  }, [selectedIndex, slotCount]);
   const labelCls = tabJoined ? TAB_LABEL_CLS : "sr-only";
   const slotWidth = `calc(100% / ${slotCount})`;
 
@@ -392,7 +394,7 @@ export default function BottomNav() {
                 {/* Under a finger the fill leaves at once and waits a moment before
                     it comes back, so a page that opens at once shows it only
                     at the new tab. */}
-                <span className="absolute inset-0 rounded-full bg-text/[0.05] transition-opacity delay-150 duration-200 group-has-[:active]/pill:opacity-0 group-has-[:active]/pill:delay-0 group-has-[:active]/pill:duration-[70ms]" />
+                <span className="absolute inset-0 nav-open-fill rounded-full transition-opacity delay-150 duration-200 group-has-[:active]/pill:opacity-0 group-has-[:active]/pill:delay-0 group-has-[:active]/pill:duration-[70ms]" />
               </span>
             </span>
           )}
@@ -456,7 +458,7 @@ export default function BottomNav() {
           </div>
           </div>
           </div>
-          <BottomNavCart current={pathname === "/cart"} />
+          <BottomNavCart current={pathname === "/cart"} open={pathname === "/cart" && !sheetOpen} />
           <span data-parse-end="" hidden />
         </nav>
       </div>

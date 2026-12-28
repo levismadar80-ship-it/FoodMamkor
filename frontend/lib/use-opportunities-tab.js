@@ -7,7 +7,7 @@
  *           businesses have something open and then stays (Sapir 28/12/2026), so
  *           this is not a question about today's supply: the backend remembers.
  * Does NOT: decide where the tab leads (lib/hub-landing.js), nor count anything
- *           (backend/app/services/opportunities_tab.py).
+ *           (backend/app/services/offer_supply.py).
  * Related:  lib/listing-supply.js getNavSupply (the server's read),
  *           components/BottomNav.jsx.
  * History:  MEH-4467 (creation).

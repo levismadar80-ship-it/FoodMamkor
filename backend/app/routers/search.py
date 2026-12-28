@@ -46,7 +46,7 @@ from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
-    card_products,
+    card_photo_products,
     matching_products,
     product_cards,
     token_conditions,
@@ -147,7 +147,7 @@ def list_card_products(
     request: Request, db: Session = Depends(get_db)
 ) -> list[dict[str, Any]]:
     """The products on the photos of the large card, by business (28/12/2026)."""
-    return card_products(db)
+    return card_photo_products(db)
 
 
 @router.get("/search/products", response_model=list[ProductCardOut])

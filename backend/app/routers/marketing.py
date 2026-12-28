@@ -31,7 +31,7 @@ from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.human_check import require_human  # MEH-4467
 from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
-from app.services.opportunities_tab import opportunities_tab_shown
+from app.services.offer_supply import opportunities_tab_shown
 from app.services.weekly_owner_summary import (
     decode_unsubscribe_token as decode_weekly_unsubscribe_token,
 )

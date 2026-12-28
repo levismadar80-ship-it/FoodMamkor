@@ -1430,8 +1430,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
   A business that takes site orders shows the bar as «להזמנה» with the contact
   as a round icon beside it (MEH-4001); still one bottom layer.
   Since MEH-3027 the contact bar takes the pill's shape in its place: a
-  floating `rounded-full` CTA with the BottomNav shell's gutters (14px sides,
-  safe-area + 16px bottom), no full-width strip and no rating beside it — a
+  floating `rounded-full` CTA (14px sides, safe-area + 16px bottom; the bar
+  itself has 24px sides from 360px up, MEH-4467), no full-width strip and no rating beside it — a
   small-radius rectangle flush to the bottom was clipped by iPhone's rounded
   screen corners, because `env(safe-area-inset-bottom)` is 0 without
   `viewport-fit=cover`.
@@ -1440,8 +1440,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
   the header there shows the account button (`HeaderAccountButton`, MEH-4821),
   which opens the same account sheet, and no cart.
   At the end of `BottomNav` the cart is a round button of its own, apart from
-  the tabs (`BottomNavCart`, MEH-4821): a ring when empty, filled green with a
-  count when a cart is saved. It is the only round button at the bottom of a
+  the tabs (`BottomNavCart`, MEH-4821): white when empty, filled green with a
+  count when a cart is saved, never with a word under it. It is the only round button at the bottom of a
   phone screen (the assistant opens from beside the search). The bar holds at
   most five places, the cart included.
 - **Never hardcode a stacked-chrome offset in px/vh.** A sticky layer that sits
@@ -1701,8 +1701,8 @@ icons doing the same job look the same anywhere on the site.
   | Ordering on the site | `BrandSeedGlyph` |
   | Delivery | `Truck` |
 
-  The cart was the square `ShoppingBag`, which at 20px reads as a box; the
-  word under it says «עגלה», so it is a cart.
+  The cart was the square `ShoppingBag`, which at 20px reads as a box; a cart
+  is known without a word, and the bottom bar shows none under it.
   `frontend/__tests__/IconMeanings.test.js` holds the cart and the bags to
   this list and keeps `ShoppingCart` and `ShoppingBag` out, as `SparkleOnlyForAi`
   does for AI; a new use adds its file there. The other rows are read by the reviewer.
@@ -1819,7 +1819,8 @@ recorded reason — do not "fix" them:
 - **Business name on a card, map pins (MEH-4482).** The name link is one line tall,
   and the card's photo opens the same page. Pins keep the map's own size; the same
   businesses are listed beside the map.
-- **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
+- **BottomNav labels — 10.5px.** Shown once «הזדמנויות» joined the bar; until then
+  the tabs are icons with a name for a screen reader (Sapir 28/12). iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.
 - **`.leaflet-control-attribution` — 10px.** Third-party map attribution locked

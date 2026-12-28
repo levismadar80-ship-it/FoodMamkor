@@ -17,7 +17,7 @@ Related:  routers/search.py (GET /search, GET /search/products,
           as the business page).
 History:  14/12/2026 (creation: product results in search, Sapir's buying-gaps
           list; the product sub-query moved here from routers/search.py);
-          28/12/2026 card_products (Sapir: name and price on the photos).
+          28/12/2026 card_photo_products (Sapir: name and price on the photos).
 """
 
 from __future__ import annotations
@@ -224,7 +224,7 @@ def _has_price_to_show(product: Product) -> bool:
     )
 
 
-def card_products(db: Session) -> list[dict[str, Any]]:
+def card_photo_products(db: Session) -> list[dict[str, Any]]:
     """Up to CARD_PRODUCTS products of every live business, in the order the
     owner put them: only ones with a photo, a price and stock.
 

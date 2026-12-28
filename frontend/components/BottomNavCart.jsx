@@ -31,8 +31,9 @@ import { useHydrated } from "@/lib/use-client-store";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
-/** @param {{ current: boolean }} props */
-export default function BottomNavCart({ current }) {
+/** `open`: marked as the open place; not while the account sheet covers the page.
+ *  @param {{ current: boolean, open?: boolean }} props */
+export default function BottomNavCart({ current, open = current }) {
   const t = useTranslations();
   const count = useSavedItemCount();
   const hydrated = useHydrated();
@@ -52,15 +53,16 @@ export default function BottomNavCart({ current }) {
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
-      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${current ? "text-primary ring-2 ring-primary ring-offset-2 ring-offset-background" : "text-fg-muted"}`}
+      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${open ? "text-text" : "text-fg-muted"}`}
     >
       <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
+      {open && <span className="nav-open-fill absolute inset-[5px] rounded-full" aria-hidden="true" />}
       <span
         data-nav-cart-bag=""
-        className="flex size-[26px] shrink-0 items-center justify-center"
+        className="relative flex size-[26px] shrink-0 items-center justify-center"
       >
         {/* icon-ok: 26, as the tabs beside it */}
-        <ShoppingCartSimple size={26} stroke="currentColor" strokeWidth={4} aria-hidden="true" />
+        <ShoppingCartSimple size={26} weight={open ? "fill" : "regular"} stroke="currentColor" strokeWidth={4} aria-hidden="true" />
       </span>
       {count > 0 && (
         <span

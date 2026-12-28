@@ -5,7 +5,7 @@ something open at the same time, and never leaves it (Sapir 28/12/2026)."""
 from datetime import timedelta
 
 from app.models.models import AdminSetting, Event
-from app.services.opportunities_tab import SETTING_KEY
+from app.services.offer_supply import OPPORTUNITIES_TAB_KEY
 from app.utils.clock import israel_today
 from conftest import auth_header, make_producer, make_user
 from test_meh3824_offer_filters import _event, _experience, _group_buy
@@ -24,7 +24,7 @@ def _farm(db, name):
 
 def test_nothing_open_no_tab(client, db):
     assert _shown(client) is False
-    assert db.query(AdminSetting).filter_by(key=SETTING_KEY).count() == 0
+    assert db.query(AdminSetting).filter_by(key=OPPORTUNITIES_TAB_KEY).count() == 0
 
 
 def test_many_offers_of_two_businesses_are_not_enough(client, db):
@@ -49,12 +49,12 @@ def test_three_businesses_bring_the_tab_and_it_stays(client, db):
     _group_buy(db, _farm(db, "חווה ג"))
     assert _shown(client) is True
     # Everything is over: the tab stays, and the row was written once.
-    since = db.get(AdminSetting, SETTING_KEY).value
+    since = db.get(AdminSetting, OPPORTUNITIES_TAB_KEY).value
     db.query(Event).update({Event.is_active: False})
     db.commit()
     assert _shown(client) is True
     db.expire_all()
-    assert db.get(AdminSetting, SETTING_KEY).value == since
+    assert db.get(AdminSetting, OPPORTUNITIES_TAB_KEY).value == since
 
 
 def test_a_surprise_bag_counts(client, db, shop, rescue_on):
@@ -68,7 +68,7 @@ def test_a_surprise_bag_counts(client, db, shop, rescue_on):
 def test_an_admin_save_of_the_settings_cannot_touch_it(client, db):
     admin = make_user(db, role="admin")
     resp = client.put(
-        "/admin/settings", json={SETTING_KEY: "x"}, headers=auth_header(admin)
+        "/admin/settings", json={OPPORTUNITIES_TAB_KEY: "x"}, headers=auth_header(admin)
     )
     assert resp.status_code == 200, resp.text
-    assert db.query(AdminSetting).filter_by(key=SETTING_KEY).count() == 0
+    assert db.query(AdminSetting).filter_by(key=OPPORTUNITIES_TAB_KEY).count() == 0
