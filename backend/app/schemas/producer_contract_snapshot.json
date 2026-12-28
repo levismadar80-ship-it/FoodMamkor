@@ -322,6 +322,7 @@
     ],
     "ProducerDetailOut.product_groups": [
       "hours",
+      "icon",
       "id",
       "name"
     ],
