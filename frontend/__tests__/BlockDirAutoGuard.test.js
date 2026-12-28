@@ -9,19 +9,23 @@ import path from "node:path";
 // inside the block gives the text its own order and leaves the block's side
 // to the page.
 //
-// Does NOT see: a computed `dir={…}`, a component that passes `dir` down, or
-// an inline element (a span) turned into a block by CSS. A field a person
-// types in (textarea, input) keeps `dir="auto"`: the text there follows the typing.
+// Does NOT see: a computed `dir={…}`, a component that passes `dir` down, a
+// `dir` written after another tag inside a prop (icon={<X />}), or an inline
+// element (a span) turned into a block by CSS. A field a person types in
+// (textarea, input) keeps `dir="auto"`: the text there follows the typing.
 
 const ROOT = path.join(__dirname, "..");
-const BLOCK_DIR_AUTO = /<(?:h[1-6]|p|li|div|dt|dd|td|th|figcaption|blockquote|section|article)\b(?:[^>"'`{]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})*?\sdir="auto"/g;
+const BLOCK = /^(?:h[1-6]|p|li|div|dt|dd|td|th|figcaption|blockquote|section|article)$/;
 
 const sources = ["app", "components"].flatMap((dir) =>
   fs.readdirSync(path.join(ROOT, dir), { recursive: true })
     .map((file) => path.join(dir, String(file)))
     .filter((file) => /\.(?:jsx?|tsx?)$/.test(file)));
 
-const hits = (code) => code.match(BLOCK_DIR_AUTO) ?? [];
+/** The blocks that carry `dir="auto"`: for each one, the last tag opened before it. */
+const hits = (code) => [...code.matchAll(/\sdir="auto"(?=[\s/>])/g)]
+  .map((at) => [...code.slice(0, at.index).matchAll(/<([A-Za-z]\w*)/g)].at(-1)?.[1] ?? "")
+  .filter((tag) => BLOCK.test(tag));
 
 describe("a block of text starts at the page's side", () => {
   it("finds the wrong shape, and lets the right ones pass", () => {
