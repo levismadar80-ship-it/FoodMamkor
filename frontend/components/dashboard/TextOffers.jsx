@@ -100,12 +100,14 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
   const [undo, setUndo] = useState(/** @type {{ text: string, before?: string, after?: string, offer?: Offer } | null} */ (null));
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
 
-  const { refocus } = state;
+  // Every accept remounts this block, so once per mount is enough.
+  const { takeFocus } = state;
+  const asked = useRef(false);
   useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    box.current?.focus();
-  }, [refocus]);
+    if (asked.current) return;
+    asked.current = true;
+    if (takeFocus()) box.current?.focus();
+  }, [takeFocus]);
 
   const offers = state.offers.filter((o) => o.kind !== "fact" || !hints.isDismissed(`about:${o.code}`));
 

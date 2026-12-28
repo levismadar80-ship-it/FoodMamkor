@@ -97,7 +97,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     await act(async () => {
-      fireEvent.submit(screen.getByTestId("order-sheet-send").closest("form"));
+      fireEvent.submit(screen.getByTestId("order-sheet-send"));
     });
     const [path, body] = vi.mocked(api.post).mock.calls.at(-1);
     expect(path).toBe("/producers/me/product-orders/manual");
@@ -123,7 +123,7 @@ describe("OrderSheet when the owner adds an order", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.change(hour, { target: { value: "17" } });
     await act(async () => {
-      fireEvent.submit(screen.getByTestId("order-sheet-send").closest("form"));
+      fireEvent.submit(screen.getByTestId("order-sheet-send"));
     });
     const [path, body] = vi.mocked(api.post).mock.calls.at(-1);
     expect(path).toBe("/producers/me/product-orders/manual");

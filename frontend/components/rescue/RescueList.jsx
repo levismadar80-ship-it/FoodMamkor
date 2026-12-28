@@ -215,13 +215,15 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const typeKeys = counts ? shownKeys({ keys: BAG_TYPE_KEYS, counts, active: pickedTypes }) : [...pickedTypes];
   // No row when every bag is of one kind: it would be the same as «הכול».
   const mixedTypes = new Set((offers ?? []).map(bagType)).size > 1;
+  const typeChips = typeKeys.map((key) => {
+    const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
+    return { key, label: filterLabel(key), icon: Icon ? <Icon size={16} className={DISCOVERY_CHIP_ICON} /> : null };
+  });
+  const rowChips = [{ key: "all", label: t("list.filters.all"), icon: null }, ...typeChips];
   const typeRow = hasBags && ((mixedTypes && typeKeys.length > 0) || pickedTypes.size > 0) ? (
     <div data-testid="rescue-types">
       <ChipScrollRow variant="category" ariaLabel={t("list.filters.group_type")} activeKeys={pickedTypes}
-        data-chip-gate="dropZeroChips" chips={[{ key: "all", label: t("list.filters.all") }, ...typeKeys.map((key) => {
-          const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
-          return { key, label: filterLabel(key), icon: Icon ? <Icon size={16} className={DISCOVERY_CHIP_ICON} /> : null };
-        })]}
+        data-chip-gate="dropZeroChips" chips={rowChips}
         onChipClick={(key) => setFilters((previous) => key === "all"
           ? new Set([...previous].filter((k) => !BAG_TYPE_KEYS.includes(k))) : toggleFilter(previous, key))} />
     </div>

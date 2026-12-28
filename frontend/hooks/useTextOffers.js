@@ -86,7 +86,12 @@ export default function useTextOffers(profile, reload) {
 
   return {
     offers: list(),
-    refocus,
+    /** True once, right after an accept remounted the cards. */
+    takeFocus: () => {
+      const wanted = refocus.current;
+      refocus.current = false;
+      return wanted;
+    },
     /** After «תיאור העסק» was saved. @param {any} saved @param {boolean} changed the description itself changed */
     onSaved: (saved, changed) => {
       setSeen((before) => [...new Set([...(before ?? []), ...factOffers(saved)])]);
