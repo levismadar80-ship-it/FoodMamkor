@@ -65,9 +65,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | One choice among a few, each with a line of explanation: bordered radio rows inside a `<fieldset>`, all of them staying on screen (the billing track) | `ui/RadioCard.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
-| One photo in a form | `ui/PhotoField.jsx` | `FileInputKeyboardAccessibility` |
+| One photo in a form | `ui/PhotoField.jsx` | — |
 | A titled part of a long owner form, all on one page | `ui/FormSection.jsx` | `ExperienceFormSections` |
-| Several picks from a short list as toggle chips; the host holds the value and any cap | `ui/ToggleChips.jsx` | — |
+| Several picks from a short closed list as toggle chips (aria-pressed) in one group; the host holds the value and any cap | `ui/ToggleChips.jsx` | — |
 | A button whose look is the caller's (a row, a card): `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial, an owner's / host's on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |

@@ -2185,7 +2185,6 @@
       "loading": "Loading…",
       "not_found_title": "Group buy not found",
       "back_to_list": "Back to group buys",
-      "back_to_list_arrow": "Back to group buys",
       "funded_title": "Price unlocked!",
       "funded_subtitle": "The group reached its goal! To arrange your order, contact {name}",
       "cancelled": "This group buy was cancelled.",

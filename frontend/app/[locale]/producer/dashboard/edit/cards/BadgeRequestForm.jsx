@@ -149,7 +149,7 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
 }
 
 /** @param {{ form: ReturnType<typeof useRequestForm>, t: (k: string) => string, idPrefix: string, required: boolean }} props */
-function PhotoField({ form, t, idPrefix, required }) {
+function BadgePhotoField({ form, t, idPrefix, required }) {
   return (
     <div className="space-y-1.5">
       <span className="text-sm font-medium block">
@@ -240,7 +240,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
           data-testid={`${idPrefix}-body-name`}
         />
       )}
-      <PhotoField form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
+      <BadgePhotoField form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
       <AiNotice kind="certificate" testId={`${idPrefix}-notice`} />
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
