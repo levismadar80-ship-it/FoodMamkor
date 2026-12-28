@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.market import MARKET
 from app.models import Event
+from app.services.address_line import address_line
 from app.services.listing_delivery_filters import _city_matches  # noqa: PLC2701
 from app.services.mcp_directory import site_url
 from app.services.offer_supply import public_event_feed_query
@@ -34,7 +35,7 @@ ALL_TOWNS_NAME = "אירועים במהמקור"
 TOWN_NAME = "אירועים ב{city} · מהמקור"
 
 
-def _when(event: Event) -> list[str]:
+def _start_end_lines(event: Event) -> list[str]:
     """Israel's wall clock as UTC; an event with no hour is an all-day entry."""
     day = cast(date, event.event_date)
     if event.event_time is None:
@@ -52,14 +53,14 @@ def _when(event: Event) -> list[str]:
 
 def _entry(event: Event, now: datetime) -> list[str]:
     url = site_url(f"events/{event.id}")
-    place = ", ".join(str(p) for p in (event.location, event.city) if p)
+    place = address_line(cast(str | None, event.location), cast(str | None, event.city))
     host = str(event.producer.name) if event.producer else ""
     return [
         "BEGIN:VEVENT",
         # The same UID as the «הוספה ליומן» file of the event's page.
         f"UID:event-{event.id}@{MARKET.site_domain}",
         f"DTSTAMP:{_ics_time(now)}",
-        *_when(event),
+        *_start_end_lines(event),
         f"SUMMARY:{_escape(_no_links(str(event.title)))}",
         *([f"LOCATION:{_escape(place)}"] if place else []),
         f"DESCRIPTION:{_escape(chr(10).join(p for p in (_no_links(host), url) if p))}",

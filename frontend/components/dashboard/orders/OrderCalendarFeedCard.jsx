@@ -34,6 +34,7 @@ import { showToast } from "@/lib/toast";
 /** @param {{ url: string }} props */
 function FreshLink({ url }) {
   const t = useTranslations("dashboard.producer.orders.feed");
+  const tCommon = useTranslations("common");
   const copy = async () => {
     if (await copyText(url)) showToast.success(t("copied"));
   };
@@ -47,10 +48,10 @@ function FreshLink({ url }) {
           {t("copy")}
         </Button>
         <Button variant="outlined" size="sm" onClick={() => window.open(googleHref(url), "_blank", "noopener")} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-google">
-          {t("google")}
+          {tCommon("add_to_google_calendar")}
         </Button>
         <Button variant="outlined" size="sm" onClick={() => { window.location.href = webcalHref(url); }} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-iphone">
-          {t("iphone")}
+          {tCommon("add_to_iphone_calendar")}
         </Button>
       </ActionRow>
       <p className="text-xs text-fg-muted">{t("private_note")}</p>

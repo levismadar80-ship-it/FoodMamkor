@@ -27,6 +27,7 @@ import { eventsFeedUrl, googleHref, webcalHref } from "@/lib/calendar-links";
 /** @param {{ city: string, cityName: string }} props `city` as the list asks for it, `cityName` as the page says it */
 export default function EventsCalendarCard({ city, cityName }) {
   const t = useTranslations("events.list.calendar_feed");
+  const tCommon = useTranslations("common");
   const url = eventsFeedUrl(city);
   const look = buttonLook("outlined", "sm");
   return (
@@ -39,11 +40,11 @@ export default function EventsCalendarCard({ city, cityName }) {
         <ActionRow>
           <a href={webcalHref(url)} className={look} data-testid="events-feed-iphone">
             <CalendarPlus size={18} aria-hidden="true" />
-            {t("iphone")}
+            {tCommon("add_to_iphone_calendar")}
           </a>
           <a href={googleHref(url)} target="_blank" rel="noopener noreferrer" className={look} data-testid="events-feed-google">
             <CalendarPlus size={18} aria-hidden="true" />
-            {t("google")}
+            {tCommon("add_to_google_calendar")}
           </a>
         </ActionRow>
         <p className="text-xs text-fg-muted">{t("google_note")}</p>
