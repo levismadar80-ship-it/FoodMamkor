@@ -23,6 +23,7 @@ from app.services.producer_approval import (  # MEH-4467
     assert_still_says_how,
     live_and_says_how,
 )
+from app.services.order_places import pickup_spots, tell_pickups_moved  # MEH-4467
 from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
@@ -401,7 +402,10 @@ def locations_of(db: Session, producer_id: UUID) -> list[ProducerLocation]:
 
 
 def add_location(
-    db: Session, producer_id: UUID, data: ProducerLocationCreate
+    db: Session,
+    producer_id: UUID,
+    data: ProducerLocationCreate,
+    background_tasks: BackgroundTasks,
 ) -> ProducerLocation:
     reject_same_city_without_label(db, producer_id, data.city, data.label)
     existing_count = (
@@ -410,6 +414,7 @@ def add_location(
         .count()
     )
     enforce_cap(existing_count, "locations")  # MEH-3022
+    spots = pickup_spots(db, producer_id)  # MEH-4467
     loc = ProducerLocation(producer_id=producer_id, **data.model_dump())
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)
@@ -448,6 +453,8 @@ def add_location(
         # than run unconditionally: adding a SECOND, non-primary pickup point
         # says nothing about where the business is.
         _sync_producer_city_from_primary(db, producer_id)
+        # A new main branch moves every order that names no point (MEH-4467).
+        tell_pickups_moved(db, loc.producer, spots, background_tasks)
     db.commit()
     db.refresh(loc)
     return loc
@@ -457,6 +464,7 @@ def edit_location(
     db: Session,
     loc: ProducerLocation,
     data: ProducerLocationUpdate,
+    background_tasks: BackgroundTasks,
     *,
     check_text: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProducerLocation:
@@ -467,6 +475,8 @@ def edit_location(
     data = merge_row_edit(  # MEH-3625
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
     )
+    # Read after the merge locked the row, or two equal saves both see a move.
+    spots = pickup_spots(db, producer_id)  # MEH-4467
     patch = data.model_dump(exclude_unset=True)
     if check_text is not None:
         check_text(patch)
@@ -558,6 +568,7 @@ def edit_location(
         _sync_producer_city_from_primary(db, producer_id)
 
     assert_still_says_how(db, loc.producer, says_how)  # MEH-4467
+    tell_pickups_moved(db, loc.producer, spots, background_tasks)  # MEH-4467
     db.commit()
     db.refresh(loc)
     return loc
@@ -635,7 +646,7 @@ def create_my_location(
     # admin hears about when the business is already approved.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     _check_location_text(db, user, None, data.model_dump(), background_tasks)
-    loc = add_location(db, user.producer_id, data)  # type: ignore[arg-type]
+    loc = add_location(db, user.producer_id, data, background_tasks)  # type: ignore[arg-type]
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
     return loc
 
@@ -658,6 +669,7 @@ def update_owner_location(
         db,
         loc,
         data,
+        background_tasks,
         check_text=lambda patch: _check_location_text(
             db, user, loc, patch, background_tasks
         ),

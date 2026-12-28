@@ -4281,6 +4281,7 @@
         "registration_moved": "Event time or place changed",
         "registration_dropped": "Event or workshop cancelled, to registrants",
         "registration_updated": "Event sign-up update",
+        "pickup_updated": "A pickup place or allergens changed, to whoever is waiting",
         "registration_reminder": "Event or workshop reminder",
         "owner_new_interest": "New interest in an experience, to the business",
         "interest_date_opened": "Experience date opened",

@@ -18,6 +18,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_verified_email
+from app.config import settings
 from app.database import get_db
 from app.models.models import (
     GroupBuy,
@@ -50,6 +51,7 @@ from app.services.group_buy_pickup_text import (
     pickup_window_he,
 )
 from app.services.group_buy_no_show import group_or_404
+from app.services.registration_emails import send_pickup_updated  # MEH-4467
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
 
@@ -345,23 +347,74 @@ def _set_allergens_and_place(
     people already joined emails each of them (safety: she joined on the old
     list)."""
     sent = data.model_fields_set
+    new_list = False
     if "allergens" in sent and (gb.allergens or None) != (data.allergens or None):
         gb.allergens = data.allergens  # type: ignore[assignment]
-        emails = participant_emails(db, gb)
-        if emails:
-            # MEH-4900
-            capacity.refuse_many_notices(gb, "allergens", background_tasks)
-            background_tasks.add_task(
-                send_allergens_changed,
-                emails,
-                str(gb.title),
-                str(gb.id),
-                test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
-            )
-    if "pickup_location_id" in sent:
-        gb.pickup_location_id = own_location(  # type: ignore[assignment]
-            db, gb.producer_id, data.pickup_location_id
+        new_list = True
+    where = _move_branch(db, gb, data) if "pickup_location_id" in sent else ""
+    emails = participant_emails(db, gb) if new_list or where else []
+    test_cause = bool(gb.producer and gb.producer.is_test)  # MEH-2952
+    if emails and new_list:
+        capacity.refuse_many_notices(gb, "allergens", background_tasks)  # MEH-4900
+    if emails and where:
+        capacity.refuse_many_notices(gb, "place", background_tasks)
+    if emails and not where:
+        background_tasks.add_task(
+            send_allergens_changed,
+            emails,
+            str(gb.title),
+            str(gb.id),
+            test_cause=test_cause,
         )
+        return
+    # Both changed in one save: one email, the allergens first (safety).
+    also = "רשימת האלרגנים השתנתה, וכדאי לבדוק אותה לפני האיסוף. "
+    for email in emails:  # MEH-4467
+        background_tasks.add_task(
+            send_pickup_updated,
+            email,
+            f"קבוצת הרכישה «{gb.title}»",
+            f"בית העסק עדכן את קבוצת הרכישה «{gb.title}». "
+            f"{also if new_list else ''}{where}",
+            ("לדף הקבוצה", f"{settings.frontend_url}/group-buys/{gb.id}"),
+            test_cause=test_cause,
+        )
+
+
+def _move_branch(db: Session, gb: GroupBuy, data: GroupBuySettingsUpdate) -> str:
+    """Set the pickup branch. The sentence for whoever joined, or "" when it
+    is the same place or does not concern them."""
+    place_before = _place_of(db, gb)
+    gb.pickup_location_id = own_location(  # type: ignore[assignment]
+        db, gb.producer_id, data.pickup_location_id
+    )
+    place = _place_of(db, gb)
+    # A new pickup time in the same save sends its own email, which names the
+    # place; a delivery-only group shows no place.
+    if (
+        place in ("", place_before)
+        or _moves_window(gb, data)
+        or (gb.pickup_ends_at and gb.pickup_ends_at <= utc_now())
+        or is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
+    ):
+        return ""
+    instead = f" (במקום {place_before})" if place_before else ""
+    return f"מקום האיסוף החדש: {place}{instead}."
+
+
+def _moves_window(gb: GroupBuy, data: GroupBuySettingsUpdate) -> bool:
+    return "pickup_starts_at" in data.model_fields_set and (
+        gb.pickup_starts_at,
+        gb.pickup_ends_at,
+    ) != (data.pickup_starts_at, data.pickup_ends_at)  # type: ignore[comparison-overlap]
+
+
+def _place_of(db: Session, gb: GroupBuy) -> str:
+    """By id: a branch set in this request is not flushed yet."""
+    if not gb.pickup_location_id:
+        return ""
+    line = place_line(db.get(ProducerLocation, gb.pickup_location_id))
+    return line.removeprefix("איפה: ").strip()
 
 
 def _set_outside(
