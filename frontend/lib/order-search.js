@@ -14,10 +14,11 @@ import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { ListBusinessOrdersProducersMeProductOrdersGetResponse } from "@/lib/generated/api.zod";
 import { PAGE_LIMIT } from "@/lib/product-orders";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's bounds (product_order_search.py SEARCH_MIN / SEARCH_MAX).
-const SEARCH_MIN = 2;
-export const SEARCH_MAX = 60;
+const SEARCH_MIN = SHARED.order_search_min;
+export const SEARCH_MAX = SHARED.order_search_max;
 // A search starts once she stops typing for this long.
 const TYPING_PAUSE_MS = 300;
 

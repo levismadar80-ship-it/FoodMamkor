@@ -14,6 +14,7 @@
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { addDays } from "@/lib/order-date";
 import { RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * The form's state. Quantity and price hold the input's text while it is
@@ -30,8 +31,8 @@ export const EVERY_DAY = 127;
 /** The first day a holiday may start (tomorrow is the bags screen's) and how far
  * ahead it may end: HOLIDAY_FIRST_DAY and HOLIDAY_DAYS_AHEAD in
  * backend/app/schemas/rescue_schedule.py. */
-export const HOLIDAY_FIRST_DAY = 2;
-export const HOLIDAY_DAYS_AHEAD = 120;
+export const HOLIDAY_FIRST_DAY = SHARED.rescue_holiday_first_day;
+export const HOLIDAY_DAYS_AHEAD = SHARED.rescue_holiday_days_ahead;
 // Tomorrow is skipped on the bags screen; the list here starts the day after.
 const FIRST_LISTED = 2;
 

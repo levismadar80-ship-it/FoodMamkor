@@ -22,6 +22,11 @@ const WEEKS = {
 };
 const EVERY = { he: { 7: /פעם בשבוע/ }, en: { 7: /one a week|once a week/i } };
 const days = (n) => ({ he: new RegExp(`(^|\\D)${n} (יום|הימים)`), en: new RegExp(`(^|\\D)${n} days`, "i") });
+// The bare number, as each language writes it (10,000), and not inside a longer one.
+const num = (n) => {
+  const written = `(?:${n}|${n.toLocaleString("en-US")})`;
+  return { he: new RegExp(`(^|[^\\d,.])${written}(?![\\d]|[,.]\\d)`), en: new RegExp(`(^|[^\\d,.])${written}(?![\\d]|[,.]\\d)`) };
+};
 const words = (table, n) => ({ he: table.he[n], en: table.en[n] });
 
 const NO_SHOW = [
@@ -44,6 +49,32 @@ const ROWS = [
   ["new_rescue_alert_every_days", words(EVERY, server.new_rescue_alert_every_days), ["rescue_guide.customer_after"]],
   ["order_no_show_limit", words(TWICE, server.order_no_show_limit), ["dashboard.producer.orders.actions.no_show_lead"]],
   ["order_no_show_window_days", days(server.order_no_show_window_days), ["dashboard.producer.orders.actions.no_show_lead"]],
+  ["order_daily_limit_max", num(server.order_daily_limit_max), ["dashboard.producer.orders.products.limit_invalid"]],
+  ["product_price_max", num(server.product_price_max), ["product_variants.price_invalid", "settings.products.errors.price_too_high"]],
+  ["product_price_min", num(server.product_price_min), ["product_variants.price_invalid", "settings.products.errors.price_min_too_low"]],
+  ["course_meetings_min", num(server.course_meetings_min), ["experiences.new.course_error"]],
+  ["course_meetings_max", num(server.course_meetings_max), ["experiences.new.course_max"]],
+  ["experience_sessions_max", num(server.experience_sessions_max), ["experiences.new.sessions_max", "guides.events_workshops.body.s0.i3"]],
+  ["max_cuisine_styles", num(server.max_cuisine_styles), ["dashboard.producer.categories.cuisine_helper", "dashboard.producer.categories.cuisine_limit"]],
+  ["group_buy_price_tiers_max", num(server.group_buy_price_tiers_max), ["group_buys.dashboard.form.tiers_help"]],
+  ["max_request_photos", num(server.max_request_photos), ["recommend.own.field_photos_label"]],
+  ["max_review_photos", num(server.max_review_photos), ["reviews.photo_hint"]],
+  ["max_producer_categories", num(server.max_producer_categories), ["admin.producers.form.category_cap_hint", "forms.category_selector.cap_hint"]],
+  ["google_min_reviews", num(server.google_min_reviews), ["admin.producers.form.fields.google_place_id_hint", "admin.producers.form.fields.google_place_low_reviews", "admin.producers.review.google_place.too_few_reviews"]],
+  ["max_faqs", num(server.max_faqs), ["business_features.items.faq_answers.label"]],
+  ["max_partner_stores", num(server.max_partner_stores), ["partner_stores.names_too_many"]],
+  ["max_partner_store_name", num(server.max_partner_store_name), ["partner_stores.name_too_long"]],
+  ["password_min_length", num(server.password_min_length), ["auth.register.producer.validation.password_complexity", "forms.password.placeholder_default"]],
+  ["max_event_repeat_weeks", num(server.max_event_repeat_weeks), ["events.form.repeat.error_too_long"]],
+  ["menu_files_per_read", num(server.menu_files_per_read), ["error.api.signup_import_too_big"]],
+  ["latin_slug_max", num(server.latin_slug_max), ["admin.producers.consent_publish.slug_hint"]],
+  ["offer_headline_max", num(server.offer_headline_max), ["producer.offer.custom_hint", "producer.offer.headline_hint"]],
+  ["payment_note_max", num(server.payment_note_max), ["dashboard.producer.payment_info.note_help"]],
+  ["max_products", num(server.max_products), ["settings.products.menu_import.cap"]],
+  ["business_description_max", num(server.business_description_max), ["guides.business_story.body.s0.i4"]],
+  ["rescue_max_qty_per_offer", num(server.rescue_max_qty_per_offer), ["rescue_guide.setup_3_body"]],
+  ["ExperienceCreate.duration_minutes", num(server.field_range.ExperienceCreate.duration_minutes.max), ["experiences.new.error_duration_range"]],
+  ["ProducerUpdate.recommended_note", num(server.field_max.ProducerUpdate.recommended_note), ["admin.producers.form.fields.recommended_note_hint"]],
   ["DASHBOARD_ADVANCE_DAYS", words(WEEKS, DASHBOARD_ADVANCE_DAYS), ["guides.seasonal_calendar.body.s4.i0"]],
   ["BANNER_ADVANCE_DAYS", words(WEEKS, BANNER_ADVANCE_DAYS), ["guides.seasonal_calendar.body.s4.i1"]],
 ];
@@ -63,5 +94,21 @@ describe("numbers in the site's texts equal the code (MEH-4780)", () => {
   it.each(cases)("%s is what %s says (%s)", (name, key, locale, pattern) => {
     expect(pattern, `${name} changed to a value with no wording in this test; add it and fix the text`).toBeInstanceOf(RegExp);
     expect(read(locale === "he" ? he : en, key)).toMatch(pattern);
+  });
+});
+
+// «תוך 3 ימי עסקים» stands in some 25 places and no code holds it: the promise
+// on the contact page is the one, and every other text repeats it.
+describe("one response time in every text", () => {
+  const PROMISE = { he: /(?:תוך|עד) (\d+) ימי עסקים/g, en: /within (\d+) business days/gi };
+  const strings = (node, at = "") => (typeof node === "string" ? [[at, node]] : Object.entries(node ?? {}).flatMap(([k, v]) => strings(v, at ? `${at}.${k}` : k)));
+  const promises = (messages, locale) => strings(messages).flatMap(([key, text]) => [...text.matchAll(PROMISE[locale])].map((m) => [key, m[1]]));
+  const ours = [...read(he, "contact.response_sla").matchAll(PROMISE.he)][0]?.[1];
+
+  it("the contact page states it", () => expect(ours).toMatch(/^\d+$/));
+  it.each([["he", he], ["en", en]])("%s: nobody promises another number", (locale, messages) => {
+    const all = promises(messages, locale);
+    expect(all.length).toBeGreaterThan(10);
+    expect(all.filter(([, n]) => n !== ours)).toEqual([]);
   });
 });

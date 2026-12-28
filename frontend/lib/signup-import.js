@@ -21,14 +21,15 @@
 import { useMemo } from "react";
 import { hash } from "@/lib/brand-seeds";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
+import SHARED from "@/lib/server-constants.json";
 
 export const PENDING_KEY = "mehamakor.signup_import";
 // A signup waits for an email link; two weeks is the /v/ link's life too.
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
-const MAX_ROWS = 100;
+const MAX_ROWS = SHARED.menu_rows_max;
 // backend ProducerRegister.website max_length: a longer link (tracking
 // parameters) would refuse the whole signup over a field no step shows.
-const MAX_WEBSITE = 200;
+const MAX_WEBSITE = SHARED.field_max.ProducerRegister.website;
 
 /** @param {any} v  stored by an older or tampered page: only booleans and a count pass */
 const readInfoFrom = (v) =>

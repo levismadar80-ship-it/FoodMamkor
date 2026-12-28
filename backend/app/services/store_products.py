@@ -32,7 +32,12 @@ from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 
-from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT
+from app.limits import (
+    MAX_PRODUCTS,
+    MAX_VARIANTS_PER_PRODUCT,
+    PRODUCT_PRICE_MAX,
+    PRODUCT_PRICE_MIN,
+)
 from app.schemas.menu_import import MenuRow, MenuSize
 from app.services.outside_fetch import FetchRefused, Page, fetch_page
 from app.services.site_scan import SiteScan
@@ -41,8 +46,6 @@ logger = logging.getLogger(__name__)
 
 _DESC_CAP = 500
 _NAME_CAP = 200
-_PRICE_MIN = Decimal("1")
-_PRICE_MAX = Decimal("10000")
 _TAG = re.compile(r"<[^<>]+>")
 # Tags and spaces are cut after this many characters: enough for any real text
 # around a 500-character description, and a bound on a hostile site's 5 MB string.
@@ -82,7 +85,7 @@ def _store_price(value: Any) -> Decimal | None:
         price = Decimal(_plain_number(match.group(0)))
     except InvalidOperation:
         return None
-    if not _PRICE_MIN <= price <= _PRICE_MAX:
+    if not PRODUCT_PRICE_MIN <= price <= PRODUCT_PRICE_MAX:
         return None
     return price.quantize(Decimal("0.01"))
 

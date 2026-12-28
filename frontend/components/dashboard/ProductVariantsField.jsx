@@ -52,8 +52,8 @@ export function rowsFrom(variants) {
 }
 
 // The product's own price bounds (ProductCreate.price_min), as the server holds.
-const PRICE_MIN = 1;
-const PRICE_MAX = 10000;
+const PRICE_MIN = SHARED.product_price_min;
+const PRICE_MAX = SHARED.product_price_max;
 
 /** A typed price in shekels, or NaN when it is not one. A comma counts as a point. @param {string} text */
 function shekelsOf(text) {

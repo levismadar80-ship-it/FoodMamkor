@@ -11,9 +11,10 @@
  * History:  MEH-4467 (creation).
  */
 import AxeBuilder from "@axe-core/playwright";
+import { sweepPages } from "../sweep-pages";
 import { test, expect } from "./_cloudinary-stub";
 
-const ROUTES = ["/", "/producers", "/about", "/join", "/join/pricing", "/join/for", "/contact"];
+const ROUTES = sweepPages("dark-contrast");
 
 for (const route of ROUTES) {
   test(`${route}: text contrast in dark mode`, async ({ page }) => {
@@ -21,7 +22,9 @@ for (const route of ROUTES) {
       localStorage.setItem("cookieConsent", "essential");
       localStorage.setItem("theme", "dark");
     });
-    await page.goto(route);
+    const answer = await page.goto(route);
+    // The «page not found» screen has a title and dark text too, and passed here as /join/for.
+    expect(answer?.status(), `control: ${route} answered`).toBe(200);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     // A light page would pass this test and say nothing.
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

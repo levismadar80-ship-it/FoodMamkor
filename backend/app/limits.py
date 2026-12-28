@@ -23,6 +23,7 @@ DO NOT lower a cap without checking live data first — a business already above
 a new cap can no longer save its own form.
 """
 
+from decimal import Decimal
 from typing import Any
 from fastapi import HTTPException
 
@@ -34,6 +35,12 @@ OPENING_HOURS_MAX = 2000
 ID_TOKEN_MAX = 16_384  # Google's and Apple's sign-in tokens are 1–2 thousand
 SEARCH_TERM_IN_MAX = 500  # services/search_terms.py keeps far less
 TYPICAL_ITEM_MAX = 300
+
+# --- A product's price, in shekels -------------------------------------------
+# Every form that sets a price reads these: the products, the menu and the
+# admin's schemas here, and the site through scripts/shared_constants.py.
+PRODUCT_PRICE_MIN = Decimal(1)
+PRODUCT_PRICE_MAX = Decimal(10000)
 
 # --- Per-business caps (rows a business may own) -----------------------------
 

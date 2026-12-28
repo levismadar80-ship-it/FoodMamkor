@@ -4,7 +4,7 @@
  *           its words cut («…»). A new cut fails here and names the element,
  *           so it stops the PR instead of waiting for someone to read a
  *           screenshot. Sapir 22/12: «איך האתרים הגדולים מונעים».
- * How:      every page of the lists below at 375, then 360 and 320 in the same
+ * How:      every public page (../sweep-pages.ts) and owner screen at 375, then 360 and 320 in the same
  *           load. _cut-labels.ts measures; CUT_ON_PURPOSE is the short list of
  *           words the design cuts, each with its reason. Fix a new cut by
  *           letting the text wrap or giving it room, not by adding an entry.
@@ -20,27 +20,11 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
 import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { sweepPages } from "../sweep-pages";
 import { signInAs } from "./_real-session";
 
 const WIDTHS = [375, 360, 320];
-const PUBLIC = [
-  "/",
-  "/producers",
-  "/map",
-  "/events",
-  "/experiences",
-  "/group-buys",
-  "/about",
-  "/about/for-businesses",
-  "/about/for-businesses/guides",
-  "/join",
-  "/join/tools",
-  "/register",
-  "/register/producer",
-  "/login",
-  "/join/pricing",
-  "/contact",
-];
+const PUBLIC = sweepPages("cut-labels");
 // A preview leaves on its own (_owner-sweep.ts expectedLanding); a flagged page
 // is a 404 by design when its build flag is off.
 const OWNER = PAGES.filter((p) => !p.endsWith("/preview") && !FLAGGED[p]);

@@ -74,6 +74,7 @@ import { clearFieldError, fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -781,8 +782,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             id="experience-duration"
             label={<>{t("field_duration")} <OptionalMark /></>}
             type="number"
-            min="15"
-            max="1440"
+            min={SHARED.field_range.ExperienceCreate.duration_minutes.min}
+            max={SHARED.field_range.ExperienceCreate.duration_minutes.max}
             value={form.duration_minutes}
             onChange={setField("duration_minutes")}
             placeholder={t("field_duration_placeholder")}

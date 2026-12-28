@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.config import WATCHDOG_INTERVAL_MINUTES
 from app.config import settings
 from app import startup
 from app.services import job_heartbeat
@@ -153,7 +154,7 @@ JOBS = [
         "_run_watchdog_job",
         "auto-reply-watchdog",
         "interval",
-        job_heartbeat.WATCHDOG_INTERVAL_MINUTES,
+        WATCHDOG_INTERVAL_MINUTES,
     ),
     (
         "_run_analytics_rollup_job",

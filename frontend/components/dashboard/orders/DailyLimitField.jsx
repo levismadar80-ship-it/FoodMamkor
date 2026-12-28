@@ -21,8 +21,9 @@ import { useTranslations } from "next-intl";
 
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import SHARED from "@/lib/server-constants.json";
 
-export const LIMIT_MAX = 999;
+export const LIMIT_MAX = SHARED.order_daily_limit_max;
 
 /**
  * The field's text → the limit to save: null for empty, undefined when it is

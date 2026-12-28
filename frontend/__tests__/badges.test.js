@@ -68,7 +68,7 @@ describe("BADGE_PRIORITY", () => {
     // MEH-2716: 14 → 15 (rescue_saving), both together.
     // MEH-4406: 20 → 22 (in_season_fruit, in_season_veg), both together.
     expect(BADGE_PRIORITY).toHaveLength(22);
-    expect(Object.keys(BADGE_CONFIG)).toHaveLength(22);
+    expect(Object.keys(BADGE_CONFIG)).toHaveLength(BADGE_PRIORITY.length);
     // MEH-2047: absence in BOTH structures, the same pair-check the products
     // removal above uses — a count alone would pass if something else were
     // added in the same commit that removed this.

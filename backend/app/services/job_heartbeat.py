@@ -68,7 +68,6 @@ IDENTITY_SCAN_CRON = "15 3 * * *"
 # clock. Three mornings because there is no persistent jobstore: a restart over
 # the 1st would otherwise lose the month. The service sends once per month.
 BILLING_START_SIGNAL_CRON = "0 5 1-3 * *"  # MEH-3413
-WATCHDOG_INTERVAL_MINUTES = 5  # MEH-509
 SEMANTIC_REFRESH_INTERVAL_MINUTES = 60  # MEH-4369: business embeddings
 RESCUE_DIGEST_INTERVAL_MINUTES = 5  # MEH-2756
 PRODUCT_ORDERS_INTERVAL_MINUTES = 2  # MEH-3296: order expiry + outbox tick

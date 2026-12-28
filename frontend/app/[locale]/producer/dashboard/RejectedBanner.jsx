@@ -36,11 +36,11 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 
-// Mirrors constants.MAX_PRODUCER_RESUBMISSIONS. The server is the authority
-// (409 past it); this only decides whether to draw the button at all, so a
-// drift here is a cosmetic mismatch, never a bypass.
-export const MAX_RESUBMISSIONS = 3;
+// constants.MAX_PRODUCER_RESUBMISSIONS. The server is the authority (409 past
+// it); this only decides whether to draw the button at all.
+export const MAX_RESUBMISSIONS = SHARED.max_producer_resubmissions;
 
 const EDIT_HUB = "/producer/dashboard/edit";
 

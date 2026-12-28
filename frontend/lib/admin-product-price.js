@@ -11,8 +11,9 @@
  *           backend/app/schemas/catalog.py AdminProductPriceIn (the server's).
  * History:  MEH-3943 (moved out of DraftProductsPanel, MEH-3973's rule).
  */
+import SHARED from "@/lib/server-constants.json";
 
-const PRICE_MAX = 10000;
+const PRICE_MAX = SHARED.product_price_max;
 
 /**
  * @param {{ price_min: string, price_max: string }} f
@@ -25,7 +26,7 @@ export function priceErrors(f, tErr) {
   const min = Number(f.price_min);
   if (f.price_min === "") {
     if (f.price_max !== "") errors.price_min = tErr("price_required");
-  } else if (!(min >= 1)) errors.price_min = tErr("price_min_too_low");
+  } else if (!(min >= SHARED.product_price_min)) errors.price_min = tErr("price_min_too_low");
   else if (min > PRICE_MAX) errors.price_min = tErr("price_too_high");
   if (f.price_max !== "") {
     const max = Number(f.price_max);

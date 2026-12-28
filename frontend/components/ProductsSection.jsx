@@ -66,6 +66,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -84,12 +85,12 @@ function validateProductForm(f, tErr) {
     if (f.price_max !== "") errors.price_min = tErr("price_required");
   } else {
     const minNum = Number(f.price_min);
-    if (minNum < 1) errors.price_min = tErr("price_min_too_low");
-    else if (minNum > 10000) errors.price_min = tErr("price_too_high");
+    if (minNum < SHARED.product_price_min) errors.price_min = tErr("price_min_too_low");
+    else if (minNum > SHARED.product_price_max) errors.price_min = tErr("price_too_high");
   }
   if (f.price_max !== "") {
     const maxNum = Number(f.price_max);
-    if (maxNum > 10000) errors.price_max = tErr("price_too_high");
+    if (maxNum > SHARED.product_price_max) errors.price_max = tErr("price_too_high");
     else if (f.price_min !== "" && maxNum < Number(f.price_min)) errors.price_max = tErr("price_max_below_min");
   }
   return { ...errors, ...costErrors(f, tErr) }; // MEH-3962: the field shows its own message
@@ -1128,8 +1129,8 @@ function PriceField({ id, label, optionalSuffix, value, onChange, placeholder, r
       }
       required={required}
       type="number"
-      min={1}
-      max={10000}
+      min={SHARED.product_price_min}
+      max={SHARED.product_price_max}
       step={0.5}
       value={value}
       onChange={onChange}

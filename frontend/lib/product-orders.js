@@ -37,13 +37,14 @@ import { addDays } from "@/lib/order-date";
 import { israelDay, isWeighedUnit } from "@/lib/order-basics";
 import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
+import SHARED from "@/lib/server-constants.json";
 
 export { israelDay };
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
 // answers 422 and the whole tab fails to load.
-export const PAGE_LIMIT = 50;
+export const PAGE_LIMIT = SHARED.order_list_page_max;
 // Fired after any order action, so the tab counter re-reads (use-orders-tab).
 export const ORDERS_CHANGED_EVENT = "product-orders-changed";
 // Accepted orders are read in full, page by page, up to this many pages each.
@@ -130,7 +131,7 @@ export function shekelsPlain(agorot) {
 /** «12.50» and the currency sign: shekelsText with the market's sign, for a sum outside a message. */
 export const orderSumText = (/** @type {number} */ agorot) => `${shekelsText(agorot)}\u00A0${MARKET.currencySymbol}`;
 
-const GRAMS_PER_STEP = 100;
+const GRAMS_PER_STEP = SHARED.weigh_step_grams;
 const GRAMS_PER_KG = 1000;
 
 /**

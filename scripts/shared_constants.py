@@ -56,13 +56,21 @@ def build() -> dict[str, object]:
         rescue,
         saved_carts,
     )
-    from app.routers import alerts, google_rating
+    from app.routers import (
+        alerts,
+        google_rating,
+        menu_import,
+        producer_name_check,
+        product_order_business,
+    )
     from app.schemas import (
         catalog,
         cities_match,
         delivery_time,
         experiences,
+        group_buys_requests,
         market_stands,
+        page_fill,
         partner_stores,
         payment_link,
         product_order_buy,
@@ -72,26 +80,36 @@ def build() -> dict[str, object]:
         recipes_outreach,
         site,
     )
-    from app.schemas import schemas
+    from app.schemas import producer as producer_schema
+    from app.schemas import product_orders as order_settings
+    from app.schemas import rescue_schedule, schemas
     from app.services import (
         category_slug,
+        course_meetings,
         delivery_validation,
         draft_preview,
+        experience_sessions,
         human_check,
+        menu_reader,
         password_policy,
+        product_daily_stock,
+        product_order_copy,
         product_order_create,
         product_order_custom,
         product_order_outbox,
         product_order_paid,
         product_order_repeat,
+        product_order_search,
         request_photos,
         rescue_no_show,
         review_photos,
         one_time_secret,
         share_links,
         submission_gate,
+        top_categories,
     )
     from app.slug_utils import LATIN_SLUG_MAX
+    from app.utils import hebrew_search, phone
 
     values: dict[str, object] = {
         # Which categories ask for a manufacturer licence / a grower declaration.
@@ -300,6 +318,42 @@ def build() -> dict[str, object]:
         # The product-group name check (ProductGroupIn._clean_name), which the
         # group forms save through; its Field cap (200) is looser.
         "product_group_name_max": product_organize.MAX_GROUP_NAME,
+        # Limits the site kept as copies of its own beside a "the server's" note:
+        # one of them had already drifted (a saved delivery address, 500 here
+        # and 300 on the server).
+        "order_low_stock_at": product_daily_stock.LOW_STOCK_AT,
+        "order_daily_limit_max": product_daily_stock.LIMIT_MAX,
+        "order_free_name_min": product_order_owner_add.FREE_NAME_MIN,
+        "order_search_min": product_order_search.SEARCH_MIN,
+        "order_search_max": product_order_search.SEARCH_MAX,
+        "order_list_page_max": product_order_business.MAX_PAGE,
+        "weigh_step_grams": product_order_copy.GRAMS_PER_STEP,
+        "shipping_transit_days_max": product_orders.SHIPPING_TRANSIT_DAYS_MAX,
+        "business_id_digits": order_settings.BUSINESS_ID_DIGITS,
+        "business_id_short": order_settings._BUSINESS_ID_SHORT,
+        "rescue_skip_days_ahead": rescue_schedule.SKIP_DAYS_AHEAD,
+        "rescue_holiday_first_day": rescue_schedule.HOLIDAY_FIRST_DAY,
+        "rescue_holiday_days_ahead": rescue_schedule.HOLIDAY_DAYS_AHEAD,
+        "experience_sessions_max": experience_sessions.SESSION_MAX,
+        "course_meetings_min": course_meetings.MEETINGS_MIN,
+        "course_meetings_max": course_meetings.MEETINGS_MAX,
+        "max_event_repeat_weeks": limits.MAX_EVENT_REPEAT_WEEKS,
+        "group_buy_price_tiers_max": group_buys_requests.PRICE_TIERS_MAX,
+        "page_text_min": page_fill.TEXT_MIN,
+        "menu_files_per_read": menu_import.MAX_FILES,
+        "menu_rows_max": menu_reader.MAX_ROWS,
+        "register_name_check_min": producer_name_check.MIN_NAME_LEN,
+        "max_producer_resubmissions": constants.MAX_PRODUCER_RESUBMISSIONS,
+        "min_established_year": producer_schema.MIN_ESTABLISHED_YEAR,
+        "top_categories_shown": top_categories.TOP_CATEGORY_COUNT,
+        "phone_min_national_digits": phone._MIN_NATIONAL_LEN,
+        "search_stem_min_letters": hebrew_search._MIN_LEN,
+        "search_max_variants": hebrew_search.MAX_VARIANTS,
+        "product_price_min": int(limits.PRODUCT_PRICE_MIN),
+        "product_price_max": int(limits.PRODUCT_PRICE_MAX),
+        # {"<Schema>": {"<field>": {"min": n, "max": n}}}: the bounds of a request
+        # field (FIELD_RANGE_SPEC below), as SHARED.field_range.<Schema>.<field>.
+        "field_range": _field_range(),
     }
     body = dict(sorted(values.items()))
     return {
@@ -337,13 +391,16 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
         ),
         "ProducerAdminCreate": ("producer_license_number", "secondary_phone_label"),
     },
+    "app.schemas.product_order_buy": {
+        "OrderCreateIn": ("delivery_city", "delivery_address"),
+    },
     "app.schemas.producer_video": {"VideoRejectIn": ("reason",)},
     "app.schemas.social_posts": {"SocialPostOutcomeIn": ("error",)},
     "app.schemas.admin_passkey": {"RegisterVerify": ("name",)},
     "app.schemas.admin_review": {"AdminChecklistItemIn": ("label", "hint")},
     "app.schemas.market_stands": {"MarketStandIn": ("label", "opening_hours")},
     "app.schemas.registration": {
-        "ProducerRegister": ("referral_source_other",),
+        "ProducerRegister": ("referral_source_other", "website"),
         "DraftConsentPublishIn": ("consent_note",),
     },
     "app.schemas.group_buys_requests": {
@@ -392,6 +449,55 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "app.schemas.admin_on_behalf": {"AdminOrdersOnBehalfIn": ("business_id_number",)},
 }
+
+
+# The request fields whose bounds a form reads: a number's ge / le, a text's
+# min_length / max_length.
+FIELD_RANGE_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.catalog": {"ProductCreate": ("cost_materials_agorot",)},
+    "app.schemas.experiences": {"ExperienceCreate": ("duration_minutes",)},
+    "app.schemas.form_fill": {"PricingFillIn": ("text",)},
+    "app.schemas.group_buys_requests": {
+        "GroupBuySettingsUpdate": (
+            "max_participants",
+            "outside_participants",
+            "outside_units",
+        ),
+    },
+    "app.schemas.product_order_buy": {"BuyerRefIn": ("token",)},
+    "app.schemas.recipes_outreach": {
+        "ProducerRecipeBase": ("prep_time_min", "cook_time_min", "servings"),
+    },
+}
+
+
+def _field_range() -> dict[str, dict[str, dict[str, int]]]:
+    import importlib
+
+    out: dict[str, dict[str, dict[str, int]]] = {}
+    for module, classes in FIELD_RANGE_SPEC.items():
+        mod = importlib.import_module(module)
+        for cls_name, fields in classes.items():
+            model = getattr(mod, cls_name)
+            out[cls_name] = {f: _schema_range(model, f) for f in fields}
+    return dict(sorted(out.items()))
+
+
+def _schema_range(model: type, field: str) -> dict[str, int]:
+    """The bounds the server enforces on one field, from its JSON schema."""
+    prop = model.model_json_schema(mode="validation")["properties"][field]  # type: ignore[attr-defined]
+    found: dict[str, int] = {}
+    for part in (prop, *prop.get("anyOf", [])):
+        for end, names in (
+            ("min", ("minimum", "minLength")),
+            ("max", ("maximum", "maxLength")),
+        ):
+            for name in names:
+                if name in part:
+                    found[end] = int(part[name])
+    if not found:
+        raise SystemExit(f"shared_constants: {model.__name__}.{field} has no bounds")
+    return dict(sorted(found.items()))
 
 
 def _field_max() -> dict[str, dict[str, int]]:

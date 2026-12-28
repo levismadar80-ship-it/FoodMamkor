@@ -21,10 +21,11 @@ import {
   ReadOrderStatusProductOrdersStatusPostResponse,
   ReportOwnOrderProductOrdersStatusReportPostResponse,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
-const TOKEN_MIN = 20;
-const TOKEN_MAX = 100;
+const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;
+const TOKEN_MAX = SHARED.field_range.BuyerRefIn.token.max;
 
 /**
  * The token from `#t=…`, or null. Read from the hash so it never reached a

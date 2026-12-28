@@ -89,6 +89,9 @@ from app.schemas.catalog import (
 # switch. `available_today` / `full_this_week` were removed: MEH-2758 stopped
 # every write, and alembic f2b8d4c61a07 moved the rows still holding them to
 # accepting_orders, so the read and write sets are the same two values again.
+# The earliest «שנת הקמה» a business may write; the site's forms read it too.
+MIN_ESTABLISHED_YEAR = 1800
+
 AVAILABILITY_STATES = (
     "accepting_orders",  # default — «פתוח להזמנות»
     "on_vacation",  # «בהפסקה» (requires vacation_until)
@@ -267,7 +270,7 @@ class PageDetailsMixin(BaseModel):
     def _validate_established_year(cls, v: int | None) -> int | None:
         if v is None:
             return None
-        if v < 1800 or v > israel_today().year:
+        if v < MIN_ESTABLISHED_YEAR or v > israel_today().year:
             raise ValueError("שנת ההקמה לא תקינה")
         return v
 

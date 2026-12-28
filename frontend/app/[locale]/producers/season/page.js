@@ -35,11 +35,12 @@ import { landingMetadata } from "@/lib/landing-listing";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { holidayPagePath, holidaysByNextDate } from "@/lib/holiday-pages";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 export const instant = false;
 
 const SEASON_PAGE_PATH = "/producers/season";
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 // A page number past this is junk in the URL, not a reader paging (honey in
 // September is the biggest season, a few dozen businesses).
 const MAX_PAGE = 50;

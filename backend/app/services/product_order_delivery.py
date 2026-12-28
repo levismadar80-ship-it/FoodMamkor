@@ -28,9 +28,7 @@ from sqlalchemy.orm import Session, aliased
 from app.market import MARKET  # MEH-4443
 from app.data.cities import canonical_city
 from app.models.models import DeliveryArea, Producer
-from app.utils.money import shekels_text
-
-AGOROT_PER_SHEKEL = 100
+from app.utils.money import AGOROT_PER_SHEKEL, shekels_text
 
 NO_DELIVERY_DETAIL = "בית העסק לא עושה משלוחים"
 CITY_NOT_SERVED_DETAIL = "בית העסק לא עושה משלוחים לעיר הזאת"

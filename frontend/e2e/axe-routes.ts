@@ -188,6 +188,14 @@ export const SCANNED: Record<"guest" | "producer" | "consumer" | "admin", ScanEn
   ],
 };
 
+export type SweepRole = keyof typeof SCANNED;
+
+/** Every address of a role that can be written down: no id from a feed. */
+export function fixedPages(role: SweepRole): string[] {
+  const own = role === "guest" ? OWN_TEST.filter((route) => !route.includes("[")) : [];
+  return [...own, ...SCANNED[role].filter((e) => !e.api).map((e) => e.path ?? e.route)];
+}
+
 const FLAG_OFF = "a 404 in the E2E build, which runs with the rescue pilot off";
 const REDIRECT = "only redirects; the page it lands on is scanned";
 const DEV = "a developer page, not shown to anyone on the live site";

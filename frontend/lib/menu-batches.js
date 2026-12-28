@@ -13,11 +13,12 @@
  * History:  MEH-4590 (creation; before it, files past the 5th were dropped
  *           without a word).
  */
+import SHARED from "@/lib/server-constants.json";
 
 /** Screenshots only: a Wolt screen is never a PDF (MEH-4590; the dashboard and the signup opener). */
 export const ACCEPT_SCREENSHOTS = "image/jpeg,image/png,image/webp";
 /** The server's MAX_FILES per read (routers/menu_import.py). */
-const MENU_FILES_PER_READ = 5;
+const MENU_FILES_PER_READ = SHARED.menu_files_per_read;
 /** Four reads: a whole Wolt store fits, and the business's 30 reads a day last. */
 const MENU_MAX_FILES = 20;
 

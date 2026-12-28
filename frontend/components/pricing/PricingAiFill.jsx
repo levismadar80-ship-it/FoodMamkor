@@ -41,7 +41,7 @@ import SHARED from "@/lib/server-constants.json";
 
 // The server's 3–6,000 (schemas/form_fill.py PricingFillIn): a question or a
 // fix can be a few words. TEXT_MAX REUSES page_fill's ceiling.
-const TEXT_MIN = 3;
+const TEXT_MIN = SHARED.field_range.PricingFillIn.text.min;
 const TEXT_MAX = SHARED.field_max.PricingFillIn.text;
 // REUSES: FormFillBox.jsx PHOTO_ACCEPT — what the server's magic-byte check takes.
 const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";

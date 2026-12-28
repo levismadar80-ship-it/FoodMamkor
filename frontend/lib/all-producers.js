@@ -10,6 +10,7 @@
  *           /llms.txt reuses it instead of a second copy).
  */
 import "server-only";
+import { CATALOG_PAGE_MAX } from "@/lib/catalog-complete";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 
@@ -17,7 +18,7 @@ import { serverFetch } from "@/lib/server-fetch";
 // (backend/app/routers/producers.py:220), so the whole catalog needs an
 // offset walk. sitemaps.org allows 50,000 URLs per file and we are nowhere
 // near it, so a loop is enough; `generateSitemaps` would be premature.
-const PRODUCERS_PAGE_SIZE = 100;
+const PRODUCERS_PAGE_SIZE = CATALOG_PAGE_MAX;
 const PRODUCERS_MAX_PAGES = 20; // 2,000 businesses
 
 /**

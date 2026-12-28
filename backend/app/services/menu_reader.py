@@ -37,7 +37,11 @@ from typing import Any
 from app.config import AI_HTTP_TIMEOUT_S, AI_MENU_MODEL
 from pydantic import ValidationError
 
-from app.limits import MAX_VARIANTS_PER_PRODUCT
+from app.limits import (
+    MAX_VARIANTS_PER_PRODUCT,
+    PRODUCT_PRICE_MAX,
+    PRODUCT_PRICE_MIN,
+)
 from app.models.catalog import VARIANT_NAME_MAX
 from app.schemas.menu_import import MenuRow, MenuSize
 from app.schemas.schemas import strip_emoji_from_name
@@ -49,8 +53,6 @@ logger = logging.getLogger(__name__)
 
 # One menu is a handful of pages; 100 is the per-business product cap.
 MAX_ROWS = 100
-_MIN_PRICE = Decimal("1")
-_MAX_PRICE = Decimal("10000")
 _NAME_MAX = 120
 _DESC_MAX = 500
 # MEH-2936: a subset of PRODUCT_PRICE_UNITS on purpose. The reading prompt
@@ -205,7 +207,7 @@ def _price(raw: object) -> Decimal | None:
         value = Decimal(str(raw)).quantize(Decimal("0.01"))
     except (InvalidOperation, ValueError):
         return None
-    return value if _MIN_PRICE <= value <= _MAX_PRICE else None
+    return value if PRODUCT_PRICE_MIN <= value <= PRODUCT_PRICE_MAX else None
 
 
 def _text(raw: object, limit: int) -> str | None:
