@@ -198,7 +198,7 @@ def _applied_key(
     return f"{producer_id}:{digest}"
 
 
-def _was_applied(key: str) -> bool:
+def _button_was_applied(key: str) -> bool:
     """True when this very button was applied before. Fails closed to False:
     then the tool itself answers, as before this check."""
     try:
@@ -462,7 +462,7 @@ def owner_chat_confirm(
     applied_key = _applied_key(
         producer.id, body.tool, body.arguments, body.confirm_token
     )
-    if _was_applied(applied_key):
+    if _button_was_applied(applied_key):
         logger.info("owner chat change pressed again: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])
     ctx = owner_assistant_tools.dashboard_context(
@@ -478,7 +478,7 @@ def owner_chat_confirm(
     if is_error or not (payload.get("applied") is True or already):
         # Two presses at once, or a second press while the first one's pings
         # ran: the first one saved it.
-        if _was_applied(applied_key):
+        if _button_was_applied(applied_key):
             return OwnerConfirmResponse(ok=True, reply=lines["change_saved"])
         # Never the tool's own text: it is written for a model, in English.
         logger.info("owner chat change refused: tool=%s", body.tool)
