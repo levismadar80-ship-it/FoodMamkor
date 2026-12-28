@@ -79,7 +79,7 @@ function PriceOnRequestLabel() {
 
 /** The places come before the category and the price. On a phone they fill a line
  * of their own (no room for a third text); from 768 up all stand in one row. */
-const placesLine = "text-xs font-bold text-text max-md:basis-full";
+const placesLine = "text-sm font-semibold text-text max-md:basis-full";
 
 /** «אין יותר מקומות», else «נשארו 3 מקומות» in the words of the event's own page.
  * @param {{ full?: boolean, few?: number | null }} props */
