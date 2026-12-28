@@ -98,8 +98,8 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
   // The tools page renders its quick links only after this read (tools/page.js:55-58).
   await page.route("**/producers/me/dashboard", (r) =>
     json(r, 200, { producer: { id: 7, name: "מאפיית שקד", slug: "shaked", status: "approved", availability_state: "accepting_orders", vacation_until: null }, stats: {} }));
-  // An approved business also gets the «בקשו ביקורת מלקוחות» card on the tools
-  // tab (RequestReviewCard), which reads this on mount. Left unstubbed it hits
+  // An approved business also gets the «בקשו ביקורת מלקוחות» card on the
+  // reviews page (RequestReviewCard), which reads this on mount. Left unstubbed it hits
   // the real backend with the fake token → 401 → failed refresh → api.js
   // expires the session, and the next page renders for nobody.
   // MEH-3221: the reviews read takes an optional login; a fake token draws a 401.

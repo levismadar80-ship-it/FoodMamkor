@@ -5426,7 +5426,7 @@
       "hero": {
         "heading": "You used to need to know who to ask. Not anymore",
         "subheading": "Food from local businesses we've chosen, close to you, without searching for hours.",
-        "cta_map": "Businesses near you"
+        "cta_map": "Discover businesses near you"
       },
       "story": {
         "image_aria": "Photo of Sapir, founder of Mehamakor",
@@ -5467,7 +5467,7 @@
       "testimonials": {
         "heading": "The stories yet to be written here",
         "subtitle": "This space is reserved for your stories.",
-        "cta": "Tell us"
+        "cta": "Have a story? Tell us"
       },
       "values": {
         "heading": "How we choose",
@@ -7709,7 +7709,7 @@
       "preview": "Why your first reviews matter most, when to ask for a review, how to send the link on WhatsApp, and a sample message.",
       "body": {
         "s0": {
-          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask customers for a review» card.",
+          "i0": "In your dashboard, on the «Tools» tab, open «Reviews» and tap «Copy link» on the «Ask customers for a review» card.",
           "i1": "Send the link on WhatsApp a day or two after the customer got the order. After a workshop, send it that evening or the next day.",
           "i2": "Ask everyone who bought, not only those sure to praise you. No discount or gift in return, and don't ask for five stars.",
           "i3": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
@@ -8461,7 +8461,7 @@
         },
         "reviews": {
           "title": "Reviews",
-          "sub": "View reviews and reply to customers"
+          "sub": "Ask for reviews and reply to customers"
         },
         "manage_events": {
           "title": "My events",
@@ -11484,7 +11484,7 @@
     "changes_1": "From the business, straight to you.",
     "changes_2": "Fewer hands along the way. You know who you bought from.",
     "changes_3": "The price you see is the business's own, and the payment goes straight to it.",
-    "cta": "Businesses near you",
+    "cta": "Discover businesses in your area",
     "sources_prefix": "Sources:",
     "source_sustain": "Sustain UK: What is local food and why does it matter?",
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"

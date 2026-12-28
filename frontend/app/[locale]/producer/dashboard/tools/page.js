@@ -22,7 +22,8 @@
  *           Phosphor icons + action-noun titles); MEH-1357 (removed the
  *           הצגת-העסק card — duplicate of the persistent "צפייה בדף" link now
  *           in the dashboard shell nav; reviews card marked candidate-to-move);
- *           MEH-1428 chunk 2 (RequestReviewCard under the grid, approved only);
+ *           MEH-1428 chunk 2 (RequestReviewCard under the grid; 28/12/2026 only
+ *           on the reviews page, one tap away: the same card stood on both);
  *           MEH-3641 (the «הפרופיל שלכם בגוגל» tile); MEH-3723 (that tile moved
  *           to the edit tab); MEH-3749 (the «שיתוף» section became a tile; its
  *           page is share/page.js); MEH-3785 (the «הטבה» tile in «להציע
@@ -44,7 +45,6 @@ import { useTranslations } from "next-intl";
 import { ShoppingBagOpen, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
@@ -232,8 +232,8 @@ export default function ProducerDashboardToolsPage() {
           </div>
         </section>
         {/* MEH-2784 / MEH-1428: an unapproved business has no public page yet
-            (producers.py:473 → 404) and the review-request endpoint 403s, so
-            the whole group waits for approval. MEH-3107: the tile opens the
+            (producers.py:473 → 404) and nothing to review, so the whole group
+            waits for approval. MEH-3107: the tile opens the
             dashboard's own reviews page. */}
         {approved && (
           <section data-testid="tools-group-reviews" className="mt-8">
@@ -245,9 +245,6 @@ export default function ProducerDashboardToolsPage() {
                 title={t("quick_links.reviews.title")}
                 sub={t("quick_links.reviews.sub")}
               />
-            </div>
-            <div className="max-w-xl">
-              <RequestReviewCard />
             </div>
           </section>
         )}
