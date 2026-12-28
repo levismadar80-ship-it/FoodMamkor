@@ -21390,7 +21390,7 @@
             "type": "array"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 50,
             "title": "Name",
             "type": "string"
           },
@@ -27237,7 +27237,7 @@
             "title": "Reason"
           },
           "requested_name": {
-            "maxLength": 200,
+            "maxLength": 50,
             "minLength": 2,
             "title": "Requested Name",
             "type": "string"
@@ -30001,6 +30001,7 @@
             "title": "Producer License Number"
           },
           "producer_name": {
+            "maxLength": 50,
             "title": "Producer Name",
             "type": "string"
           },
