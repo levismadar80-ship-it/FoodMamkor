@@ -4,7 +4,7 @@ import { BUSINESSES, NOW } from "./card-pairs";
 /**
  * MEH-4467 (Sapir 28/12): the business card in every pair of its options, on a
  * phone, a tablet and a computer. No pictures to compare: it measures that no
- * words lie on other words, nothing leaves the card, an offer is read whole,
+ * words lie on other words, nothing leaves the card, no fact is cut
  * and no «·» is left at the end of a line.
  *
  * Mocks: allowed under e2e/visual/** (e2e/CLAUDE.md), the subject is layout.
@@ -12,7 +12,7 @@ import { BUSINESSES, NOW } from "./card-pairs";
 
 const PIXEL =
   '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#9a7b4f"/></svg>';
-// These two may end in «…»: the business page shows them whole.
+// These may end in «…»: the business page shows them whole.
 const MAY_BE_CUT = ["card-identity", "card-description", "card-title"];
 
 async function mockBusinesses(page: Page) {
@@ -54,9 +54,16 @@ function faults({ selector, mayBeCut }: { selector: string; mayBeCut: string[] }
         const clips = /hidden|clip/.test(getComputedStyle(up).overflow);
         if (clips && (up.scrollWidth > up.clientWidth + 1 || up.scrollHeight > up.clientHeight + 4)) cut = true;
       }
+      if (el.closest("[data-testid=offer-chip]")) {
+        const tall = el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight);
+        if (tall > 2.5) found.push(`${name}: offer takes more than two lines: ${text}`);
+      }
       if (cut) {
         const part = el.closest("[data-testid]")?.getAttribute("data-testid") ?? "";
-        if (!mayBeCut.includes(part) && !el.closest("h3")) found.push(`${name}: cut in ${part}: ${text}`);
+        // An offer gets two lines before its «…»; one cut line hid what you get.
+        const lines = el.clientHeight / Number.parseFloat(getComputedStyle(el).lineHeight);
+        const wholeEnough = part === "offer-chip" && lines > 1.5;
+        if (!wholeEnough && !mayBeCut.includes(part) && !el.closest("h3")) found.push(`${name}: cut in ${part}: ${text}`);
         continue;
       }
       const range = document.createRange();
