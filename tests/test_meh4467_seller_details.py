@@ -127,6 +127,13 @@ def test_a_group_buy_names_its_seller_while_it_is_on_sale(client, db):
     gb.deadline = utc_now() + timedelta(days=1)
     db.commit()
     assert client.get(f"/group-buys/{gb.id}/seller").status_code == 200
+    # The business closed joining: nobody new can buy.
+    gb.joins_closed_at = utc_now()
+    db.commit()
+    assert client.get(f"/group-buys/{gb.id}/seller").status_code == 404
+    gb.joins_closed_at = None
+    db.commit()
+    assert client.get(f"/group-buys/{gb.id}/seller").status_code == 200
     gb.status = "cancelled"
     db.commit()
     assert client.get(f"/group-buys/{gb.id}/seller").status_code == 404
@@ -138,7 +145,10 @@ def test_a_bag_names_its_seller_while_it_can_be_reserved(client, db, rescue_on, 
     assert client.get(f"/rescue/offers/{offer.id}/seller").json()["number"] == NUMBER
     for public in (f"/rescue/offers/{offer.id}", "/rescue/offers"):
         assert NUMBER not in client.get(public).text, public
-    offer.qty_left = 0
+    offer.price_agorot = 0  # a gift is no sale (MEH-4900)
+    db.commit()
+    assert client.get(f"/rescue/offers/{offer.id}/seller").status_code == 404
+    offer.price_agorot, offer.qty_left = 1500, 0
     db.commit()
     assert client.get(f"/rescue/offers/{offer.id}/seller").status_code == 404
 

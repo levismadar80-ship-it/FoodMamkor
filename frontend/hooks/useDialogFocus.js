@@ -35,7 +35,7 @@
  * what the dialog is about while it stays open.
  */
 import { useEffect, useEffectEvent, useLayoutEffect } from "react";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside, tabStops } from "@/lib/tab-stops";
 
 // Open traps, oldest first: only the newest holds Tab, as with Escape below.
 /** @type {symbol[]} */
@@ -55,22 +55,7 @@ export default function useDialogFocus(ref, open, fallback) {
     const token = Symbol("dialog");
     trapStack.push(token);
     const onKey = (e) => {
-      if (e.key !== "Tab" || trapStack[trapStack.length - 1] !== token) return;
-      const els = focusables();
-      if (!els.length) {
-        e.preventDefault();
-        return;
-      }
-      const first = els[0];
-      const last = els.at(-1);
-      const inside = ref.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || !inside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (trapStack[trapStack.length - 1] === token) keepTabInside(e, ref.current);
     };
     window.addEventListener("keydown", onKey);
     return () => {

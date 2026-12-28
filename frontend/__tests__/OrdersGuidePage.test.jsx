@@ -57,7 +57,7 @@ describe("the numbers on the page are the backend's", () => {
   // Source text on purpose: nothing runs the Python and this page together,
   // so reading the constants is the only way to hold them equal.
   it.each([
-    ["remindHours", "backend/app/services/product_order_outbox.py", /^REMIND_BUSINESS_AFTER_HOURS = (\d+)$/m],
+    ["remindHours", "backend/app/services/product_order_business_text.py", /^REMIND_BUSINESS_AFTER_HOURS = (\d+)$/m],
     ["answerHours", "backend/app/services/product_order_outbox.py", /^ANSWER_HOURS = (\d+)$/m],
     ["customAnswerHours", "backend/app/services/product_order_custom.py", /^CUSTOM_ANSWER_WINDOW = timedelta\(hours=(\d+)\)$/m],
     ["maxStaff", "backend/app/limits.py", /^MAX_STAFF = (\d+)$/m],
@@ -175,7 +175,7 @@ function strings(node, out = []) {
 }
 
 describe.each(["he", "en"])("quoted labels in %s", (locale) => {
-  const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].producer, MESSAGES[locale].order_repeat, MESSAGES[locale].directory.seller]);
+  const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].producer, MESSAGES[locale].order_repeat, MESSAGES[locale].directory.seller, MESSAGES[locale].order_status.progress]);
   // strings() walks nested keys too (after_steps.*), so a quote there is checked.
   const quoted = strings(MESSAGES[locale].orders_guide)
     .flatMap((value) => [...String(value).matchAll(QUOTE[/** @type {"he"|"en"} */ (locale)])].map((m) => m[1]))

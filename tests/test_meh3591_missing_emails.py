@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from _test_group_buys_api__common import _contact_details_in, _make_group_buy, _producer_user
+from app.models.models import GroupBuyCommit
 from app.services import one_time_secret
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
@@ -161,15 +162,16 @@ def test_the_deadline_is_the_israel_date():
 # ---------- fresh-review round 1 ----------
 
 
-def test_an_unverified_address_gets_no_join_mail(client, db, sends):
-    """Join/leave in a loop must not mail an address nobody proved."""
+def test_an_unverified_address_cannot_join_and_gets_no_mail(client, db, sends):
+    """Joining takes a proved address (MEH-4900), so nobody else is mailed."""
     producer, _ = _producer_user(db, email="gbowner3591d@test.com")
     gb = _make_group_buy(db, producer, min_participants=3)
     buyer = make_user(db, email="unverified3591@test.com", email_verified=False)
     resp = client.post(
         f"/group-buys/{gb.id}/commit", json={"quantity": 1}, headers=auth_header(buyer)
     )
-    assert resp.status_code == 201
+    assert resp.status_code == 403, resp.text
+    assert db.query(GroupBuyCommit).filter_by(group_buy_id=gb.id).count() == 0
     assert _joined(sends) == []
 
 

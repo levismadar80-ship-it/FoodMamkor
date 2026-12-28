@@ -6,7 +6,7 @@
  *           means — global-setup.ts does that, exactly as before. Pure apart from
  *           the injected `sleep`, so a unit test can exercise it without a
  *           browser, a backend or a real clock.
- * Related:  e2e/global-setup.ts (the only caller) ·
+ * Related:  e2e/global-setup.ts (the login) · e2e/flows/_list-read.ts (the public list) ·
  *           backend/app/routers/auth.py (`/auth/login`, 5/minute per IP + 10 failed attempts per address in 15 minutes, MEH-3372) ·
  *           backend/app/rate_limit.py (the decorator limit keys on the client IP; the
  *           failed-attempt ceiling keys on the address)
@@ -20,10 +20,9 @@
  * the remaining permits, and the setup used to throw on the first 429: the run
  * then executed 0 tests (staging run on 541de4995, 10/11/2026).
  *
- * slowapi sends no `Retry-After` here (`headers_enabled` is off), and its
- * window is one minute. So the fallback waits 20 s and tries up to 4 times:
- * 3 waits = 60 s, which always crosses into a new window. A `Retry-After`
- * header, if the backend ever sends one, wins over the fallback (capped).
+ * The backend says how long is left in `Retry-After` (rate_limit.py), and that
+ * wins (capped). Without the header the fallback waits 20 s and tries up to 4
+ * times: 3 waits = 60 s, which always crosses into a new one-minute window.
  *
  * Only 429 is retried. A 401 is a wrong password and a 5xx is a broken
  * backend: waiting would only hide them, so they return on the first attempt.

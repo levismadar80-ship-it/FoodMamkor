@@ -32,10 +32,11 @@ Siblings:
 
 ## Guardrail change
 
-<!-- Removes or weakens a deny entry, hook, guard, merge condition, gate job, lint rule, blocking date, or deletes a test?
-"Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date or message link>".
+<!-- Removes or weakens a deny entry, hook, guard, merge condition, gate job, lint rule, blocking date, a written rule, or deletes a test?
+"Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date> cmsg_<message id>".
 scripts/checks/guardrail-shrink-guard.sh blocks without it (rule 32). Otherwise delete this section.
-Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12). -->
+Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12).
+Touches money code (`is_money_file` in scripts/checks/pr-evidence-guard.sh)? Add "Money review: <what the fresh reviewer found with adversarial-review-money.md>" (blocks from 3/1/2027). -->
 
 Guardrail change:
 

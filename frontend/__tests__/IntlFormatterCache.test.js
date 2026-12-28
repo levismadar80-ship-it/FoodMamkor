@@ -109,11 +109,9 @@ describe("intl-cache: a first URL segment that is not a language (MEH-4467, 23/1
   // information provided» on params.locale first.
   it.each([".well-known", "api_v1", ".zz", ""])("«%s» prints what the default language prints, and does not throw", async (segment) => {
     const { pageUpdated } = await import("@/lib/page-dates");
-    const { formatAiAssistants } = await import("@/lib/ai-assistants");
     const { MARKET } = await import("@/lib/site-region");
     const { numberFormat, listFormat, collator } = await import("@/lib/intl-cache");
     expect(pageUpdated("about", segment)).toBe(pageUpdated("about", "he"));
-    expect(formatAiAssistants(segment)).toContain("ו-");
     expect(numberFormat(segment).format(2540)).toBe(numberFormat(MARKET.locale).format(2540));
     expect(listFormat(segment).format(["א", "ב"])).toBe(listFormat(MARKET.locale).format(["א", "ב"]));
     expect(collator(segment, { numeric: true }).compare("א2", "א10")).toBeLessThan(0);

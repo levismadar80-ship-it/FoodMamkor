@@ -43,6 +43,7 @@ def build() -> dict[str, object]:
         cuisine_styles,
         kashrut_supervisors,
         limits,
+        listing_filters,
         pricing,
         site_pages,
     )
@@ -123,6 +124,13 @@ def build() -> dict[str, object]:
         "experience_categories": [
             [value, key] for key, value in experiences._EXPERIENCE_CATEGORY_KEYS.items()
         ],
+        # The filters of the events / experiences / group buys / surprise bag
+        # pages; the assistants' tools are held to the same list.
+        "listing_filters": {
+            page: {name: list(values) for name, values in filters.items()}
+            for page, filters in listing_filters.LISTING_FILTERS.items()
+        },
+        "rescue_bag_type_by_category": listing_filters.RESCUE_BAG_TYPE_BY_CATEGORY,
         # Pages the chat assistants may link to: path → label key.
         "site_pages": {
             path: key
@@ -371,6 +379,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),
+        "RescueReviewCreate": ("comment",),
     },
     "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
     "app.schemas.catalog": {

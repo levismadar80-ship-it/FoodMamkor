@@ -28,9 +28,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from limits import parse as parse_limit
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import ai_fast_request_kwargs
-from app.api_errors import api_error_detail
 from app.database import get_db
 from app.models import Category, User
 from app.rate_limit import get_real_client_ip, limiter
@@ -322,7 +322,11 @@ def owner_chat(
 ) -> OwnerChatResponse:
     """Answer the owner inside her dashboard, or hand back a page draft."""
     api_messages = _messages(body)
-    lines = LINES[body.locale]
+    question = next(
+        (m["content"] for m in reversed(api_messages) if m["role"] == "user"), ""
+    )
+    answer_lang = owner_assistant.answer_language(question, body.locale)
+    lines = LINES[answer_lang]  # the fixed lines and cards follow her question too
     ctx = _context(db, user, body.section)
     client = site_chat._get_client()
     if client is None:
@@ -353,12 +357,25 @@ def owner_chat(
         "system": [
             cached_text_block(prompt),
             {"type": "text", "text": ctx.facts_block},
+            {
+                "type": "text",
+                "text": (
+                    f"{owner_assistant.ANSWER_LANGUAGE[answer_lang]}\n"
+                    f"{owner_assistant.LAST_LINE}"
+                ),
+            },
         ],
         "tools": tools,
     }
     try:
         response, change = owner_assistant_turn.run_turn(
-            client, turn_request, db, user, api_messages
+            client,
+            turn_request,
+            db,
+            user,
+            api_messages,
+            answer_lang=answer_lang,
+            rescue_on=rescue_on,
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)

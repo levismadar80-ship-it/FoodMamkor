@@ -5,7 +5,8 @@
  * Purpose:  One business's saved cart on /cart: the business, each line
  *           with its photo and the same − n + stepper as the order sheet
  *           (OrderSheetLines: a quantity is changed or a line taken out here),
- *           the total, how much is missing to the business's minimum, and two
+ *           the total (and, for a business that delivers, that a delivery fee is
+ *           not in it yet), how much is missing to the business's minimum, and two
  *           actions: «להמשך ההזמנה» (the business page with the order sheet
  *           open on the same cart, MEH-4821) and «לרוקן».
  * Touches:  GET /producers/{id} (name, page link) and
@@ -46,6 +47,8 @@ import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
 import { openOrderPath } from "@/lib/order-link";
+import { fulfilmentsOffered, withShippable } from "@/lib/order-sheet";
+import { splitKey } from "@/lib/product-variants";
 import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import { dismissToast, showToast } from "@/lib/toast";
 import NoOpenTimes from "@/components/public/NoOpenTimes";
@@ -82,6 +85,18 @@ function cartLines(picks, menu) {
   const shown = Object.fromEntries(lines.map(({ key, qty }) => [key, qty]));
   const short = menu.min_order_agorot != null && total < menu.min_order_agorot ? menu.min_order_agorot - total : 0;
   return { lines, shown, byId, total, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
+}
+
+/**
+ * Whether this cart can be sent to her: a delivery fee is then added to «סה״כ»
+ * in the order window.
+ * @param {import("@/lib/order-cart").OrderMenu} menu
+ * @param {ReturnType<typeof cartLines>} priced
+ */
+function cartDelivers(menu, { shown: picks, byId }) {
+  const hasAlcohol = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.contains_alcohol);
+  const ways = withShippable(fulfilmentsOffered(menu, hasAlcohol), { picks, byId, split: splitKey });
+  return ways.some((way) => way !== "pickup");
 }
 
 // Long enough to read the line and reach the button (Gmail offers 5 to 30 s).
@@ -215,6 +230,9 @@ export default function CartBusinessCard({ producerId, picks }) {
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
       {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
+      {menu && priced && usable && cartDelivers(menu, priced) && (
+        <p className="mt-1 text-sm text-fg-muted" data-testid="cart-delivery-later">{t("delivery_fee_later")}</p>
+      )}
       {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
       {usable && href && !canContact && (
         <Link href={noTimes ? href : openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">

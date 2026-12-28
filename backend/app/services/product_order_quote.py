@@ -10,7 +10,7 @@ Does NOT: check the phone, the slot or the age declaration — the order route
 Related:  app/services/product_order_create.py::order_lines (one pricing rule),
           app/services/product_order_delivery.py::quote (the fee)
 History:  MEH-3216 stage 5c (creation); MEH-4200 (`for_owner`); MEH-4231
-          (`city_not_served` code)
+          (`city_not_served` code); MEH-4857 (`free_above_agorot`)
 """
 
 from collections.abc import Sequence
@@ -48,11 +48,14 @@ def _conflict(detail: str) -> HTTPException:
 
 def _quoted_delivery_fee(
     db: Session, producer: Producer, delivery_city: str | None, subtotal: int
-) -> int:
-    """The fee to that city, or the refusal the order route gives."""
+) -> tuple[int, int | None]:
+    """The fee to that city and its free-delivery threshold (MEH-4857), or
+    the refusal the order route gives."""
     city = canonical_city(delivery_city) or ""
     try:
-        return delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
+        facts = delivery.facts_for(db, producer, city)
+        fee = delivery.quote(facts, city, subtotal)
+        return fee, delivery.free_above_agorot(facts)
     except delivery.DeliveryRefused as refused:
         # MEH-4231: a city the business does not serve carries a code, so
         # the sheet can list the cities it does serve and offer pickup.
@@ -91,15 +94,20 @@ def quote_order(
     if not for_owner and minimum is not None and subtotal < int(minimum):
         raise _conflict(BELOW_MINIMUM_DETAIL)
     fee = 0
+    free_above: int | None = None
     if body.fulfilment == "shipping":
         # MEH-4293 stage 0: the same refusal and fee as the order route.
         shipping.refuse_unshippable(db, [line.product_id for line in lines])
         fee = shipping.fee(row, subtotal)
+        free_above = shipping.free_shipping_from_agorot(row)  # MEH-4857
     if body.fulfilment == "delivery":
-        fee = _quoted_delivery_fee(db, producer, body.delivery_city, subtotal)
+        fee, free_above = _quoted_delivery_fee(
+            db, producer, body.delivery_city, subtotal
+        )
     return OrderQuoteOut(
         subtotal_agorot=subtotal,
         delivery_fee_agorot=fee,
         total_agorot=subtotal + fee,
         has_estimate=any(bool(line.price_is_estimate) for line in lines),
+        free_above_agorot=free_above,
     )

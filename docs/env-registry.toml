@@ -142,6 +142,14 @@ status = "active"
 set_in = ["github:secret"]
 purpose = "Claude review workflow (off since 08/11); the visual reviewer when ANTHROPIC_API_KEY_CI gave no answer."
 
+[vars.CLAUDE_CODE_REMOTE]
+owner = "platform"
+integration = "claude-code"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set to true by Claude Code in its cloud sessions; scripts/code_map.py installs its tool only there."
+
 [vars.CLOUDINARY_API_KEY]
 owner = "api"
 integration = "cloudinary"
@@ -302,6 +310,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Site origin used in links in mail and messages."
 
+[vars.GH_REPO]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set by deploy.yml from github.repository; railway_ensure_deployed.py reads the branch head through it."
+
 [vars.GITHUB_EVENT_NAME]
 owner = "platform"
 integration = "github"
@@ -325,6 +341,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Injected by the Actions runner; limits stale PR maintenance to staging."
+
+[vars.GITHUB_REF_NAME]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; railway_ensure_deployed.py compares the deployed commit with this branch's head."
 
 [vars.GITHUB_REPOSITORY]
 owner = "platform"

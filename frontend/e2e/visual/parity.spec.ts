@@ -1356,10 +1356,7 @@ test.describe("Visual parity — MEH-991", () => {
     // sections above it settle at different heights.
     // MEH-3666: the fixture has one in-page answer (pickup only), and a lone
     // answer starts open, so no click: a click would close it.
-    await expect(page.locator('[data-testid="quick-answer-toggle"]:visible').first()).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(page.locator('details[data-testid="quick-answer"]:visible').first()).toHaveAttribute("open", "");
     const answer = page.locator('[data-testid="quick-answer-content"]:visible').first();
     await answer.waitFor({ timeout: 5_000 });
     await settle(page);

@@ -22,10 +22,11 @@
  *           name, one status pill and a muted meta line in place of a row of
  *           look-alike badges, the lines in a cream block with a 40px photo of
  *           the first product that has one, the contact as two round icons,
- *           and quick replies / private note / history as one footer bar)
+ *           and quick replies / private note / history as one footer bar);
+ *           MEH-4858 (a pending card on screen tells the buyer it was seen)
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
@@ -53,6 +54,7 @@ import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
+import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -430,8 +432,10 @@ function CardFooter({ order, onChanged }) {
 export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
+  const cardRef = useRef(null);
+  useOrderSeen(cardRef, order); // MEH-4858: «בית העסק ראה את הבקשה» on her page
   return (
-    <Card as="li"
+    <Card as="li" ref={cardRef}
       className="space-y-3 overflow-hidden focus-ring"
       data-testid="order-card"
       data-status={order.status}

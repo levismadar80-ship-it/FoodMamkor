@@ -23,6 +23,7 @@ from pydantic import (
 from app.services.open_saturday import opens_on_saturday
 from app.utils.clock import israel_today
 from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
+from app.services.kashrut_claim_words import hide_kashrut_claims  # MEH-2572
 from app.services.testimonials import approved_urls  # MEH-4271: one public gate
 from app.schemas.catalog import (
     AdminProductOut,
@@ -292,7 +293,8 @@ class ProducerListOut(BaseModel):
     # MEH-4372 / MEH-4379: «חלבי · בשרי · פרווה», the owner's own declaration.
     # Public outputs carry it only beside verified, unexpired kashrut
     # (_gate_kashrut_dairy below), the same rule as ?kashrut_dairy=; the
-    # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
+    # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW), and
+    # the raw text, which public outputs gate the same way (MEH-2572).
     kashrut_dairy: str | None = None
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
     # MEH-4476: «בלי תעודת כשרות». The owner's date is read in (never sent:
@@ -466,6 +468,7 @@ class ProducerListOut(BaseModel):
         # MEH-4476: the one Python copy of the rule (kashrut_status.py).
         if not kashrut_current(self.kashrut_verified_at, self.kashrut_expires_at):
             self.kashrut_dairy = None
+            hide_kashrut_claims(self)  # MEH-2572 (27/12): so is a typed «כשר»
         return self
 
     @model_validator(mode="wrap")
@@ -602,7 +605,6 @@ class ProducerDetailOut(ProducerListOut):
         return approved_urls(v)
 
     delivery_areas: list[DeliveryAreaOut] = []
-    report_count: int = 0
     created_at: datetime | None = None
     # MEH-1291: `updated_at` ("עודכן לאחרונה") moved up to ProducerListOut —
     # this class inherits it, so the detail contract is unchanged.
@@ -764,7 +766,7 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     hidden_products: list[AdminProductOut] = []
     # MEH-3409: for a draft its owner claimed, the submission requirement
     # codes still missing (submission_gate.py: image / product / category /
-    # location / phone_verified, or the organizer set). [] = ready, waiting
+    # location / receiving / phone_verified, or the organizer set). [] = ready, waiting
     # for her to press «שליחה לבדיקה». None = not a claimed draft, or a route
     # that did not hydrate it (services/admin_draft_missing.py). Admin-only.
     draft_missing: list[str] | None = None

@@ -65,7 +65,7 @@ jobs:
               state: 'open',
               per_page: 100,
             });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) {
               await github.rest.issues.createComment({
                 owner: context.repo.owner,

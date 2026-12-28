@@ -61,6 +61,8 @@ export const STAYS_ON_THE_DEVICE = [
   "cookieConsent",
   "mehamakor.orderRing",
   "mehamakor.orderPushOff",
+  "mehamakor.order_push_back", // her id: the order notification returns when she signs in here again (lib/order-push-sign-out.js)
+  "mehamakor.order_push_end", // her id: her sign-out has not reached the server yet, so the order notification still has to end (lib/order-push-sign-out.js)
   // «added» or «last»: a business owner's passkey works here. Signing in again
   // is when it is needed, so it outlives a sign-out; it names no account.
   "mehamakor.passkey_device",
@@ -108,6 +110,7 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.owner_welcome.dismissed",
   "mehamakor.passkey_offer_closed",
   "mehamakor.whats_new.seen",
+  "mehamakor.guides_read", // which guides were opened, so the search offers others
   // The counts the «רגע ראשון» cards start from. Without them a moment reached
   // while she was signed out would never show; they are about no person.
   "mehamakor.first_moments.*",

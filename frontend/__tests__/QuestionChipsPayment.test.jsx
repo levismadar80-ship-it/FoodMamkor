@@ -50,13 +50,12 @@ describe("«איך משלמים?» chip (MEH-3035)", () => {
   it("closed by default: the question shows, the answer does not", () => {
     render(<WhatsAppQuestionChips producer={{ ...base, payment_info: { methods: ["bit"], timing: null, note: null } }} />);
     expect(paymentToggle()).toBeTruthy();
-    expect(screen.queryByTestId("payment-answer")).toBeNull();
+    expect(screen.getByTestId("payment-answer")).not.toBeVisible();
   });
 
   it("the page's only in-page answer: open without a tap (MEH-3666)", () => {
     render(<WhatsAppQuestionChips producer={{ ...solo, payment_info: { methods: ["bit"], timing: null, note: null } }} />);
-    expect(paymentToggle()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("payment-answer")).toBeInTheDocument();
+    expect(screen.getByTestId("payment-answer")).toBeVisible();
   });
 
   it("methods only: one line, in the approved order, no timing or note line", () => {

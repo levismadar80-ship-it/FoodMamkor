@@ -160,6 +160,9 @@ class RegistrationCancelInfoOut(BaseModel):
     title: str
     event_date: date
     status: str
+    # MEH-4467: she is on the waitlist and was already sent «a spot opened»,
+    # which is sent once. The page must not promise that email again.
+    waitlist_offered: bool = False
 
 
 class ExperienceSessionIn(BaseModel):
@@ -248,8 +251,8 @@ class ExperienceCreate(BaseModel):
     # REUSES: schemas.py:1016 — the city Field shape used across the app.
     city: str = Field(..., min_length=1, max_length=100)
     address: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     max_participants: int | None = Field(None, ge=1, le=500)
     # MEH-2665: optional minimum to run it; ≤ max is checked in the router.
     min_participants: int | None = Field(None, ge=1, le=500)
@@ -258,7 +261,7 @@ class ExperienceCreate(BaseModel):
     price_on_request: bool = False
     requirements: str | None = None
     is_recurring: bool = False
-    recurring_schedule: str | None = None
+    recurring_schedule: str | None = Field(None, max_length=1000)
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
     # (MEH-3022); the rule of 12 upcoming is checked against what is stored.
     sessions: list[ExperienceSessionIn] | None = Field(None, max_length=24)
@@ -366,8 +369,8 @@ class ExperienceUpdate(SeenMixin):
     location_type: str | None = Field(None, pattern="^(home|public)$")
     city: str | None = Field(default=None, max_length=100)
     address: str | None = None
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     max_participants: int | None = Field(None, ge=1, le=500)
     min_participants: int | None = Field(None, ge=1, le=500)  # MEH-2665
     price_per_person: Decimal | None = None
@@ -375,7 +378,7 @@ class ExperienceUpdate(SeenMixin):
     requirements: str | None = None
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged
-    recurring_schedule: str | None = None
+    recurring_schedule: str | None = Field(None, max_length=1000)
     # MEH-3441: a recurring workshop's dates. max_length bounds the body
     # (MEH-3022); the rule of 12 upcoming is checked against what is stored.
     sessions: list[ExperienceSessionIn] | None = Field(None, max_length=24)
@@ -536,6 +539,7 @@ class ExperienceDetailOut(ExperienceListOut):
     lat: float | None = None
     lng: float | None = None
     is_active: bool = True  # MEH-1419: reversible cancel — mirrors EventOut.is_active
+    updated_at: datetime | None = None  # MEH-4900: sent back with an approval
     moderation_status: str | None = None
     moderation_reason: str | None = None
     moderation_suggestion: str | None = None

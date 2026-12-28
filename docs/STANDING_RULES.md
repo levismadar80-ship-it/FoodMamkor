@@ -123,9 +123,9 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   step, workflow.md rule 4.
 - **Flaky tests are fixed at once, unasked (06/12):** testing.md «E2E flake
   prevention», in their own PR.
-- **Build the efficient way (25/11).** When recurring work could be done more
-  efficiently, build it instead of suggesting it. Reversible work goes ahead;
-  irreversible steps still need her yes.
+- **Nothing is done by hand (25/11, 26/12).** No feature or promise may rest
+  on a manual step, hers or ours (a deletion on request, a flag): build it
+  automatic in the same change. Only her approvals (core.md 7) stay hers. No check.
 - **Look for an existing skill or checklist before building one (16/12)**, and
   recommend it unasked: code-change.md rule 45.
 - **Check every state, not only the page load (15/12).** A page check covers
@@ -160,7 +160,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Thread model (30/11).** New threads start on Opus. A light thread that
   will not commit to the repo (a message draft, a photo swap, an admin edit
   of a business page, Linear cleanup, screenshots, research) may start on
-  Sonnet. A thread that may commit starts on Opus. Subagents:
+  Sonnet. Simple commits too (25/12); else Opus. Subagents:
   [model-routing.md](../.claude/rules/model-routing.md).
 - **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
   category. Ask only when the right value is unclear or it changes the

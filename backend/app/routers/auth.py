@@ -64,6 +64,7 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    email_taken_error,  # MEH-4467
     user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services.staff_membership import end_staff_membership  # MEH-4138
@@ -83,6 +84,7 @@ from app.services.oauth_verifiers import (
 from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
+from app.services.sanitization import person_name
 from app.database import get_db
 from app.middleware import refuse_other_sites, refuse_page_opens  # MEH-4467
 from app.models import Producer, User
@@ -489,7 +491,8 @@ def google_auth(
 
     google_id = user_info["sub"]
     email = user_info.get("email", "")
-    name = (user_info.get("name") or "")[:200]  # MEH-4443: users.name is String(200)
+    # MEH-4443: users.name is String(200)
+    name = person_name(user_info.get("name") or "")[:200]
 
     # Check if user exists by google_id or email
     is_new = False
@@ -529,10 +532,7 @@ def google_auth(
             # let an account linked to a DIFFERENT Google identity through,
             # marked verified and signed in.
             if user.google_id != google_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "google")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 
@@ -760,10 +760,7 @@ def apple_auth(
             # account was registered via a different method (password or another OAuth).
             # MEH-3104: same as Google — the provider id must be THIS one.
             if user.apple_id != apple_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "apple")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 
@@ -1081,7 +1078,7 @@ def delete_account(
     deletion commits so they don't keep counting reviews that no longer exist.
     """
     assert_deletable(user, door="self")
-    verify_deletion_credentials(user, body)
+    verify_deletion_credentials(db, user, body)
     user_email = user.email
     user_name = user.name
     # MEH-2952: captured BEFORE the row is deleted — a test account's

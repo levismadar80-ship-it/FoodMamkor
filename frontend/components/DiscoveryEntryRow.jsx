@@ -2,16 +2,13 @@
 "use client";
 /**
  * Module:   DiscoveryEntryRow
- * Purpose:  The one «where and how» control of the discovery pages: the city
- *           (or «near me», or «בחרו עיר») and how the order arrives, in one
- *           row that opens the location dialog. The same component on the
- *           phone hero and on the desktop filter bar, so both widths show the
- *           same words and open the same dialog (MEH-3080, Sapir 15/12: the
- *           desktop bar said «עיר ומשלוח» and opened another panel).
+ * Purpose:  A city button for a list with no search bar over it. List pages
+ *           and the map do not use it: their city is in the header's bar, at
+ *           every width (DiscoverySearchBar, Sapir 26/12). Left today: the
+ *           short list of surprise bags (RescueList `limit`).
  * Does NOT: hold the city or fulfilment state; the page passes both and the
  *           action.
- * Related:  app/[locale]/home/HomeHero.jsx · app/[locale]/home/HomeProducersGrid.jsx ·
- *           components/LocationModal.jsx
+ * Related:  components/DiscoverySearchBar.jsx · components/LocationModal.jsx
  */
 import { CaretDown, MapPin } from "@phosphor-icons/react";
 import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";

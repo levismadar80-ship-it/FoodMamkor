@@ -19,7 +19,7 @@ import { join, pageUrl } from "@/lib/page-md";
 import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { AI_ASSISTANTS, CONNECTORS_SCREEN, formatAiAssistants } from "./ai-assistants";
+import { AI_ASSISTANTS, CONNECTORS_SCREEN } from "./ai-assistants";
 import { businessSections, contactLines, twinStatusLine } from "./business-twin-facts";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
@@ -100,9 +100,7 @@ function connectLines(section, otherApp) {
  * @param {"he" | "en"} locale
  */
 export function buildMcpMd(docs, locale) {
-  // The title names the assistants from lib/ai-assistants.json, as the page does.
-  const heading = docs.heading.replace("{assistants}", formatAiAssistants(locale));
-  const lines = [`# ${heading}`, "", `- ${pageUrl(locale, "mcp")}`];
+  const lines = [`# ${docs.heading}`, "", `- ${pageUrl(locale, "mcp")}`];
   for (const [id, section] of Object.entries(docs.sections)) {
     lines.push("", `## ${plain(section.title)}`, "");
     if (id === "connect") {

@@ -28,6 +28,7 @@ from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
 from app.market import MARKET  # MEH-4443
+from app.services import group_buy_capacity as capacity
 from app.services.group_buy_pricing import (
     committed_units,
     group_buy_unit_price,
@@ -114,6 +115,33 @@ def _israel_date(at: Any) -> str | None:
     return aware.astimezone(ISRAEL_TZ).date().isoformat()
 
 
+def _can_join(gb: Any) -> bool:
+    """MEH-4467: the chat offered a group buy whose joining the business had
+    closed, or that was full."""
+    units = sum(c.quantity or 0 for c in gb.commits)
+    return capacity.takes_joins(gb) and not capacity.is_full(gb, len(gb.commits), units)
+
+
+def _event_places(method: str | None, left: int | None) -> dict[str, int]:
+    """Places left, said only when the site counts them: a sign-up elsewhere
+    or no limit leaves the line out. 0 is «full»."""
+    known = method == "site_form" and left is not None
+    return {"places_left": left} if known and left is not None else {}
+
+
+def _workshop_places(shown: dict[str, Any]) -> dict[str, Any]:
+    """The same for a workshop; one with dates has places per date."""
+    method = shown["registration_method"]
+    if method == "site_form" and shown["sessions"]:
+        return {
+            "dates": [
+                {k: s.get(k) for k in ("date", "time", "spots_left")}
+                for s in shown["sessions"]
+            ]
+        }
+    return dict(_event_places(method, shown["spots_left"]))
+
+
 def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
     """The business's public events, workshops/experiences and open group
     buys — the same «public» predicates the site's lists use."""
@@ -126,6 +154,8 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
     # Imported here: routers import this module's caller, not the reverse.
     from app.models import Event, Experience, Producer
     from app.models.events import GroupBuy
+    from app.services.event_views import _serialize_many
+    from app.services.experience_views import _serialize_list
 
     today = israel_today()
     events = (
@@ -146,14 +176,20 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
         .limit(MAX_ACTIVITIES)
         .all()
     )
-    buys = (
+    buys = [
+        g
         # The «פתוחות» tab's own query: public, open and not past its deadline.
-        group_buy_tab_query(db, "open", None)
+        for g in group_buy_tab_query(db, "open", None)
         .filter(GroupBuy.producer_id == producer.id)
         .order_by(GroupBuy.deadline.asc())
         .limit(MAX_ACTIVITIES)
         .all()
-    )
+        if _can_join(g)
+    ]
+    event_places: dict[Any, dict[str, int]] = {
+        shown.id: _event_places(shown.registration_method, shown.spots_left)
+        for shown in _serialize_many(db, events)
+    }
     out = {
         "events": [
             {
@@ -165,6 +201,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "price": (
                     "מחיר בפנייה" if e.price_on_request else _money(e.price) or "חינם"
                 ),
+                **event_places[e.id],
             }
             for e in events
         ],
@@ -179,6 +216,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                     if x.price_on_request
                     else _money(x.price_per_person) or "חינם"
                 ),
+                **_workshop_places(_serialize_list(x)),
             }
             for x in experiences
         ],

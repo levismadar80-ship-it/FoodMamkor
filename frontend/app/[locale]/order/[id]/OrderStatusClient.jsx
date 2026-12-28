@@ -75,6 +75,7 @@ import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
+import OrderSentTo from "./OrderSentTo";  // MEH-4859
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
@@ -295,8 +296,8 @@ function CancelDialog({ onConfirm, onClose, busy, error }) {
   );
 }
 
-/** @param {{ order: any, onChange: (order: any) => void, refOf: () => object }} props */
-export function OrderStatusView({ order, onChange, refOf }) {
+/** @param {{ order: any, onChange: (order: any) => void, refOf: () => object, business?: any }} props */
+export function OrderStatusView({ order, onChange, refOf, business = null }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
   const router = useRouter();
@@ -383,13 +384,15 @@ export function OrderStatusView({ order, onChange, refOf }) {
             {t(view.headline)}
           </SectionHeading>
           {order.producer_name && (
-            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{isolate(order.producer_name)}</p>
+            <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{order.producer_name}</p>
           )}
         </div>
       </div>
+      {/* MEH-4859: who got the request, while it waits. */}
+      <OrderSentTo status={order.status} business={business} />
       <OrderClosedNote order={order} />
       {/* MEH-4119: where the order is, in four steps. */}
-      <OrderProgress status={order.status} fulfilment={order.fulfilment} dotRef={dotRef} />
+      <OrderProgress status={order.status} fulfilment={order.fulfilment} seen={order.seen_by_business === true} dotRef={dotRef} />
       {/* MEH-3180: «הגעתי», «קיבלתי» or not; drawn only when the server asks. */}
       <OrderAnswer order={order} busy={Boolean(state.busy)} onAnswer={(answer) => run((ref) => reportOrder(ref, answer))} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
@@ -627,7 +630,7 @@ export default function OrderStatusClient({ orderId }) {
           <Skeleton count={2} testId="order-status-loading" />
         </div>
       )}
-      {ready && <OrderStatusView order={order} onChange={showOwn} refOf={() => /** @type {object} */ (ref.current)} />}
+      {ready && <OrderStatusView order={order} onChange={showOwn} refOf={() => /** @type {object} */ (ref.current)} business={business.data} />}
     </div>
   );
 }

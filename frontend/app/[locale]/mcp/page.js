@@ -24,7 +24,7 @@ import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import DisclosureRow from "@/components/ui/DisclosureRow";
-import { AI_ASSISTANTS, CONNECTORS_SCREEN, formatAiAssistants } from "@/lib/ai-assistants";
+import { AI_ASSISTANTS, CONNECTORS_SCREEN } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
 import McpGuide from "@/components/mcp/McpGuide";
@@ -225,7 +225,7 @@ export default async function McpDocsPage({ params }) {
       <div className="read-lines max-w-3xl mx-auto px-4 pt-8 pb-12 md:py-16 space-y-5">
         <div>
           <PageTitle kind="page" className="mb-3">
-            {tr("heading", { assistants: formatAiAssistants(locale) })}
+            {tr("heading")}
           </PageTitle>
           <p className="text-text/90 leading-relaxed">{tr.rich("sections.about.body", { ui: ltrLabel })}</p>
         </div>

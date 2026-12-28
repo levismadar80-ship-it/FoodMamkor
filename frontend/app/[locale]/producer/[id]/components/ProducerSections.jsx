@@ -1,7 +1,7 @@
 // @ts-check
 import RescueSection from "@/components/rescue/RescueSection";
 import dynamic from "next/dynamic";
-import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
 import Image from "next/image";
@@ -51,27 +51,28 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 // only after a tap, so its code loads then; the report dialog is always
 // mounted closed, so its chunk loads after hydration.
 // REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
-const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false });
+const ProductSheet = dynamic(windowChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false, loading: WindowLoading });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
-import WeeklyOrderLine from "@/components/public/WeeklyOrderLine"; // MEH-4467
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
+import MostOrderedMark from "@/components/public/MostOrderedMark";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
 import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
 import { usePreviewMode } from "@/lib/preview-mode";
-import { POPULAR_MIN, SEARCH_FROM, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
+import { POPULAR_MIN, SEARCH_FROM, isMostOrdered, mostOrderedIds, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
 // ContactCard — its modal/email logic (v1, MEH-1443) is unchanged.
-const ReportInfoModal = dynamic(optionalChunk(() => import("@/components/ReportInfoModal"), "ReportInfoModal"), { ssr: false });
+const ReportInfoModal = dynamic(windowChunk(() => import("@/components/ReportInfoModal"), "ReportInfoModal"), { ssr: false, loading: WindowLoading });
 import ReviewsSection from "@/components/ReviewsSection";
 // MEH-1490: quiet live-fetch Google-rating line — renders below (and detached
 // from) the native reviews block, only for producers an admin mapped.
 import GoogleRatingLine from "@/components/GoogleRatingLine";
+import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
@@ -249,6 +250,7 @@ export default function ProducerSections({
   // MEH-4572: «הכי מוזמנים» from the page payload (first frame, rule 44),
   // only when 2+ of them are in the grid; it brings the chip row on its own.
   const popular = popularProducts(gridAll, producer.popular_product_ids);
+  const mostOrdered = mostOrderedIds(producer.products ?? [], producer.popular_product_ids); // MEH-4863
   const showPopular = popular.length >= POPULAR_MIN;
   const showChips = showGroupChips || showPopular;
   const showSearch = !finderEnabled && gridAll.length >= SEARCH_FROM;
@@ -406,7 +408,7 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
-  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview };
+  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview, mostOrdered };
 
   return (
     <>
@@ -419,19 +421,12 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
+        <section id="section-products" className="mt-6 lg:mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <div className="flex items-center gap-2 mb-4">
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="products" sectionKey="products" />
           </div>
-          {/* MEH-3585: said ONCE for the list, not on every product sheet —
-              and only while at least one product has no allergen answer. */}
-          {producer.products?.some((p) => !allergensDeclared(p)) && (
-            <p className="-mt-2 mb-4 text-xs text-fg-muted" data-testid="products-allergens-note">
-              {t("producer.detail.sections.products.allergens_note")}
-            </p>
-          )}
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
@@ -564,9 +559,6 @@ export default function ProducerSections({
               </LocaleLink>
             </p>
           )}
-          {gridProducts.length > 0 && orderCart && (
-            <WeeklyOrderLine menu={orderCart.menu} pending={orderCart.pending} />
-          )}
           {gridProducts.length > 0 && photoGrid && (
             <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
           )}
@@ -611,6 +603,7 @@ export default function ProducerSections({
                     {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />}
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
+                      <MostOrderedMark show={isMostOrdered(mostOrdered, product.id, orderable)} />
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
                       {/* MEH-1901: the row clamp goes from one line to two. One
                           line was too little to judge whether the sheet is worth
@@ -706,6 +699,16 @@ export default function ProducerSections({
             />
           )}
 
+          {/* MEH-3585: said ONCE for the list, not on every product sheet,
+              and only while at least one product has no allergen answer.
+              Sapir 27/12: after the list, with the other food notes, not
+              under the heading: nothing stands between «מוצרים» and the
+              products (ProducerSectionsMeh3585.test.jsx). */}
+          {producer.products?.some((p) => !allergensDeclared(p)) && (
+            <p className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="products-allergens-note">
+              {t("producer.detail.sections.products.allergens_note")}
+            </p>
+          )}
           {/* PR #3974: the gluten production-facility sentence lives with the
               products it qualifies (was in the header, under the kashrut chip,
               where it read as a note about the whole business page). Same
@@ -862,17 +865,13 @@ export default function ProducerSections({
             {t("producer.detail.sections.recipes.cta")}
           </SectionHeading>
           {/* MEH-3006 (option B): phones — one sideways-scrolling strip of
-              medium cards, bleeding to the screen edge (-me-4 pe-4 cancels the
-              page gutter) so the next card peeks; same height for one recipe
-              or many. md+ — the same cards in a 3-column grid. */}
-          <div
-            data-testid="producer-recipes-grid"
-            className="relative flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0"
-          >
+              medium cards, bleeding to the screen edge so the next card peeks; same height for one recipe
+              or many. From md the same one row, with arrows (CardRail). */}
+          <CardRail data-testid="producer-recipes-grid" colClassName="auto-cols-[min(62%,240px)]">
             {recipes.map((r) => (
               <RecipeCard key={r.id} slug={producer.slug} recipe={r} />
             ))}
-          </div>
+          </CardRail>
         </section>
       )}
 
@@ -926,11 +925,13 @@ export default function ProducerSections({
         </div>
       </div>
 
-      <ReportInfoModal
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        producerSlug={producer.slug || producer.id}
-      />
+      {reportOpen && (
+        <ReportInfoModal
+          open
+          onClose={() => setReportOpen(false)}
+          producerSlug={producer.slug || producer.id}
+        />
+      )}
     </>
   );
 }

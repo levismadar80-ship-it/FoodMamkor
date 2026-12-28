@@ -22,7 +22,6 @@ History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
 
 import asyncio
 import logging
-import re
 from typing import Any, Literal
 
 from fastapi import (
@@ -56,9 +55,11 @@ from app.services import approved_edit_moderation as approved_edit
 from app.services.image_ownership import assert_own_new_images
 from app.services.menu_match import mark_existing, split_delivery
 from app.services.menu_reader import read_menu
+from app.services.pdf_pages import count_pages
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
 from app.services.product_tags import sync_owner_tags
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(prefix="/producers/me/menu-import", tags=["producer-management"])
 logger = logging.getLogger(__name__)
@@ -80,8 +81,6 @@ _MEDIA = {
     "webp": "image/webp",
     "gif": "image/gif",
 }
-# "/Type /Page" but not "/Type /Pages" — a rough count that needs no PDF library.
-_PDF_PAGE = re.compile(rb"/Type\s*/Page(?![s\w])")
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
 _BAD_FILE = "אפשר להעלות תמונות JPG/PNG/WebP או קובץ PDF"
@@ -94,9 +93,13 @@ _DAILY = "הגעתם למספר הקריאות היומי של תפריטים. �
 def _media_type(data: bytes) -> str:
     """Magic bytes, never the browser's Content-Type (security.md)."""
     if data.startswith(b"%PDF-"):
-        if len(_PDF_PAGE.findall(data)) > MAX_PDF_PAGES:
+        pages = count_pages(data)
+        if pages is not None and pages > MAX_PDF_PAGES:
             raise HTTPException(status_code=413, detail=_TOO_MANY_PAGES)
-        return "application/pdf"
+        if pages is not None:
+            return "application/pdf"
+        # Falls through: no image starts like this, so it is refused below.
+        logger.info("menu file: a PDF whose pages cannot be counted")
     kind = _sniff_image_type(data[:16])
     if kind not in _MEDIA:  # HEIC included: the model cannot read it
         raise HTTPException(status_code=415, detail=_BAD_FILE)
@@ -327,9 +330,7 @@ def publish_my_menu(
     # Moderate BEFORE taking the row lock: the AI call takes seconds and must
     # not hold a lock and a pool slot (approved_edit_moderation.py). Then the
     # duplicates and the cap are decided again under the lock.
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if producer is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
+    producer = get_producer_or_404(db, user.producer_id)
     for item in body.products:
         assert_own_new_images(user, item.image_url)  # MEH-3247
     updates = [p for p in body.products if p.update_id is not None]
@@ -344,6 +345,14 @@ def publish_my_menu(
     # product_groups, which _section_groups extends.
     db.refresh(producer, with_for_update=True)
     kept, skipped = _new_items(db, producer.id, additions)
+    # MEH-4900: one that was a duplicate before the AI read the menu, and is not
+    # any more, was not read. Let the lock go, read it, and look again.
+    while late := [p for p in kept if not any(p is c for c in candidates)]:
+        db.rollback()
+        _moderate_menu(background_tasks, producer, user, late)
+        candidates += late
+        db.refresh(producer, with_for_update=True)
+        kept, skipped = _new_items(db, producer.id, additions)
     if not kept and not updates:
         db.rollback()
         return MenuPublishOut(created=0, skipped_duplicates=skipped)

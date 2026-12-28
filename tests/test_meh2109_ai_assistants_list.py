@@ -1,5 +1,5 @@
 """MEH-2109: the assistants the site names (frontend/lib/ai-assistants.json,
-read by the /mcp page title) are exactly the assistants the OAuth allowlist
+read by the /mcp connect chips and steps) are exactly the assistants the OAuth allowlist
 lets in (backend/app/services/oauth_clients.py). Sapir 09/12/2026: the list
 on the site is not hard-coded copy, so adding an assistant to the allowlist
 without the site list, or the other way round, fails here.

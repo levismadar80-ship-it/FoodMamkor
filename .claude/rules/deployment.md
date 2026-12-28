@@ -32,9 +32,8 @@ never from `main`.
 - **Auto-deploy on merge to `main` or `staging`** is wired and verified
   end-to-end. Vercel ships the frontend via its native GitHub
   integration; [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)
-  runs `railway redeploy` via the Railway CLI against the matching
-  environment in the `believable-tenderness` Railway project so the
-  backend can't lag behind. Two env-scoped tokens
+  waits for Railway's own deployment of the commit and asks for it when
+  none came, then ends green only when every service is up on it. Two env-scoped tokens
   (`RAILWAY_PRODUCTION_TOKEN`, `RAILWAY_STAGING_TOKEN`); environment is
   selected via the `RAILWAY_ENVIRONMENT` env var, **not** the
   `--environment` flag (the current CLI rejects it).

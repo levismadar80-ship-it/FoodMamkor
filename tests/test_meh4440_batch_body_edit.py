@@ -27,6 +27,7 @@ def _eval(expr: str, action: str, login: str, head: str):
         "github.event_name": "pull_request",
         "github.event.pull_request.user.login": login,
         "github.head_ref": head,
+        "github.event.pull_request.number": 1 if head == BATCH else 2,
         "github.workflow": "PR Checks",
         "github.sha": "abc",
         "github.ref": "refs/pull/1/merge",

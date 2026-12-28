@@ -932,6 +932,23 @@ of an unselected chip and on the map pin. One home:
 in one row share one height; `screenChecks` warns on the captured pages of a screen
 PR when they do not.
 
+**What stands on the row and what is in «סינון» (Sapir, 26/12/2026).** The row
+under the header answers one question, «which kind?»: the category of a business or
+an event, the status of a group buy, the kind of a surprise bag. It is the same
+`ChipScrollRow` on every list, at every width, with an icon on each kind, and it
+stays on screen while the list scrolls. Everything else (when, diet, kosher, sort)
+is in «סינון». A choice is never in both. A page with nothing left for «סינון» has
+no such button (group buys), and a row with one kind is not drawn. The city is a
+button that opens the city window, never a text field on the page.
+
+**City, search and «סינון» are one box, the same on every list (Sapir, 26/12/2026).**
+`DiscoverySearchBar` is the only place that draws them: under the title on home, in
+the header on every other list and on the map, at every width. A page registers its
+city and its panel (`frontend/lib/mobile-discovery-toolbar.ts`) and draws no button of
+its own; `discovery-bar-guard.sh` fails one that does. From 1024px the panel opens
+under the box, below that it is a bottom sheet. Words with no room are left out
+whole («חיפוש» instead of the sentence, then the magnifier alone), never cut.
+
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no
@@ -982,6 +999,9 @@ text) is `rounded-full` too (`<Button>` has no `href` yet). Secondary actions
 next to a primary one (copy link, email) are outlined pills, not cards.
 `ActionShapeGuard.test.js` reds a new off-shape action written as a class string on `<button>`, `<Link>`
 or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the existing ones (shrink only).
+A quiet button (grey hairline or a tint around one short line) is an action too, in the
+admin and the owner dashboard as well: `<Button variant="outlined" size="sm">`, or
+`buttonLook("outlined", "sm")` on a link (26/12/2026). Tiles and full-width rows are not buttons.
 
 **Actions in a row are one width (MEH-4606, 11/12/2026).** Two or more actions
 under a panel or form sit in `components/ui/ActionRow.jsx`: on a phone each takes
@@ -1087,21 +1107,27 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     logo stands in the middle instead (80px circle, `contain`), no icon, no seed.
   - **Badges on the photo, one line (MEH-3508, Sapir 20/11/2026):** the badge
     row (max 2 + «+N») sits bottom-start on the photo (`bottom-3 start-3`) and
-    never wraps. TrustBadge sits in the card body under the category line
+    never wraps. TrustBadge sits in the card body under the place line
     (`card-meta-pills`). Nothing to show →
     no strip, no row. The «+N» panel and badge tooltips avoid the strip, so
     they open above it, over the photo. (MEH-3321, 15/11, had moved the whole
     row into the body; it added rows to the card and was reversed.)
-  - **Fact lines (MEH-3508; MEH-4222, Sapir 03/12/2026):** below the category,
-    first «איך מקבלים» — one muted `text-xs` line, no icon, the map card's facts
-    (`lib/fulfillment-tags.js`) joined by « · » (dropped where the line breaks), the fee on the delivery word
-    («משלוח: 29 ₪ · איסוף עצמי · חנות»; `components/CardFulfillmentLine.jsx`).
+  - **Fact lines (MEH-3508; MEH-4222; signs: Sapir 26/12/2026):** under a thin
+    divider, first «איך מקבלים» — the map card's facts
+    (`lib/fulfillment-tags.js`), each with its own 14px bold glyph before the
+    word (truck, walker, shop front; calendar for «בתיאום מראש», which is said only when the
+    business chose it: nothing declared, nothing said), all in
+    `fg-muted`: green stays for «הזמנה במהמקור» and for an open status. The fee
+    is on the delivery word (`components/CardFulfillmentLine.jsx`).
     Then how to order: «הזמנה במהמקור» in `primary`, bold, with a bag, for a
-    business that takes site orders; otherwise «הזמנה בוואטסאפ» or «הזמנה באתר
-    העסק» in muted text, on every list and not only on home (26/12/2026). (Sapir:
+    business that takes site orders; otherwise «הזמנה באתר העסק» in
+    muted text. «הזמנה בוואטסאפ» is said on the business page only (26/12/2026). (Sapir:
     «אני רוצה שיזמינו באתר»; every business can switch it on for free, so
     ADR-042 holds.) Then order window (clock,
-    `primary`), offer and favourites. The card's badges leave out «חדש» and
+    `primary`; an open self-service fridge is the same kind of line, not a pill),
+    then the offer. Left the card on 26/12/2026 (Sapir: a line stays only if it helps
+    a visitor choose): «נשמר N פעמים», the count of one or two reviews, and the
+    quantity price for a business buyer. The card's badges leave out «חדש» and
     «משלוח» (`CARD_HIDDEN_BADGES`, `lib/badges.js`). No pills in the body
     except TrustBadge.
   - **No photo plate, history:** the name plate of MEH-2440 replaced the MEH-643 leaf glyph + wordmark on
@@ -1232,8 +1258,19 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   also linking to `#reviews`. **Zero reviews → the whole strip is absent** (no
   "0 ביקורות"); a producer with only rating-only reviews shows the pill but no
   excerpt. Numerals stay Latin + bidi-isolated. RTL logical props only.
+- **Business card on a phone (MEH-4467, Sapir 27/12/2026, «כרטיס אחד על
+  התמונה»):** below `lg` the logo (60px), name, facts, next pickup and contact
+  are ONE white card that covers the photo's last 44px (`-mt-11`, phones only).
+  It is the same DOM as the desktop, where `lg:contents` drops the box. It does
+  not cover the photo on the owner's own page (her pencil is there), from `md`
+  («כל התמונות» is there) or with no photo (the masthead has the logo and name).
+  - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
+    מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
+    bare 48px circles beside it; from 3 they are the named grid with «עוד».
+    «להזמנה» is the floating pill alone, on screen from the start.
+  - Does not: the contact button and the named grid, as in the desktop card.
 - **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
-  contact card → section nav (sticky) → products + questions → «משלוח, שעות
+  contact → section nav (sticky) → products + questions → «משלוח, שעות
   והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical
   facts are one flat list of rows, with no frame around it or inside it (`BusinessInfo.jsx`, `ui/InfoDisclosureRow.jsx`): on a
   phone a row says its short answer and opens on a tap, from `lg` it is open.
@@ -1725,7 +1762,7 @@ md:min-h-8` (height only), not `.tap-area`, whose 44px-wide `::before` would
 overlap the neighbour. On a phone, stacked-table action cells (`.table-stack`, and
 every table in the admin shell by default, MEH-3531) give each
 button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
-(`globals.css`, `.leaflet-touch .leaflet-bar a`; desktop keeps 30). A compact
+(`globals.css`, `.leaflet-touch .leaflet-bar a`; 32px from md up, was 30). A compact
 admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
 
 When the control must keep its drawn size (an «i» button, a badge chip, a
@@ -1838,7 +1875,11 @@ as a button that goes home is an action (ActionShapeGuard), not a back link.
 
 Every question that opens to its answer is `components/FaqRow.jsx` inside its
 `FaqList`: one box, a thin line between the questions, a 16px semibold question,
-a green caret at the end, closed on load. Never a box per question.
+a green caret at the end, closed on load; the only answer of a business page starts open. Never a box per question.
+On a business page the AI assistant is the last row of that box, white like the
+others, under its AI mark and title. Its suggested questions are whole, never cut, and look the same on the
+page and in the assistant's window (`components/AssistantQuestions.jsx`). A question that opens WhatsApp stands
+after the answers, with the WhatsApp mark in place of the caret.
 Any other row that opens is `ui/DisclosureRow`. `/join` and the tool guides under
 it still draw their own and move over once the open changes to those files land.
 The one-line «how it works» on `/group-buys` is help beside the title, not a
@@ -1921,6 +1962,18 @@ the native `required`/`aria-required`, not "star". Guard:
 `frontend/__tests__/RequiredMarkerParity.test.jsx`, including a source
 scan for literal asterisks inside `label={...}` props.
 
+**The star is explained once per form.** A form with more than one field and a
+star draws `ui/RequiredNote.jsx` («* שדה חובה») at its top. A one-field form
+gets no line, and neither does a staff-only admin screen or a form whose only
+star appears after a rare choice. `frontend/__tests__/RequiredNote.test.jsx`
+lists them, with the reason.
+
+**In a form with a star, a field that may be left empty says so** (26/12):
+`ui/OptionalMark.jsx` after its label. `frontend/__tests__/OptionalFields.test.js`
+holds it and lists the exceptions (one of several is needed, read only, a choice
+already made). Forms with no star are not held to it yet; their count may only
+go down.
+
 Placeholders are exempt (a string attribute has no JSX layer); a placeholder
 showing `*` documents the expectation without being a label mechanism.
 
@@ -1987,6 +2040,57 @@ page, and the comparison on `/about`.
 - **Not a table:** a comparison of us and others, a calendar month, or one record's
   facts. `design-system/no-html-table` counts any new hand-written `<table>`.
 
+## A row of cards is one row at every width (26/12/2026)
+
+A block that shows a few cards beside other blocks (similar businesses, recipes
+of a business, what's on, a holiday shelf) is `components/ui/CardRail.jsx`:
+
+- a swiped row on a phone, and the same single row on a computer. It never
+  breaks into a second line and never hides a card a phone shows;
+- up to three cards fill the row from `md`. With more, they are a little
+  narrower so the next one is cut at the edge, and arrows are always drawn for a
+  mouse. Three whole cards and an arrow alone read as «that is all» (NN/g,
+  «The Illusion of Completeness»);
+- a page's full list (search results, `/producers/season`, favourites) stays a
+  grid: there, seeing everything at once is the point.
+
+A card without a photo that stands on a beige band (`data-ground="alt"`) gets the
+page background behind its picture, so it does not blend into the band.
+
+Held by the lint rule `structural/card-rail-owner` and by
+`e2e/flows/69-viewport-parity.spec.ts`, which measures the rows at 1280, 1024
+and 768.
+
+## Lines inside neighbouring cards share one height (26/12/2026)
+
+Cards side by side show the same kind of fact at the same height: the town and
+the order lines of a business, the price of a product or a group buy, the time
+of a recipe. Without it the eye cannot run along a row to compare.
+
+- One rule in `globals.css` («Align within each row only») does it for every
+  `grid`, with three shared rows for most cards: photo / words / details. A card says
+  `data-row-card`, the box under its photo `data-row-card-body` with exactly two
+  children. A card with no photo says `data-row-card="2"`. A new list of
+  business cards needs nothing.
+- A business card has four rows: the photo, the name, the description with the
+  place line, the order lines. The description always takes two lines, so the
+  town is level. The rating stands at the end of the town's line, and drops
+  under a long town: the town is never cut and never moves (26/12/2026). On a
+  phone a pin opens the line; wider, the category does.
+- The description stays at two lines: at one line 21 of 24 were cut after about
+  three words, and the category in its place said the same on card after card.
+- Names are not cut to one line (Sapir asked for research, 26/12). Wolt and
+  Airbnb do cut, on phone cards 253 and 325px wide; ours are two in a row, about
+  180px, and on a phone 14 of 33 names would lose their end. A short name has a
+  free line under it only when a card beside it has a two-line name.
+
+- On a phone with enlarged text (from about 140%) business cards stand one in a
+  row: two in a row left about one word a line. Same file, just above the rule.
+
+Held by `e2e/flows/45-card-grid-equal-height.spec.ts`, which makes an uneven row
+on `/` and `/producers` and measures it at 390 and 1280, and
+checks one card in a row on a phone at 200% text.
+
 ## Offer cards (MEH-3585, 21/11/2026)
 
 A time-limited offer on a business page (a group buy, a surprise bag) is drawn
@@ -2017,6 +2121,19 @@ of time-boxed interface elements»; approved 24/12/2026): a plain confirmation
 (`lifeOf`) holds the floors, so a caller can ask an error or an action to stay
 longer and never shorter. It also waits while a pointer or the focus is on it.
 Guard: `__tests__/toast.test.js`.
+
+**A message that names a place has the way there, and a removal has a way back**
+(Sapir 26/12/2026, MEH-3135). A toast that says «במועדפים» or «בהגדרות» carries a
+button to that page; a sentence that only names it leaves people looking. A
+removal happens at once and its toast offers «ביטול» for 8 s, which puts the thing
+back as it was: a favorite with its alert settings and its place in the list, a
+product group with its hours and products, a stop in its order. What the server
+can't give back (a turn in a waiting list) asks first instead. The server's answer
+to the removal carries what the undo needs. Same as eBay's watchlist («Undo» in
+the snackbar) and Material («acknowledge, and offer undo»). A toast sits under an
+open dialog, so there «ביטול» is a line inside the dialog. `lib/offer-undo.js` ·
+`lib/use-heart-save.jsx`. Guard: `scripts/checks/undo-and-way-guard.sh`,
+`__tests__/RemovalUndo.test.jsx`.
 
 **A load error offers «נסו שוב»** (Apple HIG «Writing»: an error is
 «clear about what someone can do to fix it»; Sapir 24/12/2026): a read that failed says so where the content would be, with a

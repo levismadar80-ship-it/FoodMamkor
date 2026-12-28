@@ -42,7 +42,7 @@ describe("useAskFirst", () => {
     open({ run: vi.fn() });
     const row = screen.getByTestId("ask-first-confirm").parentElement;
     expect(row).toHaveAttribute("data-action-row");
-    expect(within(row).getAllByRole("button").map((el) => el.textContent)).toEqual(["מחיקת המתכון", he.dashboard.producer.orders.actions.back]);
+    expect(within(row).getAllByRole("button").map((el) => el.textContent)).toEqual(["מחיקת המתכון", he.common.back]);
   });
 
   it("«חזרה» and Escape close it, nothing runs and the focus goes back", () => {

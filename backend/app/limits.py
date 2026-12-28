@@ -26,6 +26,15 @@ a new cap can no longer save its own form.
 from typing import Any
 from fastapi import HTTPException
 
+# --- Sizes of one value in a request (MEH-4891) -------------------------------
+# Every text a person sends has a max_length; tests/test_meh3022_resource_caps.py
+# holds it. Generous on purpose: a page saved before the size existed must stay
+# editable. The editor's longest week of hours is under 250 characters.
+OPENING_HOURS_MAX = 2000
+ID_TOKEN_MAX = 16_384  # Google's and Apple's sign-in tokens are 1–2 thousand
+SEARCH_TERM_IN_MAX = 500  # services/search_terms.py keeps far less
+TYPICAL_ITEM_MAX = 300
+
 # --- Per-business caps (rows a business may own) -----------------------------
 
 MAX_PRODUCTS = 100
@@ -245,7 +254,7 @@ OWNED_TABLE_EXEMPT = {
     "alert_log": "system-written fan-out log, capped per send by MEH-1338",
     "producer_analytics_daily": "one row per business per day, system-written",
     "producer_agent_daily": "one system-written row per business, day, fixed event kind and allow-listed assistant family; no request text or person identifier is stored",
-    "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; public listing is limited to 30 requests/minute, query is capped at 60 characters and unsafe personal patterns are discarded",
+    "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; at most 300 different queries per business a month (services/search_terms.py MAX_TERMS_PER_MONTH, MEH-4900), each up to 60 characters and unsafe personal patterns are discarded",
     "producer_unanswered_topics_monthly": "system-written counts, one row per business, month and topic of a closed list of ten (services/unanswered_topics.py); one visitor address adds at most one a day per topic (the in-memory limiter, so again after a deploy), and no question text is stored (MEH-3506)",
     "producer_page_views": "system-written analytics, rate-limited beacon",
     "producer_item_clicks_daily": "system-written counts, one row per business, day and item; an item is only an existing non-draft product of that business or a photo in its gallery, both already capped, so rows per day are bounded (MEH-4623)",

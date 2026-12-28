@@ -148,7 +148,7 @@ describe("review fixes", () => {
     const t = createTranslator({ locale: "he", messages: he, namespace: "map.producer_card" });
     const only = fulfillmentTags({ partnerStores: true }, t);
     expect(only.map((x) => x.label)).toEqual([he.map.producer_card.fulfillment.partner_stores]);
-    expect(fulfillmentTags({}, t)[0].key).toBe("arranged");
+    expect(fulfillmentTags({}, t)).toEqual([]);
     // With delivery the stores add no tag.
     expect(fulfillmentTags({ delivers: true, partnerStores: true }, t).map((x) => x.key)).toEqual(["delivery_only"]);
   });

@@ -1,7 +1,7 @@
 /**
  * MEH-4821 — on a phone the join button of a group buy starts below the first
  * screen, so a bar at the bottom carries it. Cells: in the server HTML · gone
- * while the card's own button is on screen, back when it is not · the states
+ * while the card's join form is on screen, back when it is not · the states
  * with nothing to join (closed, full, stopped, joined, the owner) · a tap
  * shows the form and never joins, for a guest and for someone signed in · the chat button's mark.
  */
@@ -74,6 +74,15 @@ afterEach(() => {
 });
 
 describe("the join bar of a group buy", () => {
+  it("watches the whole join form, so the bar never lies over its quantity or terms", async () => {
+    await show();
+    const form = cardButton().closest("form");
+    expect(form).not.toBeNull();
+    const watched = observers.flatMap((o) => [...o.targets]);
+    expect(watched).toContain(form);
+    expect(watched.some((el) => el === cardButton() || el === cardButton().parentElement)).toBe(false);
+  });
+
   it("is in the server HTML, phone only, with the price and the card's own words", () => {
     const html = renderToString(<GroupBuyDetailClient id="gb-1" initialGroupBuy={GB} />);
     const doc = new DOMParser().parseFromString(html, "text/html");

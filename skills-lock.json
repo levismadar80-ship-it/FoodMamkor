@@ -319,7 +319,7 @@
     "teach-impeccable": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
-      "computedHash": "bd570d2be6efa83e3ed77eb12621c1a4d0d034f02e0e59c5df223a26a24bff18"
+      "computedHash": "3ed952f27a27e88303ea56d725c6d9d97ce7e0bda95ca0a963a688b8b0690f91"
     },
     "typeset": {
       "source": "pbakaus/impeccable",
@@ -329,7 +329,7 @@
     "resolve-conflicts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "e25fc6a163ba0af13a74589673901e18c0c476ff449649f2d70b00e24632457a"
+      "computedHash": "d0ed7acde997bbe75c772155525bea3558e7cb718b0a95c906bba0ea6a7f2656"
     },
     "backlog-groom": {
       "source": "local",
@@ -341,10 +341,15 @@
       "sourceType": "github",
       "computedHash": "d8e24653e7af00129e7e6a62a733c23d6ec990e6c5dadc0770e0bba7953d48f4"
     },
+    "simplify": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "916e31ce7f27c6b1784d0ff99f1c9c1bfdfbb8676bc02cb60cb52a832d36b6cf"
+    },
     "mehamakor-dod": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "be257bd65975f1fff33a9d89d01b783bf18adcfff2ffdf2ffaacea4b5ec37572"
+      "computedHash": "25e2bf1c7621c28f1208713f37327ace9de57474f984a1a46997062ff3f0e590"
     },
     "last30days": {
       "source": "local",
@@ -364,17 +369,17 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "4560b7f60900ec4c7fca927df0817eb7cde2709ccb6f29140f7e2f35f4b8dfdb"
+      "computedHash": "10939f53978e53a647b32046cf0a5518e0d64aece5495c3eaacf23f7ff55feaa"
     },
     "mehamakor-business-photos": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "20bac258acf729122ab13f5438d5b6c6b60ccbf7ccd433ac4c51bb4188374a7b"
+      "computedHash": "5cd95b240b9743bc7e8fb1d3d76ae81e6199b9b4fc64b644f471af7785f888e2"
     },
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "27d0e2a000e40b0a0f96dab524d10f199cbc9f0354e8803b9edfccac5d024904"
+      "computedHash": "4ac2cbdbd7d1b450cf7fcabfaddb13b787d7e5019c0933719d98ba7a364add9a"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
@@ -389,7 +394,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "355d60c8ba22178537bff8429e81e7daeb879dd3b3539f51f8eea85b3addfa6c"
+      "computedHash": "3c8efceac76816aa7e2e762d46e65899eda406f27f02a002baab066062a3bf7a"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -414,7 +419,7 @@
     "steward": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "9e2f10baadff127043208ff86ff805c435aaef1a54eaade43e4e42bd8bb8ff32"
+      "computedHash": "aab9ee469eeccec00de9ae99cde4cbddfad30ea88b01cdab8ca325cecc9a7428"
     },
     "emil-design-eng": {
       "source": "emilkowalski/skills",
@@ -425,6 +430,11 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "b1adb2a13e8c676d6b2b14615386f28ddd76d653b187e32ec5a62444f9882692"
+    },
+    "mehamakor-social-comments": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "29e492002dd9dde26cf9ac19894ef9bc56323a95268e647e26f5830fed720d2e"
     }
   }
 }

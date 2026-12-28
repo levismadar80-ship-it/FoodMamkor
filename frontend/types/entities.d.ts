@@ -24,7 +24,9 @@ export interface ProducerSummary {
   image_url?: string;
   images?: string[];
   delivery_fee?: number;
-  delivery_areas?: object[];
+  /** The business's own free-from order total (the card states it, 26/12). */
+  free_delivery_above?: number | null;
+  delivery_areas?: Array<{ delivery_fee?: number | null; free_delivery_above?: number | null; [key: string]: unknown }>;
   trust_tier?: number;
   avg_rating?: number;
   reviews_count?: number;

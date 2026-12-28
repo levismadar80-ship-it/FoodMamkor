@@ -18,6 +18,8 @@
 import { useTranslations } from "next-intl";
 
 import RowOrderControl from "@/components/public/RowOrderControl";
+import MostOrderedMark from "@/components/public/MostOrderedMark";
+import { isMostOrdered } from "@/lib/product-menu-filter";
 import ProductStampLine from "@/components/public/ProductStampLine";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine";
 import ProductPrice from "@/components/ProductPrice";
@@ -63,16 +65,17 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
  *   onOpen: (product: any) => void,
  *   producerId: string,
  *   inPreview: boolean,
+ *   mostOrdered: Set<string>,
  * }} props
  */
-function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview }) {
+function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
   const estimate = orderable ? rowEstimateAgorot(orderable) : null;
   const diet = productDietKeys(product);
   return (
     <li
-      className={`relative min-w-0 ${lead ? "col-span-full" : ""} ${desktopOnly ? "hidden md:block" : ""}`}
+      className={`relative min-w-0 ${lead ? "col-span-full" : ""} ${desktopOnly ? "max-md:!hidden" : ""}`}
       data-testid={orderable ? "product-order-row" : undefined}
       {...(orderable && !inPreview ? { "data-cart-fly": "" } : {})}
     >
@@ -81,6 +84,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
         type="button"
         onClick={() => onOpen(product)}
         data-testid={lead ? "signature-product-trigger" : "product-row"}
+        data-row-card={lead ? undefined : ""}
         className={`block w-full rounded-lg text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
       >
         <ProductThumb
@@ -91,7 +95,10 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           initialClassName="text-5xl"
           className={`w-full rounded-lg ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
         />
-        <div className={`min-w-0 ${lead ? "pt-3 md:flex-1 md:pt-0" : "pt-2"}`}>
+        <div className={`min-w-0 ${lead ? "pt-3 md:flex-1 md:pt-0" : "pt-2"}`} data-row-card-body={lead ? undefined : ""}>
+          {/* Two shared rows (globals.css «Align within each row only»): the
+              name, then the price and the rest, level across a row. */}
+          <div>
           {eyebrow && (
             <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-gold-deep">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
@@ -99,9 +106,13 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
             </p>
           )}
           <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
+          {/* The leading product has its own label above the name. */}
+          <MostOrderedMark show={!eyebrow && isMostOrdered(mostOrdered, product.id, orderable)} />
           {lead && product.description && (
             <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
           )}
+          </div>
+          <div>
           <p className={lead ? "mt-1 font-bold text-text" : "mt-0.5 font-medium text-text"}>
             {product.price_min != null
               ? <ProductPrice product={product} />
@@ -124,6 +135,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
               {t("producer.detail.order_cart.alcohol")}
             </p>
           )}
+          </div>
         </div>
       </Pressable>
       {/* The button's sibling, laid over the photo: a control inside a
@@ -162,6 +174,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
  *   onOpen: (product: any) => void,
  *   producerId: string,
  *   inPreview: boolean,
+ *   mostOrdered: Set<string>,
  * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
  * `alone`: the business has this one product, so it is drawn full width.
  */

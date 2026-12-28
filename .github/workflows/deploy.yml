@@ -8,13 +8,10 @@ name: Deploy
 #      keeps working with no help from this workflow. Vercel handles
 #      both production (main → mehamakor.online) and preview/staging
 #      (staging → staging.mehamakor.co.il) on its own.
-#   2. Railway needs a kick because its own watch-paths config can
-#      legitimately skip deploys (e.g. doc-only PRs that don't touch
-#      backend/) and previously left main and Railway out of sync.
-#      This workflow installs the Railway CLI and runs
-#      `railway redeploy` against the matching environment so the
-#      backend can't lag behind regardless of which paths a merge
-#      touches.
+#   2. Railway deploys the push by itself too, but it has missed pushes
+#      (v1.5.6, v1.5.51), and then the pages run ahead of the server.
+#      This workflow waits for Railway's own deployment of the commit and
+#      asks for it when none came (scripts/ci/railway_ensure_deployed.py).
 #
 # Why CLI instead of deploy hooks?
 #   Deploy hooks aren't available on our Railway plan. The CLI works
@@ -23,10 +20,10 @@ name: Deploy
 # Two jobs, gated by branch, each with its own secret:
 #   - production: runs only when ref is refs/heads/main, sets
 #     RAILWAY_ENVIRONMENT=production + RAILWAY_TOKEN from
-#     RAILWAY_PRODUCTION_TOKEN, then calls `railway redeploy --service`
+#     RAILWAY_PRODUCTION_TOKEN
 #   - staging:    runs only when ref is refs/heads/staging, sets
 #     RAILWAY_ENVIRONMENT=staging + RAILWAY_TOKEN from
-#     RAILWAY_STAGING_TOKEN, then calls `railway redeploy --service`
+#     RAILWAY_STAGING_TOKEN
 #
 # The current Railway CLI does NOT accept --environment as a `redeploy`
 # flag — it errors with "unexpected argument '--environment' found".
@@ -153,10 +150,10 @@ jobs:
     if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/'))) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
-    # MEH-485: per-job concurrency. CI checks dedupe per source branch
-    # (head_ref on PRs, ref on direct pushes); cancel stale runs.
+    # MEH-485: per-job concurrency. CI checks dedupe per PR
+    # (PR number on PRs, ref on direct pushes); cancel stale runs.
     concurrency:
-      group: ${{ github.workflow }}-lint-${{ github.head_ref || github.ref }}
+      group: ${{ github.workflow }}-lint-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     defaults:
       run:
@@ -215,7 +212,7 @@ jobs:
     timeout-minutes: 5
     # MEH-485: per-job concurrency, same shape as lint.
     concurrency:
-      group: ${{ github.workflow }}-api-contract-static-${{ github.head_ref || github.ref }}
+      group: ${{ github.workflow }}-api-contract-static-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     continue-on-error: false
     steps:
@@ -277,49 +274,21 @@ jobs:
           npm install -g @railway/cli
           railway --version
 
-      - name: Redeploy production service
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.RAILWAY_TOKEN != ''
-        run: |
-          set -e
-          short_sha="${GITHUB_SHA:0:7}"
-          echo "Triggering Railway redeploy for service '$SERVICE_NAME' in environment '$RAILWAY_ENVIRONMENT' (commit $short_sha)..."
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
 
-          # Environment is selected via the RAILWAY_ENVIRONMENT env var
-          # set on the job (the CLI auto-reads it). --yes skips the
-          # interactive confirmation prompt that `railway redeploy`
-          # would otherwise wait on forever in CI.
-          #
-          # MEH-382: retry on transient race-condition errors. Railway's own
-          # watch + this workflow can both trigger redeploys on the same push,
-          # and the CLI errors when its target deployment is mid-build/deploy.
-          # Up to 5 attempts with 30s sleep between (~2 min max wait).
-          attempts=5
-          delay=30
-          attempt=1
-          # Retry-on-busy: matches Railway CLI v4.42 error wording for
-          # transient states. If CLI changes wording, retry path silently
-          # lost — falls through to fail-fast. Tracks upstream:
-          # https://github.com/railwayapp/cli/issues/616
-          while [ $attempt -le $attempts ]; do
-            if output=$(railway redeploy --service "$SERVICE_NAME" --yes 2>&1); then
-              echo "$output"
-              echo "::notice title=Railway production redeploy::✅ Triggered for commit $short_sha (service: $SERVICE_NAME, env: $RAILWAY_ENVIRONMENT) on attempt $attempt/$attempts"
-              exit 0
-            fi
-            echo "$output"
-            if grep -qiE "currently building|deploying|was removed|cannot be redeployed" <<<"$output"; then
-              if [ $attempt -lt $attempts ]; then
-                echo "::warning::Attempt $attempt/$attempts — Railway deployment in transient state, retrying in ${delay}s"
-                sleep "$delay"
-                attempt=$((attempt + 1))
-                continue
-              fi
-              echo "::notice::Railway is still deploying this push through its own GitHub auto-deploy, so no extra redeploy is needed"
-              exit 0
-            fi
-            echo "::error::Railway redeploy failed with non-transient error"
-            exit 1
-          done
+      # Railway deploys the push by itself. When it misses one (v1.5.6, v1.5.51)
+      # this asks for exactly this commit; a plain `railway redeploy` rebuilt
+      # the old one. The services are those of .railway/railway.ts.
+      - name: Make sure Railway deploys this commit
+        if: env.RAILWAY_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/ci/railway_ensure_deployed.py "$GITHUB_SHA" "$SERVICE_NAME" outbox-worker-az6J backup-cron
 
   # ──────────────────────────────────────────────────────────────────
   # STAGING — runs on push to staging
@@ -359,42 +328,21 @@ jobs:
           npm install -g @railway/cli
           railway --version
 
-      - name: Redeploy staging service
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.RAILWAY_TOKEN != ''
-        run: |
-          set -e
-          short_sha="${GITHUB_SHA:0:7}"
-          echo "Triggering Railway redeploy for service '$SERVICE_NAME' in environment '$RAILWAY_ENVIRONMENT' (commit $short_sha)..."
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
 
-          # MEH-382: retry on transient race-condition errors. See production
-          # job for full context — same logic, different env scope.
-          attempts=5
-          delay=30
-          attempt=1
-          # Retry-on-busy: matches Railway CLI v4.42 error wording for
-          # transient states. If CLI changes wording, retry path silently
-          # lost — falls through to fail-fast. Tracks upstream:
-          # https://github.com/railwayapp/cli/issues/616
-          while [ $attempt -le $attempts ]; do
-            if output=$(railway redeploy --service "$SERVICE_NAME" --yes 2>&1); then
-              echo "$output"
-              echo "::notice title=Railway staging redeploy::✅ Triggered for commit $short_sha (service: $SERVICE_NAME, env: $RAILWAY_ENVIRONMENT) on attempt $attempt/$attempts"
-              exit 0
-            fi
-            echo "$output"
-            if grep -qiE "currently building|deploying|was removed|cannot be redeployed" <<<"$output"; then
-              if [ $attempt -lt $attempts ]; then
-                echo "::warning::Attempt $attempt/$attempts — Railway deployment in transient state, retrying in ${delay}s"
-                sleep "$delay"
-                attempt=$((attempt + 1))
-                continue
-              fi
-              echo "::notice::Railway is still deploying this push through its own GitHub auto-deploy, so no extra redeploy is needed"
-              exit 0
-            fi
-            echo "::error::Railway redeploy failed with non-transient error"
-            exit 1
-          done
+      # Railway deploys the push by itself. When it misses one (v1.5.6, v1.5.51)
+      # this asks for exactly this commit; a plain `railway redeploy` rebuilt
+      # the old one. The services are those of .railway/railway.ts.
+      - name: Make sure Railway deploys this commit
+        if: env.RAILWAY_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/ci/railway_ensure_deployed.py "$GITHUB_SHA" "$SERVICE_NAME" outbox-worker
 
   # ──────────────────────────────────────────────────────────────────
   # API CONTRACT (PROBE) — runs after the staging redeploy finishes.
@@ -412,7 +360,7 @@ jobs:
     # MEH-485: probe is verification, not a deploy — fresh probe wins on
     # back-to-back staging pushes. Treated as a CI check.
     concurrency:
-      group: ${{ github.workflow }}-api-contract-probe-staging-${{ github.head_ref || github.ref }}
+      group: ${{ github.workflow }}-api-contract-probe-staging-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     continue-on-error: false
     steps:

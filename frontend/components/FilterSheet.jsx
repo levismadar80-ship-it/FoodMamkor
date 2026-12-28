@@ -4,6 +4,7 @@
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
@@ -15,14 +16,15 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
 import FilterOption from "@/components/FilterOption";
-import { facetCountFor } from "@/lib/use-facet-counts";
+import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside, tabStops } from "@/lib/tab-stops";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
  * Module:   FilterSheet
@@ -172,9 +174,11 @@ const DESKTOP_QUERY = "(min-width: 1024px)";
 
 // MEH-4237: the desktop panel's height cap, and the gap it keeps from the
 // window's bottom edge. The floor keeps a few rows usable on a short window.
-const PANEL_MAX_HEIGHT = 600;
+const PANEL_MAX_HEIGHT = 720;
 const PANEL_BOTTOM_GAP = 16;
 const PANEL_MIN_HEIGHT = 240;
+// The pinned bar between the header and the panel, with the gap under it.
+const PANEL_BAR_HEIGHT = 62;
 
 // Two columns; one when the text is enlarged, so a word does not break in the
 // middle. A full row is `col-span-full`: a span of 2 would bring a second column back.
@@ -200,7 +204,7 @@ const APPLY_KEY = {
   businesses: "filters.sheet.apply",
   events: "filters.sheet.apply_events",
   experiences: "filters.sheet.apply_experiences",
-  group_buys: "filters.sheet.apply_group_buys",
+  bags: "filters.sheet.apply_bags",
 };
 
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above
@@ -248,12 +252,15 @@ export default function FilterSheet({
   align = "end",
   // MEH-4239: what each choice leaves (lib/use-facet-counts.js), or null.
   optionCounts = null,
+  // Whether `optionCounts` answer the list the page shows now (useFacetCounts).
+  optionCountsSettled = true,
 }) {
   const t = useTranslations();
   const withBadgeCopy = useBadgeCopy();
   // MEH-2748: registry chips carry no words; attach label/subtext from messages.
   const withChipCopy = useChipCopy();
   const panelRef = useRef(null);
+  const bodyRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const dragHandle = useDragToClose({ panelRef, onClose });
 
   const focusables = () => {
@@ -265,6 +272,15 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
+  const choices = useHoldChoices(Boolean(open), optionCountsSettled);
+  const holdChoices = choices === "hold";
+  // Gave up waiting: every choice, and no late numbers that would drop some.
+  const shownCounts = choices === "gave-up" ? null : optionCounts;
+  // Held at open, focus waits on the panel; the first choice takes it after.
+  useEffect(() => {
+    if (!holdChoices && document.activeElement === panelRef.current) focusables()[0]?.focus();
+  }, [holdChoices]);
+
   // REUSES: frontend/components/AccountSheet.jsx:40-68 — modal a11y, split in
   // two effects (PR #1565 review): focus capture/restore keys on [open] ONLY,
   // so a caller re-render that recreates onClose (chipState changes on every
@@ -273,7 +289,9 @@ export default function FilterSheet({
   useEffect(() => {
     if (!open) return;
     const prevActive = document.activeElement;
-    focusables()[0]?.focus();
+    // Choices held at open (useHoldChoices): the panel itself, until they come.
+    if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus();
+    else focusables()[0]?.focus();
     return () => {
       if (prevActive instanceof HTMLElement) prevActive.focus();
     };
@@ -284,21 +302,7 @@ export default function FilterSheet({
     if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") return onClose();
-      if (e.key !== "Tab") return;
-      const list = focusables();
-      if (!list.length) return;
-      const first = list[0];
-      const last = list[list.length - 1];
-      // MEH-3271: focus that has left the panel (a click on the scrim, a
-      // removed element) is pulled back in, not allowed to walk the page.
-      const outside = !panelRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (e.key === "Tab") keepTabInside(e, panelRef.current, focusables());
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -354,15 +358,33 @@ export default function FilterSheet({
   // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
   useLayoutEffect(() => {
     if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
+    /** @param {string} name a length in px kept on <html> */
+    const rootPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+    // An unanswered cookie banner stands over the panel's buttons.
+    const roomBelow = () => window.innerHeight - rootPx("--cookie-banner-h")
+      - (panelRef.current?.getBoundingClientRect().top ?? 0) - PANEL_BOTTOM_GAP;
     const fit = () => {
       const el = panelRef.current;
-      if (!el) return;
-      const room = window.innerHeight - el.getBoundingClientRect().top - PANEL_BOTTOM_GAP;
-      el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, room))}px`;
+      if (el) el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, roomBelow()))}px`;
     };
     fit();
+    // A bar in the middle of the screen leaves the panel half its height. The
+    // bar sticks under the header, so the page moves up by what is missing and
+    // the panel opens whole (as Airbnb's home does); it never moves further.
+    const el = panelRef.current;
+    const body = bodyRef.current;
+    if (el && body && el.closest("[data-top-bar]")) {
+      const hidden = body.scrollHeight - body.clientHeight;
+      const whole = Math.min(PANEL_MAX_HEIGHT, el.offsetHeight + hidden);
+      const missing = Math.min(whole - roomBelow(), el.getBoundingClientRect().top - rootPx("--chrome-top") - PANEL_BAR_HEIGHT);
+      if (missing > 0) window.scrollBy({ top: missing, behavior: scrollBehavior() });
+    }
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    window.addEventListener("scroll", fit, { passive: true });
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit);
+    };
   }, [open]);
 
   if (!open) return null;
@@ -384,6 +406,10 @@ export default function FilterSheet({
   const isDesktop =
     typeof window !== "undefined" &&
     window.matchMedia("(min-width: 1024px)").matches;
+  // The search bar that holds «סינון» (Header, or HomeHero on home) keeps a spot
+  // for the panel under its end edge, on every list page.
+  const barAnchor = isDesktop ? document.getElementById(DISCOVERY_FILTER_ANCHOR_ID) : null;
+  const edge = barAnchor ? "end" : align;
 
   const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
 
@@ -398,12 +424,12 @@ export default function FilterSheet({
 
   // MEH-4239: how many businesses the choice leaves, when the server said.
   const countProps = (key) => {
-    const count = facetCountFor(optionCounts, key);
+    const count = facetCountFor(shownCounts, key);
     return count === null ? null : { count, countLabel: t("filters.sheet.option_count", { count }) };
   };
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
-  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
+  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(shownCounts, chip.key) !== 0;
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
@@ -419,28 +445,21 @@ export default function FilterSheet({
       <div
         ref={panelRef}
         id="filter-sheet-panel"
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="filter-sheet-title"
-        // MEH-1945: the panel's bottom padding moves ONTO the sticky footer
-        // below. `position: sticky; bottom-0` resolves against the scrollport —
-        // the container's PADDING box — so a padding-bottom here parks the
-        // footer that many px above the sheet's edge, with body content
-        // scrolling through the gap. Measured at 390×844 rather than reasoned:
-        // with the container's pb restored to 32px the footer's bottom lands at
-        // 812 against a 844 viewport and a 844 panel edge; at pb-0 it lands at
-        // 844, flush. The safe-area inset still has to be paid — it is paid by
-        // the footer's own pb, where it sits UNDER the footer instead of under
-        // a scrolling body. Desktop
-        // too: its restored 16px showed the next option under the buttons.
-        className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))]`}
+        // The title and the buttons stand still and only the choices between them
+        // scroll, so the scrollbar runs beside the choices and never beside the
+        // buttons (Sapir 26/12). The safe-area inset is paid by the footer.
+        className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] flex flex-col overflow-hidden lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${edge === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(720px,calc(100svh-220px))]`}
       >
         {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome).
             MEH-4467: the sheet follows the finger. The negative margin with the
             same padding gives the finger the whole top strip without moving the
             line; touch-none keeps the browser from scrolling instead. */}
         <div
-          className="flex justify-center -mx-4 -mt-4 pt-4 pb-2 cursor-grab touch-none lg:hidden"
+          className="flex shrink-0 justify-center -mx-4 -mt-4 pt-4 pb-2 cursor-grab touch-none lg:hidden"
           data-testid="filter-sheet-handle"
           {...dragHandle}
           aria-hidden="true"
@@ -463,14 +482,21 @@ export default function FilterSheet({
           <X size={18} weight="regular" aria-hidden="true" />
         </Pressable>
 
-        <Heading level={2} size={3} id="filter-sheet-title" className="m-0 pe-11 lg:pe-0">
+        <Heading level={2} size={3} id="filter-sheet-title" className="m-0 shrink-0 pe-11 pb-1 lg:pe-0">
           {title ?? t("filters.sheet.title")}
         </Heading>
 
+        <div ref={bodyRef} data-testid="filter-sheet-body" className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
         {leading}
         {!phoneHasAreaPicker && beforeGroups}
 
-        {GROUP_ORDER.map((group) => {
+        {holdChoices ? (
+          // 26/12: the choices wait for their numbers, so the panel does not
+          // show choices that leave nothing and then take them away. Room is
+          // kept for them; no placeholder, which would only flash, since the
+          // numbers are mostly asked before the panel opens.
+          <div aria-busy="true" data-testid="filter-sheet-choices-pending" className="min-h-48" />
+        ) : GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips)
             .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
             .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))
@@ -541,22 +567,13 @@ export default function FilterSheet({
           );
         })}
 
+        </div>
+
         {/* Apply = close (state is shared + already applied live); count is the
             live client-side visibleProducers.length passed by the caller.
             Zero state keeps apply enabled — the clear link sits beside it.
-            MEH-1481: the footer is STICKY to the bottom of this overflow-y-auto
-            panel so apply + ניקוי הכל stay visible when the (capped) body
-            scrolls — an opaque bg + top hairline hide the content scrolling
-            under it. No structural change: the panel div is already the scroll
-            container.
-            MEH-1481 gated all of that behind lg: because its card scoped it to
-            desktop — scope, not a product call. MEH-1945 un-gates it: mobile
-            has the same Apply-visibility bug and worse, measured on #2690 at
-            390×844 (scrollHeight 749 > clientHeight 674, footer at y=859 — off
-            the viewport, reachable only by scrolling). Only the density values
-            stay lg:-gated. `pb` carries the safe-area inset the panel gave up:
-            the footer is the bottommost painted element now, so the notch
-            clearance belongs to it. */}
+            Outside the scrolling body, so it is always on screen (MEH-1945 had
+            it sticky inside). */}
         <div
           // MEH-1945: the guards for this footer (the vitest tripwires and
           // qa-meh1945-sticky-apply.mjs [deleted probe, docs/media-archive.md]) used to reach it as the panel's
@@ -566,7 +583,7 @@ export default function FilterSheet({
           // identity instead, per docs/E2E-LOCATORS.md. Raised by the CI
           // adversarial reviewer on PR #2695.
           data-testid="filter-sheet-apply-footer"
-          className="sticky bottom-0 -mx-4 mt-2 flex items-center gap-3 border-t border-border bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:mt-2 lg:py-3"
+          className="-mx-4 flex shrink-0 items-center gap-3 border-t border-border bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:py-3"
         >
           <Button size="sm" onClick={onClose} className="flex-1 lg:min-h-[36px]">
             {/* MEH-2169: the count is the sheet's only feedback that a toggle did
@@ -592,5 +609,6 @@ export default function FilterSheet({
     </div>
   );
 
-  return isDesktop ? overlay : createPortal(overlay, document.body);
+  if (!isDesktop) return createPortal(overlay, document.body);
+  return barAnchor ? createPortal(overlay, barAnchor) : overlay;
 }

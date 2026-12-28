@@ -95,6 +95,13 @@ describe("the order page paints once (MEH-4111)", () => {
     expect(screen.queryByTestId("order-status-loading")).toBeNull();
   });
 
+  // MEH-4859: the page hands the business it read to the «who got it» line.
+  it("names the person who got the request, from the same business read", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { ...business, contact_name: "רותי כהן" } });
+    await act(async () => mount());
+    expect(screen.getByTestId("order-sent-to").textContent).toContain("רותי כהן");
+  });
+
   it("a business read that fails still shows the order, without the block", async () => {
     const hold = heldBusinessRead();
     await act(async () => mount());

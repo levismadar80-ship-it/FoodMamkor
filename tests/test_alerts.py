@@ -24,7 +24,11 @@ from app.models import AlertLog, Favorite, FavoriteAlert
 from app.routers.alerts import fire_alerts
 from app.schemas.schemas import AlertContent
 
-_SUB = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": "x", "auth": "y"}}
+# The lengths a browser sends: 65 and 16 bytes in base64url.
+_SUB = {
+    "endpoint": "https://fcm.googleapis.com/fcm/send/abc",
+    "keys": {"p256dh": "B" + "x" * 86, "auth": "y" * 22},
+}
 
 
 def _favorite(db, user, producer):

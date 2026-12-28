@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
+import { OrderTotals } from "@/components/public/OrderSheetSummary"; // MEH-4857
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderByDeadline } from "@/lib/order-sheet";
 
@@ -51,6 +52,9 @@ function renderSheet({ menu = MENU, producer = { id: PRODUCER, name: "מאפיי
 const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).querySelector(`[data-value="${value}"]`));
 // Every line the hint region can hold — the city line has a test id of its own.
 const hint = () => screen.getByTestId("order-sheet-send-hint-region").textContent || null;
+
+// MEH-4864: «לא משלמים עכשיו.» opens the line above the button.
+const now = (line) => `${t.not_paying_now} ${line}`;
 
 describe("OrderSheet summary (MEH-4004)", () => {
   beforeEach(() => {
@@ -129,7 +133,20 @@ describe("OrderSheet summary (MEH-4004)", () => {
   it("says what happens after sending, above the button", () => {
     renderSheet();
     const footer = screen.getByTestId("order-sheet-footer");
-    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
+    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(now(t.after_send));
+  });
+
+  // MEH-4864: a business that takes payment ahead says «משלמים מראש, עם ההזמנה»
+  // on its page, so the button must not say the opposite.
+  it.each([
+    [null, now(t.after_send)],
+    [{ methods: ["bit"], timing: null }, now(t.after_send)],
+    [{ methods: ["bit"], timing: "on_pickup" }, now(t.after_send)],
+    [{ methods: ["bit"], timing: "advance" }, t.after_send],
+    [{ methods: ["bit"], timing: "deposit" }, t.after_send],
+  ])("payment %j: the line above the button", (paymentInfo, expected) => {
+    renderSheet({ producer: { id: PRODUCER, name: "מאפייה", payment_info: paymentInfo } });
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(expected);
   });
 
   it("a business that confirms by itself says so only after the current fixed-price quote", async () => {
@@ -141,7 +158,15 @@ describe("OrderSheet summary (MEH-4004)", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
     const confirmation = screen.getByTestId("order-sheet-after-send");
     expect(within(confirmation).getByText(t.auto_title)).toBeInTheDocument();
-    expect(within(confirmation).getByText(t.auto_after_send)).toBeInTheDocument();
+    expect(within(confirmation).getByText(now(t.auto_after_send))).toBeInTheDocument();
+  });
+
+  it("paid ahead and confirmed by itself: no «לא משלמים עכשיו»", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ menu: { ...MENU, auto_confirm: true }, producer: { id: PRODUCER, name: "מאפייה", payment_info: { methods: ["bit"], timing: "advance" } } });
+    pick("order-sheet-slot", FRI_10.start);
+    expect(await screen.findByText(t.auto_after_send)).toBeInTheDocument();
+    expect(screen.queryByText(t.not_paying_now, { exact: false })).not.toBeInTheDocument();
   });
 
   it("a weighed order waits for the business even when it confirms by itself", async () => {
@@ -157,7 +182,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
       .mockResolvedValueOnce({ data: QUOTE })
       .mockRejectedValueOnce({ response: { status: 422, data: { detail: "אין משלוח לעיר הזאת" } } });
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
-    await screen.findByText(t.auto_after_send);
+    await screen.findByText(now(t.auto_after_send));
 
     pick("order-sheet-fulfilment", "delivery");
     expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
@@ -170,8 +195,8 @@ describe("OrderSheet summary (MEH-4004)", () => {
   });
 
   it.each([
-    ["fixed", false, t.auto_title + t.auto_after_send, null, t.send_total.replace("{total}", "61")],
-    ["weighed", true, t.after_send, null, t.send_total_estimate.replace("{total}", "61")],
+    ["fixed", false, t.auto_title + now(t.auto_after_send), null, t.send_total.replace("{total}", "61")],
+    ["weighed", true, now(t.after_send), null, t.send_total_estimate.replace("{total}", "61")],
     ["rejected", null, null, "התמחור לא הצליח", t.send],
   ])(
     "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",
@@ -193,7 +218,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
       const send = screen.getByTestId("order-sheet-send");
       await waitFor(() => expect(send).toBeEnabled());
       expect(send).toHaveTextContent(/56\s*₪/);
-      await screen.findByText(t.auto_after_send);
+      await screen.findByText(now(t.auto_after_send));
 
       pick("order-sheet-fulfilment", "delivery");
       fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
@@ -375,5 +400,42 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(screen.queryByTestId("order-sheet-day")).toBeNull();
     expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
     expect(screen.queryByTestId("order-sheet-other-time")).toBeNull();
+  });
+});
+
+// MEH-4857: how much is left to free delivery, under the totals. Cells:
+// pickup (none) · no threshold (none) · below (line + bar) · at or past it
+// (reached, also when the sheet opened past it).
+describe("OrderTotals free delivery (MEH-4857)", () => {
+  const draw = (quote, delivery, manual = false) => render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderTotals quote={quote} delivery={delivery} manual={manual} />
+    </NextIntlClientProvider>,
+  );
+  const FEE_QUOTE = { subtotal_agorot: 21000, delivery_fee_agorot: 3000, total_agorot: 24000, has_estimate: false, free_above_agorot: 25000 };
+
+  it("says how much is left below the threshold", () => {
+    draw(FEE_QUOTE, true);
+    const line = screen.getByTestId("order-sheet-free-delivery");
+    expect(line.textContent).toContain("עוד 40\u00A0₪ למשלוח חינם");
+    expect(line.hasAttribute("data-reached")).toBe(false);
+  });
+
+  it.each([["at", 25000], ["past", 26000]])("says it was reached %s the threshold, even on the first quote", (_where, sum) => {
+    draw({ ...FEE_QUOTE, subtotal_agorot: sum, delivery_fee_agorot: 0, total_agorot: sum }, true);
+    const line = screen.getByTestId("order-sheet-free-delivery");
+    expect(line.textContent).toContain(t.free_delivery_reached);
+    expect(line.hasAttribute("data-reached")).toBe(true);
+    // One live region, the totals' own: a nested one is read twice or not at all.
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it.each([
+    ["a pickup", FEE_QUOTE, false, false],
+    ["no threshold", { ...FEE_QUOTE, free_above_agorot: null }, true, false],
+    ["an order the owner writes down", FEE_QUOTE, true, true],
+  ])("draws nothing for %s", (...[, quote, delivery, manual]) => {
+    draw(quote, delivery, manual);
+    expect(screen.queryByTestId("order-sheet-free-delivery")).toBeNull();
   });
 });

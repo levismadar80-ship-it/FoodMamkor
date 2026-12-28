@@ -1,9 +1,9 @@
 // @ts-check
 /**
  * Module:   staff
- * Purpose:  The order-staff calls (MEH-3526): the owner lists, invites and
- *           removes; the invited person accepts.
- * Touches:  GET/POST /producers/me/staff · DELETE /producers/me/staff/{id} ·
+ * Purpose:  The order-staff calls (MEH-3526): the owner lists, invites, says
+ *           which orders each one gets, and removes; the invited person accepts.
+ * Touches:  GET/POST /producers/me/staff · PATCH/DELETE /producers/me/staff/{id} ·
  *           POST /staff-invites/preview · POST /staff-invites/accept
  *           (backend/app/routers/producer_staff.py).
  * Does NOT: decide who may do what — the server checks every call
@@ -20,9 +20,18 @@ export async function listStaff() {
   return StaffListOutSchema.parse(res.data);
 }
 
-/** @param {string} email */
-export async function inviteStaff(email) {
-  const res = await api.post("/producers/me/staff", { email });
+/**
+ * `scope` (lib/order-scope.js `scopeBody`) left out: an invite sent again keeps its choice.
+ * @param {string} email @param {{ orders_scope: string, pickup_location_id?: string }} [scope]
+ */
+export async function inviteStaff(email, scope) {
+  const res = await api.post("/producers/me/staff", { email, ...scope });
+  return StaffMemberOutSchema.parse(res.data);
+}
+
+/** Which orders this person gets from now on. @param {string} id @param {{ orders_scope: string, pickup_location_id?: string }} scope */
+export async function changeStaffOrders(id, scope) {
+  const res = await api.patch(`/producers/me/staff/${id}`, scope);
   return StaffMemberOutSchema.parse(res.data);
 }
 

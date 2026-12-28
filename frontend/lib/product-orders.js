@@ -456,6 +456,16 @@ export async function actMany(action, orderIds) {
 }
 
 /**
+ * MEH-4858: these pending orders were on the board's screen. Answers
+ * { seen } — how many were stamped now (lib/use-order-seen.js sends it).
+ * @param {string[]} orderIds
+ */
+export async function markSeen(orderIds) {
+  const { data } = await api.post("/producers/me/product-orders/seen", { order_ids: orderIds });
+  return data;
+}
+
+/**
  * MEH-4296: «נגמר» — the product off every open order of `day` (YYYY-MM-DD).
  * Answers { changed, closed, skipped, marked } (schemas/product_order_sold_out.py).
  * @param {string} productId @param {string} day

@@ -159,6 +159,7 @@ class TestSuspendCancelsLiveGroupBuys:
         # MEH-2945: un-pausing runs the approval gates, so the row passes them.
         producer.images = ["https://res.cloudinary.com/demo/image/upload/v1/test.jpg"]
         producer.phone_verified = True
+        producer.by_arrangement = True  # MEH-4467
         db.commit()
         # Inserted directly: an inactive business cannot open one through the API.
         gb = _group(db, producer, "open")

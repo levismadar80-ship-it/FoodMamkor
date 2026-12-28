@@ -696,6 +696,8 @@ producer_staff.producer_id	orders	who a business invited to handle its orders (i
 producer_staff.revoked_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.role	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.status	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
+producer_staff.orders_scope	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
+producer_staff.pickup_location_id	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.token_hash	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.user_id	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
 producer_staff.updated_at	orders	who a business invited to handle its orders (invited address, the account that accepted, a hashed invite link, status and dates); the privacy page's orders item says invited staff see order details (MEH-3526)
@@ -1203,6 +1205,7 @@ product_restock_requests.product_id	cookies	a signed-in user asked for one email
 product_restock_requests.user_id	cookies	a signed-in user asked for one email when a sold-out product is back
 product_restock_requests.updated_at	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business
+product_orders.seen_at	orders	when the business first saw an order (MEH-4858); the buyer sees only that it was seen
 product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
 producer_customer_notes.id	orders	the business's private note on one customer
 producer_customer_notes.producer_id	orders	the business that wrote the note
@@ -1261,6 +1264,7 @@ product_orders.handover_end	orders	an order from a business
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
 oauth_grants.updated_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
+product_orders.cancel_cutoff_hours	orders	until how many hours before the hand-over this order may be cancelled (MEH-4900)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.producer_id	business	where a business's catalog syncs from, with its consent (MEH-4422)
@@ -1310,6 +1314,7 @@ producer_order_destinations.address	orders	where else a business's new orders go
 producer_order_destinations.label	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.step	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.pickup_location_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.orders_scope	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.staff_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.verified_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.failures	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)

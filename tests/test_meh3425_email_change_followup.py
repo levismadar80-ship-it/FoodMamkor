@@ -158,6 +158,21 @@ class TestOtherDevicesSignedOut:
         assert client.get("/auth/me", headers=headers).status_code == 200
 
 
+class TestOtherFieldsInTheSameSave:
+    def test_a_name_sent_with_a_new_email_is_saved_too(self, client, db):
+        """MEH-4900: taking the row lock must not undo what was set before it."""
+        user = make_user(db, email="both1@example.com")
+        res = _patch_from(
+            client,
+            user,
+            {"name": "שם חדש", "email": "both1-new@example.com", "current_password": PASSWORD},
+            "192.0.2.97",
+        )
+        assert res.status_code == 200, res.text
+        db.refresh(user)
+        assert (user.name, user.email) == ("שם חדש", "both1-new@example.com")
+
+
 class TestAccountWithoutPassword:
     def test_gets_its_own_message(self, client, db):
         user = make_user(db, email="nopw@example.com")
@@ -173,3 +188,29 @@ class TestAccountWithoutPassword:
         assert res.json()["detail"] == email_change_guard.NO_PASSWORD_DETAIL
         db.refresh(user)
         assert user.email == "nopw@example.com"
+
+
+class TestTheSameCountOnEveryPasswordQuestion:
+    """MEH-4900: five wrong tries, whichever step asks and whatever the IP."""
+
+    def _ask(self, client, user, step, password, n):
+        headers = {**auth_header(user), "X-Real-IP": f"203.0.113.{n}"}
+        if step == "password":
+            return client.patch(
+                "/users/me/password",
+                json={"current_password": password, "new_password": "Qw8Er5Ty2Ui9"},
+                headers=headers,
+            )
+        return client.post(
+            "/auth/me/delete", json={"password": password}, headers=headers
+        )
+
+    @pytest.mark.parametrize("step", ["password", "delete"])
+    def test_locked_after_five(self, client, db, trusted_proxy, step):
+        user = make_user(db, email="again@example.com")
+        wrong = [
+            self._ask(client, user, step, "wrong-one-123", n).status_code
+            for n in range(1, 6)
+        ]
+        assert wrong == [403] * 5
+        assert self._ask(client, user, step, PASSWORD, 6).status_code == 429

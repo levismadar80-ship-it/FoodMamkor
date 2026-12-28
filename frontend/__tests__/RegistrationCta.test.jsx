@@ -85,11 +85,11 @@ describe("RegistrationCta — by method", () => {
   it("full, off-site method → the waitlist link when given, else «אין יותר מקומות»", () => {
     const { unmount } = cta({ method: "whatsapp", phone: "050-1234567", isFull: true, waitlistHref: "https://wa.me/972501234567?text=x", waitlistLabel: "ww" });
     expect(screen.getByTestId("registration-waitlist").textContent).toBe("ww");
-    expect(screen.getByTestId("registration-full").textContent).toBe(C.full);
+    expect(screen.getByTestId("registration-full").textContent).toBe(he.events.no_places);
     expect(screen.queryByTestId("registration-open")).toBeNull();
     unmount();
     cta({ method: "phone", phone: "050-1234567", isFull: true });
-    expect(screen.getByTestId("registration-full").textContent).toBe(C.full);
+    expect(screen.getByTestId("registration-full").textContent).toBe(he.events.no_places);
     expect(screen.queryByTestId("registration-open")).toBeNull();
   });
 });
@@ -225,7 +225,7 @@ describe("MEH-3314 — a full on-site form is the waitlist", () => {
 
   it("full site_form → «אין יותר מקומות» and «להצטרף לרשימת ההמתנה», even with a WhatsApp waitlist link", () => {
     fullForm({ waitlistHref: "https://wa.me/972501234567?text=x", waitlistLabel: "ww" });
-    expect(screen.getByTestId("registration-full").textContent).toBe(C.full);
+    expect(screen.getByTestId("registration-full").textContent).toBe(he.events.no_places);
     expect(screen.getByTestId("registration-open").textContent).toBe(C.waitlist_join);
     expect(screen.queryByTestId("registration-waitlist")).toBeNull();
   });
@@ -486,7 +486,8 @@ describe("MEH-3043 — open and close", () => {
     fireEvent.click(screen.getByTestId("registration-submit"));
     const ok = await screen.findByTestId("registration-success");
     expect(screen.queryByTestId("registration-sheet")).toBeNull();
-    expect(ok).toHaveFocus();
+    // The focus moves in an effect after the paint, so the text can be there first.
+    await waitFor(() => expect(ok).toHaveFocus());
     expect(screen.getAllByTestId("registration-success")).toHaveLength(1);
     expect(screen.queryByTestId("registration-open")).toBeNull();
   });

@@ -25,7 +25,7 @@ from app.services import (
 )
 from app.services.mcp_customer_orders import _preview_lines
 from app.services.mcp_owner_orders import _order_summary
-from app.services.product_order_outbox import items_block
+from app.services.product_order_facts import items_block
 
 SERVICES = Path(__file__).resolve().parents[1] / "backend" / "app"
 

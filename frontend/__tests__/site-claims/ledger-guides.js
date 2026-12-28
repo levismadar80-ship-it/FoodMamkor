@@ -224,6 +224,16 @@ export const GUIDE_CLAIMS = {
       { says: "a paid sign-up", check: "pytest:tests/test_meh4467_seller_details.py::test_a_paid_event_names_its_seller_only_when_asked" },
     ],
   },
+  "orders_guide.owner_seen": {
+    sha: "26dc28c3cba8",
+    claims: [
+      { says: "the customer's order page has that exact line", check: () => he.orders_guide.owner_seen.includes(`«${he.order_status.progress.seen}»`) },
+      { says: "a waiting order on the business's screen is reported, one already accepted is not", check: "vitest:__tests__/OrderSeen.test.jsx::sends the pending cards in one request, and an accepted one not at all" },
+      { says: "a closed row in «מחכות לטיפול» is on the screen too", check: "vitest:__tests__/OrderSeen.test.jsx::counts the closed rows of «מחכות לטיפול» too, not only the open card" },
+      { says: "one off the screen is not reported", check: "vitest:__tests__/OrderSeen.test.jsx::sends nothing while the card is off screen" },
+      { says: "the customer is told it was seen, and not when", check: "pytest:tests/test_meh4858_order_seen.py::test_one_pending_order_is_stamped_and_the_buyer_is_told" },
+    ],
+  },
   "orders_guide.styles_title": {
     sha: "70453b76779f",
     claims: [{ says: "there are three ways", check: () => ORDER_STYLE_IDS.length === 3 }],
@@ -383,9 +393,49 @@ export const GUIDE_CLAIMS = {
       { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
     ],
   },
-  "orders_guide.more_staff_body": {
-    sha: "d6ab979009f5",
+  "orders_guide.more_copy_title": {
+    sha: "47f6eca67d00",
     claims: [
+      { says: "a copy goes out by WhatsApp or email", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_new_order_is_owed_to_each_live_destination_and_the_backup_waits" },
+    ],
+  },
+  "orders_guide.more_copy_body": {
+    sha: "d11b488a9499",
+    claims: [
+      { says: "one confirmation, and orders start after it", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_the_email_link_confirms_once" },
+      { says: "before it confirms, no order is sent", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_an_owner_add_waits_and_owes_no_order" },
+      { says: "every new order reaches it", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_new_order_is_owed_to_each_live_destination_and_the_backup_waits" },
+      { says: "or only one pickup point's", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_pickup_point_destination_hears_only_that_points_orders" },
+      { says: "or only the deliveries", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
+      { says: "the owner makes the choice on that card", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::2 pickup points: a branch can be added for its own orders" },
+      { says: "or only orders that wait after {remindHours} hours", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_new_order_is_owed_to_each_live_destination_and_the_backup_waits" },
+      { says: "an answered order is not sent there", check: "pytest:tests/test_meh4424_order_destinations.py::test_the_backup_is_not_sent_once_the_order_was_answered" },
+      { says: "a copy gives no access to the site", check: () => {
+        const says = (/** @type {string} */ text) => /order_?destination/i.test(text);
+        const read = (/** @type {string} */ f) => readFileSync(path.join(REPO, "backend/app", f), "utf8");
+        if (["auth.py", "services/order_access.py"].some((f) => says(read(f)))) return false;
+        // staff_membership.py may only END the copies, when a business changes
+        // hands (MEH-4900): in that one function, and never by adding a row.
+        const staff = read("services/staff_membership.py").replace(/^"""[\s\S]*?"""/, "").replace(/^from app\.models\.order_destinations import .*$/m, "");
+        const ends = staff.match(/^def end_business_access\([\s\S]*?(?=^def |(?![\s\S]))/m)?.[0] ?? "";
+        return says(ends) && !/\bdb\.add|ProducerOrderDestination\(|"active",/.test(ends) && !says(staff.replace(ends, ""));
+      } },
+    ],
+  },
+  // «חיבור אוטומטי … עוד לא קיים» states an absence; nothing to run.
+  "orders_guide.more_courier_body": {
+    sha: "f4213e89216f",
+    claims: [
+      { says: "«רק משלוחים» sends every delivery and no pickup", check: "pytest:tests/test_meh4467_order_scope.py::test_a_courier_address_gets_deliveries_only" },
+      { says: "the owner can choose it", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::pickup at her address plus deliveries: a courier row changes to deliveries only" },
+      { says: "nothing before the courier confirms", check: "pytest:tests/test_meh4432_order_destination_verify.py::test_an_owner_add_waits_and_owes_no_order" },
+    ],
+  },
+  "orders_guide.more_staff_body": {
+    sha: "c52b00784e4d",
+    claims: [
+      { says: "the owner chooses which orders and pickup codes each one sees", check: "pytest:tests/test_meh4467_order_scope.py::test_staff_see_only_their_orders" },
+      { says: "the codes too", check: "pytest:tests/test_meh4467_order_scope.py::test_todays_bag_codes_follow_the_branch" },
       { says: "up to {maxStaff} people, and the number is the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::names three ways to share the orders, at #more" },
       { says: "a member joins with an account of her own", check: "pytest:tests/test_producer_staff.py::test_accept_makes_the_person_staff_and_me_says_so" },
       { says: "she sees the orders and moves them", check: "pytest:tests/test_producer_staff.py::test_staff_sees_and_moves_their_business_orders" },

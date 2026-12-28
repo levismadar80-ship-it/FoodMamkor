@@ -1,0 +1,514 @@
+{
+  "strings": {
+    "nav.discover": {
+      "text": "גלו",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.add_business_short": {
+      "text": "הוסיפו עסק",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.map": {
+      "text": "מפה",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.experiences": {
+      "text": "חוויות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.events": {
+      "text": "אירועים",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.about": {
+      "text": "אודות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.favorites": {
+      "text": "מועדפים",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.admin": {
+      "text": "אדמין",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.login": {
+      "text": "כניסה",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.register": {
+      "text": "הרשמה",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.add_business": {
+      "text": "הוסיפו את העסק שלכם",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.business_question": {
+      "text": "יש לכם עסק?",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.mobile_label": {
+      "text": "ניווט מובייל",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.profile": {
+      "text": "פרופיל",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.account": {
+      "text": "חשבון",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.language": {
+      "text": "שפה",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.main_label": {
+      "text": "ניווט ראשי",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.search_label": {
+      "text": "חיפוש",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.menu_close": {
+      "text": "סגירת התפריט",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.menu_open": {
+      "text": "פתיחת התפריט",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.lang_switch_to_en": {
+      "text": "מעבר לאנגלית",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.lang_switch_to_he": {
+      "text": "מעבר לעברית",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.lang_switch_target_name": {
+      "text": "English",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.lang_he": {
+      "text": "עברית",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.lang_en": {
+      "text": "EN",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.events": {
+      "text": "אירועים",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.experiences": {
+      "text": "חוויות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.group_buys": {
+      "text": "קבוצות רכישה",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.rescue": {
+      "text": "סלי הפתעה",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.about": {
+      "text": "אודות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.process": {
+      "text": "תהליך הקבלה",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.faq_businesses": {
+      "text": "שאלות נפוצות לבתי עסק",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «FAQ לבתי עסק»"
+    },
+    "nav.footer.guides": {
+      "text": "מדריכים לבתי עסק",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.tools": {
+      "text": "כל הכלים לבתי עסק",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.ai_manage_page": {
+      "text": "מנהלים את החנות עם עוזרי AI",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מנהלים את העמוד עם עוזרי AI»"
+    },
+    "nav.footer.ai_order": {
+      "text": "מחפשים ומזמינים עם עוזרי AI",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.developers": {
+      "text": "חיבור לעוזרי AI",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.add_business": {
+      "text": "הוסיפו את העסק שלכם",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.login": {
+      "text": "כניסה לחשבון",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.terms": {
+      "text": "תנאי שימוש",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.business_terms": {
+      "text": "תנאים לבתי עסק",
+      "approved": "#7783: Sapir 25/12/2026 let Fable decide this work («מאשרת מה שתחליט»)"
+    },
+    "nav.footer.cancel_deal": {
+      "text": "ביטול עסקה",
+      "approved": "no yes from Sapir found; added in #7945 for Consumer Protection Law s.14ט(ב), reported to her 26/12/2026"
+    },
+    "nav.footer.privacy_short": {
+      "text": "פרטיות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.accessibility": {
+      "text": "הצהרת נגישות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.contact": {
+      "text": "צרו קשר",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.recommend": {
+      "text": "המליצו על בית עסק",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.how_it_works": {
+      "text": "מה אפשר לעשות באתר",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.cta_pitch": {
+      "text": "יש לכם עסק מזון מקומי?",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.cta_subpitch": {
+      "text": "הצטרפו לקהילה הראשונה של בתי עסק מקומיים בישראל",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.brand_aria": {
+      "text": "מהמקור, דף הבית",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מהמקור — דף הבית»"
+    },
+    "nav.footer.brand_line": {
+      "text": "אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.»"
+    },
+    "nav.footer.instagram_aria": {
+      "text": "עמוד האינסטגרם של מהמקור (נפתח בחלון חדש)",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד האינסטגרם של מהמקור — נפתח בחלון חדש»"
+    },
+    "nav.footer.facebook_aria": {
+      "text": "עמוד הפייסבוק של מהמקור (נפתח בחלון חדש)",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד הפייסבוק של מהמקור — נפתח בחלון חדש»"
+    },
+    "nav.footer.tiktok_aria": {
+      "text": "עמוד הטיקטוק של מהמקור (נפתח בחלון חדש)",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד הטיקטוק של מהמקור — נפתח בחלון חדש»"
+    },
+    "nav.footer.youtube_aria": {
+      "text": "ערוץ היוטיוב של מהמקור (נפתח בחלון חדש)",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «ערוץ היוטיוב של מהמקור — נפתח בחלון חדש»"
+    },
+    "nav.footer.nav_aria": {
+      "text": "ניווט ראשי בפוטר",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.nav_heading": {
+      "text": "ניווט",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.group_discover_heading": {
+      "text": "גלו",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.group_about_heading": {
+      "text": "עלינו",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.group_business_heading": {
+      "text": "לבתי עסק",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.producers": {
+      "text": "כל בתי העסק",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.why_local": {
+      "text": "למה מקומי?",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.badges": {
+      "text": "מה אומרים התגים",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.newsletter_heading": {
+      "text": "אוכל טוב לא שומרים לעצמנו",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
+    },
+    "nav.footer.newsletter_benefit": {
+      "text": "לפני החגים: בתי עסק מקומיים להזמין מהם",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+    },
+    "nav.footer.newsletter_label": {
+      "text": "כתובת מייל",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+    },
+    "nav.footer.newsletter_submit": {
+      "text": "להירשם",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.newsletter_privacy": {
+      "text": "למדיניות הפרטיות",
+      "approved": "no yes from Sapir found; the link to the privacy page under the email field, on staging before 26/12/2026"
+    },
+    "nav.footer.newsletter_success": {
+      "text": "שלחנו מייל לאישור. ההרשמה תושלם אחרי לחיצה על הקישור שבו.",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.cookie_settings": {
+      "text": "הגדרות עוגיות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.faq_shoppers": {
+      "text": "שאלות נפוצות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.footer.help": {
+      "text": "מרכז העזרה",
+      "approved": "Sapir 23/12/2026: the help page next to «צרו קשר» (note in Footer.jsx)"
+    },
+    "nav.opportunities": {
+      "text": "הזדמנויות",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.cart_aria": {
+      "text": "{count, plural, =0 {העגלות שלי} one {העגלות שלי, פריט אחד} two {העגלות שלי, # פריטים} other {העגלות שלי, # פריטים}}",
+      "approved": "on the live site in v1.5.50"
+    },
+    "nav.cart": {
+      "text": "עגלה",
+      "approved": "#7802: Sapir 25/12/2026 chose the button's place on a card; the word is generic UI copy (her rule of 09/12)"
+    },
+    "nav.cart_items": {
+      "text": "{count, plural, one {, פריט אחד} two {, שני פריטים} other {, # פריטים}}",
+      "approved": "#7802: spoken count of the cart, generic UI copy (Sapir 09/12)"
+    }
+  },
+  "footerOrder": [
+    {
+      "item": "מהמקור",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.brand_aria -> /",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מהמקור — דף הבית»"
+    },
+    {
+      "item": "nav.footer.brand_line",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.»"
+    },
+    {
+      "item": "nav.footer.instagram_aria -> https://www.instagram.com/mehamakor",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד האינסטגרם של מהמקור — נפתח בחלון חדש»"
+    },
+    {
+      "item": "nav.footer.facebook_aria -> https://www.facebook.com/mehamakor",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד הפייסבוק של מהמקור — נפתח בחלון חדש»"
+    },
+    {
+      "item": "nav.footer.tiktok_aria -> https://www.tiktok.com/@mehamakor",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «עמוד הטיקטוק של מהמקור — נפתח בחלון חדש»"
+    },
+    {
+      "item": "nav.footer.youtube_aria -> https://www.youtube.com/@Mehamakor",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «ערוץ היוטיוב של מהמקור — נפתח בחלון חדש»"
+    },
+    {
+      "item": "nav.footer.group_discover_heading",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.producers -> /producers",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.map -> /map",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.favorites -> /favorites",
+      "approved": "#7427: the page is for guests too; the link is generic UI copy (Sapir 09/12)"
+    },
+    {
+      "item": "nav.footer.events -> /events",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.experiences -> /experiences",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.group_buys -> /group-buys",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.rescue -> /rescue",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.ai_order -> /mcp#customers",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.group_about_heading",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.about -> /about",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.how_it_works -> /about#what-you-can-do",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.why_local -> /about/why-local",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.badges -> /about/badges",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.faq_shoppers -> /about#faq",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.recommend -> /recommend",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "share_page.footer_link -> /recommend#share",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.developers -> /developers",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.group_business_heading",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.add_business -> /join",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.tools -> /join/tools",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "join.guide_link -> /join/orders",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "pricing.link_footer -> /join/pricing",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.process -> /about/process",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.faq_businesses -> /about/for-businesses",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «FAQ לבתי עסק»"
+    },
+    {
+      "item": "nav.footer.guides -> /about/for-businesses/guides",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.ai_manage_page -> /mcp#business",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מנהלים את העמוד עם עוזרי AI»"
+    },
+    {
+      "item": "nav.footer.newsletter_heading",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
+    },
+    {
+      "item": "nav.footer.newsletter_benefit",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+    },
+    {
+      "item": "nav.footer.newsletter_label",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+    },
+    {
+      "item": "nav.footer.newsletter_label",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+    },
+    {
+      "item": "nav.footer.newsletter_submit",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "privacy.collection_notice.newsletter",
+      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «המייל משמש לשליחת העדכונים בלבד.»"
+    },
+    {
+      "item": "nav.footer.newsletter_privacy -> /privacy",
+      "approved": "no yes from Sapir found; the link to the privacy page under the email field, on staging before 26/12/2026"
+    },
+    {
+      "item": "© 2026 footer.copyright",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "language",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.login -> /login",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.terms -> /terms",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.cancel_deal -> /help/cancel",
+      "approved": "no yes from Sapir found; added in #7945 for Consumer Protection Law s.14ט(ב), reported to her 26/12/2026"
+    },
+    {
+      "item": "nav.footer.privacy_short -> /privacy",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.accessibility -> /accessibility",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.help -> /help",
+      "approved": "Sapir 23/12/2026: the help page next to «צרו קשר» (note in Footer.jsx)"
+    },
+    {
+      "item": "nav.footer.contact -> /contact",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.cookie_settings",
+      "approved": "on the live site in v1.5.50"
+    }
+  ]
+}

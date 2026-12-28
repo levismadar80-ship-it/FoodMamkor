@@ -10,10 +10,9 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // once scrolled into view) each would be prefetched IN FULL. See Header.jsx.
 import Image from "next/image";
 import { useState, useEffect } from "react";
-import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, ArrowRight, CaretDown } from "@phosphor-icons/react";
+import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, CaretDown } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import revealOnMount from "@/lib/reveal-on-mount";
-import ButtonSpinner from "@/components/ButtonSpinner";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
@@ -38,6 +37,7 @@ import { SEEDS_DARK } from "@/lib/brand-seeds";
 import { currentIsraelYear } from "@/lib/established-year";
 import LanguageToggle from "@/components/LanguageToggle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import FieldAction from "@/components/ui/FieldAction";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 
@@ -67,8 +67,7 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  * on the dark surface (≥6.3:1 vs the prior #6a8a6a 2.6:1 / #9ab89a 4.3:1
  * fails); added the IS-5568 accessibility-statement link; nav-column h3
  * dropped Hebrew uppercase/tracking; sr-only <h2> anchors the heading
- * hierarchy; the newsletter-submit arrow is Phosphor ArrowRight +
- * rtl:rotate-180 — bidi-correct (forward in both he and en). (The CTA
+ * hierarchy; the newsletter submit is a worded button (MEH-4467). (The CTA
  * arrow was removed with the pitch panel in MEH-721.)
  *
  * History:
@@ -82,9 +81,11 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     shorter than its neighbours (8 each), so a gated link that arrives late
  *     no longer moves anything and MEH-3847's height hold (discoverReserve)
  *     is gone.
- *   - MEH-4467 (Sapir 23/12): on a phone the logo and the social links share
- *     one row and the empty bands shrink: 761px → 589px at 390, same links,
- *     every tap target still 44px.
+ *   - MEH-4467 (Sapir 23/12): on a phone the empty bands shrink, same links,
+ *     every tap target still 44px. The social links went back under the
+ *     brand sentence (Sapir 26/12: beside the logo was not what she wanted).
+ *   - MEH-4467 (Sapir 26/12): no «רישיונות קוד פתוח» link in the footer. The
+ *     file stays at /third-party-licenses.txt (scripts/third-party-licenses.mjs).
  *   - MEH-3080: the brand column says the consumer brand sentence
  *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
  *     owners, opened the «לבתי עסק» group (nav.footer.brand_tagline).
@@ -251,9 +252,8 @@ export default function Footer({ year }) {
           {/* Column 1 — Brand. MEH-867: sr-only <h2> doubles as the footer
               section anchor AND the brand-column heading, so the nav/newsletter
               <h3>s nest cleanly (no h2→h3 skip) and every column is titled.
-              From md: to xl: it is one row, and on a phone the logo and the
-              social links share the first row where it fits, with no
-              column gap: each icon box has its own 12px (MEH-4467). */}
+              From md: to xl: it is one row; on a phone the logo, the sentence
+              and the social links are three rows (MEH-4467). */}
           <div className="flex flex-wrap items-center justify-between gap-y-2 md:max-xl:flex-nowrap md:max-xl:gap-6 xl:block">
             <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
@@ -274,6 +274,18 @@ export default function Footer({ year }) {
               </span>
             </Link>
             {seedRain.rain}
+            {/* MEH-3080 (home research 11/12): the brand column is read by
+                someone looking for food, so it carries the consumer brand
+                sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
+                ADR-011 tagline speaks to business owners and moved to the
+                «לבתי עסק» group below, its own audience.
+                It comes before the social links, as it did up to v1.5.50: on a
+                phone the icons are a row of their own under it, at the start,
+                not beside the logo (Sapir 26/12, MEH-4467). The end padding
+                keeps its 320px measure on the full phone row. */}
+            <p className="w-full pe-[calc(100%-20rem)] text-sm leading-relaxed text-green-50 md:max-w-xs md:pe-0" data-testid="footer-brand-line">
+              {t("nav.footer.brand_line")}
+            </p>
             {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
                 FOOTER_PROFILES order (lib/brand-profiles, MEH-2109). Instagram used to sit alone above as icon +
                 "@meha_makor" text with the other three as bare icons below — two
@@ -282,7 +294,7 @@ export default function Footer({ year }) {
                 mismatch cannot arise. 44×44 tap targets (MEH-2311). Use the pixel-sized touch token
                 so text scaling does not double icon-only links, and keep the
                 optical offset from xl:, where the list starts its own row. */}
-            <ul className="-me-3 flex flex-wrap items-center md:me-0 xl:-ms-[12px] xl:mb-2">
+            <ul className="flex flex-wrap items-center xl:-ms-[12px] xl:mb-2">
               {FOOTER_PROFILES.map(({ network, url: href }) => {
                 const Icon = SOCIAL_ICONS[network];
                 const label = `nav.footer.${network}_aria`;
@@ -300,17 +312,6 @@ export default function Footer({ year }) {
                 );
               })}
             </ul>
-            {/* MEH-3080 (home research 11/12): the brand column is read by
-                someone looking for food, so it carries the consumer brand
-                sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
-                ADR-011 tagline speaks to business owners and moved to the
-                «לבתי עסק» group below, its own audience.
-                It comes after the social links in the HTML, so the phone row
-                needs no CSS reorder (VisualOrderGuard). The end padding keeps
-                its 320px measure on the full phone row (MEH-4467). */}
-            <p className="w-full pe-[calc(100%-20rem)] text-sm leading-relaxed text-green-50 md:max-w-xs md:pe-0" data-testid="footer-brand-line">
-              {t("nav.footer.brand_line")}
-            </p>
           </div>
 
           {/* Column 2 — Navigation. MEH-1177: split into audience groups
@@ -401,44 +402,28 @@ export default function Footer({ year }) {
               from every page — which is what lets ProducersClient link to it
               in-page instead of navigating to /about. */}
           <div id="newsletter" className="md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:gap-8">
-            <h3
-              className="font-headline-md text-white mb-4 md:max-xl:mb-0 md:max-xl:pt-2"
-              style={{ fontSize: "16px" }}
-            >
-              {t("nav.footer.newsletter_heading")}
-            </h3>
+            <div className="mb-3 md:max-xl:mb-0">
+              <h3 className="font-headline-md text-white mb-1" style={{ fontSize: "16px" }}>
+                {t("nav.footer.newsletter_heading")}
+              </h3>
+              {/* MEH-4467 (Sapir 26/12): what a subscriber gets, before the field.
+                  True to holiday_campaign_auto.py, a week before a holiday. */}
+              <p className="text-sm text-green-50">{t("nav.footer.newsletter_benefit")}</p>
+            </div>
             <div>
-              <form onSubmit={handleSubscribe} className="relative">
-                <label htmlFor="footer-newsletter-email" className="block text-sm text-green-50">
-                  {t("nav.footer.newsletter_label")}
-                </label>
-                <input
+              <form onSubmit={handleSubscribe}>
+                <FieldAction
                   id="footer-newsletter-email"
+                  label={t("nav.footer.newsletter_label")}
+                  action={t("nav.footer.newsletter_submit")}
+                  loading={status === "loading"}
+                  onDark
                   type="email"
                   autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("nav.footer.newsletter_placeholder")}
-                  /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
-                  className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-11"
-                  style={{ borderBottom: "1px solid rgba(255,255,255,0.55)", unicodeBidi: "plaintext" }}
                 />
-                <Pressable
-                  type="submit"
-                  disabled={status === "loading"}
-                  aria-label={t("nav.footer.newsletter_submit")}
-                  className="absolute end-0 bottom-0 flex h-11 w-11 items-center justify-center text-white hover:text-green-100 transition disabled:opacity-50"
-                >
-                  {status === "loading" ? (
-                    <ButtonSpinner />
-                  ) : (
-                    // MEH-867: bidi-correct submit affordance — ArrowRight points
-                    // forward in LTR/en; rtl:rotate-180 flips it leftward (forward
-                    // in RTL reading direction). Replaces a raw "→" glyph.
-                    <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
-                  )}
-                </Pressable>
               </form>
               {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
                   purpose of the one field this form takes, with the /privacy
@@ -555,18 +540,6 @@ export default function Footer({ year }) {
               >
                 {t("nav.footer.cookie_settings")}
               </Pressable>
-            </li>
-            {/* The licence texts of the libraries the browser gets: MIT, BSD and
-                react-leaflet's licence ask that they come with the code. A
-                plain text file, so an <a>, not the localised Link (MEH-4467). */}
-            <li>
-              {/* eslint-disable-next-line design-system/no-html-anchor -- a text file outside the locale routes; ui/Link would add /en */}
-              <a
-                href="/third-party-licenses.txt"
-                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
-              >
-                {t("nav.footer.open_source")}
-              </a>
             </li>
           </ul>
         </div>

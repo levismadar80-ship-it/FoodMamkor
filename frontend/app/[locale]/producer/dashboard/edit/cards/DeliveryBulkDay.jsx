@@ -13,7 +13,8 @@
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
+import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
@@ -26,6 +27,8 @@ const NOT_PICKED = "none";
 /** @param {{ cities: string[], onApply: (picked: string[], day: string) => void }} props */
 export default function DeliveryBulkDay({ cities, onApply }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const cityLabel = useCityLabel();
+  const namesLocale = useNamesLocale();
   const tPick = useTranslations("dashboard.producer.orders.products");
   const [picked, setPicked] = useState(/** @type {string[]} */ ([]));
   const [day, setDay] = useState(NOT_PICKED);
@@ -53,10 +56,10 @@ export default function DeliveryBulkDay({ cities, onApply }) {
               className="inline-flex items-center gap-1.5 text-sm"
               checked={live.includes(c)}
               onChange={() => toggle(c)}
-              aria-label={t("bulk_city_aria", { city: c })}
+              aria-label={t("bulk_city_aria", { city: cityLabel(c) })}
               data-testid={`delivery-bulk-city-${c}`}
             >
-              {c}
+              {cityLabel(c)}
             </Checkbox>
           </li>
         ))}
@@ -73,7 +76,7 @@ export default function DeliveryBulkDay({ cities, onApply }) {
           <option value="">{t("day_arranged")}</option>
           {DELIVERY_DAYS.map((d) => (
             <option key={d} value={d}>
-              {d}
+              {deliveryDayText(d, namesLocale)}
             </option>
           ))}
         </Select>

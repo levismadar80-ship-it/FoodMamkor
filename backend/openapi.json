@@ -504,6 +504,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -515,6 +517,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -625,6 +629,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -717,6 +722,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -728,6 +735,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -974,6 +983,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -985,6 +996,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1051,6 +1064,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -1272,6 +1286,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -1283,6 +1299,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1375,6 +1393,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -1684,8 +1703,20 @@
         "type": "object"
       },
       "AdminPackagingStampApproveIn": {
-        "description": "Approve exactly what admin reviewed: the photo she saw (`stamp_url`,\n409 if the owner replaced it meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
+        "description": "Approve exactly what admin reviewed: the photo and the product's name\nshe saw (409 if the owner changed either meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
         "properties": {
+          "product_name": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
           "stamp_url": {
             "maxLength": 500,
             "minLength": 1,
@@ -2571,6 +2602,7 @@
       "AppleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -2912,6 +2944,7 @@
         "properties": {
           "state": {
             "description": "accepting_orders | on_vacation",
+            "maxLength": 50,
             "title": "State",
             "type": "string"
           },
@@ -5498,6 +5531,11 @@
             ],
             "title": "Review Url"
           },
+          "seen_by_business": {
+            "default": false,
+            "title": "Seen By Business",
+            "type": "boolean"
+          },
           "seller_id_number": {
             "anyOf": [
               {
@@ -6192,6 +6230,25 @@
         "title": "CeremonyOptions",
         "type": "object"
       },
+      "ChatLink": {
+        "description": "A name the reply uses and the page it leads to (a path on our site).",
+        "properties": {
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "href"
+        ],
+        "title": "ChatLink",
+        "type": "object"
+      },
       "ChatMessage": {
         "properties": {
           "content": {
@@ -6248,6 +6305,14 @@
       },
       "ChatResponse": {
         "properties": {
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChatLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
           "reply": {
             "title": "Reply",
             "type": "string"
@@ -6459,12 +6524,14 @@
       "ContactClickIn": {
         "properties": {
           "method": {
+            "maxLength": 50,
             "title": "Method",
             "type": "string"
           },
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -7030,6 +7097,7 @@
         "description": "MEH-2673: the signed token from the «אשמח לארח» confirmation link.\nIts own model so a change to the unsubscribe input never changes this\nendpoint.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -7108,6 +7176,7 @@
         "description": "MEH-2618: the signed token from the «לא רוצה עדכונים» link.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -7751,6 +7820,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -7762,6 +7833,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8354,6 +8427,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -8446,6 +8520,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8457,6 +8533,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8705,6 +8783,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8716,6 +8796,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8777,6 +8859,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -9176,6 +9259,18 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
           }
         },
         "required": [
@@ -9745,6 +9840,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -9756,6 +9853,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -9843,6 +9942,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -10252,6 +10352,34 @@
         "title": "FavoriteOut",
         "type": "object"
       },
+      "FavoriteUndoIn": {
+        "properties": {
+          "alerts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertPrefsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          }
+        },
+        "title": "FavoriteUndoIn",
+        "type": "object"
+      },
       "FavoritesShareOut": {
         "description": "`token` is null while the list is private.",
         "properties": {
@@ -10395,6 +10523,7 @@
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -10853,6 +10982,7 @@
           "description": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -13299,6 +13429,7 @@
       "KashrutRequestCreate": {
         "properties": {
           "badge_code": {
+            "maxLength": 50,
             "title": "Badge Code",
             "type": "string"
           },
@@ -13837,6 +13968,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 1024,
             "title": "Password",
             "type": "string"
           }
@@ -14624,6 +14756,11 @@
             "title": "Deadline",
             "type": "string"
           },
+          "full": {
+            "default": false,
+            "title": "Full",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -14633,6 +14770,11 @@
             "format": "date-time",
             "title": "Joined At",
             "type": "string"
+          },
+          "joins_closed": {
+            "default": false,
+            "title": "Joins Closed",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -14986,6 +15128,7 @@
       "NewsletterUnsubscribeIn": {
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -15638,6 +15781,11 @@
             ],
             "title": "Review Url"
           },
+          "seen_by_business": {
+            "default": false,
+            "title": "Seen By Business",
+            "type": "boolean"
+          },
           "seller_id_number": {
             "anyOf": [
               {
@@ -15699,6 +15847,56 @@
         "title": "OrderCreatedOut",
         "type": "object"
       },
+      "OrderDestinationChange": {
+        "description": "What the owner may change on an address she added: which orders, and\nwhen they are sent. A field left out stays as it is.",
+        "properties": {
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          }
+        },
+        "title": "OrderDestinationChange",
+        "type": "object"
+      },
       "OrderDestinationCreate": {
         "properties": {
           "address": {
@@ -15726,6 +15924,22 @@
               }
             ],
             "title": "Label"
+          },
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
           },
           "pickup_location_id": {
             "anyOf": [
@@ -15790,6 +16004,16 @@
               }
             ],
             "title": "Label"
+          },
+          "orders_scope": {
+            "default": "all",
+            "enum": [
+              "all",
+              "point",
+              "deliveries"
+            ],
+            "title": "Orders Scope",
+            "type": "string"
           },
           "pause_reason": {
             "anyOf": [
@@ -16825,6 +17049,17 @@
             "title": "Delivery Fee Agorot",
             "type": "integer"
           },
+          "free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Above Agorot"
+          },
           "has_estimate": {
             "title": "Has Estimate",
             "type": "boolean"
@@ -17202,6 +17437,41 @@
         "title": "OrdersMonthOut",
         "type": "object"
       },
+      "OrdersScopeChange": {
+        "description": "A change names its choice: an empty body must not widen to every order.",
+        "properties": {
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          }
+        },
+        "title": "OrdersScopeChange",
+        "type": "object"
+      },
       "OrganizerPublicOut": {
         "description": "GET /organizers/{slug}. Public fields only — no street address, no\nlicense, nothing business-shaped (no products, categories or delivery).",
         "properties": {
@@ -17441,6 +17711,7 @@
       "OtpConfirmIn": {
         "properties": {
           "code": {
+            "maxLength": 20,
             "title": "Code",
             "type": "string"
           }
@@ -17566,6 +17837,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -17847,6 +18119,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -17870,6 +18143,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -20045,6 +20319,7 @@
       "PasswordChange": {
         "properties": {
           "current_password": {
+            "maxLength": 1024,
             "minLength": 1,
             "title": "Current Password",
             "type": "string"
@@ -20902,6 +21177,7 @@
           },
           "delivery_excluded_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -21058,6 +21334,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -21081,6 +21359,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -21134,6 +21414,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -21289,6 +21570,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -22540,11 +22822,6 @@
             ],
             "title": "Rejection Reason Code"
           },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
-            "type": "integer"
-          },
           "requested_changes": {
             "anyOf": [
               {
@@ -22945,6 +23222,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -23150,6 +23428,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -23433,6 +23712,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -23456,6 +23737,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -23513,6 +23796,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -23757,6 +24041,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -23780,6 +24065,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -24858,11 +25144,6 @@
           "products_count": {
             "default": 0,
             "title": "Products Count",
-            "type": "integer"
-          },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
             "type": "integer"
           },
           "rescue_today": {
@@ -26280,6 +26561,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -26832,6 +27114,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -27146,6 +27429,7 @@
       "ProducerOAuthSignupRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -28570,11 +28854,6 @@
             ],
             "title": "Rejection Reason Code"
           },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
-            "type": "integer"
-          },
           "requested_changes": {
             "anyOf": [
               {
@@ -29607,6 +29886,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -29623,6 +29904,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -29810,6 +30093,7 @@
           "preset_key": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -29936,6 +30220,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -30141,6 +30426,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -30412,6 +30698,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -30435,6 +30723,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -30492,6 +30782,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -30736,6 +31027,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -30759,6 +31051,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -30865,11 +31158,12 @@
         "type": "object"
       },
       "ProducerViewIn": {
-        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nDeliberately unvalidated at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
+        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nOnly its size is checked at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
         "properties": {
           "referrer": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -30881,6 +31175,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -31762,6 +32057,7 @@
           "price": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -33108,6 +33404,7 @@
           "avatar_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -33347,6 +33644,36 @@
         "title": "PushKeys",
         "type": "object"
       },
+      "PushSignOut": {
+        "additionalProperties": false,
+        "description": "The body of /sign-out: which browser, and which account is leaving it\n(absent when the site never learned who she is).",
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushSignOut",
+        "type": "object"
+      },
       "PushStatusOut": {
         "properties": {
           "subscribed": {
@@ -33545,6 +33872,11 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "waitlist_offered": {
+            "default": false,
+            "title": "Waitlist Offered",
+            "type": "boolean"
           }
         },
         "required": [
@@ -33842,7 +34174,7 @@
         "type": "object"
       },
       "RescueHandedOut": {
-        "description": "MEH-4461: one reservation, as the counter gets it back after «נמסר».\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).",
+        "description": "MEH-4461: one reservation, as the business gets it back after a mark.\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).",
         "properties": {
           "cancelled_at": {
             "anyOf": [
@@ -34224,6 +34556,11 @@
           "qty": {
             "title": "Qty",
             "type": "integer"
+          },
+          "review_goes_public": {
+            "default": false,
+            "title": "Review Goes Public",
+            "type": "boolean"
           },
           "reviewed": {
             "default": false,
@@ -35832,7 +36169,7 @@
         "type": "object"
       },
       "RescueReviewCreate": {
-        "description": "The buyer's review of a collected bag. Every field but `rating` is\noptional — chunk 4's screen submits one star row and nothing else.",
+        "description": "The buyer's review of a collected bag. Every field but `rating` is\noptional. The form sends the text and one photo only when the rating goes\npublic (`RescueMyOrderOut.review_goes_public`).",
         "properties": {
           "comment": {
             "anyOf": [
@@ -35850,6 +36187,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 50,
@@ -35865,6 +36203,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 50,
@@ -35887,6 +36226,11 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "public": {
+            "default": true,
+            "title": "Public",
+            "type": "boolean"
           },
           "rating": {
             "maximum": 5.0,
@@ -36366,6 +36710,7 @@
           },
           "items": {
             "items": {
+              "maxLength": 300,
               "type": "string"
             },
             "maxItems": 12,
@@ -36440,6 +36785,7 @@
             "type": "string"
           },
           "token": {
+            "maxLength": 200,
             "title": "Token",
             "type": "string"
           }
@@ -37436,6 +37782,25 @@
         "title": "SavedRecipeOut",
         "type": "object"
       },
+      "SavedUndoIn": {
+        "description": "MEH-3135: «ביטול» on a removed save. What the removal answered, sent\nback as it came (services/favorite_undo.py).",
+        "properties": {
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          }
+        },
+        "title": "SavedUndoIn",
+        "type": "object"
+      },
       "SearchImpressionsIn": {
         "description": "MEH-4613: body of POST /producers/search-impressions — the term a\nvisitor searched on /producers and the businesses the page showed for it.\n\nSent by the browser, not counted on GET /producers, because the list is\nedge-cached (30 s) and also fetched by the server render: the backend\nsees neither every search nor only real ones. Soft on purpose like the\nview beacon: services/search_terms normalizes the term (or drops it) and\nonly approved businesses are counted.",
         "properties": {
@@ -37451,6 +37816,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -37559,6 +37925,41 @@
           "producer_name"
         ],
         "title": "SeasonalRecipeOut",
+        "type": "object"
+      },
+      "SeenIn": {
+        "additionalProperties": false,
+        "description": "MEH-4858: the pending orders the business's board has on screen.",
+        "properties": {
+          "order_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Order Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "order_ids"
+        ],
+        "title": "SeenIn",
+        "type": "object"
+      },
+      "SeenOut": {
+        "description": "How many of them were stamped now (a seen or moved order is not).",
+        "properties": {
+          "seen": {
+            "title": "Seen",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seen"
+        ],
+        "title": "SeenOut",
         "type": "object"
       },
       "SellerDetailsOut": {
@@ -38303,11 +38704,40 @@
         "type": "object"
       },
       "StaffInviteIn": {
+        "description": "Sending again without a choice keeps the one already made.",
         "properties": {
           "email": {
             "format": "email",
             "title": "Email",
             "type": "string"
+          },
+          "orders_scope": {
+            "anyOf": [
+              {
+                "enum": [
+                  "all",
+                  "point",
+                  "deliveries"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Scope"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
           }
         },
         "required": [
@@ -38387,6 +38817,28 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "orders_scope": {
+            "default": "all",
+            "enum": [
+              "all",
+              "point",
+              "deliveries"
+            ],
+            "title": "Orders Scope",
+            "type": "string"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
           },
           "status": {
             "enum": [
@@ -39460,6 +39912,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -40801,6 +41254,23 @@
                 }
               ],
               "title": "Expected Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seen_updated_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen Updated At"
             }
           }
         ],
@@ -47001,6 +47471,23 @@
               ],
               "title": "Expected Status"
             }
+          },
+          {
+            "in": "query",
+            "name": "seen_updated_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen Updated At"
+            }
           }
         ],
         "responses": {
@@ -51937,6 +52424,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -51952,6 +52440,7 @@
             "required": false,
             "schema": {
               "default": "open",
+              "maxLength": 20,
               "title": "Status",
               "type": "string"
             }
@@ -52790,7 +53279,7 @@
     },
     "/health/places": {
       "get": {
-        "description": "MEH-2482 — is the Google Places key answering right now?\n\nUnauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an\nuptime monitor can hit it; rate-limited so it cannot be used to spend the\nkey's quota. 503 is the alerting signal.",
+        "description": "MEH-2482 — is the Google Places key answering right now?\n\nUnauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an\nuptime monitor can hit it; rate-limited so it cannot be used to spend the\nkey's quota, and asked of Google once in 10 minutes however many ask us\n(MEH-4900). 503 is the alerting signal.",
         "operationId": "places_health_health_places_get",
         "responses": {
           "200": {
@@ -57934,6 +58423,63 @@
         "tags": [
           "order-destinations"
         ]
+      },
+      "patch": {
+        "description": "MEH-4467: which orders the address gets from now on, and whether at once\nor as a backup. The address itself never changes here, so its confirmation\nstands.",
+        "operationId": "change_my_order_destination_producers_me_order_destinations__destination_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDestinationChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Change My Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
       }
     },
     "/producers/me/order-destinations/{destination_id}/sample": {
@@ -59437,6 +59983,53 @@
         ]
       }
     },
+    "/producers/me/product-orders/seen": {
+      "post": {
+        "description": "MEH-4858: the board had these pending orders on screen. Stamps the first\ntime only, and only orders this caller may handle; an admin never reaches\nhere (require_order_access), so her look is not the business's.",
+        "operationId": "mark_seen_producers_me_product_orders_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Mark Seen",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/sold-out": {
       "post": {
         "operationId": "sold_out_day_producers_me_product_orders_sold_out_post",
@@ -60755,6 +61348,48 @@
         ]
       }
     },
+    "/producers/me/push-subscription/sign-out": {
+      "post": {
+        "description": "She signed out on this browser: it hears no business's orders any more.\n`subscribed` = whether the account that signs out had turned it on, so the\nbrowser offers it back to her alone, never to the next person at the device.\n\nNo sign-in on purpose. The session is ending in the same moment, and its\naccess token has often expired by then. The endpoint is the proof: a\nsecret address that only this browser and the server hold, and all it can\ndo here is turn its own notification off.",
+        "operationId": "end_push_on_sign_out_producers_me_push_subscription_sign_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSignOut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Push On Sign Out",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/recipes": {
       "get": {
         "operationId": "list_my_recipes_producers_me_recipes_get",
@@ -61773,6 +62408,63 @@
           }
         ],
         "summary": "Remove Staff",
+        "tags": [
+          "producer-staff"
+        ]
+      },
+      "patch": {
+        "description": "MEH-4467: which orders this person handles, from their next request on.",
+        "operationId": "change_staff_orders_producers_me_staff__staff_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "staff_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Staff Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdersScopeChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMemberOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Change Staff Orders",
         "tags": [
           "producer-staff"
         ]
@@ -64874,7 +65566,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RescueOrderOut"
+                  "$ref": "#/components/schemas/RescueHandedOut"
                 }
               }
             },
@@ -64933,7 +65625,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RescueOrderOut"
+                  "$ref": "#/components/schemas/RescueHandedOut"
                 }
               }
             },
@@ -66233,6 +66925,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FavoriteUndoIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Undo"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "content": {
@@ -66725,6 +67434,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SavedUndoIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Undo"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "content": {

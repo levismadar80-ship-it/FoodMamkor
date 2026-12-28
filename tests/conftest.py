@@ -471,6 +471,7 @@ def make_producer(
     category: Category | None = None,
     images: list[str] | None = None,
     phone_verified: bool = False,
+    by_arrangement: bool | None = None,
 ) -> Producer:
     producer = Producer(
         name=name,
@@ -490,6 +491,10 @@ def make_producer(
         # unverified row to produce the `phone_verified` missing-item at all.
         # Tests whose subject is "approval succeeds" opt in explicitly.
         phone_verified=phone_verified,
+        # MEH-4467: the approve gate also asks how customers receive the goods.
+        # A test that asks for a photo wants a page that can go live, so it
+        # gets an answer; by_arrangement=False takes it away.
+        by_arrangement=bool(images) if by_arrangement is None else by_arrangement,
         # MEH-1848: asking this factory for delivery areas means "a business
         # that delivers to these cities", so it must also declare that it
         # delivers. Without this the factory minted a self-contradictory row —
@@ -571,7 +576,7 @@ def make_submit_ready_producer(
     """A producer satisfying every submission requirement, plus its owner.
 
     The baseline each submit-gate case degrades by exactly one field: image,
-    product, category, location and phone_verified.
+    product, category, location, receiving and phone_verified.
 
     MEH-1938 chunk 5a: "location" is a `producer_locations` ROW, not the
     lat/lng columns. The submit gate lost its fallback to those columns when
@@ -613,6 +618,8 @@ def make_submit_ready_producer(
             lat=32.0853,
             lng=34.7818,
             location_precision="exact",
+            # MEH-4467: an address alone does not say how customers buy.
+            opening_hours="א׳-ה׳ 09:00-18:00",
         )
     )
 
@@ -658,6 +665,19 @@ def israel_days_ago(days: int, *, now: datetime | None = None) -> datetime:
     """
     base = (now if now is not None else israel_now()).astimezone(ISRAEL_TZ)
     return (base - timedelta(days=days)).astimezone(timezone.utc)
+
+
+def own_cert_url(user: User) -> str:
+    """A certificate photo in the user's own folder, as POST
+    /upload/kashrut-cert returns it (services/image_ownership.py)."""
+    from app.config import settings
+    from app.services.image_ownership import owner_key
+
+    cloud = settings.cloudinary_cloud_name or "demo"
+    return (
+        f"https://res.cloudinary.com/{cloud}/image/upload/v1/"
+        f"mehamakor/kashrut/u/{owner_key(user.id)}/cert.jpg"
+    )
 
 
 def auth_header(user: User) -> dict:

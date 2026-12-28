@@ -282,6 +282,50 @@ def test_public_activities_reach_the_chat_and_hidden_ones_do_not(db):
     assert [g["title"] for g in got["open_group_buys"]] == ["רכש קמח"]
 
 
+def test_the_chat_offers_only_what_still_has_room(db):
+    """MEH-4467: it recommended a group buy nobody could join, and an event
+    or a workshop with no word that it was full."""
+    p = make_producer(db, name="מאפיית הדגמה")
+    host = _host(db, p)
+    day = israel_today() + timedelta(days=10)
+    market = {"producer_id": p.id, "event_date": day, "category": "שוק"}
+    db.add_all(
+        [
+            Event(title="מלא", max_participants=5, participants_count=5, **market),
+            Event(title="בלי הגבלה", **market),
+            Event(
+                title="הרשמה בטלפון",
+                max_participants=5,
+                registration_method="phone",
+                **market,
+            ),
+        ]
+    )
+    _experience(db, host, participants_count=7)
+    dates = [
+        {"date": day.isoformat(), "time": "18:00", "participants_count": taken}
+        for taken in (10,)
+    ]
+    _experience(db, host, title="עם מועדים", is_recurring=True, sessions=dates)
+    _group_buy(db, p, "אפשר להצטרף", max_participants=8)
+    _group_buy(db, p, "ההצטרפות נסגרה", joins_closed_at=datetime.now(UTC))
+    _group_buy(db, p, "מלאה", max_participants=8, outside_participants=8)
+    db.commit()
+    db.refresh(p)
+
+    got = ctx.facts(p, "מה יש אצלכם?")["activities"]
+    assert {e["title"]: e.get("places_left") for e in got["events"]} == {
+        "מלא": 0,
+        "בלי הגבלה": None,
+        "הרשמה בטלפון": None,
+    }
+    workshops = {w["title"]: w for w in got["workshops_and_experiences"]}
+    assert workshops["סדנת מחמצת"]["places_left"] == 3
+    assert "places_left" not in workshops["עם מועדים"]
+    assert [d["spots_left"] for d in workshops["עם מועדים"]["dates"]] == [0]
+    assert [g["title"] for g in got["open_group_buys"]] == ["אפשר להצטרף"]
+
+
 def test_another_business_activities_stay_out_and_none_is_null(db):
     mine = make_producer(db, name="מאפיית הדגמה")
     other = make_producer(db, name="חוות אחרת")
