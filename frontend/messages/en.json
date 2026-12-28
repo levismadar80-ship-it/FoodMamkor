@@ -8202,6 +8202,10 @@
           "share": "Go to sharing and QR"
         },
         "titles": {
+          "v1_5_53": {
+            "i0": "Show who supervises your kashrut",
+            "i1": "Automatically confirm recurring orders"
+          },
           "v1_5_51": {
             "i0": "A badge for your certificates",
             "i1": "Questions and answers",
@@ -8216,6 +8220,10 @@
           }
         },
         "releases": {
+          "v1_5_53": {
+            "i0": "Supervised by a rabbi or a kosher certification agency? Send a photo of your certificate under “Licensing and kashrut”. Once we verify it, the supervisor’s name will appear in your shop and in the supervisor filter.",
+            "i1": "Do you confirm each order yourself? In order settings, you can choose to automatically confirm recurring orders after you confirm them once. If the price changes or the order includes a product sold by weight, it will still need your approval."
+          },
           "v1_5_51": {
             "i0": "Do you have an organic certificate, a lab test of your olive oil from this season or an approval from the Olive Board? Send a photo of the document from the dashboard, and once we check it a badge appears in your shop.",
             "i1": "You can write up to 10 questions and answers in your shop, and the chat assistant answers customers from them. If customers asked it about something your shop does not say, you see the topic and how many times it was asked when you edit your shop, and you can add an answer.",
