@@ -799,7 +799,13 @@ export default function ProducerSections({
           delivery, pickup, hours and getting there as one list of rows. Until
           then they closed the page, five to six phone screens down (MEH-2592
           had put the reviews ahead of them). */}
-      <BusinessInfo producer={producer} />
+      <BusinessInfo
+        producer={producer}
+        underTabs={
+          namedByTab && !(producer.products?.length > 0 || hasSignature) &&
+          producer.custom_request_lead_days == null && !producer.testimonial_images?.length
+        }
+      />
 
       {/* «אודות» comes after «מוצרים» (Sapir 22/12), below the praise and
           question blocks that sit right under «מוצרים» (MEH-4271, MEH-3489,

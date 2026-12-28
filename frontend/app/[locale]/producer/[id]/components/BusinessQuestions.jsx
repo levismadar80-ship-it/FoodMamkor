@@ -43,7 +43,7 @@ export default function BusinessQuestions({ producer, signatureProduct = null })
     <WhatsAppQuestionChips
       producer={producer}
       lastRow={<BusinessChatPrompt {...assistant} inList className="lg:hidden" />}
-      whenEmpty={<BusinessChatPrompt {...assistant} className="mt-8 lg:hidden" />}
+      whenEmpty={<BusinessChatPrompt {...assistant} className="assistant-only mt-8 lg:hidden" />}
     />
   );
 }
