@@ -22,6 +22,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { PrivateName } from "@/components/PrivateScreen";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -59,11 +60,12 @@ function BulkOrderRow({ order, on, toggle }) {
   const when = hasNoHour(order) ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)}, ${hhmm(hand.start)}`;
   return (
     <li className="rounded-md border border-border bg-surface px-3" data-testid="orders-bulk-row">
+      <PrivateName id={`bulk-${order.id}`}>{t("bulk.select_row", { name: order.customer_name })}</PrivateName>
       <Checkbox
         checked={on}
         onChange={toggle}
         className="flex w-full gap-3 py-1"
-        aria-label={t("bulk.select_row", { name: order.customer_name })}
+        aria-labelledby={`bulk-${order.id}`}
         data-testid={`orders-bulk-select-${order.id}`}
       >
         <span className="min-w-0 flex-1">

@@ -16,7 +16,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 // MEH-1202: gate BottomNav OFF the producer detail page (shared route helper).
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Compass, MapTrifold, CalendarBlank, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
@@ -106,6 +106,7 @@ function NavGlyph({ Icon, selected, route = false }) {
 }
 
 export default function BottomNav() {
+  const nameId = useId();
   const pathname = usePathname();
   const scopedMapHref = useDiscoveryToolbarState(pathname || "/")?.mapHref;
   const { user, logout } = useAuth();
@@ -419,6 +420,8 @@ export default function BottomNav() {
 
           {/* Account — toggles the sheet (not a route). Avatar when logged in. */}
           <div className="relative flex-1 flex">
+            {/* Masked text, not an aria-label: see Header.jsx UserMenu (MEH-4467). */}
+            {user && <span id={nameId} hidden data-clarity-mask="true">{t("account.menu.aria", { name: user.name })}</span>}
             <Pressable
               type="button"
               data-replay-tap="" // a tap before React runs is kept (MEH-4467)
@@ -430,23 +433,22 @@ export default function BottomNav() {
               }}
               aria-haspopup="dialog"
               aria-expanded={sheetOpen}
-              aria-label={
-                user
-                  ? t("account.menu.aria", { name: user.name })
-                  : t(accountTab.surface.labelKey)
-              }
+              aria-label={user ? undefined : t(accountTab.surface.labelKey)}
+              aria-labelledby={user ? nameId : undefined}
               className={tabCls(sheetOpen)}
             >
               {user ? (
                 // Avatar: green token circle + white initial (MEH-20 treatment,
                 // old raw-hex green → bg-primary token); image when one is set.
                 // MEH-3069: the shared circle (ui/Avatar).
-                // MEH-3539: decorative — the button's aria-label names the person.
+                // MEH-3539: decorative — the hidden text beside the button names the person.
                 <Avatar src={user.avatar_url} name={user.name} size={24} className="z-10" decorative />
               ) : (
                 <NavGlyph Icon={User} selected={sheetOpen} />
               )}
-              <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
+              <span data-clarity-mask={user ? "true" : undefined} className={TAB_LABEL_CLS}>
+                {user?.name ? user.name.split(" ")[0] : t("nav.account")}
+              </span>
             </Pressable>
           </div>
           </div>

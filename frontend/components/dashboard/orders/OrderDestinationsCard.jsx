@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "@phosphor-icons/react";
 
+import { PrivateName } from "@/components/PrivateScreen";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
@@ -113,14 +114,17 @@ function DestinationRow({ dest, groups, started, onStarted, onChanged }) {
       )}
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
       {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}
+      {status === "waiting" && <PrivateName id={`${dest.id}-resend`}>{`${t(resendLabel)}: ${who}`}</PrivateName>}
+      {status === "live" && <PrivateName id={`${dest.id}-sample`}>{`${t("sample")}: ${who}`}</PrivateName>}
+      <PrivateName id={`${dest.id}-remove`}>{t("remove_aria", { who })}</PrivateName>
       <ActionRow>
         {status === "waiting" && (
-          <Button variant="outlined" size="sm" busy={busy} aria-label={`${t(resendLabel)}: ${who}`} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
+          <Button variant="outlined" size="sm" busy={busy} aria-labelledby={`${dest.id}-resend`} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
             {t(resendLabel)}
           </Button>
         )}
         {status === "live" && (
-          <Button variant="outlined" size="sm" busy={busy} aria-label={`${t("sample")}: ${who}`} onClick={() => run(() => sendSampleOrder(dest.id).then(
+          <Button variant="outlined" size="sm" busy={busy} aria-labelledby={`${dest.id}-sample`} onClick={() => run(() => sendSampleOrder(dest.id).then(
             (sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); },
             // One sample per address per 10 minutes: that 429 (Retry-After up to
             // 600 s) is «in a few minutes», not the daily «tomorrow» line run()
@@ -130,7 +134,7 @@ function DestinationRow({ dest, groups, started, onStarted, onChanged }) {
             {t("sample")}
           </Button>
         )}
-        <Button variant="outlined" size="sm" busy={busy} aria-label={t("remove_aria", { who })} onClick={() => ask({ title: tAsk("destination.title", { who: isolate(who) }), body: tAsk("destination.body"), confirm: tStaff("remove"), run: () => run(() => removeDestination(dest.id).then(onChanged)) })} data-testid="destinations-remove">
+        <Button variant="outlined" size="sm" busy={busy} aria-labelledby={`${dest.id}-remove`} onClick={() => ask({ title: tAsk("destination.title", { who: isolate(who) }), body: tAsk("destination.body"), confirm: tStaff("remove"), run: () => run(() => removeDestination(dest.id).then(onChanged)) })} data-testid="destinations-remove">
           {tStaff("remove")}
         </Button>
       </ActionRow>
