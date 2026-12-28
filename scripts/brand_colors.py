@@ -40,7 +40,6 @@ OWNER = "backend/app/services/email_colors.py"
 TOKEN_OF = {
     "BRAND": "primary",
     "BRAND_LIGHT": "green-50",
-    "PAGE_BG": "background",
     "SURFACE": "surface",
     "TEXT": "text",
     "MUTED": "fg-muted",
