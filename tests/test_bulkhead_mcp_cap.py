@@ -78,7 +78,7 @@ def test_a_hung_mcp_call_is_cut_off_and_frees_its_slot(monkeypatch):
     assert r.status_code == 503
     assert detail_text(r.json()["detail"]) == BUSY_DETAIL
     assert gate.semaphore._value == LIMIT
-    assert gate.mcp_semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
+    assert gate.mcp.semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
 
 
 def test_a_normal_mcp_call_is_untouched():
@@ -123,12 +123,12 @@ def test_a_call_cut_off_after_its_answer_started_is_not_answered_twice(monkeypat
     gate = asyncio.run(run())
     assert starts == [200]
     assert gate.semaphore._value == LIMIT
-    assert gate.mcp_semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
+    assert gate.mcp.semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
 
 
 def test_a_small_gate_always_keeps_a_place_for_visitors():
     gate = DbBulkheadMiddleware(_app(asyncio.Event()), limit=2)
-    assert gate.mcp_semaphore._value == 1
+    assert gate.mcp.semaphore._value == 1
 
 
 def test_a_burst_of_quick_mcp_calls_all_get_through():
@@ -163,7 +163,7 @@ def test_a_flood_of_mcp_calls_is_shed_without_waiting(monkeypatch):
         async with _client(gate) as c:
             calls = [asyncio.create_task(c.get("/mcp")) for _ in range(3 + 2 + 4)]
             done, _ = await asyncio.wait(calls, timeout=1)
-            waiting = gate.mcp_waiting
+            waiting = gate.mcp.waiting
             hang.set()
             await asyncio.gather(*calls)
         return done, waiting
@@ -172,3 +172,28 @@ def test_a_flood_of_mcp_calls_is_shed_without_waiting(monkeypatch):
     assert waiting == 2
     assert len(done) == 4
     assert all(t.result().status_code == 503 for t in done)
+
+
+def test_slow_chat_answers_leave_room_for_visitors():
+    """MEH-4900: a chat answer holds its slot for many seconds."""
+
+    async def run():
+        hang = asyncio.Event()
+
+        async def app(scope, receive, send):
+            if scope["path"] == "/chat":
+                await hang.wait()
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b"ok"})
+
+        gate = DbBulkheadMiddleware(app, limit=LIMIT, wait_seconds=0.5)
+        async with _client(gate) as c:
+            paths = ("/chat",) * LIMIT * 2
+            chats = [asyncio.create_task(c.post(p, content=b"{}")) for p in paths]
+            await asyncio.sleep(0.1)
+            others = [await c.get(p) for p in ("/producers", "/chat/owner/confirm")]
+            hang.set()
+            await asyncio.gather(*chats)
+        return others
+
+    assert [r.status_code for r in asyncio.run(run())] == [200, 200]

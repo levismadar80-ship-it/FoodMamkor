@@ -142,16 +142,17 @@ def test_a_display_name_recipient_stores_only_the_domain(client, db, secret):
     assert row.recipient_domain == "shop.example.co.il"
 
 
-def test_two_accounts_differing_only_in_case_do_not_break_the_hook(
-    client, db, secret
-):
+def test_two_accounts_differing_only_in_case_do_not_break_the_hook(client, db, secret):
     from sqlalchemy import text
 
     make_user(db, email="twin@farm.example.co.il")
     # Refs MEH-4259: new addresses are stored lowercased, so the old pair can
     # only be written raw.
     old = make_user(db, email="twin-old@farm.example.co.il")
-    db.execute(text("UPDATE users SET email = 'TWIN@farm.example.co.il' WHERE id = :i"), {"i": old.id})
+    db.execute(
+        text("UPDATE users SET email = 'TWIN@farm.example.co.il' WHERE id = :i"),
+        {"i": old.id},
+    )
     db.commit()
     r = _post(client, _event("email.delivered", to="twin@farm.example.co.il"))
     assert r.status_code == 200
@@ -175,7 +176,9 @@ def test_without_a_secret_the_webhook_is_off(client, db, monkeypatch):
     assert _rows(db) == []
 
 
-@pytest.mark.parametrize("event_type", ["email.sent", "email.opened", "contact.created"])
+@pytest.mark.parametrize(
+    "event_type", ["email.sent", "email.opened", "contact.created"]
+)
 def test_events_we_do_not_count_are_acknowledged_not_stored(
     client, db, secret, event_type
 ):
@@ -208,9 +211,7 @@ def test_an_untagged_email_is_stored_as_other(client, db, secret):
 def sent(monkeypatch):
     calls = []
     monkeypatch.setattr(settings, "resend_api_key", "re_test")
-    monkeypatch.setattr(
-        email_module, "_route_outside_production", lambda *a: a
-    )
+    monkeypatch.setattr(email_module, "_route_outside_production", lambda *a: a)
 
     class _Emails:
         @staticmethod
@@ -376,20 +377,21 @@ def test_a_failure_to_a_test_business_adds_no_line(client, db, secret, admin_ema
 def test_a_failure_a_day_later_is_a_new_line(client, db, secret, admin_email):
     from datetime import timedelta
 
+    from app.models.email_outbox import EmailOutbox
     from app.utils.clock import utc_now
 
     _owner(db)
     _post(client, _event("email.bounced"))
     [first] = _rows(db)
     first.created_at = utc_now() - timedelta(hours=25)
+    # MEH-4900: the line she got about it is a day old too.
+    db.query(EmailOutbox).update({"created_at": first.created_at})
     db.commit()
     _post(client, _event("email.bounced"))
     assert len(_digest_lines(db)) == 2
 
 
-def test_two_owners_of_one_business_share_the_one_line(
-    client, db, secret, admin_email
-):
+def test_two_owners_of_one_business_share_the_one_line(client, db, secret, admin_email):
     producer = _owner(db)
     other = make_user(db, email="partner@farm.example.co.il", role="producer")
     other.producer_id = producer.id

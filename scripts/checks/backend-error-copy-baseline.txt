@@ -44,8 +44,7 @@
 12 backend/app/routers/reviews.py
 2 backend/app/routers/saved_items.py
 10 backend/app/routers/upload.py
-8 backend/app/routers/users_me.py
-1 backend/app/services/account_guards.py
+7 backend/app/routers/users_me.py
 1 backend/app/services/approved_edit_moderation.py
 1 backend/app/services/capabilities.py
 6 backend/app/services/course_meetings.py
@@ -70,7 +69,7 @@
 7 backend/app/services/product_order_actions.py
 3 backend/app/services/product_order_create.py
 2 backend/app/services/product_order_guards.py
-4 backend/app/services/product_order_phone.py
+3 backend/app/services/product_order_phone.py
 5 backend/app/services/product_order_repeat.py
 7 backend/app/services/product_organize.py
 1 backend/app/services/registrations.py

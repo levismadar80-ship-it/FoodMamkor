@@ -17,7 +17,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
+from app.auth import get_current_user, require_verified_email
 from app.database import get_db
 from app.models.models import (
     GroupBuy,
@@ -165,6 +165,8 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
     if delta > 0:
         people, units = capacity.counts(db, gb.id)
         capacity.refuse_unless_room(gb, people, units, 0, delta)
+    if delta:
+        capacity.refuse_many_changes(gb, current_user)  # MEH-4900
     commit.quantity = data.quantity  # type: ignore[assignment]
     db.flush()
     lowered: list[prepay_refunds.Mail] = []
@@ -183,7 +185,7 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
     request: Request,
     group_buy_id: UUID,
     data: GroupBuyWaitlistRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified_email),  # MEH-4900
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     gb = group_or_404(db, group_buy_id, lock=True)
@@ -314,6 +316,7 @@ def _set_pickup_window(
         return
     emails = participant_emails(db, gb)
     if emails:
+        capacity.refuse_many_notices(gb, "pickup", background_tasks)  # MEH-4900
         background_tasks.add_task(
             send_pickup_changed,
             emails,
@@ -346,6 +349,8 @@ def _set_allergens_and_place(
         gb.allergens = data.allergens  # type: ignore[assignment]
         emails = participant_emails(db, gb)
         if emails:
+            # MEH-4900
+            capacity.refuse_many_notices(gb, "allergens", background_tasks)
             background_tasks.add_task(
                 send_allergens_changed,
                 emails,

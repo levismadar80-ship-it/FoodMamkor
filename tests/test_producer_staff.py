@@ -502,3 +502,26 @@ def test_a_staff_decline_marks_nothing_sold_out(client, db, flag_on, mails):
     assert moved.status_code == 200 and moved.json()["status"] == "declined"
     db.expire_all()
     assert shop.bread.in_stock is True
+
+
+def test_a_withdrawn_invite_still_counts_for_the_day(
+    client, db, flag_on, mails, monkeypatch
+):
+    """MEH-4900: every invite is an email to an address the business typed."""
+    monkeypatch.setattr(staff_module, "INVITES_PER_DAY", "2/day")
+    shop = Shop(db)
+    for n in range(2):
+        res = _invite(client, shop, f"w{n}@example.com")
+        assert res.status_code == 200
+        gone = client.delete(f"{INVITES}/{res.json()['id']}", headers=shop.headers)
+        assert gone.status_code == 204
+    assert _invite(client, shop, "w3@example.com").status_code == 429
+    assert len(mails) == 2
+
+
+def test_an_invite_needs_a_verified_business_address(client, db, flag_on, mails):
+    shop = Shop(db)
+    shop.owner.email_verified = False
+    db.commit()
+    assert _invite(client, shop, "w@example.com").status_code == 403
+    assert mails == []

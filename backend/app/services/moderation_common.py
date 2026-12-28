@@ -21,6 +21,7 @@ History:  MEH-3619 (creation: three copies of the same client, parser and
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any, cast
@@ -64,6 +65,9 @@ def make_anthropic_client(tag: str) -> Any:
     return build_client(tag, timeout_s=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES)
 
 
+_CUT_NO = re.compile(r'\{\s*"status"\s*:\s*"(REJECTED|FLAGGED)"')
+
+
 def parse_verdict_json(text: str) -> dict[str, Any]:
     """Extract JSON from a model reply. Tolerates whitespace, markdown code
     fences and accidental prose around the JSON block. Raises on bad JSON."""
@@ -77,7 +81,15 @@ def parse_verdict_json(text: str) -> dict[str, Any]:
     end = text.rfind("}")
     if start >= 0 and end > start:
         text = text[start : end + 1]
-    return cast(dict[str, Any], json.loads(text))
+    try:
+        return cast(dict[str, Any], json.loads(text))
+    except json.JSONDecodeError:
+        # MEH-4900: a reply cut in the middle of its reason has already said no.
+        # Only a no is taken from it; everything else still raises.
+        said = _CUT_NO.match(text)
+        if said is None:
+            raise
+        return {"status": said.group(1)}
 
 
 def safe_decimal(value: object, tag: str) -> float | None:
@@ -142,7 +154,7 @@ def run_fast_verdict(
         message = client.messages.create(
             **ai_fast_request_kwargs(json_schema=MODERATION_VERDICT_SCHEMA),
             # MEH-2335: reason + suggestion are free Hebrew text; 800 keeps
-            # well clear of truncation (a truncated JSON fails open).
+            # well clear of truncation (a truncated JSON fails open, unless it already said no).
             max_tokens=800,
             system=system,
             messages=[{"role": "user", "content": user_content}],

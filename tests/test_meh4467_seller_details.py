@@ -145,7 +145,10 @@ def test_a_bag_names_its_seller_while_it_can_be_reserved(client, db, rescue_on, 
     assert client.get(f"/rescue/offers/{offer.id}/seller").json()["number"] == NUMBER
     for public in (f"/rescue/offers/{offer.id}", "/rescue/offers"):
         assert NUMBER not in client.get(public).text, public
-    offer.qty_left = 0
+    offer.price_agorot = 0  # a gift is no sale (MEH-4900)
+    db.commit()
+    assert client.get(f"/rescue/offers/{offer.id}/seller").status_code == 404
+    offer.price_agorot, offer.qty_left = 1500, 0
     db.commit()
     assert client.get(f"/rescue/offers/{offer.id}/seller").status_code == 404
 
