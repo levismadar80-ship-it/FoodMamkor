@@ -154,7 +154,7 @@ OrderLineOptionOut.name	not a person: a product, size, option or category
 OrderLineOut.name	not a person: a product, size, option or category
 OrderLineOut.note	part of one order, to the holder of the order's token
 OrderLineOut.variant_name	not a person: a product, size, option or category
-OrderMenuOut.business_id_number	the seller's number the law asks to give before an order; shown on the order sheet
+OrderMenuOut.business_id_number	the seller's number, for the order sheet; with #8251 a buyer gets a fixed «reload the page» sentence here, and the number only from /seller
 OrderMenuPointOut.address	the pickup point's address as the business made it public, needed to choose one
 OrderMenuProductOut.name	not a person: a product, size, option or category
 OrderMenuProductOut.serve_hours	not personal: from which hour to which hour a dish is served
