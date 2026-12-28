@@ -341,7 +341,7 @@ async function openSettings(page: Page): Promise<void> {
 const vacationBlock = (page: Page) =>
   page.locator("main div.bg-surface").filter({ has: page.getByRole("heading", { name: /^מצב חופשה/ }) }).last();
 const vacationSwitch = (page: Page) => vacationBlock(page).getByRole("switch");
-const vacationSave = (page: Page) => page.getByRole("button", { name: "שמרי מצב חופשה" });
+const vacationSave = (page: Page) => page.getByRole("button", { name: "שמירת מצב חופשה" });
 const returnDate = (page: Page) => page.getByLabel("אני בחופשה עד");
 
 test.describe("/admin/settings — vacation mode", () => {
