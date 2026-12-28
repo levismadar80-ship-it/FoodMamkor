@@ -76,9 +76,10 @@ function CategoryGlyph({ category }) {
   );
 }
 
-// Dark enough for the words over a white photo, then a long fade above them.
+// The name and its badge lie on the photo, the description does not (Sapir 28/12:
+// the words hid the picture). Dark enough for the words over a white photo, then a fade.
 const TITLE_ON_PHOTO =
-  "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/80 md:from-40% md:via-black/55 md:via-70% md:to-transparent md:pb-7 md:pt-28";
+  "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/70 md:via-black/55 md:via-55% md:to-transparent md:pb-7 md:pt-28";
 
 /**
  * Main-column header block for the producer detail page.
@@ -349,29 +350,28 @@ export default function ProducerHeader({
           and the «עסק של מילואימניקים» pill when declared (MEH-4339).
           MEH-815: imageless profiles carry the h1 in the Tinted Masthead, so
           it is omitted here to keep the name singular.
-          28/12 (Sapir): from md this group stands on the photo. The shade is
-          its own ground, so the words have it at any length, on any photo; a
-          tap on it still opens the photo. */}
+          28/12 (Sapir): from md the name and the badge beside it stand on the
+          photo; the one-liner opens the strip under it. The shade is the name's own
+          ground, so it has it on any photo; a tap on it still opens the photo. */}
       <div className={hasImages ? TITLE_ON_PHOTO : ""} data-testid="producer-title">
       <div className={hasImages ? `md:mx-auto md:max-w-6xl md:px-4 md:pe-[min(13rem,38%)] ${producer.logo_url ? "md:ps-[calc(2.25rem+100px)]" : ""}` : ""}>
       <div className="flex items-center flex-wrap gap-2 md:[&_button]:pointer-events-auto">
         {hasImages && (
-          // Four lines are what the photo holds; only a name past 100 letters
-          // (the field takes 200) ends in «…» there. The phone's card grows.
-          <PageTitle kind="card" tone="onPhoto" className="me-3 md:line-clamp-4" lang={hebrewLang(producer.name)}>
+          // Two lines on the photo, then «…»; the phone's card grows.
+          <PageTitle kind="card" tone="onPhoto" className="me-3 md:line-clamp-2" lang={hebrewLang(producer.name)}>
             {producer.name}
           </PageTitle>
         )}
         <BadgeRow producer={producer} hideKeys={badgeHideKeys} />
       </div>
+      </div>
+      </div>
 
       {/* Group 2 — one-liner. Imageless profiles have no h1 row here (the
           masthead owns it), so the one-liner is the header's FIRST line. */}
       {producer.short_description && (
-        <BusinessTagline text={producer.short_description} className="mt-1.5" onPhoto={hasImages} />
+        <BusinessTagline text={producer.short_description} className="mt-1.5" />
       )}
-      </div>
-      </div>
 
       {/* MEH-4050: the Google Maps rating, in its own bordered chip right under
           the one-liner, where Airbnb / Google Maps put a rating (Sapir 30/11,

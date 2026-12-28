@@ -18,18 +18,8 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 // The text fades out before the word, so no letter is cut in half.
 const OVER_TEXT =
   "absolute bottom-0 end-0 ps-10 from-transparent via-surface-card via-60% to-surface-card rtl:bg-gradient-to-l ltr:bg-gradient-to-r";
-// The same, on a phone's card only: `rtl:` beats a later `md:bg-none`, so the
-// fade has to be kept off the photo by its own variant.
-const OVER_TEXT_PHONE =
-  "max-md:absolute max-md:bottom-0 max-md:end-0 max-md:ps-10 max-md:from-transparent max-md:via-surface-card max-md:via-60% max-md:to-surface-card max-md:rtl:bg-gradient-to-l max-md:ltr:bg-gradient-to-r";
-const ON_PHOTO = "md:pointer-events-auto md:text-background md:underline md:underline-offset-4";
-
-/**
- * `onPhoto`: from md it lies on the business's photo, so the ink is cream and
- * «עוד» stands under the text, with no card colour behind it.
- * @param {{ text: string, className?: string, onPhoto?: boolean }} props
- */
-export default function BusinessTagline({ text, className = "", onPhoto = false }) {
+/** @param {{ text: string, className?: string }} props */
+export default function BusinessTagline({ text, className = "" }) {
   const t = useTranslations("producer.detail");
   const id = useId();
   const textRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
@@ -51,13 +41,13 @@ export default function BusinessTagline({ text, className = "", onPhoto = false 
   }, [text, open]);
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative max-w-read ${className}`}>
       <p
         ref={textRef}
         id={id}
         data-testid="business-tagline"
         // MEH-2596: a muted deck under the name, not body text.
-        className={`max-w-read text-base leading-relaxed text-fg-muted ${onPhoto ? "md:text-background" : ""} ${open ? "" : "line-clamp-2"}`}
+        className={`text-base leading-relaxed text-fg-muted ${open ? "" : "line-clamp-2"}`}
         lang={hebrewLang(text)}
       >
         <bdi>{text}</bdi>
@@ -70,7 +60,7 @@ export default function BusinessTagline({ text, className = "", onPhoto = false 
           aria-controls={id}
           aria-label={t(open ? "sections.products.show_less" : "sections.about_more")}
           data-testid="business-tagline-toggle"
-          className={`rounded text-base font-semibold leading-relaxed text-primary-dark focus-visible:ring-2 focus-visible:ring-primary ${onPhoto ? ON_PHOTO : ""} ${open ? "" : onPhoto ? OVER_TEXT_PHONE : OVER_TEXT}`}
+          className={`rounded text-base font-semibold leading-relaxed text-primary-dark focus-visible:ring-2 focus-visible:ring-primary ${open ? "" : OVER_TEXT}`}
         >
           {t(open ? "contact_card.less" : "contact_card.more")}
         </Pressable>

@@ -1273,15 +1273,17 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   - The description is cut after two lines with «עוד» at their end, only when
     text is really hidden (`BusinessTagline.jsx`, Sapir 28/12).
 - **Business page from `md` (MEH-4467, Sapir 28/12/2026, «שם על תמונה
-  רחבה»):** the same DOM. The photo is as wide as the screen; the logo (100px),
-  name, badges and description stand on it over a black shade that is part of
-  the text block, so contrast holds on any photo (measured on a white one: name
-  5:1, description 11:1). Under it one strip: facts, handover
-  line, kosher tag last, and the contact circles at its end. No «להזמנה» here:
+  רחבה»):** the same DOM. The photo is as wide as the screen; the logo (100px)
+  and the name with its badges beside it stand on it, over a black shade that is
+  part of the text block, so the name stays
+  at 4.1:1 or more even on a plain white photo (large text needs 3:1). The
+  description on the photo hid the picture (Sapir 28/12), so it opens the strip
+  under it, and the order set above stays: rating, facts, status, order notice,
+  offer, handover line, kosher tag, with the contact circles at the end. No «להזמנה» here:
   the products are on the first screen. Heart, share and bell are circles on the
   photo at every width.
   - A name over 32 letters goes one size down by itself (`PageTitle`); on the
-    photo it takes four lines at most. On a phone a badge uses its short label.
+    photo it takes two lines at most. On a phone a badge uses its short label.
   - «מוצרים» is not a visible heading right under its own tab (`sr-only`).
 - **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
   contact → section nav (sticky) → products + questions → «משלוח, שעות
