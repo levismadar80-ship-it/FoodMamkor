@@ -45,7 +45,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
       mockSearch(null);
       render(<GooglePlaceLink producerId="p1" placeId={null} />);
       expect(screen.queryByTestId("google-place-manual")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+      fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
       return screen.findByTestId("google-place-manual");
     }
 
@@ -88,22 +88,22 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     expect(
       screen.getByText("לא מקושר. בלי קישור, הדירוג מגוגל לא יופיע בדף העסק."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "חפשי בגוגל" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חיפוש בגוגל" })).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
   });
 
   it("linked: shows linked + a replace button, no search until replace", () => {
     render(<GooglePlaceLink producerId="p1" placeId="ChIJ_x" />);
     expect(screen.getByText("מקושר ✓")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "חפשי בגוגל" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "חיפוש בגוגל" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "החלפה" }));
-    expect(screen.getByRole("button", { name: "חפשי בגוגל" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חיפוש בגוגל" })).toBeInTheDocument();
   });
 
   it("search with 0 results says so", async () => {
     mockSearch(null);
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     expect(await screen.findByText("לא נמצאו תוצאות בגוגל")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/admin/producers/p1/google-place-candidates");
   });
@@ -111,7 +111,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
   it("search with 1 result shows exactly one candidate", async () => {
     mockSearch(CANDIDATES.slice(0, 1));
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     expect(await screen.findByText("מאפיית הכפר")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("57 ביקורות")).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
   it("search with many results flags the ones under 10 reviews only", async () => {
     mockSearch(CANDIDATES);
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     await screen.findByText("כפר אחר");
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getAllByText("פחות מ-10 ביקורות, אז השורה לא תוצג")).toHaveLength(1);
@@ -129,7 +129,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
   it("search error says try again", async () => {
     api.get.mockRejectedValue(new Error("boom"));
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     expect(await screen.findByText("החיפוש נכשל, נסי שוב")).toBeInTheDocument();
   });
 
@@ -138,7 +138,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     let resolvePut;
     api.put.mockReturnValue(new Promise((r) => { resolvePut = r; }));
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
     expect(await screen.findByText("שומרת…")).toBeInTheDocument();
     expect(api.put).toHaveBeenCalledWith("/admin/producers/p1/google-place-id", { google_place_id: "ChIJ_a" });
@@ -153,7 +153,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     api.put.mockResolvedValue({ data: {} });
     const onLinked = vi.fn();
     render(<GooglePlaceLink producerId="p1" placeId={null} onLinked={onLinked} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
     await screen.findByText("מקושר ✓");
     expect(onLinked).toHaveBeenCalledWith("ChIJ_a");
@@ -164,7 +164,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     api.put.mockRejectedValue(new Error("500"));
     const onLinked = vi.fn();
     render(<GooglePlaceLink producerId="p1" placeId={null} onLinked={onLinked} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
     await screen.findByText("השמירה נכשלה, נסי שוב");
     expect(onLinked).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     mockSearch(CANDIDATES);
     api.put.mockRejectedValue(new Error("500"));
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
     expect(await screen.findByText("השמירה נכשלה, נסי שוב")).toBeInTheDocument();
     expect(screen.queryByText("מקושר ✓")).toBeNull();
@@ -207,7 +207,7 @@ describe("AdminReviewChecklist shows the Google link (MEH-2582)", () => {
     api.get.mockResolvedValue({ status: 200, data: { candidates: CANDIDATES } });
     api.put.mockRejectedValue(new Error("500"));
     render(<AdminReviewChecklist {...base} open producer={{ id: "p1", google_place_id: null }} />);
-    fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש בגוגל" }));
     fireEvent.click(await screen.findByText("מאפיית הכפר"));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(screen.queryByText("מקושר ✓")).toBeNull();

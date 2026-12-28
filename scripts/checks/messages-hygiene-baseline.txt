@@ -25,7 +25,6 @@ duplicate	14	הקישור הזה כבר לא פעיל
 duplicate	14	נשמר
 duplicate	16	טלפון
 duplicate	16	שמירה
-duplicate	17	סגירה
 duplicate	19	מייל
 duplicate	2	(חובה)
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
@@ -149,7 +148,6 @@ duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומי
 duplicate	2	חזרה לאתר
 duplicate	2	חזרה להתחברות
 duplicate	2	חיוב
-duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
 duplicate	2	חלב וגבינות
 duplicate	2	חלה קלועה לשבת
@@ -158,7 +156,6 @@ duplicate	2	חנות או טופס הזמנות באתר אחר
 duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
 duplicate	2	חנות אונליין למחלבה ולמשק ביצים
 duplicate	2	חנות אונליין לעוגות ולקינוחים
-duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	חשבון שנמחק
 duplicate	2	טופז שנפ.
@@ -396,7 +393,7 @@ duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	20	בשמירה…
 duplicate	21	בטעינה…
-duplicate	27	ביטול
+duplicate	21	סגירה
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
@@ -405,7 +402,6 @@ duplicate	3	אזל כרגע
 duplicate	3	איפוס סיסמה
 duplicate	3	בדיקה
 duplicate	3	בחירת עיר
-duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	בית עסק מאומת
 duplicate	3	דברו איתנו
@@ -497,6 +493,7 @@ duplicate	3	תיאור קצר
 duplicate	3	תמונה
 duplicate	3	תמונה ראשית
 duplicate	3	תנאים לבתי עסק
+duplicate	30	ביטול
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
@@ -518,6 +515,7 @@ duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
 duplicate	4	חינם
+duplicate	4	חיפוש בגוגל
 duplicate	4	טבעוני
 duplicate	4	טופס הזמנות
 duplicate	4	טעימות
@@ -537,7 +535,6 @@ duplicate	4	מתי?
 duplicate	4	מתכונים
 duplicate	4	נדחתה
 duplicate	4	ניקוי הסינון
-duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	רכיבים
@@ -571,18 +568,18 @@ duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	לכל בתי העסק
 duplicate	6	לפי הצהרת בית העסק
-duplicate	6	נסו שוב
 duplicate	6	סיסמה
 duplicate	6	קטגוריות
 duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אישור
-duplicate	7	חיפוש
 duplicate	7	מאומת
+duplicate	7	נסו שוב
 duplicate	7	שם מלא
 duplicate	8	אירועים
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
+duplicate	8	חיפוש
 duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה

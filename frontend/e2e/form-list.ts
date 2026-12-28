@@ -166,7 +166,7 @@ const BUSINESS = {
   "טיקטוק": "formcheck", "אינסטגרם": "formcheck", "פייסבוק": "https://www.facebook.com/formcheck", "מספר רישיון": "1234567",
 };
 const TEAM: FormEntry[] = [
-  { file: `${ADMIN}/content/page.js`, which: "category", role: "admin", at: "/admin/content", send: "+ הוסיפי", seenAt: "/admin/content", values: { "כתובת באנגלית": "form-check" }, choose: ["לא, לא דורשת"] },
+  { file: `${ADMIN}/content/page.js`, which: "category", role: "admin", at: "/admin/content", send: "+ הוספה", seenAt: "/admin/content", values: { "כתובת באנגלית": "form-check" }, choose: ["לא, לא דורשת"] },
   { file: `${ADMIN}/ai-visibility/page.js`, role: "admin", at: "/admin/ai-visibility", send: "להתחיל בדיקה", locked: "nothing written yet", unsaved: "it asks paid AI services, whose keys a test machine does not have" },
   { file: `${ADMIN}/experiences/page.js`, role: "admin", at: "/admin/experiences", open: ["שינויים"], send: "שליחת ההערות", notSeen: SENT },
   { file: `${ADMIN}/recipes/page.js`, role: "admin", at: "/admin/recipes", open: ["שינויים"], send: "שליחת ההערות", notSeen: SENT },
@@ -175,7 +175,7 @@ const TEAM: FormEntry[] = [
   { file: `${ADMIN}/outreach/page.jsx`, role: "admin", at: "/admin/outreach", open: ["+ ליד חדש"], send: "הוספה", seenAt: "/admin/outreach" },
   { file: `${ADMIN}/settings/ChecklistSettings.jsx`, which: "edit", role: "admin", at: "/admin/settings", open: ["עריכה: «פרטים בסיסיים תקינים»"], send: "שמירת הרשימה", turn: "the checklist", again: [] },
   { file: `${ADMIN}/settings/ChecklistSettings.jsx`, which: "new", role: "admin", at: "/admin/settings", open: ["הוספת סעיף"], send: "שמירת הרשימה", turn: "the checklist", again: [] },
-  { file: "components/admin/ProducerForm.jsx", which: "new", role: "admin", at: "/admin/producers/new", send: "צרי עסק", values: { ...BUSINESS, "Slug (URL)": "form-check-new", "טלפון": "0529000001", "אתר": "https://form-check-new.example.com", "אינסטגרם": "formchecknew" }, seenAt: "/admin/producers", again: [`${FIND}=בדיקה של טופס`] },
+  { file: "components/admin/ProducerForm.jsx", which: "new", role: "admin", at: "/admin/producers/new", send: "יצירת עסק", values: { ...BUSINESS, "Slug (URL)": "form-check-new", "טלפון": "0529000001", "אתר": "https://form-check-new.example.com", "אינסטגרם": "formchecknew" }, seenAt: "/admin/producers", again: [`${FIND}=בדיקה של טופס`] },
   { file: "components/admin/ProducerForm.jsx", which: "edit", role: "admin", at: EDIT_PAGE, send: "שמרו שינויים", values: { ...BUSINESS, "Slug (URL)": "form-check-edit" } },
   { file: `${ADMIN}/producers/ProducerDecisionModal.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=משק הזיתים של נועה`, "בקשת השלמה"], send: "#decision-submit", choose: ["מסמכים חסרים"], locked: "nothing chosen yet", notSeen: SENT },
   { file: `${ADMIN}/producers/SlugConfirmDialog.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה לאישור (דמו)`, "אישור", "?אישור בכל זאת"], send: "אישור ופרסום", values: { "slug": "form-check-approved" }, complete: "the address is suggested from the start", notSeen: "the business is published" },
@@ -187,7 +187,7 @@ const TEAM: FormEntry[] = [
   { file: "components/admin/AdminOrdersOnBehalfPanel.jsx", role: "admin", at: EDIT_PAGE, open: ["הזמנות"], send: "#orders-on-behalf-on", choose: ["בעלת העסק אישרה"], notSeen: "the owner's hours" },
   { file: "components/admin/AdminProductPriceButton.jsx", role: "admin", at: EDIT_PAGE, open: ["מוצרים", "שינוי מחיר: לחם מחמצת כפרי"], send: "#admin-product-price-save", optional: "with no price the product says «מחיר בפנייה»" },
   { file: "components/admin/AdminVerifiedPanel.jsx", role: "admin", at: EDIT_PAGE, open: ["תגים"], send: "#verified-grant", optional: "the document is not required", notSeen: "a badge" },
-  { file: `${ADMIN}/producers/GooglePlaceLink.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=משק הזיתים של נועה`, "רשימת בדיקה לפני אישור", "חפשי בגוגל"], send: "חיפוש", values: { "gpl-manual": "ChIJform-check-0123456789" }, locked: "nothing written yet", notSeen: "«מקושר» stands in its place" },
+  { file: `${ADMIN}/producers/GooglePlaceLink.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=משק הזיתים של נועה`, "רשימת בדיקה לפני אישור", "חיפוש בגוגל"], send: "חיפוש", values: { "gpl-manual": "ChIJform-check-0123456789" }, locked: "nothing written yet", notSeen: "«מקושר» stands in its place" },
   { file: `${ADMIN}/videos/page.js`, role: "admin", at: "/admin/videos", send: "#video-reject", notSeen: SENT },
   { file: `${ADMIN}/settings/page.js`, role: "admin", at: "/admin/settings", open: ["מצב חופשה מופעל"], send: "שמירת מצב חופשה", locked: "no date of return yet", again: [] },
   { file: `${ADMIN}/producers/DeleteProducerDialog.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה למחיקה (דמו)`, "פעולות נוספות", "מחקו"], send: "מחקו", values: { "producer-delete-name": "מאפייה למחיקה (דמו)" }, locked: "the name is not typed yet", notSeen: "deletes a business" },

@@ -90,7 +90,7 @@ describe("ChecklistSettings", () => {
 
   it("withdraws the confirmation when an item is reordered", async () => {
     await renderSaved();
-    fireEvent.click(screen.getByLabelText("הורידי את «פרטים בסיסיים»"));
+    fireEvent.click(screen.getByLabelText("הורדה של «פרטים בסיסיים»"));
     expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
   });
 
@@ -199,7 +199,7 @@ describe("ChecklistSettings", () => {
     await screen.findByText("טעינת הרשימה נכשלה.");
 
     api.get.mockResolvedValue({ data: ITEMS });
-    fireEvent.click(screen.getByText("נסי שוב"));
+    fireEvent.click(screen.getByText("נסו שוב"));
     expect(await screen.findByText("פרטים בסיסיים")).toBeInTheDocument();
   });
 });

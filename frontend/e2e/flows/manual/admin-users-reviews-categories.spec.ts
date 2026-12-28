@@ -50,7 +50,7 @@ import { openRowMenu } from "../_row-menu";
  *
  * ─── Doc-vs-code drift found, REPORTED and not fixed ───────────────────────
  *
- * D1 · MT:MEH-530:49 expects "no «הסירי הרשאות» in the menu" on the admin's own
+ * D1 · MT:MEH-530:49 expects "no «הסרת הרשאות» in the menu" on the admin's own
  *      row. Measured: an admin row offers no promote either, so `items` is
  *      empty and AdminRowMenu renders NOTHING (`if (items.length === 0) return
  *      null`) — there is no ⋮ on the own row at all, same as the super-admin
@@ -457,7 +457,7 @@ test.describe("/admin/users — pagination", () => {
     await expect(row).toHaveClass(/bg-danger-50/);
     await expectPage(page, 2, 3); // still on page 2 after the reload
     await openKebab(row);
-    await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
+    await menu(page).getByRole("menuitem", { name: "העלאה לאדמין" }).click();
     await expect(roleDialog(page, "את בטוחה שברצונך להעניק הרשאות אדמין למשתמשת 30?")).toBeVisible();
     await page.getByRole("button", { name: "ביטול" }).click();
     await expect(roleDialog(page)).toHaveCount(0);
@@ -481,10 +481,10 @@ test.describe("/admin/users — the role kebab", () => {
     await expect(row.getByRole("button", { name: /^חסימה: / })).toBeVisible();
     await expect(kebab(row)).toBeVisible();
     await expect(kebab(row)).toHaveAttribute("aria-haspopup", "menu");
-    await expect(page.getByRole("button", { name: "העלי לאדמין" }), "promote is not an inline button on any row").toHaveCount(0);
-    await expect(page.getByRole("button", { name: "הסירי הרשאות" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "העלאה לאדמין" }), "promote is not an inline button on any row").toHaveCount(0);
+    await expect(page.getByRole("button", { name: "הסרת הרשאות" })).toHaveCount(0);
     await openKebab(row);
-    await expect(menu(page).getByRole("menuitem", { name: "העלי לאדמין" })).toBeVisible();
+    await expect(menu(page).getByRole("menuitem", { name: "העלאה לאדמין" })).toBeVisible();
   });
 
   // MT:MEH-530:45 — opens toward the start; second click / outside click / Escape close it; Escape restores focus.
@@ -564,27 +564,27 @@ test.describe("/admin/users — the role kebab", () => {
   });
 
   // MT:MEH-530:46 — promote through the menu → the same confirm dialog → PUT role=admin.
-  test("«העלי לאדמין» opens the confirm, and pressing it there PUTs role=admin, then the badge reads «אדמין»", async ({ page }) => {
+  test("«העלאה לאדמין» opens the confirm, and pressing it there PUTs role=admin, then the badge reads «אדמין»", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openUsers(page);
     const row = userRow(page, "משתמשת 4");
     await expect(row.getByText("צרכן")).toBeVisible();
     await openKebab(row);
-    await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
+    await menu(page).getByRole("menuitem", { name: "העלאה לאדמין" }).click();
     await expect(roleDialog(page, "את בטוחה שברצונך להעניק הרשאות אדמין למשתמשת 4?")).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "העלי לאדמין" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "העלאה לאדמין" }).click();
     await expect.poll(() => writes).toEqual([{ method: "PUT", url: `/admin/users/${uuid(104)}/role`, body: { role: "admin" } }]);
     await expect(roleDialog(page), "the dialog closes on success").toHaveCount(0);
     await expect(row.getByText("אדמין", { exact: true })).toBeVisible();
     await expect(row.getByText("צרכן")).toHaveCount(0);
   });
 
-  // MEH-3376 — an account with a linked business is never offered «העלי לאדמין»
+  // MEH-3376 — an account with a linked business is never offered «העלאה לאדמין»
   //   (Sapir 17/11: an owner must not become an admin; the server answers 409).
   //   Two rows of one fixture, so the control cannot drift: the same page, the
   //   same menu, and only `producer_id` differs between them.
-  test("a row with a linked business has no «העלי לאדמין»; the row without one still has it", async ({ page }) => {
+  test("a row with a linked business has no «העלאה לאדמין»; the row without one still has it", async ({ page }) => {
     const users: User[] = [
       { ...user(1), id: ADMIN.id, email: ADMIN.email, name: ADMIN.name, role: "admin" },
       user(4, { name: "בעלת עסק", role: "producer", producer_id: uuid(900) }),
@@ -594,7 +594,7 @@ test.describe("/admin/users — the role kebab", () => {
     await openUsers(page);
 
     await openKebab(userRow(page, "צרכנית"));
-    await expect(menu(page).getByRole("menuitem")).toHaveText(["העלי לאדמין", "מחיקה"]);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["העלאה לאדמין", "מחיקה"]);
     await page.keyboard.press("Escape");
     await expect(menu(page)).toHaveCount(0);
 
@@ -603,19 +603,19 @@ test.describe("/admin/users — the role kebab", () => {
   });
 
   // MT:MEH-530:47 — demote on a regular admin: a red item → confirm → PUT role=consumer.
-  test("«הסירי הרשאות» is red, confirms, and PUTs role=consumer", async ({ page }) => {
+  test("«הסרת הרשאות» is red, confirms, and PUTs role=consumer", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openUsers(page);
     const row = userRow(page, "רונית אדמין");
     await openKebab(row);
-    const demote = menu(page).getByRole("menuitem", { name: "הסירי הרשאות" });
+    const demote = menu(page).getByRole("menuitem", { name: "הסרת הרשאות" });
     await expect(demote).toBeVisible();
     await expect(demote).toHaveClass(/text-danger-600/);
-    await expect(menu(page).getByRole("menuitem")).toHaveText(["הסירי הרשאות"]);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["הסרת הרשאות"]);
     await demote.click();
     await expect(roleDialog(page, "את בטוחה שברצונך להסיר הרשאות אדמין מרונית אדמין?")).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "הסירי הרשאות" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "הסרת הרשאות" }).click();
     await expect.poll(() => writes).toEqual([{ method: "PUT", url: `/admin/users/${uuid(102)}/role`, body: { role: "consumer" } }]);
     await expect(row.getByText("צרכן")).toBeVisible();
   });
@@ -634,7 +634,7 @@ test.describe("/admin/users — the role kebab", () => {
     await openUsers(page);
     const row = userRow(page, "משתמשת 4");
     await openKebab(row);
-    await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
+    await menu(page).getByRole("menuitem", { name: "העלאה לאדמין" }).click();
     await expect(roleDialog(page)).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -645,8 +645,8 @@ test.describe("/admin/users — the role kebab", () => {
     // `users.confirm.submitting` is the three-dot string "...", which is a
     // weak thing to match on and would not tell a busy dialog from a typo.
     await openKebab(row);
-    await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
-    const submit = roleDialog(page).getByRole("button", { name: /^(העלי לאדמין|…)$/ });
+    await menu(page).getByRole("menuitem", { name: "העלאה לאדמין" }).click();
+    const submit = roleDialog(page).getByRole("button", { name: /^(העלאה לאדמין|…)$/ });
     await submit.click();
     await expect(submit, "the PUT is still open").toBeDisabled();
     await page.keyboard.press("Escape");
@@ -672,7 +672,7 @@ test.describe("/admin/users — the role kebab", () => {
   });
 
   // MT:MEH-530:49 — the admin's own row: no demote (isMe). D1 — no ⋮ at all, as measured.
-  test("the admin's own row offers no «הסירי הרשאות» — measured: no ⋮ renders at all", async ({ page }) => {
+  test("the admin's own row offers no «הסרת הרשאות» — measured: no ⋮ renders at all", async ({ page }) => {
     await stubAdmin(page);
     await openUsers(page);
     const row = userRow(page, ADMIN.name);
@@ -680,7 +680,7 @@ test.describe("/admin/users — the role kebab", () => {
     await expect(row.getByText("אדמין", { exact: true })).toBeVisible();
     await expect(row.getByText("מוגן"), "not the super-admin — no protected badge").toHaveCount(0);
     await expect(kebab(row)).toHaveCount(0);
-    await expect(page.getByRole("menuitem", { name: "הסירי הרשאות" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "הסרת הרשאות" })).toHaveCount(0);
   });
 
   // MT:MEH-530:50 — keyboard: Enter/Space on ⋮ open, aria-expanded flips, Escape closes and refocuses ⋮.
@@ -764,8 +764,8 @@ test.describe("/admin/users — the role kebab", () => {
     await page.keyboard.press("Enter");
     await expect(btn).toHaveAttribute("aria-expanded", "true");
     const m = menu(page);
-    await expect(m.getByRole("menuitem"), "a consumer row offers promote and delete, in that order").toHaveText(["העלי לאדמין", "מחיקה"]);
-    const promote = m.getByRole("menuitem", { name: "העלי לאדמין" });
+    await expect(m.getByRole("menuitem"), "a consumer row offers promote and delete, in that order").toHaveText(["העלאה לאדמין", "מחיקה"]);
+    const promote = m.getByRole("menuitem", { name: "העלאה לאדמין" });
     const del = m.getByRole("menuitem", { name: "מחיקה" });
     await expect(promote, "APG: the open puts focus on the first item").toBeFocused();
     await page.keyboard.press("ArrowDown");
