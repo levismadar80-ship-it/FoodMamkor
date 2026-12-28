@@ -188,7 +188,12 @@ def _already(
 ) -> str | None:
     scope = sessions_svc.scope(form.session_date, form.session_time)
     row = waitlist.active_row(db, column, item_id, str(form.email), *scope)
-    return None if row is None else str(row.status)
+    if row is None or waitlist.missed_offer(row):
+        # MEH-4467 (19): she missed the place she was offered. On the site
+        # the form puts her back in line; here her yes does the same, rather
+        # than an answer that says she is waiting for an offer already used.
+        return None
+    return str(row.status)
 
 
 def _not_too_many(db: Session, email: str) -> None:

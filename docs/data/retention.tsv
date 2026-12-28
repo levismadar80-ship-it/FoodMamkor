@@ -3,6 +3,9 @@
 # predate the ledger are listed under `retention` in tests/table_rules_exempt.txt
 # until someone writes their row. policy: purge:<window> | anonymize:<window> | keep:<why>
 # where: the file that enforces it (the test checks the path exists).
+# A night that would take 100 rows or more AND over a third of registrations,
+# product_orders, outreach_leads, inbound_messages or contact_messages is held,
+# with an ops alert (retention_messages.held_by_ceiling).
 table	policy	where
 alert_log	purge:30d after sent_at	backend/app/services/retention_purge.py
 email_events	purge:30d after created_at	backend/app/services/retention_purge.py
@@ -23,7 +26,7 @@ producer_unanswered_topics_monthly	keep:business-level monthly counts of a fixed
 producer_whatsapp_clicks	purge:90d after clicked_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
 product_order_payments	keep:the business's own record of money for its order; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_order_payments.py
 product_order_slot_alerts	purge:when the time it waits for begins, or once its one email is queued	backend/app/services/product_order_slot_alerts.py
-registrations	purge:30d after the event or session date (created_at when undated); «interested» rows 180d after created_at	backend/app/services/retention_purge.py
+registrations	purge:30d after the event or session date (a course: its last meeting) (created_at when undated); «interested» rows 180d after created_at	backend/app/services/retention_purge.py
 rescue_no_show_tombstones	purge:30d after the bag's pickup_end	backend/app/services/retention_purge.py
 review_photos	keep:part of the customer's public review; deleted with the review (ON DELETE CASCADE), on her edit, and with her account (files destroyed after the commit)	backend/app/services/review_photos.py
 share_links	purge:90d after expires_at	backend/app/services/retention_purge.py
@@ -85,7 +88,7 @@ producer_recipe_products	keep:part of a recipe; deleted with the recipe or the p
 producer_recipes	keep:part of the business's page; deleted with the business (ON DELETE CASCADE)	backend/app/models/recipes.py
 producer_review_checks	keep:what the admin checked before approving the business; deleted with the business (ON DELETE CASCADE)	backend/app/models/admin_ops.py
 producer_reviews	keep:public review; deleted with her account or with the business (ON DELETE CASCADE)	backend/app/models/engagement.py
-producer_staff	keep:who may handle the business's orders, and who could; deleted with the business or with the staff member's account (ON DELETE CASCADE)	backend/app/models/producer_staff.py
+producer_staff	keep:who may handle the business's orders, and who could; deleted with the business or with the staff member's account (ON DELETE CASCADE), an open invitation with the invited person's account (user_deletion.py)	backend/app/models/producer_staff.py
 producers	keep:the business's page, until it is deleted	backend/app/models/models.py
 product_order_events	keep:the history of an order; deleted with the order (ON DELETE CASCADE). The buyer's and the business's notes in it are set to NULL when the order loses its person	backend/app/models/product_orders.py
 product_order_notifications	keep:one row per message an order owed, so none is sent twice; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_orders.py
