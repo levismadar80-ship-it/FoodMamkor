@@ -29,6 +29,7 @@
 import { CONTACT_METHODS, contactHref } from "@/lib/contact-method";
 import { PAYMENT_METHODS, paymentAnswer } from "@/lib/payment-info";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
+import { customerHelp } from "@/lib/help-topics";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
 import { ORDER_STYLES } from "@/lib/order-style";
 import { submissionMissingItems } from "@/lib/submission-gate";
@@ -40,7 +41,7 @@ import serverConstants from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
+import { FRONTEND, REPO, hasFeature, SAMPLE, slot, sourceFilesWith } from "./helpers";
 import { AI_CUSTOMER_CLAIMS } from "./ledger-ai-customers";
 import { COMPARE_CLAIMS } from "./ledger-compare";
 import { FEATURE_CLAIMS } from "./ledger-features";
@@ -51,13 +52,52 @@ import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
 import { BUSINESS_WORD_CLAIMS } from "./ledger-business-word";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
+import { WHATS_ON_FAQ_CLAIMS } from "./ledger-whats-on-faq";
+
+const CARD_FIELD = /autocomplete=["'{]+cc-|card[-_]?number|\bcvv\b/i;
 
 export const SITE_CLAIMS = {
+  ...WHATS_ON_FAQ_CLAIMS,
+  "rescue.faq.items.buy.a": {
+    sha: "d5c5c6c14eeb",
+    claims: [
+      { says: "reserving on the site gives a code", check: "pytest:tests/test_rescue.py::TestReserve::test_happy_path_returns_a_four_digit_code_and_decrements_stock" },
+      { says: "the buyer gets the code and the pickup hours", check: "pytest:tests/test_rescue.py::TestReserveEmail::test_a_reservation_emails_the_buyer_their_code_price_and_cutoff" },
+    ],
+  },
   ...AI_CUSTOMER_CLAIMS,
   ...COMPARE_CLAIMS,
   ...FEATURE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,
   "mcp_docs.heading": { sha: "3222a4935088", noClaim: "the page's title; the goals and connect steps under it say what can be done" },
+  "mcp_docs.sections.connect.item_antigravity": { sha: "7c79ce26071d", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
+  "mcp_docs.sections.connect.item_antigravity_auth": { sha: "870c1c5a5e9a", noClaim: "Antigravity's own menu names; the sign-in itself is tests/test_meh2109_more_assistants.py" },
+  "help.order_problem.title": { sha: "3ab087bb9c14", noClaim: "a question; the line under it carries the claims" },
+  "help.order_problem.body": {
+    sha: "5ea93cf215bd",
+    claims: [
+      { says: "«ההזמנות שלי» is a page of the site", check: () => he.my_orders.title === "ההזמנות שלי" && existsSync(path.join(FRONTEND, "app/[locale]/my-orders/page.js")) },
+    ],
+  },
+  "help.order_problem.guest": {
+    sha: "97f3ba404bd8",
+    claims: [
+      { says: "the buyer's WhatsApp carries the link to the order", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_due_message_is_sent_once_with_the_buyer_link_in_the_fragment" },
+      { says: "«כתבו לנו» is the contact page", check: () => existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
+    ],
+  },
+  "help.order_problem.words": { sha: "530d765446f0", noClaim: "extra search words, not shown on the page" },
+  "directory.not_a_party.named": {
+    sha: "90e9c8f8614a",
+    claims: [
+      { says: "the form names the business the deal is with", check: "vitest:__tests__/RegistrationCta.test.jsx::names the business when the page passes it" },
+      { says: "the customer pays the business, not Mehamakor", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "directory.not_a_party.unnamed": {
+    sha: "d9ff46ec27c3",
+    claims: [{ says: "the customer pays the business, not Mehamakor", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" }],
+  },
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
     claims: [
@@ -84,6 +124,17 @@ export const SITE_CLAIMS = {
       },
     ],
   },
+  "shopper_faq.items.payment_request.q": { sha: "eb9d2b1799a8", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.payment_request.a": {
+    sha: "00c9e004b0c9",
+    claims: [
+      { says: "a buyer pays the business: an order is never marked paid on the site", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+      { says: "no form on the site asks for a card number", check: () => CARD_FIELD.test('autoComplete="cc-number"') && CARD_FIELD.test('name="cardNumber"') && sourceFilesWith(CARD_FIELD).length === 0 },
+      { says: "a business page has a way to contact it", check: () => CONTACT_METHODS.some((c) => Boolean(contactHref(c.key, SAMPLE))) },
+      { says: "«ספרו גם לנו» leads to the contact page", check: () => customerHelp()[0].topics.find((x) => x.id === "shoppers.payment_request").link.href === "/contact" && existsSync(path.join(FRONTEND, "app/[locale]/contact/page.js")) },
+    ],
+  },
+  "help.words.shoppers.payment_request": { sha: "2dfe74fa2c5c", noClaim: "extra search words, not shown on the page" },
   "shopper_faq.items.pickup.a": {
     sha: "47d0384739db",
     claims: [
@@ -156,7 +207,7 @@ export const SITE_CLAIMS = {
   "home.seasonal.all_link": {
     sha: "5b95a948f2d0",
     claims: [
-      { says: "«מה בעונה עכשיו» is a page of its own", check: () => he.season_page.heading === "מה בעונה עכשיו" && existsSync(path.join(FRONTEND, "app/[locale]/producers/season/page.js")) },
+      { says: "«מה בעונה עכשיו» is a page of its own", check: () => he.nav.footer.season === "מה בעונה עכשיו" && existsSync(path.join(FRONTEND, "app/[locale]/producers/season/page.js")) },
       { says: "the page lists the businesses in season", check: "vitest:__tests__/SeasonHubPage.test.jsx::draws one card per business in season, and says how many are left out" },
     ],
   },
@@ -246,18 +297,19 @@ export const SITE_CLAIMS = {
       { says: "an admin approves it, and then it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
-  "join.how.step4_text": {
-    sha: "c05092a4e665",
-    claims: [
-      { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
-      { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
-    ],
-  },
   "join.meta_line": {
     sha: "7309bf23a276",
     claims: [
       // «כ־3 דקות» and «בדרך כלל» are estimates; no code holds them (reported).
       { says: "the page itself is free: it is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "the 3 business days are counted from the submission for review", check: "pytest:tests/test_submission_confirmation_email.py::test_body_carries_every_approved_line_and_both_interpolations" },
+      { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
+    ],
+  },
+  "join.sticky_line": {
+    sha: "af613c7f4b73",
+    claims: [
+      // «כ־3 דקות» and «בדרך כלל» are estimates, as in join.meta_line.
       { says: "the 3 business days are counted from the submission for review", check: "pytest:tests/test_submission_confirmation_email.py::test_body_carries_every_approved_line_and_both_interpolations" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
     ],
@@ -1020,7 +1072,7 @@ export const SITE_CLAIMS = {
       { says: "once approved it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
     ],
   },
-  "join.how.heading": { sha: "e7c657e9352f", noClaim: "a heading; the four steps under it carry the claims" },
+  "join.how.heading": { sha: "e75a4e10b9f3", noClaim: "a heading; the three steps under it carry the claims" },
   ...JOIN_TYPES_CLAIMS,
   ...JOIN_WORKSHOPS_CLAIMS,
   ...PROCESS_CLAIMS,
@@ -1142,7 +1194,7 @@ export const SITE_CLAIMS = {
   "rescue_guide.customer_1_alt": { sha: "f494cf9ed6f5", noClaim: "names what a picture shows" },
   "rescue_guide.customer_2_alt": { sha: "10c8217dbea5", noClaim: "names what a picture shows" },
   "rescue_guide.customer_3_alt": { sha: "b96b80ed6901", noClaim: "names what a picture shows" },
-  "rescue_guide.owner_alt": { sha: "63f30a2a51a6", noClaim: "names what a picture shows" },
+  "rescue_guide.owner_alt": { sha: "e525c5ba0c87", noClaim: "names what a picture shows" },
   "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
   "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
   "join.demo.body": {
@@ -1170,9 +1222,10 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.benefits.direct_text": {
-    sha: "29edf294c3a8",
+    sha: "d9ce5e688502",
     claims: [
       { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
+      { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
     ],
   },
 
@@ -1242,6 +1295,28 @@ export const SITE_CLAIMS = {
       { says: "and a strip of the week's days", check: "vitest:__tests__/OrderWindowScheduleBlock.test.jsx::renders the headed block with compressed weekly ranges" },
       { says: "today is marked", check: "vitest:__tests__/OrderWindowScheduleBlock.test.jsx::marks exactly one row as today, and it is the right one" },
       { says: "a branch keeps its own opening hours", check: "pytest:tests/test_owner_mcp_hours.py::test_list_shows_each_place_with_its_hours" },
+    ],
+  },
+  "holiday_pages.order_by": {
+    sha: "1c0cc55271ac",
+    claims: [
+      { says: "the last day to order is the one the business closes orders on", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_a_stated_cutoff_before_a_saturday_holiday" },
+      { says: "a line with no hour ends with that day", check: "vitest:__tests__/HolidayOrderBy.test.js::in English" },
+    ],
+  },
+  "holiday_pages.order_by_time": {
+    sha: "52dbbdfe6271",
+    claims: [
+      { says: "the hour is the one orders close at", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_site_orders_count_the_notice_from_the_last_slot" },
+      { says: "several areas: the earliest that is still open", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_several_areas_take_the_earliest_still_open" },
+    ],
+  },
+  "holiday_pages.order_closed": {
+    sha: "35566816f373",
+    claims: [
+      { says: "shown only once the moment passed", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_closed_once_the_moment_passes" },
+      { says: "a business that never closed is not called closed", check: "pytest:tests/test_meh4870_holiday_order_by.py::test_an_area_with_no_closing_time_is_not_called_closed" },
+      { says: "it is the closed line", check: "vitest:__tests__/HolidayOrderBy.test.js::says which lines are closed, for the quieter colour" },
     ],
   },
   "recommend.own.subtitle": {

@@ -18,7 +18,7 @@ import ChipScrollRow from "@/components/ChipScrollRow";
 import ProducersServiceRail from "@/components/ProducersServiceRail";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalLazy";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
@@ -45,7 +45,6 @@ import {
 // workflow rules name — /map and /producers are both discovery surfaces and
 // their filter IA should not diverge again.
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
-import FilterSheet from "@/components/FilterSheet";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
@@ -74,6 +73,7 @@ import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
@@ -96,6 +96,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
 const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
+const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -1035,7 +1036,7 @@ export default function ProducersClient({
   // 26/12 (Sapir's screenshot: the name three times above one card) it no
   // longer does: the lit chip in the category row names it (and, beside other
   // filters, the removable category tag). No map button beside it on
-  // the phone: the bottom nav's «מפה» already keeps the filters.
+  // the phone: the header's map button already keeps the filters.
   const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = countText();
   function countText() {
@@ -1269,8 +1270,8 @@ export default function ProducersClient({
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* City and «סינון» are in the header's bar at every width (Sapir 26/12);
             the panel mounts there from lg up and on <body> below it. */}
-          <FilterSheet
-            open={sheetOpen}
+          {sheetOpen && <FilterSheet
+            open
             onClose={closeSheet}
             data-chip-gate="visibleAxisChips"
             chips={sheetChips}
@@ -1292,7 +1293,7 @@ export default function ProducersClient({
                 onClearCity={cityFilter ? () => handleChipClick("city") : undefined}
               />}
             align="start"
-          />
+          />}
         {/* MEH-3075 (Sapir 13/11): the categories ride the SAME rail as «סינון»
             and the service chips — «סינון», categories, a hairline, then
             משלוח/איסוף/city/day: /map's phone order (MEH-3062). This is the DOM
@@ -1302,7 +1303,7 @@ export default function ProducersClient({
             itself if it ever overflows, and a line break sends the service chips
             to a second line. The micro-label is for screen readers only. */}
         {categories.length > 0 && (
-          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row">
+          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row" data-discovery-slot="chipRow">
             {/* relative: the sr-only label is absolute; with no positioned ancestor
                 inside the rail it escaped the rail's clipping, and its static
                 position widened the page at 200% text (44-text-scale, MEH-4360). */}
@@ -1330,7 +1331,7 @@ export default function ProducersClient({
           desktop instead of sitting beside the sort. */}
       <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
       {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
-      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
+      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow found={products} />}
       {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
       {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
 
@@ -1339,7 +1340,7 @@ export default function ProducersClient({
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
           button and is the list's title line with the category (card 15/12 17:17), sort moves into the
-          sheet, and the map is in the bottom nav. */}
+          sheet, and the map is beside the search. */}
       {(counterText || hasActiveChips || sortedPage.status !== "ok") && (
         <div className={`mb-3 text-sm ${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
@@ -1422,6 +1423,7 @@ export default function ProducersClient({
                 <div className="flex justify-center py-8">
                   <span role="status" aria-label={t("discovery.loading_more_aria")} className="text-primary">
                     <ButtonSpinner size={32} />
+                    <SlowLoadingWatch />
                   </span>
                 </div>
               )}

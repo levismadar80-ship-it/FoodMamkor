@@ -165,10 +165,11 @@ const ToolList = ({ tr }) => (
 function assistantSteps(tr) {
   /** @param {string} key */
   const text = (key) => tr.rich(`sections.connect.${key}`, { ui: ltrLabel });
-  /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode }>} */
+  /** @type {Record<string, { before?: import("react").ReactNode, paste: import("react").ReactNode, signedIn?: import("react").ReactNode }>} */
   const own = {
     Claude: { paste: text("item_claude") },
     ChatGPT: { before: text("item_chatgpt_settings"), paste: text("item_chatgpt") },
+    Antigravity: { paste: text("item_antigravity"), signedIn: text("item_antigravity_auth") },
   };
   return AI_ASSISTANTS.map((name) => ({
     name,

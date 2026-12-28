@@ -222,6 +222,9 @@ export default function FilterSheet({
   resultKind = "businesses",
   onClearAll,
   beforeGroups = null,
+  // The choices in `beforeGroups` are not known yet: the open panel waits for
+  // them, as it waits for `optionCounts` (MEH-4239; /events, /experiences).
+  holdBeforeGroups = false,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
@@ -273,7 +276,13 @@ export default function FilterSheet({
   };
 
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
-  const holdChoices = choices === "hold";
+  // `beforeGroups` waits for as long as it takes: unlike the numbers, there is
+  // no full set to fall back on, and a failed list ends the wait too.
+  const [groupsSeen, setGroupsSeen] = useState(false);
+  if (open && !holdBeforeGroups && !groupsSeen) setGroupsSeen(true);
+  if (!open && groupsSeen) setGroupsSeen(false);
+  const groupsWait = holdBeforeGroups && !groupsSeen;
+  const holdChoices = choices === "hold" || groupsWait;
   // This opening began by waiting: the panel keeps the height it opened with.
   const [held, setHeld] = useState(false);
   if (holdChoices && !held) setHeld(true);
@@ -441,12 +450,15 @@ export default function FilterSheet({
   const overlay = (
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
-          desktop (the anchored panel needs outside-click close, not dimming). */}
+          desktop (the anchored panel needs outside-click close, not dimming).
+          Its height is named from lg up: the panel sits in the header, a size
+          container, and an older Safari measures fixed children from the
+          container's box (WebKit bug 277122), so inset-0 was the bar alone. */}
       <Pressable
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bg-transparent"
+        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bottom-auto lg:h-dvh lg:bg-transparent"
       />
       <div
         ref={panelRef}
@@ -498,7 +510,7 @@ export default function FilterSheet({
             hangs from the bottom, so growing or shrinking when the choices come
             moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
         <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
-        {!phoneHasAreaPicker && beforeGroups}
+        {!phoneHasAreaPicker && !groupsWait && beforeGroups}
 
         {holdChoices ? (
           // 26/12: the choices wait for their numbers, so the panel does not

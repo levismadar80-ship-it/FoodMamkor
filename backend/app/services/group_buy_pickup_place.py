@@ -18,7 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, ProducerLocation
-from app.services.address_line import address_line  # MEH-3959
+from app.services.address_line import address_line, label_names_city  # MEH-3959
 from app.services.group_buy_pickup_text import is_delivery_only, pickup_lines
 from app.api_errors import api_error_detail
 
@@ -71,7 +71,9 @@ def place_line(loc: ProducerLocation | None) -> str:
     out = location_out(loc)
     if out is None:
         return ""
-    where = address_line(out["address"], out["city"])
+    # MEH-4467: «הסניף בחיפה» already says the city.
+    city = None if label_names_city(out["label"], out["city"]) else out["city"]
+    where = address_line(out["address"], city)
     text = ", ".join(p for p in (out["label"], where) if p)
     # Free text from the business: one line in a plain-text body.
     text = " ".join(text.split())

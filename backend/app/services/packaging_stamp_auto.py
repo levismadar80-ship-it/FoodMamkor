@@ -43,6 +43,7 @@ MIN_NAME_LETTERS = 4
 # Reads a day for the whole site, out of the «menu» tier (200) that the menu
 # reader and the admin's own certificate reading use too (MEH-4900).
 READS_PER_DAY = 60
+
 # The end of the admin's reject route (routers/admin_product_stamps.py), as the
 # admin log writes it.
 REJECT_ROUTE = "/product-stamps/{product_id}/reject"

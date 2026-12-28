@@ -130,6 +130,80 @@ describe("OrdersPushRow", () => {
     }
   });
 
+  describe("the trial push (MEH-4882)", () => {
+    const TEST_URL = `${URL}/test`;
+    const theTest = () => screen.findByTestId("orders-push-test");
+    const answer = async () => (await screen.findByTestId("orders-push-test-result")).textContent;
+    beforeEach(() => {
+      browser({ subscribed: SUB.endpoint });
+      apiMock.get.mockResolvedValue({ data: { subscribed: true } });
+    });
+
+    it("is offered only while the switch is on, and goes to this browser", async () => {
+      render(intl(<OrdersPushRow />));
+      const button = await theTest();
+      expect(button.textContent).toBe(MSG.push_test);
+      fireEvent.click(button);
+      expect(await answer()).toBe(MSG.push_test_sent);
+      expect(apiMock.post).toHaveBeenCalledWith(TEST_URL, { endpoint: SUB.endpoint });
+      fireEvent.click(theSwitch());
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
+      expect(screen.queryByTestId("orders-push-test")).toBeNull();
+      expect(screen.queryByTestId("orders-push-test-result")).toBeNull();
+    });
+
+    it("says so after too many, and keeps the switch", async () => {
+      apiMock.post.mockRejectedValue({ response: { status: 429 } });
+      render(intl(<OrdersPushRow />));
+      fireEvent.click(await theTest());
+      expect(await answer()).toBe(MSG.push_test_limited);
+      expect(apiMock.get).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failed send says so; a browser the server dropped shows off", async () => {
+      apiMock.post.mockRejectedValue({ response: { status: 502 } });
+      render(intl(<OrdersPushRow />));
+      fireEvent.click(await theTest());
+      expect(await answer()).toBe(he.error.api.push_test_failed);
+      apiMock.get.mockResolvedValue({ data: { subscribed: false } });
+      fireEvent.click(await theTest());
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
+      apiMock.post.mockResolvedValue({ data: { subscribed: true } });
+      expect(screen.getByText(he.error.api.push_test_failed)).toBeTruthy();
+      // Turning it on again starts clean: the old answer is not about this.
+      fireEvent.click(theSwitch());
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+      expect(screen.queryByTestId("orders-push-test-result")).toBeNull();
+    });
+
+    it("drops a subscription the push service calls gone, and only that one", async () => {
+      const { unsubscribe } = browser({ subscribed: SUB.endpoint });
+      unsubscribe.mockResolvedValue(true);
+      apiMock.post.mockRejectedValueOnce({ response: { status: 502 } });
+      render(intl(<OrdersPushRow />));
+      fireEvent.click(await theTest());
+      expect(await answer()).toBe(he.error.api.push_test_failed);
+      expect(unsubscribe).not.toHaveBeenCalled();
+      apiMock.post.mockRejectedValueOnce({ response: { status: 410 } });
+      fireEvent.click(await theTest());
+      await waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
+      expect(await answer()).toBe(he.error.api.push_test_failed);
+    });
+
+    it("while the state is read again after a failure, nothing can be switched", async () => {
+      apiMock.post.mockRejectedValue({ response: { status: 502 } });
+      render(intl(<OrdersPushRow />));
+      const button = await theTest();
+      let finish;
+      apiMock.get.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+      fireEvent.click(button);
+      expect(await answer()).toBe(he.error.api.push_test_failed);
+      expect(screen.queryByTestId("orders-push-switch")).toBeNull();
+      await act(async () => finish({ data: { subscribed: true } }));
+      expect(theSwitch().getAttribute("aria-checked")).toBe("true");
+    });
+  });
+
   it("does not fall back to putting the endpoint in a query if hashing fails", async () => {
     const digest = vi.fn().mockRejectedValue(new Error("no digest"));
     vi.stubGlobal("crypto", { subtle: { digest } });

@@ -34,6 +34,13 @@ const reserved = (offer) =>
     cancelled_at: null, paid_at: null, created_at: "2026-12-24T07:00:00Z", price_agorot: offer.price_agorot, date: offer.date, reviewed: false,
     cancel_until: offer.cancel_until, pickup_start: offer.pickup_start, pickup_end: offer.pickup_end, cancelled_by_business: false,
   }));
+/** The pickup codes of a group that reached its goal, before the pickup. */
+const FUNDED_PICKUPS = {
+  can_mark: false, mark_state: "wait",
+  pickups: [["2339", 1], ["6104", 2], ["8457", 1]].map(([pickup_code, quantity], i) => ({
+    id: `00000000-0000-4000-8000-00000000002${i}`, pickup_code, quantity, unit_price: null, handed_at: null, no_show_at: null,
+  })),
+};
 const sample = (folder, id, shoot, more = {}) => ({ id: `${folder}-${id}`, name: id, dir: `join/${folder}`, quality: 86, shoot, ...more });
 
 /** Two pieces of one screen, one under the other. */
@@ -449,6 +456,22 @@ export const RECIPES = [
     });
     return piece(page, card, { must: ["הצטרפו 7 מתוך 10"] });
   }),
+  // After the goal: the codes to hand over by, opened, and what to prepare.
+  sample("group-buys", "owner-funded", async () => {
+    const page = await calmed("/producer/dashboard/group-buys", { role: "owner", stub: {
+      "/producers/me/group-buys": (j) => (Array.isArray(j) ? j.map((gb) => (gb.status === "open" ? { ...gb, status: "funded", commits_count: 11, units_total: 13 } : gb)) : FUNDED_PICKUPS),
+    } });
+    const card = testId(page, "manage-group-buy-card").filter({ hasText: "הצטרפו 11 מתוך 10" }).first();
+    await card.getByTestId("group-buy-pickups-toggle").click();
+    await settle(page);
+    await card.evaluate((root) => {
+      // The joining settings are not what this picture shows; the first row is the name and the state.
+      const pickups = root.querySelector('[data-testid="group-buy-pickups"]');
+      for (const e of [...root.children].slice(1)) if (e.compareDocumentPosition(pickups) & 4 && e.querySelector("button, input")) e.style.display = "none";
+      while (pickups.nextElementSibling) pickups.nextElementSibling.remove();
+    });
+    return piece(page, card, { must: ["הצטרפו 11 מתוך 10", "2339"] });
+  }),
   sample("group-buys", "price-group", async () => {
     const { page, card } = await groupBuy(false);
     await cut(card, { after: "group-buy-progress" });
@@ -485,7 +508,7 @@ export const RECIPES = [
       "/me/rescue/orders": () => reserved({ id: OFFER_ID, date: "2026-12-24" }),
     } });
     const card = testId(page, "rescue-today-card").first();
-    await card.getByRole("button", { name: "לא הגיע" }).waitFor(); // the button of the evening, not the state of another customer
+    await card.getByRole("button", { name: /^אפשרויות עבור/ }).first().waitFor(); // «לא הגיע» is in the ⋮ (MEH-4821)
     return piece(page, card, { must: ["6080", "אשר מסירה"] });
   }),
 

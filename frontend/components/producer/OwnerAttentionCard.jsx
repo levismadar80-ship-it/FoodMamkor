@@ -26,6 +26,7 @@
  *           MEH-4467 (a sale with no seller number yet).
  */
 
+import { useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import DismissHintMenu from "@/components/DismissHintMenu";
@@ -70,6 +71,25 @@ function isHidden(hints, key) {
   if (!prefix) return hints.includes(key);
   const now = Number(key.slice(prefix.length));
   return hints.some((hint) => hint.startsWith(prefix) && Number(hint.slice(prefix.length)) >= now);
+}
+
+/**
+ * MEH-4467: the hidden counted rows whose count went down since, with the
+ * count to keep now (0 = forget the hide). Without it a row hidden at 3 stayed
+ * hidden after all three were fixed and a new one was added, against its own
+ * words («היא תחזור אם יתווספו»).
+ * @param {string[]} hints @param {any} attention
+ * @returns {{ key: string, dismissed: boolean }[]}
+ */
+function staleHides(hints, attention) {
+  const counts = { [ALLERGENS_HINT]: attention?.products_no_allergens, [PHOTOS_HINT]: attention?.products_no_photo };
+  return hints.flatMap((hint) => {
+    const prefix = COUNTED_HINTS.find((p) => hint.startsWith(p));
+    const now = prefix ? counts[prefix] : null;
+    // A count the server could not read (-1, or missing) lowers nothing.
+    if (!prefix || !Number.isInteger(now) || now < 0 || now >= Number(hint.slice(prefix.length))) return [];
+    return [now === 0 ? { key: hint, dismissed: false } : { key: `${prefix}${now}`, dismissed: true }];
+  });
 }
 
 /** The line after a hide. @param {string} key */
@@ -253,6 +273,12 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
   const tSave = useTranslations("settings.profile");
   const locale = useLocale();
   const dh = useDismissedHints(producer);
+  const { hints, sync } = dh;
+  // Once per visit, from the counts the page loaded with.
+  useEffect(() => {
+    for (const change of staleHides(hints, attention)) sync(change.key, change.dismissed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a hide made on this screen already holds today's count
+  }, [attention]);
   const rows = attentionRows(attention, { isOrganizer, hasWorkshops, locale }).filter((row) => !isHidden(dh.hints, row.hideKey));
   const justHid = dh.lastHidden?.startsWith("attention:") ? dh.lastHidden : null;
   // The «ביטול» line keeps the card up even when the hide took its last row.

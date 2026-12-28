@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { pickCity } from "./_pick-city";
 import { checkSettled } from "./_check-settled";
 
@@ -45,7 +45,7 @@ test.use({ viewport: { width: 375, height: 812 } });
  * `roleRef.current` is what GET /auth/me reports, so a test can flip the role
  * mid-flight exactly the way the real upgrade does.
  */
-async function stubSession(page, roleRef: { current: string }) {
+async function stubSession(page: Page, roleRef: { current: string }) {
   await page.addInitScript(() => {
     localStorage.setItem("token", "e2e-token");
   });
@@ -107,7 +107,7 @@ async function stubSession(page, roleRef: { current: string }) {
  * click stays at each call site because the MEH-1814 test arms a response
  * waiter immediately before it.
  */
-async function driveWizardToStorySubmitReady(page) {
+async function driveWizardToStorySubmitReady(page: Page) {
   await page.goto("/register/producer");
 
   // Upgrade path skips ACCOUNT — the token puts step at DETAILS.
@@ -127,7 +127,7 @@ async function driveWizardToStorySubmitReady(page) {
 }
 
 /** Mocks a successful upgrade and flips the role, exactly as the real one does. */
-async function stubUpgradeSubmit(page, roleRef: { current: string }) {
+async function stubUpgradeSubmit(page: Page, roleRef: { current: string }) {
   await page.route("**/auth/register/producer", (route) => {
     if (route.request().method() !== "POST") return route.continue();
     roleRef.current = "producer";

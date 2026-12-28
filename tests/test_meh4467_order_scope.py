@@ -59,7 +59,13 @@ class Branches:
         self.orders = {
             "main": stored_order(db, self.shop),
             "north": stored_order(db, self.shop, pickup_location_id=self.north.id),
-            "south": stored_order(db, self.shop, pickup_location_id=self.south.id),
+            # Another customer: a helper may mark the punch gift of her own.
+            "south": stored_order(
+                db,
+                self.shop,
+                pickup_location_id=self.south.id,
+                customer_phone="0529999999",
+            ),
             "delivery": stored_order(db, self.shop, fulfilment="delivery"),
             "shipping": stored_order(db, self.shop, fulfilment="shipping"),
         }
@@ -210,6 +216,8 @@ BODIES = {
     "propose-change": {"note": "קודם", "total_agorot": 100},
     "paid": {"paid": True},
     "payments": {"amount_agorot": 100, "method": "cash"},
+    "lines": {"seen": [], "keep": []},
+    "late": {"starts": "23:55"},
 }
 
 
@@ -234,6 +242,28 @@ def test_no_order_route_opens_another_branchs_order(client, db, branches):
     assert bulk.status_code in (200, 404), bulk.text
     db.refresh(branches.orders["south"])
     assert branches.orders["south"].status == "pending"
+
+
+def test_a_branch_marks_the_punch_gift_of_its_own_customer_only(client, db, branches):
+    """The order that filled the card may be another branch's: an order of the
+    same customer at her branch lets her hand the gift, another's does not."""
+    person, _ = branches.staff(db, "point", branches.north.id)
+    south, north = branches.orders["south"], branches.orders["north"]
+
+    def mark():
+        return client.post(
+            f"{ORDERS}/{south.id}/punch-gift",
+            json={"given": True},
+            headers=auth_header(person),
+        )
+
+    assert mark().status_code == 404
+    south.customer_phone = north.customer_phone
+    db.commit()
+    got = mark()
+    # Past the scope: the card itself is not full.
+    assert got.status_code == 409, got.text
+    assert "punch_card_not_filled" in got.text
 
 
 def test_sold_out_by_a_branch_leaves_the_other_branches_alone(client, db, branches):

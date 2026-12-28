@@ -27,7 +27,8 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
-import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import RowOrderControl from "@/components/public/RowOrderControl"; // MEH-4692
+import { addedInSheet } from "@/lib/dish-choice"; // MEH-4692
 import { hasNumericPrice } from "@/lib/product-price";
 import { pickedOf } from "@/lib/product-variants";
 import { hasOptions } from "@/lib/dish-choice";
@@ -99,6 +100,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { languageOf } from "@/i18n/languages";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
 // (primary_contact_method) instead of hardcoding WhatsApp. MEH-4147: icon +
@@ -199,11 +201,10 @@ export default function ProductSheet({
   // and every prefill that opens a chat with a specific business ends with it
   // on its own final line. Read from there rather than restating the string.
   const tChips = useTranslations("whatsapp.question_chips");
-  // MEH-2045: `/en` really is LTR (layout.js:201 — `locale === "he" ? "rtl" :
-  // "ltr"`), so the arrow-key mapping and the chevron GLYPHS both have to flip.
+  // MEH-2045: `/en` really is LTR (i18n/languages.js), so the arrow-key mapping and the chevron GLYPHS both have to flip.
   // The chevron POSITIONS do not: they are logical (start-/end-) and mirror
   // themselves, same as Lightbox.jsx:209,218.
-  const isRtl = useLocale() === "he";
+  const isRtl = languageOf(useLocale()).dir === "rtl";
   const isPreview = usePreviewMode(); // MEH-3622: no share button in the owner's preview
   const dialogRef = useRef(null);
   const closeRef = useRef(null);

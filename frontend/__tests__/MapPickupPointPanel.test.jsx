@@ -52,7 +52,9 @@ const show = (location) =>
 describe("MapPickupPointPanel", () => {
   it("a pickup point: days, the note, nav to the point, and no page button (Sapir 21/12)", () => {
     show(point());
-    expect(screen.getByTestId("pickup-days").textContent).toContain("שלישי");
+    // One day is said once, by the dated line (Sapir 27/12).
+    expect(screen.getByTestId("map-pickup-panel").textContent.match(/יום שלישי/g)).toHaveLength(1);
+    expect(screen.getByTestId("next-delivery").textContent).toMatch(/^האיסוף הבא: יום שלישי \d/);
     expect(screen.getByTestId("map-pickup-note").textContent).toBe("נכנסים מהחצר האחורית");
     const hrefs = within(screen.getByTestId("map-pickup-nav")).getAllByRole("link", { hidden: true }).map((anchor) => anchor.getAttribute("href"));
     expect(hrefs).toEqual([
@@ -116,7 +118,7 @@ describe("MapPickupPointPanel", () => {
   it("an approximate pickup point: no nav links (the pin is not where she collects), its days still shown", () => {
     show(point({ precision: "approximate", pickup_note: null }));
     expect(screen.queryByTestId("map-pickup-nav")).toBeNull();
-    expect(screen.getByTestId("pickup-days")).toBeTruthy();
+    expect(screen.getByTestId("next-delivery")).toBeTruthy();
     expect(screen.queryByTestId("map-picked-actions")).toBeNull();
   });
 
@@ -135,7 +137,7 @@ describe("MapPickupPointPanel", () => {
         </NextIntlClientProvider>,
       );
     const { unmount } = mount(point());
-    expect(screen.getByTestId("pickup-days")).toBeTruthy();
+    expect(screen.getByTestId("next-delivery")).toBeTruthy();
     unmount();
     mount(point({ kind: "branch" }));
     expect(screen.getByTestId("map-producer-card")).toBeTruthy();

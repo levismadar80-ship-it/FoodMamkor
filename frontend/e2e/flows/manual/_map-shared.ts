@@ -5,18 +5,10 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
-// The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
-// allowJs, so each import is TS7016 — the same shape as
-// e2e/flows/manual/producers.spec.ts (chunk 5). Suppressed per line, not globally.
-// @ts-expect-error TS7016 — generated zod module, no .d.ts
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { haversineKm, approxKm } from "../../../lib/distance.js";
-// @ts-expect-error TS7016 — JS data module, no .d.ts
 import { ISRAEL_CITIES } from "../../../data/cities.js";
 import { heAxisCopy } from "../_axis-label";
 
@@ -184,7 +176,7 @@ export type Axis = { key: string; label: string };
  * instead of silently widening a locator.
  */
 export const AXES = Object.fromEntries(
-  Object.entries(FILTER_AXES as Record<string, { labelKey?: string }>).map(([k, a]) => [k, { ...a, ...heAxisCopy(he, k, a) }]),
+  Object.entries(FILTER_AXES as Record<string, { labelKey?: string }>).map(([k, a]) => [k, { ...a, key: k, ...heAxisCopy(he, k, a) }]),
 ) as Record<string, Axis>;
 
 /** Minimal ICU plural resolver for the `{count, plural, …}` strings in he/en.json. */

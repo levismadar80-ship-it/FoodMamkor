@@ -1,6 +1,7 @@
 // MEH-3540: part 1 of 2 of the former map.spec.ts, split mechanically by
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_map-shared.ts.
+import { repeatedFactChecks } from "../../_screen-checks.mjs";
 import { test, expect } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
@@ -115,6 +116,20 @@ test.describe("manual › /map multi-location epic (MEH-1388)", () => {
     await tapMarker(page, shell, P_HAIFA);
     await expect(secondaryMarkers(shell)).toHaveCount(1);
     await expect(primaryMarkers(shell)).toHaveCount(PRODUCERS.length);
+  });
+
+  // Sapir 27/12 («איסוף ביום חמישי מופיע כפול»): the card is opened, then read as she reads it.
+  test("mobile: a tapped pickup point says its one day once", async ({ page }, info) => {
+    mobileOnly(info, "the floating card is the mobile shell's selection");
+    await fitFixtureSpread(page, info);
+    const [home, stand] = P_HAIFA.locations;
+    const weekly = { ...P_HAIFA, locations: [home, { ...stand, label: "נקודת איסוף באבן יהודה · יום חמישי", city: "אבן יהודה", pickup_days: ["חמישי"] }] };
+    const { shell } = await gotoWithCatalog(page, info, "/map", [weekly]);
+    await tapMarker(page, shell, weekly);
+    await secondaryMarkers(shell).click();
+    await expect(shell.getByTestId("map-selected-card").getByTestId("next-delivery")).toContainText("יום חמישי");
+    await expect(shell.getByTestId("map-selected-card-location")).toHaveText("נקודת איסוף באבן יהודה");
+    expect((await repeatedFactChecks(page)).out.map((f: { detail: string }) => f.detail)).toEqual([]);
   });
 
   test("the «איסוף עצמי» chip draws every pickup point", async ({ page }, info) => {

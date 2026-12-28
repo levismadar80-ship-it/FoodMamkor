@@ -19,7 +19,7 @@
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
-import { SCANNED } from "../axe-routes";
+import { pagesOf } from "../axe-routes";
 import { GUEST_PAGES, NOT_TONIGHT, SIGNED_IN_ROLES, expectLoaded, keepRefreshedSession, notProvisioned, openReads, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { hydrated } from "./_hydrated";
 
@@ -98,7 +98,7 @@ const WALK = 60;
 /** Pages that may hold nothing to stop at while the address beside them is a 404, and why. Otherwise they are held like any other. */
 const NO_CONTROLS_WITHOUT: Record<string, string> = {
   // Its one link leads to the business; where that is not in the example data, the page leaves the link out (MEH-4300).
-  // The page is kept for a minute, so the link can outlive the business: the count is then 0 or more.
+  // The page is cached, so the link can outlive the business: the count is then 0 or more.
   "/stories/[slug]": "/api/producers/by-slug/gindi-farm",
 };
 const leastStops = async (page: Page, route: string) =>
@@ -106,14 +106,16 @@ const leastStops = async (page: Page, route: string) =>
 const pageTurn = pageTurns();
 
 /** Down the page and back up; the count of stops is kept with the test. */
-async function walkBothWays(page: Page, path: string): Promise<{ stops: number; hidden: string[] }> {
+async function walkBothWays(page: Page, path: string, prepare = async () => {}): Promise<{ stops: number; hidden: string[]; names: string[] }> {
   const reads = openReads(page);
   await page.goto(path);
   await expectLoaded(page, reads, path);
+  await prepare();
   const stops = [...(await walk(page, "Tab", WALK)), ...(await walk(page, "Shift+Tab", WALK))];
   test.info().annotations.push({ type: "walked", description: `${stops.length} stops` });
   // Footer links alone would pass on a page whose own content never came.
-  return { stops: stops.filter((stop) => stop.inMain).length, hidden: hiddenNames(stops) };
+  const own = stops.filter((stop) => stop.inMain);
+  return { stops: own.length, hidden: hiddenNames(stops), names: own.map((stop) => stop.name.replace(/ \(y -?\d+\)$/, "")) };
 }
 
 // The control for a walk that may rightly find nothing: the page itself came.
@@ -121,6 +123,20 @@ for (const entry of GUEST_PAGES.filter(({ route }) => route in NO_CONTROLS_WITHO
   test(`${entry.route}: shows its text, with or without the business it links to`, async ({ page }) => {
     await page.goto(await resolvePath(page, entry));
     await expect(page.getByRole("main").getByRole("heading", { level: 2 }).last()).toBeVisible();
+  });
+
+  // The example data may lack the business, so the case with a link is made here.
+  test(`self-test: ${entry.route} with a link in its text is walked, and the link is reached`, async ({ page }) => {
+    const article = page.getByRole("main").getByRole("article").first();
+    const { stops, hidden, names } = await walkBothWays(page, await resolvePath(page, entry), async () => {
+      await hydrated(article, "the story"); // before that React may drop what it did not draw
+      await article.evaluate((el) => {
+        el.append(Object.assign(document.createElement("a"), { href: "/producers", textContent: "synthetic business" }));
+      });
+    });
+    expect(stops, "the walk reached the page's own content").toBeGreaterThan(0);
+    expect(names, "the link itself was a stop").toContain("synthetic business");
+    expect(hidden).toEqual([]);
   });
 }
 
@@ -142,10 +158,10 @@ for (const { bar, hidden } of [
 
 test.describe("every page: the focused control is on the screen, as a guest", () => {
   test.describe.configure({ timeout: 120_000 });
-  for (const entry of GUEST_PAGES) {
+  for (const entry of GUEST_PAGES.filter((page) => !page.noControls)) {
     const myTurn = pageTurn();
 
-    test(entry.route, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
       const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
@@ -162,10 +178,10 @@ for (const role of SIGNED_IN_ROLES) {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on a fixture file and an env var, which the product cannot move
     test.skip(missing !== null, missing ?? "");
     test.use({ storageState: async ({}, use) => use(missing ? undefined : sessionOf(role)) });
-    for (const entry of SCANNED[role]) {
+    for (const entry of pagesOf(role)) {
       const myTurn = pageTurn();
 
-      test(entry.route, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
         const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));

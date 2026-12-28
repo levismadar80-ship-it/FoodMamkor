@@ -39,6 +39,7 @@ from app.services.one_time_secret import new_token, token_hash
 # REUSES: services/order_date_filter.py _day_bounds_utc — the Israel day.
 from app.services.order_date_filter import _day_bounds_utc
 from app.services.product_order_feed import first_name, order_window
+from app.services.product_order_gift import is_gift  # MEH-4876
 from app.services.product_order_paid import is_owed
 from app.services.product_order_payments import payments_by_order
 from app.utils.clock import utc_now
@@ -189,7 +190,8 @@ def _collect(
 ) -> tuple[int | None, bool]:
     """(what is left to pay, whether it may still change). A deposit the
     business logged is taken off."""
-    if not is_owed(order):
+    # MEH-4876: the buyer pays for a gift, never the person at the door.
+    if not is_owed(order) or is_gift(order):
         return None, False
     goods = order.final_total_agorot
     estimate = goods is None and (
@@ -241,8 +243,11 @@ def _holder_view(
         }
     return {
         **shared,
-        "customer_name": order.customer_name or "",
-        "customer_phone": order.customer_phone,
+        # MEH-4876: a gift goes to its recipient, so the driver gets that name
+        # and phone and not the buyer's.
+        "is_gift": is_gift(order),
+        "customer_name": order.gift_recipient_name or order.customer_name or "",
+        "customer_phone": order.gift_recipient_phone or order.customer_phone,
         "delivery_address": order.delivery_address,
         "delivery_city": order.delivery_city,
     }

@@ -38,6 +38,7 @@ def test_she_sees_the_app_she_connected_with_its_business(client, db):
         "business_name",
         "created_at",
         "last_used_at",
+        "customer_details",
     }  # no token, hash, client id or redirect leaves the server
 
 
@@ -120,5 +121,7 @@ def test_after_signing_out_everywhere_the_app_is_not_listed(client, db):
     assert len(client.get("/oauth/connections", headers=auth_header(user)).json()) == 1
     user.token_version = (user.token_version or 0) + 1  # «יציאה מכל המכשירים»
     db.commit()
-    fresh = {"Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"}
+    fresh = {
+        "Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"
+    }
     assert client.get("/oauth/connections", headers=fresh).json() == []

@@ -7,11 +7,14 @@ site hides (an unapproved business, a draft, a past date), so a tool that
 forgot the site's public filter goes red.
 """
 
-from datetime import timedelta
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from app.config import settings
+from app.listing_filters import RESCUE_PICKUP_HOURS
 from app.models import Event, Experience
 from app.models.events import GroupBuy
 from app.models.models import (
@@ -21,6 +24,8 @@ from app.models.models import (
     RescueOffer,
 )
 from app.models.recipes import ProducerRecipe
+from app.services.mcp_listing_args import filter_bags
+from app.services.rescue_emails import israel_date
 from app.utils.clock import israel_today, utc_now
 from tests.conftest import make_producer, make_user
 
@@ -508,7 +513,35 @@ def test_search_rescue_bags_filters_and_sorts_as_the_page_does(client, db, rescu
     assert urls(sort="cheap") == [cheese_url, bread_url]
     assert urls(day="tomorrow") == []
     assert set(urls(day="today")) == {bread_url, cheese_url}
+    # Every range together is every bag; a value off the list is refused.
+    assert set(urls(pickup_hours=list(RESCUE_PICKUP_HOURS))) == {bread_url, cheese_url}
+    assert _call(client, "search_rescue_bags", {"pickup_hours": ["night"]})["isError"]
     assert _call(client, "search_rescue_bags", {"sort": "near"})["isError"]
+
+
+PICKUP_HOURS_CASES = json.loads(
+    (Path(__file__).parent / "fixtures/rescue_pickup_hours_cases.json").read_text()
+)
+
+
+@pytest.mark.parametrize("case", PICKUP_HOURS_CASES, ids=lambda c: c["name"])
+def test_a_bag_is_in_the_hours_the_page_shows_it_in(case, monkeypatch):
+    """The page is held to the same cases (rescue-filters.test.js)."""
+    now = datetime.fromisoformat(case["now"])
+    monkeypatch.setattr("app.services.mcp_listing_args.utc_now", lambda: now)
+    row = {
+        "producer": {},
+        "date": israel_date(datetime.fromisoformat(case["start"])),
+        "pickup_start": datetime.fromisoformat(case["start"]),
+        "pickup_end": datetime.fromisoformat(case["end"]),
+    }
+    asked = {"day": case["days"]} if case["days"] else {}
+    shown = [
+        k
+        for k in RESCUE_PICKUP_HOURS
+        if filter_bags([row], {**asked, "pickup_hours": [k]})
+    ]
+    assert shown == case["ranges"]
 
 
 # ---------- recipes ----------

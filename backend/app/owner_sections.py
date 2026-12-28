@@ -103,6 +103,12 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "הטבה ללקוחות, למשל בהזמנה הראשונה, עם תאריך סיום.",
     ),
     (
+        "punch_card",
+        f"{_D}/punch-card",
+        "כרטיסייה ללקוחות",
+        "הטבה ללקוחות חוזרים אחרי כמה הזמנות מהאתר: כמה הזמנות ומה מקבלים.",
+    ),
+    (
         "followers",
         f"{_D}/followers",
         "עוקבים",
@@ -125,6 +131,7 @@ NOT_A_SECTION: Final[dict[str, str]] = {
     f"{_D}/orders/preview": "a preview inside «הזמנות»",
     f"{_D}/orders/day": "a print view inside «הזמנות» (MEH-4201, one order day)",
     f"{_D}/orders/new": "a form inside «הזמנות» (MEH-4200, the owner adds an order)",
+    f"{_D}/orders/practice": "a practice order inside «הזמנות» (MEH-4882)",
     f"{_D}/preview": "the owner's own page preview, reached from the tabs",
     f"{_D}/qr-card": "a print view inside «שיתוף החנות שלכם»",
     f"{_D}/rescue/counter-card": "a print view inside «סלי הפתעה»",

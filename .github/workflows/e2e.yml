@@ -172,7 +172,11 @@ jobs:
                       and j["conclusion"] != "skipped"]
                 if not pw:
                     continue
-                ok = all(j["conclusion"] == "success" for j in pw)
+                # MEH-4467: the forms and the whole orders run in a job of
+                # their own; a red one there runs again the next night.
+                own = [j for j in jobs if j["name"] == "Every form (nightly)"
+                       and j["conclusion"] != "skipped"]
+                ok = all(j["conclusion"] == "success" for j in pw + own)
                 verdict = "true" if ok else "false"
                 src = ("green" if ok else "red") + " run " + run["html_url"]
                 break
@@ -1144,11 +1148,16 @@ jobs:
   every-form:
     name: Every form (nightly)
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 45
+    timeout-minutes: 75 # 60 before the whole orders joined, which may take 15
     needs: filter
     if: |
       (github.event.schedule == '30 1 * * *' || github.event_name == 'workflow_dispatch') &&
       needs.filter.outputs.nightly_unchanged != 'true'
+    permissions:
+      contents: read
+      pages: read # is the gallery online, and where
+    outputs:
+      gallery: ${{ steps.gallery.outputs.online }}
     env:
       E2E_API_URL: http://localhost:8080
     services:
@@ -1258,6 +1267,8 @@ jobs:
           PYTHONPATH: .
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
           JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
+          # The owner whose business still waits signs in with it too.
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
           RESCUE_BAGS_ENABLED: "true"
           PRODUCT_ORDERS_ENABLED: "true"
 
@@ -1319,8 +1330,137 @@ jobs:
           tail -50 /tmp/next-start.log
           exit 1
 
+      # First, while the data is as it was seeded. A page that cannot be drawn
+      # fails this step, and the gallery still gets all the others.
+      - name: Take a picture of every page
+        id: pictures
+        timeout-minutes: 20 # 5.3 on a laptop-sized machine; the forms below need the rest
+        working-directory: frontend
+        run: npx playwright test -c playwright.gallery.config.ts --workers=4
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # The gallery that is online holds the last pictures to compare with.
+      # Until Sapir turns Pages on (Settings → Pages → GitHub Actions) the
+      # address is empty and nothing is published.
+      - name: Where is the gallery
+        id: pages
+        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! online=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2> "$RUNNER_TEMP/pages.err"); then
+            grep -q "HTTP 404" "$RUNNER_TEMP/pages.err" || { cat "$RUNNER_TEMP/pages.err"; exit 1; }
+            online=""
+            echo "::notice::GitHub Pages is off, so the gallery is only in this run's artifact"
+          fi
+          echo "online=$online" >> "$GITHUB_OUTPUT"
+
+      - name: Compare with the last pictures
+        id: gallery
+        if: ${{ !cancelled() && steps.pages.outcome == 'success' }}
+        env:
+          ONLINE: ${{ steps.pages.outputs.online }}
+        run: |
+          node scripts/qa/gallery-site.mjs frontend/gallery/actual "$RUNNER_TEMP/gallery" "$ONLINE"
+          echo "online=$ONLINE" >> "$GITHUB_OUTPUT"
+
+      - name: Hand over the gallery
+        if: ${{ !cancelled() && steps.gallery.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/gallery
+          retention-days: 7
+
+      # Before the forms: they use up the links (a claim, an invitation).
+      # REUSES: the every-page specs of the main suite, on the pages that suite
+      # cannot open (EXAMPLE_PAGES in e2e/axe-routes.ts).
+      - name: Open every page that needs an example
+        id: example_pages
+        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}
+        working-directory: frontend
+        # The next step writes to the same folders, so these move aside.
+        run: |
+          code=0
+          npx playwright test --grep @example --project=mobile --project=desktop --workers=4 --retries=1 || code=$?
+          read -r ran flaky < <(node -e 'const s=require("./playwright-report/results.json").stats; console.log(s.expected + s.unexpected + s.flaky, s.flaky)')
+          echo "ran $ran tests, $flaky passed only on the second try"
+          if [ "$flaky" -gt 0 ]; then echo "::warning::$flaky example pages passed only on the second try"; fi
+          if [ "$ran" -eq 0 ]; then echo "::error::no example page was opened"; code=1; fi
+          mkdir -p examples-report
+          mv playwright-report test-results examples-report/ 2>/dev/null || true
+          exit "$code"
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # MEH-4467 (Sapir 27/12/2026, test a whole order from end to end): the
+      # specs that walk an order skip on the nightly run above, which uses the
+      # real staging backend, where no business takes orders. So a break that
+      # came in with a backend-only day was found by the next PR, not at night.
+      # This job has a database of its own. The list is every spec that asks
+      # for one (LOCAL_BACKEND), so a new order spec joins by itself. Before the
+      # forms: those change the same businesses' settings.
+      - name: Walk the whole orders
+        id: orders
+        # A page that failed above does not cancel the orders or the forms.
+        if: ${{ !cancelled() && steps.example_pages.outcome != 'skipped' }}
+        # About 6 minutes (measured locally 27/12). A dead order backend fails
+        # each test slowly; past this the forms below still get their time.
+        timeout-minutes: 15
+        working-directory: frontend
+        run: |
+          mapfile -t specs < <(grep -lE '\bLOCAL_BACKEND\b' e2e/flows/*.spec.ts)
+          printf '%s\n' "${specs[@]}"
+          npx playwright test "${specs[@]}" --project=mobile --workers=2 --retries=1
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # A skipped test reads as a pass. This job gives every one of these specs
+      # what it asks for, so none may skip, and the two journeys must be there.
+      - name: The orders were walked
+        id: walked
+        if: always() && steps.orders.outcome != 'skipped' && steps.orders.outcome != 'cancelled'
+        working-directory: frontend
+        run: |
+          node -e '
+            const walk = (s) => [...(s.specs ?? []), ...(s.suites ?? []).flatMap(walk)];
+            const { suites, stats } = require("./playwright-report/results.json");
+            const specs = suites.flatMap(walk);
+            const skipped = specs.filter((x) => x.tests.some((t) => t.status === "skipped"));
+            console.log("ran", specs.length - skipped.length, "tests,", skipped.length, "skipped,", stats.flaky, "passed only on the second try");
+            if (stats.flaky) console.log("::warning::" + stats.flaky + " order tests passed only on the second try");
+            for (const x of skipped) console.log("::error::did not run: " + x.file + " › " + x.title);
+            const missing = ["57-order-journey", "98-delivery-order-journey", "99-custom-and-weekly-orders"].filter((n) => !specs.some((x) => x.file.includes(n)));
+            for (const n of missing) console.log("::error::the journey " + n + " is not in the run");
+            process.exitCode = skipped.length || missing.length ? 1 : 0;'
+
+      - name: Upload the orders report
+        if: always() && (steps.orders.outcome == 'failure' || steps.walked.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: whole-orders-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Send every form and photo
         id: forms
+        # A red order step does not cost the night its forms.
+        if: ${{ !cancelled() && steps.orders.outcome != 'skipped' }}
         working-directory: frontend
         run: npx playwright test e2e/flows/97-every-form.spec.ts --project=mobile --workers=4 --retries=1
         env:
@@ -1347,15 +1487,39 @@ jobs:
           fi
 
       - name: Upload the report
-        if: always() && steps.forms.outcome == 'failure'
+        if: always() && (steps.forms.outcome == 'failure' || steps.example_pages.outcome == 'failure')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: every-form-report
           path: |
+            frontend/examples-report/
             frontend/playwright-report/
             frontend/test-results/
           retention-days: 7
           if-no-files-found: warn
+
+  # ─────────────────────────────────────────────────────────────────
+  # MEH-4467 — THE GALLERY: every page of the site in one place, for Sapir's
+  # phone and for a session (reg.json beside it is the list). Public, so only
+  # pictures of the example database go in, never of staging or production.
+  # ─────────────────────────────────────────────────────────────────
+  gallery:
+    name: Publish the gallery
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: every-form
+    if: ${{ !cancelled() && needs.every-form.outputs.gallery != '' && github.ref == 'refs/heads/staging' }}
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: gallery
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # ─────────────────────────────────────────────────────────────────
   # MEH-2895 — E2E REPORT: one verdict for the two shards.

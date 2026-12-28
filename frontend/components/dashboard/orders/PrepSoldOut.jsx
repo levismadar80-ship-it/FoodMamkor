@@ -16,7 +16,7 @@
  * Does NOT: keep the result in the row: the row goes when its orders do, so
  *           OrderPrepList holds the result (SoldOutResult) above the list.
  * Related:  OrderPrepList.jsx (the rows), OrderQuickReplies.jsx (the same wa.me form)
- * History:  MEH-4296 (creation, 16/12/2026)
+ * History:  MEH-4296 (creation, 16/12/2026); MEH-4875 (orders whose buyer asked for a word first)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -27,10 +27,13 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
+import RunsOutLine from "./RunsOutLine";
 import { useOptionalAuth } from "@/lib/auth-context";
-import { getWhatsAppHref } from "@/lib/utils";
+import { getWhatsAppChatHref, getWhatsAppHref } from "@/lib/utils";
 import { replyName } from "@/lib/order-reminder";
 import { shekelsText, soldOutForDay, toPayAgorot } from "@/lib/product-orders";
+
+const CHAT_LINK = "inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline";
 
 /** @param {{ order: any, product: string, dayName: string }} props */
 function TellCustomer({ order, product, dayName }) {
@@ -43,7 +46,7 @@ function TellCustomer({ order, product, dayName }) {
         href={getWhatsAppHref(order.customer_phone, text)}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline"
+        className={CHAT_LINK}
         data-testid="sold-out-tell"
       >
         <WhatsappLogo size={16} aria-hidden="true" />
@@ -54,24 +57,73 @@ function TellCustomer({ order, product, dayName }) {
 }
 
 /**
- * What «נגמר» did, held by OrderPrepList so it stays after the rows re-read.
- * @param {{ done: { result: any, name: string, dayName: string }, onClose: () => void }} props
+ * MEH-4875: an order left as it was, because its buyer asked for a word first
+ * or for something similar. The product comes off only on her own tap.
+ * @param {{ order: any, product: string, onTakeOff: (order: any) => Promise<void> }} props
  */
-export function SoldOutResult({ done, onClose }) {
+function AskedOrder({ order, product, onTakeOff }) {
+  const t = useTranslations("dashboard.producer.orders.sold_out");
+  const tOrders = useTranslations("dashboard.producer.orders");
+  const [stage, setStage] = useState(/** @type {"idle" | "busy" | "failed"} */ ("idle"));
+  async function run() {
+    setStage("busy");
+    try {
+      await onTakeOff(order);
+    } catch {
+      setStage("failed");
+    }
+  }
+  return (
+    <li className="space-y-1" data-testid="sold-out-asked">
+      <p className="font-medium">{order.customer_name}</p>
+      <RunsOutLine order={order} />
+      {stage === "failed" && <InlineMessage tone="error">{tOrders("actions.failed")}</InlineMessage>}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {order.customer_phone && (
+          <Link href={getWhatsAppChatHref(order.customer_phone)} target="_blank" rel="noopener noreferrer" className={CHAT_LINK}>
+            <WhatsappLogo size={16} aria-hidden="true" />
+            {t("tell_link", { name: order.customer_name })}
+          </Link>
+        )}
+        <Button type="button" variant="outlined" size="sm" onClick={run} busy={stage === "busy"} aria-label={t("asked_yes_label", { name: product, customer: order.customer_name })} data-testid="sold-out-asked-yes">{t("asked_yes")}</Button>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * What «נגמר» did, held by OrderPrepList so it stays after the rows re-read.
+ * @param {{ done: { result: any, name: string, dayName: string }, onTakeOff: (order: any) => Promise<void>, onClose: () => void }} props
+ */
+export function SoldOutResult({ done, onTakeOff, onClose }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   const tDash = useTranslations("dashboard.producer");
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
-  useEffect(() => box.current?.focus(), []);
   const { result, name, dayName } = done;
-  const nothing = result.changed.length + result.closed.length + result.skipped === 0;
+  // The site messages only a buyer who ordered on it, never one the business added itself.
+  const own = result.closed.filter((/** @type {any} */ order) => order.source === "owner").length;
+  const told = result.closed.length - own;
+  const asked = result.asked ?? []; // MEH-4875; missing until the server has it
+  // Also when an asked order's row goes: its button had the focus.
+  useEffect(() => box.current?.focus(), [asked.length]);
+  const nothing = result.changed.length + result.closed.length + result.skipped + asked.length === 0;
   // A waiting order's buyer sees the new lines when she confirms it; a confirmed one needs her word now.
   const tell = result.changed.filter((/** @type {any} */ order) => order.status !== "pending");
   return (
     <div ref={box} tabIndex={-1} className="space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="sold-out-result">
       {nothing && <p>{t("none", { name })}</p>}
       {result.changed.length > 0 && <p>{t("changed", { count: result.changed.length, name })}</p>}
-      {result.closed.length > 0 && <p>{t("closed", { count: result.closed.length, name })}</p>}
+      {told > 0 && <p>{t("closed", { count: told, name })}</p>}
+      {own > 0 && <p>{t("closed_own", { count: own, name })}</p>}
       {result.skipped > 0 && <p>{t("skipped", { count: result.skipped, name })}</p>}
+      {asked.length > 0 && (
+        <>
+          <p>{t("asked", { count: asked.length, name })}</p>
+          <ul className="space-y-3">
+            {asked.map((/** @type {any} */ order) => <AskedOrder key={order.id} order={order} product={name} onTakeOff={onTakeOff} />)}
+          </ul>
+        </>
+      )}
       <p className="text-fg-muted">{t(result.marked ? "marked" : "not_marked", { name })}</p>
       {tell.length > 0 && (
         <>

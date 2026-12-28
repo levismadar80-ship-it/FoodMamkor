@@ -154,8 +154,8 @@ describe("ReviewCardCanvas drawing (MEH-1428 chunk B)", () => {
     expect(quoteLines.length).toBeGreaterThan(0);
     for (const l of quoteLines) {
       // Same width model as recordingCtx.measureText. Column = 1080 - 2×90
-      // (SIDE) - 6 (RULE_W) - 34 (RULE_GAP) = 860.
-      expect(l.text.length * fontSize(l.font) * 0.5).toBeLessThanOrEqual(860);
+      // (SIDE) = 900.
+      expect(l.text.length * fontSize(l.font) * 0.5).toBeLessThanOrEqual(900);
     }
   });
 
@@ -168,8 +168,8 @@ describe("ReviewCardCanvas drawing (MEH-1428 chunk B)", () => {
     const calls = await draw({ id: "r1", stars: 5, body: "מעולה" }, { ...PRODUCER, name: longName });
     const name = calls.find((c) => c.font.includes("Heebo"));
     expect(name, "business name missing").toBeTruthy();
-    // Same width model as recordingCtx.measureText; column = 860 (see above).
-    expect(name.text.length * fontSize(name.font) * 0.5).toBeLessThanOrEqual(860);
+    // Same width model as recordingCtx.measureText; column = 900 (see above).
+    expect(name.text.length * fontSize(name.font) * 0.5).toBeLessThanOrEqual(900);
     // It was actually constrained — shrunk, cut, or both — not left at full size.
     expect(fontSize(name.font) < 46 || name.text.endsWith("…")).toBe(true);
     expect(name.y).toBeLessThanOrEqual(STORY_SAFE_BOTTOM);

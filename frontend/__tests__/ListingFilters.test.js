@@ -27,8 +27,9 @@ const URL_FILTERS = { city: "city", category: "category", q: "search" };
 
 describe("listing filters", () => {
   it("the bags page draws only chips the list names", () => {
-    expect(sorted(new Set(RESCUE_FILTERS.map((f) => f.group)))).toEqual(["day", "kosher", "type", "vegan"]);
+    expect(sorted(new Set(RESCUE_FILTERS.map((f) => f.group)))).toEqual(["day", "hours", "kosher", "type", "vegan"]);
     expect(sorted(chips("day"))).toEqual(sorted(PAGES.rescue.day));
+    expect(sorted(chips("hours"))).toEqual(sorted(PAGES.rescue.pickup_hours));
     expect(sorted(chips("kosher", "vegan"))).toEqual(sorted(PAGES.rescue.diet));
     expect(sorted(chips("type"))).toEqual(sorted(PAGES.rescue.bag_type));
   });

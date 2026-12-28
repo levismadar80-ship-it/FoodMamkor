@@ -36,6 +36,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "orders_guide",
   // MEH-4316: /join/rescue and /join/group-buys, server pages.
   "rescue_guide",
+  // MEH-4467: the questions under /events and /experiences (HubFaq, a server component).
+  "listing_questions",
   "group_buys_guide",
   // MEH-4088: page metadata, the accessibility statement and the region pages
   // are all read through getTranslations() in server files (~4 KB gzipped off
@@ -120,6 +122,7 @@ export const ROUTE_NAMESPACES = {
     "favorites",
     "filters",
     "home", // DiscoveryEntryRow (MEH-3080)
+    "hub_faq",
     "map",
     "product_price",
     "price_unit",
@@ -152,6 +155,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "[slug]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "events",
@@ -180,6 +184,7 @@ export const ROUTE_NAMESPACES = {
     "restock",
     "reviews",
     "settings",
+    "time_of_day",
     "trust",
     "whatsapp",
     "producer",
@@ -199,13 +204,13 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/getting-found": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/getting-paid": ["google_profile", "settings", "whats_this"],
   "about/for-businesses/guides/product-photography": ["google_profile", "settings", "whats_this"],
-  "about/for-businesses/guides/product-pricing": ["forms", "google_profile", "settings", "whats_this"],
+  "about/for-businesses/guides/product-pricing": ["forms", "google_profile", "long_wait", "settings", "whats_this"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings", "whats_this"],
   // MEH-4519: the page's own guides.self_check keys under a `terms` subtree read as the `terms` namespace to the scope test.
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
-  "cart": ["badges", "cart", "common", "empty_pages", "group_buys", "handover_choice", "home", "map", "opening_hours", "price_unit", "producer"],
+  "cart": ["badges", "cart", "common", "empty_pages", "group_buys", "handover_choice", "home", "map", "opening_hours", "price_unit", "producer", "product_variants", "product_weekdays"],
   "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
@@ -244,6 +249,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "draft-preview/[token]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "draft_preview",
@@ -274,6 +280,7 @@ export const ROUTE_NAMESPACES = {
     "restock",
     "reviews",
     "settings",
+    "time_of_day",
     "trust",
     "whatsapp",
     "producer",
@@ -287,23 +294,24 @@ export const ROUTE_NAMESPACES = {
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "group-buys/[id]": ["badges", "common", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
-  "join/check": ["join", "presence_check"],
+  "join/check": ["join", "long_wait", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
   "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
-  "my-orders": ["common", "forms", "group_buys", "home", "phone_verify", "rescue"],
+  "my-orders": ["common", "forms", "group_buys", "home", "phone_verify", "punch_card", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
-  "order/[id]": ["common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "rescue", "producer", "sweep_tail"],
+  "order/[id]": ["common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "punch_card", "rescue", "producer", "sweep_tail"],
   "organizers/[slug]": ["badges", "common", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "events",
@@ -332,6 +340,7 @@ export const ROUTE_NAMESPACES = {
     "restock",
     "reviews",
     "settings",
+    "time_of_day",
     "trust",
     "whatsapp",
     "producer",
@@ -345,8 +354,8 @@ export const ROUTE_NAMESPACES = {
   "producers/season": ["holidays", "recipes"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this", "producer", "sweep_tail"],
   "register": ["auth", "forms"],
-  "register/organizer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
-  "register/producer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
+  "register/organizer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
+  "register/producer": ["badges", "long_wait", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "reviews", "settings", "producer", "sweep_tail"],
@@ -372,6 +381,7 @@ export const ROUTE_NAMESPACES = {
   "unsubscribe/owner": ["owner_email_unsubscribe", "weekly_summary_unsubscribe"],
   "v/[token]": [
     "badges",
+    "cart",
     "common",
     "directory",
     "draft_preview",
@@ -402,6 +412,7 @@ export const ROUTE_NAMESPACES = {
     "restock",
     "reviews",
     "settings",
+    "time_of_day",
     "trust",
     "whatsapp",
     "producer",

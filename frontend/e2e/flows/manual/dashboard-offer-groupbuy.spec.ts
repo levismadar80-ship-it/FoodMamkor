@@ -3,6 +3,7 @@ import { pickDate } from "../_pick-date";
 import { signInAs } from "../_real-session";
 import { layoutSettled } from "../_layout-settled";
 import { setTime, timeField } from "../_time-select";
+import he from "../../../messages/he.json";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -228,6 +229,26 @@ test.describe("offer card — the custom type", () => {
 });
 
 // ── MT:MEH-992 — the group-buy creation form ───────────────────────────────
+
+test.describe("group-buys screen — the two explanations", () => {
+  test("«מה זה?» and the guide link share one line, and the text opens under both", async ({ page }) => {
+    await stubEdit(page);
+    await page.goto("/producer/dashboard/group-buys");
+    const trigger = page.getByTestId("whats-this-group-buy");
+    const guide = page.getByTestId("group-buys-guide-link");
+    await expect(guide).toBeVisible();
+    await trigger.click();
+    const panel = page.getByText(he.whats_this.group_buy);
+    await expect(panel).toBeVisible();
+    // Read together and asked again: the page may still be settling.
+    await expect(async () => {
+      const [one, two, text] = await Promise.all([trigger.boundingBox(), guide.boundingBox(), panel.boundingBox()]);
+      expect(Math.abs(one!.y + one!.height / 2 - (two!.y + two!.height / 2)), "on one line").toBeLessThanOrEqual(1);
+      expect(two!.x + two!.width, "the guide link comes second, on the left").toBeLessThanOrEqual(one!.x);
+      expect(text!.y, "the text is under both").toBeGreaterThanOrEqual(Math.max(one!.y + one!.height, two!.y + two!.height) - 1);
+    }).toPass({ timeout: 5000 });
+  });
+});
 
 test.describe("group-buy form — clarity", () => {
   async function openForm(page: Page) {

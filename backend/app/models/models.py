@@ -867,7 +867,7 @@ class Producer(ProducerNotificationColumns, Base):
         back_populates="producer",
         cascade="all, delete-orphan",
         foreign_keys="Product.producer_id",
-        primaryjoin="and_(Producer.id == Product.producer_id, Product.is_draft.is_(False), Product.hidden_by_admin_at.is_(None))",
+        primaryjoin=lambda: Product.public_of(Producer),
         order_by="[Product.position.is_(None), Product.position]",
     )
     delivery_areas = relationship(
@@ -965,10 +965,8 @@ class Producer(ProducerNotificationColumns, Base):
             # BOTH ends of the window, not just the far one. Omitting the
             # starts_at half served a scheduled offer as live from the moment it
             # was created — measured: starts_at 2026-09-01 returned on
-            # 2026-08-02. The dashboard does not expose starts_at yet, so it was
-            # unreachable through the UI, but the API accepts it and the
-            # revision docstring already promised "a future date is a scheduled
-            # offer". The code contradicted its own documentation.
+            # 2026-08-02. Nothing writes starts_at since MEH-4856 (no screen ever
+            # sent it); the check stays for a row that still holds one.
             started = offer.starts_at is None or offer.starts_at <= today
             if offer.is_active and started and offer.expires_at >= today:
                 return offer

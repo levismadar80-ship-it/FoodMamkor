@@ -52,6 +52,12 @@ Adds a test file? "New tests: <why no existing file fits> — <the real failure 
 Reuse:
 New tests:
 
+<!-- Adds a library to package.json or pyproject.toml, a work tool included? In plain words, for Sapir:
+"New library: <name> — <what it does>, <why we need it and what else you looked at>, <its licence>".
+One line each; pr-evidence-guard.sh blocks without it. Otherwise delete this line. -->
+
+New library:
+
 ---
 
 ## Builder model

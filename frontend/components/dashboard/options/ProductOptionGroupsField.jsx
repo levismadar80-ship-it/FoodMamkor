@@ -81,7 +81,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
     <fieldset className="space-y-2" data-testid="product-option-groups-field">
       <legend className="text-sm font-medium text-text">{t("dish_legend")}</legend>
       {loadError ? <ListLoadError inline message={t("load_failed")} onRetry={() => setAttempt((n) => n + 1)} testId="product-option-groups-load-error" /> : null}
-      {!library && !loadError && <SkeletonBlock className="block h-10 w-full" data-testid="product-option-groups-loading" />}
+      {!library && !loadError && <SkeletonBlock watch className="block h-10 w-full" data-testid="product-option-groups-loading" />}
       {library && library.length === 0 && <p className="text-xs text-fg-muted" data-testid="product-option-groups-none">{t("dish_none")}</p>}
       {library && library.length > 0 && (
         <>

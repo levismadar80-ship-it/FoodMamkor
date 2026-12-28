@@ -46,6 +46,7 @@ from app.services.edit_conflict import PRODUCT_LINKED, merge_row_edit  # MEH-362
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
 from app.services.owner_products import (
     apply_product_update,
+    own_pairs,
     not_owner_removed,
     remove_synced_product,
     synced_from_live_source,
@@ -140,6 +141,8 @@ def update_owner_product(
         payload,
         bool(producer and _test_cause(producer, user)),
     )
+    if "pairs_with" in payload:
+        payload["pairs_with"] = own_pairs(db, product, payload["pairs_with"])
     before = stamp_snapshot(product)  # MEH-4254
     apply_product_update(product, payload)  # MEH-3569
     refresh_stamp_status(product, before)  # MEH-4254

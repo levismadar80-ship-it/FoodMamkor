@@ -8,6 +8,8 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
 const get = vi.fn();
+// The heart of the row (CardHeart) reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
 
 const PHOTO = "https://res.cloudinary.com/x/image/upload/photo.jpg";

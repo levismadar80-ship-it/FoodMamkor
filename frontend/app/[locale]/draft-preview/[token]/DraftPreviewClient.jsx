@@ -109,7 +109,7 @@ export default function DraftPreviewClient({ token }) {
   }
 
   return (
-    <div className="max-w-6xl mx-auto" data-testid="draft-preview">
+    <div className="max-w-7xl mx-auto" data-testid="draft-preview">
       <PreviewBanner data-testid="draft-preview-banner" className="mx-4 mt-4 mb-2">
         {t("banner")}
       </PreviewBanner>
