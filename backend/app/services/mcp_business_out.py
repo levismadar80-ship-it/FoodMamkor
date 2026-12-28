@@ -472,8 +472,8 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "source_producer",
         "packaging_stamp",
         "sale",
-        "deal",
-        "quantity_discounts",
+        "multi_buy",
+        "qty_discounts",
     }
 )
 

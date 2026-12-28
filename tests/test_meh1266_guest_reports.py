@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.models.models import Report
+from app.routers.reports import _open_reporters
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -109,7 +110,7 @@ def test_a_guest_stops_at_five_an_hour(client, db, mail):
     assert codes == [201] * 5 + [429]
 
 
-def test_guests_never_move_the_flag_or_the_public_count(client, db, mail):
+def test_guests_never_move_the_flag_or_its_count(client, db, mail):
     producer = make_producer(db)
     for words in ("אוכל מקולקל", "אוכל קר", "אוכל ישן"):
         r = _post(client, producer, reason=words)
@@ -117,10 +118,10 @@ def test_guests_never_move_the_flag_or_the_public_count(client, db, mail):
     admin = make_user(db, role="admin", email="admin@example.com")
     group = client.get("/admin/reports", headers=auth_header(admin)).json()[0]
     assert (group["report_count"], group["auto_flagged"]) == (3, False)
-    assert client.get(f"/producers/{producer.id}").json()["report_count"] == 0
+    assert _open_reporters(db, producer.id) == 0
 
     _post(client, producer, headers=auth_header(make_user(db, email="u@example.com")))
-    assert client.get(f"/producers/{producer.id}").json()["report_count"] == 1
+    assert _open_reporters(db, producer.id) == 1
 
 
 @pytest.mark.parametrize("hidden", [{"status": "pending"}, {"kind": "organizer"}])

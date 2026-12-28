@@ -96,7 +96,10 @@ PUT /producers/me/punch-card	needed	as: orders_needed
 POST /producers/me/product-orders/manual	age_declared	no: a consent tick; an order with alcohol is added in the dashboard
 POST /producers/me/product-orders/manual	channel	no: where the site's buyer came from; an order she adds has none
 POST /producers/me/product-orders/manual	code	no: the buyer's phone code, not asked of the owner
+POST /producers/me/product-orders/manual	expected_total_agorot	no: the confirm token already holds the price she was shown
+POST /producers/me/product-orders/manual	gift	no: the buyer marks a gift on the site's order form; an order she took herself has none
 POST /producers/me/product-orders/manual	idempotency_key	no: the tool sets it from the confirm token
 POST /producers/me/product-orders/manual	producer_id	no: the business of the connection, never an argument
 POST /producers/me/product-orders/manual	repeat_weekly	no: the route turns it off for an order she adds
+POST /producers/me/product-orders/manual	runs_out	no: the buyer picks it on the site's order form; with her own order she already spoke to the customer
 POST /producers/me/product-orders/manual/quote	producer_id	no: the business of the connection, never an argument

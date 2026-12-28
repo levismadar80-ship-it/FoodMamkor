@@ -203,11 +203,9 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "be checked before the new text shows; not a public read",
     ),
     "backend/app/routers/producer_posts.py": (
-        2,
+        1,
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
-        "re-checks is_business(), so a test row sends nothing; and whether a "
-        "flagged post pings the admin (split from the same function, MEH-2109); "
-        "not a public read",
+        "re-checks is_business(), so a test row sends nothing; not a public read",
     ),
     "backend/app/services/mcp_owner_page_content.py": (
         1,

@@ -123,6 +123,7 @@ NOT_FOR_CHAT: dict[str, str] = {
     "order_calendar": _DASHBOARD,
     "orders_from_ai": _DASHBOARD,
     "product_discounts": _ON_THE_PAGE,
+    "punch_card": _ON_THE_PAGE,
     "order_customers": _OWNER_INSIGHT,
     "month_summary": _OWNER_INSIGHT,
 }
