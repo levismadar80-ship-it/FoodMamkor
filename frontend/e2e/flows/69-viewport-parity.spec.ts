@@ -1,7 +1,7 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
-import { openAllInfoRows } from "../_info-rows";
+import { openAllContactChannels, openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
 import { readList } from "./_list-read";
 
@@ -264,6 +264,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
     // The phone's closed rows on a business page hold what desktop shows open
     // (MEH-4467): open them, then compare.
     await openAllInfoRows(page);
+    await openAllContactChannels(page);
     // Lazy parts mount when scrolled into view, and a list loads more as its
     // end comes near: walk down a screen at a time, and stop once no list
     // says it has more ([data-has-more], ProducersClient.jsx) and the page
