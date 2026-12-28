@@ -10,7 +10,8 @@
  * Related:  IconButton.jsx, button-look.js. The heart, bell and share over a
  *           photo have an anatomy of their own: overlay-icon-button.js.
  */
-const BASE = "inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-fast ease-quart focus-ring disabled:cursor-not-allowed disabled:opacity-50";
+// `press`, as on ui/Button: a phone has no hover, so the finger sees the button move.
+const BASE = "press inline-flex shrink-0 items-center justify-center rounded-full transition-[color,background-color,border-color,opacity,scale] duration-fast ease-quart focus-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 const LOOKS = {
   // On the page itself: call, WhatsApp, navigate, fewer / more.
