@@ -205,7 +205,8 @@ def _check_places(
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
-                "order_window_unknown_zone", "האזור הזה לא נמצא באזורי המשלוח שלכם. בחרו אזור אחר."
+                "order_window_unknown_zone",
+                "האזור הזה לא נמצא באזורי המשלוח שלכם. בחרו אזור אחר.",
             ),
         )
     return body
