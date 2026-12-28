@@ -13,7 +13,7 @@
  * History:  MEH-4821 (creation).
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
@@ -27,16 +27,19 @@ import Pressable from "@/components/ui/Pressable";
 export default function HeaderAccountButton({ user, logout }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
+  const nameId = useId();
   // Stable, so the sheet's focus effect runs only when it opens or closes.
   const close = useCallback(() => setOpen(false), []);
   return (
     <>
+      {/* Masked text, not an aria-label: see Header.jsx UserMenu (MEH-4467). */}
+      <span id={nameId} hidden data-clarity-mask="true">{t("account.menu.aria", { name: user.name })}</span>
       <Pressable
         type="button"
         onClick={() => setOpen((shown) => !shown)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t("account.menu.aria", { name: user.name })}
+        aria-labelledby={nameId}
         data-testid="header-account-button"
         className="flex size-touch shrink-0 items-center justify-center rounded-full focus-ring md:hidden"
       >

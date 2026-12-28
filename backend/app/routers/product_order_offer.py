@@ -189,7 +189,7 @@ def _check_places(
                 status_code=422,
                 detail=api_error_detail(
                     "order_window_unknown_point",
-                    "נקודת האיסוף לא נמצאה אצל בית העסק",
+                    "הנקודה הזאת לא נמצאת בנקודות האיסוף שלכם. בחרו נקודה אחרת.",
                 ),
             )
         stale = {
@@ -208,7 +208,8 @@ def _check_places(
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
-                "order_window_unknown_zone", "אזור המשלוח לא נמצא אצל בית העסק"
+                "order_window_unknown_zone",
+                "האזור הזה לא נמצא באזורי המשלוח שלכם. בחרו אזור אחר.",
             ),
         )
     return body
@@ -246,7 +247,10 @@ def get_my_products_ordering(
 def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
     rows = (
         db.query(Product)
-        .filter(Product.producer_id == producer_id)
+        .filter(
+            Product.producer_id == producer_id,
+            Product.is_draft.is_(False),  # MEH-2312: the owner never sees drafts
+        )
         .order_by(Product.position.asc().nullslast(), Product.name)
         .all()
     )

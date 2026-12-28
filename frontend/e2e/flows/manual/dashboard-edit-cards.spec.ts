@@ -259,7 +259,7 @@ test.describe("edit tab — unsaved-changes guard", () => {
 // ── MT:MEH-1173 — the description card ─────────────────────────────────────
 
 test.describe("edit tab — description card", () => {
-  const assistOpen = (page: Page) => cardBody(page, "bio").getByRole("button", { name: "צרו תיאור עם AI" });
+  const assistOpen = (page: Page) => cardBody(page, "bio").getByRole("button", { name: "כתיבה עם AI" });
   const generateBtn = (page: Page) => cardBody(page, "bio").getByRole("button", { name: "צרו תיאור", exact: true });
   const q1 = (page: Page) => cardBody(page, "bio").getByPlaceholder(/ריבות פרי עונה/);
 

@@ -24,12 +24,10 @@ History:  MEH-2756 (creation; the digest MEH-2646 deliberately left out).
 
 from __future__ import annotations
 
-from typing import cast
-from uuid import UUID
 from collections.abc import Callable
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -54,16 +52,13 @@ from app.utils.pii import mask_phone
 
 logger = logging.getLogger(__name__)
 
-# The AlertLog cap key is (user_id, producer_id, channel, sent_at) and
-# `alert_type` is deliberately NOT part of it (models.py:1590-1606). A business
-# digest sent on channel "whatsapp" would therefore collapse with a consumer
-# favorite-alert about the same business within 24h — two unrelated messages,
-# one budget. Its own channel keeps the two budgets disjoint with no schema
-# change: `channel` is a free String(16) (models.py:1627) and this value is 15.
+# The consumer alerts' cap (routers/alerts.py) is keyed on
+# (user_id, producer_id, channel, sent_at), not on `alert_type`. A digest
+# logged on channel "whatsapp" would eat the owner's own favorite-alerts
+# about that business for 24h. Its own channel keeps them apart with no schema
+# change: `channel` is a free String(16) and this value is 15.
 CHANNEL_DIGEST = "whatsapp_digest"
 ALERT_TYPE = "rescue_codes_digest"
-
-_CAP_WINDOW = timedelta(hours=24)
 
 # Meta rejects a template parameter containing a newline, a tab or 5+
 # consecutive spaces, and `send_template` returns False without raising — so a
@@ -121,24 +116,6 @@ def digest_enabled() -> bool:
     reads False rather than raising.
     """
     return bool(getattr(settings, "rescue_digest_enabled", False))
-
-
-def _recently_sent(db: Session, user_id: UUID, producer_id: UUID) -> bool:
-    """True if a digest already went to (owner, business) on this channel in 24h."""
-    cutoff = utc_now() - _CAP_WINDOW
-    return cast(
-        bool,
-        db.query(
-            db.query(AlertLog)
-            .filter(
-                AlertLog.user_id == user_id,
-                AlertLog.producer_id == producer_id,
-                AlertLog.channel == CHANNEL_DIGEST,
-                AlertLog.sent_at >= cutoff,
-            )
-            .exists()
-        ).scalar(),
-    )
 
 
 @dataclass(frozen=True)
@@ -223,22 +200,10 @@ def _digest_one(
     if isinstance(target, str):
         return target
 
-    if _recently_sent(db, target.owner.id, target.producer.id):  # type: ignore[arg-type]
-        # Stamped, unlike every other skip: the cap is a decision about this
-        # offer, not a "not yet". Leaving it NULL would make every later tick
-        # re-evaluate and re-log it for the rest of the window. See the PR
-        # description — for a business with two pickup points publishing on the
-        # same day this suppresses the second one's codes, and the cap's key
-        # cannot express "per offer".
-        offer.codes_sent_at = now  # type: ignore[assignment]
-        db.commit()
-        logger.info(
-            "[RESCUE-DIGEST] offer_id=%s capped (24h, channel=%s) — stamped",
-            offer.id,
-            CHANNEL_DIGEST,
-        )
-        return "skipped_capped"
-
+    # Bug 8 (27/12): no per-business 24h cap here. It held back the next
+    # day's codes of a business that publishes daily at the same hour, and a
+    # second pickup point's codes the same day; `codes_sent_at` already sends
+    # each offer once.
     template = RescueCodesDigestV1(
         producer_name=_clean_param(target.producer.name or ""),  # type: ignore[arg-type]
         window=build_window_param(offer),
@@ -326,7 +291,6 @@ def send_rescue_digests(db: Session) -> dict[str, int]:
         "skipped_no_phone": 0,
         "skipped_no_owner": 0,
         "skipped_no_location": 0,
-        "skipped_capped": 0,
         "failed": 0,
         "skipped_gate_off": 0,
     }

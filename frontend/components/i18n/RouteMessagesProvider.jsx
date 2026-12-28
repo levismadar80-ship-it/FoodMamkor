@@ -3,6 +3,7 @@ import { getMessages } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
 import { routeMessages, routeScopedMessages } from "@/lib/client-messages";
 import MergeMessagesProvider from "./MergeMessagesProvider";
+import PrivateScreen from "@/components/PrivateScreen";
 
 /**
  * MEH-2233: adds back, under one route, namespaces the root client provider
@@ -23,6 +24,11 @@ export default async function RouteMessagesProvider({ pick = routeScopedMessages
   return <MergeMessagesProvider messages={pick(messages)}>{children}</MergeMessagesProvider>;
 }
 
+// MEH-4467: pages that show the visitor's own details, so the session recorder
+// must not read them (PrivateScreen.jsx). The dashboard, the admin and the
+// settings wrap themselves in their own layouts.
+export const PERSONAL_ROUTES = new Set(["my-orders", "messages", "order/[id]", "registration/[token]"]);
+
 /**
  * MEH-4088: a route folder's layout, which adds that route's own namespaces
  * (ROUTE_NAMESPACES in lib/client-messages.js). Use it as the whole layout:
@@ -30,9 +36,14 @@ export default async function RouteMessagesProvider({ pick = routeScopedMessages
  * @param {string} route  the folder under app/[locale], e.g. "producer/[id]"
  */
 export function routeMessagesLayout(route) {
+  const personal = PERSONAL_ROUTES.has(route);
   const pick = routeMessages(route);
   /** @param {{ children: import("react").ReactNode }} props */
   return function RouteMessagesLayout({ children }) {
-    return <RouteMessagesProvider pick={pick}>{children}</RouteMessagesProvider>;
+    return (
+      <RouteMessagesProvider pick={pick}>
+        {personal ? <PrivateScreen>{children}</PrivateScreen> : children}
+      </RouteMessagesProvider>
+    );
   };
 }
