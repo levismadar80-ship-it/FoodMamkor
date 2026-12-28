@@ -555,7 +555,8 @@ describe("Header", () => {
       render(<Header />);
       const avatarBtn = screen.getByLabelText("תפריט של דנה");
       expect(avatarBtn).toBeInTheDocument();
-      expect(avatarBtn.textContent).toContain("ד");
+      // Decorative inside a control named for the person: the letter is drawn, not text.
+      expect(avatarBtn.innerHTML).toContain('data-initial="ד"');
     });
 
     it("keeps the dropdown closed by default", () => {
