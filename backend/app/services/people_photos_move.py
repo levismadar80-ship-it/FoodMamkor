@@ -24,6 +24,7 @@ from uuid import UUID
 import httpx
 
 from app.cloudinary_utils import destroy_image
+from app.config import settings
 from app.services import image_mirror, people_photos, review_photos
 from app.services.image_ownership import owner_key
 from app.services.image_refs import jsonb_urls
@@ -57,7 +58,14 @@ def _to_move() -> list[Move]:
                 urls = jsonb_urls(value) if isinstance(value, list) else [value]
                 moves += [Move(source, row, str(url), whose) for url in urls if url]
     # mirror_path: only a plain upload of our own cloud.
-    return [move for move in moves if image_mirror.mirror_path(move.url)]
+    ready = [move for move in moves if image_mirror.mirror_path(move.url)]
+    ours = f"https://res.cloudinary.com/{settings.cloudinary_cloud_name}/"
+    odd = sum(m.url.startswith(ours) for m in moves) - len(ready)
+    if odd > 0:
+        image_mirror._report_sweep(
+            f"{odd} photos of people have an address the move cannot read"
+        )
+    return ready
 
 
 def _clean_photo(kind: str, url: str) -> bytes:

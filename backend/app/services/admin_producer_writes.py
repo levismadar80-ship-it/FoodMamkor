@@ -465,6 +465,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
         list(producer.images or []),
         producer.logo_url,
     )  # MEH-3611
+    old_owner_photo_url = producer.owner_photo_url  # MEH-4839
 
     # MEH-1494 chunk B: the editorial clock, stamped BEFORE the setattr loop
     # below — that loop is what turns `producer.is_recommended` into the new
@@ -529,6 +530,12 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
         old_logo_url,
         producer.logo_url,
         context="admin.admin_update_producer logo",
+        db=db,
+    )
+    destroy_replaced(  # MEH-4839: a removed photo of the owner goes at once
+        old_owner_photo_url,
+        producer.owner_photo_url,
+        context="admin.admin_update_producer owner photo",
         db=db,
     )
 

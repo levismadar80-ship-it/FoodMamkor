@@ -129,7 +129,8 @@ def is_allowed_new_url(user: Any, url: object, kind: str | None = None) -> bool:
     if not isinstance(url, str) or not _mentions_cloudinary(url):
         return True  # not a Cloudinary asset: today's behaviour
     match = _CANONICAL.match(url)
-    if match is None:
+    # MEH-4839: a new photo of a person (`kind`) is never on Cloudinary.
+    if kind is not None or match is None:
         return False
     pid = match.group("pid")
     # Reviewer (rule 5a): a leading transformation (`q_auto/`, `t_thumb/`)

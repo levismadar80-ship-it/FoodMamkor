@@ -151,6 +151,10 @@ def test_her_own_photo_is_allowed_only_in_the_field_of_its_kind(db):
         assert not image_ownership.is_allowed_new_url(me, url)  # a gallery
         other = "reviews" if kind != "reviews" else "avatars"
         assert not image_ownership.is_allowed_new_url(me, url, other)
+        # Her own upload, but on Cloudinary: a new photo of a person never is.
+        old = f"{OLD}/u/{image_ownership.owner_key(me.id)}/a.jpg"
+        assert image_ownership.is_allowed_new_url(me, old)
+        assert not image_ownership.is_allowed_new_url(me, old, kind)
 
 
 # --- the nightly move -------------------------------------------------------
@@ -436,6 +440,16 @@ def test_an_outside_photo_is_not_moved(db, web):
     assert web["asked"] == []
 
 
+def test_a_photo_with_an_odd_address_is_reported_and_stays(db, web, monkeypatch):
+    said = []
+    monkeypatch.setattr(image_mirror, "_report_sweep", said.append)
+    user = make_user(db)
+    user.avatar_url = f"{OLD}/avatars//user_7.jpg"
+    db.commit()
+    assert people_photos_move.move_people_photos() == (0, 0)
+    assert len(said) == 1 and said[0].startswith("1 photos")
+
+
 # --- the other four kinds (MEH-4839) ----------------------------------------
 
 
@@ -534,6 +548,37 @@ def test_an_owner_photo_replaces_the_one_before(client, db, people_r2):
     assert list(people_r2.objects) == [f"{people_photos.photo_id(second)}.jpg"]
     body = people_r2.objects[f"{people_photos.photo_id(second)}.jpg"]["Body"]
     assert Image.open(io.BytesIO(body)).size == (400, 400)
+
+
+@pytest.mark.parametrize("path", ["/producers/me", "/admin/producers/{id}"])
+def test_removing_the_owner_photo_deletes_it(client, db, people_r2, path):
+    shop = make_producer(db)
+    owner = make_user(db, role="producer", email="owner4839@example.com")
+    owner.producer_id = shop.id
+    admin = make_user(db, role="admin", email="admin4839@example.com")
+    db.commit()
+    assert _send(client, "/upload/owner-photo", owner).status_code == 200
+    assert people_r2.objects
+    who = admin if "admin" in path else owner
+    r = client.put(
+        path.format(id=shop.id),
+        json={"owner_photo_url": None},
+        headers=auth_header(who),
+    )
+    assert r.status_code == 200, r.text
+    assert people_r2.objects == {}
+
+
+def test_a_new_owner_photo_on_cloudinary_is_refused(client, db):
+    shop = make_producer(db)
+    owner = make_user(db, role="producer", email="owner4839@example.com")
+    owner.producer_id = shop.id
+    db.commit()
+    url = f"{OLD}/u/{image_ownership.owner_key(owner.id)}/a.jpg"
+    r = client.put(
+        "/producers/me", json={"owner_photo_url": url}, headers=auth_header(owner)
+    )
+    assert r.status_code == 403, r.text
 
 
 def test_an_order_photo_is_stored_under_the_buyer(client, db, people_r2):
