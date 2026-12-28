@@ -72,13 +72,13 @@ def _is_public(ex: Experience) -> bool:
     )
 
 
-def _refuse_past_cap(db: Session, host: User) -> None:
+def _enforce_workshop_cap(db: Session, host_id: Any) -> None:
     """MEH-3022: cap on upcoming (or recurring) experiences this host holds;
     rejected ones never reach the page and do not count."""
     enforce_cap(
         db.query(Experience)
         .filter(
-            Experience.host_user_id == host.id,
+            Experience.host_user_id == host_id,
             Experience.status != "rejected",
             (Experience.event_date >= israel_today())
             | Experience.is_recurring.is_(True),
@@ -143,7 +143,7 @@ def submit_experience_for(
     )
 
     # Before the model reads the text, so a host at her cap spends no reading.
-    _refuse_past_cap(db, host)
+    _enforce_workshop_cap(db, host.id)
     verdict = validate_experience(data.model_dump(mode="json"))
     if verdict["status"] == "REJECTED":
         raise HTTPException(
@@ -157,7 +157,7 @@ def submit_experience_for(
     # Two sends at once are counted in turn: the host's row is held for the
     # count and the insert, never while the model reads (MEH-4900).
     db.query(User.id).filter(User.id == host.id).with_for_update(key_share=True).first()
-    _refuse_past_cap(db, host)
+    _enforce_workshop_cap(db, host.id)
 
     # MEH-3898: a course signs up once, against its first meeting.
     meetings = course_svc.normalise_meetings(
@@ -492,6 +492,30 @@ def _moderate_again(ex: Experience) -> bool:
     return was_approved and auto_publishable(verdict)  # MEH-4150
 
 
+def _cap_returning_to_upcoming(
+    db: Session, ex: Experience, payload: dict[str, Any], scheduling: set[str]
+) -> None:
+    """MEH-4467: an edit that brings a past or a rejected workshop back into the
+    upcoming set takes a slot, so it meets the cap of a new one (REUSES: event_writes.py
+    _cap_event_returning_to_upcoming)."""
+
+    def counted(day: Any, recurring: Any) -> bool:
+        return bool(recurring) or (day is not None and day >= israel_today())
+
+    # A rejected one holds no slot (_enforce_workshop_cap), whatever its date,
+    # and takes one only by an edit that sends it back to review (_needs_review).
+    rejected = ex.status == "rejected"
+    if rejected and not set(payload) - _NON_CONTENT_FIELDS - scheduling:
+        return
+    holds_slot = not rejected and counted(ex.event_date, ex.is_recurring)
+    if holds_slot or not counted(
+        payload.get("event_date", ex.event_date),
+        payload.get("is_recurring", ex.is_recurring),
+    ):
+        return
+    _enforce_workshop_cap(db, ex.host_user_id)
+
+
 def update_experience_row(
     db: Session,
     ex: Experience,
@@ -541,6 +565,7 @@ def update_experience_row(
         fullest=_places_taken(db, ex, payload),
     )
     _check_method_edit(db, ex, payload)
+    _cap_returning_to_upcoming(db, ex, payload, set(scheduling))
     # MEH-3180: only an edit that MAKES it a paid site sign-up asks.
     capabilities.require_paid_signup(
         db,

@@ -57,7 +57,7 @@ import Pressable from "@/components/ui/Pressable";
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function SpecialHoursEditor({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.special_hours");
-  const tClosed = useTranslations("dashboard.producer.closed_day_orders");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
   const locale = useLocale();
   const tHoliday = useTranslations("holidays");
   // Range mechanics and the save/revert buttons REUSE the order-window copy —

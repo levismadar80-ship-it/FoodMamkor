@@ -277,13 +277,13 @@ def refresh_as_usual(producer: Any) -> None:
 
 def apply_choice(
     db: Session, producer: Any, choice: str, today: date | None = None
-) -> int:
+) -> list[str]:
     """Fill every missing day of the open season: «as_usual» copies the
     weekday's weekly ranges and marks the date `as_usual` (the page says
     «שעות רגילות בחג»), «closed» writes the CLOSED marker. Dates already set
     are never touched; the owner's past dates (up to 30 days back, which
     readers already ignore) are dropped, because the validator refuses
-    them. Returns how many dates were written; 0 when nothing is missing.
+    them. Returns the dates written (YYYY-MM-DD); empty when nothing is missing.
     Raises SeasonClosed outside a season, and ValueError when the result
     does not validate (the 60-date cap, or a stored entry that no longer
     passes); the routes answer those 404 and 409. Commits."""
@@ -295,7 +295,7 @@ def apply_choice(
         raise SeasonClosed()
     days = missing_days(producer, season, today)
     if not days:
-        return 0
+        return []
     special = dict(producer.special_hours or {})
     # Past dates are dropped first: the validator refuses a date older than
     # 30 days, and readers ignore past dates anyway.
@@ -310,7 +310,7 @@ def apply_choice(
             }
     producer.special_hours = _special_hours_validator(special)
     db.commit()
-    return len(days)
+    return [h.day.isoformat() for h in days]
 
 
 # ---------------------------------------------------------------------------

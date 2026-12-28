@@ -109,18 +109,24 @@ const ORDER_BY_WINDOW_HOURS = 24;
 
 /**
  * The last moment to send a request for a slot: the slot start minus the
- * business's lead time, which is when the slot leaves the menu
- * (backend/app/services/product_order_slots.py). Null when the business needs
- * no lead time, or the moment is past or more than a day away — then there is
+ * business's lead time, or its place's «מקבלים הזמנות עד» when that comes
+ * first (MEH-4467). Then the slot leaves the menu
+ * (backend/app/services/product_order_slots.py, order_cutoffs.py). Null when the
+ * business states neither, or the moment is past or more than a day away — then there is
  * nothing to hurry for. MEH-4004.
  * @param {string} slotStart
- * @param {{ leadHours: number, now?: number }} opts `now` in epoch ms
+ * @param {{ leadHours: number, now?: number, closesAt?: (string | null)[] }} opts
+ *   `now` in epoch ms; `closesAt`: the cutoffs that hold for this slot
  * @returns {string | null}
  */
-export function orderByDeadline(slotStart, { leadHours, now = Date.now() }) {
+export function orderByDeadline(slotStart, { leadHours, now = Date.now(), closesAt = [] }) {
   const start = Date.parse(slotStart);
-  if (!leadHours || Number.isNaN(start)) return null;
-  const by = start - leadHours * HOUR_MS;
+  if (Number.isNaN(start)) return null;
+  // A cutoff later than the slot itself (Friday 12:00 for a Friday 10:00) closes nothing.
+  const ends = closesAt.map((at) => Date.parse(at ?? "")).filter((at) => at < start);
+  if (leadHours) ends.push(start - leadHours * HOUR_MS);
+  if (ends.length === 0) return null;
+  const by = Math.min(...ends);
   if (by <= now || by - now > ORDER_BY_WINDOW_HOURS * HOUR_MS) return null;
   return new Date(by).toISOString();
 }

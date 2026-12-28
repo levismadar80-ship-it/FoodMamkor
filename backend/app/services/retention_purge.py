@@ -253,6 +253,13 @@ def _purge_registrations(db: Session, today: date) -> int:
             # own created_at instead; without this a sign-up made 30 days
             # after the first occasion was purged on the next run.
             old_items = old_items.where(Experience.is_recurring.isnot(True))
+            # MEH-4467: a course's event_date is its FIRST meeting. Its last one
+            # decides (kept sorted, services/course_meetings.py), or a long
+            # course lost its sign-ups while it was still running.
+            last_meeting = Experience.course_meetings[-1]["date"].astext
+            old_items = old_items.where(
+                or_(last_meeting.is_(None), last_meeting < boundary.isoformat())
+            )
         stale: ColumnElement[bool] = fk.in_(old_items.scalar_subquery())
         if model is Experience:
             recurring = select(Experience.id).where(Experience.is_recurring.is_(True))

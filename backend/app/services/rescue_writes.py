@@ -54,7 +54,11 @@ from app.services import billing_ledger  # MEH-3179
 from app.services import own_business  # MEH-3691
 from app.services.capabilities import orders_stopped  # MEH-3180
 from app.services.rescue_emails import israel_date, israel_hhmm
-from app.services.rescue_items import check_point_day_room, item_fields  # MEH-4421
+from app.services.rescue_items import (  # MEH-4421
+    check_point_day_room,
+    item_fields,
+    product_has_alcohol,
+)
 from app.services.rescue_no_show import NO_SHOW_BLOCK_AT, active_no_show_counts
 from app.services.rescue_reads import (
     RESERVE_CLOSES_BEFORE_END,
@@ -394,8 +398,12 @@ def refuse_reservation(
     if location is not None:
         own_business.refuse_own_business(user, location.producer_id)
     # MEH-3180: nor one of a business that did not approve the payment terms.
-    if offer.status != "active" or (
-        location is not None and orders_stopped(db, location.producer_id)
+    # MEH-4467: nor an item whose product was marked as alcohol after it went up
+    # (rescue_items refuses one marked before).
+    if (
+        offer.status != "active"
+        or (location is not None and orders_stopped(db, location.producer_id))
+        or product_has_alcohol(db, offer.product_id)
     ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

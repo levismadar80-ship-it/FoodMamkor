@@ -80,7 +80,7 @@ import { detailToMessage } from "@/lib/errors";
 import { giftOpeningWay, giftRefused, NO_GIFT, placeAutoComplete, openAsGift, sentGift, switchGift } from "@/lib/order-gift"; // MEH-4876
 import OrderSheetRunsOut from "@/components/public/OrderSheetRunsOut"; // MEH-4875
 import SHARED from "@/lib/server-constants.json";
-import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
+import { deliverySlotsForCity, deliveryVariesByCity, slotCutoffs } from "@/lib/order-delivery-days"; // MEH-4207
 import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
 import {
   addOwnerOrder,
@@ -540,7 +540,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           </>
         )}
         {!noTimes && <>
-        <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
+        <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />

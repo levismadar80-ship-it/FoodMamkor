@@ -321,6 +321,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
           if (!NO_BAR[route]?.(width)) expect(rows.length, `${route} @${width}: a DiscoveryBar is painted`).toBeGreaterThan(0);
           for (const bar of rows) {
+            expect(bar.slots.length, `${route} @${width} ${bar.id}: a painted bar holds its controls`).toBeGreaterThan(0);
             const mids = bar.slots.map((s) => s.mid);
             const spread = Math.max(...mids) - Math.min(...mids);
             expect(spread, `${route} @${width} ${bar.id}: slots ${JSON.stringify(bar.slots)} stand in one row`).toBeLessThanOrEqual(ROW_PX);

@@ -93,6 +93,16 @@ function endTimeFrom(start, minutes) {
 // «נשארו N מקומות» shows at this many spots or fewer (approved 4/11).
 const FEW_SPOTS = 3;
 
+/** Approved at once: it shows on the site only when its business does (MEH-4467). */
+function JustApproved({ live }) {
+  const t = useTranslations("experiences");
+  return (
+    <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+      {live ? t("detail.just_published") : t("new.toast_waiting")}
+    </div>
+  );
+}
+
 /**
  * MEH-4316: the API sends a host her own address and pin and hides both from
  * customers (GET /experiences/{id}); a preview has to hide them the same way.
@@ -332,9 +342,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
           {/* MEH-4150: the AI approved it, so it went up at once. */}
           {justSubmitted && ex.status === "approved" && (
-            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
-              {t("just_published")}
-            </div>
+            <JustApproved live={!!hostBiz} />
           )}
 
           {banner && !justSubmitted && (

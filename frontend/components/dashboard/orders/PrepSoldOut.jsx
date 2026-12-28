@@ -100,6 +100,9 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
   const tDash = useTranslations("dashboard.producer");
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   const { result, name, dayName } = done;
+  // The site messages only a buyer who ordered on it, never one the business added itself.
+  const own = result.closed.filter((/** @type {any} */ order) => order.source === "owner").length;
+  const told = result.closed.length - own;
   const asked = result.asked ?? []; // MEH-4875; missing until the server has it
   // Also when an asked order's row goes: its button had the focus.
   useEffect(() => box.current?.focus(), [asked.length]);
@@ -110,7 +113,8 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
     <div ref={box} tabIndex={-1} className="space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="sold-out-result">
       {nothing && <p>{t("none", { name })}</p>}
       {result.changed.length > 0 && <p>{t("changed", { count: result.changed.length, name })}</p>}
-      {result.closed.length > 0 && <p>{t("closed", { count: result.closed.length, name })}</p>}
+      {told > 0 && <p>{t("closed", { count: told, name })}</p>}
+      {own > 0 && <p>{t("closed_own", { count: own, name })}</p>}
       {result.skipped > 0 && <p>{t("skipped", { count: result.skipped, name })}</p>}
       {asked.length > 0 && (
         <>

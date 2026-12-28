@@ -238,7 +238,7 @@ def tool_answer_holiday_hours(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         lambda _tasks: save_holiday_choice(db, producer, body.choice),
         attempts=(tool, "20/hour"),
     )
-    return _saved_as(action, _EDIT_URL, days_set=written)
+    return _saved_as(action, _EDIT_URL, days_set=len(written))
 
 
 # ------------------------------------------------------ tool list

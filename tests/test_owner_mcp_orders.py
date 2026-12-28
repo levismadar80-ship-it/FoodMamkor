@@ -225,17 +225,13 @@ def test_ordering_switched_off_is_a_tool_error(client, db):
 
 
 def test_bad_order_id_and_unknown_argument(client, db, flag_on):
-    _, token = _shop_and_token(client, db)
+    shop, token = _shop_and_token(client, db)
     _error(_call(client, token, "get_order", {"order_id": "not-an-id"}))
     _error(_call(client, token, "get_order", {"order_id": str(uuid.uuid4())}))
-    _error(
-        _call(
-            client,
-            token,
-            "decline_order",
-            {"order_id": str(uuid.uuid4()), "producer_id": "x"},
-        )
-    )
+    # A real order: with a made-up id «not found» would hide a missing check.
+    order = stored_order(db, shop)
+    args = {"order_id": str(order.id), "producer_id": "x"}
+    assert "producer_id" in _error(_call(client, token, "decline_order", args))
 
 
 def test_the_write_tools_need_the_write_scope(client, db, flag_on):
@@ -345,16 +341,11 @@ def test_an_unexpected_failure_rolls_back_and_is_a_tool_error(
 
 
 def test_read_tools_refuse_unknown_arguments(client, db, flag_on):
-    _, token = _shop_and_token(client, db)
-    _error(_call(client, token, "list_orders", {"producer_id": "x"}))
-    _error(
-        _call(
-            client,
-            token,
-            "get_order",
-            {"order_id": str(uuid.uuid4()), "producer_id": "x"},
-        )
-    )
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop)
+    for tool, args in (("list_orders", {}), ("get_order", {"order_id": str(order.id)})):
+        text = _error(_call(client, token, tool, {**args, "producer_id": "x"}))
+        assert "producer_id" in text, tool
 
 
 def test_get_order_shows_the_add_ons_of_each_line(client, db, flag_on):

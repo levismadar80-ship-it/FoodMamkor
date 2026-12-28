@@ -78,6 +78,7 @@ from app.services.product_order_paid import (
     with_logged_payment,
 )
 from app.services.buyer_language import buyer_locale, buyer_words
+from app.services import product_order_copy as hebrew
 from app.services.product_order_copy import (  # MEH-4467
     BUSINESS_SUBJECT,
     _no_links as _no_links,  # noqa: PLC2701, PLC0414 — other files take it from here
@@ -764,11 +765,29 @@ def _cancel_line(db: Session, order: ProductOrder, words: ModuleType) -> str:
     from app.services.product_order_actions import cancel_until, cutoff_hours  # cycle
 
     until = cancel_until(order, cutoff_hours(db, order), utc_now())
-    if until is None:
-        return ""
+    return cancel_text(until, words) if until is not None else ""
+
+
+def cancel_text(until: datetime, words: ModuleType = hebrew) -> str:
     at = as_utc(until)
     cutoff = words.DAY_AND_TIME.format(day=_day(at, words), time=_hhmm(at))
     return str(words.CANCEL_UNTIL_LINE.format(cutoff=cutoff))
+
+
+def confirmed_body(  # noqa: PLR0913 — the facts of one email
+    name: str,
+    link: str,
+    seller: str,
+    facts: str,
+    cancel: str,
+    words: ModuleType = hebrew,
+) -> str:
+    """The «אושרה» email, also shown to the owner (product_order_customer_messages)."""
+    return str(
+        words.CONFIRMED_BODY.format(
+            business_name=name, facts=facts, cancel=cancel, link=link, seller=seller
+        )
+    )
 
 
 def _confirmed_email(
@@ -781,13 +800,9 @@ def _confirmed_email(
         return "no_address"
     name = wa_param(str(producer.name))
     words = buyer_words(order)
-    body = words.CONFIRMED_BODY.format(
-        business_name=name,
-        facts=pickup_facts(db, order, words),
-        cancel=_cancel_line(db, order, words),
-        link=link,
-        seller=seller_line(db, producer, words),
-    )
+    seller = seller_line(db, producer, words)
+    facts, cancel = pickup_facts(db, order, words), _cancel_line(db, order, words)
+    body = confirmed_body(name, link, seller, facts, cancel, words)
     body = price_line(db, order, body, "buyer")
     subject = words.CONFIRMED_SUBJECT.format(business_name=name)
     return _buyer_mail(order, address, (subject, body), test, "order_confirmed")

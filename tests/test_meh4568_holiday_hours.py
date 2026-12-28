@@ -141,7 +141,7 @@ class TestMissingDays:
 class TestApplyChoice:
     def test_as_usual_copies_the_weekday_and_marks_it(self, db):
         p = _business(db)
-        assert hh.apply_choice(db, p, "as_usual", today=OPENS) == 2
+        assert len(hh.apply_choice(db, p, "as_usual", today=OPENS)) == 2
         assert p.special_hours[PESACH.isoformat()] == {
             "ranges": [{"open": "09:00", "close": "17:00"}],
             "as_usual": True,
@@ -152,10 +152,10 @@ class TestApplyChoice:
         own = {"ranges": [{"open": "08:00", "close": "12:00"}], "note": "ערב חג"}
         p.special_hours = {PESACH.isoformat(): own}
         db.commit()
-        assert hh.apply_choice(db, p, "closed", today=OPENS) == 1
+        assert len(hh.apply_choice(db, p, "closed", today=OPENS)) == 1
         assert p.special_hours[PESACH.isoformat()] == own
         assert p.special_hours[SHVII.isoformat()] == {"ranges": []}
-        assert hh.apply_choice(db, p, "closed", today=OPENS) == 0
+        assert hh.apply_choice(db, p, "closed", today=OPENS) == []
 
     def test_nothing_is_written_outside_a_season(self, db):
         p = _business(db)

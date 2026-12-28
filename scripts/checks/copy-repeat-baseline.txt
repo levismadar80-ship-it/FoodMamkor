@@ -163,7 +163,6 @@ sibling	google_profile.link_title	google_profile.lead
 sibling	google_profile.search_label	google_profile.lead
 sibling	google_profile.title	google_profile.lead
 sibling	group_buys.dashboard.form.heading	group_buys.dashboard.form.concept_intro
-sibling	group_buys.dashboard.form.tier_units_label	group_buys.dashboard.form.tiers_help
 sibling	guides.asking_for_reviews.title	guides.asking_for_reviews.subtitle
 sibling	guides.index.heading	guides.index.meta_description
 sibling	guides.index.heading	guides.index.og_description
