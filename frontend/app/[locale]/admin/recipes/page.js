@@ -143,6 +143,7 @@ export default function AdminRecipesPage() {
             key={value}
             data-testid={`admin-recipes-tab-${value}`}
             onClick={() => setTab(value)}
+            aria-pressed={tab === value}
             className={chipLook(tab === value)}
           >
             {t(`recipes.tabs.${value}`)}

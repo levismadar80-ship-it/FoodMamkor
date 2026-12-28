@@ -148,6 +148,7 @@ export default function AdminExperiencesPage() {
           <Pressable
             key={value}
             onClick={() => setTab(value)}
+            aria-pressed={tab === value}
             className={chipLook(tab === value)}
           >
             {t(`experiences.tabs.${value}`)}

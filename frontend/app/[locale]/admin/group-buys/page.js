@@ -110,6 +110,7 @@ export default function AdminGroupBuysPage() {
       <div className="flex gap-2 mb-6 flex-wrap">
         <Pressable
           onClick={() => setStatusFilter("")}
+          aria-pressed={!statusFilter}
           className={chipLook(!statusFilter)}
         >
           {t("group_buys.all")}
@@ -118,6 +119,7 @@ export default function AdminGroupBuysPage() {
           <Pressable
             key={s}
             onClick={() => setStatusFilter(s)}
+            aria-pressed={statusFilter === s}
             className={chipLook(statusFilter === s)}
           >
             {statusLabel(s)}

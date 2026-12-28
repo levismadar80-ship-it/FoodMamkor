@@ -82,7 +82,6 @@ const COMMON = he.admin.common;
 const BADGES = he.kashrut.badges;
 
 const bodyRows = () => document.querySelectorAll("tbody tr");
-const statusSelect = () => screen.getByRole("combobox");
 // The reject modal carries no role="dialog"; its panel is the h2's parent.
 const rejectPanel = () => screen.getByRole("heading", { name: K.reject_modal.title }).parentElement;
 const approvePanel = () => screen.getByRole("heading", { name: K.approve_modal.title }).parentElement;

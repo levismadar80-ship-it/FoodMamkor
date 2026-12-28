@@ -24,10 +24,13 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 import Textarea from "@/components/ui/Textarea";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import DataTable from "@/components/ui/DataTable";
+
+const STATUSES = ["pending", "approved", "rejected", "revoked"];
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -160,17 +163,17 @@ export default function AdminKashrutPage() {
           {t("kashrut.portal_link")}
         </ExternalLink>
       </div>
-      <div className="mb-6">
-        <Select inline size="sm"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label={t("producers.table.columns.status")}
-        >
-          <option value="pending">{t("kashrut.status.pending")}</option>
-          <option value="approved">{t("kashrut.status.approved")}</option>
-          <option value="rejected">{t("kashrut.status.rejected")}</option>
-          <option value="revoked">{t("kashrut.status.revoked")}</option>
-        </Select>
+      <div role="group" aria-label={t("producers.table.columns.status")} className="mb-6 flex gap-2 overflow-x-auto py-1">
+        {STATUSES.map((value) => (
+          <Pressable
+            key={value}
+            aria-pressed={statusFilter === value}
+            onClick={() => setStatusFilter(value)}
+            className={chipLook(statusFilter === value)}
+          >
+            {t(`kashrut.status.${value}`)}
+          </Pressable>
+        ))}
       </div>
 
       {list.error && !loading && (
