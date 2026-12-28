@@ -1,0 +1,95 @@
+/**
+ * MEH-4467 — a look kept in components/ui belongs to more than one screen.
+ *
+ * 28/12: the list / calendar switch on /events looked unlike every other tab
+ * row. Its classes sat in ui/discovery-chip.js, so it read as shared, but only
+ * that one screen used them, and `no-look-on-shared` does not follow a class
+ * into another file. Two checks close that gap:
+ *   1. a class constant exported from components/ui has two user files or more;
+ *   2. a row of tabs is drawn by ui/PillTabs or ListingHubTabs.
+ * What was there on 28/12 is frozen below: remove a name once it is fixed,
+ * never add one. A name whose constant was deleted does not fail, so a PR that
+ * removes it need not touch this file.
+ * Blind spots, stated: a class built by a function, and a role in a variable.
+ */
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = path.resolve(__dirname, "..");
+const DIRS = ["app", "components", "lib", "hooks"];
+const EXPORTED = /export const ([A-Z][A-Z0-9_]+)\s*=\s*([^;]*);/g;
+const CLASSES = /["'`][^"'`]*(?<![\w-])(?:bg-|text-|rounded|border|px-|py-|h-|w-|flex|font-|shadow)/;
+// On an element: not a selector, and not a line of a comment.
+const TABLIST = /^(?!\s*(?:\*|\/\/)).*(?<!\[)role=\{?["'`]tablist["'`]/m;
+
+const ONE_USER = new Set([
+  "SECTION_HEADING_CLASSES", "HEADING_TONE", "TEMPLATE_WIDTH",
+  "TABLE_HEAD", "TABLE_HEAD_CELL", "TABLE_ROW", "SHOW_MORE_COMPACT_CLASSES",
+  "DISCOVERY_PINNED_MD", "DISCOVERY_PINNED_PHONE",
+  "DISCOVERY_SWITCH", "DISCOVERY_SWITCH_TAB", // both go with PR 8190
+]);
+const TAB_ROWS = new Set([
+  "components/ui/PillTabs.jsx",
+  "components/ListingHubTabs.jsx",
+  "components/dashboard/orders/OrdersBoard.jsx", // the second row, under the page's PillTabs
+  "app/[locale]/events/EventsClient.jsx", // goes with PR 8190
+]);
+
+function readTree() {
+  const files = {};
+  for (const dir of DIRS) {
+    for (const entry of fs.readdirSync(path.join(ROOT, dir), { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !/\.(js|jsx|mjs|ts|tsx)$/.test(entry.name) || /\.test\./.test(entry.name)) continue;
+      const full = path.join(entry.parentPath ?? entry.path, entry.name);
+      files[path.relative(ROOT, full).split(path.sep).join("/")] = fs.readFileSync(full, "utf8");
+    }
+  }
+  return files;
+}
+
+/** @param {Record<string, string>} files  path → source */
+function looksWithOneUser(files) {
+  const found = [];
+  for (const [file, src] of Object.entries(files)) {
+    if (!file.startsWith("components/ui/")) continue;
+    for (const [, name, value] of src.matchAll(EXPORTED)) {
+      if (!CLASSES.test(value)) continue;
+      const word = new RegExp(`\\b${name}\\b`);
+      const users = Object.keys(files).filter((f) => f !== file && files[f].includes(name) && word.test(files[f]));
+      if (users.length < 2) found.push(name);
+    }
+  }
+  return found;
+}
+
+/** @param {Record<string, string>} files */
+const tabRows = (files) => Object.keys(files).filter((f) => TABLIST.test(files[f]));
+
+describe("a look in components/ui is really shared (MEH-4467)", () => {
+  const files = readTree();
+
+  it("reads the tree", () => {
+    expect(Object.keys(files).length).toBeGreaterThan(500);
+  });
+
+  it("has no new class constant used by one screen only", () => {
+    const fresh = looksWithOneUser(files).filter((name) => !ONE_USER.has(name));
+    expect(fresh, "used by fewer than two files: keep the classes in that screen, or use the shared part that already exists").toEqual([]);
+  });
+
+  it("has no new hand-drawn row of tabs", () => {
+    const fresh = tabRows(files).filter((file) => !TAB_ROWS.has(file));
+    expect(fresh, "use components/ui/PillTabs").toEqual([]);
+  });
+
+  it("catches both when planted, and leaves shared ones alone", () => {
+    const planted = {
+      "components/ui/x.js": 'export const ONE = "flex px-2";\nexport const TWO = "bg-surface";\nexport const KEY = "tab-id";',
+      "app/a.jsx": '<div role="tablist" className={ONE} /> TWO',
+      "app/b.jsx": "TWO",
+    };
+    expect(looksWithOneUser(planted)).toEqual(["ONE"]);
+    expect(tabRows(planted)).toEqual(["app/a.jsx"]);
+  });
+});
