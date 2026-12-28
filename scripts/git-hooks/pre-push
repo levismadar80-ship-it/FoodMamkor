@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Module:   pre-push (git hook)
+# Purpose:  Stop a push whose commits put a rules file over its size cap or make
+#           a protection smaller. CI fails both, about 45 minutes later: on
+#           28/12/2026 that delayed release 1.5.52. A script nobody has to
+#           remember is the point; scripts/prepush.sh runs everything else.
+# Touches:  nothing. Reads the commits being pushed.
+# Does NOT: run the other guards, or replace CI. When no rules, guard or
+#           workflow file changed it exits at once.
+# Related:  scripts/checks/always-loaded-rules-cap-guard.sh,
+#           scripts/checks/lib/guardrail_shrink.py; installed by
+#           scripts/hooks/thread-setup.sh, scripts/prepush.sh and
+#           scripts/merge-staging.sh (`core.hooksPath`).
+# Overrides: GUARDRAIL_CHANGE="<what and why>" when the PR body carries the
+#           `Guardrail change:` line for it (Sapir decides, workflow rule 32).
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 0
+# git hands a hook GIT_DIR, and it wins over `git -C`: the cap guard's self-test
+# then commits its small test repo onto the branch being pushed (28/12/2026).
+unset $(git rev-parse --local-env-vars)
+ZERO='^0+$'
+RULES='^(\.claude/|CLAUDE\.md$|.*/CLAUDE\.md$|docs/STANDING_RULES\.md$|scripts/checks/|\.github/|\.mergify\.yml$)'
+head="$(git rev-parse HEAD)"
+fail=0
+while read -r _ sha _ _; do
+  [[ "$sha" =~ $ZERO ]] && continue # a branch delete
+  base="$(git merge-base "$sha" origin/staging 2>/dev/null)" || continue
+  git diff --name-only "$base" "$sha" | grep -qE "$RULES" || continue
+
+  found="$(python3 scripts/checks/lib/guardrail_shrink.py "$base" "$sha")" || found="comparison	pre-push	did not run"
+  if [ -n "$found" ] && [ -z "${GUARDRAIL_CHANGE:-}" ]; then
+    echo "pre-push: this makes a protection smaller:" >&2
+    awk -F'\t' '{print "  " $2 ": " $3}' <<<"$found" >&2
+    echo "  Not meant: put it back. Meant: get Sapir's word, write the 'Guardrail change:' line in the PR body, and push with GUARDRAIL_CHANGE=\"<why>\"." >&2
+    fail=1
+  fi
+
+  # The cap guard reads files, so it can judge only the checked-out commit.
+  if [ "$sha" = "$head" ] && ! out="$(bash scripts/checks/always-loaded-rules-cap-guard.sh 2>&1)"; then
+    echo "pre-push: a rules file is over its size cap:" >&2
+    grep -A1 'FAIL' <<<"$out" | head -12 >&2
+    fail=1
+  fi
+done
+exit "$fail"
