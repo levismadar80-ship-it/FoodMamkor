@@ -4,11 +4,11 @@
  * A screen here that loses the mark goes red. Not seen: a new screen nobody
  * added to the list, and what Clarity itself does with the mark.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import PrivateScreen from "@/components/PrivateScreen";
+import PrivateScreen, { PrivateName } from "@/components/PrivateScreen";
 import { PERSONAL_ROUTES } from "@/components/i18n/RouteMessagesProvider";
 import Dialog from "@/components/ui/Dialog";
 
@@ -48,6 +48,29 @@ describe("screens with people's details are masked in session recordings", () =>
       expect(read(file)).not.toMatch(/aria-label=\{[^}]*(user\.name|account\.menu\.aria)/);
     },
   );
+
+  // The same for everyone else: customers, staff, reviewers, users.
+  it("no screen puts a person's name, email or phone in an aria-label", () => {
+    const person = /\bwho\b|\.(user_name|customer_name|customer_phone|email|phone)\b|\bu\.name\b/;
+    const files = ["app", "components"].flatMap((root) =>
+      readdirSync(path.join(process.cwd(), root), { recursive: true })
+        .filter((file) => /\.jsx?$/.test(file))
+        .map((file) => path.join(root, file)));
+    expect(files.length).toBeGreaterThan(500);
+    const found = files.flatMap((file) =>
+      read(file).split(/aria-label=\{/).slice(1)
+        // Up to the next prop, or the end of the tag.
+        .map((rest) => rest.split(/\}\s*(?:[\w-]+=|\/?>|\{)/)[0])
+        .filter((label) => person.test(label.replace(/who \? undefined/, "")))
+        .map((label) => `${file}: ${label}`));
+    expect(found).toEqual([]);
+  });
+
+  it("PrivateName names its control and is masked", () => {
+    render(<><PrivateName id="n">הסרה של דנה כהן</PrivateName><button type="button" aria-labelledby="n">הסרה</button></>);
+    expect(screen.getByRole("button", { name: "הסרה של דנה כהן" })).toBeInTheDocument();
+    expect(screen.getByText("הסרה של דנה כהן")).toHaveAttribute("data-clarity-mask", "true");
+  });
 
   it("the wrapper marks what is inside it and draws no box", () => {
     render(<PrivateScreen><p>דנה כהן</p></PrivateScreen>);

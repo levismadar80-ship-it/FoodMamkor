@@ -38,10 +38,11 @@ MIN_REASON = 15
 
 # A field whose name says it can hold something about a person.
 PERSONAL = re.compile(
-    r"(^|_)(names?|fullname|phones?|emails?|mail|address|street|location"
-    r"|(delivery|customer|buyer)_city|lat|lng|latitude|longitude|number|whatsapp"
-    r"|contact|birth|users?|owner|host|author|customer|buyer|tax_id|id_number|ip"
-    r"|notes?|instagram|facebook|tiktok|token|claim_link)(_|$)",
+    r"(^|_)(names?|fullname|phones?|emails?|mail|address(es)?|street|location"
+    r"|(delivery|customer|buyer)_city|lat|lng|latitude|longitude|numbers?|whatsapp"
+    r"|contacts?|birth|users?|owners?|host|author|customers?|buyers?|tax_id|id_number|ip"
+    r"|notes?|reason|feedback|suggestion|testimonial_images"
+    r"|instagram|facebook|tiktok|tokens?|claim_link)(_|$)",
     re.IGNORECASE,
 )
 # A shape that describes a person: every field of it counts, `id` included.
@@ -63,9 +64,12 @@ def _is_free_form(schema: object) -> bool:
         return True
     if kind == "array":
         return _is_free_form(schema.get("items", {}))
-    if kind == "object" and not schema.get("properties"):
+    if kind == "object":
         extra = schema.get("additionalProperties")
-        return _is_free_form(extra) if isinstance(extra, dict) else True
+        if isinstance(extra, dict):
+            # Any key with any text under it says as little as no shape at all.
+            return extra.get("type") == "string" or _is_free_form(extra)
+        return extra is True or not schema.get("properties")
     return False
 
 
@@ -81,6 +85,8 @@ def fields_of(
         if name in seen:
             return
         seen.add(name)
+        if _is_free_form(shapes[name]):
+            yield name
         yield from fields_of(shapes[name], shapes, seen, name)
         return
     for key in ("anyOf", "oneOf", "allOf"):
@@ -204,6 +210,13 @@ def test_the_check_sees_a_planted_field():
         },
     ):
         assert _found({"extra": shape}) == {"CardOut.extra"}
+    # Any key with any text; named keys that let others in.
+    assert _found({"extra": {"type": "object", "additionalProperties": text}}) == {
+        "CardOut.extra"
+    }
+    loose = {"type": "object", "properties": {"a": text}, "additionalProperties": True}
+    assert _found({"extra": loose}) == {"CardOut.extra"}
+    assert _found({"moderation_reason": text}) == {"CardOut.moderation_reason"}
     assert _found({"hours": {"type": "array", "items": {"type": "string"}}}) == set()
     # Plurals, and a nullable field.
     assert _found({"phones": {"type": "array", "items": text}}) == {"CardOut.phones"}
