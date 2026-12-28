@@ -31826,6 +31826,18 @@
               }
             ]
           },
+          "icon": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z-]{1,29}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "anyOf": [
               {
@@ -31866,6 +31878,17 @@
               }
             ],
             "title": "Hours"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
           },
           "id": {
             "title": "Id",
