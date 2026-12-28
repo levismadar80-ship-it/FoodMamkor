@@ -47,7 +47,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Sticky side column | `ui/side-card.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
-| Pick row | `ui/choice-row-look.js` | — |
+| Pick row · suggestions under a field · menu from a button | `ui/choice-row-look.js` · `ui/suggest-look.js` · `ui/menu-look.js` | — |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways, e2e 57) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
 | Actions under a panel, form or dialog, one width: stacked on a phone, equal columns from `sm`, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
@@ -73,7 +73,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Days of the week as chips, Sunday first, on the shared mask | `ui/WeekdayChips.jsx` | — |
 | One choice from longer options (a saved place), folded to the picked one; the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | One photo in a form | `ui/PhotoField.jsx` | — |
-| A titled part of a long owner form, all on one page | `ui/FormSection.jsx` | `ExperienceFormSections` |
+| A titled part of a long owner form | `ui/FormSection.jsx` | `ExperienceFormSections` |
 | Several picks from a short closed list as toggle chips; the host holds the value and any cap | `ui/ToggleChips.jsx` | — |
 | A button whose look is the caller's (a row, a card): `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
@@ -95,7 +95,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A fact of the business page with its details behind a tap on a phone, open from lg; no `children` = no toggle | `ui/InfoDisclosureRow.jsx` | `BusinessInfo` |
 | Detail one tap away on the /join pages: a green text row with a caret over a native `<details>` | `join/MoreDetails.jsx` | `JoinStepNumerals`, `JoinFeatures` |
 | The state of one thing in a word (approved, waiting, failed), as a coloured pill: pass a `tone`, never a colour | `ui/StatePill.jsx` (colours: `lib/dashboard-status-classes.js`) | ESLint `design-system/no-html-status-pill` |
-| Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
+| Fact line with its icon | `ui/FactLine.jsx` | `FactLineIconGuard` |
 | Time-limited offer card (group buy, surprise bag): title + where, price + struck price (a bag's worth in words), gold saving, beige status band | `ui/OfferCard.jsx` | `OfferCardOneOwnerGuard` |
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
@@ -105,7 +105,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | A whole page whose one thing (an event, a business, a link) could not be read: «did not load» with a retry. Only a server «no» (`isRefusal`, `lib/errors.js`) shows not-found | `LoadFailedPage.jsx` | `FailedLoadIsNotMissing`, `structural/failed-is-not-missing` |
 | An owner's list before its first answer: loading rows, or the message above when the read failed | `ui/ListFirstLoad.jsx` | `FailedListIsNotEmpty` |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
-| How much is missing to the minimum order or free delivery, with a bar | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
+| What is missing to the minimum order or free delivery | `public/MinOrderProgress.jsx` | `CartMinimumUndo` |
 | A sum in a sentence whose digits roll when it changes; plain text for a screen reader | `ui/RollingAmount.jsx` | `RollingAmount` |
 | «הכי מוזמן» under a product's name | `public/MostOrderedMark.jsx` | `ProductPhotoGrid` |
 | Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
@@ -118,7 +118,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «מעבר לתשלום» to the business's own prepay link (new tab, host printed under it) — a bag and a group buy | `ui/PrepayButton.jsx` (the pill look comes from `ui/button-look.js`) | `Prepay` |
 | Cancelled, and the buyer may already have paid: whom to ask about the money — an order, a bag and a group buy | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
 | A clock time on a 24-hour clock (hour + minute selects) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`) |
-| A calendar date («YYYY-MM-DD»), every owner/admin date field: a button that opens a month calendar (React DayPicker) in `ui/Dialog` | `ui/DateField.jsx` (month grid: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
+| A calendar date («YYYY-MM-DD»): a button that opens a month calendar in `ui/Dialog` | `ui/DateField.jsx` (month grid: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
 | The six digits we sent | `ui/OneTimeCodeInput.jsx` | `OneTimeCodeInput` |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
 | White box around one subject; `tone="highlight"` = the one to act on. Not a business or product card (`ui/cardSurface.js`) or a list row | `ui/Card.jsx` (codemod `scripts/codemods/card.mjs`) | eslint `design-system/no-html-card`, `CardRadiusGuard` |

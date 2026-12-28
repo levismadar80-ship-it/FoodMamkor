@@ -52,6 +52,7 @@ import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
 import { useDismiss } from "@/lib/use-dismiss";
+import { MENU_BOX, menuRow } from "@/components/ui/menu-look";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
@@ -809,9 +810,6 @@ const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 // MEH-4315: one row shape for every UserMenu item — icon, then label; the
 // ink is added per row (text-text / text-error), never in the base, so a
 // later class cannot override the other (the MEH-4306 lesson).
-const MENU_ROW =
-  "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
-
 function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -995,14 +993,14 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         // outside role="menu" so the menu holds only its items (APG).
         <div
           data-testid="user-menu-panel"
-          className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
+          className={`absolute top-11 z-user-menu ${MENU_BOX}`}
           // MEH-4503: the avatar sits at the inline END of the header (the left in
           // Hebrew), so the panel hangs from that edge and opens into the page.
           // insetInlineStart hung it from the avatar's right edge, so it opened
           // to the left, 158–186px past the edge of the screen at 1280.
           style={{ minWidth: 240, insetInlineEnd: 0 }}
         >
-          <div className="flex items-center gap-3 px-2 pt-1 pb-3 mb-1 border-b border-border">
+          <div className="flex items-center gap-3 px-3 pt-2 pb-3 mb-1 border-b border-border">
             <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary shrink-0">
               <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" decorative />
             </span>
@@ -1024,7 +1022,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
                   tabIndex={i === activeItem ? 0 : -1}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={MENU_ROW + " text-text"}
+                  className={menuRow()}
                 >
                   <Icon size={20} weight="regular" className="text-primary shrink-0" aria-hidden="true" data-icon={item.id} />
                   {item.label}
@@ -1041,7 +1039,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               // Focus goes back to the trigger, as on Escape — the focused row
               // unmounts with the menu and would leave focus on <body>.
               onAfterToggle={() => { setOpen(false); triggerRef.current?.focus(); }}
-              className={MENU_ROW + " text-fg-muted [&>svg]:text-primary [&>svg]:shrink-0"}
+              className={`${menuRow("muted")} [&>svg]:text-primary [&>svg]:shrink-0`}
             >
               <LanguageNames />
             </LanguageToggle>
@@ -1054,11 +1052,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
                 previews of ThemePicker side by side. */}
             <div className="h-px bg-border my-1" role="separator" />
             <div role="group" aria-label={t("appearance.label")}>
-              <p className="flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium text-fg-muted m-0 [&>svg]:text-primary [&>svg]:shrink-0" aria-hidden="true">
+              <p className="flex items-center gap-3 w-full min-h-10 px-3 text-start text-sm font-medium text-fg-muted m-0 [&>svg]:text-primary [&>svg]:shrink-0" aria-hidden="true">
                 <ThemeIcon />
                 {t("appearance.label")}
               </p>
-              <div className="grid grid-cols-3 gap-2 px-2 pb-2">
+              <div className="grid grid-cols-3 gap-2 px-3 pb-2">
                 {THEME_CHOICES.map((value, k) => (
                   <Pressable
                     key={value}
@@ -1082,7 +1080,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               role="menuitem"
               tabIndex={items.length + langRows + THEME_CHOICES.length === activeItem ? 0 : -1}
               onClick={() => { setOpen(false); logout(); }}
-              className={MENU_ROW + " text-error"}
+              className={menuRow("danger")}
             >
               <LogoutIcon size={20} weight="regular" className="text-error shrink-0" aria-hidden="true" data-icon="logout" />
               {t("account.menu.logout")}

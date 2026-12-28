@@ -35,6 +35,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import CitySearch from "@/components/CitySearch";
 import { ISRAEL_CITIES } from "@/data/cities";
+import { suggestRow } from "@/components/ui/suggest-look";
 
 // The option count is DERIVED, never stated. It used to be a hardcoded 3;
 // MEH-3334 added five more «כפר …» moshavim to data/cities.js and the number
@@ -174,10 +175,9 @@ describe("MEH-2195 — zero visual change (assertion, not a claim)", () => {
     const { input } = open();
     const opts = options();
 
-    // Byte-exact class strings, copied from the component. A styling change
-    // reds this — which is the point: the ticket promises zero visual change.
-    const HIGHLIGHTED = "px-3 py-2 cursor-pointer text-sm bg-green-50 text-primary";
-    const PLAIN = "px-3 py-2 cursor-pointer text-sm text-text";
+    // The row's look is the shared one (ui/suggest-look, MEH-4467), nothing added.
+    const HIGHLIGHTED = suggestRow(true);
+    const PLAIN = suggestRow(false);
     const squash = (s) => s.replace(/\s+/g, " ").trim();
 
     expect(squash(opts[0].getAttribute("class"))).toBe(HIGHLIGHTED);

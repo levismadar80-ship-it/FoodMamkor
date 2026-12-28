@@ -13,6 +13,7 @@ import { useCitiesPaste } from "@/components/cities-paste";
 import { useCombobox } from "@/lib/use-combobox";
 import Pressable from "@/components/ui/Pressable";
 import { chipLook } from "@/components/ui/chip-look";
+import { SUGGEST_BOX, suggestRow } from "@/components/ui/suggest-look";
 
 /**
  * MEH-213: Multi-select city autocomplete backed by GET /cities?q=.
@@ -432,7 +433,7 @@ export default function CitiesAutocomplete({
           // cite this value as evidence of a repaired bug. The measurement is
           // runnable rather than recited here, because file:line citations rot
           // and it does not: qa-meh2102-dropdown-vs-map.mjs [deleted probe, docs/media-archive.md].
-          className="absolute z-autocomplete start-0 end-0 mt-1 max-h-48 overflow-y-auto bg-surface border border-border rounded-md shadow-lg text-sm"
+          className={`absolute z-autocomplete start-0 end-0 mt-1 max-h-48 ${SUGGEST_BOX}`}
         >
           {suggestions.map((city, i) => (
             <li
@@ -441,9 +442,7 @@ export default function CitiesAutocomplete({
               aria-selected={i === activeIdx}
               {...optionProps(i)}
               onMouseDown={(e) => { e.preventDefault(); addCity(city); }}
-              className={`px-4 py-2.5 cursor-pointer transition ${
-                i === activeIdx ? "bg-green-50 text-primary" : "hover:bg-background"
-              }`}
+              className={suggestRow(i === activeIdx)}
             >
               {cityLabel(city)}
             </li>
