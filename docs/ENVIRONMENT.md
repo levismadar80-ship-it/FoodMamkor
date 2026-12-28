@@ -189,7 +189,7 @@
 | `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/97-every-form.spec.ts`, `e2e/flows/_every-page.ts` +4 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
-| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +3 |
+| `DEMO_OWNER_PASSWORD` | `e2e/flows/12-axe-a11y.spec.ts`, `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts` +4 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
@@ -237,7 +237,7 @@
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
 | `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
-| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
+| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/example_links.py`, `backend/scripts/reset_staging.py` +5 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GH_REPO` | `scripts/ci/railway_ensure_deployed.py` |
 | `GITHUB_EVENT_NAME` | `scripts/ci/stale_pr_runs.py` |

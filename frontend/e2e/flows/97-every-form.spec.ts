@@ -18,11 +18,9 @@
  * Control:  the self-tests, one good form and one with each fault; and a form
  *           whose send button is not found fails, it is never skipped.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { request, type Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
-import { SCANNED } from "../axe-routes";
+import { EXAMPLE_LINKS, SCANNED } from "../axe-routes";
 import { FORMS, UPLOADS, type FormEntry, type UploadEntry } from "../form-list";
 import { GUEST_PAGES, keepRefreshedSession, resolvePath, sessionOf } from "./_every-page";
 import { faults, givePhotos, photoFaults, sendFourWays } from "./_form-check";
@@ -37,12 +35,6 @@ test.beforeEach(({}, info) => {
 
 /** Each form comes from its own visitor: the limits per minute are per address, and all the forms share one computer. */
 test.use({ extraHTTPHeaders: async ({}, use, info) => use({ "x-real-ip": `10.${info.repeatEachIndex}.${info.parallelIndex}.${(Date.now() >> 3) % 250}` }) });
-
-/** The personal links of backend/scripts/example_links.py: a claim, an invitation, an order. */
-const LINKS_FILE = path.join(__dirname, "..", ".auth", "example-links.tsv");
-const LINKS = Object.fromEntries(
-  (fs.existsSync(LINKS_FILE) ? fs.readFileSync(LINKS_FILE, "utf8") : "").split("\n").filter((l) => l.startsWith("/")).map((l) => l.split("\t")),
-) as Record<string, string>;
 
 const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app\/\[locale\]\/|^components\//, ""), which].filter(Boolean).join(" · ");
 
@@ -61,7 +53,7 @@ async function signedIn({ role, as }: FormEntry | UploadEntry, baseURL: string, 
 
 async function addressOf(page: Page, { role, at }: FormEntry | UploadEntry): Promise<string> {
   const listed = (role === "guest" ? GUEST_PAGES : SCANNED[role]).find((p) => p.route === at);
-  return LINKS[at] ?? (listed ? resolvePath(page, listed) : at);
+  return EXAMPLE_LINKS[at] ?? (listed ? resolvePath(page, listed) : at);
 }
 
 /** The rounds of one line of the list, and what is wrong in them. */

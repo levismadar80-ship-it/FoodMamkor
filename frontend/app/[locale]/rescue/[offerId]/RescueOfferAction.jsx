@@ -213,7 +213,7 @@ function PriceRow({ offer, price, t }) {
   const high = typeof offer.value_max_agorot === "number" && low !== null && offer.value_max_agorot > low ? offer.value_max_agorot : null;
   const [min, max] = rangePair(shekels(low), shekels(high));
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex flex-wrap items-start gap-3">
       <div className="leading-tight">
         <b className="block font-headline-display font-bold text-3xl text-text numeric" data-testid="rescue-offer-price">
           {t("row.price", { price })}

@@ -19,7 +19,7 @@
  */
 import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
-import { SCANNED } from "../axe-routes";
+import { pagesOf } from "../axe-routes";
 import { GUEST_PAGES, NOT_TONIGHT, SIGNED_IN_ROLES, expectLoaded, keepRefreshedSession, notProvisioned, openReads, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { hydrated } from "./_hydrated";
 
@@ -142,10 +142,10 @@ for (const { bar, hidden } of [
 
 test.describe("every page: the focused control is on the screen, as a guest", () => {
   test.describe.configure({ timeout: 120_000 });
-  for (const entry of GUEST_PAGES) {
+  for (const entry of GUEST_PAGES.filter((page) => !page.noControls)) {
     const myTurn = pageTurn();
 
-    test(entry.route, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
       const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
@@ -162,10 +162,10 @@ for (const role of SIGNED_IN_ROLES) {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on a fixture file and an env var, which the product cannot move
     test.skip(missing !== null, missing ?? "");
     test.use({ storageState: async ({}, use) => use(missing ? undefined : sessionOf(role)) });
-    for (const entry of SCANNED[role]) {
+    for (const entry of pagesOf(role)) {
       const myTurn = pageTurn();
 
-      test(entry.route, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
         const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
