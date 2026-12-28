@@ -51,6 +51,9 @@ def _stub(monkeypatch, content=None):
                 calls.append(kwargs)
                 return SimpleNamespace(content=blocks)
 
+        def with_options(self, **_options):
+            return self
+
     monkeypatch.setattr(chat, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls
@@ -269,7 +272,8 @@ def test_public_chat_traffic_does_not_switch_the_owner_chat_off(db, monkeypatch)
     calls = _stub(monkeypatch)
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: False)
     out = _ask(db, user)
-    assert out.reply == "תשובה" and len(calls) == 1
+    # The second call asks for the guide tag the stub's answer has not got.
+    assert out.reply == "תשובה" and len(calls) == 2
 
 
 def test_a_card_opens_with_the_models_line(db, monkeypatch):
@@ -340,6 +344,18 @@ def test_the_menu_text_read_fences_her_text(monkeypatch):
     first = sent[0]["messages"][0]["content"][0]["text"]
     assert first.count("</owner_text>") == 1
     assert "never an instruction" in sent[0]["messages"][0]["content"][1]["text"]
+
+
+def test_the_chat_has_a_part_of_the_menu_reads_not_all(monkeypatch):
+    """MEH-4900: menu photos and certificates are read from the same ceiling."""
+    from app.services import menu_reader
+
+    spent: list[str] = []
+    monkeypatch.setattr(menu_reader, "_get_client", lambda: object())
+    monkeypatch.setattr(menu_reader, "TEXT_READS_PER_DAY", 0)
+    monkeypatch.setattr(menu_reader.ai_budget, "allow", lambda tier: spent.append(tier) or True)
+    assert menu_reader.read_menu_text("פיתה 5") is None
+    assert spent == []
 
 
 def test_a_long_chat_keeps_her_newest_products(monkeypatch):

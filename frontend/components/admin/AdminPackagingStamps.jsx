@@ -96,7 +96,7 @@ function StampItem({ row, onDone, t }) {
   const decide = async (action) => {
     setBusy(true);
     try {
-      const body = { supervisor: name.trim(), stamp_url: row.stamp_url }; // approve what was seen (409 if swapped)
+      const body = { supervisor: name.trim(), stamp_url: row.stamp_url, product_name: row.product_name }; // approve what was seen (409 if changed)
       if (action === "approve") await api.post(`/admin/product-stamps/${row.product_id}/approve`, body);
       else await api.post(`/admin/product-stamps/${row.product_id}/reject`);
       showToast.success(t(action === "approve" ? "approved_toast" : "rejected_toast"));

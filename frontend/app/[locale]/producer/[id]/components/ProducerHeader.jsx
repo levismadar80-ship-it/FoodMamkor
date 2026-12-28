@@ -6,14 +6,10 @@ import { Clock, MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
-import FavoriteButton from "@/components/FavoriteButton";
 import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import { SupervisedBy, SupervisionSentence } from "@/components/KashrutSupervision"; // MEH-4467
 import OfferBadge from "@/components/OfferBadge";
-import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
-import ShareButton from "@/components/ShareButton";
-import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
 import { watchFavorited } from "@/lib/watch-favorited";
@@ -45,6 +41,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
 import { useDismiss } from "@/lib/use-dismiss";
+import BusinessTagline from "./BusinessTagline";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -54,7 +51,7 @@ const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 // it reads as a fact tag next to the tinted status tag, never as a second
 // status (no tint, no dot, no colour of its own).
 const KOSHER_CHIP =
-  "inline-flex min-h-[28px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-sm text-text";
+  "inline-flex min-h-[24px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact text-text";
 
 // The category's own glyph + colour from lib/category-registry (the same pair
 // as its map pin), 16px, before the category name. An unknown or renamed
@@ -80,13 +77,59 @@ function CategoryGlyph({ category }) {
 }
 
 /**
+ * The kosher tag, last of the badges: ONE chip however many certificates it
+ * lists (up to 8 codes), it wraps inside itself. Badge codes via the quiet
+ * strip (owns the MEH-1260 expiry gate), else the generic label — gated on
+ * admin-verified kashrut only, never the free-text producer.kosher (MEH-986
+ * ch3a, חוק איסור הונאה בכשרות). Nothing to tag: nothing in the DOM.
+ */
+function KosherTag({ producer, supervision, now }) {
+  const t = useTranslations();
+  if (producer.kashrut_badges?.length > 0) {
+    return (
+      <KashrutBadgeStrip
+        variant="quiet"
+        className={KOSHER_CHIP}
+        badges={producer.kashrut_badges}
+        verified_at={producer.kashrut_verified_at}
+        expires_at={producer.kashrut_expires_at}
+        /* MEH-1672: badge codes only — the certificate itself is fetched
+         through our proxy, so no Cloudinary URL reaches the client. */
+        certs={producer.kashrut_certs}
+        producerId={producer.id}
+        kitchen={producer.kashrut_dairy} /* MEH-4379 */
+        supervision={supervision}
+      />
+    );
+  }
+  // MEH-2518: same expiry gate as the strip, so a lapsed certificate never reads «כשר».
+  if (!isKashrutCurrent(producer, now)) return null;
+  return (
+    <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
+      <StarOfDavid size={14} aria-hidden="true" />
+      {t("producer.detail.header.attr.kosher")}
+      {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
+      {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
+        <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
+      )}
+      {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
+    </p>
+  );
+}
+
+// Only the name lies on the photo; the badges and the description do not
+// (Sapir 28/12: the words hid the picture). Dark enough for the words over a
+// white photo, then a fade.
+const TITLE_ON_PHOTO =
+  "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/70 md:via-black/55 md:via-55% md:to-transparent md:pb-7 md:pt-28";
+
+/**
  * Main-column header block for the producer detail page.
  *
  * MEH-1334 (Quiet Direction v3): restructured from the ~9-element stack to 4
  * visual groups — [name + single ✓ seal] · [one-liner] · [rating | "חדש"] ·
  * [meta line with the page's ONLY status + one quiet kosher line] — plus the
- * quiet actions row (שמירה · מעקב · desktop שיתוף) and the restyled
- * pull-quote. Removed per decision 4: premium chip, favorites count,
+ * restyled pull-quote. Removed per decision 4: premium chip, favorites count,
  * TrustBadge, secondary-category chips, grass_fed/delivery highlight chips,
  * contact_name line (relocated to OwnerCard). Kept: declared explainer
  * (ADR-022 gate 1); the full_this_week banner left in MEH-2759. The
@@ -106,15 +149,12 @@ export default function ProducerHeader({
   primaryCategory,
   primaryCategoryHref = null,
   hasImages = true,
-  shareUrl,
   alertsOpen = false,
-  onOpenAlerts,
   onCloseAlerts,
   panelKey = 0,
-  onUpdatesChanged,
-  updatesSignal,
+  clockLine = false,
+  children = null,
 }) {
-  const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations();
   const supervision = producer.kashrut_supervision; // MEH-4467: null when nobody supervises
@@ -208,15 +248,15 @@ export default function ProducerHeader({
 
   // Single verified seal next to the name — every other earned badge left the
   // header (MEH-1334 decision 4). hideKeys derives from the live badge set so
-  // a future lib/badges key can't sneak back in. Imageless profiles anchor the
-  // seal in the Tinted Masthead (MEH-1168 P2), so it hides here too.
+  // a future lib/badges key can't sneak back in. The same row with no photo:
+  // the masthead holds the name alone (Sapir 28/12; it had the seal, MEH-1168).
   // MEH-4339 (Sapir 06/12): the one exception is «עסק של מילואימניקים». It
   // moved here from «אודות» (MEH-2693), beside the name, the way Airbnb puts
   // Superhost and Etsy puts Star Seller next to the host / shop name. It shows
   // with or without photos; tapping it opens its «לפי הצהרת בית העסק…» note.
   const badgeHideKeys = allBadges(producer, now)
     .map((b) => b.key)
-    .filter((k) => k !== "reservist_owned" && (hasImages ? k !== "verified" : true));
+    .filter((k) => k !== "reservist_owned" && k !== "verified");
 
   // The facts line, as an array so the «·» separators fall only BETWEEN
   // present facts (0 / 1 / many — no leading or trailing dot in any cell).
@@ -253,7 +293,7 @@ export default function ProducerHeader({
         <span className="numeric font-headline-md text-lg font-bold" dir="ltr">
           {Number(producer.avg_rating).toFixed(1)}
         </span>
-        <span className="text-sm text-muted underline underline-offset-4">
+        <span className="text-sm text-muted">
           {t("producer.detail.header.review_count", { count: producer.reviews_count })}
         </span>
         {/* MEH-1048 a11y: sr-only nav hint so AT users hear the link scrolls to reviews */}
@@ -271,12 +311,11 @@ export default function ProducerHeader({
         data-testid="producer-header-category-link"
       >
         <CategoryGlyph category={primaryCategory} />
-        {/* MEH-2831: a phone has no hover, so the name carries a permanent
-            subtle underline (the «3 ביקורות» cue beside it); hover/focus
-            strengthens it to primary. The glyph stays un-underlined. */}
+        {/* No line under the links of this row (Sapir 28/12, replaces
+            MEH-2831 here): the icon and the dark ink are the cue. */}
         <span
           data-testid="producer-header-category-name"
-          className="underline decoration-text/35 decoration-[1.5px] underline-offset-[5px] group-hover:decoration-primary group-focus-visible:decoration-primary"
+          className="underline-offset-[5px] group-hover:underline group-focus-visible:underline"
         >
           {categoryLabel(t, primaryCategory)}
         </span>
@@ -287,7 +326,7 @@ export default function ProducerHeader({
   // as on Google's place card — it links to «הגעה ומיקום», where the Waze /
   // Google buttons live (MiniMap). Only when that section renders (the same
   // gate ProducerSections + section-nav read), else it would point at nothing.
-  // Same quiet underline as the category beside it (MEH-2831). No new copy:
+  // Its pin is the cue, as the category's glyph is. No new copy:
   // the accessible name is the city + the section's existing title.
   if (producer.city) {
     facts.push(
@@ -301,7 +340,7 @@ export default function ProducerHeader({
           className="group tap-area inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
         >
           <MapPin size={14} aria-hidden="true" className="shrink-0" />
-          <span className="underline decoration-text/35 decoration-[1.5px] underline-offset-[5px] group-hover:decoration-primary group-focus-visible:decoration-primary">
+          <span className="underline-offset-[5px] group-hover:underline group-focus-visible:underline">
             {cityLabel(producer.city)}
           </span>
         </a>
@@ -346,39 +385,44 @@ export default function ProducerHeader({
   }
 
   return (
-    <div className="relative" data-testid="producer-header">
+    // From md the name on the photo, and from lg the alerts
+    // panel, are measured from the business card's box, not from this one.
+    <div className="relative md:static" data-testid="producer-header">
       {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow),
           and the «עסק של מילואימניקים» pill when declared (MEH-4339).
           MEH-815: imageless profiles carry the h1 in the Tinted Masthead, so
-          it is omitted here to keep the name singular. lg:pe-72 reserves the
-          title row's inline-end for the absolutely-pinned actions row (pe-56
-          until MEH-2562 added the third action, «קבלת עדכונים»). */}
-      <div className="flex items-center flex-wrap gap-2 lg:pe-72">
+          it is omitted here to keep the name singular.
+          28/12 (Sapir): from md the name stands on the photo; the badges and
+          the one-liner open the strip under it. The shade is the name's own
+          ground, so it has it on any photo; a tap on it still opens the photo. */}
+      <div className={hasImages ? `${TITLE_ON_PHOTO} ${producer.logo_url ? "max-md:pt-8" : ""}` : ""} data-testid="producer-title">
+      <div className={hasImages ? `md:mx-auto md:max-w-6xl md:px-4 md:pe-[min(13rem,38%)] ${producer.logo_url ? "md:ps-[calc(2.25rem+100px)]" : ""}` : ""}>
         {hasImages && (
-          <PageTitle kind="page" className="me-3" lang={hebrewLang(producer.name)}>
+          // Two lines on the photo, then «…»; the phone's card grows.
+          <PageTitle kind="card" tone="onPhoto" className="md:line-clamp-2" lang={hebrewLang(producer.name)}>
             {producer.name}
           </PageTitle>
         )}
+      </div>
+      </div>
+      {/* Sapir 28/12, the text by importance, in three groups at every width:
+          the badges (all of them, kosher too), what the business is, and when
+          the order is handed over. */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden" data-testid="producer-header-tags">
         <BadgeRow producer={producer} hideKeys={badgeHideKeys} />
+        <KosherTag producer={producer} supervision={supervision} now={now} />
       </div>
 
       {/* Group 2 — one-liner. Imageless profiles have no h1 row here (the
-          masthead owns it), so the one-liner is the header's FIRST line and
-          must clear the absolutely-pinned desktop actions row itself —
-          adversarial-review fix (imageless-desktop overlap). */}
+          masthead owns it), so the one-liner is the header's FIRST line. */}
       {producer.short_description && (
-        // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`box-content max-w-read text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
-          <bdi>{producer.short_description}</bdi>
-        </p>
+        <BusinessTagline text={producer.short_description} className="mt-2" />
       )}
 
       {/* MEH-4050: the Google Maps rating, in its own bordered chip right under
           the one-liner, where Airbnb / Google Maps put a rating (Sapir 30/11,
           layout 1). Visually set apart from our content (Places policy).
-          Only while Google has more reviews than we do — see googleLeads.
-          Imageless with no one-liner, it is the header's first line, so it
-          clears the pinned desktop actions row like the one-liner does. */}
+          Only while Google has more reviews than we do — see googleLeads. */}
       {/* Load jumps 04/12: the rating comes from the browser after load
           (Places content is never stored or sent with the page), so while it
           is on its way the chip's line is held empty. Held only while our
@@ -388,7 +432,6 @@ export default function ProducerHeader({
       {googleLeads ? (
         <GoogleRatingChip
           producerId={producer.id}
-          className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
         />
       ) : (
         googlePending && Number(producer.reviews_count || 0) < GOOGLE_MIN_REVIEWS && <GoogleRatingChipSlot />
@@ -418,7 +461,7 @@ export default function ProducerHeader({
           // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
           // when the Google chip arrives and leads; with min-h-7 the line
           // keeps its height, so nothing under it moves (measured: 4px).
-          className={`-ms-5 flex items-center flex-wrap gap-y-1 text-sm text-muted mt-3${
+          className={`-ms-5 flex items-center flex-wrap gap-y-1 text-sm text-muted mt-1.5 lg:mt-3${
             producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
           }`}
           data-testid="producer-header-meta"
@@ -441,8 +484,9 @@ export default function ProducerHeader({
           currentColor. MEH-4052 (Sapir 30/11): shown only when it says
           something — vacation, closed, or open until a time. The always-open
           default renders no line, like Wolt / Google Maps. */}
+      <div className="mt-3 flex flex-col items-start gap-1.5 empty:hidden" data-testid="producer-header-when">
       {status && (
-        <p className="mt-2.5 text-sm" data-testid="producer-header-status-line">
+        <p className="text-sm" data-testid="producer-header-status-line">
           <span
             className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
             data-testid={status.testid}
@@ -458,9 +502,10 @@ export default function ProducerHeader({
       {/* MEH-4145: «מזמינים לפחות 3 ימים מראש», in the header and not in the delivery
           section: a business that only hands over by arrangement has no such
           section, and the buyer needs it before she writes. Server data, so it
-          is in the first frame; not stated = no line. */}
-      {producer.order_lead_days ? (
-        <FactLine icon={Clock} className="mt-1.5 text-sm text-muted" data-testid="producer-header-order-lead">
+          is in the first frame; not stated = no line. Nor with the clock line:
+          the first free slot is already that many days ahead. */}
+      {producer.order_lead_days && !clockLine ? (
+        <FactLine icon={Clock} className="text-sm text-muted" data-testid="producer-header-order-lead">
           {t("producer.detail.header.order_lead", { days: producer.order_lead_days })}
         </FactLine>
       ) : null}
@@ -471,7 +516,7 @@ export default function ProducerHeader({
           a stamp that a self-ended vacation outdated. Server data + useNow,
           so it is in the first frame and never arrives late. */}
       {confirmedDays !== null && (
-        <p className="mt-1.5 text-xs text-muted" data-testid="producer-header-availability-confirmed">
+        <p className="text-xs text-muted" data-testid="producer-header-availability-confirmed">
           {t("producer.detail.header.availability_confirmed", { days: confirmedDays })}
         </p>
       )}
@@ -480,51 +525,13 @@ export default function ProducerHeader({
           above the delivery block, two scrolls down). Renders nothing when
           there is no live offer, so no gap. */}
       {producer.active_offer && (
-        <OfferBadge offer={producer.active_offer} variant="line" className="mt-2" />
+        <OfferBadge offer={producer.active_offer} variant="line" />
       )}
 
-      {/* Tags row — the fact tags under the status: today the kosher chip,
-          tomorrow whatever else earns a tag. Kosher renders ONCE and as ONE
-          chip however many certificates it lists (up to 8 codes): a chip per
-          certificate would crowd the row, one chip wraps inside itself. Badge
-          codes via the quiet strip (owns the MEH-1260 expiry gate), else the
-          generic label — gated on admin-verified kashrut only, never the
-          free-text producer.kosher (MEH-986 ch3a, חוק איסור הונאה בכשרות).
-          Absent from the DOM when there is nothing to tag (no empty gap). */}
-      {(producer.kashrut_badges?.length > 0 || isKashrutCurrent(producer, now)) && (
-        <div
-          className="flex flex-wrap items-center gap-2 mt-2"
-          data-testid="producer-header-tags"
-        >
-          {producer.kashrut_badges?.length > 0 ? (
-            <KashrutBadgeStrip
-              variant="quiet"
-              className={KOSHER_CHIP}
-              badges={producer.kashrut_badges}
-              verified_at={producer.kashrut_verified_at}
-              expires_at={producer.kashrut_expires_at}
-              /* MEH-1672: badge codes only — the certificate itself is fetched
-               through our proxy, so no Cloudinary URL reaches the client. */
-              certs={producer.kashrut_certs}
-              producerId={producer.id}
-              kitchen={producer.kashrut_dairy} /* MEH-4379 */
-              supervision={supervision}
-            />
-          ) : isKashrutCurrent(producer, now) ? (
-            /* MEH-2518: same expiry gate as the strip — this line used to check
-             kashrut_verified_at only, so a lapsed certificate still read «כשר». */
-            <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
-              <StarOfDavid size={14} aria-hidden="true" />
-              {t("producer.detail.header.attr.kosher")}
-              {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
-              {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
-                <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
-              )}
-              {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
-            </p>
-          ) : null}
-        </div>
-      )}
+      {/* How and when the order is handed over. */}
+      {children}
+      </div>
+
       {supervision && !supervision.kosher_shown && <SupervisionSentence supervision={supervision} />}
 
       {/* MEH-1508 ch2 Phase B — gluten production-facility line. A sentence,
@@ -561,71 +568,14 @@ export default function ProducerHeader({
           (`process.badge.absence_*`, `process.steps.badge_aside_body`), which
           the verified badge's «איך אנחנו מאמתים?» link and the footer reach. */}
 
-      {/* Quiet actions row (MEH-1334): שמירה · שיתוף. DESKTOP ONLY.
-          Desktop: absolutely pinned to the title row's inline-end, two labeled
-          actions. MEH-1363 (decision A, MEH-1362): FollowButton removed — the
-          heart is the single interest control.
-          MEH-1693: the row no longer renders below lg. Mobile's heart moved up
-          to the hero overlay beside the share circle (ImageGallery), which is
-          an explicit override of MEH-1334 decision 6 — that decision pulled the
-          heart OFF the hero to avoid a ❤️-hero/עקבו-row duplication, and the
-          duplication died with the mobile row. This also retires MEH-1411's
-          lone-heart problem by removing the surface it lived on. The share
-          child's own `hidden lg:inline-flex` wrapper went with it: redundant
-          once the row itself is desktop-only, and misleading to the next
-          reader. 44px tap target + aria-pressed still live in FavoriteButton. */}
-      <div
-        className="hidden lg:flex items-center gap-1 mt-2 lg:absolute lg:top-0 lg:end-0 lg:mt-0"
-        data-business-actions="plain"
-        data-testid="producer-actions-row"
-      >
-        {/* MEH-2916: neither belongs in the owner's preview. A link she
-            shared from here would 404 for whoever opened it — the business is
-            not public yet — and favouriting her own unapproved page files her
-            under someone else's feature. Sapir's ruling, 11/11. */}
-        {!isPreview && (
-          <>
-            <FavoriteButton
-              producerId={producer.id}
-              producerName={producer.name}
-              variant="quiet" businessAction
-              onFavorited={onOpenAlerts}
-            />
-            <ShareButton
-              variant="quiet" businessAction
-              url={shareUrl}
-              title={producer.name}
-              description={producer.description}
-              city={producer.city}
-              category={primaryCategory ? categoryLabel(t, primaryCategory) : undefined}
-            />
-          </>
-        )}
-        {/* MEH-2526 permanent updates toggle; MEH-2562 moved it into this row
-            (desktop) and onto the hero circles (mobile, ImageGallery) — as a
-            lone pill under the header it read as an orphan.
-            MEH-2964: out of the owner's preview with the heart and the share,
-            for the same reason — it is a visitor subscribe, not her own
-            toggle (Sapir, 12/11). */}
-        {!isPreview && (
-          <ProducerUpdatesButton
-            variant="quiet" businessAction
-            producerId={producer.id}
-            onOpenAlerts={onOpenAlerts}
-            onChanged={onUpdatesChanged}
-            refreshSignal={updatesSignal ?? alertsOpen}
-          />
-        )}
-      </div>
+      {/* The heart, the share and the updates bell are circles on the photo, or
+          on the masthead of a business with no photo, at every width
+          (ImageGallery; Sapir 28/12). The row they had here since MEH-1334
+          stood right above the contact circles. */}
 
       {/* MEH-1609 built this mount; MEH-1693 keeps it and changes only what
-          opens it. It sits OUTSIDE the actions row (out of flow since MEH-2770): the row is
-          `lg:absolute`-pinned to the title's inline-end, so a block panel
-          inside it would be pinned too — the exact layout break MEH-1334 cited
-          when it suppressed the auto-open panel for variant="quiet". It is
-          ALSO outside the hero overlay, which is why the mobile hero heart can
-          reuse it instead of needing a second mount. One panel, both hearts,
-          both viewports.
+          opens it: the heart on the photo. It is out of flow (MEH-2770) and
+          outside the photo's cluster. One panel at every width.
 
           TRADE-OFF (conscious, MEH-1693 §4): retiring the bell gives up the
           RE-ENTRY case MEH-1609 existed for — editing alert prefs on a later
@@ -637,8 +587,7 @@ export default function ProducerHeader({
           opening it no longer pushes the page down (Sapir picked option א׳,
           https://claude.ai/artifact/YEJXmQBcycfCg5MMx5aG2T — the YouTube /
           GitHub bell-menu shape). lg+ → absolute, dropping from under the
-          pinned actions row (top-12 = the row's 44px + a gap), 320px wide,
-          inline-end aligned with «קבלת עדכונים». Below lg → the same floating
+          circles on the photo, 320px wide, on their side. Below lg → the same floating
           sheet above BottomNav that /favorites uses (FavoritesClient.jsx,
           MEH-1359), with a scrim, because the mobile bell sits on the hero
           and an in-flow panel under the title opened far from the thumb. The
@@ -653,7 +602,7 @@ export default function ProducerHeader({
           <div
             ref={alertsPanelRef}
             data-testid="alerts-reentry-panel"
-            className="vv-pin enter-popover origin-bottom ltr:lg:origin-top-right rtl:lg:origin-top-left fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-12 lg:end-0 lg:w-80 lg:z-30"
+            className={`vv-pin enter-popover origin-bottom ltr:lg:origin-top-right rtl:lg:origin-top-left fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet lg:absolute lg:inset-x-auto lg:bottom-auto lg:w-80 ${hasImages ? "lg:top-[calc(4rem-var(--cover-h,20rem))] lg:end-[max(1rem,calc(50%-35rem))]" : "lg:top-2 lg:end-4"}`}
           >
             <AlertPrefsPanel
               key={panelKey}

@@ -70,7 +70,12 @@ def add_owner_order(
     owner = Actor("business", access.user.id)  # type: ignore[arg-type]
     # MEH-4518: lines that are not on the menu ride beside the menu lines.
     created = create_order(
-        db, body, access.user, owner=owner, free_items=body.free_items
+        db,
+        body,
+        access.user,
+        owner=owner,
+        free_items=body.free_items,
+        scope=access.scope,
     )
     response.headers["Cache-Control"] = "no-store"
     return {

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app.api_errors import api_error_detail
 from app.models.models import Product
-from conftest import auth_header, make_producer, make_user
+from conftest import own_cert_url, auth_header, make_producer, make_user
 
 HE_API = json.loads(
     (Path(__file__).resolve().parents[1] / "frontend/messages/he.json").read_text()
@@ -73,7 +73,7 @@ def test_duplicate_badge_request_speaks_hebrew_only(client, db):
     user = _owner(db, email="owner-1943badge@example.com")
     payload = {
         "badge_code": "rabanut",
-        "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+        "cert_url": own_cert_url(user),
     }
     client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     r = client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))

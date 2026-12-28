@@ -14,6 +14,8 @@ frontend/app/[locale]/map/components/MapKey.jsx:arb:#8aa37b
 frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
 frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
 frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
+frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx:from-black
+frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx:via-black
 frontend/app/global-error.js:hex:#1f2a24
 frontend/app/global-error.js:hex:#234f3f
 frontend/app/global-error.js:hex:#4a554e
@@ -58,8 +60,6 @@ frontend/components/FilterSheet.jsx:arb:#d4c5a9
 frontend/components/Footer.jsx:border-white
 frontend/components/Footer.jsx:divide-white
 frontend/components/IdentityReauth.jsx:bg-black
-frontend/components/ImageGallery.jsx:bg-white
-frontend/components/ImageGallery.jsx:hex:#dfdbcb
 frontend/components/Lightbox.jsx:bg-white
 frontend/components/Lightbox.jsx:bg-white
 frontend/components/Lightbox.jsx:bg-white

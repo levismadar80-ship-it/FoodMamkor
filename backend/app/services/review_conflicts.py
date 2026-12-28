@@ -1,9 +1,10 @@
 """
 Module:   review_conflicts
 Purpose:  Keep a review out of the public list and the rating once its author
-          has a conflict of interest with the business: she now owns it, or she
-          owns a business sharing one of its categories (a direct competitor).
-Touches:  producer_reviews, users, producer_categories (read);
+          has a conflict of interest with the business: she now owns it or
+          works there (producer_staff), or she owns or works at a business
+          sharing one of its categories (a direct competitor).
+Touches:  producer_reviews, users, producer_staff, producer_categories (read);
           producers.avg_rating / reviews_count (write, via the recompute).
 Does NOT: write ProducerReview.is_hidden. Hidden still means "an admin hid it"
           (routers/reviews.py, MEH-2348) — a conflict is computed on every read,
@@ -21,37 +22,48 @@ import logging
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, exists, func
+from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.models import Producer, ProducerCategory, ProducerReview, User
+from app.models.producer_staff import ProducerStaff
 
 logger = logging.getLogger(__name__)
 
 
-def _owner_conflict() -> ColumnElement[bool]:
-    """EXISTS: the author's account now owns the reviewed business."""
-    author = aliased(User)
-    return exists().where(
-        author.id == ProducerReview.user_id,
-        author.producer_id == ProducerReview.producer_id,
+def _author_is_of(producer_id: Any, *outer: Any) -> ColumnElement[bool]:
+    """The author's account owns this business, or works there (MEH-4900).
+    `outer`: the other table of the enclosing query `producer_id` is from."""
+    author, staff = aliased(User), aliased(ProducerStaff)
+    return or_(
+        exists()
+        .where(author.id == ProducerReview.user_id, author.producer_id == producer_id)
+        .correlate(ProducerReview, *outer),
+        exists()
+        .where(
+            staff.user_id == ProducerReview.user_id,
+            staff.status == "active",
+            staff.producer_id == producer_id,
+        )
+        .correlate(ProducerReview, *outer),
     )
 
 
+def _owner_conflict() -> ColumnElement[bool]:
+    return _author_is_of(ProducerReview.producer_id)
+
+
 def _competitor_conflict() -> ColumnElement[bool]:
-    """EXISTS: the author owns a business whose category set intersects the
+    """EXISTS: the author is of a business whose category set intersects the
     reviewed one's — the same intersection as reviews._shares_category."""
-    author = aliased(User)
     mine = aliased(ProducerCategory)
     theirs = aliased(ProducerCategory)
     return exists().where(
-        author.id == ProducerReview.user_id,
-        author.producer_id.isnot(None),
-        author.producer_id != ProducerReview.producer_id,
-        mine.producer_id == author.producer_id,
+        mine.producer_id != ProducerReview.producer_id,
         theirs.producer_id == ProducerReview.producer_id,
         theirs.category_id == mine.category_id,
+        _author_is_of(mine.producer_id, mine),
     )
 
 
@@ -69,6 +81,15 @@ def conflict_kind_columns() -> tuple[Any, Any]:
     return (
         _owner_conflict().label("conflict_owner"),
         _competitor_conflict().label("conflict_competitor"),
+    )
+
+
+def works_at(db: Session, user: User) -> Any:
+    """The business this account handles orders for, or None."""
+    return (
+        db.query(ProducerStaff.producer_id)
+        .filter(ProducerStaff.user_id == user.id, ProducerStaff.status == "active")
+        .scalar()
     )
 
 
@@ -106,18 +127,25 @@ def _recompute_all(db: Session, producer_ids: set[Any]) -> None:
             logger.exception("review_conflicts: recompute failed for %s", pid)
 
 
+def _people_of(db: Session, producer_id: Any) -> list[Any]:
+    """User ids of the business's owners and of whoever works there now."""
+    owners = db.query(User.id).filter(User.producer_id == producer_id)
+    staff = db.query(ProducerStaff.user_id).filter(
+        ProducerStaff.producer_id == producer_id, ProducerStaff.status == "active"
+    )
+    return [r[0] for r in owners.union(staff)]
+
+
 def reviewed_by_owners_of(db: Session, producer_id: Any) -> set[Any]:
-    """Businesses reviewed by the current owner(s) of `producer_id`. Read
+    """Businesses reviewed by the current owner(s) and staff of `producer_id`. Read
     BEFORE the owners are unlinked (admin delete), recomputed after."""
-    owner_ids = [
-        u[0] for u in db.query(User.id).filter(User.producer_id == producer_id)
-    ]
-    if not owner_ids:
+    people = _people_of(db, producer_id)
+    if not people:
         return set()
     return {
         r[0]
         for r in db.query(ProducerReview.producer_id).filter(
-            ProducerReview.user_id.in_(owner_ids),
+            ProducerReview.user_id.in_(people),
             ProducerReview.producer_id != producer_id,
         )
     }
@@ -132,7 +160,8 @@ def recompute_after_owner_unlinked(db: Session, producer_ids: set[Any]) -> None:
 def recompute_after_owner_linked(db: Session, user_id: Any) -> None:
     """A user just became a business owner (claim, a consumer upgrading at
     registration, or a consumer accepting an owner invite on her existing
-    account). Every business she reviewed may now be in conflict."""
+    account), or joined or left a business's staff. Every business she reviewed
+    may now be in conflict, or out of one."""
     rows = db.query(ProducerReview.producer_id).filter(
         ProducerReview.user_id == user_id
     )
@@ -151,15 +180,13 @@ def recompute_after_categories_changed(
     it (the approval call site)."""
     if category_ids is None:
         return
-    owner_ids = [
-        u[0] for u in db.query(User.id).filter(User.producer_id == producer_id)
-    ]
+    people = _people_of(db, producer_id)
     reviewed: set[Any] = {producer_id}
-    if owner_ids:
+    if people:
         reviewed |= {
             r[0]
             for r in db.query(ProducerReview.producer_id).filter(
-                ProducerReview.user_id.in_(owner_ids)
+                ProducerReview.user_id.in_(people)
             )
         }
     _recompute_all(db, reviewed)

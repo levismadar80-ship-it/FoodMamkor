@@ -18,6 +18,7 @@ service postgresql start
 createdb mehamakor_mutation          # its own database, see below
 cd backend && uv sync --dev && cd ..
 
+bash scripts/mutation/run.sh --changed  # a PR: only what it changed
 bash scripts/mutation/run.sh         # whole set, 4 workers
 bash scripts/mutation/run.sh --resume  # go on after a stopped run
 bash scripts/mutation/run.sh --report  # re-read the last run
@@ -90,13 +91,24 @@ What the runs found:
   test fails with `BadTestExecutionCommandsException` (mutmut 3.8.1 passes the
   new test id without its file). Re-run the whole set.
 
-## Why not on every PR
+## On a PR: what changed
 
-About 2 hours per run on 4 cores (1,668 mutants, 22/12/2026). Google runs mutation
-testing on changed code at review time rather than as a gate (Petrović et al.,
-*State of Mutation Testing at Google*, ICSE-SEIP 2018; *Practical Mutation
-Testing at Scale*, IEEE TSE 2021). Here the same shape is: the PR thread runs
-it when it touches a listed file (`scripts/checks/mutation-guard.sh` fails
-without a `## Mutation` table), and once a month
+The whole set takes about 2 hours on 4 cores (1,668 mutants, 22/12/2026; 2,329 on
+27/12). Google makes mutants only for the lines a change touches, at review time
+(*Practical Mutation Testing at Scale*, IEEE TSE 2021), and Stryker advises the
+same for a PR plus a full run now and then
+(https://stryker-mutator.io/docs/stryker-js/incremental/). Sapir approved that
+shape on 27/12/2026: the PR's thread runs `run.sh --changed` when it touches a
+listed file (`scripts/checks/mutation-guard.sh` fails without a `## Mutation`
+table), and pastes the `SCOPE:` lines with it.
+
+`scripts/mutation/changed.py` compares each listed file with its merge base on
+staging and picks the mutants of every function that differs. A change outside a
+function (a constant, a class attribute, an import removed or pointed elsewhere, a function removed or renamed)
+brings the whole file. Mutants are still generated for the whole set, and the
+selected tests run once for the map of tests to functions.
+
+**What it does not see:** a test, or a function in another file, that the PR
+weakened. Only the whole run finds that: once a month
 `.github/workflows/recurring-checks.yml` (job `mutation`) re-runs the whole set
 and opens a GitHub issue on a new survivor or a run that did not finish.

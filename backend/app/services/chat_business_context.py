@@ -44,6 +44,11 @@ from app.models import Producer
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.services.kashrut_claim_words import (
+    faq_claims,
+    kashrut_gated,
+    public_text,
+)
 from app.services.mcp_business_out import price_span
 from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
@@ -546,8 +551,10 @@ def _rating(producer: Any) -> dict[str, Any] | None:
 
 
 def _about(producer: Any) -> str | None:
-    text = producer.short_description or producer.description or ""
-    return text[:400] or None
+    # MEH-2572: a typed «כשר» with no current certificate is not repeated. Read
+    # before the choice, so a short line that only claims it falls back.
+    short = public_text(producer, producer.short_description)
+    return (short or public_text(producer, producer.description) or "")[:400] or None
 
 
 def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
@@ -580,6 +587,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     # On vacation, paused or not open yet: closed, whatever the hours say.
     works_now = state in (None, "accepting_orders") and not opens_on
     is_open = open_now(hours, now) if works_now else False
+    gated = kashrut_gated(producer)  # MEH-2572: the public page's rule
     data: dict[str, Any] = {
         "business": producer.name,
         # MEH-3584: no path to the page. The model copied «/<slug>» into
@@ -637,7 +645,9 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "rating": _rating(producer),
         "reviews": extras.reviews(producer),
         "questions_and_answers": [
-            {"question": q.question, "answer": q.answer} for q in faqs or []
+            {"question": q.question, "answer": q.answer}
+            for q in faqs or []
+            if not (gated and faq_claims(q.question, q.answer))
         ]
         or None,
     }

@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
 import { openSearch } from "./_open-search";
+import { readList } from "./_list-read";
 
 // The listing uses the same header search as the homepage. This suite
 // checks the public route with no fixtures; no particular business is needed.
@@ -157,7 +158,7 @@ test.describe("Producers search — a failed hydration (MEH-4710)", () => {
 // box used a router that does not know the page's language.
 test.describe("Search on the English site stays in English", () => {
   test("a business picked from the results opens under /en", async ({ page, request }) => {
-    const rows = stableCatalog<{ slug?: string | null; name: string }>(await (await request.get("/api/producers?limit=20")).json());
+    const rows = stableCatalog<{ slug?: string | null; name: string }>(await (await readList(request, "/api/producers?limit=20")).json());
     // Its name is part of no other name, so the first matching row is this one.
     const business = rows.find((r) => r.slug && !rows.some((o) => o !== r && o.name.includes(r.name)));
     expect(business, "control: a business with an address of its own").toBeTruthy();

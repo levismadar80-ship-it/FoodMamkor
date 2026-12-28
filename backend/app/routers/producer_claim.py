@@ -384,6 +384,9 @@ def send_claim_phone_code(
     producer, _ = _readable_target(db, body.token, preview_only=True)
     if not producer.phone:
         raise HTTPException(status_code=422, detail=_NO_PHONE)
+    # Locked, so requests that land together are counted one after the other.
+    # issue_claim_code commits, which frees the row, before it sends.
+    db.query(Producer.id).filter(Producer.id == producer.id).with_for_update().one()
     if codes_sent_today(db, producer) >= CODES_PER_DAY:
         raise HTTPException(status_code=409, detail=PHONE_CODE_DAILY_CAP)
     if issue_claim_code(

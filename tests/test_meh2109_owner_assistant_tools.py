@@ -11,11 +11,13 @@ from __future__ import annotations
 import inspect
 from types import SimpleNamespace
 
+import pytest
+
 from app.config import settings
 from app.routers import chat, chat_owner
 from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
+from app.services import owner_assistant, owner_guides
 from app.services import owner_assistant_tools as tools
-from app.services import owner_guides
 from conftest import make_producer, make_user
 
 NEW_SHORT = "לחם מחמצת שנאפה הבוקר"
@@ -47,6 +49,12 @@ def _scripted(monkeypatch, rounds):
             def create(**kwargs):
                 calls.append(kwargs)
                 return SimpleNamespace(content=queue.pop(0) if queue else [])
+
+        def with_options(self, **options):
+            def create(**kwargs):  # the call is recorded with its own options
+                return self.messages.create(**options, **kwargs)
+
+            return SimpleNamespace(messages=SimpleNamespace(create=create))
 
     monkeypatch.setattr(chat, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
@@ -425,6 +433,256 @@ def test_a_guide_tag_becomes_its_link_and_never_reaches_her(db, monkeypatch):
     )
 
 
+_GUIDES = "/about/for-businesses/guides/"
+
+
+@pytest.mark.parametrize(
+    ("locale", "question"),
+    [
+        ("he", "איפה מורידים ברקוד לדוכן?"),
+        ("he", "איך מדפיסים קוד QR?"),
+        ("he", "איך מדפיסים את הQR?"),
+        ("he", "איפה הבר קוד שלי?"),
+        ("he", "איפה השלט לסריקה? צריכה שלט לסריקה ליד הקופה"),
+        ("he", "איך מדפיסים QR לאריזה של המוצרים?"),
+        ("he", "קוד QR לדוכן של שלמה, איפה?"),
+        ("en", "Where do I download the QR code for my stall?"),
+        ("en", "How do I print a barcode?"),
+    ],
+)
+def test_a_qr_question_never_gets_the_self_check_guide(
+    db, monkeypatch, locale, question
+):
+    """Staging 28/12 (ead73857): a right answer on the QR card, wrong guide."""
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("בכלים, תחת שיתוף.\n[מדריך: self_check]")]])
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply.endswith(f"{_GUIDES}getting-found")
+    assert "self-check" not in reply
+
+
+@pytest.mark.parametrize(
+    ("question", "tag", "link"),
+    [
+        ("איפה העסק שלי מופיע?", "self_check", f"{_GUIDES}self-check"),
+        ("אפשר לשלם לי עם קוד QR של ביט?", "getting_paid", f"{_GUIDES}getting-paid"),
+        # The wrong tag on a code that is not the card: getting-found does not
+        # cover it either, so the tag stays as the model wrote it.
+        ("איך לקוחות משלמים לי עם ברקוד?", "self_check", f"{_GUIDES}self-check"),
+        ("לשים QR של ביט ליד הקופה?", "self_check", f"{_GUIDES}self-check"),
+        ("איפה מוסיפים ברקוד למוצר?", "self_check", f"{_GUIDES}self-check"),
+        ("Can customers pay with a QR code?", "self_check", f"{_GUIDES}self-check"),
+        ("Where do I add a product barcode?", "self_check", f"{_GUIDES}self-check"),
+        ("אפשר ברקוד להעברה בנקאית?", "self_check", f"{_GUIDES}self-check"),
+        ("כבר קודם שאלתי, איפה רואים אותי?", "self_check", f"{_GUIDES}self-check"),
+        (
+            "איפה העסק שלי מופיע, ואיך מדפיסים QR?",
+            "self_check",
+            f"{_GUIDES}self-check",
+        ),
+        ("איך מדפיסים קוד QR?", "none", "תשובה."),
+    ],
+)
+def test_the_qr_correction_touches_nothing_else(db, monkeypatch, question, tag, link):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n[מדריך: {tag}]")]])
+    assert _ask(db, user, question).reply.endswith(link)
+
+
+def test_a_wrong_guide_link_in_the_words_is_corrected_with_the_tag(db, monkeypatch):
+    user, _ = _owner(db)
+    share = "/producer/dashboard/share"
+    title = owner_guides._guides()["self_check"]["title"]
+    _scripted(
+        monkeypatch,
+        [
+            [
+                _text(
+                    f"הברקוד מחכה ב-{share}. עוד במדריך «{title}»: "
+                    f"{_GUIDES}self-check.\n[מדריך: self_check]"
+                )
+            ]
+        ],
+    )
+    right = owner_guides._guides()["getting_found"]["title"]
+    assert _ask(db, user, "איפה מורידים ברקוד לדוכן?").reply == (
+        f"הברקוד מחכה ב-{share}. עוד במדריך «{right}»: {_GUIDES}getting-found."
+    )
+
+
+def test_an_answer_that_links_both_guides_keeps_both(db, monkeypatch):
+    user, _ = _owner(db)
+    words = f"הברקוד: {_GUIDES}getting-found. איפה העסק מופיע: {_GUIDES}self-check."
+    _scripted(monkeypatch, [[_text(f"{words}\n[מדריך: self_check]")]])
+    assert _ask(db, user, "איך מדפיסים קוד QR?").reply == words
+
+
+def test_a_link_in_the_words_stays_when_the_question_is_not_on_the_card(
+    db, monkeypatch
+):
+    user, _ = _owner(db)
+    words = f"בודקים כך: {_GUIDES}self-check."
+    _scripted(monkeypatch, [[_text(f"{words}\n[מדריך: self_check]")]])
+    assert _ask(db, user, "איפה העסק שלי מופיע?").reply == words
+
+
+def test_the_prompt_says_which_guide_covers_the_qr_card():
+    block = owner_guides.prompt_block(False)
+    heading = next(x for x in block.splitlines() if x.startswith("### getting_found"))
+    assert "QR" in heading
+    assert "ברקוד" in heading
+    guides = owner_guides._guides()
+    assert "QR" in guides["getting_found"]["text"]
+    assert "QR" not in guides["self_check"]["text"]
+
+
+def test_a_tag_in_a_block_of_its_own_still_gives_the_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [[_text("צלמו ליד חלון."), _text("[מדריך: product_photography]")]],
+    )
+    assert _ask(db, user, "איך לצלם?").reply == (
+        "צלמו ליד חלון.\n\nהמדריך המלא: /about/for-businesses/guides/product-photography"
+    )
+
+
+def test_a_tag_with_no_words_invents_no_answer(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("[מדריך: product_photography]")]])
+    assert _ask(db, user, "איך לצלם?").reply == chat_owner.LINES["he"]["unclear"]
+
+
+def test_an_answer_with_no_tag_is_asked_for_it_once(db, monkeypatch):
+    """Staging 27/12: two good answers came with no tag, so with no link."""
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [[_text("מחשבים חומרי גלם וזמן.")], [_text("[מדריך: product_pricing]")]],
+    )
+    reply = _ask(db, user, "איך מתמחרים ריבה?").reply
+    assert reply == (
+        "מחשבים חומרי גלם וזמן.\n\n"
+        "המדריך המלא: /about/for-businesses/guides/product-pricing"
+    )
+    # Same system and tools, so the cached prompt is read and not paid again.
+    assert calls[1]["system"] == calls[0]["system"]
+    assert calls[1]["tools"] == calls[0]["tools"]
+    # Her answer is ready: the tag gets one short attempt.
+    assert (calls[1]["max_retries"], calls[1]["timeout"]) == (0, 5.0)
+    assert len(calls) == 2
+
+
+def test_an_answer_that_says_no_guide_fits_is_not_asked_again(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("שלום\n[מדריך: none]")]])
+    assert _ask(db, user, "שלום").reply == "שלום"
+    assert len(calls) == 1
+
+
+def test_a_failed_question_for_the_tag_keeps_her_answer(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("תשובה טובה")]])
+    client = chat._get_client()
+    first = client.messages.create
+    tries = []
+
+    def create(**kwargs):
+        tries.append(1)
+        if len(tries) > 1:
+            raise TimeoutError
+        return first(**kwargs)
+
+    monkeypatch.setattr(client.messages, "create", staticmethod(create))
+    monkeypatch.setattr(chat, "_get_client", lambda: client)
+    assert _ask(db, user, "שאלה").reply == "תשובה טובה"
+    assert len(tries) == 2
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_a_tag_of_the_bags_guide_links_only_while_bags_are_on(db, monkeypatch, on):
+    user, _ = _owner(db)
+    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: "סלים" if on else None)
+    _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: rescue]")]])
+    reply = _ask(db, user, "איך מוכרים סלי הפתעה?").reply
+    assert ("/join/rescue" in reply) is on
+
+
+@pytest.mark.parametrize(
+    ("question", "locale", "language"),
+    [
+        ("How do customers pay me?", "he", "en"),
+        ("How do I price חלה?", "he", "en"),
+        ("איך מחברים Google Business Profile?", "en", "he"),
+        ("Instagram לא מתחבר", "en", "he"),
+        ("Instagram", "he", "he"),
+        ("https://www.example.com/my-shop", "he", "he"),
+        ("instagram.com/laluna.bakery", "he", "he"),
+        ("050-1234567", "en", "en"),
+        ("", "he", "he"),
+    ],
+)
+def test_the_answer_is_in_the_language_of_her_question(question, locale, language):
+    assert owner_assistant.answer_language(question, locale) == language
+
+
+def test_an_english_question_on_the_hebrew_site_is_answered_in_english(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("They pay you.\n[מדריך: getting_paid]")]])
+    reply = _ask(db, user, "How do customers pay me?").reply
+    assert calls[0]["system"][-1]["text"].startswith("Answer language: English")
+    assert reply.endswith("The full guide: /about/for-businesses/guides/getting-paid")
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "[מדריך: product-photography]",
+        "[מדריך: orders, rescue]",
+        "[מדריך: pro",
+        "[Guide: pro",
+    ],
+)
+def test_a_broken_or_cut_tag_never_reaches_her(db, monkeypatch, tag):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n{tag}")]])
+    assert _ask(db, user, "שאלה").reply == "תשובה."
+
+
+def test_a_capitalized_english_tag_is_a_tag(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("Add costs.\n[Guide: product_pricing]")]])
+    assert _ask(db, user, "How do I price jam?").reply == (
+        "Add costs.\n\nThe full guide: /about/for-businesses/guides/product-pricing"
+    )
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("stop", ["client", "budget"])
+@pytest.mark.parametrize(
+    ("question", "locale", "language"),
+    [("How do I price jam?", "he", "en"), ("איך מתמחרים ריבה?", "en", "he")],
+)
+def test_the_offline_line_is_in_her_questions_language(
+    db, monkeypatch, stop, question, locale, language
+):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [])
+    if stop == "client":
+        monkeypatch.setattr(chat, "_get_client", lambda: None)
+    else:
+        monkeypatch.setattr(chat_owner.ai_budget, "allow", lambda _tier: False)
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply == chat_owner.LINES[language]["offline"]
+    assert calls == []
+
+
+def test_a_tab_a_guide_names_carries_its_path():
+    block = owner_guides.prompt_block(False)
+    assert "לשונית «הזמנות» (/producer/dashboard/orders)" in block
+    assert "לשונית «כלים» (/producer/dashboard/tools)" in block
+
+
 def test_a_tag_that_names_no_guide_is_dropped_without_a_link(db, monkeypatch):
     user, _ = _owner(db)
     _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: nope]")]])
@@ -479,5 +737,5 @@ def test_no_guide_is_cut_on_its_way_to_the_model():
     for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"][
         "enum"
     ]:
-        text, is_error = owner_guides.read_guide({"guide": key})
+        text, is_error = owner_guides.read_guide({"guide": key}, True)
         assert not is_error and len(text) < tools.RESULT_MAX

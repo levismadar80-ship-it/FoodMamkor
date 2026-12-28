@@ -76,6 +76,9 @@ _PURPOSE = b"mcp-owner-page-confirm:"
 # gets one budget for every applied write of one business (not per app), so
 # ten connected apps cannot multiply it.
 WRITE_BUDGET = "60/hour"
+# MEH-4900: every confirm counts here, a refused one too: it may already have
+# paid for the text review. Twice the write budget, so corrections still fit.
+TRY_BUDGET = "120/hour"
 _BUDGET_NAMESPACE = "mcp-owner-page-write"
 # A confirm token is spent when it is used: kept longer than CONFIRM_TTL, so
 # it cannot come back while it would still verify. The limiter's in-memory
@@ -314,7 +317,8 @@ def _apply(
     """Run one dashboard save, its errors as tool errors, then its pings.
 
     `attempts` is (tool, limit) for a tool whose dashboard route has a limit
-    of its own (group buys, recipes, review replies): every try counts."""
+    of its own (group buys, workshops, recipes, review replies). Every try
+    counts, against it and against TRY_BUDGET."""
     db: Session = ctx.db
     producer_id = ctx.session.producer.id
     if attempts is not None and not _attempt_ok(attempts, producer_id):
@@ -323,7 +327,7 @@ def _apply(
             f"Too many tries of {attempts[0]} in a short time (the dashboard "
             f"allows {attempts[1]}). Try again later, or do it in the dashboard."
         )
-    if not _budget_ok(producer_id):
+    if not _attempt_ok(("any", TRY_BUDGET), producer_id) or not _budget_ok(producer_id):
         db.rollback()
         raise ToolInputError(
             "Too many changes from AI apps in the last hour. Try again later, "

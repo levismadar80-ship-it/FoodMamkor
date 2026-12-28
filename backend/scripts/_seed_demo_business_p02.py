@@ -7,7 +7,7 @@ tests keep using that module.
 
 import os
 import sys
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 # Make `backend/` importable as package root when run directly.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -573,6 +573,10 @@ def _golden_user(db, *, email: str, name: str, role: str, password: str):
     if created:
         user = User(email=email, name=name, role=role)
         db.add(user)
+    else:
+        # Whoever was signed in to it before this run is out.
+        user.password_changed_at = datetime.now(timezone.utc)
+        user.token_version = (user.token_version or 1) + 1
     user.role = role
     user.password_hash = hash_password(password)
     # Login gates on this (auth.py rejects unverified users at token issue).

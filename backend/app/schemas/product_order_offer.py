@@ -348,6 +348,9 @@ class OrderMenuPointOut(BaseModel):
     address: str | None = None
 
 
+SELLER_NUMBER_AFTER_RELOAD = "יופיע אחרי רענון הדף"
+
+
 class OrderMenuOut(BaseModel):
     producer_id: UUID
     min_order_agorot: int | None
@@ -359,11 +362,12 @@ class OrderMenuOut(BaseModel):
     # weighed line still waits for her). The order sheet and the AI ordering
     # tools say so before the buyer sends.
     auto_confirm: bool = False
-    # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
-    # line (distance-selling disclosure). Always set for a buyer:
-    # takes_orders() needs it. MEH-3746: the owner's preview, readable before
-    # that, sends "" while she has not filled it in.
-    business_id_number: str
+    # MEH-4467: the owner's own number, in her preview only. It can be her ID
+    # number, so a buyer gets it from `/producers/{id}/seller` when she opens
+    # «פרטי המוכר». LEGACY(2027-02-28, MEH-4467): a page opened before this
+    # change does not load without the field and prints it after «מס׳ עוסק»; ""
+    # would tell her that the business never typed one.
+    business_id_number: str = SELLER_NUMBER_AFTER_RELOAD
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
     # MEH-3216 follow-up: slots the business's cap per slot has filled; the

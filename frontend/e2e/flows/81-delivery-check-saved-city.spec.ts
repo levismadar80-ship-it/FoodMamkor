@@ -11,6 +11,7 @@ import { openInfoRow } from "../_info-rows";
 import { expect, test } from "./_cloudinary-stub";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
+import { readList } from "./_list-read";
 
 type Producer = {
   id: string;
@@ -24,7 +25,7 @@ type Producer = {
 const LIST_REPEATS = 2;
 
 async function servedBusiness(page: Page) {
-  const res = await page.request.get("/api/producers");
+  const res = await readList(page.request, "/api/producers");
   expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
   const rows = stableCatalog((await res.json()) as Producer[]);
   const found = rows.find(

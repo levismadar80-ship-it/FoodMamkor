@@ -76,7 +76,10 @@ def _require_consent(confirmed: bool, kind: str, what: str) -> None:
 def _scan_site_for_signup(url: str) -> SignupScanOut:
     scan = scan_site(url)
     if not scan.ok:
-        return SignupScanOut(ok=False, reason=scan.reason, url=scan.url)
+        # Anyone can ask here: a host that is not on the internet gets the same
+        # answer as one that does not exist (MEH-4900).
+        reason = "unresolvable" if scan.reason == "private_address" else scan.reason
+        return SignupScanOut(ok=False, reason=reason, url=scan.url)
     hours = scan.value("opening_hours") or []
     return SignupScanOut(
         ok=True,

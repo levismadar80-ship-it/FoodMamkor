@@ -145,7 +145,10 @@ def test_a_bag_names_its_seller_while_it_can_be_reserved(client, db, rescue_on, 
     assert client.get(f"/rescue/offers/{offer.id}/seller").json()["number"] == NUMBER
     for public in (f"/rescue/offers/{offer.id}", "/rescue/offers"):
         assert NUMBER not in client.get(public).text, public
-    offer.qty_left = 0
+    offer.price_agorot = 0  # a gift is no sale (MEH-4900)
+    db.commit()
+    assert client.get(f"/rescue/offers/{offer.id}/seller").status_code == 404
+    offer.price_agorot, offer.qty_left = 1500, 0
     db.commit()
     assert client.get(f"/rescue/offers/{offer.id}/seller").status_code == 404
 
@@ -213,7 +216,7 @@ def test_a_group_buy_join_email_names_the_seller(client, db, mails):
     to_buyers = [m for m in mails if m["to"].startswith("seller-")]
     assert len(to_buyers) == 4  # the confirmation, two at the goal, one late
     for mail in to_buyers:
-        assert f"המוכר: {producer.name} · מס׳ עוסק / ת״ז {NUMBER}" in mail["body"]
+        assert f"המוכר: {producer.name} · מס׳ עוסק {NUMBER}" in mail["body"]
 
 
 def test_a_bag_email_names_the_seller(client, db, mails, rescue_on, shop):
@@ -242,7 +245,7 @@ def test_the_line_has_no_gap_when_the_town_or_the_number_is_missing(db):
     db.commit()
     assert (
         service.seller_line(db, producer)
-        == f"המוכר: מאפיית דוגמה · מס׳ עוסק / ת״ז {NUMBER}. {tail}"
+        == f"המוכר: מאפיית דוגמה · מס׳ עוסק {NUMBER}. {tail}"
     )
 
 
