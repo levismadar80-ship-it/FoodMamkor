@@ -186,8 +186,15 @@ const KNOWN: readonly Known[] = [
 
 type Side = "phone" | "desktop";
 type CatalogRow = { id: string; name: string; slug: string };
+type Listed = { id: string; name?: string; slug?: string; categories?: { id: number }[] };
 type CardPair = { id: string; name: string; heading: string; link: string };
 type PageSample = { keys: string[]; pairs: CardPair[]; catalog: CatalogRow[] | null };
+
+/** How many other listed businesses share the first category of `one`, which is what its «similar» row reads. */
+const sameCategory = (listed: Listed[], one: Listed) => {
+  const first = one.categories?.[0]?.id;
+  return first === undefined ? 0 : listed.filter((p) => p.id !== one.id && p.categories?.some((c) => c.id === first)).length;
+};
 
 // The backend, not the viewport, can change between the two real page reads.
 // Only a tagged, disappearing test record with BOTH of its own painted card
@@ -470,8 +477,13 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
     test.setTimeout(120_000);
     const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
-    const slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
-      .map((p) => p.slug).filter((s): s is string => !!s).slice(0, 3);
+    const listed = stableCatalog((await res.json()) as Listed[]).filter((p) => !!p.slug);
+    // The newest three may have no row at all (28/12, batch #8247), so the
+    // first page is one that must have «עוד בתי עסק»: it needs three others in
+    // its category (OtherBusinesses.jsx, MIN_SIMILAR_BUSINESSES).
+    const withRow = listed.find((p) => sameCategory(listed, p) >= 3);
+    expect(withRow, "no category of the seeded catalog holds four businesses").toBeTruthy();
+    const slugs = [...new Set([withRow!, ...listed.slice(0, 2)].map((p) => p.slug))];
     const ctx = await freshContext(browser, { viewport: { width: 390, height: 844 } });
     const found: string[] = [];
     let seen = 0;
