@@ -96,11 +96,9 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(field).not.toHaveAttribute("aria-invalid");
     expect(screen.queryByText(he.error.api.order_destination_bad_phone)).toBeNull();
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
-    await act(async () => {
-      fireEvent.submit(screen.getByTestId("order-sheet-send"));
-    });
-    const [path, body] = vi.mocked(api.post).mock.calls.at(-1);
-    expect(path).toBe("/producers/me/product-orders/manual");
+    fireEvent.submit(screen.getByTestId("order-sheet-send"));
+    await waitFor(() => expect(vi.mocked(api.post).mock.calls.at(-1)[0]).toBe("/producers/me/product-orders/manual"));
+    const [, body] = vi.mocked(api.post).mock.calls.at(-1);
     expect(body).toMatchObject({ customer_name: "יוסי", phone, producer_id: PRODUCER });
     expect(body).not.toHaveProperty("code");
     expect(body).not.toHaveProperty("repeat_weekly");
@@ -122,11 +120,9 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(hour).toBeInvalid();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.change(hour, { target: { value: "17" } });
-    await act(async () => {
-      fireEvent.submit(screen.getByTestId("order-sheet-send"));
-    });
-    const [path, body] = vi.mocked(api.post).mock.calls.at(-1);
-    expect(path).toBe("/producers/me/product-orders/manual");
+    fireEvent.submit(screen.getByTestId("order-sheet-send"));
+    await waitFor(() => expect(vi.mocked(api.post).mock.calls.at(-1)[0]).toBe("/producers/me/product-orders/manual"));
+    const [, body] = vi.mocked(api.post).mock.calls.at(-1);
     expect(body).toMatchObject({ handover_from: "17:00" });
   });
 

@@ -20,6 +20,7 @@
  *           last pickup day, as services/product_weekdays.py)
  */
 
+import { isDefaultLocale } from "../i18n/languages.js";
 import { formatEventDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { splitKey } from "@/lib/product-variants";
@@ -123,7 +124,7 @@ function seasonLine(product, t, locale) {
   const { available_from: from, available_until: until } = product ?? {};
   if (from && until) {
     // «מ-28 עד 30 בדצמבר»: the month once. English puts it first, so there both.
-    const oneMonth = locale === "he" && from.slice(0, 7) === until.slice(0, 7);
+    const oneMonth = isDefaultLocale(locale) && from.slice(0, 7) === until.slice(0, 7);
     return t("season_between", { from: oneMonth ? String(Number(from.slice(8))) : day(from), until: day(until) });
   }
   if (from) return t("season_from", { from: day(from) });

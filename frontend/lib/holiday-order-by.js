@@ -10,6 +10,7 @@
  *           components/ProducerCard.jsx (`orderByLine`)
  * History:  MEH-4870 (creation, 26/12/2026)
  */
+import { isDefaultLocale } from "../i18n/languages.js";
 import { API_URL } from "@/lib/env";
 import { formatDate, formatEventDate } from "@/lib/format-date";
 import { israelNowParts } from "@/lib/order-window-status";
@@ -55,7 +56,7 @@ function withoutPassed(body) {
 
 /** @param {Date} when @param {string} locale */
 function orderByDay(when, locale) {
-  if (locale === "en") return formatEventDate(when, locale, { weekday: "short", day: "numeric", month: "short" });
+  if (!isDefaultLocale(locale)) return formatEventDate(when, locale, { weekday: "short", day: "numeric", month: "short" });
   return `${formatEventDate(when, locale, { weekday: "narrow" })} ${formatDate(when, locale, "dayMonthShort")}`;
 }
 
