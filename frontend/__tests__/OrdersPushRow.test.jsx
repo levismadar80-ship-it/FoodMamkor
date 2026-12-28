@@ -165,6 +165,8 @@ describe("OrdersPushRow", () => {
       render(intl(<OrdersPushRow />));
       fireEvent.click(await theTest());
       expect(await answer()).toBe(he.error.api.push_test_failed);
+      // The read after the first failure must ask before the answer changes.
+      await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
       apiMock.get.mockResolvedValue({ data: { subscribed: false } });
       fireEvent.click(await theTest());
       await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
@@ -188,6 +190,8 @@ describe("OrdersPushRow", () => {
       fireEvent.click(await theTest());
       await waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
       expect(await answer()).toBe(he.error.api.push_test_failed);
+      // Its last read must not land in the next test, which holds its own.
+      expect(await screen.findByTestId("orders-push-switch")).toBeTruthy();
     });
 
     it("while the state is read again after a failure, nothing can be switched", async () => {
@@ -199,6 +203,9 @@ describe("OrdersPushRow", () => {
       fireEvent.click(button);
       expect(await answer()).toBe(he.error.api.push_test_failed);
       expect(screen.queryByTestId("orders-push-switch")).toBeNull();
+      // The read hashes the endpoint first, off the main thread. Answering
+      // before it has asked would let it settle after this test (red under load).
+      await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
       await act(async () => finish({ data: { subscribed: true } }));
       expect(theSwitch().getAttribute("aria-checked")).toBe("true");
     });
