@@ -2178,9 +2178,6 @@ body:has([aria-modal="true"]:not(
   pointer-events: none;
   z-index: var(--z-decor);
 }
-@media (width >= 1024px) {
-  [data-business-photo="gallery"]::after { content: none; }
-}
 [data-business-actions="photo"] .business-action:focus-visible,
 [data-card-action-surface][data-card-photo] > [data-card-heart]:focus-visible {
   outline-color: #fff;

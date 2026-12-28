@@ -141,7 +141,7 @@ export function ownerQuestionPairs(producer, { city = "", msgCity = "", delivery
  * Labels are resolved by the caller from `whatsapp.question_chips`:
  * `deliveryQuestion` = t("delivery_to_city", { city }), `orderingQuestion` =
  * t("ordering_q"), `paymentQuestion` =
- * t("payment_q") (MEH-3035).
+ * t("payment_q") (MEH-3035), `cancelQuestion` = t("cancel_q").
  *
  * In each returned item, `answered` is true when the row is answered in-page
  * from her own data, and `channel` is the primary_contact_method the row
@@ -153,6 +153,7 @@ export function ownerQuestionPairs(producer, { city = "", msgCity = "", delivery
  *   deliveryQuestion: string,
  *   orderingQuestion: string,
  *   paymentQuestion?: string,
+ *   cancelQuestion?: string,
  * }} labels
  * @returns {{
  *   items: Array<{
@@ -160,7 +161,7 @@ export function ownerQuestionPairs(producer, { city = "", msgCity = "", delivery
  *     label: string,
  *     answered: boolean,
  *     channel: string|null,
- *     source: "delivery"|"payment"|"faq"|"custom",
+ *     source: "delivery"|"payment"|"cancel"|"faq"|"custom",
  *   }>,
  *   usesCustom: boolean,
  *   customCount: number,
@@ -175,7 +176,7 @@ export function resolveProducerQuestions(producer, labels) {
   const usesCustom = custom.length > 0;
   const answered = answeredByOwner(producer);
 
-  /** @type {Array<{id: string, label: string, answered: boolean, channel: string|null, source: "delivery"|"payment"|"faq"|"custom"}>} */
+  /** @type {Array<{id: string, label: string, answered: boolean, channel: string|null, source: "delivery"|"payment"|"cancel"|"faq"|"custom"}>} */
   const items = [];
 
   // Q1 — answered from her delivery data, else a WhatsApp row, else absent.
@@ -212,6 +213,17 @@ export function resolveProducerQuestions(producer, labels) {
       answered: true,
       channel: null,
       source: "payment",
+    });
+  }
+
+  // MEH-4467: «עד מתי אפשר לבטל הזמנה?», from her order settings; 0 hours is an answer.
+  if (producer?.order_cancel_cutoff_hours != null && !answered(labels.cancelQuestion ?? "")) {
+    items.push({
+      id: "cancel",
+      label: labels.cancelQuestion,
+      answered: true,
+      channel: null,
+      source: "cancel",
     });
   }
 

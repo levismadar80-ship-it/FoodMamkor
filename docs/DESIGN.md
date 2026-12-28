@@ -1235,10 +1235,9 @@ screens change the most: such a part is missing an option.
   (`lib/category-registry`, the same pair as its map pin; an unknown category
   gets no glyph), city, then «מאז»; the **status** stays alone on the next line
   (`producer-header-status-line` — Sapir's call: a longer tags row must never
-  crowd it); then `producer-header-tags`, outlined 13px chips on
-  `surface-card` for the fact tags — today only kosher, rendered as ONE chip
-  however many certificates it lists (up to 8 codes wrap inside it), absent
-  when there is nothing to tag; the gluten sentence stays plain text under
+  crowd it). Kosher is ONE outlined chip however many certificates it lists (up
+  to 8 codes wrap inside it), last in the row of badges under the name
+  (`producer-header-tags`, Sapir 28/12; until then a row of its own at the end); the gluten sentence stays plain text under
   all of it. Status tag since MEH-2596 (29/10/2026): dot + 10% tint of the
   status colour; text on its own tint is held by `ContrastMargin.test.js`:
   green text on a green tint is `primary-dark`, not `primary`]. The
@@ -1289,16 +1288,37 @@ screens change the most: such a part is missing an option.
   "0 ביקורות"); a producer with only rating-only reviews shows the pill but no
   excerpt. Numerals stay Latin + bidi-isolated. RTL logical props only.
 - **Business card on a phone (MEH-4467, Sapir 27/12/2026, «כרטיס אחד על
-  התמונה»):** below `lg` the logo (60px), name, facts, next pickup and contact
-  are ONE white card that covers the photo's last 44px (`-mt-11`, phones only).
-  It is the same DOM as the desktop, where `lg:contents` drops the box. It does
-  not cover the photo on the owner's own page (her pencil is there), from `md`
-  («כל התמונות» is there) or with no photo (the masthead has the logo and name).
+  התמונה»):** below `lg` the name, facts, next pickup and contact are ONE
+  white card that covers the photo's last 44px (`-mt-11`, phones only). The logo
+  (80px) stands on the card's top edge, at the start side (Sapir 28/12).
+  It does not cover the photo on the owner's own page (her pencil is there) or
+  with no photo (the masthead has the logo and name, never a badge: with a
+  photo or without, all the badges are one row under it, Sapir 28/12).
   - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
     bare 48px circles beside it; from 3 they are the named grid with «עוד».
     «להזמנה» is the floating pill alone, on screen from the start.
+    The clock line has the look and the start edge of the facts above it, with
+    no divider between them (Sapir 28/12).
   - Does not: the contact button and the named grid, as in the desktop card.
+  - The description is cut after two lines with «עוד» at their end, only when
+    text is really hidden (`BusinessTagline.jsx`, Sapir 28/12).
+- **Business page from `md` (MEH-4467, Sapir 28/12/2026, «שם על תמונה
+  רחבה»):** the same DOM. The photo is as wide as the screen; the logo (100px)
+  and the name stand on it, over a black shade that is part of the text block, so
+  the name stays at 4.1:1 or more even on a plain white photo (large text needs
+  3:1). All other text is in the strip under it: on the photo it hid the picture
+  (Sapir 28/12). No «להזמנה» here:
+  the products are on the first screen. Heart, share and bell are circles on the
+  photo at every width.
+  - The text under the name, by importance, at every width (Sapir 28/12), 12px
+    before the third group: (1) one row of tags, the badges and then the kosher
+    chip; (2) the description, the rating and the facts; (3) when the order is
+    handed over: status, offer, the clock line. The «N days ahead» line shows
+    only without a clock line, whose first slot is already that far ahead.
+  - A name over 32 letters goes one size down by itself (`PageTitle`); on the
+    photo it takes two lines at most. On a phone a badge uses its short label.
+  - «מוצרים» is not a visible heading right under its own tab (`sr-only`).
 - **Business page order (MEH-4467, Sapir 23/12/2026):** photo → name → facts →
   contact → section nav (sticky) → products + questions → «משלוח, שעות
   והגעה» → אודות → reviews → events, group buys, bags, recipes. The practical
@@ -1868,12 +1888,10 @@ cue is `hover:underline` reads as plain text there — Sapir found «ירקות�
 business page that way (iPhone, 08/11), sitting beside «3 ביקורות», which was
 underlined: two links on one line, two languages.
 
-**The treatment** (reference: `ProducerHeader.jsx`, the category link):
+**The treatment:**
 `underline decoration-[1.5px] underline-offset-[5px]` + the decoration in the
 link's own ink at ~35% (`decoration-primary/35`, `decoration-muted/35`, …), and
-on hover the full colour of that ink (`hover:decoration-current`). The
-reference link's ink is `text-text` and it turns primary on hover/focus, so
-its underline follows to primary (`group-hover:decoration-primary`). When the
+on hover the full colour of that ink (`hover:decoration-current`). When the
 link wraps an icon, put the underline on the text span, not on the icon.
 
 **Exempt** — these already carry an always-visible cue, so they keep their
@@ -1884,6 +1902,8 @@ hover-only underline (or none):
   no border, e.g. «נסו שוב», «לשלוח שוב את מייל האימות» — is a link for this rule and gets the
   underline;
 - icon buttons;
+- the facts row under a business's name (category, city, reviews; Sapir 28/12:
+  «לא אהבתי את הקו»): each has its icon, and darker ink than the plain facts;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,
   MapPin, Phone, ArrowSquareOut …), including an arrow that is part of the copy
   («לכל האירועים ←»).

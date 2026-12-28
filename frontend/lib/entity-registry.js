@@ -38,7 +38,8 @@ export const ENTITIES = [
   {
     key: "business",
     routes: ["app/[locale]/producer/[id]", "app/[locale]/[slug]"],
-    files: ["app/[locale]/producer/[id]"],
+    // Heart and share stand on the photo, in the shared gallery (MEH-4467).
+    files: ["app/[locale]/producer/[id]", "components/ImageGallery.jsx"],
     // MEH-3019: «→ חזרה» on a phone, where the breadcrumb no longer shows.
     uses: ["share", "save", "contact"],
     missing: {},

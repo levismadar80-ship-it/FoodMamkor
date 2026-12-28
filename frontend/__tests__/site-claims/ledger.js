@@ -1261,4 +1261,17 @@ export const SITE_CLAIMS = {
       { says: "a customer joins on the site and the group is funded only at the number the business set", check: "pytest:tests/_test_group_buys_api__p01.py::TestFullLifecycle::test_create_join_fund_cancel_reopen" },
     ],
   },
+  "directory.seller.number": {
+    sha: "a0e4b585420f",
+    claims: [
+      { says: "the seller's number is shown once the buyer opens the details", check: "vitest:__tests__/SellerDetails.test.jsx::open: the full seller line and the law line; closing hides them again" },
+      { says: "and the server sends it only then", check: "pytest:tests/test_meh3262_order_windows.py::test_the_sellers_number_leaves_only_when_asked_for" },
+    ],
+  },
+  "directory.seller.no_number_yet": {
+    sha: "04882d8c0264",
+    claims: [
+      { says: "an owner with no number on file reads that it is missing", check: "vitest:__tests__/SellerDetails.test.jsx::no number yet (owner's preview): the same link, and «עוד לא הוזן» when open" },
+    ],
+  },
 };
