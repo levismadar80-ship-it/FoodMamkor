@@ -34,6 +34,7 @@ import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import CalendarView from "@/components/CalendarView";
+import EventsCalendarCard from "@/components/EventsCalendarCard";
 // MEH-2497: the date-rail row (and its row normalizer) now lives in one shared
 // component, so the home «אירועים קרובים» preview renders the same row.
 import EventEntryRow, { CATEGORY_ICON, toEventEntry } from "@/components/EventEntryRow";
@@ -667,6 +668,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           />
         )}
       </section>
+
+      {/* Not over a skeleton, for the reason of the line below. */}
+      {settled && !isExp && <EventsCalendarCard city={city} cityName={cityLabel(city)} />}
 
       {/* Design pass 09/12 (Sapir chose it): «הוסיפו אירוע / חוויה» is for
           business owners, so it left the tab row at the top, where every

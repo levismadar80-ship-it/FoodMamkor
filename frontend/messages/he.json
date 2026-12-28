@@ -5138,6 +5138,14 @@
         "login": "כבר רשומים? התחברו"
       },
       "no_results_title": "לא נמצאו תוצאות",
+      "calendar_feed": {
+        "title_city": "אירועים ב{city}, ביומן שלכם",
+        "title_all": "האירועים ביומן שלכם",
+        "body": "אירוע חדש יופיע ביומן לבד, בלי הרשמה ובלי מייל.",
+        "iphone": "הוספה ליומן באייפון",
+        "google": "הוספה ליומן Google",
+        "google_note": "ב-Google מוסיפים במחשב, ואז היומן מופיע גם בטלפון."
+      },
       "no_events_in_city": "אין כרגע אירועים ב{city}",
       "no_experiences_in_city": "אין כרגע חוויות ב{city}",
       "no_results_cta": "ניקוי הסינון",

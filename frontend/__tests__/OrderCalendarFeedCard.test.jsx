@@ -22,7 +22,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 import api from "@/lib/api";
 import OrderCalendarFeedCard from "@/components/dashboard/orders/OrderCalendarFeedCard";
-import { googleHref, webcalHref } from "@/lib/order-feed";
+import { googleHref, webcalHref } from "@/lib/calendar-links";
 import { confirmAsked } from "./helpers/ask-first";
 
 const LINK = "https://mehamakor.co.il/api/calendar/orders/abc_DEF-123.ics";

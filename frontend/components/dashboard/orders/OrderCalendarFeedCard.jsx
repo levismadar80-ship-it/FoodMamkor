@@ -26,7 +26,8 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
-import { createFeed, deleteFeed, googleHref, loadFeedState, webcalHref } from "@/lib/order-feed";
+import { googleHref, webcalHref } from "@/lib/calendar-links";
+import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
 

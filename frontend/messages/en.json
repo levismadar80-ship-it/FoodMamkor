@@ -5138,6 +5138,14 @@
         "login": "Already registered? Sign in"
       },
       "no_results_title": "No results found",
+      "calendar_feed": {
+        "title_city": "Events in {city}, in your calendar",
+        "title_all": "Events in your calendar",
+        "body": "A new event shows up in your calendar by itself. No sign-up, no email.",
+        "iphone": "Add to iPhone calendar",
+        "google": "Add to Google Calendar",
+        "google_note": "For Google, add it on a computer; it then shows on your phone too."
+      },
       "no_events_in_city": "No events in {city} right now",
       "no_experiences_in_city": "No experiences in {city} right now",
       "no_results_cta": "Clear filters",
