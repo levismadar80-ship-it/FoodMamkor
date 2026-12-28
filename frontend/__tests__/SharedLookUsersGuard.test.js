@@ -18,10 +18,18 @@ import path from "node:path";
 
 const ROOT = path.resolve(__dirname, "..");
 const DIRS = ["app", "components", "lib", "hooks"];
-const EXPORTED = /export const ([A-Z][A-Z0-9_]+)\s*=\s*([^;]*);/g;
-const CLASSES = /["'`][^"'`]*(?<![\w-])(?:bg-|text-|rounded|border|px-|py-|h-|w-|flex|font-|shadow)/;
-// On an element: not a selector, and not a line of a comment.
-const TABLIST = /^(?!\s*(?:\*|\/\/)).*(?<!\[)role=\{?["'`]tablist["'`]/m;
+/** The upper-case constants a file exports, with their source. @param {string} src */
+const exportedConstants = (src) =>
+  src.split("export const ").slice(1).map((part) => {
+    const [name] = part.split(/[\s=:]/, 1);
+    return { name, value: part.slice(name.length).split(";", 1)[0] };
+  }).filter(({ name }) => name.length > 1 && name === name.toUpperCase());
+const CLASS_START = ["bg-", "text-", "rounded", "border", "px-", "py-", "h-", "w-", "flex", "font-", "shadow"];
+/** @param {string} value  the source of a constant */
+const holdsClasses = (value) => value.split(/[\s"'`]/).some((word) => CLASS_START.some((start) => word.startsWith(start)));
+/** On an element: not a selector, and not a line of a comment. @param {string} line */
+const drawsTabs = (line) =>
+  /role=\{?["'`]tablist/.test(line) && !line.includes("[role=") && !/^(\*|\/\/)/.test(line.trim());
 
 const ONE_USER = new Set([
   "SECTION_HEADING_CLASSES", "HEADING_TONE", "TEMPLATE_WIDTH",
@@ -53,8 +61,8 @@ function looksWithOneUser(files) {
   const found = [];
   for (const [file, src] of Object.entries(files)) {
     if (!file.startsWith("components/ui/")) continue;
-    for (const [, name, value] of src.matchAll(EXPORTED)) {
-      if (!CLASSES.test(value)) continue;
+    for (const { name, value } of exportedConstants(src)) {
+      if (!holdsClasses(value)) continue;
       const word = new RegExp(`\\b${name}\\b`);
       const users = Object.keys(files).filter((f) => f !== file && files[f].includes(name) && word.test(files[f]));
       if (users.length < 2) found.push(name);
@@ -64,7 +72,7 @@ function looksWithOneUser(files) {
 }
 
 /** @param {Record<string, string>} files */
-const tabRows = (files) => Object.keys(files).filter((f) => TABLIST.test(files[f]));
+const tabRows = (files) => Object.keys(files).filter((f) => files[f].split("\n").some(drawsTabs));
 
 describe("a look in components/ui is really shared (MEH-4467)", () => {
   const files = readTree();
