@@ -52,6 +52,8 @@ COUNTED = re.compile(
     r"(?im)^[>\s\-\[\]x]*checked:\W*(\d+) ?(?:of|/|מתוך) ?(\d+)\b([^\n]*?)\bnot checked:([^\n]*)$"
 )
 CHECKED_NA = re.compile(r"(?im)^[>\s\-\[\]x]*checked:\W*n/a\W+\w.{9,}")
+# No valid result now: never looked at, too old, or its files changed since.
+OWED = {"unchecked", "expired", "changed"}
 NONE = re.compile(r"(?i)^\W*(?:none|nothing|אין)?\W*$")
 QUOTED = re.compile(r"«[^»\n]*»|“[^”\n]*”|\"[^\"\n]*\"|`[^`\n]*`|(?m:^>.*$)")
 SCOPES = {
@@ -243,6 +245,12 @@ def scope_of(text: str) -> str:
     return named[0] if len(named) == 1 else ""
 
 
+def names_in(rest: str) -> list[str]:
+    """The names after «not checked:», one between commas; a reason goes in brackets."""
+    words = re.split(r"[,;]", re.sub(r"\([^)]*\)", " ", rest))
+    return [w for w in (x.strip().rstrip(".").strip() for x in words) if w]
+
+
 def count_fault(n: int, m: int, rest: str) -> str:
     """What is wrong with the numbers of one `Checked:` line, read alone."""
     if n > m:
@@ -253,22 +261,33 @@ def count_fault(n: int, m: int, rest: str) -> str:
         return (
             f"{n} of {m} is all of them, and the line names some that were not checked"
         )
+    if n < m and len(set(names_in(rest))) != m - n:
+        return (
+            f"{m - n} were not checked and the line names {len(set(names_in(rest)))} "
+            "(a comma between names, a reason in brackets)"
+        )
     return ""
 
 
 def list_fault(scope: str, m: int, rest: str, rows: list[dict]) -> str:
-    """A claim about the whole site against the tracker: its total, and every
-    row nobody recorded must be named as not checked."""
+    """A claim about the whole site against the tracker: its total, names that
+    are rows of it, and exactly the rows that hold no valid result now. Pass the
+    rows with `expired` or `changed` as their result where that is so."""
     looks = {r["item"]: r for r in rows if r["kind"] == scope and r["check"] == "look"}
     if m != len(looks):
         return f"the tracker lists {len(looks)} {scope} rows, not {m}"
-    named = {w.strip(" .,;()") for w in re.split(r"[,;\s]+", rest)} & set(looks)
-    unseen = {i for i, r in looks.items() if r["result"] == "unchecked"} - named
-    if unseen:
+    named = set() if NONE.match(rest) else set(names_in(rest))
+    if unknown := named - set(looks):
+        return f"no {scope} row in the tracker is called «{min(unknown)[:60]}»"
+    owed = {i for i, r in looks.items() if r["result"] in OWED}
+    if unseen := owed - named:
+        first = min(unseen)
         return (
-            f"{len(unseen)} {scope} rows are «unchecked» in the tracker and not named, "
-            f"such as {min(unseen)}"
+            f"{len(unseen)} {scope} rows are not checked in the tracker and not named, "
+            f"such as {first} («{looks[first]['result']}»)"
         )
+    if known := named - owed:
+        return f"{min(known)} is named as not checked, and the tracker says «{looks[min(known)]['result']}»"
     return ""
 
 

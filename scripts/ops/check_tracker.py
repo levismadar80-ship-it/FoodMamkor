@@ -854,6 +854,8 @@ def claim_faults() -> list[str]:
     ]
     rows = [{"kind": k, "item": i, "check": "look", "result": r} for k, i, r in looks]
     seen = [{**r, "result": "passed"} for r in rows]
+    never = [{**r, "result": "unchecked"} for r in rows]
+    old = [{**r, "result": "expired" if r["item"] == "/a" else "passed"} for r in rows]
     done, no = "All pages checked.\nChecked: ", "no count line"
     fails = []
     for body, want, data in (
@@ -880,7 +882,15 @@ def claim_faults() -> list[str]:
         ("All pages checked.\n- **Checked:** 2/3, **not checked:** `/dev`", "", rows),
         (done + "3 of 3 pages, not checked: none", "", seen),
         (done + "3 of 3 pages, not checked: none", "«unchecked»", rows),
-        (done + "2 of 3 pages, not checked: a page", "such as /dev", rows),
+        (done + "3 of 3 pages, not checked: none", "«expired»", old),
+        (done + "2 of 3 pages, not checked: /dev (no data here)", "", rows),
+        # The numbers and the names say one thing.
+        (done + "2 of 3 pages, not checked: /, /a, /dev", "names 3", never),
+        (done + "0 of 3 pages, not checked: /, /a, /dev", "", never),
+        (done + "1 of 3 pages, not checked: /dev, /dev", "names 1", rows),
+        (done + "1 of 3 pages, not checked: /dev, /x", "called «/x»", rows),
+        (done + "1 of 3 pages, not checked: /dev, /a", "says «passed»", rows),
+        (done + "2 of 3 pages, not checked: a page", "called «a page»", rows),
         (done + "9 of 9 pages, not checked: none", "lists 3", seen),
         # A count of another list is no answer.
         (done + "1 of 1 parts, not checked: none", no, seen),
@@ -914,6 +924,22 @@ def claim_faults() -> list[str]:
     return fails
 
 
+def rows_now(base: Path, rows: list[dict], today: str) -> list[dict]:
+    """The rows with what they are worth today: `expired` after their days,
+    `changed` when their files changed since the check."""
+    days = valid_days(base)
+    moved = {(r["item"], r["check"]) for r in changes.changed_since(base, rows)[0]}
+    return [
+        {
+            **r,
+            "result": "changed"
+            if (r["item"], r["check"]) in moved
+            else state_of(r, days, today),
+        }
+        for r in rows
+    ]
+
+
 def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
     names = changes.pr_notes(
         base,
@@ -929,7 +955,11 @@ def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
             f'"{name}" look passed|found --evidence <link> --commit <sha>. Not a check of the whole page? '
             "Add to the PR body: Tracked: n/a, <why>"
         )
-    said = changes.claim(body.read_text(encoding="utf-8"), load(base))
+    text = body.read_text(encoding="utf-8")
+    # The git history is read only for a claim about the whole site.
+    said = changes.claim(text, []) and changes.claim(
+        text, rows_now(base, load(base), today)
+    )
     if said:
         print(
             f"{'FAIL' if blocking else 'WARNING (blocks from ' + PR_BLOCK_FROM + ')'} the PR body says {said}. "
