@@ -440,7 +440,6 @@ duplicate	3	כל הכלים לבתי עסק
 duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
-duplicate	3	כשרות
 duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
 duplicate	3	לדף של {name}
@@ -500,7 +499,6 @@ duplicate	3	תנאים לבתי עסק
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
-duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
 duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
@@ -525,6 +523,7 @@ duplicate	4	טעימות
 duplicate	4	כותרת
 duplicate	4	כניסה
 duplicate	4	כניסה חופשית
+duplicate	4	כשרות
 duplicate	4	כתבו לנו
 duplicate	4	לכל בתי העסק
 duplicate	4	ללא גלוטן
@@ -548,6 +547,7 @@ duplicate	4	שולחים…
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
+duplicate	5	אלרגנים
 duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
@@ -592,7 +592,6 @@ duplicate	9	איסוף עצמי
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct
-unused	admin.common.no_data
 unused	admin.reports.remove_reason_prompt
 unused	auth.register.producer.preflight.duration
 unused	business_features.note_line

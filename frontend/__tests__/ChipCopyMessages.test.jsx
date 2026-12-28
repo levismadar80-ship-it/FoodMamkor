@@ -42,7 +42,8 @@ describe("MEH-2748 — chip registries carry no words", () => {
     for (const key of AXIS_KEYS) {
       expect(msgs.filter_axes[key].label, key).toBeTruthy();
       // subtext exists exactly where the axis says it does
-      expect(Boolean(msgs.filter_axes[key].subtext), `${key}.subtext`).toBe(FILTER_AXES[key].hasSubtext);
+      expect(Boolean(msgs.filter_axes[key].subtext), `${key}.subtext`).toBe(FILTER_AXES[key].hasSubtext && !FILTER_AXES[key].subtextKey);
+      if (FILTER_AXES[key].subtextKey) expect(at(msgs, FILTER_AXES[key].subtextKey), `${key}.subtextKey`).toBeTruthy();
     }
   });
 
@@ -57,6 +58,7 @@ describe("MEH-2748 — chip registries carry no words", () => {
     expect(LABEL_KEY_AXES.sort()).toEqual([
       ...CUISINE_STYLE_CODES.map(cuisineAxisKey),
       ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467: «מי משגיח»
+      "accessible_entrance", "delivery_nationwide", // MEH-4467: the business page's own words
       "event", "experience", "group_buy", "kashrut_dairy", "kashrut_meat", "kashrut_parve", "rescue_today",
     ].sort());
     for (const key of LABEL_KEY_AXES) {

@@ -162,6 +162,8 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
     "price_up_to": {
         "type": "integer",
         "enum": list(PRICE_LIMITS),
+        "minimum": min(PRICE_LIMITS),
+        "maximum": max(PRICE_LIMITS),
         "description": "Only businesses with at least one product at up to this price in shekels, by the price as listed: for an item, or for a kilo. Not a price level of the business.",
     },
     "sort": {

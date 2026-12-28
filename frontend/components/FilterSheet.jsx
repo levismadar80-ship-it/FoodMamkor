@@ -17,11 +17,10 @@ import { SupervisorFilterNote } from "@/components/KashrutSupervision";
 import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
+import AllergenNote from "@/components/AllergenNote";
 import Pressable from "@/components/ui/Pressable";
-import ShowMore from "@/components/ui/ShowMore";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
-import { toggleInSet } from "@/lib/toggle-in-set";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
@@ -75,17 +74,17 @@ import { scrollBehavior } from "@/lib/reduced-motion";
  *           23/12 (Sapir): the explanations are behind an ⓘ again, opened in
  *           place under the option (FilterOption), not in a bubble.
  *           28/12 (Sapir): rows with a box instead of pills in two columns, and
- *           «השגחה של בד״ץ או רב» open, its line behind an ⓘ, instead of a
- *           folded «מי משגיח».
+ *           «השגחה של בד״ץ או רב» for «מי משגיח». Topics that rule a business out
+ *           stand open; the rest open from their heading (FOLDED_GROUPS).
  */
 
-// Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
+// History of the section order; the one that holds is GROUP_ORDER below.
 // MEH-3824: the offer switches lead (Sapir 25/11, the mock she picked). On
 // /producers these groups have no chips, so they render nothing there.
 // MEH-4222 (Sapir 3/12): «איך מקבלים» (service) then «איך מזמינים» (ordering)
 // lead the listing groups — the two questions the visitor asked, kept apart.
 // MEH-4237 (Sapir 3/12): the two questions every visitor asks lead, then diet,
-// then «מקור ואיכות»; the map-only offer switches close the sheet. Booking,
+// then source and quality; the map-only offer switches close the sheet. Booking,
 // Wolt and Airbnb all open their filter panels on the fulfilment / booking
 // questions and leave promotions to the end.
 // MEH-4368: «סגנון מטבח» follows diet: both answer «what food», and a style
@@ -96,7 +95,14 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 // topic, «איך מזמינים ומקבלים».
 // MEH-4467: the supervising bodies are a topic of their own, never under a kosher
 // heading: some have no rabbinate certificate (lib/filter-taxonomy.js).
-const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "supervisor", "offers"];
+// MEH-4467 (Sapir 28/12): from what rules a business out to what only helps
+// choose. When and how to receive, then kashrut, who supervises (its sibling, not
+// under it), diet, allergens, cuisine, and price with quality last.
+const GROUP_ORDER = ["when", "service", "kashrut", "supervisor", "diet", "allergens", "cuisine", "quality", "offers"];
+// What rules a business out stands open; long lists that matter to a few, and what
+// only narrows, wait closed behind their heading (it opens when one of their
+// choices is on, and says how many are). The phone budget: e2e flow 76.
+const FOLDED_GROUPS = ["supervisor", "allergens", "cuisine", "quality"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
@@ -135,8 +141,9 @@ function chipSubtext(chip, withBadgeCopy) {
 const GROUP_CHIP_ORDER = {
   // MEH-4222: on_site left (folded into pickup_points, Sapir 03/12).
   when: ["open_for_orders_now", "open_saturday"],
-  service: ["has_delivery", "pickup_points", "free_delivery", "site_orders"],
-  quality: ["verified", "kosher"],
+  service: ["has_delivery", "pickup_points", "delivery_nationwide", "free_delivery", "site_orders", "accessible_entrance"],
+  kashrut: ["kosher", "no_kashrut_certificate"],
+  quality: ["price_30", "price_50", "well_rated", "verified", "grass_fed"],
 };
 // MEH-1862: the chip SET is now a parameter, so /producers can mount this sheet
 // with its own axes. `source` defaults to TOGGLE_CHIPS, which is what /map has
@@ -185,10 +192,8 @@ const PANEL_MIN_HEIGHT = 240;
 // The pinned bar between the header and the panel, with the gap under it.
 const PANEL_BAR_HEIGHT = 62;
 
-// A long topic (ten supervising bodies, the cuisines) opens on its first
-// choices, so the panel stays short; «הצגת עוד אפשרויות» stands under them.
-const LONG_TOPIC = 5;
-const FIRST_CHOICES = 4;
+/** The line that explains every choice of a topic. */
+const GROUP_NOTE_ID = { supervisor: "filter-supervisor-note", allergens: "filter-allergens-note" };
 
 /** The apply button's sentence per list. */
 const APPLY_KEY = {
@@ -263,9 +268,8 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
-  // The long topics the visitor opened, and the later choices they turned off:
-  // such a row stays, so the focus is not lost and a mistaken tap can be undone.
-  const [opened, setOpened] = useState(() => new Set());
+  // FOLDED_GROUPS the visitor opened or closed; one not here follows its choices.
+  const [folds, setFolds] = useState(() => /** @type {Record<string, boolean>} */ ({}));
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
   const holdChoices = choices === "hold";
   // Gave up waiting: every choice, and no late numbers that would drop some.
@@ -409,10 +413,11 @@ export default function FilterSheet({
 
   // Every choice in the panel is the same row (MEH-3080, 22/12), with an ⓘ
   // after its words when it carries an explaining line.
-  const renderOption = (chip, { note = null, describedBy = undefined, inset = false, hidden = false } = {}) => (
-    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} inset={inset} hidden={hidden} active={!!chipState[chip.key]}
+  const renderOption = (chip, { note = null, describedBy = undefined, inset = false } = {}) => (
+    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} inset={inset} active={!!chipState[chip.key]}
       onToggle={() => {
-        if (chipState[chip.key]) setOpened((before) => new Set(before).add(`chip:${chip.key}`));
+        // The topic stays open under the finger when its last choice goes off.
+        if (FOLDED_GROUPS.includes(chip.group)) setFolds((before) => ({ ...before, [chip.group]: true }));
         onToggleChip(chip.key);
       }} testId={`chip-${chip.key}`}
       note={note} noteId={`chip-subtext-${chip.key}`} noteLabel={t("filters.sheet.info_aria", { label: chip.label })}
@@ -426,7 +431,12 @@ export default function FilterSheet({
   };
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
-  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(shownCounts, chip.key) !== 0;
+  // `gate: "facet"`: only a number brings it in (lib/filter-taxonomy.js).
+  const leavesSome = (chip) => {
+    if (chipState[chip.key]) return true;
+    const count = facetCountFor(shownCounts, chip.key);
+    return FILTER_AXES[chip.key]?.gate === "facet" ? Boolean(count) : count !== 0;
+  };
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
@@ -513,10 +523,7 @@ export default function FilterSheet({
           const dietAnyProduct =
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
-          // The choices that fold: past the first ones, off, and not just turned off.
-          const later = rest.length > LONG_TOPIC
-            ? rest.slice(FIRST_CHOICES).filter((chip) => !chipState[chip.key] && !opened.has(`chip:${chip.key}`))
-            : [];
+          const on = groupChips.filter((chip) => chipState[chip.key]).length;
           return (
           <FilterSheetSection
             key={group}
@@ -525,21 +532,28 @@ export default function FilterSheet({
               id: "filter-supervisor-note",
               label: t("filters.sheet.info_aria", { label: t("filters.sheet.group_supervisor") }),
               note: <SupervisorFilterNote />,
-              shown: groupChips.some((chip) => chipState[chip.key]),
+              shown: on > 0,
+            } : dietAnyProduct.length > 0 ? {
+              // MEH-2169 / MEH-1508: said once, for the any-product choices.
+              id: "filter-diet-scope",
+              label: t("filters.sheet.info_aria", { label: t("filters.sheet.group_diet") }),
+              note: <p className="m-0 text-xs text-fg-muted">{t("filters.sheet.diet_scope")}</p>,
+              shown: false,
+            } : null}
+            fold={FOLDED_GROUPS.includes(group) ? {
+              open: folds[group] ?? on > 0,
+              onToggle: () => setFolds((before) => ({ ...before, [group]: !(before[group] ?? on > 0) })),
+              count: on,
+              testId: `filter-fold-${group}`,
             } : null}
           >
             {extra}
-            {/* MEH-2169 / MEH-1508: the scope line is said once for the
-                any-product pills and stands above them only. A business-scope
-                diet pill (none ships today, MEH-2677) carries its own line. */}
-            {dietAnyProduct.length > 0 && (
-              <div className="space-y-2">
-                <p id="filter-diet-scope" className="m-0 text-xs text-fg-muted">{t("filters.sheet.diet_scope")}</p>
-                <FilterOptionList data-testid="filter-diet-any-list">
-                  {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
-                </FilterOptionList>
-              </div>
-            )}
+            {/* Said before the choice, not behind an ⓘ: it is about safety. */}
+            {group === "allergens" && <AllergenNote id="filter-allergens-note" />}
+            {/* A business-scope diet choice (none ships today, MEH-2677) carries its own line. */}
+            {dietAnyProduct.length > 0 && <FilterOptionList data-testid="filter-diet-any-list">
+              {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
+            </FilterOptionList>}
             {rest.length > 0 && <FilterOptionList data-testid={`filter-group-${group}`}>
               {rest.map((chip) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
@@ -547,7 +561,7 @@ export default function FilterSheet({
                 const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
                 return (
                   <Fragment key={chip.key}>
-                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined, hidden: !opened.has(group) && later.includes(chip) })}
+                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: GROUP_NOTE_ID[group] })}
                     {children.length > 0 && (
                       <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
                         {children.map((c) => renderOption(c, { inset: true }))}
@@ -557,11 +571,6 @@ export default function FilterSheet({
                 );
               })}
             </FilterOptionList>}
-            {later.length > 0 && (
-              <ShowMore size="inline" expanded={opened.has(group)} data-testid={`filter-more-${group}`}
-                label={t(opened.has(group) ? "filters.sheet.show_less" : "filters.sheet.show_more")}
-                onClick={() => setOpened((before) => toggleInSet(before, group))} />
-            )}
             {group === "service" && serviceExtra}
           </FilterSheetSection>
           );

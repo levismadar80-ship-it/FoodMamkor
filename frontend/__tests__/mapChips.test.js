@@ -78,9 +78,9 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     expect(keys).not.toContain("organic");
   });
 
-  it("MEH-1087: kosher is a quality-group toggle with the locked label", () => {
+  it("MEH-1087: kosher is a kashrut-group toggle with the locked label", () => {
     const kosher = TOGGLE_CHIPS.find((c) => c.key === "kosher");
-    expect(kosher).toMatchObject({ label: "כשרות מאומתת", group: "quality" });
+    expect(kosher).toMatchObject({ label: "כשרות מאומתת", group: "kashrut" });
   });
 
   // This assertion used to read "no pickup toggle exists in TOGGLE_CHIPS", on

@@ -51,6 +51,7 @@ from sqlalchemy.orm import Session
 from app.cuisine_styles import CUISINE_STYLES
 from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.models import Producer
+from app.allergens import FILTER_ALLERGENS
 from app.services import llm_query_fallback, semantic_search
 from app.services.listing_extra_filters import PRICE_LIMITS
 from app.services.natural_search import search_condition
@@ -253,11 +254,6 @@ FACET_FLAGS = (
     "in_season",
     *OFFER_KEYS,
 )
-
-
-# MEH-4467: the allergens the panel offers, the seven of «התאמה אישית»
-# (frontend/lib/personal-match.js ALLERGEN_OPTIONS).
-FILTER_ALLERGENS = ("peanuts", "tree_nuts", "sesame", "eggs", "milk", "soy", "fish")
 
 
 def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:

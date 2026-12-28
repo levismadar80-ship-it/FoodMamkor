@@ -647,6 +647,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       })
       .toBe(true);
     await filtersButton(page).click();
+    // «מחיר ואיכות» waits closed behind its heading (MEH-4467).
+    await sheetPanel(page).getByTestId("filter-fold-quality").click();
     const verified = sheetPanel(page).getByTestId("chip-verified");
     await expect(verified).toBeVisible();
     await verified.click();

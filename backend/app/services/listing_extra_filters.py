@@ -114,9 +114,9 @@ def well_rated_condition() -> ColumnElement[bool]:
 
 
 def price_condition(limit: int) -> ColumnElement[bool]:
-    """MEH-4467, «מחיר»: at least one public product priced up to `limit` ₪, by
+    """MEH-4467, «מחיר»: at least one public product priced up to `limit` shekels, by
     the price written on it: of a unit, or of a kilo. A price for 100 grams is
-    counted for the kilo, or a cheese at ₪25 for 100 grams would pass as cheap.
+    counted for the kilo, or a cheese at 25 shekels for 100 grams would pass as cheap.
     It says something of a product, not of the business. No price is not in."""
     price = case(
         (Product.price_unit == "100g", Product.price_min * 10),

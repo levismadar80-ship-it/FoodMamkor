@@ -52,7 +52,7 @@ const ALL_KEYS = Object.keys(FILTER_AXES);
 const SURFACES = ["home", "producers", "map"];
 const SCOPES = ["business", "any-product", "facility"];
 const EVIDENCE = ["self-declared", "admin-verified", "system"];
-const GROUPS = ["offers", "happenings", "diet", "cuisine", "supervisor", "quality", "service", "ordering", "when"]; // MEH-4368: «סגנון מטבח» // MEH-3824: the two map-only offer groups; MEH-4222: «איך מזמינים»
+const GROUPS = ["offers", "happenings", "diet", "cuisine", "supervisor", "quality", "service", "ordering", "when", "kashrut", "allergens", "price"]; // MEH-4368: «סגנון מטבח» // MEH-3824: the two map-only offer groups; MEH-4222: «איך מזמינים»
 
 describe("MEH-2130 — axis declarations are complete and well-formed", () => {
   it("every axis declares label, scope, evidence, group and surfaces", () => {
@@ -82,7 +82,8 @@ describe("MEH-2130 — axis declarations are complete and well-formed", () => {
       // non-empty `filter_axes.<key>.subtext` exists (false ⇒ FilterSheet falls
       // back to a BADGE_CONFIG tooltip).
       expect(typeof axis.hasSubtext, `${key}.hasSubtext`).toBe("boolean");
-      const sub = he.filter_axes[key]?.subtext;
+      const from = axis.subtextKey?.split(".").reduce((node, part) => node?.[part], he); // MEH-4467: a line shared with another axis
+      const sub = axis.subtextKey ? from : he.filter_axes[key]?.subtext;
       expect(
         axis.hasSubtext ? typeof sub === "string" && sub.length > 0 : sub === undefined,
         `${key}.hasSubtext disagrees with he.json`,
@@ -95,7 +96,9 @@ describe("MEH-2130 — axis declarations are complete and well-formed", () => {
       // MEH-2677: the "100% " prefix exemption (MEH-1508) is gone with the
       // prefix itself — labels are Hebrew letters and spaces only again.
       // MEH-4467: a supervising body is a proper name and may carry a second one in brackets.
-      expect(heLabel(key), key).toMatch(FILTER_AXES[key].group === "supervisor" ? /^[֐-׿ ()]+$/ : /^[֐-׿ ]+$/);
+      // MEH-4467: a price and a rating are said by their number.
+      const own = { supervisor: /^[֐-׿ ()]+$/, price: /^[֐-׿ ]+\d+ ₪$/ }[FILTER_AXES[key].exclusive ?? FILTER_AXES[key].group];
+      expect(heLabel(key), key).toMatch(key === "well_rated" ? /^[֐-׿ ]+4[֐-׿ ]+$/ : own ?? /^[֐-׿ ]+$/);
     }
   });
 

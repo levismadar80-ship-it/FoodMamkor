@@ -5,6 +5,7 @@ import api from "@/lib/api";
 // MEH-1774: read-only import — the round-trip guard below asserts against the
 // SAME array ProducersClient.initChipsFromParams iterates, which is what makes
 // `?<chip.key>=1` correct for every key by construction rather than by luck.
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { CHIPS_CONFIG, GATED_DIET_KEYS } from "@/lib/producer-filters";
 import { trackEvent } from "@/lib/analytics";
 
@@ -97,7 +98,7 @@ describe("homepage attribute chips → /producers deep-link (MEH-1774)", () => {
     // MEH-4379: 12 → 16, the four kosher refinements. Ungated on purpose: the
     // sheet draws them only under «כשרות מאומתת» while it is on (UNGATED).
     // MEH-4368: 16 → 24, the eight «סגנון מטבח» styles, each count-gated at 1.
-    expect(CHIPS_CONFIG).toHaveLength(37); // MEH-4074: + free_delivery; MEH-4476: + no_kashrut_certificate; MEH-4475: + open_saturday (gated); MEH-2598: + on_site; MEH-4000: + site_orders (gated); MEH-4222: − on_site
+    expect(CHIPS_CONFIG).toHaveLength(49); // MEH-4467: + 12 (3 gated, 7 allergens and 2 prices by the panel's counts); MEH-4074: + free_delivery; MEH-4476: + no_kashrut_certificate; MEH-4475: + open_saturday (gated); MEH-2598: + on_site; MEH-4000: + site_orders (gated); MEH-4222: − on_site
     const UNGATED = [
       "kosher", "has_delivery", "verified",
       "pickup_points",  // MEH-2130 — see the note above
@@ -110,7 +111,10 @@ describe("homepage attribute chips → /producers deep-link (MEH-1774)", () => {
     // GATED_DIET_KEYS, which is the diet-coverage list. Listing it here would
     // claim it is ungated, which is false; the exemption is named instead so
     // the leak detector still fails on a genuinely ungated new chip.
-    const GATED_ELSEWHERE = ["open_for_orders_now"];
+    // MEH-4467: `gate: "facet"` axes are gated by FilterSheet, on the server's counts.
+    const byCounts = CHIPS_CONFIG.map((c) => c.key).filter((key) => FILTER_AXES[key].gate === "facet");
+    expect(byCounts).toHaveLength(9);
+    const GATED_ELSEWHERE = ["open_for_orders_now", ...byCounts];
     for (const chip of CHIPS_CONFIG) {
       expect(
         UNGATED.includes(chip.key) ||
@@ -255,7 +259,7 @@ describe("chip deep-link carries delivery context (MEH-1826)", () => {
     expect(params.get("city")).toBe("ירושלים");
   });
 
-  it("context rides along for ALL 37 chip keys, not just משלוח", () => {
+  it("context rides along for ALL 49 chip keys, not just משלוח", () => {
     withContext("חיפה", "שלישי");
     const { result } = renderHook(() => useHomePage());
 
@@ -267,6 +271,6 @@ describe("chip deep-link carries delivery context (MEH-1826)", () => {
       expect(params.get("city")).toBe("חיפה");
       expect(params.getAll("delivery_days")).toEqual(["שלישי"]);
     }
-    expect(CHIPS_CONFIG).toHaveLength(37);  // MEH-4074: + free_delivery; MEH-4476, MEH-4475, MEH-4368, MEH-4379, MEH-4222, MEH-4000, MEH-1934, MEH-2047, MEH-2130, MEH-2131, MEH-2598, MEH-1508, MEH-2677, MEH-2767
+    expect(CHIPS_CONFIG).toHaveLength(49);  // MEH-4467; MEH-4074: + free_delivery; MEH-4476, MEH-4475, MEH-4368, MEH-4379, MEH-4222, MEH-4000, MEH-1934, MEH-2047, MEH-2130, MEH-2131, MEH-2598, MEH-1508, MEH-2677, MEH-2767
   });
 });

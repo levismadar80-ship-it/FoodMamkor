@@ -68,50 +68,89 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  // Sapir 28/12: the bodies are in sight, and their line is behind an ⓘ. It
-  // comes back by itself once a body is picked, for it is about that choice.
-  it("the supervising bodies are open; their line opens by the ⓘ, and by itself while one is on (MEH-4467)", () => {
-    const { props, rerender } = renderSheet();
-    const note = screen.getByTestId("filter-supervisor-note");
-    const landa = screen.getByTestId("chip-supervisor_landa");
-    expect(landa).toBeVisible();
-    expect(note).not.toBeVisible();
-    expect(landa.getAttribute("aria-describedby").split(" ")).toContain("filter-supervisor-note");
-    fireEvent.click(screen.getByTestId("filter-supervisor-note-info"));
-    expect(note).toBeVisible();
-    fireEvent.click(screen.getByTestId("filter-supervisor-note-info"));
-    expect(note).not.toBeVisible();
-    rerender(<FilterSheet {...props} chipState={{ supervisor_landa: true }} />);
-    expect(note).toBeVisible();
-    expect(screen.queryByTestId("filter-supervisor-note-info")).toBeNull();
-    rerender(<FilterSheet {...props} chipState={{}} />);
-    expect(note).not.toBeVisible();
+  // Sapir 28/12: the long lists that matter to a few stand closed behind their
+  // heading. 0 on × many on, closed × open, and one that came with a link.
+  describe("the closed topics (MEH-4467)", () => {
+    const fold = () => screen.getByTestId("filter-fold-supervisor");
+    const landa = () => screen.getByTestId("chip-supervisor_landa");
+
+    it("closed with nothing on; a tap opens every choice, and the line waits behind its ⓘ", () => {
+      renderSheet();
+      expect(fold()).toHaveAttribute("aria-expanded", "false");
+      expect(fold()).toHaveTextContent(/^filters\.sheet\.group_supervisor$/);
+      expect(landa()).not.toBeVisible();
+      expect(screen.queryByTestId("filter-supervisor-note-info")).toBeNull();
+      fireEvent.click(fold());
+      expect(fold()).toHaveAttribute("aria-expanded", "true");
+      const all = TOGGLE_CHIPS.filter((c) => c.group === "supervisor").length;
+      expect(within(screen.getByTestId("filter-group-supervisor")).getAllByRole("switch")).toHaveLength(all);
+      const note = screen.getByTestId("filter-supervisor-note");
+      expect(landa().getAttribute("aria-describedby").split(" ")).toContain("filter-supervisor-note");
+      expect(note).not.toBeVisible();
+      fireEvent.click(screen.getByTestId("filter-supervisor-note-info"));
+      expect(note).toBeVisible();
+      fireEvent.click(fold());
+      expect(landa()).not.toBeVisible();
+      expect(note).not.toBeVisible();
+    });
+
+    it("a choice that is on opens it, with the line; closed by hand, the heading says how many are on", () => {
+      renderSheet({ chipState: { ...ALL_OFF, supervisor_landa: true, supervisor_tzohar: true } });
+      expect(landa()).toBeVisible();
+      expect(screen.getByTestId("filter-supervisor-note")).toBeVisible();
+      fireEvent.click(fold());
+      expect(landa()).not.toBeVisible();
+      expect(screen.getByTestId("filter-supervisor-note")).not.toBeVisible();
+      expect(fold()).toHaveTextContent(/\(2\)$/);
+    });
+
+    it("the last choice turned off leaves it open, so the row the focus is on stays", () => {
+      const { props, rerender } = renderSheet({ chipState: { ...ALL_OFF, supervisor_landa: true } });
+      fireEvent.click(landa());
+      rerender(<FilterSheet {...props} chipState={ALL_OFF} />);
+      expect(landa()).toBeVisible();
+      expect(landa()).toHaveAttribute("aria-checked", "false");
+    });
   });
 
-  it("a long topic opens on its first four; the rest by «הצגת עוד אפשרויות», and one that is on is always in sight", () => {
-    renderSheet({ chipState: { supervisor_tzohar: true } });
-    const seen = () => within(screen.getByTestId("filter-group-supervisor")).getAllByRole("switch").length;
-    const all = TOGGLE_CHIPS.filter((c) => c.key.startsWith("supervisor_")).length;
-    expect(all).toBeGreaterThan(5);
-    expect(seen()).toBe(5); // four, and the one that is on
-    expect(screen.getByTestId("chip-supervisor_tzohar")).toBeVisible();
-    fireEvent.click(screen.getByTestId("filter-more-supervisor"));
-    expect(seen()).toBe(all);
-    fireEvent.click(screen.getByTestId("filter-more-supervisor"));
-    expect(seen()).toBe(5);
-    expect(screen.queryByTestId("filter-more-diet")).toBeNull();
+  // MEH-4467: the list rows do not say which allergens or prices a business
+  // has, so these choices are offered by the server's numbers alone.
+  describe("choices only the server's numbers bring in", () => {
+    const counts = { "allergen_free:sesame": 3, "allergen_free:milk": 0, "price_up_to:30": 9 };
+
+    it("no numbers: neither the allergens nor a price is there", () => {
+      renderSheet();
+      expect(screen.queryByText("filters.sheet.group_allergens")).toBeNull();
+      expect(screen.queryByTestId("chip-price_30")).toBeNull();
+    });
+
+    it("only a choice that leaves a business is offered; the allergens open with the line that says to check", () => {
+      renderSheet({ optionCounts: counts });
+      fireEvent.click(screen.getByTestId("filter-fold-quality"));
+      expect(screen.getByRole("switch", { name: "מוצר עד 30 ₪" })).toBeVisible();
+      expect(screen.queryByTestId("chip-price_50")).toBeNull();
+      expect(screen.queryByTestId("chip-no_milk")).toBeNull();
+      expect(screen.getByTestId("allergen-note")).not.toBeVisible();
+      fireEvent.click(screen.getByTestId("filter-fold-allergens"));
+      expect(screen.getByRole("switch", { name: "ללא שומשום" })).toBeVisible();
+      expect(screen.getByTestId("allergen-note")).toBeVisible();
+      expect(screen.getByTestId("chip-no_sesame").getAttribute("aria-describedby").split(" ")).toContain("filter-allergens-note");
+    });
+
+    it("one that came on with a link stays without numbers, so it can be switched off", () => {
+      renderSheet({ chipState: { ...ALL_OFF, no_milk: true } });
+      expect(screen.getByRole("switch", { name: "ללא חלב" })).toHaveAttribute("aria-checked", "true");
+    });
   });
 
-  it("a later choice turned off in a folded topic keeps its row, and the button goes when nothing folds", () => {
-    const { props, rerender } = renderSheet({ chipState: { supervisor_tzohar: true } });
-    fireEvent.click(screen.getByTestId("chip-supervisor_tzohar"));
-    rerender(<FilterSheet {...props} chipState={ALL_OFF} />);
-    // The row the focus is on does not vanish, so the tap can be undone.
-    expect(screen.getByTestId("chip-supervisor_tzohar")).toBeVisible();
-    expect(screen.getByTestId("chip-supervisor_belz")).not.toBeVisible();
-    const all = TOGGLE_CHIPS.filter((c) => c.key.startsWith("supervisor_")).map((c) => c.key);
-    rerender(<FilterSheet {...props} chipState={Object.fromEntries(all.slice(4).map((key) => [key, true]))} />);
-    expect(screen.queryByTestId("filter-more-supervisor")).toBeNull();
+  it("what rules a business out stands open; what only narrows waits closed", () => {
+    renderSheet({ optionCounts: null });
+    for (const key of ["has_delivery", "kosher", "vegan"]) expect(screen.getByTestId(`chip-${key}`), key).toBeVisible();
+    for (const [group, key] of [["cuisine", "cuisine_italian"], ["quality", "verified"]]) {
+      expect(screen.getByTestId(`chip-${key}`), key).not.toBeVisible();
+      fireEvent.click(screen.getByTestId(`filter-fold-${group}`));
+      expect(screen.getByTestId(`chip-${key}`), key).toBeVisible();
+    }
   });
 
   it("no supervising body: no heading and no line", () => {
@@ -137,10 +176,11 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(headings).toEqual([
       "filters.sheet.group_when", // MEH-3080 (22/12): «מתי?» opens the panel
       "filters.sheet.group_service", // …and ordering shares its heading
+      "filters.sheet.group_kashrut", // MEH-4467
+      "filters.sheet.group_supervisor", // its sibling, never under it
       "filters.sheet.group_diet",
       "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
-      "filters.sheet.group_supervisor", // MEH-4467: apart from «כשרות ותזונה»
       "filters.sheet.group_offers",
     ]);
     // Labels stay literal (a copy lock — MEH-1418 renamed one of these and this
@@ -186,13 +226,15 @@ describe("FilterSheet (MEH-1075)", () => {
       "מאומת",
       "משלוח",
       "איסוף עצמי",
+      "משלוח לכל הארץ", // MEH-4467
+      "כניסה נגישה", // MEH-4467
+      "דירוג 4 ומעלה", // MEH-4467
       "משלוח חינם", // MEH-4074
       "הזמנה במהמקור", // MEH-4000
       "פתוח בשבת", // MEH-4475
       "פתוחים להזמנות עכשיו",
     ];
-    // The long topics show their first choices; open them, to read every one.
-    for (const more of screen.getAllByTestId(/^filter-more-/)) fireEvent.click(more);
+    for (const heading of screen.getAllByTestId(/^filter-fold-/)) fireEvent.click(heading);
     for (const label of LABELS) {
       expect(screen.getByRole("switch", { name: label })).toHaveAttribute(
         "aria-checked",
@@ -241,6 +283,7 @@ describe("FilterSheet (MEH-1075)", () => {
     // switch is described by it either way, and the ⓘ never filters.
     it("keeps each explanation behind an ⓘ that opens in place and never filters", () => {
       const { props } = renderSheet();
+      fireEvent.click(screen.getByTestId("filter-fold-quality"));
       const DISCLOSURES = [
         ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד בית העסק"],
         ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד בית העסק"],
@@ -312,6 +355,7 @@ describe("FilterSheet (MEH-1075)", () => {
 
     it("keeps the explanation OUT of the switch's accessible name", () => {
       renderSheet();
+      fireEvent.click(screen.getByTestId("filter-fold-quality"));
       // The name is the label alone (exact match); the line below is the
       // description. No button is nested inside the switch.
       const row = screen.getByRole("switch", { name: "מאומת" });
@@ -347,6 +391,7 @@ describe("FilterSheet (MEH-1075)", () => {
       chipState: { ...ALL_OFF, vegan: true },
     });
     // MEH-2169: diet toggles are role="switch" PILLS writing shared state.
+    fireEvent.click(screen.getByTestId("filter-fold-quality"));
     const veganRow = screen.getByRole("switch", { name: "מתאים לטבעונים" });
     expect(veganRow).toHaveAttribute("aria-checked", "true");
     // MEH-1259: was the organic chip (removed) — grass_fed is the other quality toggle.
@@ -541,9 +586,13 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
 
   // Sapir 28/12: a pair or many, with refinements («כשרות מאומתת») or without, every
   // option is the same full row of one list.
-  it.each([[["verified", "kosher"]], [["verified", "kosher", "grass_fed"]]])("%j are like rows of one list", (keys) => {
+  it.each([
+    ["kashrut", ["kosher", "no_kashrut_certificate"]],
+    ["quality", ["verified", "well_rated", "grass_fed"]],
+  ])("%s: %j are like rows of one list", (group, keys) => {
     renderSheet({ chips: keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)) });
-    const rows = within(screen.getByTestId("filter-group-quality")).getAllByRole("switch");
+    if (screen.queryByTestId(`filter-fold-${group}`)) fireEvent.click(screen.getByTestId(`filter-fold-${group}`));
+    const rows = within(screen.getByTestId(`filter-group-${group}`)).getAllByRole("switch");
     expect(rows).toHaveLength(keys.length);
     expect(new Set(rows.map((row) => row.className)).size).toBe(1);
   });

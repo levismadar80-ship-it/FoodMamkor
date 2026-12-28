@@ -81,11 +81,13 @@ export const CORE_NAMESPACES = [
   "home",
   "join",
   "kashrut",
+  "map", // MEH-4467: only «משלוח לכל הארץ» of the filter (CORE_SUBTREES)
   "map_category_chips",
   "modals",
   "my_orders",
   "nav",
   "opening_hours", // MEH-4300: only its heading (CORE_SUBTREES)
+  "place_features", // MEH-4467: only the filter's own words (CORE_SUBTREES)
   "pricing",
   "privacy",
   "producer",
@@ -452,9 +454,13 @@ export const CORE_SUBTREES = {
     "whats_on.type", // the kind of an offer in the search (SearchOffers)
   ],
   join: ["closing.question", "cta", "draft.cta", "draft.title", "faq.a_cost", "guide_link"],
+  // MEH-4467: «משלוח לכל הארץ» of the «סינון» panel, the business card's own words.
+  map: ["producer_card.fulfillment.delivery_nationwide"],
   // MEH-4300: the header's search on a business page (BusinessQuickFind) is
   // drawn above that page's own messages; it names the opening hours.
   opening_hours: ["heading"],
+  // MEH-4467: «כניסה נגישה» of the «סינון» panel (labelKey, lib/filter-taxonomy.js).
+  place_features: ["items.accessible_entrance"],
   privacy: ["collection_notice"],
   // MEH-4519 (22/12): what a business card reads (ProducerCard and its lines),
   // on almost every page. The business page's own ~6 KB (gzipped) of tabs,

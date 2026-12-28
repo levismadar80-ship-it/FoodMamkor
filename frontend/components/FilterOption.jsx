@@ -45,22 +45,21 @@ export function FilterOptionList({ children, "data-testid": testId }) {
 /**
  * @param {{
  *   label: string, active: boolean, onToggle: () => void, testId: string,
- *   inset?: boolean, hidden?: boolean, note?: string | null, noteId?: string,
+ *   inset?: boolean, note?: string | null, noteId?: string,
  *   noteLabel?: string,
  *   describedBy?: string, count?: number | null, countLabel?: string,
  * }} props
  * `count`: how many businesses the list would show with it on (MEH-4239). The
  * button keeps its label as its name; the number is read as its description.
  * `inset`: a refinement, set in under the option it belongs to.
- * `hidden`: past the first choices of a long topic, until it is opened.
  * `noteLabel`: the ⓘ's accessible name.
  * `describedBy`: the id of a line outside the button that explains it.
  */
-export default function FilterOption({ label, active, onToggle, testId, inset = false, hidden = false, note = null, noteId, noteLabel = label, describedBy, count = null, countLabel }) {
+export default function FilterOption({ label, active, onToggle, testId, inset = false, note = null, noteId, noteLabel = label, describedBy, count = null, countLabel }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const countId = count == null ? null : `${testId}-count`;
   return (
-    <div hidden={hidden}>
+    <div>
       <div className={`relative flex min-h-touch items-center gap-2 pe-3 lg:min-h-10 ${inset ? "ps-9" : "ps-3"}`}>
         {/* The button is the box and the words; its ::after makes the whole row
             the hit area. The ⓘ is a sibling above it, never inside: a button in

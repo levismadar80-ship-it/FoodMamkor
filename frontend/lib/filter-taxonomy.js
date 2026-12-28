@@ -69,11 +69,13 @@ import SHARED from "@/lib/server-constants.json";
  *                the section renames the switch). No `filter_axes` entry then.
  *   scope      — business | any-product | facility (.claude/rules/labels.md).
  *   evidence   — self-declared | admin-verified | system.
+ *   subtextKey — MEH-4467. The full key of a line this axis shares with another.
  *   hasSubtext — whether `filter_axes.<key>.subtext` exists in messages. When
  *                false the FilterSheet falls back to a BADGE_CONFIG tooltip
  *                (kosher · verified). All Hebrew copy is Sapir-LOCKED by its
  *                originating ticket — moved VERBATIM to he.json by MEH-2748.
- *   group      — FilterSheet section: offers | happenings | diet | cuisine | supervisor | quality | service.
+ *   group      — FilterSheet section: offers | happenings | when | service | ordering | kashrut | supervisor |
+ *                diet | allergens | cuisine | quality (price too).
  *   surfaces   — subset of ["home", "producers", "map"]. This is the ONLY
  *                membership declaration in the repo.
  *   homeParam  — home's own URL param name when it differs from `key`. Present
@@ -81,7 +83,10 @@ import SHARED from "@/lib/server-constants.json";
  *   gate       — MEH-2767. Absent ⇒ the chip always renders. "count" ⇒ it
  *                renders only once DIET_CHIP_MIN (5) businesses in the
  *                unfiltered catalog carry it. "open_now" ⇒ the order-window
- *                gate (producer-filters.js openNowChipVisible). The SAME gate
+ *                gate (producer-filters.js openNowChipVisible). "facet" (MEH-4467) ⇒
+ *                the list rows do not carry the answer, so FilterSheet offers
+ *                the choice only when the server counted a business for it
+ *                (lib/use-facet-counts.js); no count, no choice. The SAME gate
  *                applies on every surface — lib/producer-filters.js
  *                visibleAxisChips is the one function that reads it. Before
  *                MEH-2767 each surface kept its own gate list and they drifted
@@ -160,6 +165,49 @@ const SUPERVISOR_AXES = Object.fromEntries(
       gateMin: 1,
       apiParam: ["supervisor", code],
       labelKey: `kashrut.supervisors.${code}`,
+    },
+  ]),
+);
+
+/**
+ * MEH-4467 — «אלרגנים»: a business with one product its owner declared free of
+ * every allergen picked (natural_search.allergen_free_product: an owner who
+ * filled nothing is not in the answer). Seven of the 15, backend
+ * app/allergens.py FILTER_ALLERGENS, the ones «התאמה אישית» asks about.
+ */
+export const allergenAxisKey = (/** @type {string} */ code) => `no_${code}`;
+export const ALLERGEN_AXIS_KEYS = /** @type {string[]} */ (SHARED.filter_allergens).map(allergenAxisKey);
+const ALLERGEN_AXES = Object.fromEntries(
+  SHARED.filter_allergens.map((/** @type {string} */ code) => [
+    allergenAxisKey(code),
+    {
+      scope: "any-product",
+      evidence: "self-declared",
+      hasSubtext: false, // the topic says it once (producers.personal_match.allergen_note)
+      group: "allergens",
+      surfaces: ["home", "producers", "map"],
+      gate: "facet",
+      apiParam: ["allergen_free", code],
+    },
+  ]),
+);
+
+/** MEH-4467 — «מחיר»: one product at up to this price, one choice at a time. */
+export const PRICE_AXIS_KEYS = /** @type {number[]} */ (SHARED.price_limits).map((n) => `price_${n}`);
+const PRICE_AXES = Object.fromEntries(
+  SHARED.price_limits.map((/** @type {number} */ limit) => [
+    `price_${limit}`,
+    {
+      scope: "any-product",
+      evidence: "self-declared",
+      hasSubtext: true,
+      // One line for every limit, kept with the first.
+      ...(limit !== SHARED.price_limits[0] && { subtextKey: `filter_axes.price_${SHARED.price_limits[0]}.subtext` }),
+      group: "quality",
+      surfaces: ["home", "producers", "map"],
+      gate: "facet",
+      exclusive: "price",
+      apiParam: ["price_up_to", limit],
     },
   ]),
 );
@@ -281,6 +329,41 @@ export const FILTER_AXES = {
     gate: "count",
     gateMin: 1,
   },
+  // MEH-4467 (Sapir 28/12, the four below and the allergens): «משלוח לכל הארץ»,
+  // the owner's own switch. Not a refinement of has_delivery: on a phone that
+  // row is on the page, not in the sheet.
+  delivery_nationwide: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: false,
+    labelKey: "map.producer_card.fulfillment.delivery_nationwide",
+    group: "service",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
+  },
+  // MEH-4478's mark on one of its places. No mark = not known, so it is left out.
+  accessible_entrance: {
+    scope: "facility",
+    evidence: "self-declared",
+    hasSubtext: false,
+    labelKey: "place_features.items.accessible_entrance",
+    group: "service",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
+  },
+  // An average of 4.0 or more from 3 reviews up (rating-gate.js
+  // CARD_RATING_MIN_REVIEWS: the same businesses whose card shows stars).
+  // Default gateMin: under 5 such businesses it says who has reviews, not who is good.
+  well_rated: {
+    scope: "business",
+    evidence: "system",
+    hasSubtext: true,
+    group: "quality",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+  },
   // MEH-4475 (Sapir 08/12, Easy has it): «פתוח בשבת», derived from what the
   // owner already filled: opening hours (business or a location) naming
   // Saturday with a time, or an order window with Saturday slots
@@ -357,7 +440,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "admin-verified",
     hasSubtext: false, // FilterSheet uses BADGE_CONFIG.kosher.tooltip
-    group: "quality",
+    group: "kashrut",
     surfaces: ["home", "producers", "map"],
     gate: "count", // MEH-4237: shown once one business has verified kashrut
     gateMin: 1,
@@ -375,7 +458,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: false,
-    group: "quality",
+    group: "kashrut",
     surfaces: ["home", "producers", "map"],
     gate: "count",
     gateMin: 1,
@@ -384,7 +467,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "admin-verified",
     hasSubtext: false,
-    group: "quality",
+    group: "kashrut",
     surfaces: ["home", "producers", "map"],
     parent: "kosher",
     apiParam: ["kosher_level", "mehadrin"],
@@ -393,7 +476,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: false,
-    group: "quality",
+    group: "kashrut",
     surfaces: ["home", "producers", "map"],
     parent: "kosher",
     exclusive: "kashrut_dairy",
@@ -404,7 +487,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: false,
-    group: "quality",
+    group: "kashrut",
     surfaces: ["home", "producers", "map"],
     parent: "kosher",
     exclusive: "kashrut_dairy",
@@ -415,7 +498,7 @@ export const FILTER_AXES = {
     scope: "business",
     evidence: "self-declared",
     hasSubtext: false,
-    group: "quality",
+    group: "kashrut",
     surfaces: ["home", "producers", "map"],
     parent: "kosher",
     exclusive: "kashrut_dairy",
@@ -552,7 +635,9 @@ export const FILTER_AXES = {
   },
   // MEH-4368: «סגנון מטבח», one axis per style (CUISINE_AXES above).
   ...CUISINE_AXES,
-  ...SUPERVISOR_AXES, // MEH-4467: «מי משגיח»
+  ...SUPERVISOR_AXES, // MEH-4467
+  ...ALLERGEN_AXES,
+  ...PRICE_AXES,
   // MEH-1259 (organic) and MEH-2047 (דל פחמימות) were REMOVED from the public
   // taxonomy — a self-declared certificate claim and an undefined term
   // respectively. Their columns and stored values are kept; they are absent
@@ -581,10 +666,13 @@ export const MAP_CHIP_ORDER = [
   "experience",
   "has_delivery",
   "pickup_points",
+  "delivery_nationwide", // MEH-4467
   "free_delivery", // MEH-4074
   "site_orders", // MEH-4000
+  "accessible_entrance", // MEH-4467
   "open_saturday", // MEH-4475
   "verified",
+  "well_rated", // MEH-4467
   "kosher",
   "kosher_mehadrin", // MEH-4379: the kosher refinements follow their parent
   "kashrut_dairy",
@@ -597,6 +685,8 @@ export const MAP_CHIP_ORDER = [
   "gluten_free",
   "lactose_free",
   "no_added_sugar",
+  ...ALLERGEN_AXIS_KEYS, // MEH-4467
+  ...PRICE_AXIS_KEYS,
   ...CUISINE_STYLE_CODES.map(cuisineAxisKey), // MEH-4368
   ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467
   // MEH-2131: last in the /map array. FilterSheet's own GROUP_CHIP_ORDER
@@ -627,14 +717,19 @@ export const LISTING_CHIP_ORDER = [
   "gluten_free",
   "lactose_free",
   "no_added_sugar",
+  ...ALLERGEN_AXIS_KEYS, // MEH-4467
+  ...PRICE_AXIS_KEYS,
   ...CUISINE_STYLE_CODES.map(cuisineAxisKey), // MEH-4368: after diet, like the sheet
   ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467
   "has_delivery",
   "pickup_points",
+  "delivery_nationwide", // MEH-4467
   "free_delivery", // MEH-4074
   "site_orders", // MEH-4000
+  "accessible_entrance", // MEH-4467
   "open_saturday", // MEH-4475
   "verified",
+  "well_rated", // MEH-4467
   // MEH-1881: last in the row on purpose — the only axis whose answer changes
   // by the hour, so it reads as a refinement of the durable attributes above
   // rather than as a peer of them. MEH-2131 widened its `surfaces` to all

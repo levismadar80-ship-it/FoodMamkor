@@ -1,6 +1,35 @@
 {
  "rows": [
   {
+   "name": "accessible parking only",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [],
+   "locations": [
+    {
+     "place_features": [
+      "accessible_parking"
+     ]
+    }
+   ],
+   "avg_rating": 0.0,
+   "reviews_count": 0
+  },
+  {
    "name": "all vegan",
    "verified_at": null,
    "verification_tier": null,
@@ -18,7 +47,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "all vegetarian",
@@ -38,7 +70,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "city, fee 0",
@@ -64,7 +99,10 @@
      "delivery_fee": 0,
      "free_delivery_above": null
     }
-   ]
+   ],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "city, fee 0, delivery off",
@@ -90,7 +128,10 @@
      "delivery_fee": 0,
      "free_delivery_above": null
     }
-   ]
+   ],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "city, free from a total",
@@ -116,7 +157,10 @@
      "delivery_fee": 20,
      "free_delivery_above": 200
     }
-   ]
+   ],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "city, no fee stated",
@@ -142,7 +186,10 @@
      "delivery_fee": null,
      "free_delivery_above": null
     }
-   ]
+   ],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "city, paid over a free business",
@@ -168,7 +215,10 @@
      "delivery_fee": 20,
      "free_delivery_above": null
     }
-   ]
+   ],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "city, the business's fee 0",
@@ -194,7 +244,10 @@
      "delivery_fee": null,
      "free_delivery_above": null
     }
-   ]
+   ],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "city, the business's total",
@@ -220,7 +273,10 @@
      "delivery_fee": 20,
      "free_delivery_above": null
     }
-   ]
+   ],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "declared only",
@@ -240,7 +296,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "fee 0, no city",
@@ -260,7 +319,10 @@
    "delivery_nationwide": false,
    "delivery_fee": 0,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "grass fed",
@@ -280,7 +342,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "kashrut lapsed",
@@ -300,7 +365,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "kashrut typed, never verified",
@@ -320,7 +388,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "kashrut valid",
@@ -340,7 +411,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "kashrut without a date",
@@ -360,7 +434,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "licence date, never verified",
@@ -380,7 +457,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "licence lapsed",
@@ -400,7 +480,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "licence valid",
@@ -420,7 +503,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "licence without a date",
@@ -440,7 +526,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "nationwide, fee 0",
@@ -460,7 +549,10 @@
    "delivery_nationwide": true,
    "delivery_fee": 0,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "nationwide, free from a total",
@@ -480,7 +572,10 @@
    "delivery_nationwide": true,
    "delivery_fee": 30,
    "free_delivery_above": 300,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "nationwide, no fee stated",
@@ -500,7 +595,10 @@
    "delivery_nationwide": true,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "nationwide, paid",
@@ -520,7 +618,10 @@
    "delivery_nationwide": true,
    "delivery_fee": 30,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "no certificate",
@@ -540,7 +641,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "no certificate, then verified",
@@ -560,7 +664,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "no certificate, verified and lapsed",
@@ -580,7 +687,37 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
+  },
+  {
+   "name": "place with no marks",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [],
+   "locations": [
+    {
+     "place_features": null
+    }
+   ],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "plain",
@@ -600,7 +737,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "product is_gluten_free",
@@ -620,7 +760,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "product is_lactose_free",
@@ -640,7 +783,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "product is_no_added_sugar",
@@ -660,7 +806,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "product is_vegan",
@@ -680,7 +829,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "product is_vegetarian",
@@ -700,7 +852,79 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
+  },
+  {
+   "name": "rated 3.9, 3 reviews",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 3.9,
+   "reviews_count": 3
+  },
+  {
+   "name": "rated 4.0 as written, 3 reviews",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 3.95,
+   "reviews_count": 3
+  },
+  {
+   "name": "rated 5, 2 reviews",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 5.0,
+   "reviews_count": 2
   },
   {
    "name": "some vegan",
@@ -720,7 +944,10 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   },
   {
    "name": "some vegetarian",
@@ -740,7 +967,40 @@
    "delivery_nationwide": false,
    "delivery_fee": null,
    "free_delivery_above": null,
-   "delivery_areas": []
+   "delivery_areas": [],
+   "locations": [],
+   "avg_rating": 0.0,
+   "reviews_count": 0
+  },
+  {
+   "name": "step-free entrance",
+   "verified_at": null,
+   "verification_tier": null,
+   "has_current_kashrut": false,
+   "no_kashrut_certificate": false,
+   "vegan_scope": "unknown",
+   "vegetarian_scope": "unknown",
+   "has_vegan_products": false,
+   "has_vegetarian_products": false,
+   "has_gluten_free_products": false,
+   "has_lactose_free_products": false,
+   "has_no_added_sugar_products": false,
+   "grass_fed": false,
+   "offers_delivery": false,
+   "delivery_nationwide": false,
+   "delivery_fee": null,
+   "free_delivery_above": null,
+   "delivery_areas": [],
+   "locations": [
+    {
+     "place_features": [
+      "dine_in",
+      "accessible_entrance"
+     ]
+    }
+   ],
+   "avg_rating": 0.0,
+   "reviews_count": 0
   }
  ],
  "matches": {
@@ -786,6 +1046,18 @@
    "city, the business's total",
    "nationwide, fee 0",
    "nationwide, free from a total"
+  ],
+  "delivery_nationwide": [
+   "nationwide, fee 0",
+   "nationwide, free from a total",
+   "nationwide, no fee stated",
+   "nationwide, paid"
+  ],
+  "accessible_entrance": [
+   "step-free entrance"
+  ],
+  "well_rated": [
+   "rated 4.0 as written, 3 reviews"
   ]
  }
 }

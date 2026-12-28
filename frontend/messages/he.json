@@ -9887,7 +9887,6 @@
           "price": "שליחת מחיר",
           "price_title": "שליחת מחיר ללקוח",
           "price_total": "המחיר, בלי משלוח",
-          "price_note": "מה כולל המחיר",
           "price_needed": "צריך לכתוב מחיר"
         },
         "products": {
@@ -11409,7 +11408,7 @@
       "group_cuisine": "סגנון מטבח",
       "info_aria": "הסבר על {label}",
       "diet_scope": "בתי עסק שיש להם מוצרים כאלה בקטלוג",
-      "group_quality": "מקור ואיכות",
+      "group_quality": "מחיר ואיכות",
       "group_when": "מתי?",
       "group_service": "איך מזמינים ומקבלים",
       "apply": "{count, plural, one {הצגת בית עסק אחד} two {הצגת שני בתי עסק} other {הצגת # בתי עסק}}",
@@ -11421,8 +11420,9 @@
       "clear": "ניקוי הכול",
       "group_offers": "מה קורה אצל בתי העסק",
       "group_supervisor": "השגחה של בד״ץ או רב",
-      "show_more": "הצגת עוד אפשרויות",
-      "show_less": "הצגת פחות אפשרויות"
+      "group_kashrut": "כשרות",
+      "group_allergens": "אלרגנים",
+      "price_note": "לפי המחיר ליחידה או לקילו"
     }
   },
   "whats_this": {
@@ -12571,6 +12571,38 @@
     "no_added_sugar": {
       "label": "ללא סוכר מוסף",
       "subtext": "בתי עסק עם מוצרים ללא סוכר מוסף בקטלוג"
+    },
+    "well_rated": {
+      "label": "דירוג 4 ומעלה",
+      "subtext": "ממוצע של לפחות 3 ביקורות"
+    },
+    "price_30": {
+      "label": "מוצר עד 30 ₪",
+      "subtext": "מה כולל המחיר"
+    },
+    "price_50": {
+      "label": "מוצר עד 50 ₪"
+    },
+    "no_peanuts": {
+      "label": "ללא בוטנים"
+    },
+    "no_tree_nuts": {
+      "label": "ללא אגוזים"
+    },
+    "no_sesame": {
+      "label": "ללא שומשום"
+    },
+    "no_eggs": {
+      "label": "ללא ביצים"
+    },
+    "no_milk": {
+      "label": "ללא חלב"
+    },
+    "no_soy": {
+      "label": "ללא סויה"
+    },
+    "no_fish": {
+      "label": "ללא דגים"
     }
   },
   "map_category_chips": {
