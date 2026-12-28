@@ -99,23 +99,40 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
   if (r.rafTicks === 0) await reportNoFrames(r);
 }
 
-/** Linux /proc only; elsewhere the list is empty. Fields 3-15 of stat: state,
- *  parent pid, …, user and system CPU ticks. An empty list = no GPU process. */
-function gpuProcesses(): string[] {
-  let pids: string[] = [];
-  try {
-    pids = readdirSync("/proc").filter((p) => /^\d+$/.test(p));
-  } catch {
-    return [];
-  }
-  return pids.flatMap((p) => {
+/** What each GPU process on the machine is doing. Linux /proc only; elsewhere,
+ *  or with no GPU process, the list is empty. `threads` says what every thread
+ *  waits on (name, state, kernel wait point; «?» = not readable, «0» = not
+ *  waiting or hidden). It is what found the cause in a public report of the same
+ *  symptom (kirana-ui PR 339: the GPU main thread waited on a silent display). */
+function gpuProcesses() {
+  const read = (path: string) => {
     try {
-      if (!readFileSync(`/proc/${p}/cmdline`, "utf8").includes("--type=gpu-process")) return [];
-      return [`${p}: ${readFileSync(`/proc/${p}/stat`, "utf8").split(") ")[1].split(" ").slice(0, 13).join(" ")}`];
+      return readFileSync(path, "utf8").trim();
+    } catch {
+      return "?";
+    }
+  };
+  const list = (path: string) => {
+    try {
+      return readdirSync(path).filter((p) => /^\d+$/.test(p));
     } catch {
       return [];
     }
-  });
+  };
+  const uptime = Number.parseFloat(read("/proc/uptime"));
+  return list("/proc")
+    .filter((pid) => read(`/proc/${pid}/cmdline`).includes("--type=gpu-process"))
+    .map((pid) => {
+      // Fields 3-22 of stat: state, parent pid, …, CPU ticks, start time (last).
+      const stat = (read(`/proc/${pid}/stat`).split(") ").pop() ?? "").split(" ").slice(0, 20);
+      const threads = list(`/proc/${pid}/task`).map((tid) => {
+        const t = `/proc/${pid}/task/${tid}`;
+        const state = (read(`${t}/stat`).split(") ").pop() ?? "").split(" ")[0];
+        return `${read(`${t}/comm`)} ${state} ${read(`${t}/wchan`)}`;
+      });
+      // 100 ticks a second on every Linux this runs on.
+      return { pid, ageSeconds: Math.round(uptime - Number(stat[19]) / 100), stat: stat.join(" "), threads };
+    });
 }
 
 async function reportNoFrames(r: object): Promise<void> {
