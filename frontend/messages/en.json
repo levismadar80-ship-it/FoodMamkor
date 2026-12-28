@@ -12080,7 +12080,7 @@
       "cancel_title": "Cancelling",
       "cancel_body": "Free cancellation until {time}. After that the reservation stands.",
       "cancel_passed": "If you reserve now, you won't be able to cancel. The free-cancellation time has passed.",
-      "no_show": "Can't make it? Cancel in advance. After two missed pickups within 30 days, you can't reserve bags for up to 30 days.",
+      "no_show": "Can't make it? Cancel in advance. If you miss two pickups within 30 days, you can't reserve bags for up to 30 days.",
       "business_link": "Go to {name}",
       "state_sold_out": "This bag is sold out for today.",
       "state_cancelled": "The business cancelled today's bag.",
