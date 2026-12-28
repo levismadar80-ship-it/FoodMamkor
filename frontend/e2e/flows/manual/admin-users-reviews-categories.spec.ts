@@ -50,7 +50,7 @@ import { openRowMenu } from "../_row-menu";
  *
  * ─── Doc-vs-code drift found, REPORTED and not fixed ───────────────────────
  *
- * D1 · MT:MEH-530:49 expects "no «הסרת הרשאות» in the menu" on the admin's own
+ * D1 · MT:MEH-530:49 expects "no «הסרת הרשאת אדמין» in the menu" on the admin's own
  *      row. Measured: an admin row offers no promote either, so `items` is
  *      empty and AdminRowMenu renders NOTHING (`if (items.length === 0) return
  *      null`) — there is no ⋮ on the own row at all, same as the super-admin
@@ -482,7 +482,7 @@ test.describe("/admin/users — the role kebab", () => {
     await expect(kebab(row)).toBeVisible();
     await expect(kebab(row)).toHaveAttribute("aria-haspopup", "menu");
     await expect(page.getByRole("button", { name: "העלאה לאדמין" }), "promote is not an inline button on any row").toHaveCount(0);
-    await expect(page.getByRole("button", { name: "הסרת הרשאות" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "הסרת הרשאת אדמין" })).toHaveCount(0);
     await openKebab(row);
     await expect(menu(page).getByRole("menuitem", { name: "העלאה לאדמין" })).toBeVisible();
   });
@@ -603,19 +603,19 @@ test.describe("/admin/users — the role kebab", () => {
   });
 
   // MT:MEH-530:47 — demote on a regular admin: a red item → confirm → PUT role=consumer.
-  test("«הסרת הרשאות» is red, confirms, and PUTs role=consumer", async ({ page }) => {
+  test("«הסרת הרשאת אדמין» is red, confirms, and PUTs role=consumer", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openUsers(page);
     const row = userRow(page, "רונית אדמין");
     await openKebab(row);
-    const demote = menu(page).getByRole("menuitem", { name: "הסרת הרשאות" });
+    const demote = menu(page).getByRole("menuitem", { name: "הסרת הרשאת אדמין" });
     await expect(demote).toBeVisible();
     await expect(demote).toHaveClass(/text-danger-600/);
-    await expect(menu(page).getByRole("menuitem")).toHaveText(["הסרת הרשאות"]);
+    await expect(menu(page).getByRole("menuitem")).toHaveText(["הסרת הרשאת אדמין"]);
     await demote.click();
     await expect(roleDialog(page, "את בטוחה שברצונך להסיר הרשאות אדמין מרונית אדמין?")).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "הסרת הרשאות" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "הסרת הרשאת אדמין" }).click();
     await expect.poll(() => writes).toEqual([{ method: "PUT", url: `/admin/users/${uuid(102)}/role`, body: { role: "consumer" } }]);
     await expect(row.getByText("צרכן")).toBeVisible();
   });
@@ -672,7 +672,7 @@ test.describe("/admin/users — the role kebab", () => {
   });
 
   // MT:MEH-530:49 — the admin's own row: no demote (isMe). D1 — no ⋮ at all, as measured.
-  test("the admin's own row offers no «הסרת הרשאות» — measured: no ⋮ renders at all", async ({ page }) => {
+  test("the admin's own row offers no «הסרת הרשאת אדמין» — measured: no ⋮ renders at all", async ({ page }) => {
     await stubAdmin(page);
     await openUsers(page);
     const row = userRow(page, ADMIN.name);
@@ -680,7 +680,7 @@ test.describe("/admin/users — the role kebab", () => {
     await expect(row.getByText("אדמין", { exact: true })).toBeVisible();
     await expect(row.getByText("מוגן"), "not the super-admin — no protected badge").toHaveCount(0);
     await expect(kebab(row)).toHaveCount(0);
-    await expect(page.getByRole("menuitem", { name: "הסרת הרשאות" })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "הסרת הרשאת אדמין" })).toHaveCount(0);
   });
 
   // MT:MEH-530:50 — keyboard: Enter/Space on ⋮ open, aria-expanded flips, Escape closes and refocuses ⋮.
@@ -880,7 +880,7 @@ async function askToDelete(page: Page, name: string): Promise<void> {
   await categoryRow(page, name).getByTestId(/^category-edit-/).click();
   await page.getByTestId(/^category-delete-/).click();
 }
-const categoryDialog = (page: Page) => page.getByRole("dialog", { name: /^מחיקת/ });
+const categoryDialog = (page: Page) => page.getByRole("dialog", { name: /^למחוק את/ });
 
 test.describe("/admin/content — categories", () => {
   test("control: every read the page makes is stubbed", async ({ page }) => {
@@ -899,7 +899,7 @@ test.describe("/admin/content — categories", () => {
     const d = categoryDialog(page);
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("aria-modal", "true");
-    await expect(d).toContainText(": 3 בתי עסק משויכים");
+    await expect(d).toContainText("? 3 בתי עסק משויכים");
     await expect(d.getByRole("button")).toHaveText(["מחיקה", "ביטול"]);
     expect(fired, "no browser dialog fired").toEqual([]);
   });
@@ -910,11 +910,11 @@ test.describe("/admin/content — categories", () => {
   // (''{name}''), this went from expected-fail to unexpected-pass on the very next run, and the
   // annotation came off. That transition is why it was written as a real assertion and not a skip:
   // it now guards the escape — re-break the string and this goes red.
-  test("the dialog names the category: «מחיקת 'לחמים ואפייה': 3 בתי עסק משויכים»", async ({ page }) => {
+  test('the dialog names the category: «למחוק את "לחמים ואפייה"? 3 בתי עסק משויכים»', async ({ page }) => {
     await stubAdmin(page);
     await openCategories(page);
     await askToDelete(page, "לחמים ואפייה");
-    await expect(categoryDialog(page)).toHaveText(/^מחיקת 'לחמים ואפייה': 3 בתי עסק משויכים/);
+    await expect(categoryDialog(page)).toHaveText(/^למחוק את "לחמים ואפייה"\? 3 בתי עסק משויכים/);
   });
 
   // MT:MEH-530:24 — cancel closes, the category stays, no DELETE.

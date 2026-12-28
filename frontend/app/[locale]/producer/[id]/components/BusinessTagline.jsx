@@ -12,12 +12,12 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Pressable from "@/components/ui/Pressable";
+import ShowMore from "@/components/ui/ShowMore";
 import { hebrewLang } from "@/lib/hebrew-lang";
 
 // The text fades out before the word, so no letter is cut in half.
 const OVER_TEXT =
-  "absolute bottom-0 end-0 ps-10 from-transparent via-surface-card via-60% to-surface-card rtl:bg-gradient-to-l ltr:bg-gradient-to-r";
+  "absolute bottom-0 end-0 flex h-[1lh] items-center leading-relaxed ps-10 from-transparent via-surface-card via-60% to-surface-card rtl:bg-gradient-to-l ltr:bg-gradient-to-r";
 /** @param {{ text: string, className?: string }} props */
 export default function BusinessTagline({ text, className = "" }) {
   const t = useTranslations("producer.detail");
@@ -53,17 +53,17 @@ export default function BusinessTagline({ text, className = "" }) {
         <bdi>{text}</bdi>
       </p>
       {cut && (
-        <Pressable
-          tapArea
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls={id}
-          aria-label={t(open ? "sections.products.show_less" : "sections.about_more")}
-          data-testid="business-tagline-toggle"
-          className={`rounded text-base font-semibold leading-relaxed text-primary-dark focus-visible:ring-2 focus-visible:ring-primary ${open ? "" : OVER_TEXT}`}
-        >
-          {t(open ? "contact_card.less" : "contact_card.more")}
-        </Pressable>
+        // One line high, so the button's 44px tap area does not fade two lines.
+        <span className={open ? "block" : OVER_TEXT}>
+          <ShowMore
+            size="inline"
+            label={t(open ? "contact_card.less" : "contact_card.more")}
+            onClick={() => setOpen((v) => !v)}
+            expanded={open}
+            aria-controls={id}
+            data-testid="business-tagline-toggle"
+          />
+        </span>
       )}
     </div>
   );

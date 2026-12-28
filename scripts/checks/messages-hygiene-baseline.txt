@@ -11,9 +11,9 @@ duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	דחייה
 duplicate	10	חוויות
-duplicate	10	מחיקה
 duplicate	10	קבוצות רכישה
 duplicate	11	הכול
+duplicate	11	מחיקה
 duplicate	11	פייסבוק
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
@@ -50,6 +50,7 @@ duplicate	2	אירוע חדש
 duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
+duplicate	2	אישור התג
 duplicate	2	איתור בגוגל
 duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
 duplicate	2	אני רוצה להצטרף
@@ -64,7 +65,6 @@ duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
 duplicate	2	בחירת תאריך
 duplicate	2	בחרו עיר
-duplicate	2	ביטול התג
 duplicate	2	ביטול שינויים
 duplicate	2	בישול ואפייה
 duplicate	2	בית העסק מציע שינוי
@@ -87,6 +87,7 @@ duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
+duplicate	2	הבקשה נדחתה
 duplicate	2	הגעה ומיקום
 duplicate	2	ההודעה הועתקה
 duplicate	2	ההזמנה מוכנה
@@ -125,7 +126,6 @@ duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
 duplicate	2	הפיכה לתמונה ראשית
 duplicate	2	הפעולה נכשלה. נסו שוב.
-duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
 duplicate	2	הפרטים נשמרו בחנות שלכם.
@@ -419,6 +419,7 @@ duplicate	3	הסתירו סיסמה
 duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
+duplicate	3	הפעלה
 duplicate	3	הצגת פחות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
@@ -510,6 +511,7 @@ duplicate	4	הגדרות
 duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
 duplicate	4	הסרה
+duplicate	4	הסרת התג
 duplicate	4	הסרת תמונה
 duplicate	4	העתקת הקישור
 duplicate	4	הצהרת נגישות

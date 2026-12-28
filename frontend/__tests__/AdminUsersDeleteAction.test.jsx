@@ -117,7 +117,7 @@ vi.mock("next-intl", () => {
     "admin.users.roles.admin": "אדמין",
     "admin.users.actions.block": "חסום",
     "admin.users.actions.promote": "העלאה לאדמין",
-    "admin.users.actions.demote": "הסרת הרשאות",
+    "admin.users.actions.demote": "הסרת הרשאת אדמין",
     "admin.users.actions.menu_aria": "פעולות נוספות",
     "admin.users.actions.delete": "מחיקה",
     "admin.users.confirm.delete":

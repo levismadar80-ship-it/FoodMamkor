@@ -21,7 +21,7 @@ const promote = (onSelect = () => {}) => ({
 });
 const demote = (onSelect = () => {}) => ({
   key: "demote",
-  label: "הסרת הרשאות",
+  label: "הסרת הרשאת אדמין",
   tone: "danger",
   onSelect,
 });
@@ -108,14 +108,14 @@ describe("admin/AdminRowMenu", () => {
     renderMenu([
       {
         key: "delete",
-        label: "מחקו",
+        label: "מחיקה",
         tone: "danger",
         disabled: true,
         onSelect,
       },
     ]);
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
-    const item = screen.getByRole("menuitem", { name: "מחקו" });
+    const item = screen.getByRole("menuitem", { name: "מחיקה" });
     expect(item).toHaveAttribute("aria-disabled", "true");
     item.focus();
     expect(document.activeElement).toBe(item); // keyboard users can reach it (APG)
@@ -138,7 +138,7 @@ describe("admin/AdminRowMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
     expect(screen.getAllByRole("menuitem")).toHaveLength(2);
     expect(
-      screen.getByRole("menuitem", { name: "הסרת הרשאות" }),
+      screen.getByRole("menuitem", { name: "הסרת הרשאת אדמין" }),
     ).toBeInTheDocument();
   });
 
@@ -163,7 +163,7 @@ describe("admin/AdminRowMenu", () => {
       renderMenu([{ ...promote(), disabled: true }, demote()]);
       fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
       expect(document.activeElement).toBe(
-        screen.getByRole("menuitem", { name: "הסרת הרשאות" }),
+        screen.getByRole("menuitem", { name: "הסרת הרשאת אדמין" }),
       );
     });
 
@@ -199,7 +199,7 @@ describe("admin/AdminRowMenu", () => {
       fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
       fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
       expect(document.activeElement).toBe(
-        screen.getByRole("menuitem", { name: "הסרת הרשאות" }),
+        screen.getByRole("menuitem", { name: "הסרת הרשאת אדמין" }),
       );
     });
 

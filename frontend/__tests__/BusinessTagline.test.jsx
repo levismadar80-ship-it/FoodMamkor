@@ -36,7 +36,7 @@ describe("BusinessTagline", () => {
     heights(104, 52);
     show();
     const text = screen.getByTestId("business-tagline");
-    const button = screen.getByRole("button", { name: "קראו עוד" });
+    const button = screen.getByRole("button", { name: "עוד" });
     expect(text).toHaveTextContent(TEXT);
     expect(text.className).toContain("line-clamp-2");
     expect(button).toHaveAttribute("aria-expanded", "false");
@@ -45,7 +45,7 @@ describe("BusinessTagline", () => {
     button.focus();
     fireEvent.click(button);
     expect(text.className).not.toContain("line-clamp");
-    expect(screen.getByRole("button", { name: "הצגת פחות" })).toBe(button);
+    expect(screen.getByRole("button", { name: "פחות" })).toBe(button);
     expect(button).toHaveFocus();
     expect(button).toHaveAttribute("aria-expanded", "true");
 

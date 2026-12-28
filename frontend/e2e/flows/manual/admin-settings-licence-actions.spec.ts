@@ -59,7 +59,7 @@ import { pickDate, expectDate } from "../_pick-date";
  * D2 · MT:MEH-228:1 names four buttons on /admin/reports — «השעה» / «אשר» /
  *      «הסר» / «שחזר». Card 1406 removed the AI-flagged and auto-hidden
  *      home-product tabs with the home-products feature (reports/page.js:33-35);
- *      only the producer-reports queue remains, with «השהיית העסק» and «התעלמות».
+ *      only the producer-reports queue remains, with «השהיית העסק» and «התעלמות מהדיווחים».
  *      Those two are asserted; the row is STALE on the other three.
  * D3 · MT:MEH-228:3 is about hidden home products on /admin/content. That
  *      surface no longer exists anywhere (same card 1406). Not converted.
@@ -596,16 +596,16 @@ test.describe("double-submit protection — reports and users", () => {
     expect(posts(writes, "/toggle-status")[0].url).toBe("/admin/producers/601/toggle-status");
   });
 
-  // MT:MEH-228:1 (second action) — «התעלמות» confirms, then dismisses each report once, with the confirm disabled in flight.
+  // MT:MEH-228:1 (second action) — «התעלמות מהדיווחים» confirms, then dismisses each report once, with the confirm disabled in flight.
   test("/admin/reports — a double click on the dismiss confirm sends one dismiss per report", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { reports: REPORTS, postDelayMs: 1_200, writes });
     await page.goto("/admin/reports");
     await expect(page.getByText("עסק מדווח"), "control: the reports page never rendered").toBeVisible({ timeout: 15_000 });
-    await page.getByRole("button", { name: "התעלמות" }).click();
+    await page.getByRole("button", { name: "התעלמות מהדיווחים" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("להתעלם מכל הדיווחים על עסק מדווח?");
-    const confirm = dialog.getByRole("button", { name: /^(התעלמות|מתעלמת…)$/ });
+    const confirm = dialog.getByRole("button", { name: /^(התעלמות מהדיווחים|מתעלמת…)$/ });
     await confirm.dblclick();
     await expect(confirm).toBeDisabled();
     await expect(confirm).toHaveText("מתעלמת…");

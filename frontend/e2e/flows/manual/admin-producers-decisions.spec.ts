@@ -318,7 +318,7 @@ test.describe("decision modal — reject", () => {
     await openKebab(page, "כבר מאושר");
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "דחייה" })).toHaveCount(0);
-    await expect(page.getByRole("menuitem", { name: "מחקו" }), "control: the approved row's menu did open").toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "מחיקה" }), "control: the approved row's menu did open").toBeVisible();
   });
 
   // MT:MEH-226:2 — the reasons come from the server. ⚠️ STALE on the layout (D1): four labels across two groups + «אחר» in each.

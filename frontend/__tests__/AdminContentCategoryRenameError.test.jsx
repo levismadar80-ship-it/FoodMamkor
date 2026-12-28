@@ -40,7 +40,7 @@ vi.mock("next-intl", () => {
     "admin.content.categories.add": "+ הוסף",
     "admin.content.categories.empty": "אין נתונים להצגה",
     "admin.content.categories.save": "שמרו",
-    "admin.users.actions.delete": "מחקו",
+    "admin.users.actions.delete": "מחיקה",
     "admin.content.categories.producer_count": "{count} בתי עסק",
     "admin.content.categories.save_error": "שמירת הקטגוריה נכשלה. נסו שוב.",
     "admin.common.cancel": "ביטול",
