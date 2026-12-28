@@ -9887,6 +9887,7 @@
           "price": "שליחת מחיר",
           "price_title": "שליחת מחיר ללקוח",
           "price_total": "המחיר, בלי משלוח",
+          "price_note": "מה כולל המחיר",
           "price_needed": "צריך לכתוב מחיר"
         },
         "products": {
@@ -11421,8 +11422,7 @@
       "group_offers": "מה קורה אצל בתי העסק",
       "group_supervisor": "השגחה של בד״ץ או רב",
       "group_kashrut": "כשרות",
-      "group_allergens": "אלרגנים",
-      "price_note": "לפי המחיר ליחידה או לקילו"
+      "group_allergens": "אלרגנים"
     }
   },
   "whats_this": {
@@ -12578,7 +12578,7 @@
     },
     "price_30": {
       "label": "מוצר עד 30 ₪",
-      "subtext": "מה כולל המחיר"
+      "subtext": "לפי המחיר ליחידה או לקילו"
     },
     "price_50": {
       "label": "מוצר עד 50 ₪"

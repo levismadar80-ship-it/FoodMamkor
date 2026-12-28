@@ -248,14 +248,14 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 173 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | `producers.get_kashrut_cert` | anonymous | `tests/test_meh1672_kashrut_cert_public.py:98` | n/a | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 1 |
 | 174 | GET | `/organizers` | `organizers.list_organizer_slugs` | anonymous | `tests/test_meh2952_is_test_exclusion.py:392` | n/a | â€” | 1 |
 | 175 | GET | `/organizers/{slug}` | `organizers.get_organizer` | anonymous | `tests/test_event_fallback_photo.py:111` | n/a | â€” | 1 |
-| 176 | GET | `/users/me/favorites` | `favorites.get_favorites` | registered user | `tests/test_favorites_badge_parity.py:65` | `tests/test_meh997_e2e_journeys.py:656` | e2e-mock `frontend/e2e/flows/02-search-producer.spec.ts:95` | 2 |
+| 176 | GET | `/users/me/favorites` | `favorites.get_favorites` | registered user | `tests/test_favorites_badge_parity.py:65` | `tests/test_meh997_e2e_journeys.py:656` | e2e-mock `frontend/e2e/flows/02-search-producer.spec.ts:96` | 2 |
 | 177 | POST | `/users/me/favorites/{producer_id}` | `favorites.add_favorite` | registered user | `tests/_test_api__p04.py:446` | GAP | e2e-mock `frontend/e2e/flows/28-register-success-state.spec.ts:77` | 6 |
 | 178 | DELETE | `/users/me/favorites/{producer_id}` | `favorites.remove_favorite` | registered user | `tests/test_meh3222_unfavorite_stops_alerts.py:35` | GAP | e2e-mock `frontend/e2e/flows/28-register-success-state.spec.ts:77` | 7 |
 | 179 | GET | `/users/me/favorites-share` | `favorites_share.get_share` | registered user | `tests/test_meh4783_favorites_share.py:50` | GAP | e2e-mock `frontend/e2e/flows/31-favorites-journey-d.spec.ts:214` | 4 |
 | 180 | POST | `/users/me/favorites-share` | `favorites_share.start_share` | registered user | `tests/test_meh4783_favorites_share.py:37` | GAP | e2e-mock `frontend/e2e/flows/31-favorites-journey-d.spec.ts:214` | 6 |
 | 181 | DELETE | `/users/me/favorites-share` | `favorites_share.stop_share` | registered user | `tests/test_meh4783_favorites_share.py:96` | GAP | e2e-mock `frontend/e2e/flows/31-favorites-journey-d.spec.ts:214` | 7 |
 | 182 | GET | `/shared-favorites/{token}` | `favorites_share.get_shared_favorites` | anonymous (token in request) | `tests/test_meh4783_favorites_share.py:43` | n/a | â€” | 4 |
-| 183 | GET | `/users/me/saved/ids` | `saved_items.get_saved_ids` | registered user | `tests/test_meh2557_saved_items_api.py:120` | `tests/test_meh2557_saved_items_api.py:95` | e2e-mock `frontend/e2e/flows/02-search-producer.spec.ts:96` | 2 |
+| 183 | GET | `/users/me/saved/ids` | `saved_items.get_saved_ids` | registered user | `tests/test_meh2557_saved_items_api.py:120` | `tests/test_meh2557_saved_items_api.py:95` | e2e-mock `frontend/e2e/flows/02-search-producer.spec.ts:97` | 2 |
 | 184 | GET | `/users/me/saved` | `saved_items.get_saved` | registered user | `tests/test_meh2557_saved_items_api.py:110` | `tests/test_meh2557_saved_items_api.py:94` | â€” | 2 |
 | 185 | POST | `/users/me/saved/{item_type}/{item_id}` | `saved_items.save_item` | registered user | `tests/test_meh2557_saved_items_api.py:107` | `tests/test_meh2557_saved_items_api.py:96` | â€” | 4 |
 | 186 | DELETE | `/users/me/saved/{item_type}/{item_id}` | `saved_items.unsave_item` | registered user | `tests/test_meh2557_saved_items_api.py:255` | `tests/test_meh2557_saved_items_api.py:97` | â€” | 5 |
@@ -337,7 +337,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 262 | POST | `/newsletter/confirm` | `marketing.confirm_newsletter` | anonymous | `tests/test_meh2611_newsletter_resend_sync.py:46` | n/a | â€” | 6 |
 | 263 | POST | `/newsletter/unsubscribe` | `marketing.unsubscribe_newsletter` | anonymous (token in request) | `tests/test_meh2611_newsletter_resend_sync.py:61` | n/a | â€” | 6 |
 | 264 | POST | `/weekly-summary/unsubscribe` | `marketing.unsubscribe_weekly_summary` | anonymous (token in request) | `tests/test_meh3079_weekly_owner_summary.py:420` | n/a | â€” | 4 |
-| 265 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:631` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:187` | 6 |
+| 265 | POST | `/contact` | `marketing.submit_contact` | anonymous | `tests/_test_api__p03.py:631` | n/a | e2e-mock `frontend/e2e/flows/94-every-page-big-text.spec.ts:188` | 6 |
 | 266 | GET | `/events` | `events.list_events` | anonymous (optional auth) | `tests/_test_experiences__p02.py:525` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 1 |
 | 267 | GET | `/events/upcoming` | `events.upcoming_events` | anonymous | `tests/test_meh1161_event_producer_gate.py:119` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 1 |
 | 268 | GET | `/events/mine` | `events.list_my_events` | business/organizer | `tests/test_events_mine.py:46` | `tests/test_events_mine.py:69` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:19` | 3 |
@@ -661,7 +661,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 596 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/handed` | `group_buy_pickup.mark_group_buy_handed` | registered user | `tests/test_meh3735_group_buy_no_show.py:135` | `tests/test_meh4467_order_scope.py:357` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 6 |
 | 597 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | `group_buy_pickup.mark_group_buy_no_show` | registered user | `tests/test_meh3735_group_buy_no_show.py:70` | `tests/test_meh4461_staff_hand_over.py:202` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:385` | 6 |
 | 598 | POST | `/admin/group-buys/users/{user_id}/clear-block` | `group_buy_pickup.clear_group_buy_block` | admin | `tests/test_meh3735_group_buy_no_show.py:237` | `tests/test_meh3735_group_buy_no_show.py:236` | â€” | 5 |
-| 599 | GET | `/users/me/orders/any` | `my_orders_any.has_any_orders` | registered user | `tests/test_meh3698_orders_any.py:35` | `tests/test_meh3698_orders_any.py:60` | e2e-mock `frontend/e2e/flows/02-search-producer.spec.ts:98` | 2 |
+| 599 | GET | `/users/me/orders/any` | `my_orders_any.has_any_orders` | registered user | `tests/test_meh3698_orders_any.py:35` | `tests/test_meh3698_orders_any.py:60` | e2e-mock `frontend/e2e/flows/02-search-producer.spec.ts:99` | 2 |
 
 ### Internal routes (allowlisted â€” not actor actions)
 
@@ -726,7 +726,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `posts` | return | live | `/producer/dashboard/offer` | `tests/test_meh4569_producer_posts.py:318` (5/5 routes in file) | `frontend/__tests__/DashboardPostsCard.test.jsx:21` | `frontend/e2e/flows/manual/dashboard-offer-groupbuy.spec.ts:127` | covered |
 | `group_buys` | return | live | `/producer/dashboard/group-buys` | n/a | `frontend/__tests__/GroupBuyCardFulfillment.test.jsx:10` | `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:386` | covered |
 | `events` | return | live | `/producer/dashboard/events` | n/a | `frontend/__tests__/EventsCategoryChipContrast.test.jsx:3` | `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:372` | covered |
-| `experiences` | return | live | `/producer/dashboard/experiences` | n/a | `frontend/__tests__/HubMetadataNoindex.test.js:31` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:897` | covered |
+| `experiences` | return | live | `/producer/dashboard/experiences` | n/a | `frontend/__tests__/HubMetadataNoindex.test.js:31` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:898` | covered |
 | `recipes` | return | live | `/producer/dashboard/recipes` | weak `tests/test_meh1000_recipe_admin_notification.py:142` (7/8 routes in file) | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | GAP | weak (capped by its router) |
 | `follower_updates` | return | live | `/producer/dashboard/insights` | n/a | `frontend/__tests__/DashboardInsightsFollowersCopy.test.jsx:24` | `frontend/e2e/flows/manual/dashboard-shell.spec.ts:647` | covered |
 | `standing_orders` | return | live | â€” | n/a | `frontend/__tests__/OrderRepeat.test.jsx:20` | n/a | covered |
@@ -761,7 +761,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | Route | E2E (`goto`) | Unit (import) | Verdict |
 |---|---|---|---|
 | `/events` | `frontend/e2e/flows/08-calendar-view.spec.ts:41` | `frontend/__tests__/HubMetadataNoindex.test.js:30` | covered |
-| `/experiences` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:897` | `frontend/__tests__/HubMetadataNoindex.test.js:31` | covered |
+| `/experiences` | `frontend/e2e/flows/58-back-keeps-the-list.spec.ts:898` | `frontend/__tests__/HubMetadataNoindex.test.js:31` | covered |
 | `/[slug]` | `frontend/e2e/flows/00-load-guard-selftest.spec.ts:54` | `frontend/__tests__/BusinessPageUntranslatedMeta.test.js:37` | covered |
 | `/[slug]/recipes/[recipe_id]` | GAP | `frontend/__tests__/RecipeResolverErrorSeparation.test.jsx:42` | covered |
 | `/about/badges` | GAP | `frontend/__tests__/title-pattern.test.js:141` | covered |
@@ -819,7 +819,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/join/rescue` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:44` | covered |
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:145` | `frontend/__tests__/JoinTools.test.jsx:33` | covered |
 | `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/NoindexPageMetadata.test.js:43` | covered |
-| `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:58` | covered |
+| `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:23` | `frontend/__tests__/SiteNamePerLocale.test.js:58` | covered |
 | `/mcp` | `frontend/e2e/flows/manual/mcp-docs.spec.ts:36` | GAP | covered |
 | `/messages` | GAP | `frontend/__tests__/MessagesRedirect.test.jsx:13` | covered |
 | `/my-group-buys` | GAP | GAP | GAP |
@@ -836,7 +836,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/p/[slug]` | GAP | `frontend/__tests__/VanityRedirectKeepsQuery.test.js:16` | covered |
 | `/` | `frontend/e2e/flows/00-load-guard-selftest.spec.ts:366` | `frontend/__tests__/HomeFeedBudget.test.jsx:21` | covered |
 | `/privacy` | GAP | `frontend/__tests__/ChargingTexts.test.jsx:69` | covered |
-| `/producer/[id]` | `frontend/e2e/flows/12-axe-a11y.spec.ts:133` | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:71` | covered |
+| `/producer/[id]` | `frontend/e2e/flows/12-axe-a11y.spec.ts:134` | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:71` | covered |
 | `/producers/[category]/[region]` | GAP | `frontend/__tests__/RegionLandingPage.test.jsx:69` | covered |
 | `/producers/[category]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:46` | covered |
 | `/producers/diet/[dietSlug]` | GAP | `frontend/__tests__/DietLandingPage.test.jsx:100` | covered |

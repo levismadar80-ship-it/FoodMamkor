@@ -21,9 +21,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, case, ColumnElement, or_
+from sqlalchemy import and_, case, ColumnElement, func, or_
 
-from app.models import DeliveryArea, Producer, ProducerLocation, Product
+from app.models import (
+    DeliveryArea,
+    Producer,
+    ProducerLocation,
+    Product,
+    ProductVariant,
+)
 from app.services.listing_delivery_filters import (
     _MAX_DELIVERY_CITIES,
     _city_matches,
@@ -97,10 +103,24 @@ def nationwide_condition() -> ColumnElement[bool]:
 
 
 def accessible_condition() -> ColumnElement[bool]:
-    """MEH-4467, «כניסה נגישה»: marked by the owner on one of its places
-    (MEH-4478). Nothing marked is «not known», so it is not in the answer."""
-    return Producer.locations.any(
-        ProducerLocation.place_features.any("accessible_entrance")
+    """MEH-4467, «כניסה נגישה»: marked by the owner (MEH-4478) on the place that
+    speaks for the business page (PlaceFeaturesLine.jsx pageFeatures): the main
+    one, or another when the main one says nothing. A home point (approximate)
+    declares nothing. Nothing marked is «not known», so it is not in the answer."""
+    exact = ProducerLocation.location_precision == "exact"
+    main_speaks = Producer.locations.any(
+        and_(
+            exact,
+            ProducerLocation.is_primary.is_(True),
+            func.cardinality(ProducerLocation.place_features) > 0,
+        )
+    )
+    accessible = ProducerLocation.place_features.any("accessible_entrance")
+    return or_(
+        Producer.locations.any(
+            and_(exact, ProducerLocation.is_primary.is_(True), accessible)
+        ),
+        and_(~main_speaks, Producer.locations.any(and_(exact, accessible))),
     )
 
 
@@ -117,17 +137,28 @@ def price_condition(limit: int) -> ColumnElement[bool]:
     """MEH-4467, «מחיר»: at least one public product priced up to `limit` shekels, by
     the price written on it: of a unit, or of a kilo. A price for 100 grams is
     counted for the kilo, or a cheese at 25 shekels for 100 grams would pass as cheap.
+    With sizes it is the lowest one in stock, as the page writes it (variantPrice
+    in frontend/lib/product-variants.js); a size with no price sells at the product's.
     It says something of a product, not of the business. No price is not in."""
-    price = case(
-        (Product.price_unit == "100g", Product.price_min * 10),
-        else_=Product.price_min,
-    )
+    per_kilo = case((Product.price_unit == "100g", 10), else_=1)
+    size_price = func.coalesce(ProductVariant.price_agorot / 100.0, Product.price_min)
+
+    def fits(price: Any) -> ColumnElement[bool]:
+        return and_(price > 0, price * per_kilo <= limit)
+
+    any_size = Product.variants.any(fits(size_price))
+    size_in_stock = Product.variants.any(ProductVariant.in_stock.is_(True))
     return Producer.products.any(
         and_(
             Product.is_draft.is_(False),
             Product.hidden_by_admin_at.is_(None),
-            Product.price_min > 0,
-            price <= limit,
+            or_(
+                and_(~Product.variants.any(), fits(Product.price_min)),
+                Product.variants.any(
+                    and_(ProductVariant.in_stock.is_(True), fits(size_price))
+                ),
+                and_(~size_in_stock, any_size),
+            ),
         )
     )
 

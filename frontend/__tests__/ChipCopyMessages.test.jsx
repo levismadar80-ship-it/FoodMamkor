@@ -76,6 +76,10 @@ describe("MEH-2748 — chip registries carry no words", () => {
 describe("MEH-2748 — the resolver", () => {
   const t = (k) => `T(${k})`;
 
+  it("the price line says which price is read (MEH-4467)", () => {
+    expect(he.filter_axes.price_30.subtext).toBe("לפי המחיר ליחידה או לקילו");
+  });
+
   it("an axis with labelKey reads that key (MEH-3824)", () => {
     const [chip] = chipsForKeys(["group_buy"]);
     expect(resolveChipCopy(t, chip).label).toBe("T(nav.footer.group_buys)");

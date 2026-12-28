@@ -134,11 +134,20 @@ CITY_DELIVERY = {
     "city, no fee stated": ({}, {}),
     "city, fee 0, delivery off": ({"offers_delivery": False}, {"delivery_fee": 0}),
 }
-# (the marks of the business's one place)
+# (marks, the main place, an exact address) of each place
 PLACES = {
-    "step-free entrance": ["dine_in", "accessible_entrance"],
-    "accessible parking only": ["accessible_parking"],
-    "place with no marks": None,
+    "step-free entrance": [(["dine_in", "accessible_entrance"], True, True)],
+    "accessible parking only": [(["accessible_parking"], True, True)],
+    "place with no marks": [(None, True, True)],
+    "step-free home point": [(["accessible_entrance"], True, False)],
+    "step-free, not the main place": [
+        (["dine_in"], True, True),
+        (["accessible_entrance"], False, True),
+    ],
+    "step-free, the main place is silent": [
+        (None, True, True),
+        (["accessible_entrance"], False, True),
+    ],
 }
 PRODUCTS = (
     "is_vegan",
@@ -159,13 +168,19 @@ def _seed(db) -> None:
         for field, value in {"offers_delivery": True, **own}.items():
             setattr(p, field, value)
         db.add(DeliveryArea(producer_id=p.id, city="חיפה", **area))
-    for name, marks in PLACES.items():
+    for name, places in PLACES.items():
         p = make_producer(db, name=name)
-        db.add(
-            ProducerLocation(
-                producer_id=p.id, kind="branch", city="חיפה", place_features=marks
+        for marks, main, exact in places:
+            db.add(
+                ProducerLocation(
+                    producer_id=p.id,
+                    kind="branch",
+                    city="חיפה",
+                    place_features=marks,
+                    is_primary=main,
+                    location_precision="exact" if exact else "approximate",
+                )
             )
-        )
     for flag in PRODUCTS:
         p = make_producer(db, name=f"product {flag}")
         db.add(Product(producer_id=p.id, name="לחם", **{flag: True}))
@@ -178,9 +193,12 @@ def _rows(client, query: str = "") -> list[dict]:
     return res.json()
 
 
+PLACE_FIELDS = ("place_features", "is_primary", "precision")
+
+
 def _contract_row(row: dict) -> dict:
     areas = [{f: a[f] for f in AREA_FIELDS} for a in row["delivery_areas"]]
-    places = [{"place_features": p["place_features"]} for p in row["locations"]]
+    places = [{f: p[f] for f in PLACE_FIELDS} for p in row["locations"]]
     return {f: row[f] for f in FIELDS} | {"delivery_areas": areas, "locations": places}
 
 

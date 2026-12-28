@@ -154,8 +154,12 @@ export const GATED_AXIS_PREDICATES = {
   open_saturday: (p) => !!p.open_saturday, // MEH-4475
   // MEH-4467: the server's own rules (backend services/listing_extra_filters.py).
   delivery_nationwide: (p) => !!p.delivery_nationwide,
-  accessible_entrance: (p) =>
-    !!p.locations?.some((/** @type {{ place_features?: string[] | null }} */ l) => l.place_features?.includes("accessible_entrance")),
+  accessible_entrance: (p) => {
+    /** @type {{ place_features?: string[] | null, precision?: string, is_primary?: boolean }[]} */
+    const places = (p.locations ?? []).filter((/** @type {any} */ place) => (place.precision ?? "exact") === "exact" && place.place_features?.length);
+    const main = places.filter((place) => place.is_primary);
+    return (main.length ? main : places).some((place) => place.place_features?.includes("accessible_entrance"));
+  },
   well_rated: (p) => hasCardRating(p) && Number(p.avg_rating) >= WELL_RATED_MIN,
   free_delivery: deliversFree, // MEH-4074
   // MEH-3824: the map's offer switches — the same fields the server sets

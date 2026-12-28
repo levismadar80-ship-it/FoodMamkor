@@ -270,6 +270,9 @@ export default function FilterSheet({
 
   // FOLDED_GROUPS the visitor opened or closed; one not here follows its choices.
   const [folds, setFolds] = useState(() => /** @type {Record<string, boolean>} */ ({}));
+  // `gate: "facet"` choices a number once brought in, or that were on. They stay
+  // when the numbers go (a search in the map's own area, a failed ask).
+  const [seen, setSeen] = useState(() => /** @type {Set<string>} */ (new Set()));
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
   const holdChoices = choices === "hold";
   // Gave up waiting: every choice, and no late numbers that would drop some.
@@ -385,6 +388,9 @@ export default function FilterSheet({
     };
   }, [open]);
 
+  const news = chips.filter(({ key }) => FILTER_AXES[key]?.gate === "facet" && !seen.has(key) && (chipState[key] || facetCountFor(optionCounts, key)));
+  if (news.length > 0) setSeen(new Set([...seen, ...news.map(({ key }) => key)]));
+
   if (!open) return null;
 
   // MEH-1075 adversarial-review fix: on /map the mobile trigger lives inside
@@ -431,11 +437,11 @@ export default function FilterSheet({
   };
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
-  // `gate: "facet"`: only a number brings it in (lib/filter-taxonomy.js).
+  // `gate: "facet"`: a number brings it in first (`seen`, lib/filter-taxonomy.js).
   const leavesSome = (chip) => {
     if (chipState[chip.key]) return true;
     const count = facetCountFor(shownCounts, chip.key);
-    return FILTER_AXES[chip.key]?.gate === "facet" ? Boolean(count) : count !== 0;
+    return count === null && FILTER_AXES[chip.key]?.gate === "facet" ? seen.has(chip.key) : count !== 0;
   };
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 

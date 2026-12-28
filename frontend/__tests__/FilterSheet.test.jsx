@@ -137,6 +137,16 @@ describe("FilterSheet (MEH-1075)", () => {
       expect(screen.getByTestId("chip-no_sesame").getAttribute("aria-describedby").split(" ")).toContain("filter-allergens-note");
     });
 
+    it("once offered, they stay when the numbers go, and so does one just switched off", () => {
+      const { props, rerender } = renderSheet({ optionCounts: counts });
+      rerender(<FilterSheet {...props} optionCounts={null} />);
+      expect(screen.getByTestId("chip-price_30")).toBeInTheDocument();
+      expect(screen.queryByTestId("chip-price_50")).toBeNull();
+      rerender(<FilterSheet {...props} optionCounts={null} chipState={{ ...ALL_OFF, price_50: true }} />);
+      rerender(<FilterSheet {...props} optionCounts={null} chipState={ALL_OFF} />);
+      expect(screen.getByTestId("chip-price_50")).toBeInTheDocument();
+    });
+
     it("one that came on with a link stays without numbers, so it can be switched off", () => {
       renderSheet({ chipState: { ...ALL_OFF, no_milk: true } });
       expect(screen.getByRole("switch", { name: "ללא חלב" })).toHaveAttribute("aria-checked", "true");

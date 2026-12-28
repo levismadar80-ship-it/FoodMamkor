@@ -175,8 +175,8 @@ const SUPERVISOR_AXES = Object.fromEntries(
  * filled nothing is not in the answer). Seven of the 15, backend
  * app/allergens.py FILTER_ALLERGENS, the ones «התאמה אישית» asks about.
  */
-export const allergenAxisKey = (/** @type {string} */ code) => `no_${code}`;
-export const ALLERGEN_AXIS_KEYS = /** @type {string[]} */ (SHARED.filter_allergens).map(allergenAxisKey);
+const allergenAxisKey = (/** @type {string} */ code) => `no_${code}`;
+const ALLERGEN_AXIS_KEYS = /** @type {string[]} */ (SHARED.filter_allergens).map(allergenAxisKey);
 const ALLERGEN_AXES = Object.fromEntries(
   SHARED.filter_allergens.map((/** @type {string} */ code) => [
     allergenAxisKey(code),
@@ -193,7 +193,7 @@ const ALLERGEN_AXES = Object.fromEntries(
 );
 
 /** MEH-4467 — «מחיר»: one product at up to this price, one choice at a time. */
-export const PRICE_AXIS_KEYS = /** @type {number[]} */ (SHARED.price_limits).map((n) => `price_${n}`);
+const PRICE_AXIS_KEYS = /** @type {number[]} */ (SHARED.price_limits).map((n) => `price_${n}`);
 const PRICE_AXES = Object.fromEntries(
   SHARED.price_limits.map((/** @type {number} */ limit) => [
     `price_${limit}`,

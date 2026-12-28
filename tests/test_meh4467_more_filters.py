@@ -10,7 +10,7 @@ from datetime import datetime
 
 import pytest
 
-from app.models import Product, ProducerLocation
+from app.models import Product, ProducerLocation, ProductVariant
 from tests.conftest import make_producer
 
 
@@ -83,6 +83,54 @@ def test_yes_no_filters(client, db, param, terms, matches):
 def test_price(client, db, product, matches):
     _shop(db, products=[product])
     assert bool(_names(client, price_up_to=30)) is matches
+
+
+@pytest.mark.parametrize(
+    ("base", "sizes", "matches"),
+    [
+        (None, [(2500, True), (6000, True)], True),  # «מ-25 ₪», no price of its own
+        (25, [(6000, True)], False),  # the page writes 60, not 25
+        (25, [(6000, True), (None, True)], True),  # a size sold at the base price
+        (90, [(2500, False), (6000, True)], False),  # the cheap one is out of stock
+        (90, [(2500, False)], True),  # all out: the page still writes 25
+        (None, [(None, True)], False),
+    ],
+)
+def test_price_with_sizes_is_the_one_the_page_writes(client, db, base, sizes, matches):
+    shop = _shop(db, products=[{"price_min": base}])
+    for i, (agorot, in_stock) in enumerate(sizes):
+        db.add(
+            ProductVariant(
+                product_id=shop.products[0].id,
+                name=f"גודל {i}",
+                price_agorot=agorot,
+                in_stock=in_stock,
+            )
+        )
+    db.commit()
+    assert bool(_names(client, price_up_to=30)) is matches
+
+
+@pytest.mark.parametrize(
+    ("places", "matches"),
+    [
+        # (features, is the main place, an exact address)
+        ([(["accessible_entrance"], True, False)], False),  # a home point
+        ([(["dine_in"], True, True), (["accessible_entrance"], False, True)], False),
+        ([(None, True, True), (["accessible_entrance"], False, True)], True),
+        ([(["accessible_entrance"], True, True), (["dine_in"], False, True)], True),
+    ],
+)
+def test_accessible_is_said_of_the_place_the_page_describes(
+    client, db, places, matches
+):
+    shop = _shop(db, places=[features for features, _, _ in places])
+    rows = db.query(ProducerLocation).filter_by(producer_id=shop.id)
+    for row in rows:
+        _, row.is_primary, exact = places[int(row.label.split()[1])]
+        row.location_precision = "exact" if exact else "approximate"
+    db.commit()
+    assert bool(_names(client, accessible_entrance="true")) is matches
 
 
 def test_price_reads_any_product_and_only_the_two_limits(client, db):
