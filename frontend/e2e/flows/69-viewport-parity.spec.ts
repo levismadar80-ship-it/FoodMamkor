@@ -3,6 +3,7 @@ import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 import { openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
+import { readList } from "./_list-read";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -440,7 +441,7 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
 
   test("a business page: nothing is on one width only", async ({ browser, request }) => {
     test.setTimeout(120_000);
-    const res = await request.get("/api/producers");
+    const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     const slug = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)
@@ -467,7 +468,7 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
 
   test("rows of cards on the home page and a business page stay one row on a computer", async ({ browser, request }) => {
     test.setTimeout(120_000);
-    const res = await request.get("/api/producers");
+    const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     const slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug).filter((s): s is string => !!s).slice(0, 3);

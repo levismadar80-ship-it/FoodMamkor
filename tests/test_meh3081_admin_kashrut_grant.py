@@ -20,7 +20,7 @@ from app.models.models import KashrutBadgeRequest
 from app.services.kashrut_grant import certificate_expiry
 from app.services.trust_tier import RABBINATE_CODE, VALID_BADGE_CODES
 from app.utils.clock import israel_today, utc_now
-from tests.conftest import auth_header, make_producer, make_user
+from tests.conftest import own_cert_url, auth_header, make_producer, make_user
 
 CERT = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/kashrut/u/x/cert.jpg"
 
@@ -176,8 +176,7 @@ def test_owner_cannot_request_the_removed_farm_dairy_code(client, db):
     def ask(code):
         return client.post(
             "/producers/me/kashrut-request",
-            # the URL form test_meh4159 uses for an owner (CERT is the admin form)
-            json={"badge_code": code, "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/farm.jpg"},
+            json={"badge_code": code, "cert_url": own_cert_url(owner)},
             headers=auth_header(owner),
         )
 

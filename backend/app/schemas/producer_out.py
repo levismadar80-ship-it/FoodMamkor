@@ -609,7 +609,6 @@ class ProducerDetailOut(ProducerListOut):
         return approved_urls(v)
 
     delivery_areas: list[DeliveryAreaOut] = []
-    report_count: int = 0
     created_at: datetime | None = None
     # MEH-1291: `updated_at` ("עודכן לאחרונה") moved up to ProducerListOut —
     # this class inherits it, so the detail contract is unchanged.

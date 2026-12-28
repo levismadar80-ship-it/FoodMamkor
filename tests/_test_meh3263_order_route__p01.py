@@ -97,7 +97,9 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         client.post("/product-orders/status/repeat/stop", json=ref),  # MEH-3933
         client.get("/users/me/product-orders", headers=shop.headers),
         client.get("/producers/me/product-orders", headers=shop.headers),
-        client.get("/producers/me/product-orders/board", headers=shop.headers),  # MEH-4518
+        client.get(
+            "/producers/me/product-orders/board", headers=shop.headers
+        ),  # MEH-4518
         client.post(  # MEH-4296
             "/producers/me/product-orders/bulk",
             json={"action": "confirm", "order_ids": [str(order.id)]},
@@ -115,7 +117,9 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         ),
         # MEH-3561
         client.get("/producers/me/product-orders/customers", headers=shop.headers),
-        client.get("/producers/me/product-orders/customer-messages", headers=shop.headers),  # MEH-4034
+        client.get(
+            "/producers/me/product-orders/customer-messages", headers=shop.headers
+        ),  # MEH-4034
         client.post(f"{act}/confirm", json={}, headers=shop.headers),
         client.post(f"{act}/decline", json={}, headers=shop.headers),
         client.post(f"{act}/ready", json={}, headers=shop.headers),
@@ -219,6 +223,21 @@ def test_without_whatsapp_there_is_no_code_and_so_no_order(client, db, flag_on):
     )
     assert res.status_code == 503
     assert db.query(ProductOrderPhoneCode).count() == 0
+
+
+def test_the_ninth_code_to_one_phone_in_a_day_is_refused(client, db, flag_on, sent):
+    """MEH-4900: three an hour alone is 72 a day to one person."""
+    shop = Shop(db)
+    for _ in range(phone_codes.CODES_PER_PHONE_PER_DAY):
+        phone_codes.issue_code(db, PHONE_STORED)
+        db.query(ProductOrderPhoneCode).filter_by(phone=PHONE_STORED).update(
+            {"created_at": utc_now() - timedelta(hours=2)}
+        )
+        db.commit()
+    ask = {"producer_id": shop.id, "phone": PHONE}
+    assert client.post("/product-orders/phone-code", json=ask).status_code == 429
+    ask["phone"] = OTHER_PHONE
+    assert client.post("/product-orders/phone-code", json=ask).status_code == 200
 
 
 def test_the_fourth_code_to_one_phone_within_an_hour_is_refused(
@@ -433,14 +452,20 @@ def test_the_fourth_open_order_from_one_phone_is_refused(client, db, flag_on, se
     assert send(client, shop, sent, phone=OTHER_PHONE).status_code == 201
 
 
+def _ended(when):
+    return {"slot_start": when - timedelta(hours=2), "slot_end": when}
+
+
 def test_two_recent_no_shows_close_ordering_to_that_phone(client, db, flag_on, sent):
     shop = Shop(db)
     recent = utc_now() - timedelta(days=10)
     long_ago = utc_now() - create_module.NO_SHOW_WINDOW - timedelta(days=1)
-    owner_no_show(db, shop, closed_at=recent)
-    old = owner_no_show(db, shop, closed_at=long_ago)
+    # MEH-4900: what counts is the day of the order, not of the mark.
+    owner_no_show(db, shop, closed_at=recent, **_ended(recent))
+    old = owner_no_show(db, shop, closed_at=recent, **_ended(long_ago))
     assert send(client, shop, sent).status_code == 201  # one recent, one old
-    old.closed_at = recent
+    for column, value in _ended(recent).items():
+        setattr(old, column, value)
     db.commit()
     res = send(client, shop, sent)
     assert res.status_code == 403
@@ -941,6 +966,28 @@ def test_a_pending_order_is_cancelled_even_an_hour_before_the_slot(
     token = send(client, shop, sent).json()["status_token"]
     res = client.post("/product-orders/status/cancel", json={"token": token})
     assert (res.status_code, res.json()["status"]) == (200, "cancelled")
+
+
+@pytest.mark.parametrize("now_hours", [48, 0])
+def test_a_later_change_of_the_cutoff_never_takes_time_from_a_sent_order(
+    client, db, flag_on, sent, now_hours
+):
+    """MEH-4900: she sent it seeing 2 hours."""
+    shop = Shop(db, auto_confirm=True)  # cancel_cutoff_hours=2
+    made = send(client, shop, sent)
+    assert made.status_code == 201, made.text
+    order = db.query(ProductOrder).one()
+    assert order.cancel_cutoff_hours == 2
+    order.status = "confirmed"
+    order.slot_start = utc_now() + timedelta(hours=2.1)
+    order.slot_end = order.slot_start + timedelta(hours=1)
+    settings = db.query(ProducerOrderSettings).one()
+    settings.cancel_cutoff_hours = now_hours
+    db.commit()
+    token = {"token": made.json()["status_token"]}
+    page = client.post("/product-orders/status", json=token).json()
+    assert page["can_cancel"] is True
+    assert client.post("/product-orders/status/cancel", json=token).status_code == 200
 
 
 # --- the business acts --------------------------------------------------------

@@ -60,6 +60,7 @@ from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4
 from app.services.rescue_business_emails import queue_business_refund_email
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
 from app.services.signup_race import canonical_email
+from app.services.user_phone_verify import is_opted_out, is_verified
 
 logger = logging.getLogger(__name__)
 
@@ -391,6 +392,24 @@ def _phone_forms(phone: str | None) -> set[str]:
     return {canonical, "+" + canonical, "0" + canonical[3:]}
 
 
+def _strangers_opt_out(db: Session, user: User) -> UUID | None:
+    """The «הסר» of a phone that this account never proved, or None.
+
+    Any number can be typed on an account. Erasing its latest «הסר» would let
+    WhatsApp templates reach its holder again, so that one row stays, as in the
+    nightly purge (services/retention_messages.py)."""
+    phone = canonical_il_msisdn(user.phone or "")  # type: ignore[arg-type]
+    if phone is None or is_verified(user) or not is_opted_out(db, phone):
+        return None
+    latest = (
+        db.query(InboundMessage.id)
+        .filter(InboundMessage.from_phone == phone)
+        .order_by(InboundMessage.received_at.desc())
+        .first()
+    )
+    return latest[0] if latest else None
+
+
 def _erase_contact_trail(
     db: Session, user: User, producer_id: UUID | None, background_tasks: BackgroundTasks
 ) -> None:
@@ -409,11 +428,15 @@ def _erase_contact_trail(
     Kept on purpose: event/experience registrations. They were handed to the
     business for that date and the policy gives them their own window
     («נמחקים 30 יום אחרי המועד», retention_purge.REGISTRATION_RETENTION_DAYS).
+    Only a VERIFIED address reaches the rows matched by address: sign-up, sign-in
+    and an email change work before it is proved, so an unverified account can
+    carry a stranger's address. Its own rows (by user_id) still go; the rest
+    waits for its window in docs/data/retention.tsv, or for the unsubscribe link.
     A phone match can also clear a WhatsApp log of another account that
     typed the same number; users.phone is not unique, and the log is the
     admin inbox, not anyone's account data.
     """
-    email = canonical_email(str(user.email or ""))
+    email = canonical_email(str(user.email or "")) if user.email_verified else ""
     email_log.erase_for_account(db, user.id, email)
     if email:
         db.query(NewsletterSubscriber).filter(
@@ -457,9 +480,13 @@ def _erase_contact_trail(
         if producer is not None:
             phones |= _phone_forms(producer.phone)  # type: ignore[arg-type]
     if phones:
-        db.query(InboundMessage).filter(InboundMessage.from_phone.in_(phones)).delete(
-            synchronize_session=False
+        messages = db.query(InboundMessage).filter(
+            InboundMessage.from_phone.in_(phones)
         )
+        kept = _strangers_opt_out(db, user)
+        if kept is not None:
+            messages = messages.filter(InboundMessage.id != kept)
+        messages.delete(synchronize_session=False)
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )

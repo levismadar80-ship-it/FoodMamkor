@@ -20,6 +20,7 @@ import logging
 
 from app.config import settings
 from app.services.email import send_email
+from app.services.sanitization import unlinked
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ def notify_admin_new_report(
         else f"דיווח חדש על בית העסק {name}.\n"
     )
     body = (
-        first + f"סיבה: {_flat(reason)}\n"
+        first + f"סיבה: {unlinked(_flat(reason))}\n"
         f"דיווחים פתוחים על בית העסק: {open_count}\n"
         f"לטיפול: {settings.frontend_url}/admin/reports"
     )

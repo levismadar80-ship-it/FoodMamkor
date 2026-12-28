@@ -328,7 +328,10 @@ def _public_row(
             "image_url": first_image(producer.images),  # MEH-3894
             "logo_url": producer.logo_url,  # MEH-3611
             "location_city": location.city,
-            "location_address": location.address,
+            # MEH-829: a point the business marked approximate shows its town only.
+            "location_address": location.address
+            if location.location_precision == "exact"
+            else None,
             # MEH-3704: the list sorts by it; the bag page shows it (MEH-3586).
             "avg_rating": producer.avg_rating or None,
             "reviews_count": producer.reviews_count or 0,

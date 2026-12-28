@@ -27,21 +27,29 @@ from app.config import settings
 
 
 def make_producer_token(
-    producer_id: UUID, scope: str, ttl: timedelta, now: datetime | None = None
+    producer_id: UUID,
+    scope: str,
+    ttl: timedelta,
+    now: datetime | None = None,
+    owner_id: UUID | None = None,
 ) -> str:
+    """`owner_id`: the account the link was mailed to. read_producer_token
+    gives it back, and the caller checks that it still owns the business."""
     now = now or datetime.now(timezone.utc)
-    payload = {
+    payload: dict[str, Any] = {
         "producer_id": str(producer_id),
         "iat": int(now.timestamp()),
         "exp": now + ttl,
         "scope": scope,
     }
+    if owner_id is not None:
+        payload["owner_id"] = str(owner_id)
     token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
     return token
 
 
-def read_producer_token(token: str, scope: str) -> UUID | None:
-    """The business id, or None on ANY failure (signature, expiry, missing
+def read_producer_token(token: str, scope: str) -> tuple[UUID, UUID | None] | None:
+    """(the business id, the owner it was sent to), or None on ANY failure (signature, expiry, missing
     `exp`, other scope, malformed id). Never raises."""
     try:
         token_obj = jose_jwt.decode(token, _jwt_key(), algorithms=[settings.algorithm])
@@ -52,6 +60,10 @@ def read_producer_token(token: str, scope: str) -> UUID | None:
     if claims.get("scope") != scope:
         return None
     try:
-        return UUID(str(claims.get("producer_id")))
+        owner = claims.get("owner_id")
+        return (
+            UUID(str(claims.get("producer_id"))),
+            UUID(str(owner)) if owner is not None else None,
+        )
     except (TypeError, ValueError):
         return None

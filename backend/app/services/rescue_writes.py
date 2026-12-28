@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -127,8 +127,14 @@ def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
     require_offer_owner(user, offer)
 
 
-def issue_order(
-    db: Session, offer: RescueOffer, user: User, qty: int, *, lock: OfferLock
+def issue_order(  # noqa: PLR0913 — the lock, the day and what is reserved
+    db: Session,
+    offer: RescueOffer,
+    user: User,
+    qty: int,
+    *,
+    today: date,
+    lock: OfferLock,
 ) -> tuple[RescueOrder, RescueOffer]:
     """Insert the reservation, retrying on a colliding pickup code.
 
@@ -157,14 +163,11 @@ def issue_order(
             db.flush()
         except IntegrityError:
             db.rollback()
+            # The rollback let both locks go: everything is checked again, not
+            # only the stock (MEH-4900).
+            lock_buyer(db, user)
             offer = lock(db, offer.id)  # type: ignore[arg-type]
-            if offer.qty_left < qty:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=api_error_detail(
-                        "rescue_not_enough_bags", "לא נשארו מספיק סלים"
-                    ),
-                ) from None
+            refuse_reservation(db, user, offer, qty, today=today)
             continue
         return candidate, offer
 
@@ -435,6 +438,49 @@ def refuse_reservation(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("rescue_not_enough_bags", "לא נשארו מספיק סלים"),
         )
+    _refuse_too_many(db, user, offer)
+
+
+# MEH-4900: a reservation is free to make and to drop, and each one mails the
+# business. A buyer who collects never meets these.
+MAX_OPEN_PLACES = 5  # pickup points with a bag still waiting for her
+MAX_TIMES_PER_OFFER = 3  # the same bag, dropped ones included
+MAX_RESERVATIONS_PER_DAY = 20  # one point may offer a bag and ten items a day
+
+
+def lock_buyer(db: Session, user: User) -> None:
+    """One reservation at a time for a buyer. Always before the offer's lock."""
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"rescue-buyer:{user.id}"},
+    )
+
+
+def _refuse_too_many(db: Session, user: User, offer: RescueOffer) -> None:
+    mine = db.query(RescueOrder).filter(RescueOrder.user_id == user.id)
+    elsewhere = (
+        mine.join(RescueOffer, RescueOffer.id == RescueOrder.offer_id)
+        .filter(
+            RescueOrder.status == "reserved",
+            RescueOffer.pickup_end > utc_now(),
+            RescueOffer.producer_location_id != offer.producer_location_id,
+        )
+        .with_entities(RescueOffer.producer_location_id)
+        .distinct()
+    )
+    if (
+        elsewhere.count() >= MAX_OPEN_PLACES
+        or mine.filter(RescueOrder.offer_id == offer.id).count() >= MAX_TIMES_PER_OFFER
+        or mine.filter(RescueOrder.created_at > utc_now() - timedelta(days=1)).count()
+        >= MAX_RESERVATIONS_PER_DAY
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail(
+                "rescue_too_many_reservations",
+                "שריינתם הרבה סלים בזמן קצר. אפשר לנסות שוב מחר.",
+            ),
+        )
 
 
 def reserve(
@@ -448,10 +494,11 @@ def reserve(
             detail=api_error_detail("rescue_two_uncollected_blocked", BLOCKED_DETAIL),
         )
 
+    lock_buyer(db, user)
     offer = lock(db, body.offer_id)
     refuse_reservation(db, user, offer, body.qty, today=today)
 
-    order, offer = issue_order(db, offer, user, body.qty, lock=lock)
+    order, offer = issue_order(db, offer, user, body.qty, today=today, lock=lock)
     offer.qty_left = offer.qty_left - body.qty  # type: ignore[assignment]
     db.commit()
     db.refresh(order)

@@ -322,26 +322,28 @@ def test_an_unproved_number_on_a_deleted_account_ends_the_device_only(
     assert db.query(ProductOrderPhoneCode).filter_by(phone=PHONE_STORED).count() == 1
 
 
-def test_erasing_the_opt_out_with_an_account_does_not_revive_the_device(
+def test_deleting_an_account_with_a_typed_number_keeps_its_opt_out(
     client, db, remembered
 ):
-    """Deleting an account erases the messages from the number typed on it,
-    proved or not. The «הסר» that ended the device goes with them."""
+    """Deleting an account erases the messages from the number typed on it. The
+    latest «הסר» of a number the account never proved stays (MEH-4900), and the
+    device it ended stays ended."""
     _, cookie = remembered
-    db.add(
-        InboundMessage(
-            from_phone=PHONE_STORED,
-            body="הסר",
-            received_at=_spent(db).used_at + timedelta(minutes=1),
-            meta_message_id=f"wamid.{uuid.uuid4().hex}",
+    for minutes, body in ((1, "שלום"), (2, "הסר")):
+        db.add(
+            InboundMessage(
+                from_phone=PHONE_STORED,
+                body=body,
+                received_at=_spent(db).used_at + timedelta(minutes=minutes),
+                meta_message_id=f"wamid.{uuid.uuid4().hex}",
+            )
         )
-    )
     user = make_user(db)
     user.phone = PHONE_STORED  # typed, never proved
     db.commit()
     assert _known(client, cookie) is False
     delete_user_and_data(db, user, BackgroundTasks(), context="test")
-    assert db.query(InboundMessage).count() == 0
+    assert [m.body for m in db.query(InboundMessage)] == ["הסר"]
     assert _known(client, cookie) is False
 
 

@@ -28,6 +28,7 @@ from app.models import Producer
 from app.models.utc_datetime import as_utc
 from app.services.kashrut_claim_words import CLAIM_RE, claimed_kashrut
 from app.services.nightly_reported import read_reported, stage_reported
+from app.services.sanitization import unlinked
 from app.services.producer_listing import is_business
 from app.utils.clock import utc_now
 
@@ -93,7 +94,7 @@ def _claim_line(producer_id: object, business: str, quote: str) -> str:
     flat = _quote_around_claim(" ".join(quote.split()))
     site = settings.frontend_url.rstrip("/")
     return LINE.format(
-        business=_sanitize_wa_param(business),
-        quote=_sanitize_wa_param(flat),
+        business=unlinked(_sanitize_wa_param(business)),
+        quote=unlinked(_sanitize_wa_param(flat)),
         link=f"{site}/admin/producers/{producer_id}/edit",
     )

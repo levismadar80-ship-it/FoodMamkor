@@ -31,11 +31,11 @@ from sqlalchemy.types import Date
 
 from app.models import Producer
 from app.models.social_posts import SocialPost
-from app.cloudinary_utils import _looks_like_cloudinary_upload
 from app.market import MARKET
 from app.services.business_owner import owner_account
 from app.services.business_identity import instagram_key
 from app.services.hebrew_calendar import is_rest_day
+from app.services.image_ownership import fixed_upload_pid
 from app.services.kashrut_claim_words import strip_kashrut_claims  # MEH-2572
 from app.utils.clock import ISRAEL_TZ, israel_today
 from app.models.utc_datetime import as_utc
@@ -114,9 +114,10 @@ def post_image_url(producer: Producer) -> str | None:
     if not images:
         return None
     url = str(images[0]).strip()
-    # Only a Cloudinary upload URL can be turned into the 4:5 JPEG Meta takes;
-    # anything else (another host, a fetch URL) counts as no photo.
-    if not _looks_like_cloudinary_upload(url):
+    # Only an upload to our own Cloudinary can be turned into the 4:5 JPEG Meta
+    # takes, and stays the photo Sapir approved (MEH-4899); anything else
+    # (another host or cloud, a fetch URL) counts as no photo.
+    if fixed_upload_pid(url) is None:
         return None
     head, tail = url.split(_CLOUDINARY_MARK, 1)
     url = head + _CLOUDINARY_MARK + _POST_TRANSFORM + tail

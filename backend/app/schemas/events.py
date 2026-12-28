@@ -73,8 +73,8 @@ class EventCreate(BaseModel):
     # above, found by sweeping for the sibling rather than fixing one symptom.
     # max_length mirrors Event.city = Column(String(100)).
     city: str = Field(..., min_length=1, max_length=100)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     image_url: str | None = None
     category: str = Field(..., min_length=1, max_length=30)
     price: int = 0
@@ -160,10 +160,10 @@ class EventUpdate(SeenMixin):
     end_time: time | None = None
     location: str | None = None
     city: str | None = Field(default=None, max_length=100)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     image_url: str | None = None
-    category: str | None = None
+    category: str | None = Field(None, max_length=30)
     price: int | None = None
     price_on_request: bool | None = None  # MEH-4423: null = unchanged
     max_participants: int | None = Field(default=None, ge=0)  # MEH-4467

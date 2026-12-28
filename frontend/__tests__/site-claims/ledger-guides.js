@@ -410,7 +410,16 @@ export const GUIDE_CLAIMS = {
       { says: "the owner makes the choice on that card", check: "vitest:__tests__/OrderDestinationsCard.test.jsx::2 pickup points: a branch can be added for its own orders" },
       { says: "or only orders that wait after {remindHours} hours", check: "pytest:tests/test_meh4424_order_destinations.py::test_a_new_order_is_owed_to_each_live_destination_and_the_backup_waits" },
       { says: "an answered order is not sent there", check: "pytest:tests/test_meh4424_order_destinations.py::test_the_backup_is_not_sent_once_the_order_was_answered" },
-      { says: "a copy gives no access to the site", check: () => ["auth.py", "services/order_access.py", "services/staff_membership.py"].every((f) => !/order_?destination/i.test(readFileSync(path.join(REPO, "backend/app", f), "utf8"))) },
+      { says: "a copy gives no access to the site", check: () => {
+        const says = (/** @type {string} */ text) => /order_?destination/i.test(text);
+        const read = (/** @type {string} */ f) => readFileSync(path.join(REPO, "backend/app", f), "utf8");
+        if (["auth.py", "services/order_access.py"].some((f) => says(read(f)))) return false;
+        // staff_membership.py may only END the copies, when a business changes
+        // hands (MEH-4900): in that one function, and never by adding a row.
+        const staff = read("services/staff_membership.py").replace(/^"""[\s\S]*?"""/, "").replace(/^from app\.models\.order_destinations import .*$/m, "");
+        const ends = staff.match(/^def end_business_access\([\s\S]*?(?=^def |(?![\s\S]))/m)?.[0] ?? "";
+        return says(ends) && !/\bdb\.add|ProducerOrderDestination\(|"active",/.test(ends) && !says(staff.replace(ends, ""));
+      } },
     ],
   },
   // «חיבור אוטומטי … עוד לא קיים» states an absence; nothing to run.

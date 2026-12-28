@@ -28,7 +28,21 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
  */
 export function safeInternalRedirect(raw, fallback = "/") {
   if (typeof raw !== "string" || raw === "") return fallback;
-  return INTERNAL_PATH.test(raw) && !CONTROL_CHARS.test(raw) ? raw : fallback;
+  return isInternalPath(raw) ? raw : fallback;
+}
+
+/**
+ * One of our own paths, also after the browser resolves it: "/x/..//name" reads
+ * as internal and ends as "//name", another site (MEH-4900).
+ * @param {string} path
+ */
+function isInternalPath(path) {
+  if (!INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path)) return false;
+  try {
+    return INTERNAL_PATH.test(new URL(path, "http://internal.invalid").pathname);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -92,7 +106,7 @@ const NO_RETURN =
  *          the home page, the auth screens and the token flows.
  */
 export function loginLinkFor(path, localePrefix = "") {
-  if (typeof path !== "string" || !INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path) || NO_RETURN.test(path)) return "/login";
+  if (typeof path !== "string" || !isInternalPath(path) || NO_RETURN.test(path)) return "/login";
   return `/login?redirect=${encodeURIComponent(localePrefix + path)}`;
 }
 
@@ -110,7 +124,7 @@ const TOKEN_PAGES =
  * @returns {boolean}
  */
 export function isReturnablePath(path) {
-  if (typeof path !== "string" || !INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path)) return false;
+  if (typeof path !== "string" || !isInternalPath(path)) return false;
   const stripped = path.replace(/^\/(?:he|en)(?=\/|$|\?)/, "");
   const bare = stripped.startsWith("/") ? stripped : `/${stripped}`;
   return !NO_RETURN.test(bare) && !TOKEN_PAGES.test(bare);

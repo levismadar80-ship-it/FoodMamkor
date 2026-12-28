@@ -9,6 +9,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
+from fastapi import BackgroundTasks
 from app.models import ProducerFaq, ProducerPost
 from app.schemas.producer_out import (
     ProducerAdminOut,
@@ -27,7 +28,6 @@ from app.services.producer_posts import fire_new_post_alert
 from app.services.social_post_queue import build_caption
 from app.utils.clock import utc_now
 from conftest import make_producer
-from fastapi import BackgroundTasks
 
 SHORT = "עוגות גבינה, עוגיות ומארזים מתוקים לשבת ולמתנה, בכשרות מהדרין"
 SHORT_SHOWN = "עוגות גבינה, עוגיות ומארזים מתוקים לשבת ולמתנה"
