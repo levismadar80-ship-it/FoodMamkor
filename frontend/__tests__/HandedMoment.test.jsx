@@ -14,7 +14,7 @@ const { apiMock, toast, bloom } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
-vi.mock("@/lib/save-bloom", () => ({ playSaveBloom: bloom }));
+vi.mock("@/lib/save-bloom", () => ({ openSeedMark: bloom }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => children }));
 
@@ -105,7 +105,6 @@ describe("an order handed over on the board", () => {
     await pass(HOLD);
     expect(screen.getByTestId("orders-handed-end").textContent).toBe("שתי הזמנות נמסרו היום");
     expect(bloom).toHaveBeenCalledTimes(1);
-    expect(bloom.mock.calls[0][1]).toEqual({ variant: "flower" });
     // Another tab and back: the flower is there, and does not open again.
     tab("done");
     tab("today");

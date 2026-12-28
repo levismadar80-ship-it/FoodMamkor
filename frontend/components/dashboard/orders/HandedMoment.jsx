@@ -11,7 +11,8 @@
  * Does NOT: play for a decline, a cancel or «הלקוח לא הגיע», nor on the
  *           practice screen, the search or the calendar (a toast says it
  *           there). Does not hold the save back: the order is already
- *           «נמסרה» everywhere, only its line waits.
+ *           «נמסרה» everywhere, only its line waits. Does not draw a second
+ *           flower over the mark: the mark itself opens.
  * Related:  OrdersBoard.jsx (the one user), OrderActions.jsx (no toast where
  *           the line says it), lib/save-bloom.js, lib/use-list-fold.js
  * History:  Sapir 28/12/2026 (picked from a demo; wording the same day).
@@ -25,12 +26,12 @@ import SeedMark from "@/components/brand/SeedMark";
 import Card from "@/components/ui/Card";
 import { canAnimate } from "@/lib/motion-layer";
 import { groupOrders, israelDay } from "@/lib/product-orders";
-import { playSaveBloom } from "@/lib/save-bloom";
+import { openSeedMark } from "@/lib/save-bloom";
 
 const HOLD_MS = 900;
 const FINGER_MS = 80;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const BLOOM_PX = 64;
+const BLOOM_PX = 96;
 /** The lists whose end is a moment: every order in them is still to be handed over. */
 const ENDS = ["confirmed", "today"];
 
@@ -191,11 +192,11 @@ export function HandedLine({ order, height }) {
 export function HandedEnd({ count, bloomRef }) {
   const t = useTranslations("dashboard.producer.orders");
   const flower = useRef(/** @type {HTMLSpanElement | null} */ (null));
-  useEffect(() => {
+  // Before the first paint, so the open flower does not flash before it opens.
+  useLayoutEffect(() => {
     if (!bloomRef.current) return;
     bloomRef.current = false;
-    // In a panel that was hidden meanwhile it has no place on the screen to open from.
-    if (!flower.current?.closest("[hidden]")) playSaveBloom(flower.current, { variant: "flower" });
+    openSeedMark(flower.current);
   }, [bloomRef]);
   return (
     <div className="flex flex-col items-center gap-4 py-8 text-center" data-testid="orders-handed-end">
