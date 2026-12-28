@@ -140,9 +140,9 @@ burn-in is a flake to fix before it lands. Locally: `npx playwright test <spec>
   `await expectSeen(x)`) before it in the same block, after the last scroll, as
   a statement of its own on the click's own locator (awaited, not in a callback,
   not a parent).
-- **The whole CI suite comes from one IP.** Per-IP limits (120/min) answer 429.
-  Read `/api/producers` through `readList` (`_list-read.ts`); check a
-  limit before a per-page-load read.
+- **The whole CI suite comes from one IP.** Per-IP limits (120/min on events
+  and group-buys) answer 429 to nav-gate reads. Don't add a per-page-load read
+  without checking its limit.
 - **A click into a moving element can be lost with no error (MEH-3449):** a
   layout shift between mousedown and mouseup, and the handler never runs while
   the click "succeeds". Before clicking into a deep-linked or just-re-rendered
