@@ -74,6 +74,8 @@ describe("GoogleRatingChip + card (MEH-4050)", () => {
     expect(chip.querySelectorAll('[data-testid="google-rating-half-star"]')).toHaveLength(1);
     // The half star keeps a gold outline: no pale star is left in 4.5.
     expect(chip.querySelectorAll('[data-testid="google-rating-stars"] .text-border')).toHaveLength(0);
+    // The dot and the arrow are left out on a phone, where the arrow fell to a row of its own.
+    expect([...chip.querySelectorAll(".max-sm\\:hidden")].map((el) => el.textContent.trim())).toEqual(["·", "‹"]);
   });
 
   it("reviews card: title, big number, count and the read-on-Google link", async () => {

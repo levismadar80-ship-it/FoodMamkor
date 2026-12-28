@@ -148,9 +148,11 @@ export function GoogleRatingChip({ producerId, className = "" }) {
         <Stars rating={data.rating} size={14} />
         <RatingNumber rating={data.rating} className="font-bold text-text" />
         <span className="text-fg-muted">
-          · {t.rich("chip_count", { count: data.user_rating_count, google: () => <GoogleMapsWord /> })}
+          {/* On a phone the dot and the arrow go: they pushed the arrow alone to a second row. */}
+          <span className="max-sm:hidden">· </span>
+          {t.rich("chip_count", { count: data.user_rating_count, google: () => <GoogleMapsWord /> })}
         </span>
-        <span className="font-semibold text-primary" aria-hidden="true">
+        <span className="font-semibold text-primary max-sm:hidden" aria-hidden="true">
           ‹
         </span>
       </Link>
