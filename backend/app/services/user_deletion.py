@@ -21,7 +21,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
-from app.models.producer_staff import ProducerStaff
+from app.services.staff_membership import end_staff_membership
 from app.models.models import (
     ContactMessage,
     DeliveryWaitlistEntry,
@@ -468,11 +468,10 @@ def _erase_contact_trail(
         )
     # MEH-4467: an invitation she never accepted has no account on it, so it
     # does not cascade. Only an address she proved is hers.
-    if email and user.email_verified:
-        db.query(ProducerStaff).filter(
-            ProducerStaff.user_id.is_(None),
-            func.lower(ProducerStaff.invited_email) == email,
-        ).delete(synchronize_session=False)
+    # REUSES: services/staff_membership.py::end_staff_membership — the one
+    # owner of "the pending invites sent to a proved address".
+    if user.email and user.email_verified:
+        end_staff_membership(db, None, str(user.email))
     waitlist = db.query(DeliveryWaitlistEntry).filter(
         DeliveryWaitlistEntry.user_id == user.id
     )
