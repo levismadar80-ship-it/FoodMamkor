@@ -109,7 +109,7 @@ const hasClockLine = (siteOrders, next) => siteOrders && Boolean(next?.pending |
 
 /** When it is handed over, or how when no order is taken on the site. On a phone the clock line is in ContactCard.
  *  @param {{ producer: any, siteOrders: boolean, next: any }} props */
-function WhenLine({ producer, siteOrders, next }) {
+function HandoverOrHowLine({ producer, siteOrders, next }) {
   if (!siteOrders) return <HowToGetLine producer={producer} />;
   return <HandoverLine next={next} className="hidden md:flex" data-testid="next-handover-wide" />;
 }
@@ -398,7 +398,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           panelKey={panelKey}
           clockLine={hasClockLine(siteOrders, nextHandover)}
         >
-          <WhenLine producer={producer} siteOrders={siteOrders} next={nextHandover} />
+          <HandoverOrHowLine producer={producer} siteOrders={siteOrders} next={nextHandover} />
         </ProducerHeader>
         </div>
         {/* MEH-1691: the weekly order-acceptance strip that used to render
