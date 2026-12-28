@@ -36,6 +36,7 @@ fails on an image that is not on this origin, not https, or not PNG/JPEG/GIF.
 from html import escape as html_escape
 
 from app.market import MARKET  # MEH-4443
+from app.services.email_colors import BRAND
 
 # Public, unauthenticated, no redirect. Not an env var on purpose: every
 # environment must load the image from the one host a mail client can reach.
@@ -60,7 +61,7 @@ def email_logo_html() -> str:
     return (
         f'<img src="{html_escape(email_logo_url())}" width="{EMAIL_LOGO_WIDTH}" height="{EMAIL_LOGO_HEIGHT}" '
         f'alt="{EMAIL_LOGO_ALT}" style="display:block;border:0;margin:0 0 24px auto;'
-        'color:#2e6853;font-size:18px;font-weight:bold;font-family:Arial,Helvetica,sans-serif">'
+        f'color:{BRAND};font-size:18px;font-weight:bold;font-family:Arial,Helvetica,sans-serif">'
     )
 
 

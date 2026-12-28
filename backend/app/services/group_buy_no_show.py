@@ -32,6 +32,7 @@ from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import billing_ledger
+from app.services.email_colors import BRAND
 from app.services.email import send_email
 from app.services.group_buy_pickup_text import is_delivery_only
 from app.services.registration_emails import GREETING, customer_shell
@@ -298,7 +299,7 @@ def send_group_buy_no_show_email(  # noqa: PLR0913 — plain data for a Backgrou
         f'<p style="margin:0 0 12px;">{html_escape(line)}</p>' for line in lines
     ) + (
         f'<p style="margin:0 0 12px;">אם זו טעות, '
-        f'<a href="{html_escape(contact)}" style="color:#2e6853;">כתבו לנו</a> ונבדוק.</p>'
+        f'<a href="{html_escape(contact)}" style="color:{BRAND};">כתבו לנו</a> ונבדוק.</p>'
     )
     lines.append(f"אם זו טעות, כתבו לנו ונבדוק: {contact}")
     subject = f"ההזמנה מ{name} לא נאספה"

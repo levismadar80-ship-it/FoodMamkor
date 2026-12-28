@@ -24,6 +24,7 @@ from typing import Any
 
 from app.market import MARKET  # MEH-4443
 from app.config import settings
+from app.services.email_colors import BRAND, BRAND_LIGHT, CARD_BORDER, MUTED, SURFACE, TEXT
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
 from app.services.email_layout import button_table
@@ -159,7 +160,7 @@ def render_reservation_email(
         address_html += f"<br>\n                הוראות איסוף: {e(m.pickup_note)}"
     cancel_html = (
         f"""\
-          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:#4B4840;line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:#4B4840;text-decoration:underline;">ביטול השריון</a></td></tr>
+          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:{MUTED};line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:{MUTED};text-decoration:underline;">ביטול השריון</a></td></tr>
 """
         if m.cancel_until
         else """\
@@ -168,32 +169,32 @@ def render_reservation_email(
     )
     seller_html = (
         f"""\
-          <tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:#4B4840;line-height:1.6;">{e(m.seller)}</td></tr>
+          <tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:{MUTED};line-height:1.6;">{e(m.seller)}</td></tr>
 """
         if m.seller
         else ""
     )
     pay_html = (
         f"""\
-            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">{e(settled)}</div>"""
+            <div style="font-size:15px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{e(settled)}</div>"""
         if settled
         else _prepay_html(m.prepay, m.pickup_code, price)
         if m.prepay
         else f"""\
-            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">אומרים אותו באיסוף ומשלמים <b style="color:#2e6853;">{e(price)}&nbsp;₪</b>.</div>"""
+            <div style="font-size:15px;color:{TEXT};margin:12px 0 0;line-height:1.6;">אומרים אותו באיסוף ומשלמים <b style="color:{BRAND};">{e(price)}&nbsp;₪</b>.</div>"""
     )
     html_body = customer_shell(
         subject_html,
         "",
         f"""\
           <tr><td style="padding:2px 22px 6px;text-align:center;">
-            <div style="font-size:14px;color:#4B4840;margin:0 0 8px;">הקוד שלכם:</div>
-            <div style="display:inline-block;background:#eaf3de;border:2px dashed #2e6853;border-radius:12px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:44px;font-weight:bold;letter-spacing:10px;color:#1c1a17;direction:ltr;">{e(m.pickup_code)}</div>
+            <div style="font-size:14px;color:{MUTED};margin:0 0 8px;">הקוד שלכם:</div>
+            <div style="display:inline-block;background:{BRAND_LIGHT};border:2px dashed {BRAND};border-radius:12px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:44px;font-weight:bold;letter-spacing:10px;color:{TEXT};direction:ltr;">{e(m.pickup_code)}</div>
 {pay_html}
           </td></tr>
           <tr><td style="padding:16px 22px 4px;">
-            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#ffffff;border:1px solid #e5dfd3;border-radius:10px;">
-              <tr><td style="padding:12px 14px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{SURFACE};border:1px solid {CARD_BORDER};border-radius:10px;">
+              <tr><td style="padding:12px 14px;text-align:right;font-size:15px;color:{TEXT};line-height:1.7;">
                 איסוף {e(m.pickup_day)} {e(m.pickup_from)}–{e(m.pickup_until)}{address_html}
               </td></tr>
             </table>
@@ -237,10 +238,10 @@ def _prepay_html(p: Prepay, code: str, price: str) -> str:
     e = html_escape
     ask, via_line, counter = buyer_pay_lines(p, code, price)
     return f"""\
-            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">{e(ask)}</div>
+            <div style="font-size:15px;color:{TEXT};margin:12px 0 0;line-height:1.6;">{e(ask)}</div>
             <div style="margin:12px 0 0;">{button_table(p.link, "לתשלום")}</div>
-            <div style="font-size:13px;color:#4B4840;margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
-            <div style="font-size:15px;color:#1c1a17;margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
+            <div style="font-size:13px;color:{MUTED};margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
+            <div style="font-size:15px;color:{TEXT};margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
 
 
 def business_page(producer_id: Any) -> str:

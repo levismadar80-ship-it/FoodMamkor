@@ -40,6 +40,7 @@ from app.models.saved_carts import (
     CartReminderPastConsent,
     SavedCart,
 )
+from app.services.email_colors import MUTED, TEXT
 from app.services.product_order_guards import order_settings
 from app.services import email_link_token
 from app.services.advertising_mail import (
@@ -406,10 +407,10 @@ def render_reminder(
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
         f"להפסקת מיילי הפרסומת על הזמנות שלא שלחתם: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
     )
-    para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
-        f'<a href="{html_escape(stop_url)}" style="color:#4B4840;'
+        f'<a href="{html_escape(stop_url)}" style="color:{MUTED};'
         f'text-decoration:underline;">להפסקת מיילי הפרסומת על הזמנות שלא שלחתם</a>'
     )
     html = frame(

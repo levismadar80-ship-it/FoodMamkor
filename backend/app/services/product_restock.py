@@ -29,6 +29,7 @@ from app.config import settings
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_restock import ProductRestockRequest
+from app.services.email_colors import MUTED, TEXT
 from app.services.email_outbox import enqueue_email
 from app.services.email_layout import button, frame, note_row
 from app.services.product_order_guards import (
@@ -179,8 +180,8 @@ def _restock_body(product: str, business: str, link: str) -> str:
 
 def _restock_html(product: str, business: str, link: str) -> str:
     p, b = html_escape(product), html_escape(business)
-    para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         f"{p} שוב במלאי אצל {b}",
         f"<p {para}>אפשר להזמין את {p} בעמוד של בית העסק.</p>",

@@ -29,16 +29,9 @@ from collections.abc import Iterator, Sequence
 from html import escape as html_escape
 
 from app.market import MARKET
+from app.services.email_colors import BRAND, CARD_BG, CARD_BORDER, MUTED, PAGE_BG, SURFACE, TEXT
 from app.services.email_branding import email_logo_html, email_signoff_html
 from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
-
-# The site palette (frontend/tailwind.tokens.json), same values the
-# hand-built templates use since the 17/11 frame audit.
-BRAND = "#2e6853"
-PAGE_BG = "#F5F0E8"
-TEXT = "#1c1a17"
-MUTED = "#4B4840"
-CARD_BORDER = "#e5dfd3"
 
 # A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
 # the logo already says «מהמקור», so the heading drops that prefix.
@@ -110,9 +103,9 @@ def frame(
   <tr><td align="center">
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:520px;margin:0 auto;">
       <tr><td style="text-align:right;padding:0 4px 14px;">{email_logo_html()}</td></tr>
-      <tr><td style="background:#ffffff;border-radius:14px;border:1px solid {CARD_BORDER};overflow:hidden;">
+      <tr><td style="background:{SURFACE};border-radius:14px;border:1px solid {CARD_BORDER};overflow:hidden;">
         <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-          <tr><td style="background:{BRAND};color:#ffffff;padding:18px 22px;text-align:right;font-size:19px;font-weight:bold;line-height:1.4;">{heading}</td></tr>
+          <tr><td style="background:{BRAND};color:{SURFACE};padding:18px 22px;text-align:right;font-size:19px;font-weight:bold;line-height:1.4;">{heading}</td></tr>
           {body_row}
           {button_html}
         </table>
@@ -156,7 +149,6 @@ _ITEM = re.compile(r"^\d+\s*×\s*\S")
 _QUANTITY = re.compile(r"(\d) × (?=\S)")
 _BULLET = re.compile(r"^-\s+(?P<text>\S.*)$")
 _TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
-CARD_BG = "#faf7f2"
 
 
 def _field(line: str) -> tuple[str, str] | None:
@@ -252,7 +244,7 @@ def _card_html(
 
 def _button_cell(url: str, label: str, primary: bool, display: str) -> str:
     e = html_escape
-    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    fill, ink = (BRAND, SURFACE) if primary else (SURFACE, BRAND)
     return (
         f'<td align="center" bgcolor="{fill}" style="background:{fill};'
         f"border:2px solid {BRAND};border-radius:10px;"

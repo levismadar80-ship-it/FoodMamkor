@@ -38,6 +38,7 @@ from typing import Any, Literal
 from app.config import settings
 from app.market import MARKET
 from app.sentry import capture_background_exception
+from app.services.email_colors import MUTED, PAGE_BG
 from app.services.email_layout import text_to_html
 from app.services.email_log import record_send
 from app.services.outbound_guard import (
@@ -217,7 +218,7 @@ def _route_outside_production(
         # (email-structure doc 13/12). Production never shows it.
         html = (
             '<p dir="rtl" style="margin:0;padding:6px 12px;font-size:12px;'
-            'color:#4B4840;background:#F5F0E8;font-family:Arial,sans-serif;">'
+            f'color:{MUTED};background:{PAGE_BG};font-family:Arial,sans-serif;">'
             f"{escape(note.strip())}</p>{html}"
         )
     return route.to, route.subject, route.reply_to, note + body, html

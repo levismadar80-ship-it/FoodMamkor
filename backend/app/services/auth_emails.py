@@ -16,6 +16,7 @@ import logging
 from html import escape as html_escape
 
 from app.config import settings
+from app.services.email_colors import BRAND, CARD_BORDER, MUTED, SMALL_PRINT, TEXT
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
     hi_line,
@@ -57,17 +58,17 @@ def send_reset_email(
     html_body = frame(
         html_escape(heading_from_subject(subject)),
         greeting_html(_account_greeting(name))
-        + """\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לבחירת סיסמה חדשה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
+        + f"""\
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לבחירת סיסמה חדשה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
         """,
         button(reset_link, "איפוס סיסמה")
         + note_row(
             f"""\
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.</p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0;">
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.</p>
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
+            <p style="color:{SMALL_PRINT};font-size:11px;word-break:break-all;margin:0;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
-            <a href="{reset_link}" style="color:#2e6853;">{reset_link}</a>
+            <a href="{reset_link}" style="color:{BRAND};">{reset_link}</a>
             </p>
             """
         ),
@@ -116,18 +117,18 @@ def send_verify_email(
     html_body = frame(
         html_escape(heading_from_subject(subject)),
         greeting_html(_account_greeting(name))
-        + """\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">לאימות כתובת המייל יש ללחוץ על הכפתור:</p>
+        + f"""\
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">לאימות כתובת המייל יש ללחוץ על הכפתור:</p>
         """,
         button(verify_url, "אימות המייל")
         + note_row(
             f"""\
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 8px;">הקישור תקף ל-24 שעות.</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.</p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0;">
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 8px;">הקישור תקף ל-24 שעות.</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.</p>
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
+            <p style="color:{SMALL_PRINT};font-size:11px;word-break:break-all;margin:0;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
-            <a href="{verify_url}" style="color:#2e6853;">{verify_url}</a>
+            <a href="{verify_url}" style="color:{BRAND};">{verify_url}</a>
             </p>
             """
         ),
@@ -190,18 +191,18 @@ def send_welcome_email(
         subject,
         greeting_html(greeting)
         + f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 20px;">במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.</p>
-            <p style="color:#1C1A17;font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.9;margin:0 0 24px;">
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 20px;">במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.</p>
+            <p style="color:{TEXT};font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.9;margin:0 0 24px;">
             • לגלות בתי עסק לפי עיר או קטגוריה<br>
-            • <a href="{settings.frontend_url}/map" style="color:#2e6853;">לפתוח את המפה ולראות מה יש בסביבה</a><br>
+            • <a href="{settings.frontend_url}/map" style="color:{BRAND};">לפתוח את המפה ולראות מה יש בסביבה</a><br>
             • לשמור מועדפים כדי לא לאבד אותם
             </p>
         """,
         button(settings.frontend_url, "גלו בתי עסק")
         + note_row(
-            """\
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
+            f"""\
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
             """
         ),
         preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
@@ -213,8 +214,8 @@ def send_welcome_email(
         subject,
         greeting_html(greeting)
         + f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
             <div style="text-align:center;margin:0 0 28px;">
             {dashboard_button}
             </div>
@@ -569,19 +570,19 @@ def send_owner_invite_email(
         html_escape(subject),
         greeting_html(greeting)
         + f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
         """,
         button(link, "בדיקה ואישור החנות")
         + note_row(
             f"""\
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0 0 16px;">
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:{BRAND};">{privacy_url}</a></p>
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
+            <p style="color:{SMALL_PRINT};font-size:11px;word-break:break-all;margin:0 0 16px;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
-            <a href="{link}" style="color:#2e6853;">{link}</a>
+            <a href="{link}" style="color:{BRAND};">{link}</a>
             </p>
             """
         ),
@@ -626,10 +627,10 @@ def send_owner_invite_code_email(
     html_body = frame(
         html_escape(subject),
         f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
-            <p style="font-size:30px;font-weight:bold;letter-spacing:6px;color:#1C1A17;margin:0 0 24px;" dir="ltr">{code_html}</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 14px;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
+            <p style="font-size:30px;font-weight:bold;letter-spacing:6px;color:{TEXT};margin:0 0 24px;" dir="ltr">{code_html}</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 14px;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
         """,
     )
     send_email(

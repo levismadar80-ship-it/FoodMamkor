@@ -11,6 +11,7 @@ import logging
 from html import escape as _html_escape
 
 from app.config import settings
+from app.services.email_colors import BRAND, SURFACE, TEXT
 from app.services.email_layout import button, frame, greeting_html
 
 logger = logging.getLogger(__name__)
@@ -226,21 +227,21 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
         f'<table align="center" cellpadding="0" cellspacing="0" '
         f'style="margin:0 auto 24px;">'
         # mso-padding-alt: classic Outlook ignores the link's own padding.
-        f'<tr><td style="background:#2e6853;border-radius:8px;'
+        f'<tr><td style="background:{BRAND};border-radius:8px;'
         f'mso-padding-alt:14px 32px;">'
         f'<a href="{_html_escape(page_url)}" style="display:inline-block;'
-        f"padding:14px 32px;color:#ffffff;font-size:16px;font-weight:bold;"
+        f"padding:14px 32px;color:{SURFACE};font-size:16px;font-weight:bold;"
         f'text-decoration:none;direction:rtl;">'
         f"{_html_escape(_APPROVED_HTML_BUTTON_LABEL)}</a></td></tr></table>"
         if page_url
         else ""
     )
     community = (
-        f'<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+        f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
         f'margin:0 0 24px;direction:rtl;">'
         f"{_html_escape(_APPROVED_COMMUNITY_BLOCK)}<br>"
         f'<a href="{_html_escape(invite_url)}" '
-        f'style="color:#2e6853;word-break:break-all;">'
+        f'style="color:{BRAND};word-break:break-all;">'
         f"{_html_escape(invite_url)}</a></p>"
         if invite_url
         else ""
@@ -250,12 +251,12 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
     return frame(
         f"העסק &quot;{safe_name}&quot; אושר במהמקור",
         greeting_html("היי,")
-        + '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
+        + f'<p style="color:{TEXT};font-size:17px;line-height:1.8;'
         'margin:0 0 24px;direction:rtl;">'
         "החנות שלכם כבר באוויר.</p>\n"
         f"{button}\n"
         '<p style="margin:0 0 24px;direction:rtl;">'
-        f'<a href="{_html_escape(dashboard_url)}" style="color:#2e6853;'
+        f'<a href="{_html_escape(dashboard_url)}" style="color:{BRAND};'
         'font-size:15px;text-decoration:underline;direction:rtl;">'
         f"{_html_escape(_APPROVED_HTML_DASHBOARD_LABEL)}</a></p>\n"
         f"{community}\n",
@@ -346,7 +347,7 @@ def _producer_rejected_html(
     link = _rejected_dashboard_link(dashboard_link)
     reason_block = (
         (
-            '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+            f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
             'margin:0 0 12px;direction:rtl;">'
             f"הסיבה: {_html_escape(reason)}</p>\n"
         )
@@ -357,11 +358,11 @@ def _producer_rejected_html(
     return frame(
         f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
         greeting_html(f"שלום {_single_line(name)},")
-        + '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+        + f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
         'margin:0 0 12px;direction:rtl;">'
         "תודה על הבקשה להצטרף למהמקור.</p>\n"
         f"{reason_block}"
-        '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+        f'<p style="color:{TEXT};font-size:15px;line-height:1.8;'
         'margin:0;direction:rtl;">'
         "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n",
         button(link, "לתיקון ולשליחה מחדש") + '<tr><td style="height:16px;"></td></tr>',

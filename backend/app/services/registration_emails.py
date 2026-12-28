@@ -29,8 +29,9 @@ from html import escape as html_escape
 from typing import NamedTuple
 
 from app.config import settings
+from app.services.email_colors import BRAND, MUTED
 from app.services.email import send_email
-from app.services.email_layout import BRAND, button_table, frame, greeting_html
+from app.services.email_layout import button_table, frame, greeting_html
 
 
 class Mail(NamedTuple):
@@ -88,7 +89,7 @@ def _quiet_link(url: str, label: str = CANCEL_LABEL) -> str:
     e = html_escape
     return (
         '<tr><td style="padding:6px 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(url)}" style="color:#4B4840;text-decoration:underline;">'
+        f'<a href="{e(url)}" style="color:{MUTED};text-decoration:underline;">'
         f"{e(label)}</a></td></tr>"
     )
 

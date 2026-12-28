@@ -21,6 +21,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
+from app.services.email_colors import BRAND, CARD_BORDER, MUTED, TEXT
 from app.services.producer_queries import business_not_found
 from app.auth import get_current_user_optional
 from app.config import settings
@@ -91,18 +92,18 @@ def report_producer_info(
     message_html = html_escape(data.message).replace("\n", "<br>")
     reply_html = (
         f'מייל לחזרה: <a href="mailto:{html_escape(data.reporter_email)}" '
-        f'style="color:#2e6853;">{html_escape(data.reporter_email)}</a>'
+        f'style="color:{BRAND};">{html_escape(data.reporter_email)}</a>'
         if data.reporter_email
         else "לא צוין מייל לחזרה"
     )
     html_body = frame(
         "דיווח על פרטים שגויים",
         f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 8px;">בית עסק: <strong>{name_html}</strong></p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.7;margin:0 0 4px;">מזהה: {slug_html}</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.7;margin:0 0 20px;">{reply_html}</p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0;">{message_html}</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 8px;">בית עסק: <strong>{name_html}</strong></p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.7;margin:0 0 4px;">מזהה: {slug_html}</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.7;margin:0 0 20px;">{reply_html}</p>
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0;">{message_html}</p>
         """,
     )
 

@@ -33,6 +33,7 @@ from app.models.models import Experience, Registration, User
 from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.services import experience_sessions as sessions_svc
 from app.services import indexnow
+from app.services.email_colors import MUTED
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
@@ -195,8 +196,8 @@ def compose_date_opened(m: DateOpenedEmail) -> Mail:
     )
     e = html_escape
     quiet = (
-        '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:#4B4840;">'
-        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#4B4840;">להסרה מהעדכונים</a></td></tr>'
+        f'<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:{MUTED};">'
+        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:{MUTED};">להסרה מהעדכונים</a></td></tr>'
     )
     button = _button(m.item_url, "להרשמה", primary=True)
     return Mail(subject, body, customer_shell(e(subject), e(line), button + quiet))

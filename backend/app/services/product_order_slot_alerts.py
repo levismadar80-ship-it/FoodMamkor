@@ -31,6 +31,7 @@ from app.models.models import Producer, User
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.services.email_colors import MUTED, TEXT
 from app.services.email_layout import button, frame, note_row
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_guards import (
@@ -251,8 +252,8 @@ def _alert_body(when: str, business: str, link: str) -> str:
 
 def _alert_html(when: str, business: str, link: str) -> str:
     b, w = html_escape(business), html_escape(when)
-    para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         f"התפנה מקום אצל {b}",
         f"<p {para}>{_LEAD.format(w=w)}</p><p {para}>{_HOLD}</p>",

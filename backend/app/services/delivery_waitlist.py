@@ -36,8 +36,9 @@ from app.data.cities import city_key, city_variants, town_key
 from app.database import end_transaction
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.rate_limit import within_mailbox_budget
+from app.services.email_colors import MUTED
 from app.services.email import send_email
-from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
+from app.services.email_layout import MAX_LABEL, frame, greeting_html
 from app.services.registration_emails import _button
 from app.services.producer_listing import is_business
 from app.services.signup_race import canonical_email
