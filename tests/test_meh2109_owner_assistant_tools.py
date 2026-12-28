@@ -441,6 +441,8 @@ _GUIDES = "/about/for-businesses/guides/"
     [
         ("he", "איפה מורידים ברקוד לדוכן?"),
         ("he", "איך מדפיסים קוד QR?"),
+        ("he", "איך מדפיסים את הQR?"),
+        ("he", "איפה הבר קוד שלי?"),
         ("he", "איפה השלט לסריקה? צריכה שלט לסריקה ליד הקופה"),
         ("en", "Where do I download the QR code for my stall?"),
         ("en", "How do I print a barcode?"),

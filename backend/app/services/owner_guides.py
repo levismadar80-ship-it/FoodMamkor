@@ -149,7 +149,10 @@ def take_tags(text: str, rescue_on: bool) -> tuple[str, list[str]]:
     return _TAG_LIKE.sub("", text).rstrip(), paths
 
 
-_QR = re.compile(r"\bQR\b|ברקוד|bar\s?code|שלט לסריקה", re.IGNORECASE)
+# Not \b: a Hebrew prefix («הQR») is a word character too.
+_QR = re.compile(
+    r"(?<![A-Za-z])QR(?![A-Za-z])|בר[\s-]?קוד|bar[\s-]?code|שלט לסריקה", re.IGNORECASE
+)
 
 
 def right_paths(paths: list[str], asked: str) -> list[str]:
