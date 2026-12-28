@@ -99,7 +99,6 @@ export default async function CounterCardPage({ params }) {
         <h1 className="font-headline-md text-3xl print:text-4xl font-bold text-primary leading-tight mt-[7mm]">
           {t("title")}
         </h1>
-        <p className="font-body-sm text-base text-fg-muted mt-[2mm]">{t("subtitle")}</p>
 
         <ol className="flex flex-col divide-y divide-border mt-[9mm] print:mt-[4mm]">
           {STEPS.map((key, i) => (

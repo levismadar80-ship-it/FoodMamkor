@@ -18,6 +18,17 @@ const SINGLE_TASK = [
   "/newsletter",
   "/unsubscribe",
   "/oauth",
+  // Opened from a personal link in an e-mail or a message: one line and one
+  // button, whether the link still works or has expired.
+  "/business-gone",
+  "/c",
+  "/claim",
+  "/delivery-waitlist",
+  "/freshness",
+  "/holiday-hours",
+  "/order-destinations",
+  "/owner-invite",
+  "/staff-invite",
 ];
 
 /**

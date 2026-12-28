@@ -1562,7 +1562,7 @@
           "sheet_prev_aria": "Previous product",
           "sheet_next_aria": "Next product",
           "sheet_counter_aria": "Product {current} of {total}",
-          "sheet_cta": "Ask about this product on WhatsApp",
+          "sheet_cta": "Ask on WhatsApp",
           "sheet_secondary_wa": "Or ask about this product on WhatsApp",
           "sheet_wa_prefill": "Hi, I saw “{name}” on your Mehamakor page and would love to hear more",
           "made_by": "Made by"
@@ -2575,7 +2575,7 @@
       },
       "delivery_context_banner": "Businesses that deliver to {city}. The map pin is the business location, not the delivery area",
       "banner_dismiss_aria": "Close this explanation",
-      "day_bridge_cta": "Filter by delivery day across all businesses"
+      "day_bridge_cta": "Filter by delivery day"
     },
     "card_list": {
       "empty": {
@@ -3376,7 +3376,7 @@
         "approved": "{count, plural, one {# product approved and published} other {# products approved and published}}",
         "drafts_title": "Drafts ({count})",
         "drafts_empty": "No drafts waiting for approval.",
-        "approve_all_cta": "Approve all drafts ({count})",
+        "approve_all_cta": "Approve all ({count})",
         "delete_cta": "Delete",
         "error": "That didn't work. Please try again.",
         "error_json": "The text is not valid JSON.",
@@ -5426,7 +5426,7 @@
       "hero": {
         "heading": "You used to need to know who to ask. Not anymore",
         "subheading": "Food from local businesses we've chosen, close to you, without searching for hours.",
-        "cta_map": "Discover businesses near you"
+        "cta_map": "Businesses near you"
       },
       "story": {
         "image_aria": "Photo of Sapir, founder of Mehamakor",
@@ -5467,7 +5467,7 @@
       "testimonials": {
         "heading": "The stories yet to be written here",
         "subtitle": "This space is reserved for your stories.",
-        "cta": "Have a story? Tell us"
+        "cta": "Tell us"
       },
       "values": {
         "heading": "How we choose",
@@ -5840,14 +5840,14 @@
       "no_match_filters": "No businesses match this filter",
       "search_hint": "Try another word, or pick a category:",
       "filters_hint": "Try removing one of the filters",
-      "clear_all_show_all": "Clear all and show everything",
+      "clear_all_show_all": "Clear all",
       "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
     "catalog_empty": {
       "title": "The list is on the way",
       "subtitle": "Suggest a business you love, or sign up to hear when new ones join",
       "add_cta": "Add your business",
-      "notify_cta": "Notify me when new ones join"
+      "notify_cta": "Notify me"
     },
     "page_overflow": {
       "message": "You've reached the end of the list",
@@ -8958,7 +8958,7 @@
       "images": {
         "heading": "Images",
         "subtitle": "Upload photos of your business and products. They appear in the gallery in your shop.",
-        "add_cta": "Add images · JPG / PNG / WebP / HEIC",
+        "add_cta": "Add images",
         "counter": "Images: <num></num>",
         "zone_full": "Gallery is full. Remove an existing image to add a new one",
         "drop_here": "Drop here to upload",
@@ -9410,7 +9410,7 @@
         "tagline_label": "Tagline",
         "tagline_where": "Appears on your business card in search and listings",
         "tagline_placeholder": "One line that sums you up, e.g. Boutique Galilee jams, handmade",
-        "assist_cta": "Create a description with AI",
+        "assist_cta": "Write with AI",
         "assist_title": "A few quick questions, and we'll write it for you",
         "assist_close": "Close writing help",
         "q_sell_label": "What do you sell?",
@@ -9587,7 +9587,7 @@
         "reason_where": "Visible only to the Mehamakor team, never shown on the site",
         "reason_placeholder": "e.g. fixing a typo from registration",
         "same_name_hint": "The requested name is the same as the current one.",
-        "submit_cta": "Send name-change request",
+        "submit_cta": "Send request",
         "submitting": "Sending…",
         "sent_confirmation": "Request sent. Once we approve it, the new name appears on the site.",
         "sent_toast": "Request sent",
@@ -11484,7 +11484,7 @@
     "changes_1": "From the business, straight to you.",
     "changes_2": "Fewer hands along the way. You know who you bought from.",
     "changes_3": "The price you see is the business's own, and the payment goes straight to it.",
-    "cta": "Discover businesses in your area",
+    "cta": "Businesses near you",
     "sources_prefix": "Sources:",
     "source_sustain": "Sustain UK: What is local food and why does it matter?",
     "source_collectivecrop": "CollectiveCrop: Fresh-Picked vs Supermarket Produce"
@@ -12038,7 +12038,6 @@
     },
     "counter_card": {
       "title": "Mehamakor surprise bag",
-      "subtitle": "Ask for the code, check it, hand it over, mark it",
       "print_hint": "To print: Ctrl+P (or Print in the browser menu). The card prints at A5.",
       "back": "Back to surprise bags",
       "step": {
@@ -13326,7 +13325,7 @@
     "code_sent": "We sent a code to the business number's WhatsApp.",
     "code_sent_to": "We sent a WhatsApp code to",
     "send_cta": "Send verification code",
-    "resend_cta": "Didn't get a code? Send again",
+    "resend_cta": "Send a new code",
     "sending": "Sending…",
     "resend_in": "Didn't get a code? Send again in {seconds, plural, one {# second} other {# seconds}}",
     "code_label": "Verification code",

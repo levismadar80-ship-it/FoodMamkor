@@ -181,6 +181,9 @@ export default function AdminAiVisibilityPage() {
           ))}
         </Select>
         {/* Above the button: a check that cannot run is said before the press. */}
+        {data?.models.length === 0 ? (
+          <p className="text-sm text-danger-700">{t("no_keys")}</p>
+        ) : null}
         {(data ? limitsReached(data) : []).map(({ name, model, limit }) => (
           <p key={name} className="text-sm font-semibold" data-testid={`ai-visibility-limit-${name}`}>
             {t("limit_reached", { model, limit })}
@@ -219,9 +222,6 @@ export default function AdminAiVisibilityPage() {
               claude_limit: data.usage.claude.day_limit,
             })}
           </p>
-          {data.models.length === 0 ? (
-            <p className="text-sm text-danger-700">{t("no_keys")}</p>
-          ) : null}
           <ul className="space-y-2">
             {data.runs.map((run) => (
               <li
