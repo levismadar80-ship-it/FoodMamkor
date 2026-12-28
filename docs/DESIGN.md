@@ -1828,8 +1828,7 @@ recorded reason — do not "fix" them:
 - **Business name on a card, map pins (MEH-4482).** The name link is one line tall,
   and the card's photo opens the same page. Pins keep the map's own size; the same
   businesses are listed beside the map.
-- **BottomNav labels — 10.5px.** Shown once «הזדמנויות» joined the bar; until then
-  the tabs are icons with a name for a screen reader (Sapir 28/12). iOS tab-bar convention; the label is a caption
+- **BottomNav labels — 10.5px.** iOS tab-bar convention; the label is a caption
   under an icon, and the *tab itself* is ≥ 44px, so the reach floor is met even
   though the caption text is below the type floor.
 - **`.leaflet-control-attribution` — 10px.** Third-party map attribution locked

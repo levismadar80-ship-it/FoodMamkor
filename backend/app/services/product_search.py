@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from sqlalchemy import and_, not_, or_, select
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.orm import Session, joinedload, lazyload, selectinload
 
 from app.models import Producer, Product, ProductVariant
@@ -51,6 +51,9 @@ CARDS_MAX = 8
 PER_BUSINESS = 2
 # The large card turns between three photos: the business's own, then these.
 CARD_PRODUCTS = 2
+# How many of a business's products are read to find those two: one with all
+# its sizes sold out is known only once they are read, and a shop can have a hundred.
+CARD_CANDIDATES = 10
 # Rows read before the per-business cap thins them.
 _READ_FACTOR = 4
 
@@ -239,6 +242,28 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
         )
         .exists()
     )
+    owners_order = (
+        Product.position.is_(None),
+        Product.position,
+        Product.created_at,
+        Product.id,
+    )
+    ranked = (
+        select(
+            Product.id,
+            func.row_number()
+            .over(partition_by=Product.producer_id, order_by=owners_order)
+            .label("place"),
+        )
+        .join(Producer, Producer.id == Product.producer_id)
+        .filter(is_business())  # MEH-2459
+        .filter(Product.is_draft.is_(False))  # MEH-2312
+        .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
+        .filter(Product.in_stock.is_(True))
+        .filter(Product.image_url.isnot(None), Product.image_url != "")
+        .filter(or_(Product.price_min > 0, priced_variant))
+        .subquery()
+    )
     rows = (
         db.query(Product)
         .options(
@@ -246,19 +271,9 @@ def card_photo_products(db: Session) -> list[dict[str, Any]]:
             lazyload(Product.option_links),
             lazyload(Product.source_producer),
         )
-        .join(Producer, Producer.id == Product.producer_id)
-        .filter(is_business())  # MEH-2459
-        .filter(Product.is_draft.is_(False))  # MEH-2312
-        .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
-        .filter(Product.image_url.isnot(None), Product.image_url != "")
-        .filter(or_(Product.price_min > 0, priced_variant))
-        .order_by(
-            Product.producer_id,
-            Product.position.is_(None),
-            Product.position,
-            Product.created_at,
-            Product.id,
-        )
+        .join(ranked, ranked.c.id == Product.id)
+        .filter(ranked.c.place <= CARD_CANDIDATES)
+        .order_by(Product.producer_id, *owners_order)
         .all()
     )
     chosen: dict[Any, list[Product]] = {}
