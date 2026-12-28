@@ -186,11 +186,12 @@ def test_the_revision_stamps_every_terminal_lead_and_no_open_one(db):
     assert _reload(db, open_).status_changed_at is None
 
 
-def test_a_declined_lead_reopened_by_the_business_itself_restarts_the_clock(
+def test_a_declined_lead_the_business_asks_about_again_keeps_its_clock(
     db, client, monkeypatch
 ):
-    """The third writer of status (routers/business_suggestions.py): the
-    business asks for its own page, declined → new, and the move is stamped."""
+    """The business asks for its own page (routers/business_suggestions.py). The
+    form is open to anyone, so the lead stays declined until the admin decides
+    (MEH-4900), and the status clock does not start again."""
     import app.routers.business_suggestions as bs
 
     monkeypatch.setattr(
@@ -208,5 +209,6 @@ def test_a_declined_lead_reopened_by_the_business_itself_restarts_the_clock(
     )
     assert r.status_code == 201, r.text
     got = _reload(db, lead)
-    assert got.status == "new"
-    assert got.status_changed_at > _israel_noon_utc(1)
+    assert got.source == "self_request"  # the request was recorded
+    assert got.status == "declined"
+    assert got.status_changed_at < _israel_noon_utc(180)

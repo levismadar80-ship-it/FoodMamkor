@@ -38,6 +38,7 @@ from app.limits import (
     DELIVERY_CITIES_DETAIL,
     DELIVERY_ZONES_DETAIL,
     MAX_DELIVERY_ZONES,
+    OPENING_HOURS_MAX,
     GALLERY_IMAGES_DETAIL,
     MAX_DELIVERY_CITIES,
     MAX_GALLERY_IMAGES,
@@ -138,7 +139,7 @@ class PageDetailsMixin(BaseModel):
     # MEH-1242 PR5: owner-editable opening hours (free text). Was absent from
     # ProducerUpdate — so both the owner PUT and the admin PUT (admin.py:214,
     # same schema) silently dropped it. Present on ProducerOwnerOut already.
-    opening_hours: str | None = None
+    opening_hours: str | None = Field(None, max_length=OPENING_HOURS_MAX)
     # MEH-1508 ch2: business-level dietary scope — owner declares, admin
     # cross-checks. Shared by the owner PUT (producer_me.py, gated by
     # _PRODUCER_WRITABLE_FIELDS) and the admin PUT (admin.py bulk setattr).
@@ -303,8 +304,8 @@ class ProducerAdminCreate(PageDetailsMixin):
     secondary_phone: str | None = None
     secondary_phone_label: str | None = Field(default=None, max_length=30)
     city: str | None = Field(default=None, max_length=100)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     phone: str | None = None
     instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: str | None = Field(default=None, max_length=200)
@@ -318,7 +319,7 @@ class ProducerAdminCreate(PageDetailsMixin):
     external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
-    slug: str | None = None
+    slug: str | None = Field(None, max_length=100)
     top_product_name: SanitizedLabelField | None = None
     price_range: str | None = Field(default=None, max_length=100)
     grass_fed: bool = False
@@ -355,7 +356,7 @@ class ProducerAdminCreate(PageDetailsMixin):
     # MEH-1255: nationwide exclusion list ("לכל הארץ חוץ מ:") — only legal
     # with delivery_nationwide=true (validator below + DB CHECK
     # delivery_excluded_requires_nationwide).
-    delivery_excluded_cities: list[str] = Field(
+    delivery_excluded_cities: list[Annotated[str, Field(max_length=100)]] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
     )
     # MEH-3977: «נמכר דרך חנויות אחרות» — store names, normalised below.
@@ -536,8 +537,8 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     # MEH-829: editable street address (private — admin/owner only on the *Out
     # side). Mirrors the ProducerRegister cap.
     address: str | None = Field(default=None, max_length=255)
-    lat: float | None = None
-    lng: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
     phone: str | None = None
     # MEH-3339: an optional second number + its short label ("להזמנות").
     # Every CTA stays on `phone`; this is shown as one quiet text line.
@@ -555,7 +556,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     external_order_form: str | None = Field(default=None, max_length=500)
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
-    slug: str | None = None
+    slug: str | None = Field(None, max_length=100)
     top_product_name: SanitizedLabelField | None = None
     # MEH-2137 switch: the owner now votes by IDENTITY. Ownership cannot be
     # checked here — it needs the DB — so producer_me.py 422s a product that
@@ -585,7 +586,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     # whenever category_ids OR producer_license_number is in the body — see
     # routers/producer_me.py + routers/admin.py.
     producer_license_number: str | None = Field(default=None, max_length=20)
-    admin_notes: str | None = None
+    admin_notes: str | None = Field(None, max_length=10000)
     # MEH-766 ch3: is_verified removed from ProducerUpdate — the admin PUT
     # setattr-loop can no longer write it (verification = grant-verified only).
     #
@@ -603,7 +604,7 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     # setattr. A stale client sending either key has it ignored (no
     # extra="forbid" on this model), not a 422.
     images: list[str] | None = Field(None, max_length=MAX_GALLERY_IMAGES)
-    status: str | None = None
+    status: str | None = Field(None, max_length=50)
     # MEH-3137: grower declaration for ירקות/פירות (services/farmer_declaration.py).
     farmer_declaration_accepted: bool = False
     category_ids: list[int] | None = Field(None, max_length=MAX_SMALL_LIST)
@@ -648,8 +649,8 @@ class ProducerUpdate(PageDetailsMixin, SeenMixin):
     # explicit nationwide=false + excluded case; the routers guard the
     # EFFECTIVE state on partial updates (excluded sent while the stored
     # delivery_nationwide is false) so the DB CHECK never 500s.
-    delivery_excluded_cities: list[str] | None = Field(
-        None, max_length=MAX_DELIVERY_CITIES
+    delivery_excluded_cities: list[Annotated[str, Field(max_length=100)]] | None = (
+        Field(None, max_length=MAX_DELIVERY_CITIES)
     )
     # MEH-3977: «נמכר דרך חנויות אחרות». [] clears; explicit null is refused
     # (NOT NULL column) by the validator below.

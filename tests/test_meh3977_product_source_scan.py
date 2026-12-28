@@ -6,6 +6,7 @@ test_meh3977_product_source_match.
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 
@@ -14,6 +15,7 @@ from app.models import AdminSetting, Product
 from app.models.email_outbox import EmailOutbox
 from app.services import admin_digest
 from app.services import product_source_scan as scan
+from app.utils.clock import utc_now
 from conftest import make_producer, make_user
 
 
@@ -132,6 +134,8 @@ def test_a_reported_case_is_not_sent_again_until_it_comes_back(db, outbox, ilan)
     p = _product(db, shop, "ביצי חופש", "מאילן הלולן")
     assert scan.run_product_source_scan(db) == 1
     assert scan.run_product_source_scan(db) == 0
+    # Days pass between the two: the same line twice in one day is one line.
+    db.query(EmailOutbox).update({"created_at": utc_now() - timedelta(days=2)})
     p.description = "תבנית 12"
     db.commit()
     assert scan.run_product_source_scan(db) == 0

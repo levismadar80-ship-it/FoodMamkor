@@ -100,12 +100,10 @@ def _check_texts(
     saved and one line in the admin digest, fail-open → saved. Both texts go
     together, also on an edit: «כן» instead of «לא» says nothing alone.
     A business not approved yet is checked too, because its answers go public
-    the moment it is approved. There a FLAGGED text sends no line; the admin
-    reads the answers on the edit page before approving."""
+    the moment it is approved. A FLAGGED text sends its line there too."""
     fields, surface, label = moderation.ITEM_CHECKS["faq"]
     texts = moderation.changed_texts(None, data.model_dump(), fields)
     if moderation.check_or_reject(texts, surface) == "FLAGGED":
-        # fire_content_edit itself skips a business that is not approved.
         moderation.fire_content_edit(
             background_tasks, producer, [label], True, _test_cause(producer, user)
         )

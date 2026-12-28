@@ -36,10 +36,11 @@ from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
 from app.services.auth_notifications import notify_admin_new_recipe
 from app.services.producer_recipe_moderation import validate_producer_recipe
+from app.services.registrations import lock_item
 from app.services.edit_conflict import merge_row_edit  # MEH-3625
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.image_ownership import assert_own_upload  # MEH-3247
 from app.services.cert_badges import in_season_now_clause  # MEH-4406
 
 router = APIRouter(tags=["producer-recipes"])
@@ -191,7 +192,7 @@ def create_recipe_for(
         "recipes",
     )
     products = _validate_product_ids(db, user.producer_id, data.product_ids)  # type: ignore[arg-type]
-    assert_own_new_images(user, data.image_url)  # MEH-3247
+    assert_own_upload(user, data.image_url)  # MEH-3247, strict as a post (MEH-4900)
 
     verdict = validate_producer_recipe(data.model_dump(mode="json"))
     if verdict["status"] == "REJECTED":
@@ -382,6 +383,9 @@ def update_recipe_for(
     """The edit route's work on a recipe the caller owns, shared with the
     owner MCP tool: re-moderation of changed text, publish or admin ping,
     IndexNow. Returns the serialized recipe."""
+    # MEH-4900: held until the text the model read is saved, so a second edit
+    # waits and is read by the model itself.
+    lock_item(db, recipe)
     data = merge_row_edit(  # MEH-3625
         db,
         recipe,
@@ -391,7 +395,7 @@ def update_recipe_for(
         read=_serialize,
     )
     payload = data.model_dump(exclude_unset=True)
-    assert_own_new_images(user, payload.get("image_url"), recipe.image_url)  # MEH-3247
+    assert_own_upload(user, payload.get("image_url"), recipe.image_url)  # MEH-3247
     # MEH-1000: remember where the recipe stood BEFORE this edit — a
     # content change below always resets to "pending", and the admin ping
     # should fire only when the recipe (re-)ENTERS the queue (e.g.
@@ -420,8 +424,9 @@ def update_recipe_for(
     if content_changed:
         publish_now = _remoderate(recipe, was_approved=bool(prev_status == "approved"))
 
-    db.commit()
-    db.refresh(recipe)
+    if not publish_now:  # publish_recipe commits the edit and the approval as one
+        db.commit()
+        db.refresh(recipe)
 
     if publish_now:
         # MEH-4150: the model approved the new text — back on the site, and

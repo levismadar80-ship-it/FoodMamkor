@@ -351,6 +351,7 @@ export function reserveErrorKey(error) {
     ) {
       return "errors.max_two";
     }
+    if (detail?.code === "rescue_too_many_reservations") return "errors.too_many";
     return "errors.sold_out";
   }
   return "errors.generic";

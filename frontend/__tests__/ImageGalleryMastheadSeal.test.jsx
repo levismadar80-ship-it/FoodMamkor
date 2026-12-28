@@ -154,12 +154,13 @@ describe("ImageGallery cover logo (MEH-3611)", () => {
     expect(screen.queryByTestId("business-logo")).toBeNull();
   });
 
-  it("photos + logo → one circle pinned to the cover corner", () => {
+  it("photos + logo → one circle on the cover corner, from lg only (the business card has it below)", () => {
     render(<ImageGallery images={photos} producerName="מאפיית הגבעה" logoUrl="https://cdn/logo.png" />);
     const logos = screen.getAllByTestId("business-logo");
     expect(logos).toHaveLength(1);
     expect(logos[0].className).toMatch(/\babsolute\b/);
-    expect(logos[0].className).toMatch(/\bbottom-4\b.*\bstart-4\b/);
+    expect(logos[0].className).toMatch(/\bbottom-5\b.*\bstart-5\b/);
+    expect(logos[0].className).toMatch(/\bmax-lg:hidden\b/);
     expect(logos[0].querySelector("img").getAttribute("src")).toBe("https://cdn/logo.png");
   });
 });

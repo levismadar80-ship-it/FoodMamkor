@@ -7,6 +7,7 @@ What is held here, by behaviour:
 - a new order pushes once to every live device of that business, with the
   orders URL and no customer phone; a 404/410 from the push service deletes
   that device; a failing push never costs the email or the WhatsApp;
+- a sign-out ends the push on that browser, with no session needed;
 - a revoked staff member's device hears nothing; a retry pushes no second time.
 
 The network is never called: send_push_notification is replaced, and the
@@ -243,6 +244,37 @@ def test_another_business_cannot_remove_or_read_a_device(client, db, flag_on):
     assert len(devices(db, shop.producer.id)) == 1  # still hers
     got = client.get(URL, params={"endpoint": endpoint}, headers=other.headers)
     assert got.json() == {"subscribed": False}
+
+
+def test_signing_out_ends_only_that_browser_and_needs_no_session(client, db, flag_on):
+    """27/12: her access token has often expired by the time she signs out, so
+    the browser's own secret address is the proof."""
+    shop = Shop(db)
+    gone, kept = add_device(db, shop, n=1), add_device(db, shop, n=2)
+    body = {"endpoint": gone.endpoint, "account_id": str(shop.owner.id)}
+    kept_endpoint = kept.endpoint
+    first = client.post(f"{URL}/sign-out", json=body)
+    assert (first.status_code, first.json()) == (200, {"subscribed": True})
+    assert first.headers["cache-control"] == "no-store"
+    assert [d.endpoint for d in devices(db)] == [kept_endpoint]
+    # It was not on here (any more): the browser keeps no note to restore it.
+    again = client.post(f"{URL}/sign-out", json=body)
+    assert (again.status_code, again.json()) == (200, {"subscribed": False})
+    bad = client.post(f"{URL}/sign-out", json={"endpoint": "https://example.com/x"})
+    assert bad.status_code == 422
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_someone_else_signing_out_ends_it_but_is_not_offered_it(client, db, flag_on, known):
+    """The owner's session ran out, and the next person at the device signs
+    out: the push ends, and is never offered back to that person."""
+    shop = Shop(db)
+    body = {"endpoint": add_device(db, shop).endpoint}
+    if known:
+        body["account_id"] = str(uuid.uuid4())
+    got = client.post(f"{URL}/sign-out", json=body)
+    assert got.json() == {"subscribed": False}
+    assert devices(db) == []
 
 
 def test_the_device_cap_is_a_409_in_hebrew(client, db, flag_on):

@@ -11,6 +11,9 @@ Discrimination: against the old route the admin's 21st upload is 429 and
 
 import io
 
+from PIL import Image
+
+from app.routers import upload
 from app.routers.upload import ADMIN_UPLOAD_IMAGE_LIMIT, UPLOAD_IMAGE_LIMIT
 from conftest import auth_header, make_user
 
@@ -62,3 +65,22 @@ def test_each_admin_has_her_own_bucket(client, db):
         assert _upload(client, first) == 200
     assert _upload(client, first) == 429
     assert _upload(client, second) == 200
+
+
+def test_an_account_has_a_daily_count_on_every_upload_route(client, db, monkeypatch):
+    """MEH-4900: a new IP is a new hourly limit, not a new day of storage."""
+    monkeypatch.setattr(upload, "UPLOADS_PER_ACCOUNT_DAY", 2)
+    owner = make_user(db, role="producer", email="up-day@example.com")
+    other = make_user(db, role="producer", email="up-day2@example.com")
+    admin = make_user(db, role="admin", email="up-day3@example.com")
+    assert [_upload(client, owner) for _ in range(3)] == [200, 200, 429]
+    buf = io.BytesIO()
+    Image.new("RGB", (30, 30)).save(buf, format="JPEG")
+    review = client.post(
+        "/upload/review-photo",
+        files={"file": ("p.jpg", buf.getvalue(), "image/jpeg")},
+        headers=auth_header(owner),
+    )
+    assert review.status_code == 429
+    assert _upload(client, other) == 200
+    assert [_upload(client, admin) for _ in range(3)] == [200] * 3

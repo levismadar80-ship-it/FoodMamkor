@@ -35,7 +35,7 @@ from app.services.content_notifications import (
     notify_kashrut_approved,
     notify_kashrut_rejected,
 )
-from app.services.image_ownership import assert_own_new_images
+from app.services.image_ownership import assert_own_new_images, fixed_upload_pid
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 from app.services.kashrut_grant import (
     apply_badge,
@@ -198,7 +198,9 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
             ),
         )
     is_cert = str(req.badge_code) in STANDALONE_CODES
-    if not req.cert_url:
+    # A request filed before MEH-4899 may name a photo on another host, or one
+    # that a new upload replaces.
+    if fixed_upload_pid(req.cert_url) is None:
         # Terms §4: the badge says a document was checked. MEH-4467: a kashrut
         # badge too, the page says «הציג תעודת כשרות».
         raise HTTPException(
