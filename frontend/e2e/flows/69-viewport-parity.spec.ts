@@ -54,6 +54,13 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
  *  or a row here that says why the other width does not need it. */
 const KNOWN: readonly Known[] = [
   {
+    page: /^\/events$/,
+    side: "desktop",
+    key: /^link https:\/\/calendar\.google\.com$/,
+    reason: "Google adds a calendar by its address only on a computer; the phone has the note that says so (EventsCalendarCard.jsx).",
+    card: "MEH-4467",
+  },
+  {
     page: /^\/map$/,
     side: "desktop",
     key: /^button (תצוגה 50\/50|תצוגה 25\/75)$/,

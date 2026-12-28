@@ -43,7 +43,8 @@ export default function EventsCalendarCard({ city, cityName }) {
             <CalendarPlus size={18} aria-hidden="true" />
             {tCommon("add_to_iphone_calendar")}
           </ExternalLink>
-          <ExternalLink href={googleHref(url)} newTab className={look} data-testid="events-feed-google">
+          {/* Google adds a calendar by address only on a computer, so a phone has the note and no button that leads nowhere. */}
+          <ExternalLink href={googleHref(url)} newTab className={`${look} max-md:hidden`} data-testid="events-feed-google">
             <CalendarPlus size={18} aria-hidden="true" />
             {tCommon("add_to_google_calendar")}
           </ExternalLink>

@@ -29,6 +29,12 @@ describe("EventsCalendarCard", () => {
     expect(google.searchParams.get("cid")).toBe(iphone);
   });
 
+  it("a phone gets Google's note and no Google button, which works only on a computer", () => {
+    show("");
+    expect(screen.getByTestId("events-feed-google")).toHaveClass("max-md:hidden");
+    expect(screen.getByText(he.events.list.calendar_feed.google_note)).not.toHaveClass("max-md:hidden");
+  });
+
   it("no town: every event, with no empty city in the address", () => {
     show("");
     expect(screen.getByRole("heading")).toHaveTextContent("האירועים ביומן שלכם");
