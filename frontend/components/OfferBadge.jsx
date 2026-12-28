@@ -177,16 +177,17 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
   }
 
   if (variant === "chip") {
-    // MEH-2602: max-w-full + the text's min-w-0 let `truncate` engage. With
-    // w-fit alone the chip grew past the card and the card's overflow clipped
-    // it mid-word, with no «…» (staging sweep 29/10).
+    // MEH-2602: max-w-full + the text's min-w-0 keep the chip inside the card.
+    // An owner's own offer is often longer than a narrow card, and one line cut
+    // the part that says what you get, so it wraps: 60 letters at most, which
+    // is four lines on a phone (MEH-4467).
     return (
       <span
         data-testid="offer-chip"
-        className={`inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-primary/10 border border-primary/30 text-primary-dark px-2 py-0.5 text-xs font-semibold ${className}`}
+        className={`inline-flex w-fit max-w-full items-start gap-1 rounded-2xl bg-primary/10 border border-primary/30 text-primary-dark px-2 py-0.5 text-xs font-semibold ${className}`}
       >
-        <Gift size={12} weight="fill" aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0 truncate">{content}</span>
+        <Gift size={12} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
+        <span className="min-w-0 break-words">{content}</span>
       </span>
     );
   }
