@@ -38,19 +38,24 @@ def _registered(ex: Experience) -> int:
 def _serialize_host(host: User | None) -> dict[str, Any] | None:
     """MEH-2476: the host + her business when that business is public
     (approved, kind='producer' — the same rule as is_business()). A pending
-    business's page 404s for everyone else, so no link is built to it."""
+    business's page 404s for everyone else, so no link is built to it.
+
+    MEH-4467: with a public business only the business is named. Her account's
+    own name and id stay here: they were on no screen, but in every answer.
+    `id` is the business's then, because an open page's parser requires one."""
     if host is None:
         return None
-    out = {"id": host.id, "name": host.name}
     producer = host.producer
-    if is_business_row(producer):  # MEH-2952: test rows too
-        out.update(
-            producer_id=producer.id,
-            producer_slug=producer.slug,
-            producer_name=producer.name,
-            producer_phone=producer.phone,
-        )
-    return out
+    if not is_business_row(producer):  # MEH-2952: test rows too
+        return {"id": host.id, "name": host.name}
+    return {
+        "id": producer.id,
+        "name": producer.name,
+        "producer_id": producer.id,
+        "producer_slug": producer.slug,
+        "producer_name": producer.name,
+        "producer_phone": producer.phone,
+    }
 
 
 def _sessions_out(ex: Experience, *, owner: bool = False) -> list[dict[str, Any]]:

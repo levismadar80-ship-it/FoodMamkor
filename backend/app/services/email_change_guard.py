@@ -73,9 +73,10 @@ def lock_account(db: Session, user: User) -> None:
     """Hold this user's row until the transaction ends. Test-then-spend on the
     counter is two steps around a ~100 ms bcrypt; without the lock a burst of
     parallel wrong guesses all pass the check before any is counted. Reads the
-    password again, for a request that waited, and only it: the caller may
-    hold other changes that are not saved yet."""
-    db.refresh(user, ["password_hash"], with_for_update=True)
+    password and the sign-out counter again, for a request that waited behind a
+    password reset (MEH-4467), and only them: the caller may hold other changes
+    that are not saved yet."""
+    db.refresh(user, ["password_hash", "token_version"], with_for_update=True)
 
 
 def check_current_password(
