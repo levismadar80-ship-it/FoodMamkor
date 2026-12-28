@@ -35,6 +35,16 @@ describe("the icon a name gets", () => {
     ["מארזי פיקניק מובנים", "basket"],
   ])("%s → %s", (name, icon) => expect(iconFromName(name)).toBe(icon));
 
+  // What the businesses in the leads sheet sell (28/12/2026), as an owner would name a group.
+  it.each([
+    ["פטריות מאכל", "mushroom"], ["ענבים", "grapes"], ["פירות הדר", "orange"], ["אבוקדו", "avocado"], ["תמרים", "dates"], ["תמרי מג'הול", "dates"],
+    ["תותים", "strawberry"], ["פירות יער", "strawberry"], ["אבטיחים", "watermelon"], ["עגבניות שרי", "tomato"], ["דלעות", "pumpkin"], ["חלב", "milk"],
+    ["מחלבה", "cheese"], ["קרואסונים", "croissant"], ["סופגניות", "donut"], ["קובה", "dumpling"], ["ראמן יפני", "noodles"], ["פסטה טרייה", "pasta"],
+    ["נקניקים", "sausage"], ["זיתים", "olives"], ["ליקר לימונים", "spirits"], ["ערק ותזקיקים", "spirits"], ["נרות", "candle"], ["ללא גלוטן", "gluten-free"],
+    ["לחמים ללא גלוטן", "bread"], ["חטיפים", "snack"], ["ממתקים", "candy"], ["ג'חנון ומאפים", "bread"], ["קונדיטוריה", "cake"], ["קימצ'י ומותססים", "jar"],
+    ["לימונדה", "drink"], ["בייגלה", "pretzel"], ["בייגלים", "bread"],
+  ])("from the sheet: %s → %s", (name, icon) => expect(iconFromName(name)).toBe(icon));
+
   it("what is inside wins over how it is packed", () => expect(iconFromName("מארזי דבש")).toBe("honey"));
 
   it.each(["תהליך", "הדגמות", "עוד דברים", "כללי", "מלח", "", "Specials"])("«%s» gets none: part of a word is no match", (name) =>
@@ -51,11 +61,11 @@ describe("the search in the picker", () => {
   const names = he.settings.products.organize.group_icons;
   const find = (query, from = names) => searchGroupIcons(query, (id) => from[id]).map((icon) => icon.id);
   it.each([
-    ["דבש", ["honey"]], ["ריבה", ["jar"]], ["ירקות", ["carrot"]], ["כובע", ["workshop"]], ["סדנת בישול", ["workshop"]],
-    ["עוגת שוקולד", ["cake", "chocolate"]], ["פלפלים", ["pepper"]], ["שמן זית", ["oil"]], ["אופניים", []],
+    ["דבש", ["honey"]], ["ריבה", ["jar"]], ["ירקות", ["carrot", "tomato", "eggplant", "onion", "corn", "pumpkin"]], ["כובע", ["workshop"]], ["סדנת בישול", ["workshop"]],
+    ["עוגת שוקולד", ["cake", "chocolate"]], ["פלפלים", ["pepper"]], ["שמן זית", ["oil", "olives"]], ["אופניים", []],
     // By meaning, which the names alone do not hold.
-    ["שבת", ["bread", "pot", "wine", "flower"]], ["לשבת", ["bread", "pot", "wine", "flower"]], ["טבעוני", ["apple", "carrot", "leaf", "soy"]],
-    ["יום הולדת", ["cake", "gift"]], ["על האש", ["meat"]], ["קר", ["ice-cream", "bowl", "drink"]],
+    ["שבת", ["bread", "pot", "wine", "flower", "candle"]], ["לשבת", ["bread", "pot", "wine", "flower", "candle"]], ["טבעוני", ["apple", "avocado", "carrot", "mushroom", "leaf", "soy"]],
+    ["יום הולדת", ["cake", "gift"]], ["על האש", ["eggplant", "meat", "sausage"]], ["קר", ["ice-cream", "watermelon", "bowl", "drink"]],
   ])("%s → %j", (query, ids) => expect(find(query)).toEqual(ids));
   it("a word of meaning never chooses a group's icon by itself", () => {
     for (const name of ["שבת", "טבעוני", "יום הולדת"]) expect(iconFromName(name)).toBeNull();
