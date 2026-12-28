@@ -23,13 +23,13 @@ import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { computeUnitPrice, parseCostInput } from "@/lib/pricing-calculator"; // REUSES: the guide's pricing formula
 import { shekelsPlain } from "@/lib/product-orders"; // REUSES: how the cost fields write an amount
+import { shekelsToAgorot } from "@/lib/money";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { MARKET } from "@/lib/site-region";
 
 const CALCULATOR_HREF = "/about/for-businesses/guides/product-pricing";
-const AGOROT = 100;
 const HUNDRED_GRAMS_IN_KILO = 10;
 /** The branch of the result sentence's `unit` select. @type {Record<string, string>} */
 const UNIT_WORD = { kg: "kg", "100g": "g100" };
@@ -45,7 +45,7 @@ const FIELDS = [
 
 /** A shekel amount as the cost fields write it («5», «10.50»).
  * @param {number} shekels */
-const fieldText = (shekels) => shekelsPlain(Math.round(shekels * AGOROT));
+const fieldText = (shekels) => shekelsPlain(shekelsToAgorot(shekels));
 
 /** The guide's formula with nothing added: no waste, fixed costs, profit, fee or VAT. */
 const COST_ONLY = { wastePct: 0, overheadPct: 0, profitPct: 0, feePct: 0, vat: false, packSize: 1 };

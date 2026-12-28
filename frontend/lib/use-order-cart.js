@@ -191,7 +191,9 @@ export function useOrderCart(producer) {
       if (!stash || !loaded) {
         setPicks(restore);
         // Said once, when it is first noted; from /cart she just read it there.
-        if (newlyGone && first && !fromCart) showToast.info(tCart(Object.keys(stillThere ?? {}).length ? "some_gone" : "all_gone"));
+        if (newlyGone && first && !fromCart) {
+          showToast.info(tCart(Object.keys(stillThere ?? {}).length ? "some_gone" : "all_gone"), { action: { label: tCart("title"), href: "/cart" } });
+        }
         return;
       }
       const again = applyOrderAgain({}, stash.lines, loaded.products);
