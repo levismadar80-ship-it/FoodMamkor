@@ -63,7 +63,7 @@ Score: see «Risk score» at the end. Routes whose verdict is not `covered` or w
 | 25 | 10 | `POST /owner-emails/unsubscribe/one-click` | anonymous (token in request) | public write, sends email/WhatsApp, no test | pos GAP · neg n/a |
 | 26 | 10 | `POST /producers/me/verify-phone/confirm` | business/organizer | auth, no 401/403 test | pos `tests/test_meh2231_otp_test_numbers.py:117` · neg GAP |
 | 27 | 10 | `POST /producers/me/verify-phone` | business/organizer | auth, no 401/403 test | pos `tests/_test_meh2952_send_layer__p01.py:183` · neg GAP |
-| 28 | 10 | `POST /reports/{kind}/{item_id}` | registered user | sends email/WhatsApp, object id in path (IDOR-shaped), only weak | pos weak `tests/test_meh1266_guest_reports.py:163` (no success asserted) · neg `tests/test_meh1266_guest_reports.py:166` |
+| 28 | 10 | `POST /reports/{kind}/{item_id}` | registered user | sends email/WhatsApp, object id in path (IDOR-shaped), only weak | pos weak `tests/test_meh1266_guest_reports.py:164` (no success asserted) · neg `tests/test_meh1266_guest_reports.py:167` |
 | 29 | 10 | `PUT /admin/settings` | admin | site-wide settings, no 401/403 test | pos `tests/_test_api__p03.py:228` · neg GAP |
 | 30 | 10 | `PUT /reviews/{review_id}/reply` | registered user | sends email/WhatsApp, object id in path (IDOR-shaped), no 401/403 test | pos `tests/_test_meh2952_send_layer__p01.py:271` · neg GAP |
 
@@ -319,8 +319,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 244 | POST | `/admin/settings/test/{service}` | `admin_extra.test_service` | admin | weak `tests/test_meh2899_admin_service_test.py:91` (path literal) | GAP | — | 12 |
 | 245 | GET | `/admin/dashboard` | `admin_extra.get_dashboard` | admin | `tests/_test_api__p03.py:132` | `tests/_test_api__p03.py:94` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:212` | 3 |
 | 246 | POST | `/producers/{producer_id}/report` | `reports.report_producer` | anonymous (optional auth) | `tests/test_integrity_constraints.py:43` | n/a | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 8 |
-| 247 | POST | `/reports/{kind}/{item_id}` | `reports.report_item` | registered user | weak `tests/test_meh1266_guest_reports.py:163` (no success asserted) | `tests/test_meh1266_guest_reports.py:166` | — | 10 |
-| 248 | GET | `/admin/reports` | `reports.get_flagged_producers` | admin | `tests/test_meh1266_guest_reports.py:55` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:258` | 5 |
+| 247 | POST | `/reports/{kind}/{item_id}` | `reports.report_item` | registered user | weak `tests/test_meh1266_guest_reports.py:164` (no success asserted) | `tests/test_meh1266_guest_reports.py:167` | — | 10 |
+| 248 | GET | `/admin/reports` | `reports.get_flagged_producers` | admin | `tests/test_meh1266_guest_reports.py:56` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:258` | 5 |
 | 249 | POST | `/admin/reports/{report_id}/resolve` | `reports.resolve_report` | admin | `tests/test_report_lifecycle.py:82` | `tests/test_report_lifecycle.py:122` | — | 5 |
 | 250 | POST | `/admin/reports/{report_id}/dismiss` | `reports.dismiss_report` | admin | `tests/test_report_lifecycle.py:70` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:259` | 7 |
 | 251 | POST | `/reports/producer-info` | `report_info.report_producer_info` | anonymous | `tests/test_email_logo.py:128` | n/a | — | 6 |
@@ -634,7 +634,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 569 | POST | `/producers/me/product-orders/sold-out` | `product_order_business.sold_out_day` | registered user | `tests/test_meh4296_sold_out_day.py:64` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 6 |
 | 570 | POST | `/producers/me/product-orders/manual` | `product_order_owner_add.add_owner_order` | registered user | `tests/test_meh4200_owner_order.py:36` | `tests/test_meh4200_owner_order.py:150` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 4 |
 | 571 | POST | `/producers/me/product-orders/manual/quote` | `product_order_owner_add.quote_owner_order` | registered user | `tests/test_meh4200_owner_order.py:107` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 6 |
-| 572 | PUT | `/producers/me/product-orders/{order_id}/lines` | `product_order_edit.edit_order_lines` | registered user | `tests/test_order_edit_lines.py:85` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 8 |
+| 572 | PUT | `/producers/me/product-orders/{order_id}/lines` | `product_order_edit.edit_order_lines` | registered user | `tests/test_order_edit_lines.py:91` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 8 |
 | 573 | POST | `/producers/me/product-orders/{order_id}/late` | `product_order_edit.mark_order_late` | registered user | `tests/test_order_late.py:52` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 8 |
 | 574 | POST | `/producers/me/product-orders/practice` | `product_order_practice.practice_order` | business/organizer | `tests/test_meh4882_practice_order.py:47` | `tests/test_meh4882_practice_order.py:165` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 5 |
 | 575 | POST | `/producers/me/product-orders/practice/quote` | `product_order_practice.quote_practice_order` | business/organizer | weak `tests/test_meh4882_practice_order.py:217` (no success asserted) | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 9 |

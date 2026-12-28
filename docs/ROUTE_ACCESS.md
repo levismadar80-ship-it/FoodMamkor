@@ -298,7 +298,7 @@
 | GET | `/health/email` | anyone | 10 per 1 minute |
 | GET | `/health/liveness` | anyone | — |
 | GET | `/health/places` | anyone | 10 per 1 minute |
-| GET | `/health/readiness` | anyone | 120 per 1 minute |
+| GET | `/health/readiness` | anyone | — |
 | GET | `/health/whatsapp` | anyone | 10 per 1 minute |
 | POST | `/holiday-hours/confirm` | anyone | 20 per 1 hour |
 | GET | `/holiday-mode` | anyone | 60 per 1 minute |
