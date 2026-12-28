@@ -102,7 +102,8 @@ def test_menu_of_a_business_that_takes_orders(client, db, flag_on):
     ]
     assert {s["fulfilment"] for s in menu["slots"]} == {"pickup"}
     # What a buyer is shown before ordering on the order sheet (§14ג).
-    assert menu["business_id_number"] == "512345678"
+    # MEH-4467: the number can be the owner's ID number; it stays on the site.
+    assert "512345678" not in json.dumps(menu, default=str)
 
 
 @pytest.mark.parametrize(

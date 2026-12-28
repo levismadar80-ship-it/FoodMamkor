@@ -337,8 +337,6 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         # The order sheet tells the buyer the same before she sends.
         "approval": _APPROVAL_AUTO if menu["auto_confirm"] else _APPROVAL_BY_HAND,
         "auto_confirm": menu["auto_confirm"],
-        # Shown to the buyer before ordering, as on the order sheet (§14ג).
-        "business_id_number": menu["business_id_number"],
         "min_order_ils": _ils(menu["min_order_agorot"]),
         "cancel_cutoff_hours": menu["cancel_cutoff_hours"],
         # MEH-4620: a day business («השעה בתיאום»): a slot is a whole day and

@@ -66,6 +66,7 @@ const labelsFor = () => ({
   deliveryQuestion: chips.delivery_to_my_area,
   orderingQuestion: chips.ordering_q,
   paymentQuestion: chips.payment_q,
+  cancelQuestion: chips.cancel_q,
 });
 
 /**
@@ -332,6 +333,19 @@ describe("the owner's own questions and answers (MEH-3506)", () => {
     const items = both({ ...base, faqs: [FAQ(1, "כמה זמן מראש מזמינים?")] });
     expect(items.map((i) => i.source)).toEqual(["delivery", "payment", "faq", "custom", "custom"]);
     expect(items[2]).toMatchObject({ answered: true, channel: null });
+  });
+
+  it("the cancel question sits after payment, also when she wrote other answers", () => {
+    const items = both({ ...base, order_cancel_cutoff_hours: 24, faqs: [FAQ(1, "כמה זמן מראש מזמינים?")] });
+    expect(items.map((i) => i.source)).toEqual(["delivery", "payment", "cancel", "faq", "custom", "custom"]);
+  });
+
+  it("0 hours still asks it; no orders on the site, or her own answer, does not", () => {
+    const cancel = (extra) => both({ ...base, ...extra }).filter((i) => i.source === "cancel").length;
+    expect(cancel({ order_cancel_cutoff_hours: 0 })).toBe(1);
+    expect(cancel({ order_cancel_cutoff_hours: null })).toBe(0);
+    expect(cancel({})).toBe(0);
+    expect(cancel({ order_cancel_cutoff_hours: 24, faqs: [FAQ(1, chips.cancel_q)] })).toBe(0);
   });
 
   it("win over a WhatsApp question and an automatic row that ask the same", () => {

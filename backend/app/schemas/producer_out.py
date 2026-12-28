@@ -637,6 +637,11 @@ class ProducerDetailOut(ProducerListOut):
     # and how many days ahead a request must be. None = it does not. Set by
     # the business page route only (product_order_custom.custom_request_lead_days).
     custom_request_lead_days: int | None = None
+    # MEH-4467: how many hours before the handover a buyer can still cancel an
+    # agreed order (ProducerOrderSettings.cancel_cutoff_hours; 0 = until it
+    # starts). None = takes no orders on the site. Set with takes_site_orders on
+    # the business page and /me (product_order_menu.attach_takes_site_orders).
+    order_cancel_cutoff_hours: int | None = None
     # MEH-4145: «מזמינים לפחות X ימים מראש» on the business page. None = not stated.
     # Inherited by the owner and admin shapes, whose delivery card edits it.
     order_lead_days: int | None = None

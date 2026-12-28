@@ -3,6 +3,9 @@
 // ESM module from this CommonJS config.
 require("jiti")(__filename)("./lib/env");
 
+// Before anything can ask the server: only Vercel builds on production.
+require("./lib/production-api-guard.cjs").assertNotLocalBuildOnProduction(process.env);
+
 // MEH-471: next-intl App Router plugin — wires getRequestConfig from i18n/request.js.
 const createNextIntlPlugin = require("next-intl/plugin");
 const withNextIntl = createNextIntlPlugin("./i18n/request.js");

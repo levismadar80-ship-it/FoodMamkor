@@ -22,11 +22,12 @@ import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useAuth } from "@/lib/auth-context";
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
-import { useOwnerOrderMenu } from "@/lib/preview-mode"; // MEH-3746
+import { useOwnerOrderMenu, usePreviewMode } from "@/lib/preview-mode"; // MEH-3746
 
-import { BusinessChatDraftProvider } from "./components/BusinessChatPrompt";
-import ContactCard from "./components/ContactCard";
-import ContactSidebar from "./components/ContactSidebar";
+import { BusinessChatDraftProvider, showsBusinessChat } from "./components/BusinessChatPrompt";
+import AssistantSidebar from "./components/AssistantSidebar";
+import ContactCard, { HandoverLine } from "./components/ContactCard";
+import HowToGetLine from "./components/HowToGetLine";
 import OtherBusinesses from "./components/OtherBusinesses";
 import OwnerEditBar from "./components/OwnerEditBar";
 import ProducerHeader from "./components/ProducerHeader";
@@ -66,6 +67,51 @@ function NoProducer({ failed, onRetry }) {
       {t("producer.detail.not_found")}
     </div>
   );
+}
+
+// The page's column. The photo from md is the one thing wider than it.
+const PAGE_WIDTH = "max-w-7xl mx-auto px-4 w-full";
+// The photo's height from md (ImageGallery, and the alerts panel under the
+// bell). On a short laptop it gives way, so the products are on the screen.
+const COVER_HEIGHT = "[--cover-h:20rem] lg:[--cover-h:clamp(18rem,44vh,25rem)]";
+// On the photo's edge at every width (Sapir 28/12): 80px on a phone, half over
+// the card's top, so the name has the whole row; from md 96px, where the
+// page's column starts.
+const LOGO =
+  "absolute ring-4 ring-surface max-md:start-0 max-md:-top-14 max-md:!h-20 max-md:!w-20 md:bottom-full md:start-[max(1rem,calc(50%-39rem))] md:z-10 md:mx-1 md:mb-7";
+
+// Classes of the hero's parts. With no photo the business is one card under the masthead.
+function heroLook(hasImages, overPhoto) {
+  if (!hasImages) {
+    return { page: "pt-1.5 md:pt-4", crumbs: "mb-3", hero: PAGE_WIDTH, pencil: "", strip: "", card: "mt-4", row: "" };
+  }
+  return {
+    page: "",
+    crumbs: "py-3",
+    hero: `px-4 md:px-0 ${COVER_HEIGHT}`,
+    pencil: "md:absolute md:top-3 md:end-[calc(max(0.75rem,50%-39rem)+9.5rem)] md:z-20 md:rounded-full md:bg-surface-card",
+    strip: "md:relative md:border-b md:border-border md:bg-surface-card",
+    card: `${overPhoto ? "-mt-11" : "mt-4"} md:contents`,
+    row: "md:mx-auto md:max-w-7xl md:items-center md:px-4 md:py-5",
+  };
+}
+
+/** Room under the last row for the bar that floats there. @param {number} cartCount @param {boolean} siteOrders @param {number | null | undefined} minimum */
+function roomForBar(cartCount, siteOrders, minimum) {
+  if (cartCount > 0) return minimum ? "pb-36" : "pb-24";
+  return siteOrders ? "pb-24 lg:pb-6" : "pb-6";
+}
+
+const columns = (/** @type {boolean} */ side) => (side ? "lg:grid-cols-[1fr_320px]" : "");
+
+/** @param {boolean} siteOrders @param {{ pending: boolean, text: string | null } | null} next */
+const hasClockLine = (siteOrders, next) => siteOrders && Boolean(next?.pending || next?.text);
+
+/** When it is handed over, or how when no order is taken on the site. On a phone the clock line is in ContactCard.
+ *  @param {{ producer: any, siteOrders: boolean, next: any }} props */
+function HandoverOrHowLine({ producer, siteOrders, next }) {
+  if (!siteOrders) return <HowToGetLine producer={producer} />;
+  return <HandoverLine next={next} className="hidden md:flex" data-testid="next-handover-wide" />;
 }
 
 /**
@@ -160,6 +206,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   const isOwner = ownsBusiness(user, producer?.id);
   const ownerOrderMenu = useOwnerOrderMenu();
   const noCart = isOwner && !ownerOrderMenu;
+  const isPreview = usePreviewMode();
   const cartCount = noCart ? 0 : orderCart.count;
   // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
   const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(cartCount, orderCart.openRequests);
@@ -233,9 +280,11 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   const hasImages = images.length > 0;
   const siteOrders = takesSiteOrdersFirst(producer);
   // 27/12 (Sapir, «כרטיס אחד על התמונה»): on a phone the business card covers
-  // the photo's last 44px. Not over the owner's pencil, which stands under the
-  // photo, and not from md, where the grid's «כל התמונות» is in that corner.
+  // the photo's last 44px. Not over the owner's pencil, which
+  // stands under the photo.
   const overPhoto = hasImages && !isOwner;
+  const look = heroLook(hasImages, overPhoto);
+  const sideColumn = showsBusinessChat(producer, isPreview);
   const primaryCategory = producer.categories?.[0];
   // MEH-4605: one target for the breadcrumb crumb and the header meta line.
   const primaryCategoryHref = primaryCategory
@@ -250,13 +299,14 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`max-w-7xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount === 0 ? (siteOrders ? "pb-24 lg:pb-6" : "pb-6") : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
+      className={`${look.page} ${roomForBar(cartCount, siteOrders, orderCart.menu?.min_order_agorot)}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
           the Tinted Masthead for imageless profiles and in ProducerHeader
           otherwise), in-flow, above the fold. Self-gates on ownership; a
           non-owner viewer gets 0 DOM, so there is no reserved space / CLS. */}
+      <div className={PAGE_WIDTH}>
       <OwnerEditBar producer={producer} />
       {/* Sapir 15/12 (MEH-3080, from her preview): no «→ חזרה» button on any
           page; the browser's Back and the site navigation do that, and the
@@ -269,7 +319,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           since 15/12; it draws nothing for a business with no category. */}
       <div data-testid="producer-breadcrumb-block">
         <Breadcrumb
-          className="mb-3"
+          className={look.crumbs}
           items={[
             ...(primaryCategory
               ? [{ href: primaryCategoryHref, label: categoryLabel(t, primaryCategory) }]
@@ -278,25 +328,24 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           ]}
         />
       </div>
+      </div>
 
+      <BusinessChatDraftProvider producerId={producer.id}>
+      {/* 28/12 (Sapir, «שם על תמונה רחבה»): from md the photo is as wide as the
+          screen, the logo and the name stand on it (ProducerHeader), and the
+          facts and the contact are a strip under it. On a phone it is one card
+          that covers the photo's end. */}
+      <div className={look.hero} data-testid="producer-hero">
       {/* Gallery — MEH-1306: wrapped with the stable section id (deep-link
           target of the edit tab's view-link) + an owner-only pencil row below
           it (→ #images card). Non-owners get an empty zero-height flex div —
           no reserved space, no CLS. */}
-      <div id="section-images" className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
-        {/* MEH-1843: verificationDocType + verifiedAt feed the masthead seal's
-            popover body, which must read word-for-word the same as BadgeRow's
-            hero chip popover — both render on this page. Without them the
-            masthead falls back to the generic sentence while the hero chip
-            shows the doc-type-specific one: two different claims, one page. */}
+      <div id="section-images" className="md:relative scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
         <ImageGallery
           images={images}
           producerId={producer.id}
           producerName={producer.name}
           logoUrl={producer.logo_url}
-          verified={producer.verification_tier === "verified"}
-          verificationDocType={producer.verification_doc_type}
-          verifiedAt={producer.verified_at}
           shareUrl={shareUrl}
           onFavorited={openAlerts}
           video={producer.video} // MEH-339
@@ -319,72 +368,71 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             />
           }
         />
-        <div className="flex justify-end">
+        <div className={`flex justify-end ${look.pencil}`}>
           <OwnerSectionEditLink producerId={producer.id} anchor="images" sectionKey="images" />
         </div>
       </div>
 
-      {/* Two-column layout: main + sticky contact sidebar */}
-      <BusinessChatDraftProvider producerId={producer.id}>
-      <div className={`${overPhoto ? "-mt-11 md:mt-4" : "mt-4"} lg:mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]`} data-testid="producer-columns">
+        {/* 27/12: the name, the facts and the contact are ONE white card. Under
+            a wide photo `contents` drops its box and the strip is the ground;
+            with no photo it lies under the masthead. No z-index, opacity or
+            transform here: the header holds the fixed alerts sheet. */}
+        <div className={look.strip} data-testid="business-strip">
+        <Card
+          className={`${look.card} relative shadow-sm [overflow-wrap:anywhere]`}
+          data-testid="business-card"
+        >
+        <div className={`md:flex md:gap-10 ${look.row}`}>
+        <div className="relative min-w-0 flex-1 md:static">
+        {hasImages && (
+          <BusinessLogo url={producer.logo_url} size={96} loading="lazy" className={LOGO} />
+        )}
+        <ProducerHeader
+          producer={producer}
+          isVacation={isVacation}
+          primaryCategory={primaryCategory}
+          primaryCategoryHref={primaryCategoryHref}
+          hasImages={hasImages}
+          alertsOpen={alertsOpen}
+          onCloseAlerts={closeAlerts}
+          panelKey={panelKey}
+          clockLine={hasClockLine(siteOrders, nextHandover)}
+        >
+          <HandoverOrHowLine producer={producer} siteOrders={siteOrders} next={nextHandover} />
+        </ProducerHeader>
+        </div>
+        {/* MEH-1691: the weekly order-acceptance strip that used to render
+            here was removed — the order window is stated exactly once, as the
+            derived status inside ProducerHeader's meta line. DO NOT re-add a
+            second schedule render to this column (MEH-1305 A discipline). */}
+        {/* The one contact block of the page — the IntersectionObserver
+            target for useStickyBar. Must stay the first child after
+            ProducerHeader so the sticky bar fires at the same scroll
+            boundary as the pre-1146 inline CTA. */}
+        {/* MEH-1306: section-contact anchors the contact. Owner-only pencil
+            row above it (→ #contact-channels); non-owners get an empty
+            zero-height flex div — no CLS. */}
+        <div ref={inlineCTARef} id="section-contact" className={`md:w-72 md:shrink-0 lg:w-80 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]`}>
+          <div className="flex justify-end">
+            <OwnerSectionEditLink producerId={producer.id} anchor="contact-channels" sectionKey="contact" />
+          </div>
+          {/* MEH-1649: the closed-window note moved INSIDE ContactCard,
+              directly under the primary CTA. Above the card it sat on the
+              cream background, visually detached from the button it
+              explains — the same defect Sapir reported on desktop. The
+              earlier "never inside it" note here assumed the card's other
+              content would separate the line from the CTA; under the button
+              itself (above the FAQ chips) it is adjacent to exactly what it
+              describes. */}
+          <ContactCard producer={producer} isVacation={isVacation} inCard next={nextHandover} />
+        </div>
+        </div>
+        </Card>
+        </div>
+      </div>
+      <div className={`${PAGE_WIDTH} grid grid-cols-1 ${columns(sideColumn)} gap-8 [overflow-wrap:anywhere]`} data-testid="producer-columns">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
-          {/* 27/12: below lg the name, the facts and the contact are ONE white
-              card. From lg `contents` drops the box, so there is one copy of
-              everything and the desktop stays as it was. No z-index, opacity
-              or transform here: the header holds the fixed alerts sheet. */}
-          <Card className="relative shadow-sm lg:contents" data-testid="business-card">
-          <div className="flex gap-3 lg:contents">
-          {hasImages && (
-            <BusinessLogo url={producer.logo_url} size={60} loading="lazy" className="lg:hidden" />
-          )}
-          <div className="min-w-0 flex-1">
-          <ProducerHeader
-            producer={producer}
-            isVacation={isVacation}
-            primaryCategory={primaryCategory}
-            primaryCategoryHref={primaryCategoryHref}
-            hasImages={hasImages}
-            shareUrl={shareUrl}
-            alertsOpen={alertsOpen}
-            onOpenAlerts={openAlerts}
-            onCloseAlerts={closeAlerts}
-            panelKey={panelKey}
-            onUpdatesChanged={remountPanel}
-            updatesSignal={updatesSignal}
-          />
-          </div>
-          </div>
-          {/* MEH-1691: the weekly order-acceptance strip that used to render
-              here was removed — the order window is stated exactly once, as the
-              derived status inside ProducerHeader's meta line. DO NOT re-add a
-              second schedule render to this column (MEH-1305 A discipline). */}
-          {/* Mobile/tablet inline contact card — the IntersectionObserver
-              target for useStickyBar. Must stay the first child after
-              ProducerHeader so the sticky bar fires at the same scroll
-              boundary as the pre-1146 inline CTA. Desktop renders the card
-              in the sticky sidebar instead (ContactSidebar, hidden below lg),
-              so exactly one primary CTA is visible per viewport. */}
-          {/* MEH-1306: section-contact anchors the inline (mobile) card — on
-              desktop this wrapper is display:none, but the contact card is
-              already always visible there in the sticky sidebar. Owner-only
-              pencil row above the card (→ #contact-channels); non-owners get
-              an empty zero-height flex div — no CLS. */}
-          <div ref={inlineCTARef} id="section-contact" className="lg:hidden scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
-            <div className="flex justify-end">
-              <OwnerSectionEditLink producerId={producer.id} anchor="contact-channels" sectionKey="contact" />
-            </div>
-            {/* MEH-1649: the closed-window note moved INSIDE ContactCard,
-                directly under the primary CTA. Above the card it sat on the
-                cream background, visually detached from the button it
-                explains — the same defect Sapir reported on desktop. The
-                earlier "never inside it" note here assumed the card's other
-                content would separate the line from the CTA; under the button
-                itself (above the FAQ chips) it is adjacent to exactly what it
-                describes. */}
-            <ContactCard producer={producer} isVacation={isVacation} inCard next={nextHandover} />
-          </div>
-          </Card>
           {/* MEH-1207: the section tabs. Pills are `<a href="#id">` landing via
               each section's own scroll-margin-top; the active one follows the
               scroll. Gates live in lib/section-nav.js and are asserted against
@@ -413,19 +461,21 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           />
         </div>
 
-        {/* ================= Sticky contact sidebar ================= */}
-        <ContactSidebar producer={producer} isVacation={isVacation} />
+        {/* ================= Sticky side column: the assistant ================= */}
+        {sideColumn && <AssistantSidebar producer={producer} />}
       </div>
       </BusinessChatDraftProvider>
 
       {/* MEH-2592: similar + nearby businesses — after the business's own fine
           print, full width below both columns, so the page finishes with the
           business before it points elsewhere. */}
+      <div className={PAGE_WIDTH}>
       <OtherBusinesses
         producer={producer}
         similarProducers={similarProducers}
         nearbyProducers={nearbyProducers}
       />
+      </div>
 
       {/* StickyContactBar — mobile only, IO-driven. MEH-3216 stage 5b: once
           the buyer picked a product, the order bar takes its place and keeps
@@ -445,8 +495,11 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         <StickyContactBar
           producer={producer}
           isVacation={isVacation}
-          // «להזמנה» is not in the phone's card, so the pill holds it from the start.
+          // «להזמנה» is not in the card, so on a phone the pill holds it from
+          // the start. From md the products are on the first screen, and the
+          // pill waits until the photo is gone.
           isBarVisible={siteOrders || isBarVisible}
+          cardButtonGone={isBarVisible}
         />
       )}
       <PendingAlerts producerId={producer.id} userId={user?.id} />

@@ -12,7 +12,8 @@ Does NOT: decide who may see an offer — each route passes the row it already
           found public. Never puts the number in a list or in an offer's own
           payload: for an exempt dealer it is the owner's ID number, so it
           leaves the server only on its own request, for a live paid offer.
-Related:  routers/{group_buys,rescue,registrations}.py `…/seller` ·
+Related:  routers/{group_buys,rescue,registrations,product_order_offer}.py
+          `…/seller` ·
           services/product_order_outbox.py (the order emails) ·
           frontend/components/public/SellerDetails.jsx.
 History:  MEH-4467 (creation, decision 9 of 25/12/2026).

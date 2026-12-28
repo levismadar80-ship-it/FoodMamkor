@@ -77,7 +77,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CalendarCheck: (p) => <span {...p} />, // MEH-4475: open_saturday chip icon
   PersonSimpleWalk: (p) => <span {...p} />, // 15/12: pickup (lib/fulfillment-icons.js)
   Ticket: (p) => <span {...p} />,
-  ChalkboardTeacher: (p) => <span {...p} />,
+  ChefHat: (p) => <span {...p} />,
   Crosshair: (p) => <span {...p} />,
   // MEH-2131: the open-now chip's leading glyph (lib/chip-icons.js). Absent
   // here, the whole suite dies at import with "No \"Clock\" export is defined".

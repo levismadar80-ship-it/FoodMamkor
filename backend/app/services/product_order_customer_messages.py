@@ -32,7 +32,6 @@ from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.hour_ranges import text_ranges_ltr
 from app.services.review_invite import review_invite_url
-from app.services.seller_details import seller_line
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
@@ -142,8 +141,8 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
     # The owner reads it on a page, not through the email frame.
-    seller = seller_line(db, producer)
-    received = text_ranges_ltr(outbox.received_body(order, name, link, seller))
+    seller = product_order_copy.SELLER_LINE_NO_NUMBER.format(name=name, city="")
+    received = text_ranges_ltr(outbox.received_body(order, name, link))
     # MEH-4467: a buyer with an account gets the confirmation by email as well.
     confirmed = text_ranges_ltr(
         outbox.confirmed_body(

@@ -559,6 +559,28 @@ export async function discoveryChecks(page) {
       });
     }
 
+    // 3b — a tab and the heading right under its row say the same words
+    // («מוצרים» twice on a business page, 28/12): neither of the two checks
+    // above compares a control with a heading.
+    const NEAR_TAB = 140;
+    const tabRows = [...main.querySelectorAll('nav,[role="tablist"]')].filter(isVisible);
+    const tabHeads = [...main.querySelectorAll("h1,h2,h3")].filter((h) => isVisible(h) && h.getBoundingClientRect().width > 1);
+    const echoed = tabRows.flatMap((row) => {
+      const names = new Set([...row.querySelectorAll('a,button,[role="tab"]')].map((el) => norm(el.innerText)).filter(Boolean));
+      const bottom = row.getBoundingClientRect().bottom;
+      return tabHeads.filter((h) => {
+        const gap = h.getBoundingClientRect().top - bottom;
+        return names.has(norm(h.innerText)) && gap >= 0 && gap < NEAR_TAB;
+      });
+    });
+    if (echoed.length) {
+      out.push({
+        severity: "WARN",
+        checkName: "Tab name repeated as heading",
+        detail: echoed.slice(0, 5).map((h) => `"${norm(h.innerText).slice(0, 40)}" at y=${Math.round(pageY(h))}`).join(" | "),
+      });
+    }
+
     // 4 — layout shift, from the buffered entries, scored as web.dev's CLS:
     // the largest session window (shifts less than 1 s apart, 5 s at most).
     let cls = null;

@@ -617,6 +617,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             required
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
+            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.name)}
           />
           <Input
             label={t("producers.form.fields.contact_name")}

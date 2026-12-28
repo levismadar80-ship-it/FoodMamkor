@@ -574,6 +574,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await trigger.click();
         const panel = page.locator(SHEET);
         await expect(panel).toBeVisible();
+        // Empty choices can look stable while the count request is pending.
+        await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+        await expect(panel.locator("h3:visible").first()).toBeVisible();
         await stableChoices(page, SHEET);
         const size = await panel.evaluate((el) => ({
           // The whole panel as if nothing in it were scrolled away: only its body scrolls.
@@ -608,7 +611,10 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await expect(panel).toBeVisible();
       // The choices scroll; the panel's title and buttons stay (26/12).
       const body = panel.getByTestId("filter-sheet-body");
-      // On a window this low the open panel first moves the page to make room.
+      // Wait for real content and a scrollable body before sending the wheel.
+      await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+      await expect.poll(() => body.evaluate((el) => el.scrollHeight - el.clientHeight),
+        { message: "the choices have more than 50px to scroll" }).toBeGreaterThan(50);
       let start = -1;
       await expect.poll(async () => {
         const now = await page.evaluate(() => Math.round(scrollY));

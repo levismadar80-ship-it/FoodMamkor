@@ -17270,6 +17270,7 @@
             "type": "boolean"
           },
           "business_id_number": {
+            "default": "יופיע אחרי רענון הדף",
             "title": "Business Id Number",
             "type": "string"
           },
@@ -17361,7 +17362,6 @@
           "min_order_agorot",
           "cancel_cutoff_hours",
           "lead_time_hours",
-          "business_id_number",
           "products",
           "slots"
         ],
@@ -22758,7 +22758,7 @@
             "type": "array"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 50,
             "title": "Name",
             "type": "string"
           },
@@ -23893,6 +23893,17 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_cancel_cutoff_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cancel Cutoff Hours"
           },
           "order_lead_days": {
             "anyOf": [
@@ -26365,6 +26376,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_cancel_cutoff_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cancel Cutoff Hours"
+          },
           "order_lead_days": {
             "anyOf": [
               {
@@ -28605,7 +28627,7 @@
             "title": "Reason"
           },
           "requested_name": {
-            "maxLength": 200,
+            "maxLength": 50,
             "minLength": 2,
             "title": "Requested Name",
             "type": "string"
@@ -30023,6 +30045,17 @@
             ],
             "title": "Opening Hours"
           },
+          "order_cancel_cutoff_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Cancel Cutoff Hours"
+          },
           "order_lead_days": {
             "anyOf": [
               {
@@ -31351,6 +31384,7 @@
             "title": "Producer License Number"
           },
           "producer_name": {
+            "maxLength": 50,
             "title": "Producer Name",
             "type": "string"
           },
@@ -33254,6 +33288,18 @@
               }
             ]
           },
+          "icon": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z-]{1,29}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
           "id": {
             "anyOf": [
               {
@@ -33294,6 +33340,17 @@
               }
             ],
             "title": "Hours"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
           },
           "id": {
             "title": "Id",
@@ -66092,6 +66149,55 @@
         "summary": "Create Review Nested",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/producers/{producer_id}/seller": {
+      "get": {
+        "description": "Who sells (MEH-4467): asked for when «פרטי המוכר» is opened in the order\nform, and only while the business takes orders. Never part of the menu.",
+        "operationId": "get_order_seller_producers__producer_id__seller_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDetailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Order Seller",
+        "tags": [
+          "product-orders"
         ]
       }
     },

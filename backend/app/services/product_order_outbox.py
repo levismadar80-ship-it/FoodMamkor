@@ -599,7 +599,7 @@ def _buyer_address(buyer: User | None) -> str | None:
     return str(buyer.email)
 
 
-def received_body(order: ProductOrder, name: str, link: str, seller: str) -> str:
+def received_body(order: ProductOrder, name: str, link: str) -> str:
     """The «נשלחה» email, also shown to the owner (product_order_customer_messages).
     No pickup address: the buyer sees it once the business confirmed."""
     words = buyer_words(order)
@@ -608,7 +608,6 @@ def received_body(order: ProductOrder, name: str, link: str, seller: str) -> str
             business_name=name,
             facts=order_facts(order, words=words),
             link=link,
-            seller=seller,
         )
     )
 
@@ -659,7 +658,7 @@ def _received_email(
         )
         subject = words.CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
         return _buyer_mail(order, address, (subject, body), test, "order_received")
-    text = received_body(order, name, link, seller_line(db, producer, words))
+    text = received_body(order, name, link)
     body = price_line(db, order, text, "buyer")
     subject = words.RECEIVED_SUBJECT.format(business_name=name)
     return _buyer_mail(order, address, (subject, body), test, "order_received")

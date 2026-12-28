@@ -75,7 +75,7 @@ RECEIVED_BODY = (
     "Your order was sent to {business_name} and is waiting for approval. "
     "We'll let you know when there's an answer.\n"
     "{facts}You pay the business directly, not through the site.\n"
-    "Order details: {link}\n\n{seller}"
+    "Order details: {link}"
 )
 CUSTOM_RECEIVED_SUBJECT = "Your request was sent to {business_name}"
 CUSTOM_RECEIVED_BODY = (

@@ -157,6 +157,25 @@ describe("the panel opens once, with the right choices", () => {
   const shown = () => screen.queryAllByTestId(/^chip-/).map((el) => el.dataset.testid).sort();
   const ZERO_DIET = '{"vegan":0,"vegetarian":0,"gluten_free":0,"lactose_free":0,"no_added_sugar":0,"kosher":3}';
 
+  it("focus on the waiting panel and then its first control never scrolls the page", async () => {
+    let answer;
+    get.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    try {
+      render(<Page open params={{ city: "x" }} />);
+      const panel = screen.getByRole("dialog");
+      expect(panel).toHaveFocus();
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      focus.mockClear();
+      await act(async () => answer({ headers: { "x-facet-counts": ZERO_DIET } }));
+      expect(panel).not.toHaveFocus();
+      expect(panel).toContainElement(document.activeElement);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
   it("opened while the numbers load: nothing it will take away is ever drawn", async () => {
     let answer;
     get.mockReturnValue(new Promise((r) => { answer = r; }));

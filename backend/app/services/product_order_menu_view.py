@@ -137,7 +137,6 @@ def menu_body(
         "time_mode": row.time_mode,  # MEH-4012
         # Told to the buyer before she sends: the business confirms by itself.
         "auto_confirm": auto_confirms(row),
-        "business_id_number": row.business_id_number,
         "products": _with_pairs_on_menu(
             [menu_product(product, hours) for product in products]
         ),

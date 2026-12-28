@@ -17,6 +17,7 @@ from app.limits import MAX_TAG_LIST
 from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import (
+    BUSINESS_NAME_MAX,
     SanitizedLabelField,
     SanitizedTitleField,
     _LETTER_REGEX,
@@ -502,7 +503,7 @@ class CategoryRequestUpdate(BaseModel):
 class ProducerNameChangeRequestCreate(BaseModel):
     # Same bounds as ProducerAdminCreate.name, so a request can never encode a name
     # the producers table would reject on approval.
-    requested_name: str = Field(..., min_length=2, max_length=200)  # MEH-4443
+    requested_name: str = Field(..., min_length=2, max_length=BUSINESS_NAME_MAX)
     reason: str | None = Field(None, max_length=500)
 
     @field_validator("requested_name")

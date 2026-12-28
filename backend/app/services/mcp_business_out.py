@@ -435,6 +435,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "top_product_name": "products lists them.",
     "products_count": "products_total counts them.",
     "product_groups": "Menu sections; each product is listed on its own.",
+    "order_cancel_cutoff_hours": "In get_order_menu, as cancel_cutoff_hours.",
     "custom_questions": "Questions asked at order time; the site order form shows them.",
     "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
     # MEH-4271: screenshots the business chose; the site does not verify them.

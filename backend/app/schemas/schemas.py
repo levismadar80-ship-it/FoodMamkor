@@ -679,6 +679,12 @@ _CUSTOM_QUESTION_MAX_LEN = CUSTOM_QUESTION_MAX_LEN
 # a JSON schema does not show them. Named here so the forms read the same
 # number from server-constants.json.
 PERSON_NAME_MAX = 200
+# MEH-4467 (Sapir, 28/12/2026): the longest name a business can take when it signs
+# up, when an admin creates it, and when the owner asks for a new one. It stands
+# large on the page, where a longer one takes three lines on a phone. The admin's
+# edit form (ProducerUpdate.name) sends the name on every save, so it keeps the
+# column's width: a name from before the limit must not block a save.
+BUSINESS_NAME_MAX = 50
 DESCRIPTION_MAX = 2000
 # RFC 5321's path limit; email-validator refuses longer addresses anyway.
 EMAIL_MAX = 254

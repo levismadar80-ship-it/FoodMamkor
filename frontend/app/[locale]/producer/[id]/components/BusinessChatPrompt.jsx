@@ -30,6 +30,10 @@ export function BusinessChatDraftProvider({ producerId, children }) {
   );
 }
 
+/** The box is on the page: a live, approved business, not a preview. */
+export const showsBusinessChat = (producer, preview) =>
+  Boolean(producer?.id) && !preview && producer.status === "approved";
+
 /**
  * BusinessChatPrompt — the business page's way into the site chat (MEH-3489).
  *
@@ -52,7 +56,7 @@ export function BusinessChatDraftProvider({ producerId, children }) {
  * (lib/business-chat-prompts.js), so they differ per business.
  *
  * Rendered by BusinessQuestions, right under «שאלות נפוצות» (MEH-4410), below
- * lg; at lg+ by ContactSidebar, under the contact card (Sapir 16/12, card:
+ * lg; at lg+ by AssistantSidebar, beside the sections (Sapir 16/12, card:
  * on desktop the box sat 1.6 screens down next to an empty side column).
  *
  * `inList` (26/12): the last row of the questions' box instead of a box of its
@@ -70,7 +74,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   // The box renders twice on the page (main column below lg, side column at
   // lg+, one hidden at each width), so its title id must differ per copy.
   const titleId = useId();
-  if (!producer?.id || preview || producer.status !== "approved") return null;
+  if (!showsBusinessChat(producer, preview)) return null;
   const name = producer.name || "";
   const Box = inList ? "section" : Card;
   return (
