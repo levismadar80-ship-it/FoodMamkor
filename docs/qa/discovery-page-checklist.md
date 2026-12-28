@@ -30,8 +30,11 @@ machine measures.
    picks some), takes a full-page screenshot and runs
    `screenChecks` (`frontend/e2e/_screen-checks.mjs`). `--role owner|consumer|admin`
    sweeps staging signed-in pages with an existing demo account fixture; `--changed` only the page
-   files the branch changed; `--only /a,/b` named routes; `--stale` only pages with no current picture in
-   the shared set (`scripts/qa/screens.mjs`). An anonymous sweep of staging code adds its whole
+   files the branch changed; `--only /a,/b` named routes. A page with a current picture in
+   the shared set (`scripts/qa/screens.mjs`) is measured but not photographed again at 390 or 1280
+   (`--again "<reason>"` does; `--stale` skips it altogether). A page with a finding is
+   photographed as it is now, and its earlier picture is only a reference. For a deployed
+   address no earlier picture counts unless `--commit` names this checkout's commit. An anonymous sweep of staging code adds its whole
    390 and 1280 pictures to that set (`--commit` names the commit a deployed address runs;
    `--no-save` turns it off). It writes
    `flagged.md` (screens with a finding, with their PNGs), `report.json` and
