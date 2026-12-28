@@ -52,7 +52,7 @@ export const AI_CUSTOMER_CLAIMS = {
   // them: read on 29/12/2026 in claude.com/docs/connectors/custom/add-unlisted,
   // and for ChatGPT only as search excerpts of OpenAI's own docs.
   "mcp_docs.sections.connect.item_claude": {
-    sha: "5cae6c5b3921",
+    sha: "0fdd88459485",
     claims: [{ says: "the page that opens is Claude's Customize > Connectors", check: () => CONNECTORS_SCREEN.Claude === "https://claude.ai/customize/connectors" }],
   },
   "mcp_docs.sections.connect.item_chatgpt_settings": {
