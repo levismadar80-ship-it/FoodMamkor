@@ -14020,7 +14020,7 @@
         "copy": "מעתיקים את הכתובת:",
         "item_claude": "בעמוד שנפתח לוחצים <ui>Add</ui>, בוחרים <ui>Add custom connector</ui> ומדביקים את הכתובת. משם ממשיכים לפי ההוראות שעל המסך. לא נפתח? נכנסים ל-<ui>Customize</ui> ואז ל-<ui>Connectors</ui>.",
         "item_chatgpt_settings": "מחברים באתר של ChatGPT, לא באפליקציה בטלפון. האפשרות קיימת רק בחלק מסוגי המנוי.",
-        "item_chatgpt": "בעמוד <ui>Plugins</ui> לוחצים על הפלוס, בוחרים <ui>Add custom MCP server</ui> ומדביקים את הכתובת. משם ממשיכים לפי ההוראות שעל המסך.",
+        "item_chatgpt": "בעמוד <ui>Plugins</ui> לוחצים על הפלוס, בוחרים <ui>Add custom MCP server</ui> ומדביקים את הכתובת. ממשיכים לפי ההוראות שעל המסך עד <ui>Create as a plugin</ui>, ובסוף מתקינים את התוסף שנוצר.",
         "item_custom": "בהגדרות מוסיפים חיבור מותאם אישית (<ui>custom connector</ui>) ומדביקים.",
         "item_other": "בכל תוכנה אחרת מוסיפים שרת מסוג <code>streamable-http</code> עם הכתובת הזאת.",
         "sign_in": "מתחברים עם החשבון שלכם במהמקור ומאשרים."

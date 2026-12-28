@@ -50,7 +50,7 @@ export const AI_CUSTOMER_CLAIMS = {
   },
   // The clicks inside Claude and ChatGPT are theirs, so no code of ours holds
   // them: read on 29/12/2026 in claude.com/docs/connectors/custom/add-unlisted,
-  // and for ChatGPT only as search excerpts of OpenAI's own docs.
+  // and help.openai.com article 12584461 (read for us in another session).
   "mcp_docs.sections.connect.item_claude": {
     sha: "0fdd88459485",
     claims: [{ says: "the page that opens is Claude's Customize > Connectors", check: () => CONNECTORS_SCREEN.Claude === "https://claude.ai/customize/connectors" }],
@@ -60,7 +60,7 @@ export const AI_CUSTOMER_CLAIMS = {
     noClaim: "says where ChatGPT offers this and on which plans, nothing about our site",
   },
   "mcp_docs.sections.connect.item_chatgpt": {
-    sha: "493400ca2a25",
+    sha: "cc53133a37af",
     claims: [{ says: "the page that opens is ChatGPT's Plugins", check: () => CONNECTORS_SCREEN.ChatGPT === "https://chatgpt.com/plugins" }],
   },
 };
