@@ -97,6 +97,29 @@ showReal({ ProductSheet, ReportInfoModal, Lightbox });
 const before = (a, b) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
+describe("«מוצרים» is said once (Sapir 28/12/2026)", () => {
+  const page = (extra) => (
+    <ProducerSections
+      producer={{ id: 1, name: "חוות", slug: "x", products: [{ id: 9, name: "מוצר", image_url: null }], categories: [], ...extra }}
+      events={[]}
+      similarProducers={[]}
+      reviewsContainerRef={{ current: null }}
+      reviewsVisible={false}
+    />
+  );
+  const heading = () => screen.getByRole("heading", { name: "producer.detail.sections.products.heading" });
+
+  it("right under its tab, the heading is for screen readers only", () => {
+    render(page({}));
+    expect(heading().className).toMatch(/(^|\s)sr-only(\s|$)/);
+  });
+
+  it("with an update between the tab and the products, it is seen", () => {
+    render(page({ posts: [{ id: 1, body: "עדכון", created_at: "2026-12-01T00:00:00Z" }] }));
+    expect(heading().className).not.toMatch(/sr-only/);
+  });
+});
+
 describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
   it("renders products → delivery → location → about → owner → reviews → fine print", () => {
     render(

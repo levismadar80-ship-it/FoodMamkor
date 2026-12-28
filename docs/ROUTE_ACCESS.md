@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-596 routes. admin: 182 · verified business owner: 22 · business owner: 118 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 133
+597 routes. admin: 182 · verified business owner: 22 · business owner: 118 · signed in: 115 · anyone (sign-in optional): 27 · anyone: 133
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -527,6 +527,7 @@
 | GET | `/producers/{producer_id}/restock-requests/mine` | signed in | 120 per 1 minute |
 | GET | `/producers/{producer_id}/reviews` | anyone (sign-in optional) | 60 per 1 minute |
 | POST | `/producers/{producer_id}/reviews` | signed in | 20 per 1 day |
+| GET | `/producers/{producer_id}/seller` | anyone (sign-in optional) | 20 per 1 minute |
 | DELETE | `/producers/{producer_id}/slot-alert` | signed in | 30 per 1 hour |
 | PUT | `/producers/{producer_id}/slot-alert` | signed in | 30 per 1 hour |
 | GET | `/producers/{producer_id}/slot-alerts/mine` | signed in | 120 per 1 minute |
