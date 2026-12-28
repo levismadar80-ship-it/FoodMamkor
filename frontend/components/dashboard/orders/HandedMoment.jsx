@@ -55,19 +55,27 @@ function useFinger() {
   return down;
 }
 
+/** @typedef {{ id: string, height: number, list: string }} ClosingLine */
+
 /**
  * The lines on their way out, and when each one goes.
- * @param {() => void} onLeft a line has left, and the button that was pressed
- *   with it, so the caller finds the focus a place
+ * @param {() => void} onLeft a line has left the screen, and the button that was
+ *   pressed with it, so the caller finds the focus a place
  */
 function useClosing(onLeft) {
-  const [closing, setClosing] = useState(/** @type {{ id: string, height: number }[]} */ ([]));
+  const [closing, setClosing] = useState(/** @type {ClosingLine[]} */ ([]));
   const finger = useFinger();
   const timers = useRef(/** @type {Set<ReturnType<typeof setTimeout>>} */ (new Set()));
   const left = useRef(onLeft);
+  const shown = useRef(0);
   useEffect(() => {
     left.current = onLeft;
   });
+  // After the board is drawn without the line, so the place is there to focus.
+  useEffect(() => {
+    if (closing.length < shown.current) left.current();
+    shown.current = closing.length;
+  }, [closing]);
   useEffect(() => {
     const running = timers.current;
     return () => running.forEach(clearTimeout);
@@ -80,13 +88,12 @@ function useClosing(onLeft) {
         return;
       }
       setClosing((old) => old.filter((line) => line.id !== id));
-      left.current();
     }, ms);
     timers.current.add(timer);
   };
-  const close = (/** @type {string} */ id, /** @type {number} */ height) => {
-    setClosing((old) => [...old, { id, height }]);
-    leaveIn(id, HOLD_MS);
+  const close = (/** @type {ClosingLine} */ line) => {
+    setClosing((old) => [...old, line]);
+    leaveIn(line.id, HOLD_MS);
   };
   return { closing, close };
 }
@@ -102,7 +109,12 @@ export function useHandedMoment({ orders, tools, onChanged, onLeft }) {
   const [marked, setMarked] = useState(/** @type {{ id: string, day: string | null }[]} */ ([]));
   // The lists whose last order was handed over, until one holds an order again.
   const [ended, setEnded] = useState(/** @type {string[]} */ ([]));
-  const bloom = useRef(false);
+  const bloomRef = useRef(false);
+  // The orders as they are now: two answers can come back to one drawn board.
+  const latest = useRef(orders);
+  useEffect(() => {
+    latest.current = orders;
+  }, [orders]);
 
   const openIn = (/** @type {any[]} */ of) => {
     const lists = groupOrders(of);
@@ -111,16 +123,24 @@ export function useHandedMoment({ orders, tools, onChanged, onLeft }) {
   const open = openIn(orders);
   if (ended.some((key) => open.includes(key))) setEnded(ended.filter((key) => !open.includes(key)));
 
-  /** @param {any} updated @param {number} height of the card that closes */
-  const changed = (updated, height) => {
-    const before = orders.find((o) => o.id === updated.id);
-    if (updated.status === "handed" && ["confirmed", "ready"].includes(before?.status)) {
-      const after = openIn(orders.map((o) => (o.id === updated.id ? updated : o)));
-      const over = open.filter((key) => !after.includes(key));
-      close(updated.id, height);
-      setMarked((old) => [...old, { id: updated.id, day: todayInIsrael() }]);
-      setEnded((old) => [...old, ...over]);
-      if (over.length > 0) bloom.current = true;
+  /**
+   * @param {any} updated
+   * @param {{ height: number, list: string }} [card] the card that closes, and
+   *   the list it is in; without it the order only counts (search, «לא שולמו»)
+   */
+  const changed = (updated, card) => {
+    const old = latest.current;
+    const now = old.map((o) => (o.id === updated.id ? updated : o));
+    latest.current = now;
+    if (updated.status === "handed" && ["confirmed", "ready"].includes(old.find((o) => o.id === updated.id)?.status)) {
+      setMarked((all) => [...all, { id: updated.id, day: todayInIsrael() }]);
+      if (card) {
+        const after = openIn(now);
+        const over = openIn(old).filter((key) => !after.includes(key));
+        close({ id: updated.id, ...card });
+        setEnded((all) => [...all, ...over]);
+        if (over.length > 0) bloomRef.current = true;
+      }
     }
     onChanged(updated);
   };
@@ -128,7 +148,7 @@ export function useHandedMoment({ orders, tools, onChanged, onLeft }) {
   const day = todayInIsrael();
   const mine = new Set(marked.filter((m) => m.day === day).map((m) => m.id));
   const count = orders.filter((o) => o.status === "handed" && (mine.has(o.id) || israelDay(o.slot_start) === day)).length;
-  return { closing, ended, count, bloom, changed };
+  return { closing, ended, count, bloomRef, changed };
 }
 
 /**
@@ -166,16 +186,17 @@ export function HandedLine({ order, height }) {
 
 /**
  * The end of a list: the flower, opening once, and how many were handed over.
- * @param {{ count: number, bloom: import("react").RefObject<boolean> }} props
+ * @param {{ count: number, bloomRef: import("react").RefObject<boolean> }} props
  */
-export function HandedEnd({ count, bloom }) {
+export function HandedEnd({ count, bloomRef }) {
   const t = useTranslations("dashboard.producer.orders");
   const flower = useRef(/** @type {HTMLSpanElement | null} */ (null));
   useEffect(() => {
-    if (!bloom.current) return;
-    bloom.current = false;
-    playSaveBloom(flower.current, { variant: "flower" });
-  }, [bloom]);
+    if (!bloomRef.current) return;
+    bloomRef.current = false;
+    // In a panel that was hidden meanwhile it has no place on the screen to open from.
+    if (!flower.current?.closest("[hidden]")) playSaveBloom(flower.current, { variant: "flower" });
+  }, [bloomRef]);
   return (
     <div className="flex flex-col items-center gap-4 py-8 text-center" data-testid="orders-handed-end">
       <span ref={flower}><SeedMark size={BLOOM_PX} /></span>
