@@ -531,7 +531,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
         className={CHANNEL_LINK}
       >
         <span className={channelIconBox(plain)}>
-          <Icon size={plain ? 22 : 18} aria-hidden="true" />
+          <Icon size={plain ? 20 : 18} aria-hidden="true" />
         </span>
         {!plain && t(`producer.detail.contact_card.aria.${labelKey}`)}
       </ExternalLink>
