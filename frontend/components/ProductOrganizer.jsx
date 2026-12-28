@@ -949,11 +949,11 @@ function GroupHours({ group, onSave, t }) {
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={t("group_hours_aria", { name: group.name })}
         className="min-h-touch text-xs text-fg-muted hover:text-primary"
         data-testid="product-group-hours-open"
       >
           {group.hours ? <HoursText text={groupHoursText(t, group.hours)} /> : t("group_hours_none")}
+          <span className="sr-only"> ({group.name})</span>
       </Pressable>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">

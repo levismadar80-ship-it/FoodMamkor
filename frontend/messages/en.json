@@ -10946,7 +10946,6 @@
         "group_delete_aria": "Delete group {name}",
         "group_hours_none": "Served: all day",
         "group_hours_set": "Served: {start}–{end}",
-        "group_hours_aria": "Serving hours of {name}",
         "group_hours_help": "In a site order, dishes in this group are offered only for a time that starts within these hours. For example: breakfast until 12:00.",
         "group_hours_from": "From",
         "group_hours_to": "Until",

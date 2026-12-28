@@ -10940,7 +10940,6 @@
         "group_delete_aria": "מחיקת הקבוצה {name}",
         "group_hours_none": "שעות הגשה: כל היום",
         "group_hours_set": "שעות הגשה: {start}–{end}",
-        "group_hours_aria": "שעות ההגשה של {name}",
         "group_hours_help": "בהזמנה דרך האתר, המוצרים בקבוצה הזאת יוצעו רק להזמנות לשעה שבטווח הזה. למשל: ארוחת בוקר עד 12:00.",
         "group_hours_from": "החל משעה",
         "group_hours_to": "עד השעה",
