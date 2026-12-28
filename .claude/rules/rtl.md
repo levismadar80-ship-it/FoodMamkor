@@ -182,6 +182,9 @@ chat FAB** (`ChatWidget.jsx`); a new bottom-corner float clears it on the
   the left. Put `dir="ltr"` on what the element holds
   (`<span className="ms-2"><bdi dir="ltr">…</bdi></span>`).
   `scripts/checks/ltr-placement-guard.sh` fails the pair.
+- **`dir="auto"` on a block (MEH-4467)**: a name that starts in English
+  lands on the other side of its card. Put the text in a `<bdi>` inside the
+  block. `BlockDirAutoGuard.test.js` fails it.
 
 ---
 
