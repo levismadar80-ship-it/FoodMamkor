@@ -19,10 +19,11 @@
  * History:  MEH-4296 (creation, 16/12/2026); MEH-4875 (orders whose buyer asked for a word first)
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
+import { PrivateName } from "@/components/PrivateScreen";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -64,6 +65,7 @@ function TellCustomer({ order, product, dayName }) {
 function AskedOrder({ order, product, onTakeOff }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   const tOrders = useTranslations("dashboard.producer.orders");
+  const labelId = useId();
   const [stage, setStage] = useState(/** @type {"idle" | "busy" | "failed"} */ ("idle"));
   async function run() {
     setStage("busy");
@@ -85,7 +87,8 @@ function AskedOrder({ order, product, onTakeOff }) {
             {t("tell_link", { name: order.customer_name })}
           </Link>
         )}
-        <Button type="button" variant="outlined" size="sm" onClick={run} busy={stage === "busy"} aria-label={t("asked_yes_label", { name: product, customer: order.customer_name })} data-testid="sold-out-asked-yes">{t("asked_yes")}</Button>
+        <Button type="button" variant="outlined" size="sm" onClick={run} busy={stage === "busy"} aria-labelledby={labelId} data-testid="sold-out-asked-yes">{t("asked_yes")}</Button>
+        <PrivateName id={labelId}>{t("asked_yes_label", { name: product, customer: order.customer_name })}</PrivateName>
       </div>
     </li>
   );
