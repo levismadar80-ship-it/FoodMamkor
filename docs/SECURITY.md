@@ -177,19 +177,21 @@ stmt = select(Producer).where(
 )
 ```
 
-#### 3a. ✅ הצ'אט קורא נתונים חיים דרך `mcp_reader` (MEH-586)
+#### 3a. ✅ הצ'אט קורא נתונים חיים בכלים הציבוריים (MEH-586, MEH-2109)
 
-`backend/app/services/chat_db_tools.py` מריץ ארבע שאילתות **קבועות** בלבד
-(`count_producers_in_city`, `list_producers_by_category`, `get_site_stats`,
-`list_upcoming_events`). המודל לא כותב SQL — הוא בוחר כלי וממלא פרמטרים
-דרך structured output (`chat_intent_router.py`), והפרמטרים נקשרים כ-bind
-params. הגנה בשכבות:
+מאז 27/12/2026 הצ'אט מקבל את כלי הקריאה של שרת ה-MCP הציבורי, אותם כלים
+שמקבלים Claude ו-ChatGPT, דרך `backend/app/services/chat_public_tools.py`.
+כלי שלא מתאים לצ'אט רשום ב-`NOT_IN_CHAT` עם סיבה, וכלי שכותב לא מוצע אף
+פעם. המודל לא כותב SQL: הוא בוחר כלי אחד (`chat_intent_router.py`), והשרת
+בודק את הפרמטרים מול ה-schema של הכלי. לצ'אט נשארה שאילתה אחת משלו,
+`get_site_stats`, תחת ה-role ‏`mcp_reader`. הגנה בשכבות:
 
 | שכבה | מה | איפה |
 |---|---|---|
-| Role | `mcp_reader` — `NOLOGIN`, `SELECT` **ברמת עמודה** רק על העמודות שארבעת הכלים קוראים (`producers`: id, name, city, slug, status, kind · `categories` · `producer_categories` · `producer_locations`: producer_id, kind, city · `events`). `producers.phone` / `contact_email` / `contact_name` / `address` / `whatsapp_group` **לא** מוענקות — שכבת ההרשאות עצמה חוסמת PII, לא רק ה-SQL הקבוע. אין גישה ל-`users` / `home_products` / `reports`. | revision `a29c7a4a41e7` · `chat_db_tools.READER_COLUMNS` |
-| טרנזקציה | `SET TRANSACTION READ ONLY` + `SET LOCAL ROLE mcp_reader` + `SET LOCAL statement_timeout = 5000` | `chat_db_tools.reader_transaction()` |
-| קלט | שם כלי מתוך enum סגור, `LIMIT` מוגבל ל-20, עיר/slug נקשרים — לעולם לא f-string | `chat_intent_router.decision_from_parsed()`, `chat_db_tools._clamp_limit()` |
+| מה המודל רואה | רק מה שכבר ציבורי בשרת ה-MCP. פרטי קשר (`contact`, `phone`), קישורים ושדות תמונה מוסרים לפני ההנחיה, וגם טלפון, מייל או קישור שבית העסק כתב בתוך תיאור (`_CONTACT_IN_TEXT`): הצ'אט אומר איך פונים, לא את המספר (MEH-3481). עד 8 תוצאות | `chat_public_tools._LEFT_OUT`, `RESULTS_MAX` |
+| Role (רק `get_site_stats`) | `mcp_reader` — `NOLOGIN`, `SELECT` **ברמת עמודה** רק על העמודות שניתנו לו ב-MEH-586, יותר ממה שהשאילתה שנשארה צריכה (`producers`: id, name, city, slug, status, kind · `categories` · `producer_categories` · `producer_locations`: producer_id, kind, city · `events`). `producers.phone` / `contact_email` / `contact_name` / `address` / `whatsapp_group` **לא** מוענקות — שכבת ההרשאות עצמה חוסמת PII, לא רק ה-SQL הקבוע. אין גישה ל-`users` / `home_products` / `reports`. | revision `a29c7a4a41e7` · `chat_db_tools.READER_COLUMNS` |
+| טרנזקציה | `SET TRANSACTION READ ONLY` + `SET LOCAL statement_timeout = 5000` לכל כלי, וב-`get_site_stats` גם `SET LOCAL ROLE mcp_reader`. הכלים הציבוריים רצים ב-session משלהם, שכל טרנזקציה בו היא לקריאה בלבד גם אחרי commit פנימי, עם משתמש האפליקציה ובלי ה-role. החיפוש לא נרשם ולא פונה למודל נוסף (`search_service.WORDS_ONLY`) | `chat_public_tools._reading()`, `chat_db_tools.reader_transaction()` |
+| קלט | שם כלי מתוך הרשימה המוצעת בלבד, פרמטרים נבדקים מול ה-`inputSchema`, והערכים נקשרים, לעולם לא f-string | `chat_intent_router.lookup_from_response()`, `mcp_protocol.call_tool()` |
 | קצב | 5/דקה ל-IP על מסלול ה-DB, מעל 10/דקה + 30/שעה של ה-route | `routers/chat.py::_db_query_allowed` |
 | Prompt injection | הנתונים נכנסים לפרומפט בתוך `<live_data>` עם הוראה מפורשת שזה מידע ולא הוראות; `<` / `>` מקודדים ב-JSON כך שכותרת אירוע לא יכולה לסגור את התגית. כותרות אירועים לא עוברות מודרציה, לכן זה הכרחי. | `routers/chat.py::_fence_live_data` |
 | כתיבה (MEH-3506) | התשובה על עמוד של בית עסק יכולה להוסיף 1 לנושא מרשימה סגורה של עשרה, לבית העסק שהשרת זיהה, פעם ביום לכתובת; שום טקסט של המבקר לא נשמר. סימון מחוץ לרשימה נמחק מהתשובה ולא נספר | `services/unanswered_topics.py` |
@@ -197,8 +199,8 @@ params. הגנה בשכבות:
 
 למה `NOLOGIN` + `SET ROLE` ולא משתמש נפרד עם סיסמה: אותו גבול הרשאות, בלי
 secret נוסף ב-Railway. `GRANT mcp_reader TO CURRENT_USER` במיגרציה הוא מי
-שמריץ אותה בפועל (משתמש האפליקציה ב-boot). טסטים: `tests/test_chat_db_tools.py`
-(4 happy + 3 injection + INSERT נדחה בשתי השכבות, `users` ו-5 עמודות PII נדחים, וטסט drift שמשווה את ה-grants בקוד למיגרציה מילה במילה).
+שמריץ אותה בפועל (משתמש האפליקציה ב-boot). טסטים: `tests/test_chat_intent_router.py` (הכלים, אין פרטי קשר, אין כתיבה) ו-`tests/test_chat_db_tools.py`
+(המספרים של האתר, INSERT נדחה בשתי השכבות, `users` ו-5 עמודות PII נדחים, וטסט drift שמשווה את ה-grants בקוד למיגרציה מילה במילה).
 
 **ידוע ולא מטופל כאן:** `backup-restore-verify.yml` משחזר עם `--no-acl`, כך שמופע משוחזר מקבל את ה-role בלי ה-grants והצ'אט נופל ל-flow הרגיל עד שמריצים שוב את ה-GRANTs.
 

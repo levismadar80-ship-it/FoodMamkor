@@ -436,6 +436,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "search_businesses": {
         **_ENVELOPE,
         "next_cursor": NEXT_CURSOR_DOC,  # MEH-4548
+        "corrected_query": (
+            "When nothing matched the words as typed: the corrected words the "
+            "results are for. Tell her. null: the words were not changed."
+        ),
         **_under("results[].", _BUSINESS_CARD),
     },
     "get_business": {

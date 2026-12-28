@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import logging
 
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime
 from collections.abc import Sequence
@@ -158,6 +159,12 @@ class SearchResult:
     related: bool = False
 
 
+# Set by a caller whose transaction is read-only and who will not wait for a
+# second model (services/chat_public_tools.py): the words and their spelling
+# only, nothing logged and nothing committed.
+WORDS_ONLY: ContextVar[bool] = ContextVar("search_words_only", default=False)
+
+
 def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
     """The public business list for these filters: (page of rows, total).
     The same as search_result(), for callers that do not show a correction."""
@@ -170,7 +177,6 @@ def search_result(
     filters: SearchFilters,
     *,
     as_typed: bool = False,
-    log_search: bool = True,
     ai_fallbacks: bool = True,
 ) -> SearchResult:
     """The public business list for these filters, and the corrected query
@@ -182,17 +188,18 @@ def search_result(
     MEH-1665 step) → _semantic_fallback (MEH-4369) → _llm_fallback
     (MEH-4341). Each step runs only when the one before found nothing, and
     each fails open to the zero. `as_typed` («לחפש בכל זאת») skips the
-    spelling step, as `as_typed` does on GET /search. `log_search=False` leaves
-    the words out of the search report (the chat keeps no questions), and
-    `ai_fallbacks=False` stops before the last two steps: they send the words
-    to Google and to a second paid model call, which the chat never says.
+    spelling step, as `as_typed` does on GET /search. `ai_fallbacks=False`
+    stops before the last two steps: they send the words to Google and to a
+    second paid model call. WORDS_ONLY (the site chat) does the same and also
+    leaves the words out of the search report: the chat keeps no questions.
 
     # DO NOT move the spelling step after the meaning-based fallback: meaning
     # returns at most semantic_search.TOP_K businesses, so a typo of a word
     # with more businesses than that lost the rest («שמן זיית»: 4 of 9).
     """
+    words_only = WORDS_ONLY.get()
     rows, total = build_producers_query(
-        db, log_search=log_search, **filters.as_kwargs()
+        db, log_search=not words_only, **filters.as_kwargs()
     )
     text = (filters.search_q or "").strip()
     if total or not text:
@@ -201,7 +208,7 @@ def search_result(
         corrected = _spelling_fallback(db, filters, text)
         if corrected is not None:
             return corrected
-    if not ai_fallbacks:
+    if words_only or not ai_fallbacks:
         return SearchResult(rows, total)
     try:
         found = _semantic_fallback(db, filters)

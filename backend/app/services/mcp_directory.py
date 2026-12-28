@@ -252,6 +252,8 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "returned": len(results),
         "next_offset": next_offset(filters["offset"], len(results), total),
         "next_cursor": next_cursor(filters["offset"], len(results), total, as_of),
+        # MEH-2109: a misspelt word was corrected; the answer must say so.
+        "corrected_query": found.corrected_query,
         "results": results,
         "more_results_url": site_url("producers"),
     }
