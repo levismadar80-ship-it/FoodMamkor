@@ -6,7 +6,7 @@
  * Related:  components/ReviewsSection.jsx (StarRow), lib/color-tokens.js.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import { StarRow } from "@/components/ReviewsSection";
 import { COLOR } from "@/lib/color-tokens";
@@ -16,11 +16,13 @@ vi.mock("@phosphor-icons/react", async (importOriginal) => ({
   Star: ({ weight, color }) => <i data-testid="icon-star" data-weight={weight} data-color={color} />,
 }));
 
-const outlines = (value) =>
-  render(<StarRow value={value} ariaLabel="stars" />)
+const outlines = (value) => {
+  render(<StarRow value={value} ariaLabel="stars" />);
+  return screen
     .getAllByTestId("icon-star")
     .filter((star) => star.dataset.weight === "regular")
     .map((star) => star.dataset.color);
+};
 
 describe("StarRow outline", () => {
   it("is gold on a partly filled star and pale on an empty one", () => {
