@@ -1015,25 +1015,6 @@ html:not([data-passkey-device]) [data-passkey-only],
 html:not([data-passkey-device="last"]) [data-passkey-last] {
   display: none;
 }
-/* MEH-3080: the city button offers the city of an earlier visit from the
-   first frame. React takes over with the same text (SavedCityOffer.jsx).
-   The name and its «?» belong to one element, so neither is ever painted
-   without the other while the HTML is still arriving (MEH-4467). */
-html[data-saved-city] [data-saved-city-off] {
-  display: none;
-}
-html[data-saved-city] [data-saved-city-slot]::before {
-  content: var(--saved-city);
-  min-width: 0;
-  max-width: var(--saved-city-max, 100%);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html[data-saved-city] [data-saved-city-slot]::after {
-  content: "?";
-  flex-shrink: 0;
-}
 /* MEH-4821: the bottom bar's cart button is filled while a cart is saved. The
    flag on <html> holds it until React knows (BottomNavCart.jsx). */
 html[data-has-cart] [data-testid="bottom-nav-cart"],
@@ -2191,13 +2172,12 @@ body:has([aria-modal="true"]:not(
 
 /* Home search band (Sapir 15/12): the phone search bar opens as a floating
    card over the photo's edge, with nothing behind it. Once it docks at the
-   top (--home-dock, set by HomeHero), the page colour and the header's
-   hairline fade in behind it over the last 24px, so the list never shows
+   top (--home-dock, set by HomeHero), the page colour fades in behind it over the last 24px, so the list never shows
    through. Paint only, no layout; without scroll timelines the docked card
    simply keeps floating. */
 @keyframes home-search-band {
-  from { background-color: transparent; border-bottom-color: transparent; }
-  to { background-color: theme("colors.background"); border-bottom-color: theme("colors.border"); }
+  from { background-color: transparent; }
+  to { background-color: theme("colors.background"); }
 }
 @media (max-width: 767px) {
   @supports (animation-timeline: scroll()) {

@@ -833,7 +833,8 @@ hairline.
 a resting float (sticky bar, toggle knob); `shadow-lg` = menus, popovers,
 floating buttons; `shadow-xl` = modals and sheets. Nothing else — no bare
 `shadow`, no `shadow-md`/`2xl`, no arbitrary `shadow-[…]` (the cookie banner's
-upward shadow is the one design exemption). Cards stay flat.
+upward shadow and the phone bars' `.shadow-floating-bar` are the two design
+exemptions). Cards stay flat.
 
 **One disabled look, one focus look (MEH-3067).** Disabled = `opacity-50` on
 every disabled variant (`disabled:`, `aria-disabled:`, `group-disabled:`).
@@ -948,6 +949,14 @@ city and its panel (`frontend/lib/mobile-discovery-toolbar.ts`) and draws no but
 its own; `discovery-bar-guard.sh` fails one that does. From 1024px the panel opens
 under the box, below that it is a bottom sheet. Words with no room are left out
 whole («חיפוש» instead of the sentence, then the magnifier alone), never cut.
+
+**The phone's top row and bottom bar are one family (Sapir, 28/12/2026).** Below md
+the search, the assistant and the cart are white shapes with no border, on the bottom
+bar's own shadow (`.shadow-floating-bar`, drawn by `ui/FloatingShadow.jsx`), with the
+same quiet icons and the same small swell under a finger. The row keeps its solid cream, with no
+line under it. Its height (44px), the green city and the logo stay its own.
+`e2e/flows/102-top-bottom-bars-match.spec.ts` compares the two bars on the page and
+lists what differs on purpose.
 
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is

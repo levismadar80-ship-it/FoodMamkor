@@ -9,7 +9,6 @@ import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import LocationModal from "@/components/LocationModal";
-import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import BagRow from "@/components/rescue/BagRow";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
@@ -32,7 +31,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useMediaQuery } from "@/lib/use-client-store";
 import { useUserLocation } from "@/lib/user-location";
-// eslint-disable-next-line structural/saved-city-render -- painted inside the city window, which a tap opens, and in the header city button, which this page adds after the load
+// eslint-disable-next-line structural/saved-city-render -- painted inside the city window, which a tap opens
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -164,7 +163,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const sheetFilters = new Set([...filters].filter((key) => !pickedTypes.has(key)));
   const setSheetFilters = (/** @type {Set<string>} */ next) => setFilters(new Set([...pickedTypes, ...next]));
   const selectedCount = sheetFilters.size + Number(order !== "time");
-  const savedCityOffered = useSavedCityOffer(savedCity, commitCity);
   // From lg the sort is on the row, so a panel with no day or diet to offer
   // would be empty, and there is no «סינון».
   const isDesktop = useMediaQuery("(min-width: 1024px)") === true;
@@ -178,7 +176,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     scopeLabel: cityLabel(committedCity),
     locationLabel: cityLabel(committedCity) || null,
     onLocation: () => setLocationOpen(true),
-    savedCity: savedCityOffered,
     // «סינון» stays also for 0 or 1 bag: the header reserves this slot on
     // /rescue, so a button that came and went with the list would jump.
     count: selectedCount,
@@ -189,7 +186,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   // (Sapir 26/12).
   const cityButton = (
     <DiscoveryEntryRow city={committedCity || null} showFulfillment={false}
-      onPick={() => setLocationOpen(true)} testId="rescue-bar-location" savedCity={savedCityOffered} chip />
+      onPick={() => setLocationOpen(true)} testId="rescue-bar-location" chip />
   );
   // The same «מיון» face and words as the business lists (MEH-3080); the two
   // orders only bags have (pickup hour, price) keep their own words.

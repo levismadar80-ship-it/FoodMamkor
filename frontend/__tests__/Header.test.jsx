@@ -225,26 +225,25 @@ describe("Header", () => {
     expect(screen.queryByTestId("header-discovery-filters")).not.toBeInTheDocument();
   });
 
-  it("offers the page's saved city in the phone bar, and one tap applies it (MEH-3080)", () => {
+  it("keeps «בחרו עיר» in the phone bar for a visitor with an earlier city, and the tap opens the window (Sapir 28/12)", () => {
+    localStorage.setItem("user_city", "חיפה");
     pathnameRef.current = "/events";
-    const onPick = vi.fn();
     const onLocation = vi.fn();
     function PageToolbar({ city = null }) {
-      useMobileDiscoveryToolbar({ route: "/events", locationLabel: city, onLocation, savedCity: { city: "חיפה", ready: true, onPick } });
+      useMobileDiscoveryToolbar({ route: "/events", locationLabel: city, onLocation });
       return null;
     }
-    const { rerender } = render(<Header />);
-    // The page has not hydrated: both texts wait for globals.css, and a tap asks for the dialog.
-    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality").closest("[data-saved-city-off]")).not.toBeNull();
+    const { rerender } = render(<><Header /><PageToolbar /></>);
+    const place = within(screen.getByTestId("header-discovery-location"));
+    expect(place.getByText("home.location.choose_locality")).toBeInTheDocument();
     // MEH-4467: under 360px the short word stands in for the full one.
-    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality_short")).toHaveClass("min-[360px]:hidden");
-    rerender(<><Header /><PageToolbar /></>);
-    expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^חיפה\?$/);
+    expect(place.getByText("home.location.choose_locality_short")).toHaveClass("min-[360px]:hidden");
+    expect(place.queryByText(/חיפה/)).toBeNull();
     fireEvent.click(screen.getByTestId("header-discovery-location"));
-    expect(onPick).toHaveBeenCalledExactlyOnceWith("חיפה");
-    expect(onLocation).not.toHaveBeenCalled();
+    expect(onLocation).toHaveBeenCalledOnce();
     rerender(<><Header /><PageToolbar city="עכו" /></>);
     expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^עכו$/);
+    localStorage.removeItem("user_city");
   });
 
   it("renders the business assistant button once, for every width", () => {
@@ -752,10 +751,10 @@ describe("Header", () => {
 });
 
 // MEH-1072 fixed the bar's geometry at every scroll position. MEH-3200 (Sapir
-// 12/12): the phone pill is gone — a flat, edge-to-edge bar with a hairline
-// under it, the five-seed mark at the start (Airbnb / Wolt / Etsy / Amazon on a
+// 12/12): the phone pill is gone — a flat, edge-to-edge bar (its hairline
+// went on 28/12, to match the bottom bar; the 1px stays, clear), the five-seed mark at the start (Airbnb / Wolt / Etsy / Amazon on a
 // phone). MEH-3080: the bar's shell ([data-chrome-track]) holds the 16px
-// gutter and the hairline; the row inside carries the area, search and filter.
+// gutter; the row inside carries the area, search and filter.
 describe("Header phone bar (MEH-3200, MEH-3080)", () => {
   beforeEach(() => {
     userRef.current = null;
@@ -763,7 +762,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     setScrollY(0);
   });
 
-  it("is a flat edge-to-edge bar: no rounded pill, no shadow, no 92vw cap, hairline under it", () => {
+  it("is a flat edge-to-edge bar: no rounded pill, no shadow, no 92vw cap, no line drawn under it", () => {
     const { container } = render(<Header />);
     const nav = screen.getByRole("navigation");
     const chrome = container.querySelector("[data-chrome-track]");
@@ -772,8 +771,8 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
       expect(cls).not.toContain(gone);
     }
     expect(cls).toEqual(expect.arrayContaining(["w-full", "max-w-none", "gap-[8px]", "bg-background"]));
-    // The page's own 16px gutter and the hairline are on the shell, phone only.
-    expect(chrome).toHaveClass("px-[16px]", "py-2", "border-b", "border-border", "md:border-b-0");
+    // The page's own 16px gutter and the clear 1px are on the shell, phone only.
+    expect(chrome).toHaveClass("px-[16px]", "py-2", "border-b", "border-transparent", "md:border-b-0");
     expect(cls).not.toContain("px-6");
     expect(cls).not.toContain("gap-8");
   });

@@ -74,10 +74,6 @@ const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderS
 // in the middle, and the account. Those pages are reached from the Footer
 // (and the map from «הצגה במפה» beside the business list); the phone keeps
 // them on BottomNav. HEADER_MENU_ORDER is now the only order kept here.
-/** Until the page hands over its own (it hydrates later), the city button holds
- * both texts and globals.css shows the saved city from the first frame. */
-const SAVED_CITY_PENDING = { city: null, ready: false, onPick: () => {} };
-
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -440,7 +436,6 @@ export default function Header() {
   const listBar = {
     showLocation: hasDiscoveryArea,
     locationLabel: mobileToolbar?.locationLabel,
-    savedCity: mobileToolbar?.savedCity ?? SAVED_CITY_PENDING,
     locationAriaName: t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area"),
     onLocation: () => requestDiscoveryLocation(pathname ?? "/"),
     onSearch: (/** @type {HTMLElement} */ target) => openSearch(target),
@@ -498,13 +493,13 @@ export default function Header() {
         <div
           ref={headerRef}
           data-chrome-track=""
-          // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
-          // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
+          // Sapir 28/12: no hairline under the phone bar (it was drawn since
+          // 12/12), as at the bottom bar. Its 1px stays, clear: 44 + 2×8 + 1 = 61px, the
           // first-paint offset the map and --chrome-top use. None from md.
           // inline-size: the bar row below asks how many rem the bar is wide
           // (no gutter from md, so the header's width). Here and not on the
           // <header>: containment there is what MEH-4059 keeps off it.
-          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
+          className="relative flex flex-col items-center px-[16px] py-2 border-b border-transparent pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -665,7 +660,7 @@ export default function Header() {
           {/* Where the assistant joins it from md up, it is wider than the
               8rem the grid reserves: the column then takes the row's real width
               and the search gives way, or the button covers the search. */}
-          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
+          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[4px] md:gap-3 max-md:isolate`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.

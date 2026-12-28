@@ -30,7 +30,7 @@ const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet")
  * for an inline quick-chip row).
  */
 export default function FilterChipsBar(allProps) {
-  const { scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity, ...props } = allProps;
+  const { scopeLabel, searchQuery, onSearch, locationLabel, onLocation, ...props } = allProps;
   const { singleRow = false } = props;
   const tFilters = useTranslations("filters");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -43,7 +43,7 @@ export default function FilterChipsBar(allProps) {
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
-    scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity,
+    scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
     open: sheetOpen,
     onOpen: openSheet,
     count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),

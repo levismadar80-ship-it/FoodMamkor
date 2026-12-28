@@ -18,6 +18,7 @@
 import { Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { openSiteChat } from "@/lib/business-chat";
+import FloatingShadow, { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -36,9 +37,10 @@ export default function AssistantButton({ askBusiness, className = "" }) {
         if (askBusiness) askBusiness("header");
         else openSiteChat("header");
       }}
-      className={`grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring ${className}`}
+      className={`group ${FLOATING_PRESS} relative grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted ${className}`}
       data-testid={askBusiness ? "header-business-assistant" : "header-assistant"}>
-      <Sparkle size={20} aria-hidden="true" />
+      <FloatingShadow />
+      <Sparkle size={20} aria-hidden="true" className={FLOATING_ICON} />
     </Pressable>
   );
 }
