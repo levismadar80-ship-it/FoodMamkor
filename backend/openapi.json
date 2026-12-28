@@ -23048,6 +23048,17 @@
             ],
             "title": "Short Description"
           },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
+          },
           "slug": {
             "anyOf": [
               {
@@ -25322,6 +25333,17 @@
             ],
             "title": "Short Description"
           },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
+          },
           "slug": {
             "anyOf": [
               {
@@ -26409,6 +26431,17 @@
               }
             ],
             "title": "Short Description"
+          },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
           },
           "slug": {
             "anyOf": [
@@ -29057,6 +29090,17 @@
               }
             ],
             "title": "Short Description"
+          },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
           },
           "slug": {
             "anyOf": [

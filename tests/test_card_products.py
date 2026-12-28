@@ -98,3 +98,11 @@ def test_queries_do_not_grow_with_products(client, db):
     for i in range(6):
         _product(db, shop, f"מוצר {i}")
     assert count() == one
+
+
+def test_sold_out_products_first_do_not_hide_the_next(client, db):
+    shop = make_producer(db, name="מאפיית הערב")
+    for i in range(3):
+        _product(db, shop, f"אזל {i}", position=i, in_stock=False)
+    _product(db, shop, "יש", position=5)
+    assert _names(client) == {str(shop.id): ["יש"]}

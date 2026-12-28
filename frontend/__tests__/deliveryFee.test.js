@@ -53,7 +53,11 @@ describe("resolveDeliveryMinimum — one minimum for the whole business, or none
     ["in some areas only", { delivery_areas: [{ min_order: 199 }, {}] }, null],
     ["another one in one area", { delivery_min_order: 150, delivery_areas: [{ min_order: 200 }, {}] }, null],
     ["every area with its own instead", { delivery_min_order: 150, delivery_areas: [{ min_order: 200 }, { min_order: 200 }] }, 200],
-    ["nationwide: its zones are other terms", { delivery_min_order: 100, delivery_nationwide: true, delivery_areas: [{ min_order: 300 }] }, 100],
+    ["nationwide, a city with another one", { delivery_min_order: 100, delivery_nationwide: true, delivery_areas: [{ min_order: 300 }] }, null],
+    ["nationwide, cities that add nothing", { delivery_min_order: 100, delivery_nationwide: true, delivery_areas: [{ min_order: null }] }, 100],
+    ["a higher minimum for an order on the site", { delivery_min_order: 100, site_order_minimum_agorot: 15000 }, 150],
+    ["a lower minimum for an order on the site", { delivery_min_order: 100, site_order_minimum_agorot: 5000 }, 100],
+    ["cities that differ only under the site's own minimum", { delivery_areas: [{ min_order: 80 }, {}], site_order_minimum_agorot: 15000 }, 150],
     ["none, or zero", { delivery_min_order: 0, delivery_areas: null }, null],
     ["nothing stated", {}, null],
   ])("%s", (_name, producer, expected) => {

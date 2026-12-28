@@ -40,15 +40,18 @@ export function resolveDeliveryFee(producerFee, areas = []) {
 /**
  * The delivery minimum a card may state for the whole business: only when it is
  * the same everywhere it delivers. A city's own minimum replaces the business's
- * (as on its page), so with different ones the card, which has no city, says
- * nothing. A nationwide business's rows are zones on other terms, as above.
- * @param {{ delivery_min_order?: number|null, delivery_nationwide?: boolean|null, delivery_areas?: Array<{min_order?: number|null}|null>|null }} producer
+ * (product_order_delivery._min_order), so with different ones the card, which
+ * has no city, says nothing. A nationwide business also delivers outside its rows.
+ * An order on the site must reach the site's own minimum too, so the higher counts.
+ * @param {{ site_order_minimum_agorot?: number|null, delivery_min_order?: number|null, delivery_nationwide?: boolean|null, delivery_areas?: Array<{min_order?: number|null}|null>|null }} producer
  * @returns {number|null}
  */
 export function resolveDeliveryMinimum(producer) {
-  const own = producer.delivery_min_order ?? null;
-  const areas = producer.delivery_nationwide ? [] : (producer.delivery_areas ?? []).filter((area) => area != null);
-  const all = new Set(areas.length ? areas.map((area) => area.min_order ?? own) : [own]);
+  const own = producer.delivery_min_order ?? 0;
+  const site = (producer.site_order_minimum_agorot ?? 0) / 100;
+  const stated = (producer.delivery_areas ?? []).filter((area) => area != null).map((area) => area.min_order ?? own);
+  if (!stated.length || producer.delivery_nationwide) stated.push(own);
+  const all = new Set(stated.map((minimum) => Math.max(minimum, site)));
   const [only] = all;
   return all.size === 1 && only ? only : null;
 }
