@@ -1,5 +1,6 @@
 // @ts-check
 import { Link as NextLink } from "@/i18n/navigation";
+import { linkLook } from "./link-look";
 
 /**
  * Link — styled Next.js link primitive (MEH-602).
@@ -12,7 +13,7 @@ import { Link as NextLink } from "@/i18n/navigation";
  *           Footer.jsx (muted/default link ink).
  * History:  MEH-602 (creation).
  *
- * variant : default (primary ink, hover underline) | muted (fg-muted → text) |
+ * variant : default (primary ink; its line: link-look.js) | muted (fg-muted → text) |
  *           accent (gold) | nav (header link; pass `active` for the gold
  *           underline + aria-current="page")
  *
@@ -24,9 +25,9 @@ import { Link as NextLink } from "@/i18n/navigation";
  * <Link href="/map" variant="nav" active>מפה</Link>
  */
 const VARIANT_CLASSES = {
-  default: "text-primary hover:text-primary-dark underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current",
+  default: linkLook("primary"),
   muted: "text-fg-muted hover:text-text",
-  accent: "text-accent hover:text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current",
+  accent: linkLook("accent"),
   nav: "text-text hover:text-primary font-medium",
 };
 

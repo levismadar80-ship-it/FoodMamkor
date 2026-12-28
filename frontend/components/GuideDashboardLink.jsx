@@ -45,7 +45,7 @@ export default function GuideDashboardLink({ place, label, testId }) {
             className="w-full h-auto rounded-lg border border-border bg-surface-card"
           />
         )}
-        <span className={`${showShot ? "mt-2" : "min-h-touch md:min-h-8"} inline-flex items-center gap-1.5 text-base font-semibold text-primary group-hover:text-primary-dark underline decoration-primary/35 underline-offset-4`}>
+        <span className={`${showShot ? "mt-2" : "min-h-touch md:min-h-8"} inline-flex items-center gap-1.5 text-base font-semibold text-primary group-hover:text-primary-dark underline-offset-4 group-hover:underline group-focus-visible:underline`}>
           {label}
           {/* Points forward: left in Hebrew, flipped for English (OwnerRow.jsx:34). */}
           <CaretLeft size={16} weight="bold" aria-hidden="true" className="shrink-0 ltr:rotate-180" />

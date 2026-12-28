@@ -235,6 +235,23 @@ tester.run("no-hand-drawn-button", rule("no-hand-drawn-button"), {
   ],
 });
 
+const ICON = "import { ArrowLeft } from '@phosphor-icons/react'; const a = ";
+tester.run("no-line-beside-icon", rule("no-line-beside-icon"), {
+  valid: [
+    `${ICON}<Link className={linkLook()} href="/a">לכל העסקים <ArrowLeft /></Link>;`,
+    `${ICON}<Link className="hover:underline group-hover:underline" href="/a">לכל העסקים <ArrowLeft /></Link>;`,
+    `${ICON}<Link className="underline" href="/a">מדיניות הפרטיות</Link>;`,
+    `${ICON}<p><ArrowLeft /> כתבו לנו <ExternalLink className="underline" href="/a">במייל</ExternalLink></p>;`,
+    `${ICON}<Pressable>{!open && <span className="underline">שינוי</span>}{open && <ArrowLeft />}</Pressable>;`,
+  ],
+  invalid: [
+    bad(`${ICON}<Link className="text-primary underline" href="/a">לכל העסקים <ArrowLeft /></Link>;`, "line"),
+    bad(`${ICON}<Pressable className="underline">{open ? <ArrowLeft /> : null}עוד</Pressable>;`, "line"),
+    bad(`${ICON}<Link href="/a"><span className="underline">לכל העסקים</span><ArrowLeft /></Link>;`, "line"),
+    bad(`${ICON}<Link href="/a"><b><span className={"p-1 underline"}>עוד <ArrowLeft /></span></b></Link>;`, "line"),
+  ],
+});
+
 tester.run("no-raw-spacing", rule("no-raw-spacing"), {
   valid: [
     "<div className='mt-3 gap-x-4 -me-2 px-0.5'>א</div>",

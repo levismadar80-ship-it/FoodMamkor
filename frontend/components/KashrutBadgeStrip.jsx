@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
 import IconButton from "@/components/ui/IconButton";
+import { linkLook } from "@/components/ui/link-look";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
@@ -216,7 +217,7 @@ export default function KashrutBadgeStrip({
                     onClick={() => setOpenCert(code)}
                     aria-haspopup="dialog"
                     data-testid={`kashrut-cert-trigger-${code}`}
-                    className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className={`${linkLook("inherit")} tap-area inline-flex items-center gap-0.5 transition focus-visible:ring-2 focus-visible:ring-primary rounded`}
                   >
                     {label}
                     {/* MEH-4159: a phone has no hover, so the underline alone

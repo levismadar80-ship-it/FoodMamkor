@@ -15,6 +15,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
 import { chipLook } from "@/components/ui/chip-look";
+import { linkLook } from "@/components/ui/link-look";
 
 /**
  * @param {{ onClear: () => void, onPickCategory?: (id: string | number) => void,
@@ -98,7 +99,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           <Link
             href={`/recommend?name=${encodeURIComponent(searchQ)}`}
             data-testid="recommend-link-search"
-            className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className={`${linkLook()} inline-flex items-center gap-1 min-h-touch text-sm font-semibold rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
           >
             {tRoot("nav.footer.recommend")}
             <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />

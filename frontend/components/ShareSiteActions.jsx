@@ -12,6 +12,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
+import { linkLook } from "@/components/ui/link-look";
 
 /**
  * Module:   ShareSiteActions
@@ -115,7 +116,7 @@ export default function ShareSiteActions({
           type="button"
           onClick={share}
           data-testid="share-native"
-          className="inline-flex min-h-touch items-center gap-2 rounded text-base font-semibold text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-ring"
+          className={`${linkLook()} inline-flex min-h-touch items-center gap-2 rounded text-base font-semibold focus-ring`}
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {t("h1")}

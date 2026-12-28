@@ -35,6 +35,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
+import { linkLook } from "@/components/ui/link-look";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -91,7 +92,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${linkLook()} ${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
       <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />

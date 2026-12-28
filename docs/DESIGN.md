@@ -1079,8 +1079,8 @@ whole site. A space comes from the scale (`mt-3`), not from a number typed on
 one screen (`mt-[13px]`). A look that is being replaced goes into
 `frontend/eslint-rules/retired-looks.mjs` with what takes its place, and cannot
 be used again. ESLint counts these (`no-look-on-shared`,
-`no-hand-drawn-button`, `no-raw-spacing`, `no-retired-look`), and each count may
-only go down. Once a month `scripts/qa/most-overridden.mjs` lists the parts the
+`no-hand-drawn-button`, `no-raw-spacing`, `no-retired-look`,
+`no-line-beside-icon`), and each count may only go down. Once a month `scripts/qa/most-overridden.mjs` lists the parts the
 screens change the most: such a part is missing an option.
 
 - **Buttons:** `button-primary` is forest green (`primary`) with white

@@ -56,6 +56,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
+import { linkLook } from "@/components/ui/link-look";
 
 /** MEH-3080: how many businesses come before the trust band (one lg row). */
 const FIRST_ROW = 4;
@@ -801,7 +802,7 @@ export function HomeProducersGrid({
                 <Link
                   href={filters.delivery_city ? `/recommend?city=${encodeURIComponent(filters.delivery_city)}` : "/recommend"}
                   data-testid="recommend-link-home-empty"
-                  className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className={`${linkLook()} inline-flex items-center gap-1 min-h-touch text-sm font-semibold rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
                 >
                   {t("nav.footer.recommend")}
                   <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
