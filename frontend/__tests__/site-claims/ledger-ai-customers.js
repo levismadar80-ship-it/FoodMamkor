@@ -56,7 +56,7 @@ export const AI_CUSTOMER_CLAIMS = {
     claims: [{ says: "the page that opens is Claude's Customize > Connectors", check: () => CONNECTORS_SCREEN.Claude === "https://claude.ai/customize/connectors" }],
   },
   "mcp_docs.sections.connect.item_chatgpt_settings": {
-    sha: "6b5ce57b935f",
+    sha: "f1eaa144a7ed",
     noClaim: "says where ChatGPT offers this and on which plans, nothing about our site",
   },
   "mcp_docs.sections.connect.item_chatgpt": {
