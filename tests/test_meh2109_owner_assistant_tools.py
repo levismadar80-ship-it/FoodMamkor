@@ -444,6 +444,8 @@ _GUIDES = "/about/for-businesses/guides/"
         ("he", "איך מדפיסים את הQR?"),
         ("he", "איפה הבר קוד שלי?"),
         ("he", "איפה השלט לסריקה? צריכה שלט לסריקה ליד הקופה"),
+        ("he", "איך מדפיסים QR לאריזה של המוצרים?"),
+        ("he", "קוד QR לדוכן של שלמה, איפה?"),
         ("en", "Where do I download the QR code for my stall?"),
         ("en", "How do I print a barcode?"),
     ],
@@ -471,6 +473,13 @@ def test_a_qr_question_never_gets_the_self_check_guide(
         ("איפה מוסיפים ברקוד למוצר?", "self_check", f"{_GUIDES}self-check"),
         ("Can customers pay with a QR code?", "self_check", f"{_GUIDES}self-check"),
         ("Where do I add a product barcode?", "self_check", f"{_GUIDES}self-check"),
+        ("אפשר ברקוד להעברה בנקאית?", "self_check", f"{_GUIDES}self-check"),
+        ("כבר קודם שאלתי, איפה רואים אותי?", "self_check", f"{_GUIDES}self-check"),
+        (
+            "איפה העסק שלי מופיע, ואיך מדפיסים QR?",
+            "self_check",
+            f"{_GUIDES}self-check",
+        ),
         ("איך מדפיסים קוד QR?", "none", "תשובה."),
     ],
 )

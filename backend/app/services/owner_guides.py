@@ -149,22 +149,28 @@ def take_tags(text: str, rescue_on: bool) -> tuple[str, list[str]]:
     return _TAG_LIKE.sub("", text).rstrip(), paths
 
 
-# Not \b: a Hebrew prefix («הQR») is a word character too.
+# Not \b: a Hebrew prefix («הQR») is a word character too. Before «בר קוד» only
+# a prefix: «כבר קודם» is not a barcode.
 _QR = re.compile(
-    r"(?<![A-Za-z])QR(?![A-Za-z])|בר[\s-]?קוד|bar[\s-]?code|שלט לסריקה", re.IGNORECASE
+    r"(?<![A-Za-z])QR(?![A-Za-z])|(?<![א-ת])[ובהלמש]{0,3}בר[\s-]?קוד(?:ים)?(?![א-ת])"
+    r"|bar[\s-]?code|שלט לסריקה",
+    re.IGNORECASE,
 )
-
-
-# A code to pay with, or the barcode of a product: not the card to print.
-_OTHER_CODE = re.compile(
-    r"שי?ל[מם]|תשלו[מם]|אשראי|פייבוקס|(?<!\w)[ובהלמש]{0,2}ביט(?!\w)|מוצר|מק[\"״]ט"
-    r"|\b(?:pay\w*|bit|credit|products?|sku)\b",
+# A question the card's guide does not answer: a code to pay with, the barcode
+# of a product, or where the business shows up, which is the self-check itself.
+_NOT_THE_CARD = re.compile(
+    r"שי?ל(?:ם|מ(?!ה(?!\w)))|תשלו[מם]|אשראי|פייבוקס|(?<!\w)[ובהלמש]{0,2}ביט(?!\w)"
+    r"|כסף|העבר[הת]|\b(?:pay\w*|bit|credit|money|transfer)\b"
+    r"|קוד\s+(?:ל|של\s+)ה?מוצר|למוצר\w*\s+בר[\s-]?קוד|מק[\"״]ט|\bsku\b"
+    r"|products?\s+bar[\s-]?code|bar[\s-]?code\s+(?:for|of|to)\s+(?:\w+\s+)?product"
+    r"|(?:עסק|חנות)\w*\s+(?:\w+\s+)?מופיע"
+    r"|\b(?:business|shop|store)\s+(?:\w+\s+)?(?:appear|show|listed)",
     re.IGNORECASE,
 )
 
 
 def _asks_for_qr_card(asked: str) -> bool:
-    return bool(_QR.search(asked)) and not _OTHER_CODE.search(asked)
+    return bool(_QR.search(asked)) and not _NOT_THE_CARD.search(asked)
 
 
 def right_guide(
