@@ -18,9 +18,9 @@ const SINGLE_TASK = [
   "/newsletter",
   "/unsubscribe",
   "/oauth",
-  // Opened from a personal link in an e-mail or a message: one line and one
-  // button, whether the link still works or has expired.
-  "/business-gone",
+  // Opened from a personal link in an e-mail or a message, for one thing.
+  // Not /business-gone: middleware rewrites to it, so the browser keeps the
+  // shop's address and the two sides would draw different footers.
   "/c",
   "/claim",
   "/delivery-waitlist",

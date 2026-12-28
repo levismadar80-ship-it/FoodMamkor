@@ -45,6 +45,7 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ROUTER,
   usePathname: () => NAV.pathname,
 }));
+vi.mock("@/components/producer/RequestReviewCard", () => ({ default: () => <div data-testid="request-review-stub" /> }));
 vi.mock("@/components/producer/BusinessQrCard", () => ({ default: () => null }));
 vi.mock("@/components/producer/ShareKitSection", () => ({ default: () => null }));
 // MEH-3864: StaffCard (#5317) draws its own h2 once its two reads settle, after
@@ -175,11 +176,11 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     expect(hrefs(screen.getByTestId("tool-group-group-buys"))).toEqual(["/producer/dashboard/group-buys"]);
   });
 
-  it("the reviews group is one row; the request card is on the page it opens", async () => {
+  it("the reviews group holds the reviews tile and the request-a-review card", async () => {
     render(<ToolsPage />);
     const section = await screen.findByTestId("tools-group-reviews");
     expect(hrefs(section)).toEqual(["/producer/dashboard/reviews"]);
-    expect(within(section).queryByTestId("request-review-card")).toBeNull();
+    expect(within(section).getByTestId("request-review-stub")).toBeInTheDocument();
     // MEH-3723: the Google profile tile moved to the edit tab.
     expect(screen.queryByTestId("tools-google-profile-tile")).toBeNull();
   });

@@ -276,7 +276,7 @@ async function stubSession(page: Page, opts: SessionOpts = {}): Promise<void> {
       }),
     }),
   );
-  // An approved business gets the «בקשו ביקורת מלקוחות» card on the reviews page
+  // An approved business gets the «בקשו ביקורת מלקוחות» card on the tools tab
   // (RequestReviewCard), which reads this on mount. Unstubbed, the fake token
   // draws a 401 → failed refresh → api.js expires the session mid-test.
   // MEH-3221: the reviews read now takes an optional login, so a fake token
@@ -742,9 +742,11 @@ test.describe("dashboard shell — tools tab", () => {
     await stubSession(page);
     const grid = await openTools(page);
 
-    // The request-review card is on the reviews page only (MEH-4467).
-    const tools = grid.locator("a");
-    await expect(grid.getByTestId("request-review-card")).toHaveCount(0);
+    // 29/11/2026 (Refs MEH-3429): the request-review card carries a link to
+    // the public reviews guide. It is reading, not a tool, so the tool count
+    // leaves it out and asserts it on its own.
+    const tools = grid.locator('a:not([data-testid="request-review-guide-link"])');
+    await expect(grid.getByTestId("request-review-guide-link")).toHaveCount(1);
     await expect(tools).toHaveCount(5);
     await grid.getByTestId("tool-group-events").getByRole("button").click();
     await expect(tools).toHaveCount(7);

@@ -127,7 +127,6 @@ describe("FooterSlot on one-task pages (MEH-4467)", () => {
   });
 
   it.each([
-    "/business-gone",
     "/c/a-token",
     "/claim",
     "/claim/a-token",

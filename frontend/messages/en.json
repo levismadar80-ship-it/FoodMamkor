@@ -5840,7 +5840,6 @@
       "no_match_filters": "No businesses match this filter",
       "search_hint": "Try another word, or pick a category:",
       "filters_hint": "Try removing one of the filters",
-      "clear_all_show_all": "Clear all",
       "no_open_on_date": "We couldn't find businesses for this day. Try another day"
     },
     "catalog_empty": {
@@ -7709,7 +7708,7 @@
       "preview": "Why your first reviews matter most, when to ask for a review, how to send the link on WhatsApp, and a sample message.",
       "body": {
         "s0": {
-          "i0": "In your dashboard, on the «Tools» tab, open «Reviews» and tap «Copy link» on the «Ask customers for a review» card.",
+          "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask customers for a review» card.",
           "i1": "Send the link on WhatsApp a day or two after the customer got the order. After a workshop, send it that evening or the next day.",
           "i2": "Ask everyone who bought, not only those sure to praise you. No discount or gift in return, and don't ask for five stars.",
           "i3": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
@@ -8461,7 +8460,7 @@
         },
         "reviews": {
           "title": "Reviews",
-          "sub": "Ask for reviews and reply to customers"
+          "sub": "View reviews and reply to customers"
         },
         "manage_events": {
           "title": "My events",
@@ -8958,7 +8957,7 @@
       "images": {
         "heading": "Images",
         "subtitle": "Upload photos of your business and products. They appear in the gallery in your shop.",
-        "add_cta": "Add images",
+        "add_cta": "Add images · JPG / PNG / WebP / HEIC",
         "counter": "Images: <num></num>",
         "zone_full": "Gallery is full. Remove an existing image to add a new one",
         "drop_here": "Drop here to upload",
@@ -9587,7 +9586,7 @@
         "reason_where": "Visible only to the Mehamakor team, never shown on the site",
         "reason_placeholder": "e.g. fixing a typo from registration",
         "same_name_hint": "The requested name is the same as the current one.",
-        "submit_cta": "Send request",
+        "submit_cta": "Request name change",
         "submitting": "Sending…",
         "sent_confirmation": "Request sent. Once we approve it, the new name appears on the site.",
         "sent_toast": "Request sent",
@@ -13325,7 +13324,7 @@
     "code_sent": "We sent a code to the business number's WhatsApp.",
     "code_sent_to": "We sent a WhatsApp code to",
     "send_cta": "Send verification code",
-    "resend_cta": "Send a new code",
+    "resend_cta": "Didn't get a code? Send again",
     "sending": "Sending…",
     "resend_in": "Didn't get a code? Send again in {seconds, plural, one {# second} other {# seconds}}",
     "code_label": "Verification code",

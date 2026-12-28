@@ -2,8 +2,12 @@
  * MEH-1428 chunk 2 (MEH-2330) — the dashboard «בקשו ביקורת מלקוחות» card.
  *
  * Asserts behaviour at the render boundary (ADR-032 §3.6): what the owner can
- * copy, for each outcome of GET /producers/me/review-link. Where the card
- * stands, and for whom: DashboardReviewsRequestCard.test.jsx.
+ * copy, for each outcome of GET /producers/me/review-link, and on which
+ * businesses the tools tab shows the card at all.
+ *
+ * DISCRIMINATION: against origin/staging (no card mounted on the tools tab)
+ * the "approved → card" case fails; the "pending → no card" case passes in
+ * both worlds and is the control that rules out "the card always renders".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
@@ -12,6 +16,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
+import ToolsPage from "@/app/[locale]/producer/dashboard/tools/page";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -112,6 +117,38 @@ describe("RequestReviewCard", () => {
     expect(() => fireEvent.click(btn)).not.toThrow();
     await waitFor(() => expect(showToast.error).toHaveBeenCalledWith(he.error.generic));
   });
+});
+
+describe("Dashboard tools tab — where the card appears", () => {
+  const dashboard = (status) => ({
+    data: { producer: { id: "p-1", name: "משק", status }, favorites_count: 0, whatsapp_clicks_week: 0 },
+  });
+
+  it("approved business → the card is on the tools tab", async () => {
+    api.get.mockImplementation((url) =>
+      url === "/producers/me/dashboard"
+        ? Promise.resolve(dashboard("approved"))
+        : Promise.resolve({ data: { url: LINK } }),
+    );
+    renderWithIntl(<ToolsPage />);
+    expect(await screen.findByTestId("request-review-card")).toBeInTheDocument();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/producers/me/review-link"));
+  });
+
+  it.each(["pending", "draft", "rejected"])(
+    "%s business → no card, and the link endpoint is never called",
+    async (status) => {
+      api.get.mockImplementation((url) =>
+        url === "/producers/me/dashboard"
+          ? Promise.resolve(dashboard(status))
+          : Promise.reject(new Error(`unexpected GET ${url}`)),
+      );
+      renderWithIntl(<ToolsPage />);
+      expect(await screen.findByTestId("tools-grid")).toBeInTheDocument();
+      expect(screen.queryByTestId("request-review-card")).not.toBeInTheDocument();
+      expect(api.get).not.toHaveBeenCalledWith("/producers/me/review-link");
+    },
+  );
 });
 
 // Owner guides (MEH-4039): the card links the reviews guide, in every fetch

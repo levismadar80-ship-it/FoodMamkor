@@ -909,7 +909,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.asking_for_reviews.body.s0.i0": {
-    sha: "2b3bba1e0c42",
+    sha: "ae49130cd701",
     claims: [
       {
         says: "the card and its button carry the names the guide quotes",
@@ -919,8 +919,7 @@ export const GUIDE_CLAIMS = {
           return quoted.includes(`«${card.title}»`) && quoted.includes(`«${card.cta}»`);
         },
       },
-      { says: "the tools tab has a reviews row", check: "vitest:__tests__/ToolsGroups.test.jsx::the reviews group is one row; the request card is on the page it opens" },
-      { says: "the reviews page carries the card", check: "vitest:__tests__/DashboardReviewsRequestCard.test.jsx::approved, many reviews: one card, below the reviews" },
+      { says: "the card is on the tools tab", check: "vitest:__tests__/RequestReviewCard.test.jsx::approved business → the card is on the tools tab" },
     ],
   },
   // moved here for room: the tool list and the shared favorites list
