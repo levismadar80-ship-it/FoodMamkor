@@ -8,7 +8,7 @@ import path from "node:path";
 vi.mock("@/lib/api", () => ({ default: {} }));
 
 import he from "../messages/he.json";
-import { buildChatBusinessFeatures, buildChatGuides } from "../lib/chat-knowledge";
+import { buildChatBusinessFeatures, buildChatGuides, withoutMarks } from "../lib/chat-knowledge";
 import { dashboardGuideRows } from "../lib/owner-guides";
 
 const FILE = path.resolve(__dirname, "../../backend/app/data/chat_business_features.json");
@@ -48,6 +48,10 @@ describe("the guides the dashboard assistant reads", () => {
       expect(g.text, g.key).not.toMatch(/[{}<>]|\*\*/);
       expect(g.text.length, g.key).toBeLessThan(12_000); // owner_assistant_tools RESULT_MAX
     }
+  });
+
+  it("leaves no mark when taking one out joins another", () => {
+    expect(withoutMarks("א <<b>b>ב</b> **ג***<b>*")).toBe("א ב ג");
   });
 
   it("keeps the numbers the orders guide states", () => {
