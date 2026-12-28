@@ -2091,6 +2091,14 @@ Held by `e2e/flows/45-card-grid-equal-height.spec.ts`, which makes an uneven row
 on `/` and `/producers` and measures it at 390 and 1280, and
 checks one card in a row on a phone at 200% text.
 
+**Every pair of the card's options (28/12/2026).** A business card has 12
+options (photo, logo, badges, town, offer, order…). `e2e/visual/card-pairs.spec.ts`
+builds the fewest businesses in which every two options meet, shows them in the
+list and on the map at 390, 768 and 1440, and fails when words lie on words,
+leave the card, are cut, or when a «·» is left at the end of a line. The
+name, the description and an owner's own offer may end in «…» after their two
+lines; the business page has them whole. A new option on the card gets a row in `OPTIONS` (`card-pairs.ts`).
+
 ## Offer cards (MEH-3585, 21/11/2026)
 
 A time-limited offer on a business page (a group buy, a surprise bag) is drawn
