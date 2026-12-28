@@ -7,14 +7,18 @@
 # Touches:  backend/mutants/ (mutmut's scratch copy, gitignored) and the local
 #           test database (TEST_DATABASE_URL). Nothing else.
 # Does NOT: choose the files or the tests — [tool.mutmut] in
-#           backend/pyproject.toml does. Does not run on a PR (two hours);
-#           PR threads run it, and recurring-checks.yml (job mutation) monthly.
-# Related:  scripts/mutation/report.py (the scoring), docs/research/mutation-testing.md,
+#           backend/pyproject.toml does. Does not run on a PR's CI: the PR's
+#           thread runs --changed, and recurring-checks.yml (job mutation) runs
+#           the whole set monthly.
+# Related:  scripts/mutation/changed.py (what --changed picks: compared with
+#           MUTATION_BASE, default origin/staging), report.py (the scoring),
+#           docs/research/mutation-testing.md,
 #           .claude/rules/testing.md «Mutation testing».
 # History:  MEH-3295 (creation; MEH-558 was the auth.py-only pilot).
 #
 # USAGE
-#   bash scripts/mutation/run.sh            # whole set
+#   bash scripts/mutation/run.sh --changed  # a PR: only the functions it changed
+#   bash scripts/mutation/run.sh            # whole set (the monthly job)
 #   bash scripts/mutation/run.sh --resume   # go on after a stopped run (keeps mutants/)
 #   bash scripts/mutation/run.sh --report   # re-read the last run, no re-run
 #   MUTATION_BUDGET=540 bash scripts/mutation/run.sh --resume   # one chunk
@@ -33,7 +37,12 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT/backend" || exit 2
 
-if [[ "${1:-}" == "" ]]; then
+case "${1:-}" in
+  "" | --changed | --resume | --report) ;;
+  *) echo "run.sh: unknown option $1 (--changed, --resume, --report, or none for the whole set)"; exit 2 ;;
+esac
+
+if [[ "${1:-}" == "" || "${1:-}" == "--changed" ]]; then
   rm -rf mutants
   # MEH-4448: the tests must sit inside pytest's rootdir (mutants/), or their
   # node ids lose the file part ("::test_x"), every mutant run exits 4, and
@@ -57,13 +66,28 @@ if [[ "${1:-}" == "" ]]; then
     tail -30 "$ROOT/backend/mutants-run.log"
     exit 2
   fi
+  if [[ "${1:-}" == "--changed" ]]; then
+    uv run python -I "$ROOT/scripts/mutation/changed.py" --root "$ROOT" \
+      --base "${MUTATION_BASE:-origin/staging}" --out "$ROOT/backend/mutants/scope.txt" \
+      > mutants/scope.log
+    status=$?
+    if [[ $status -ne 0 ]]; then cat mutants/scope.log; exit 2; fi
+  fi
+fi
+
+# The scope sits inside mutants/, so --resume and --report keep to it and the
+# next whole run, which deletes mutants/, starts without one.
+ONLY=()
+if [[ -f mutants/scope.txt ]]; then
+  ONLY=(--only "$ROOT/backend/mutants/scope.txt")
+  cat mutants/scope.log
 fi
 
 if [[ "${1:-}" != "--report" ]]; then
   export TEST_DATABASE_URL="${MUTATION_DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/mehamakor_mutation}"
   # Step 2: run the mutants (resumable; see TWO STEPS above).
   uv run python "$ROOT/scripts/mutation/drive.py" --backend "$ROOT/backend" \
-    --db "$TEST_DATABASE_URL" --workers "${MUTATION_WORKERS:-4}" --budget "${MUTATION_BUDGET:-0}"
+    --db "$TEST_DATABASE_URL" --workers "${MUTATION_WORKERS:-4}" --budget "${MUTATION_BUDGET:-0}" ${ONLY[@]+"${ONLY[@]}"}
   status=$?
   if [[ $status -eq 3 ]]; then
     echo "MUTATION RUN STOPPED (budget) — run again with --resume; the scores below are partial."
@@ -75,4 +99,4 @@ fi
 
 uv run python -I "$ROOT/scripts/mutation/report.py" \
   --mutants "$ROOT/backend/mutants" \
-  --survivors "$ROOT/backend/mutation-survivors.txt"
+  --survivors "$ROOT/backend/mutation-survivors.txt" ${ONLY[@]+"${ONLY[@]}"}
