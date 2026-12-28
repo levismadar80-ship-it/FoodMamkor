@@ -13,8 +13,10 @@
  * History:  MEH-4467 (creation, 26/12/2026)
  */
 
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 
+import { PrivateName } from "@/components/PrivateScreen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import { BACKUP_STEP } from "@/lib/order-destinations";
@@ -27,16 +29,19 @@ import SHARED from "@/lib/server-constants.json";
  */
 export default function OrderSendWhenSelect({ value, onChange, who, saved = false, "data-testid": testId }) {
   const t = useTranslations("dashboard.producer.orders.destinations.when");
+  const nameId = useId();
   const tSettings = useTranslations("dashboard.producer.orders.settings");
   return (
     <div className="space-y-2">
+      {who && <PrivateName id={nameId}>{`${t("label")}: ${who}`}</PrivateName>}
       <Select
         label={t("label")}
         // It always holds a choice. In the add form (no `who`) it carries the
         // form's star; a row saves on change and has no star to match. The
         // star is aria-hidden, so the name stays the plain words either way.
         required={!who}
-        aria-label={who ? `${t("label")}: ${who}` : t("label")}
+        aria-label={who ? undefined : t("label")}
+        aria-labelledby={who ? nameId : undefined}
         helperText={value === BACKUP_STEP ? t("backup_hint") : undefined}
         value={value}
         onChange={(/** @type {import("react").ChangeEvent<HTMLSelectElement>} */ e) => onChange(Number(e.target.value))}
