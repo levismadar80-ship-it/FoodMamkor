@@ -9,7 +9,7 @@ import { hydrated } from "./_hydrated";
  *     starts with two and turns into one would move under the finger.
  *  2. «מפה» floats over the list only after the line has scrolled away, clear of
  *     the bottom bar.
- *  3. From the map, a view button returns to the same place in the list.
+ *  3. From the map, Back returns to the same place and a view button to the list.
  *  4. With no results the sheet's line is a message, so the list has its own link.
  */
 const PHONE = { width: 390, height: 760 };
@@ -42,7 +42,7 @@ test("the large card is kept from the list to home, from the first paint", async
   expect(await columns(page, "home-producers-grid")).toBe(1);
 });
 
-test("«מפה» floats once the line has scrolled away, and leads back to the same place", async ({ page }) => {
+test("«מפה» floats once the line has scrolled away, and Back returns to the same place", async ({ page }) => {
   await page.goto("/producers");
   const floating = page.getByTestId("producers-map-link");
   await hydrated(page.getByTestId("list-view-map"), "map link");
@@ -54,9 +54,13 @@ test("«מפה» floats once the line has scrolled away, and leads back to the s
   const before = await page.evaluate(() => window.scrollY);
   await floating.click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  // The phone's own Back returns to the same place; the button is a link to the list.
+  await page.goBack();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(120);
+  await page.goForward();
+  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/producers");
 });
 
 test("a map with nothing to show still leads to the list", async ({ page }) => {
