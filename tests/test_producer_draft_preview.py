@@ -164,6 +164,8 @@ def test_a_preview_token_cannot_claim(client, db):
     assert r.status_code == 404
 
 
+
+
 def test_read_refused_for_an_old_jwt_link_that_has_not_expired(client, db):
     """MEH-4072: the JWT era is over. A correctly signed preview JWT with the
     old scope and a future `exp` no longer opens the draft."""
@@ -306,9 +308,7 @@ def test_plain_approve_still_refuses_a_draft(client, db):
     """This card adds a route; it does not loosen approve_producer (MEH-2121)."""
     admin = make_user(db, role="admin")
     p = _draft(db)
-    r = client.post(
-        f"/admin/producers/{p.id}/approve?slug=test-farm", headers=auth_header(admin)
-    )
+    r = client.post(f"/admin/producers/{p.id}/approve?slug=test-farm", headers=auth_header(admin))
     assert r.status_code == 409
 
 
@@ -406,7 +406,9 @@ def test_publish_without_a_screenshot_stores_none(client, db):
         "/placeholder-image.png?name=abc",
     ],
 )
-def test_publish_refuses_a_screenshot_url_that_was_not_uploaded_for_it(client, db, url):
+def test_publish_refuses_a_screenshot_url_that_was_not_uploaded_for_it(
+    client, db, url
+):
     admin = make_user(db, role="admin")
     p = _draft(db)
     r = client.post(

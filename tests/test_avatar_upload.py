@@ -5,7 +5,6 @@ Held here: the photo is stored in our own R2 bucket as a 400px square with no
 metadata and nowhere else, the photo it replaces is deleted, a failed store
 keeps the old photo, and a file we cannot open ourselves is refused.
 """
-
 import io
 from unittest.mock import patch
 
@@ -30,18 +29,10 @@ HEIF_MIF1_HEADER = b"\x00\x00\x00\x18ftypmif1" + b"\x00" * 20
 NOT_IMAGE = b"hello, this is not an image at all"
 
 
-def _upload(
-    client, headers, data=None, filename="photo.jpg", content_type="image/jpeg"
-):
+def _upload(client, headers, data=None, filename="photo.jpg", content_type="image/jpeg"):
     return client.post(
         "/upload/avatar",
-        files={
-            "file": (
-                filename,
-                io.BytesIO(_photo() if data is None else data),
-                content_type,
-            )
-        },
+        files={"file": (filename, io.BytesIO(_photo() if data is None else data), content_type)},
         headers=headers,
     )
 
@@ -56,9 +47,7 @@ class TestAvatarUpload:
         assert user.avatar_url == resp.json()["url"]
 
     @pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP", "GIF"])
-    def test_stored_in_r2_as_a_400_square_under_her_key(
-        self, client, db, people_r2, fmt
-    ):
+    def test_stored_in_r2_as_a_400_square_under_her_key(self, client, db, people_r2, fmt):
         user = make_user(db)
         with patch("cloudinary.uploader.upload") as to_cloudinary:
             resp = _upload(client, auth_header(user), data=_photo(fmt))
@@ -67,9 +56,7 @@ class TestAvatarUpload:
         url = resp.json()["url"]
         pid = people_photos.photo_id(url)
         assert pid is not None
-        assert pid.startswith(
-            f"people/test/avatars/{image_ownership.owner_key(user.id)}/"
-        )
+        assert pid.startswith(f"people/test/avatars/{image_ownership.owner_key(user.id)}/")
         assert list(people_r2.objects) == [f"{pid}.jpg"]
         put = people_r2.objects[f"{pid}.jpg"]
         with Image.open(io.BytesIO(put["Body"])) as img:
@@ -78,11 +65,7 @@ class TestAvatarUpload:
         assert user.avatar_url == url
 
     def test_a_transparent_photo_gets_a_white_ground(self, client, db, people_r2):
-        resp = _upload(
-            client,
-            auth_header(make_user(db)),
-            data=_photo("PNG", mode="RGBA", color=(0, 0, 0, 0)),
-        )
+        resp = _upload(client, auth_header(make_user(db)), data=_photo("PNG", mode="RGBA", color=(0, 0, 0, 0)))
         assert resp.status_code == 200, resp.text
         [put] = people_r2.objects.values()
         with Image.open(io.BytesIO(put["Body"])) as img:
@@ -95,9 +78,7 @@ class TestAvatarUpload:
         assert first != second
         assert people_r2.deleted == [f"{people_photos.photo_id(first)}.jpg"]
 
-    def test_a_failed_store_is_an_error_and_keeps_the_old_photo(
-        self, client, db, people_r2
-    ):
+    def test_a_failed_store_is_an_error_and_keeps_the_old_photo(self, client, db, people_r2):
         user = make_user(db)
         old = _upload(client, auth_header(user)).json()["url"]
         with (
@@ -111,18 +92,14 @@ class TestAvatarUpload:
         db.refresh(user)
         assert user.avatar_url == old
 
-    def test_no_r2_on_a_server_with_cloudinary_fails_instead_of_falling_back(
-        self, client, db, monkeypatch
-    ):
+    def test_no_r2_on_a_server_with_cloudinary_fails_instead_of_falling_back(self, client, db, monkeypatch):
         monkeypatch.setattr("app.routers.upload.settings.cloudinary_cloud_name", "demo")
         with patch("cloudinary.uploader.upload") as to_cloudinary:
             resp = _upload(client, auth_header(make_user(db)))
         assert resp.status_code == 500
         to_cloudinary.assert_not_called()
 
-    @pytest.mark.parametrize(
-        "data", [HEIC_HEADER, HEIF_MIF1_HEADER, b"\xff\xd8\xff\xe0" + b"\x00" * 20]
-    )
+    @pytest.mark.parametrize("data", [HEIC_HEADER, HEIF_MIF1_HEADER, b"\xff\xd8\xff\xe0" + b"\x00" * 20])
     def test_a_file_we_cannot_open_is_refused(self, client, db, people_r2, data):
         resp = _upload(client, auth_header(make_user(db)), data=data)
         assert resp.status_code == 400
@@ -131,17 +108,9 @@ class TestAvatarUpload:
 
     def test_non_image_rejected_400(self, client, db):
         user = make_user(db)
-        resp = _upload(
-            client,
-            auth_header(user),
-            data=NOT_IMAGE,
-            filename="evil.txt",
-            content_type="text/plain",
-        )
+        resp = _upload(client, auth_header(user), data=NOT_IMAGE, filename="evil.txt", content_type="text/plain")
         assert resp.status_code == 400
-        assert "JPG" in detail_text(resp.json()["detail"]) or "PNG" in detail_text(
-            resp.json()["detail"]
-        )
+        assert "JPG" in detail_text(resp.json()["detail"]) or "PNG" in detail_text(resp.json()["detail"])
 
     def test_empty_file_rejected_400(self, client, db):
         user = make_user(db)

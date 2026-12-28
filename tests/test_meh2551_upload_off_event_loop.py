@@ -41,11 +41,9 @@ def test_cloudinary_upload_runs_off_the_event_loop(client, owner, path):
             on_loop.append(False)
         return {"secure_url": "https://res.cloudinary.com/demo/image/upload/x.jpg"}
 
-    with (
-        patch("app.routers.upload.settings") as s,
-        patch("cloudinary.uploader.upload", side_effect=fake_upload),
-        patch("cloudinary.config"),
-    ):
+    with patch("app.routers.upload.settings") as s, patch(
+        "cloudinary.uploader.upload", side_effect=fake_upload
+    ), patch("cloudinary.config"):
         s.cloudinary_cloud_name = "demo"
         s.cloudinary_api_key = "key"
         s.cloudinary_api_secret = "secret"
@@ -59,9 +57,7 @@ def test_cloudinary_upload_runs_off_the_event_loop(client, owner, path):
     assert on_loop == [False], f"{path}: cloudinary upload ran on the event loop"
 
 
-@pytest.mark.parametrize(
-    "path", ["/upload/avatar", "/upload/owner-photo", "/upload/person-photo/orders"]
-)
+@pytest.mark.parametrize("path", ["/upload/avatar", "/upload/owner-photo", "/upload/person-photo/orders"])
 def test_a_photo_of_a_person_is_cleaned_and_stored_off_the_event_loop(
     client, owner, people_r2, monkeypatch, path
 ):
