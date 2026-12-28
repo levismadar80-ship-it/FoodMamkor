@@ -516,7 +516,10 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     spots = pickup_spots(db, producer.id)  # MEH-4467
     _mirror_place(db, producer, payload, town_before, point_before)
     db.flush()  # the mirror may have added the row
-    tell_pickups_moved(db, producer, spots, background_tasks)
+    # A moved pin alone also writes the admin's address over the owner's
+    # (upsert_primary_branch_location): that is no news about the place.
+    if {"address", "city"} & payload.keys():
+        tell_pickups_moved(db, producer, spots, background_tasks)
 
     commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).

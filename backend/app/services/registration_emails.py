@@ -498,7 +498,7 @@ def send_registrant_details_changed(
     host = _one_line(m.host_name)
     _send_lines(
         to,
-        f"פרטים של «{title}» השתנו",
+        f"הפרטים של «{title}» השתנו",
         [
             f"{host} עדכנו את הפרטים של «{title}»:",
             *(f"{k}: {_one_line(v)}" for k, v in m.changes),

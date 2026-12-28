@@ -496,6 +496,16 @@ def test_an_order_at_the_main_place_follows_it(client, db, mails, request, door)
     assert "אילת" in text
 
 
+def test_a_pin_the_admin_moves_is_no_news(client, db, mails, request):
+    """The save also writes the admin's older address over the owner's."""
+    joined = _enter("order-place", db, client, request)
+    admin = make_user(db, role="admin", email="a@joined.example.com")
+    joined.item.address = "הזית 7"  # typed by the owner in her dashboard
+    db.commit()
+    url = f"/admin/producers/{joined.item.producer_id}"
+    assert _save(client, mails, admin, url, {"lat": 32.1, "lng": 34.9}) == []
+
+
 def test_only_a_group_that_is_collected_there_hears(client, db, mails, request):
     joined = _enter("group", db, client, request)
     gb = joined.item
@@ -522,6 +532,17 @@ def test_several_things_at_one_place_are_one_email(client, db, mails, request):
     db.commit()
     heard = _save(client, mails, joined.owner, joined.url, {"address": "הזית 1"})
     assert len(heard) == 1
+
+
+def test_a_bag_and_an_order_at_one_place_read_as_two(client, db, mails, request):
+    joined = _enter("order-place", db, client, request)
+    offer = _seed_offer(db, joined.item, qty_left=3, item_name="לחם")
+    row = RescueOrder(offer_id=offer.id, user_id=joined.hers.user_id, qty=1)
+    row.pickup_code = "0003"
+    db.add(row)
+    db.commit()
+    (text,) = _save(client, mails, joined.owner, joined.url, {"address": "הזית 1"})
+    assert "מקום האיסוף של הסל ששריינתם ושל ההזמנה שלכם" in text
 
 
 def test_a_groups_place_and_allergens_are_one_email(client, db, mails, request):

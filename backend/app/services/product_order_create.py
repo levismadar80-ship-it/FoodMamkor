@@ -306,14 +306,15 @@ def _check_business_burst(db: Session, producer_id: Any) -> None:
     than any real rush would — a velocity guard on top of the open-orders cap,
     so the board cannot be rushed to its ceiling in a burst. Counts site
     orders alone, open or closed, in the window: a flood of then-cancelled
-    orders still floods. Owner entries (`source` "owner") and repeat-job
-    orders never reach here (the caller skips them)."""
+    orders still floods. Owner entries (`source` "owner") and the weekly-repeat
+    job's orders neither count nor are checked."""
     since = utc_now() - BUSINESS_ORDER_BURST_WINDOW
     recent = (
         db.query(func.count(ProductOrder.id))
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrder.source == "site",
+            ProductOrder.repeat_id.is_(None),
             ProductOrder.created_at >= since,
         )
         .scalar()

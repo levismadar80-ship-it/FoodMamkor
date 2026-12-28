@@ -166,11 +166,16 @@ def _purge_inbound(db: Session, cutoff: datetime) -> int:
         newer.received_at > InboundMessage.received_at,
     )
     old = InboundMessage.received_at < cutoff
-    if held_by_ceiling(db, InboundMessage, old):
+    latest = db.execute(
+        select(InboundMessage.id, InboundMessage.body).where(old, ~followed)
+    ).all()
+    ids = [row_id for row_id, body in latest if not is_optout_word(body)]
+    # The opt-out words stay for good, so they do not count as due.
+    if held_by_ceiling(
+        db, InboundMessage, old & (followed | InboundMessage.id.in_(ids))
+    ):
         return 0
     total = delete_where_in_batches(db, InboundMessage, old & followed)
-    latest = db.execute(select(InboundMessage.id, InboundMessage.body).where(old)).all()
-    ids = [row_id for row_id, body in latest if not is_optout_word(body)]
     for start in range(0, len(ids), BATCH_SIZE):
         batch = ids[start : start + BATCH_SIZE]
         total += delete_where_in_batches(

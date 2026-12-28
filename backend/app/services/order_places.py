@@ -396,6 +396,7 @@ def _waiting_buyers(db: Session, producer_id: Any) -> list[tuple[str, Any, str, 
             GroupBuy.pickup_location_id.isnot(None),
             GroupBuyCommit.handed_at.is_(None),
             GroupBuyCommit.no_show_at.is_(None),
+            User.email_verified.is_(True),
             # A finished group with no pickup time may be long over.
             or_(
                 and_(
@@ -471,14 +472,14 @@ def tell_pickups_moved(
             hers = people.setdefault((email, news[at]), {})
             hers.setdefault(what, set()).add(url)
     for (email, text), things in people.items():
-        what = " ו".join(things)
+        what, of_what = " ו".join(things), " ושל ".join(things)
         urls = set().union(*things.values())
         url = urls.pop() if len(urls) == 1 else f"{settings.frontend_url}/my-orders"
         background_tasks.add_task(
             send_pickup_updated,
             email,
             f"{what} ב{producer.name}",
-            f"מקום האיסוף של {what} ב{producer.name} השתנה. {text} "
+            f"מקום האיסוף של {of_what} ב{producer.name} השתנה. {text} "
             "אם המקום לא מתאים לכם, דברו עם בית העסק.",
             ("לפרטים", url),
             test_cause=bool(producer.is_test),

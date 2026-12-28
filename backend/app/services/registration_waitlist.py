@@ -93,7 +93,9 @@ def places_to_offer(
     recurring = bool(getattr(item, "is_recurring", False))
     if has_started(item.event_date, item.event_time) and not recurring:  # type: ignore[arg-type]
         return 0
-    if isinstance(item, Experience) and d is not None:
+    if isinstance(item, Experience) and (
+        d is not None or sessions_svc.has_sessions(item)
+    ):
         # MEH-4467 (12): a place freed on a date is that date's only, and
         # only while the date is ahead (after its last date a workshop is one
         # pool again, which must not reach yesterday's waiting list).
