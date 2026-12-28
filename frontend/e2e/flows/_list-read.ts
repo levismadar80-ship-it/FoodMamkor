@@ -1,0 +1,39 @@
+/**
+ * Module:   _list-read
+ * Purpose:  Read the public list of businesses from a test, and wait out the
+ *           backend's per-address limit when it answers 429.
+ * Does NOT: hide any other answer. A 5xx, a 404 or an empty list comes back on
+ *           the first try, and a page that shows a 429 to a visitor is the
+ *           page's own test, not this one.
+ * Related:  e2e/login-retry.ts (the wait itself) · backend/app/routers/producers.py
+ *           (`GET /producers`, 120 a minute per address)
+ * History:  MEH-4467 (creation).
+ *
+ * In CI the two browsers, the site's own server and the tests' reads all leave
+ * from the runner's one address, so they share one visitor's 120 a minute. On
+ * 28/12/2026 the browsers alone asked 97 times inside a minute (run
+ * 52212173161) and the next test's own read of the list was refused, twice, a
+ * second apart. The backend says when the minute ends (`Retry-After`), so the
+ * read waits until then. The wait is added to the test's time: it is the
+ * runner's, not the page's.
+ */
+import { test } from "@playwright/test";
+import type { APIRequestContext, APIResponse } from "@playwright/test";
+import { withRateLimitRetry } from "../login-retry";
+
+export async function readList(request: APIRequestContext, url: string): Promise<APIResponse> {
+  const info = test.info();
+  // Read once: in a `beforeAll` hook setTimeout changes the hook's time, while
+  // `timeout` keeps answering with the test's, so a second wait adds to a sum.
+  const own = info.timeout;
+  let waited = 0;
+  const { response } = await withRateLimitRetry(() => request.get(url), {
+    onRetry: ({ waitMs }) => {
+      waited += waitMs;
+      // 0 means no limit, and must stay 0.
+      if (own > 0) info.setTimeout(own + waited);
+      info.annotations.push({ type: "rate-limited", description: `${url}: waited ${Math.round(waitMs / 1000)} s` });
+    },
+  });
+  return response;
+}

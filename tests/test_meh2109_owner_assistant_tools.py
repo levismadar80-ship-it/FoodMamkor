@@ -11,12 +11,13 @@ from __future__ import annotations
 import inspect
 from types import SimpleNamespace
 
+import pytest
+
 from app.config import settings
 from app.routers import chat, chat_owner
 from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
-from app.services import mcp_customer_details
+from app.services import mcp_customer_details, owner_assistant, owner_guides
 from app.services import owner_assistant_tools as tools
-from app.services import owner_guides
 from conftest import make_producer, make_user
 
 NEW_SHORT = "לחם מחמצת שנאפה הבוקר"
@@ -49,6 +50,12 @@ def _scripted(monkeypatch, rounds):
                 calls.append(kwargs)
                 return SimpleNamespace(content=queue.pop(0) if queue else [])
 
+        def with_options(self, **options):
+            def create(**kwargs):  # the call is recorded with its own options
+                return self.messages.create(**options, **kwargs)
+
+            return SimpleNamespace(messages=SimpleNamespace(create=create))
+
     monkeypatch.setattr(chat, "_get_client", lambda: _Client())
     monkeypatch.setattr(chat, "_global_chat_allowed", lambda: True)
     return calls
@@ -62,8 +69,8 @@ def _text(text):
     return SimpleNamespace(type="text", text=text)
 
 
-def _ask(db, user, text):
-    body = OwnerChatRequest(messages=[{"role": "user", "content": text}])
+def _ask(db, user, text, locale="he"):
+    body = OwnerChatRequest(messages=[{"role": "user", "content": text}], locale=locale)
     return inspect.unwrap(chat_owner.owner_chat)(_request(), body, user, db)
 
 
@@ -362,11 +369,246 @@ def test_the_model_answers_from_a_guide(db, monkeypatch):
         [[_use("read_guide", {"guide": "getting_paid"})], [_text("תשובה לפי המדריך")]],
     )
     out = _ask(db, user, "איך לקוחות משלמים לי?")
-    assert out.reply == "תשובה לפי המדריך"
+    # Ends with the guide's link even when the model leaves it out (27/12).
+    assert out.reply.startswith("תשובה לפי המדריך")
+    assert out.reply.endswith("/about/for-businesses/guides/getting-paid")
     result = _tool_results(calls[1])[0]
     assert result["is_error"] is False
     assert "/about/for-businesses/guides/getting-paid" in result["content"]
     assert "ביט" in result["content"]
+
+
+def test_an_answer_that_already_links_the_guide_is_left_as_it_is(db, monkeypatch):
+    user, _ = _owner(db)
+    answer = "כך מוסיפים ביט. /about/for-businesses/guides/getting-paid"
+    _scripted(
+        monkeypatch,
+        [[_use("read_guide", {"guide": "getting_paid"})], [_text(answer)]],
+    )
+    assert _ask(db, user, "איך לקוחות משלמים לי?").reply == answer
+
+
+def test_an_english_answer_gets_the_link_in_english(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("read_guide", {"guide": "getting_paid"})],
+            [_text("Customers pay you directly.")],
+        ],
+    )
+    reply = _ask(db, user, "How do customers pay me?", locale="en").reply
+    assert reply.endswith("The full guide: /about/for-businesses/guides/getting-paid")
+    assert "המדריך" not in reply
+
+
+def test_the_link_goes_once_after_the_last_text_block(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("read_guide", {"guide": "getting_paid"})],
+            [_text("חלק ראשון."), _text("חלק שני.")],
+        ],
+    )
+    reply = _ask(db, user, "איך לקוחות משלמים לי?").reply
+    assert reply.count("/about/for-businesses/guides/getting-paid") == 1
+    assert reply.endswith("/about/for-businesses/guides/getting-paid")
+
+
+def test_an_unknown_guide_adds_no_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch, [[_use("read_guide", {"guide": "nope"})], [_text("אין מדריך כזה")]]
+    )
+    assert _ask(db, user, "שאלה").reply == "אין מדריך כזה"
+
+
+def test_a_guide_tag_becomes_its_link_and_never_reaches_her(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("צלמו ליד חלון.\n[מדריך: product_photography]")]])
+    reply = _ask(db, user, "איך לצלם?").reply
+    assert "[מדריך" not in reply
+    assert reply.endswith(
+        "המדריך המלא: /about/for-businesses/guides/product-photography"
+    )
+
+
+def test_a_tag_in_a_block_of_its_own_still_gives_the_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch,
+        [[_text("צלמו ליד חלון."), _text("[מדריך: product_photography]")]],
+    )
+    assert _ask(db, user, "איך לצלם?").reply == (
+        "צלמו ליד חלון.\n\nהמדריך המלא: /about/for-businesses/guides/product-photography"
+    )
+
+
+def test_a_tag_with_no_words_invents_no_answer(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("[מדריך: product_photography]")]])
+    assert _ask(db, user, "איך לצלם?").reply == chat_owner.LINES["he"]["unclear"]
+
+
+def test_an_answer_with_no_tag_is_asked_for_it_once(db, monkeypatch):
+    """Staging 27/12: two good answers came with no tag, so with no link."""
+    user, _ = _owner(db)
+    calls = _scripted(
+        monkeypatch,
+        [[_text("מחשבים חומרי גלם וזמן.")], [_text("[מדריך: product_pricing]")]],
+    )
+    reply = _ask(db, user, "איך מתמחרים ריבה?").reply
+    assert reply == (
+        "מחשבים חומרי גלם וזמן.\n\n"
+        "המדריך המלא: /about/for-businesses/guides/product-pricing"
+    )
+    # Same system and tools, so the cached prompt is read and not paid again.
+    assert calls[1]["system"] == calls[0]["system"]
+    assert calls[1]["tools"] == calls[0]["tools"]
+    # Her answer is ready: the tag gets one short attempt.
+    assert (calls[1]["max_retries"], calls[1]["timeout"]) == (0, 5.0)
+    assert len(calls) == 2
+
+
+def test_an_answer_that_says_no_guide_fits_is_not_asked_again(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("שלום\n[מדריך: none]")]])
+    assert _ask(db, user, "שלום").reply == "שלום"
+    assert len(calls) == 1
+
+
+def test_a_failed_question_for_the_tag_keeps_her_answer(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("תשובה טובה")]])
+    client = chat._get_client()
+    first = client.messages.create
+    tries = []
+
+    def create(**kwargs):
+        tries.append(1)
+        if len(tries) > 1:
+            raise TimeoutError
+        return first(**kwargs)
+
+    monkeypatch.setattr(client.messages, "create", staticmethod(create))
+    monkeypatch.setattr(chat, "_get_client", lambda: client)
+    assert _ask(db, user, "שאלה").reply == "תשובה טובה"
+    assert len(tries) == 2
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_a_tag_of_the_bags_guide_links_only_while_bags_are_on(db, monkeypatch, on):
+    user, _ = _owner(db)
+    monkeypatch.setattr(chat, "_rescue_knowledge", lambda: "סלים" if on else None)
+    _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: rescue]")]])
+    reply = _ask(db, user, "איך מוכרים סלי הפתעה?").reply
+    assert ("/join/rescue" in reply) is on
+
+
+@pytest.mark.parametrize(
+    ("question", "locale", "language"),
+    [
+        ("How do customers pay me?", "he", "en"),
+        ("How do I price חלה?", "he", "en"),
+        ("איך מחברים Google Business Profile?", "en", "he"),
+        ("Instagram לא מתחבר", "en", "he"),
+        ("Instagram", "he", "he"),
+        ("https://www.example.com/my-shop", "he", "he"),
+        ("instagram.com/laluna.bakery", "he", "he"),
+        ("050-1234567", "en", "en"),
+        ("", "he", "he"),
+    ],
+)
+def test_the_answer_is_in_the_language_of_her_question(question, locale, language):
+    assert owner_assistant.answer_language(question, locale) == language
+
+
+def test_an_english_question_on_the_hebrew_site_is_answered_in_english(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("They pay you.\n[מדריך: getting_paid]")]])
+    reply = _ask(db, user, "How do customers pay me?").reply
+    assert calls[0]["system"][-1]["text"].startswith("Answer language: English")
+    assert reply.endswith("The full guide: /about/for-businesses/guides/getting-paid")
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "[מדריך: product-photography]",
+        "[מדריך: orders, rescue]",
+        "[מדריך: pro",
+        "[Guide: pro",
+    ],
+)
+def test_a_broken_or_cut_tag_never_reaches_her(db, monkeypatch, tag):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n{tag}")]])
+    assert _ask(db, user, "שאלה").reply == "תשובה."
+
+
+def test_a_capitalized_english_tag_is_a_tag(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("Add costs.\n[Guide: product_pricing]")]])
+    assert _ask(db, user, "How do I price jam?").reply == (
+        "Add costs.\n\nThe full guide: /about/for-businesses/guides/product-pricing"
+    )
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("stop", ["client", "budget"])
+@pytest.mark.parametrize(
+    ("question", "locale", "language"),
+    [("How do I price jam?", "he", "en"), ("איך מתמחרים ריבה?", "en", "he")],
+)
+def test_the_offline_line_is_in_her_questions_language(
+    db, monkeypatch, stop, question, locale, language
+):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [])
+    if stop == "client":
+        monkeypatch.setattr(chat, "_get_client", lambda: None)
+    else:
+        monkeypatch.setattr(chat_owner.ai_budget, "allow", lambda _tier: False)
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply == chat_owner.LINES[language]["offline"]
+    assert calls == []
+
+
+def test_a_tab_a_guide_names_carries_its_path():
+    block = owner_guides.prompt_block(False)
+    assert "לשונית «הזמנות» (/producer/dashboard/orders)" in block
+    assert "לשונית «כלים» (/producer/dashboard/tools)" in block
+
+
+def test_a_tag_that_names_no_guide_is_dropped_without_a_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: nope]")]])
+    assert _ask(db, user, "שאלה").reply == "תשובה."
+
+
+def test_the_guides_are_in_the_cached_prompt_and_no_tool_is_needed(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("שלום")]])
+    _ask(db, user, "מה קורה להזמנה אם לא עניתי עליה?")
+    system = calls[0]["system"]
+    assert "/join/orders" in system[0]["text"] and "24 שעות" in system[0]["text"]
+    assert "read_guide" not in [t["name"] for t in calls[0]["tools"]]
+    assert system[-1]["text"].startswith("שפת התשובה: עברית")
+
+
+def test_a_hebrew_question_on_the_english_site_is_answered_in_hebrew(db, monkeypatch):
+    user, _ = _owner(db)
+    calls = _scripted(monkeypatch, [[_text("תשובה.\n[מדריך: getting_paid]")]])
+    reply = _ask(db, user, "איך לקוחות משלמים לי?", locale="en").reply
+    assert calls[0]["system"][-1]["text"].startswith("שפת התשובה: עברית")
+    assert reply.endswith("המדריך המלא: /about/for-businesses/guides/getting-paid")
+
+
+def test_an_answer_with_no_guide_gets_no_link(db, monkeypatch):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("שלום")]])
+    assert _ask(db, user, "שלום").reply == "שלום"
 
 
 def test_an_unknown_guide_is_an_error_and_not_a_crash(db, monkeypatch):
@@ -380,7 +622,9 @@ def test_an_unknown_guide_is_an_error_and_not_a_crash(db, monkeypatch):
 
 def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
     def keys(on):
-        return owner_guides.guide_tool(on)["input_schema"]["properties"]["guide"]["enum"]
+        return owner_guides.guide_tool(on)["input_schema"]["properties"]["guide"][
+            "enum"
+        ]
 
     assert "rescue" in keys(True)
     assert "rescue" not in keys(False)
@@ -388,6 +632,8 @@ def test_the_surprise_bags_guide_is_offered_only_while_bags_are_on():
 
 
 def test_no_guide_is_cut_on_its_way_to_the_model():
-    for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"]["enum"]:
-        text, is_error = owner_guides.read_guide({"guide": key})
+    for key in owner_guides.guide_tool(True)["input_schema"]["properties"]["guide"][
+        "enum"
+    ]:
+        text, is_error = owner_guides.read_guide({"guide": key}, True)
         assert not is_error and len(text) < tools.RESULT_MAX

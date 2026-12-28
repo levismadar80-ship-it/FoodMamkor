@@ -7,7 +7,7 @@
  */
 import { createElement } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -101,7 +101,7 @@ describe("a change the assistant prepared", () => {
     expect(screen.getByTestId("owner-assistant-change-kind").textContent).toBe(C.tools.update_order_status);
   });
 
-  const rowsOf = () => [...screen.getByTestId("owner-assistant-change-values").querySelectorAll("li")].map((li) => li.textContent);
+  const rowsOf = () => within(screen.getByTestId("owner-assistant-change-values")).getAllByRole("listitem").map((li) => li.textContent);
 
   it("shows the values the button will save, whatever the answer above says", async () => {
     const args = {

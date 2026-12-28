@@ -125,7 +125,7 @@ describe("MEH-3526 StaffCard", () => {
     listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
     inviteStaff.mockRejectedValueOnce({ response: { status: 403, data: { detail: { code: "email_unverified", message: "צריך לאמת את כתובת המייל" } } } });
     renderCard();
-    const field = (await screen.findByTestId("staff-email")).querySelector("input") ?? screen.getByTestId("staff-email");
+    const field = await screen.findByTestId("staff-email");
     fireEvent.change(field, { target: { value: "new@example.com" } });
     fireEvent.submit(screen.getByTestId("staff-invite-form"));
     expect(await screen.findByTestId("unverified-email-notice")).toHaveTextContent(he.auth.verify.resend);
@@ -136,7 +136,7 @@ describe("MEH-3526 StaffCard", () => {
     listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
     inviteStaff.mockResolvedValueOnce(row(9, { status: "pending" })).mockRejectedValueOnce({ response: { status: 409, data: { detail: "הכתובת הזאת כבר בצוות של בית העסק." } } });
     renderCard();
-    const field = (await screen.findByTestId("staff-email")).querySelector("input") ?? screen.getByTestId("staff-email");
+    const field = await screen.findByTestId("staff-email");
     fireEvent.change(field, { target: { value: "new@example.com" } });
     fireEvent.submit(screen.getByTestId("staff-invite-form"));
     expect(await screen.findByTestId("staff-message")).toHaveTextContent("new@example.com");

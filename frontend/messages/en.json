@@ -1640,6 +1640,8 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
+        "next_pickup_from": "Pickup {rel, select, today {today} tomorrow {tomorrow} other {{day}}}, from {time}",
+        "next_pickup_day": "Pickup {rel, select, today {today} tomorrow {tomorrow} other {{day}}}",
         "order_lead": "{days, plural, =7 {Order at least a week ahead} =14 {Order at least two weeks ahead} one {Order at least a day ahead} other {Order at least # days ahead}}",
         "availability_confirmed": "The business confirmed its availability is current · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
@@ -14327,7 +14329,6 @@
     "stopped": "The business stopped this card. New orders are not counted."
   },
   "order_repeat": {
-    "shop_line": "Buy here every week? Sign in and set up a standing order, and stop it whenever you like.",
     "sheet_label": "Order this again every week",
     "sheet_hint": "Every {day} at {time}, at that week's price. You can stop any time.",
     "sheet_hint_no_slot": "Once you pick a time, the same order is sent again every week on the same day and time.",

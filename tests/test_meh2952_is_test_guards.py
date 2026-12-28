@@ -298,10 +298,9 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "POST review: a resource of the page itself, chunk 3",
     ),
     "backend/app/services/approved_edit_moderation.py": (
-        5,
-        "the owner's own save: AI check + admin ping only for an approved page"
-        " (MEH-4184 adds the event / group-buy check; MEH-4242 the list-name"
-        " check for variants, groups and the rescue bag)",
+        1,
+        "the owner's own save: _is_checked, the one rule for whose text the AI"
+        " reads, a live or a paused page (MEH-4900; five copies before it)",
     ),
     "backend/app/services/onboarding_followup.py": (
         1,
@@ -331,7 +330,8 @@ def _is_approved(node: ast.AST) -> bool:
 
 def inline_approved_checks(source: str) -> int:
     """Hand-written producer-approved checks: `x.status ==/!= "approved"` in
-    either order (multi-line included), or `x.status.in_([... "approved" ...])`.
+    either order (multi-line included), `x.status.in_([... "approved" ...])`, or
+    `x.status in / not in (... "approved" ...)`.
     Parsed, so comments and docstrings never count."""
     n = 0
     for node in ast.walk(ast.parse(source)):
@@ -340,6 +340,13 @@ def inline_approved_checks(source: str) -> int:
             if isinstance(node.ops[0], (ast.Eq, ast.NotEq)) and (
                 (_is_producer_status(left) and _is_approved(right))
                 or (_is_producer_status(right) and _is_approved(left))
+            ):
+                n += 1
+            elif (
+                isinstance(node.ops[0], (ast.In, ast.NotIn))
+                and _is_producer_status(left)
+                and isinstance(right, (ast.List, ast.Tuple, ast.Set))
+                and any(_is_approved(e) for e in right.elts)
             ):
                 n += 1
         elif (
@@ -377,6 +384,9 @@ class TestInlineApprovedChecks:
         assert (
             inline_approved_checks('Producer.status.in_(["approved", "pending"])') == 1
         )
+        assert inline_approved_checks('producer.status in ("approved", "x")') == 1
+        assert inline_approved_checks('p.status not in {"approved"}') == 1
+        assert inline_approved_checks('producer.status in ("pending",)') == 0
         real = (BACKEND / "app/routers/organizers.py").read_text("utf-8")
         assert inline_approved_checks(real) == 1
 

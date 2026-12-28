@@ -38,12 +38,22 @@ const END_FOR = "mehamakor.order_push_end";
 const HOLD_CACHE = "order-push";
 const HOLD_KEY = "/order-push-ended";
 
-/** @param {string} key @param {string} value */
-function keep(key, value) {
+// Each key is written by its own name: BrowserStorageKeys.test.js reads them.
+/** @param {string} accountId */
+function keepEnd(accountId) {
   try {
-    localStorage.setItem(key, value);
+    localStorage.setItem(END_FOR, accountId);
   } catch {
-    // Storage blocked: only the later retry or return is lost.
+    // Storage blocked: only the later retry is lost.
+  }
+}
+
+/** @param {string} accountId */
+function keepReturn(accountId) {
+  try {
+    localStorage.setItem(BACK_FOR, accountId);
+  } catch {
+    // Storage blocked: only the later return is lost.
   }
 }
 
@@ -72,7 +82,7 @@ async function endHere(accountId) {
     }
     // Written before the request: offline, a timeout or a closed page leaves it
     // for the next try (settleOrderPushHere).
-    keep(END_FOR, accountId ?? "");
+    keepEnd(accountId ?? "");
     held = holdName(); // not waited for: the page may be closing
     // Not lib/api.js: the session is ending, and a refresh there could bring it
     // back. The address in the body is what the server goes by. keepalive: it
@@ -89,7 +99,7 @@ async function endHere(accountId) {
     // Busy or broken for now: ask again later. Any other refusal is final.
     if (!res.ok && (res.status >= 500 || res.status === 408 || res.status === 429)) return;
     const { subscribed } = res.ok ? await res.json() : { subscribed: false };
-    if (subscribed && accountId) keep(BACK_FOR, accountId);
+    if (subscribed && accountId) keepReturn(accountId);
     await held;
     await orderPushEndSettled();
   } catch {

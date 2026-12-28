@@ -342,7 +342,8 @@ def liveness() -> dict[str, Any]:
 
 @router.get("/health/readiness", response_model=None)
 @router.head("/health/readiness", response_model=None)
-@limiter.limit("120/minute")  # MEH-4900: it asks the database, like the others here
+# DO NOT add a rate limit here: the deploy healthcheck polls it, and a 429 is a
+# failed deploy (test_meh1979). db_bulkhead.py bounds what it asks the database.
 def readiness(request: Request) -> dict[str, Any] | JSONResponse:
     db_state = getattr(request.app.state, "db_init_status", "not_scheduled")
 

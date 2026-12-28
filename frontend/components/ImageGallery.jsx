@@ -493,23 +493,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
           />
         ))}
       </Pressable>
-      {images.length > 1 && (
-        <>
-          {/* MEH-1047 chunk 2: thin gold progress bar (replaces the dots).
-              Fill width tracks the current slide; decorative — swipe drives
-              navigation, tap opens the lightbox for full arrow-key nav. */}
-          <div
-            className="absolute bottom-0 inset-x-0 h-1 bg-white/30"
-            data-testid="gallery-progress"
-            aria-hidden="true"
-          >
-            <div
-              className="h-full bg-current text-accent transition-[width] duration-base ease-quart"
-              style={{ width: `${((current + 1) / images.length) * 100}%` }}
-            />
-          </div>
-        </>
-      )}
     </div>
     {/* MEH-1334: mobile overlay for the imaged state — pinned over the hero
         corner. MEH-2671: moved to top-END (left, RTL) with the heart leading,
@@ -533,9 +516,10 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     )}
     {images.length > 1 && (
       <div
+        // 56px up: the business card covers the photo's last 44px on a phone.
         // A business with a video has «סרטון» in that corner: the counter
         // stands above it.
-        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-16" : "bottom-4"}`}
+        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
         data-testid="gallery-counter"
       >
         {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}
@@ -573,19 +557,21 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // Before React knows how the visitor arrived the arrow is in the HTML,
       // hidden (data-from-map-only, globals.css): the chip then takes the
       // corner itself, so it does not move 48px after load.
-      className={`absolute bottom-4 end-4 md:bottom-auto md:end-auto md:start-5 z-20 ${backButton ? "md:top-[4.25rem] md:[html:not([data-from-map])_div:has(>[data-from-map-only])~&]:top-5" : "md:top-5"}`}
+      className={`absolute bottom-14 end-4 md:bottom-auto md:end-auto md:start-5 z-20 ${backButton ? "md:top-[4.25rem] md:[html:not([data-from-map])_div:has(>[data-from-map-only])~&]:top-5" : "md:top-5"}`}
     />
     {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
         ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
         corner is free on both layouts: the back arrow is top-start, the
         circles top-end, the counter and «כל התמונות» bottom-end. pointer-events-none so a tap
-        there still opens the photo. */}
+        there still opens the photo.
+        27/12: from lg only. Below it the logo stands in the business card,
+        beside the name (ProducerDetail). */}
     <BusinessLogo
       url={logoUrl}
       size={72}
       // React holds the movement up to 500 ms for an eager <img> inside it.
       loading="lazy"
-      className="absolute bottom-4 start-4 md:bottom-5 md:start-5 z-10 ring-4 ring-surface shadow-sm pointer-events-none"
+      className="max-lg:hidden absolute bottom-5 start-5 z-10 ring-4 ring-surface shadow-sm pointer-events-none"
     />
     </div>
     </ViewTransition>
