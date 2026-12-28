@@ -59,7 +59,10 @@ export function parseIndex(text) {
 
 export const formatIndex = (rows) => [COLUMNS, ...rows.map((r) => COLUMNS.map((c) => String(r[c] ?? "").replace(/[\t\n]/g, " ")))].map((r) => r.join("\t")).join("\n") + "\n";
 
-/** The file is a whole JPEG or PNG: right first bytes and right last ones (the middle is not read). */
+/**
+ * The file looks like a whole JPEG or PNG: right first bytes and right last ones.
+ * A cheap look at the ends only; the sweep also draws a file before it relies on it.
+ */
 export function isPicture(file) {
   let fd;
   try {

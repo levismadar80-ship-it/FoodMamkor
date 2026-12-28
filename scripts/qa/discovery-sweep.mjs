@@ -259,6 +259,17 @@ export function reuseRefused({ local, commit }, head = localCommit()) {
   return resolveCommit(commit) === head ? null : `the address runs ${resolveCommit(commit)} and this checkout is ${head ?? "edited and not committed"}`;
 }
 
+/** The browser can draw the whole file: isPicture reads only its ends. `blank` is an empty page. */
+export async function decodes(blank, file) {
+  const url = `data:image/${/\.png$/i.test(file) ? "png" : "jpeg"};base64,${readFileSync(file).toString("base64")}`;
+  return blank.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img.naturalWidth > 0 && img.naturalHeight > 0;
+  }, url).catch(() => false);
+}
+
 /** A picture with a hole in it: not a picture of the page, so it is not shared. */
 const HOLE = /Still loading|Broken image|visual resource/;
 const hole = (r) => r.partial || r.problems.some((p) => HOLE.test(p));
@@ -498,6 +509,7 @@ async function main() {
     screens.push({ vpName, ctx, page, blocked });
   }
 
+  const blank = pictured.size ? await browser.newPage() : null;
   const layouts = new Map(); // path → { width: collectLayout() }
   const visit = async ({ vpName, page, blocked }, route, path) => {
     blocked.visual = 0;
@@ -516,7 +528,8 @@ async function main() {
           const p = (h || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/(he|en)(?=\/|$)/, "").replace(/[?#].*$/, "");
           if (p.startsWith("/")) hrefs.add(p || "/");
         }
-        row.picture = pictured.get(`${path} ${vpName}`) ?? null;
+        const earlier = pictured.get(`${path} ${vpName}`);
+        row.picture = earlier && (await decodes(blank, earlier.file)) ? earlier : null;
         const photograph = async () => {
           // A map differs on every shot: not a change (screens.mjs save).
           row.ignore = await page.$$eval(".leaflet-container, [data-screens-ignore]", (els) =>
@@ -550,6 +563,7 @@ async function main() {
           const st = await discoveryStates(page, { interactive: a.local });
           row.problems.push(...st.problems);
           row.states = st.ran;
+          row.stateProblems = st.problems.length;
         }
         // The earlier picture may show other content: a finding gets its own,
         // from a fresh load, because the checks above scroll, open and go back.
@@ -631,7 +645,7 @@ async function main() {
     "Read every screen below against docs/qa/discovery-page-checklist.md, then the pages the PR changed.",
     ...coverage.partial.map((p) => "Partial only: " + p.route + " missing widths " + p.missing.join(", ")),
     "",
-    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot ? `![](${r.shot})` : "", r.picture ? `Earlier picture (${r.picture.commit}, ${r.picture.taken.slice(0, 10)}), for reference, not proof of what is below: ${r.picture.file}` : "", ...r.problems.map((p) => `- ${p}`), ""]),
+    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot ? `![](${r.shot})` : "", r.picture ? `Earlier picture (${r.picture.commit}, ${r.picture.taken.slice(0, 10)}), for reference, not proof of what is below${a.local ? "" : "; the version of this address is what --commit said, not read from the site"}: ${r.picture.file}` : "", r.stateProblems ? "No picture of the scrolled or opened state: a picture here shows the page as it opens." : "", ...r.problems.map((p) => `- ${p}`), ""]),
   ];
   writeFileSync(join(a.out, "flagged.md"), md.join("\n"));
 

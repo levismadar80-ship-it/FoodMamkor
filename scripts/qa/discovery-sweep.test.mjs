@@ -323,9 +323,10 @@ test("end to end: one withheld width makes a real sweep partial, not covered", a
   assert.match(r.flagged, /Partial only: \/ missing widths 390/);
 });
 
-// The smallest whole files: a 1x1 PNG, and a JPEG's first and last bytes.
+// Real pictures: a 1x1 PNG and an 8x8 JPEG. HOLLOW has a JPEG's ends and nothing to draw.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-const JPG = Buffer.from("ffd8ffe000104a46494600010100000100010000ffd9", "hex");
+const JPG = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////////////////////////////////////wAALCAAIAAgBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8Ad//Z", "base64");
+const HOLLOW = Buffer.from("ffd8ffe000104a46494600010100000100010000ffd9", "hex");
 
 /** A picture set with one guest picture at 390. `bytes` null: the row has no file. */
 function storeWith(route, file, bytes) {
@@ -348,7 +349,7 @@ test("a file is a picture only when it is whole", () => {
   assert.equal(isPicture(file("a.png", PNG)), true);
   assert.equal(isPicture(file("a.jpg", JPG)), true);
   assert.equal(isPicture(file("cut.png", PNG.subarray(0, 40))), false);
-  assert.equal(isPicture(file("cut.jpg", JPG.subarray(0, 12))), false);
+  assert.equal(isPicture(file("cut.jpg", JPG.subarray(0, 60))), false);
   assert.equal(isPicture(file("text.jpg", "x")), false);
   assert.equal(isPicture(file("empty.jpg", "")), false);
   assert.equal(isPicture(join(dir, "missing.jpg")), false);
@@ -381,14 +382,26 @@ test("end to end: same code, other content with a finding: photographed as it is
   assert.match(r.flagged, /for reference, not proof/);
 });
 
+test("end to end: a finding seen only after scrolling gets a page picture and says the state itself has none", async () => {
+  const store = storeWith("/", "home.jpg", JPG);
+  const bar = `<header style="position:fixed;top:0;inset-inline:0;height:61px;background:#2e6853"></header>
+    <div style="padding-top:61px"><div data-testid="producers-sticky-controls" style="position:sticky;top:36px;height:48px">מיון</div><div style="height:3000px"></div></div>`;
+  const r = await sweepAgainst(page(bar), { shots: true, env: { SCREENS_DIR: store }, args: ["--widths", "390", "--no-band"] });
+  const row = r.report.find((x) => x.path === "/" && x.metrics);
+  assert.equal(row.stateProblems, 1, JSON.stringify(row.problems));
+  assert.ok(row.shot);
+  assert.match(r.flagged, /No picture of the scrolled or opened state/);
+});
+
 test("end to end: a broken or missing picture, or an address on another commit, does not save the photograph", async () => {
   const runs = await Promise.all([
     sweepHome(storeWith("/", "home.jpg", "x"), ""),
     sweepHome(storeWith("/", "home.jpg", null), ""),
+    sweepHome(storeWith("/", "home.jpg", HOLLOW), ""),
     sweepHome(storeWith("/", "home.jpg", JPG), "", "--commit", "0123456789"),
   ]);
   for (const r of runs) assert.deepEqual(r.seen, { 390: [true, null], 1280: [true, null] }, r.stdout);
-  assert.match(runs[2].stdout, /no earlier picture counts as current/);
+  assert.match(runs[3].stdout, /no earlier picture counts as current/);
 });
 
 test("end to end: the sample page is one the site links to, not an old address of the picture set", async () => {
