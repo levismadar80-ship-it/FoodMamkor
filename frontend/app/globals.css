@@ -37,19 +37,22 @@
      else (a row, a card, words) dims. Under reduced motion both dim. Zero
      specificity, and a control with `.press` or an `active:` class of its own is
      left alone, and so is one inside a pill that answers for it
-     (`has-[:active]:`, the search bar and the bottom bar). Pressing a heart inside a card does not press the card. A chosen
-     box, a switch and a field show the press by themselves.
+     (`has-[:active]:`, the search bar and the bottom bar). Pressing a heart
+     inside a card does not press the card. A chosen box, a switch and a field
+     show the press by themselves.
+     `[class~=]`, not `.rounded-full`: Tailwind copies a rule of this layer once
+     for every variant of a class it names, and one copy does not parse.
      Guard: __tests__/PressReactionGuard.test.js. */
   :where(a[href], button, summary, [role="button"], [role="option"], label:has(input[type="file"])):where(:active):where(:not(:disabled, [aria-disabled="true"], [role="switch"], .press, [class*="active:"], [class*="has-[:active]"] *, :has(:is(a[href], button, [role="button"]):active))) {
     opacity: 0.6;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :where(a[href], button):where(.rounded-full):where(:active):where(:not(:disabled, [aria-disabled="true"], [role="switch"], .press, [class*="active:"], [class*="has-[:active]"] *, :has(:is(a[href], button, [role="button"]):active))) {
+    :where(a[href], button):where([class~="rounded-full"]):where(:active):where(:not(:disabled, [aria-disabled="true"], [role="switch"], .press, [class*="active:"], [class*="has-[:active]"] *, :has(:is(a[href], button, [role="button"]):active))) {
       opacity: 1;
       scale: 0.97;
     }
     /* Keeps the full hit area while the pill is smaller, as .press does. */
-    :where(a[href], button):where(.rounded-full):where(:active):where(:not(:disabled, .press, [class*="active:"], [class*="has-[:active]"] *))::after {
+    :where(a[href], button):where([class~="rounded-full"]):where(:active):where(:not(:disabled, .press, [class*="active:"], [class*="has-[:active]"] *))::after {
       content: "";
       position: absolute;
       inset: -3%;

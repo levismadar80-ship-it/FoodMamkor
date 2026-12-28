@@ -49,7 +49,7 @@ describe("a press shows on every control (MEH-4467)", () => {
   it("a pill or a circle shrinks as ui/Button does, only where motion is welcome", () => {
     const pill = pressRules.find((r) => value(r, "scale"));
     expect(media(pill)).toContain("no-preference");
-    expect(pill.selector).toContain(".rounded-full");
+    expect(pill.selector).toContain('[class~="rounded-full"]');
     let button;
     css.walkRules(".press:active", (r) => {
       if (value(r, "scale")) button = value(r, "scale");
