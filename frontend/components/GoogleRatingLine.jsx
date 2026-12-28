@@ -93,7 +93,12 @@ function Stars({ rating, size }) {
         const left = halves - i * 2;
         return (
           <span key={i} className="relative inline-flex">
-            <Star size={size} weight="fill" className={left >= 2 ? "text-accent" : "text-border"} />
+            {/* Under a half star, a gold outline: the pale half looked cut off (as in StarRow). */}
+            <Star
+              size={size}
+              weight={left === 1 ? "regular" : "fill"}
+              className={left >= 1 ? "text-accent" : "text-border"}
+            />
             {left === 1 && (
               <StarHalf size={size} weight="fill" className="absolute inset-0 text-accent" data-testid="google-rating-half-star" />
             )}

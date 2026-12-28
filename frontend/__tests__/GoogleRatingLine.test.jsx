@@ -72,6 +72,8 @@ describe("GoogleRatingChip + card (MEH-4050)", () => {
     expect(chip.textContent).toContain("Google Maps");
     // 4.5 → four full stars + one half star.
     expect(chip.querySelectorAll('[data-testid="google-rating-half-star"]')).toHaveLength(1);
+    // The half star keeps a gold outline: no pale star is left in 4.5.
+    expect(chip.querySelectorAll('[data-testid="google-rating-stars"] .text-border')).toHaveLength(0);
   });
 
   it("reviews card: title, big number, count and the read-on-Google link", async () => {
