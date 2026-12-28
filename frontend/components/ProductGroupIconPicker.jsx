@@ -72,6 +72,10 @@ export function GroupIconSet({ group, onPick, t }) {
       <p role="status" className={searching && found.length === 0 ? "text-sm text-fg-muted mt-3 break-words" : "sr-only"} data-testid="product-group-icon-status">
         {searching ? (found.length ? t("group_icon_found", { count: found.length }) : t("group_icon_not_found", { query: query.trim() })) : ""}
       </p>
+      {/* Above the icons: 70 of them are longer than a phone's screen. */}
+      <Button type="button" variant="outlined" size="sm" aria-pressed={group.icon === NO_ICON} onClick={() => onPick(NO_ICON)} className="mt-3 w-full" data-testid="product-group-icon-none">
+        {t("group_icon_none")}
+      </Button>
       {found.length > 0 && (
       <div className="mt-3 grid grid-cols-[repeat(auto-fill,2.75rem)] gap-2 justify-between">
         {found.map(({ id }) => (
@@ -88,9 +92,6 @@ export function GroupIconSet({ group, onPick, t }) {
         ))}
       </div>
       )}
-      <Button type="button" variant="outlined" size="sm" aria-pressed={group.icon === NO_ICON} onClick={() => onPick(NO_ICON)} className="mt-3 w-full" data-testid="product-group-icon-none">
-        {t("group_icon_none")}
-      </Button>
     </div>
   );
 }
