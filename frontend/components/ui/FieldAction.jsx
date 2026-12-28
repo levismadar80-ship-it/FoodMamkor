@@ -14,8 +14,10 @@
  * History:  MEH-4467 (Sapir 26/12/2026: the button as in Shopify's form).
  *
  * `onDark`: on the dark green footer. See-through with a thin light line, 46px
- * high, a cream button, and a white ring for focus: the white pill it had was
- * the loudest thing in the footer (28/12/2026). Input and button stay 44px.
+ * high, with Button's `onDark` (cream; near-black in the dark theme). A white
+ * ring marks focus, and a gold one the button, whose own green ring is lost on
+ * the footer. The white pill it had was the loudest thing there (28/12/2026).
+ * Input and button stay 44px.
  *
  * `clear`: an X beside the button while the field has text (a search that opens
  * with the last words in it). It empties the field and leaves the cursor there.
@@ -32,12 +34,14 @@ const LOOKS = {
     input: "text-text placeholder:text-muted",
     clear: "text-fg-muted hover:text-text",
     button: "primary",
+    buttonFocus: "",
   },
   dark: {
     box: "border border-green-100/80 focus-within:ring-2 focus-within:ring-white/70 focus-within:ring-offset-2 focus-within:ring-offset-primary-dark",
     input: "text-background placeholder:text-green-100",
     clear: "text-green-100 hover:text-white",
     button: "onDark",
+    buttonFocus: "focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary-dark",
   },
 };
 
@@ -80,7 +84,7 @@ const FieldAction = forwardRef(function FieldAction(
           <X size={16} aria-hidden="true" />
         </IconButton>
       ) : null}
-      <Button type="submit" variant={look.button} size="sm" loading={loading} className="shrink-0">{action}</Button>
+      <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 ${look.buttonFocus}`}>{action}</Button>
     </div>
   );
 });
