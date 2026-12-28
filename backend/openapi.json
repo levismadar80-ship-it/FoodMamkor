@@ -55521,6 +55521,70 @@
           },
           {
             "in": "query",
+            "name": "delivery_nationwide",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Delivery Nationwide"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accessible_entrance",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accessible Entrance"
+            }
+          },
+          {
+            "in": "query",
+            "name": "well_rated",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Well Rated"
+            }
+          },
+          {
+            "in": "query",
+            "name": "price_up_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Up To"
+            }
+          },
+          {
+            "in": "query",
             "name": "order_date",
             "required": false,
             "schema": {
