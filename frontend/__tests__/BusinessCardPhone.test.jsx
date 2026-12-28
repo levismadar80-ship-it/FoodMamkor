@@ -99,12 +99,9 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     expect(line.className).toContain("min-h-[1lh]");
   });
 
-  it("reads as one of the facts: no divider above it, in line with them beside a logo", () => {
-    const next = { pending: false, text: "איסוף מחר, מ-08:00" };
-    const { rerender } = render(<ContactCard producer={ten} inCard next={next} besideLogo />, { wrapper });
+  it("reads as one of the facts: no divider above it, from the card's edge", () => {
+    card(ten, { pending: false, text: "איסוף מחר, מ-08:00" });
     expect(screen.getByTestId("contact-card").className).not.toContain("border");
-    expect(screen.getByTestId("next-handover-row").className).toContain("ps-[4.5rem]");
-    rerender(<ContactCard producer={ten} inCard next={next} />);
     expect(screen.getByTestId("next-handover-row").className).not.toContain("ps-");
   });
 

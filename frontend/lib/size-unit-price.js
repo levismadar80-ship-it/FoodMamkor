@@ -2,7 +2,7 @@
 /**
  * Module:   size-unit-price
  * Purpose:  What a size of a product comes to per kilo, liter or piece, so the
- *           sizes can be compared («פח 5 ליטר» 52 ₪ לליטר, «פח 1 ליטר» 65 ₪).
+ *           sizes can be compared («פח 5 ליטר» is 52 a liter, «פח 1 ליטר» 65).
  *           The amount is read from the size's own name; owners type it freely.
  * Does NOT: guess. A name that says anything besides a container and one amount
  *           (a gift box, a range «6-8 יחידות», «שתי תבניות») gives no number.

@@ -75,10 +75,11 @@ const PAGE_WIDTH = "max-w-6xl mx-auto px-4 w-full";
 // The photo's height from md (ImageGallery, and the alerts panel under the
 // bell). On a short laptop it gives way, so the products are on the screen.
 const COVER_HEIGHT = "[--cover-h:20rem] lg:[--cover-h:clamp(18rem,44vh,25rem)]";
-// 60px beside the name on a phone; from md 96px on the photo, where the
+// On the photo's edge at every width (Sapir 28/12): 80px on a phone, half over
+// the card's top, so the name has the whole row; from md 96px, where the
 // page's column starts.
 const LOGO =
-  "max-md:!h-[60px] max-md:!w-[60px] md:absolute md:bottom-full md:start-[max(1rem,calc(50%-35rem))] md:z-10 md:mx-1 md:mb-7 md:ring-4 md:ring-surface";
+  "absolute ring-4 ring-surface max-md:start-0 max-md:-top-14 max-md:!h-20 max-md:!w-20 md:bottom-full md:start-[max(1rem,calc(50%-35rem))] md:z-10 md:mx-1 md:mb-7";
 
 // Classes of the hero's parts. With no photo the business is one card under the masthead.
 function heroLook(hasImages, overPhoto) {
@@ -109,7 +110,7 @@ const hasClockLine = (siteOrders, next) => siteOrders && Boolean(next?.pending |
 
 /** When it is handed over, or how when no order is taken on the site. On a phone the clock line is in ContactCard.
  *  @param {{ producer: any, siteOrders: boolean, next: any }} props */
-function WhenLine({ producer, siteOrders, next }) {
+function HandoverOrHowLine({ producer, siteOrders, next }) {
   return (
     <>
       {siteOrders
@@ -389,11 +390,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           data-testid="business-card"
         >
         <div className={`md:flex md:gap-10 ${look.row}`}>
-        <div className="flex min-w-0 flex-1 gap-3">
+        <div className="relative min-w-0 flex-1 md:static">
         {hasImages && (
           <BusinessLogo url={producer.logo_url} size={96} loading="lazy" className={LOGO} />
         )}
-        <div className="min-w-0 flex-1">
         <ProducerHeader
           producer={producer}
           isVacation={isVacation}
@@ -405,9 +405,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           panelKey={panelKey}
           clockLine={hasClockLine(siteOrders, nextHandover)}
         >
-          <WhenLine producer={producer} siteOrders={siteOrders} next={nextHandover} />
+          <HandoverOrHowLine producer={producer} siteOrders={siteOrders} next={nextHandover} />
         </ProducerHeader>
-        </div>
         </div>
         {/* MEH-1691: the weekly order-acceptance strip that used to render
             here was removed — the order window is stated exactly once, as the
@@ -432,7 +431,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
               content would separate the line from the CTA; under the button
               itself (above the FAQ chips) it is adjacent to exactly what it
               describes. */}
-          <ContactCard producer={producer} isVacation={isVacation} inCard next={nextHandover} besideLogo={hasImages && Boolean(producer.logo_url)} />
+          <ContactCard producer={producer} isVacation={isVacation} inCard next={nextHandover} />
         </div>
         </div>
         </Card>

@@ -395,7 +395,7 @@ export default function ProducerHeader({
           28/12 (Sapir): from md the name stands on the photo; the badges and
           the one-liner open the strip under it. The shade is the name's own
           ground, so it has it on any photo; a tap on it still opens the photo. */}
-      <div className={hasImages ? TITLE_ON_PHOTO : ""} data-testid="producer-title">
+      <div className={hasImages ? `${TITLE_ON_PHOTO} ${producer.logo_url ? "max-md:pt-8" : ""}` : ""} data-testid="producer-title">
       <div className={hasImages ? `md:mx-auto md:max-w-6xl md:px-4 md:pe-[min(13rem,38%)] ${producer.logo_url ? "md:ps-[calc(2.25rem+100px)]" : ""}` : ""}>
         {hasImages && (
           // Two lines on the photo, then «…»; the phone's card grows.

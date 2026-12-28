@@ -230,6 +230,13 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     expect(row).toHaveClass("empty:hidden");
   });
 
+  it("on a phone the logo stands on the photo's edge, so the name leaves it room only when there is one", () => {
+    const { rerender } = render(<ProducerHeader producer={{ ...baseProducer, logo_url: "https://example.com/l.png" }} primaryCategory={category} hasImages />);
+    expect(screen.getByTestId("producer-title")).toHaveClass("max-md:pt-8");
+    rerender(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
+    expect(screen.getByTestId("producer-title")).not.toHaveClass("max-md:pt-8");
+  });
+
   it("with kashrut badges: ONE outlined kosher chip in the tags row, above the status line (Sapir 28/12)", () => {
     render(
       <ProducerHeader

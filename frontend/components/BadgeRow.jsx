@@ -206,7 +206,7 @@ function formatTierDate(isoDate) {
  * verified_at drops the whole " נבדק ב-…" clause instead of leaving a dangling
  * preposition or an empty placeholder.
  */
-export function getVerifiedPopoverBody(producer, t) {
+function getVerifiedPopoverBody(producer, t) {
   const date = formatTierDate(producer?.verified_at);
   const key =
     {

@@ -267,13 +267,11 @@ export function HandoverLine({ next, className = "", ...rest }) {
  * site orders), «להזמנה» with the contact beside it (the organizer page), or
  * the one contact button.
  */
-function ContactLead({ producer, listPrimary, next, besideLogo, children }) {
+function ContactLead({ producer, listPrimary, next, children }) {
   const t = useTranslations();
   if (listPrimary) {
     return (
-      // The last of the facts under the name, so it starts where they start:
-      // past the logo (60px) and its gap (12px).
-      <div className={`flex items-center gap-2 empty:hidden ${besideLogo ? "ps-[4.5rem] md:ps-0" : ""}`} data-testid="next-handover-row">
+      <div className="flex items-center gap-2 empty:hidden" data-testid="next-handover-row">
         <HandoverLine next={next} className="min-w-0 flex-1 md:hidden" data-testid="next-handover" />
         {/* No «להזמנה»: on a phone it is the floating pill, from md the
             products are right below (Sapir 28/12). */}
@@ -304,9 +302,9 @@ function ContactLead({ producer, listPrimary, next, besideLogo, children }) {
  * It draws no box of its own. For a business that
  * takes site orders it holds the clock line and every channel, the main one
  * included: «להזמנה» is then the floating pill, on screen from the start.
- * @param {{ producer: any, isVacation?: boolean, inCard?: boolean, next?: { pending: boolean, text: string | null } | null, besideLogo?: boolean }} props
+ * @param {{ producer: any, isVacation?: boolean, inCard?: boolean, next?: { pending: boolean, text: string | null } | null }} props
  */
-export default function ContactCard({ producer, isVacation, inCard = false, next = null, besideLogo = false }) {
+export default function ContactCard({ producer, isVacation, inCard = false, next = null }) {
   const t = useTranslations();
   if (!inCard) {
     return (
@@ -321,13 +319,13 @@ export default function ContactCard({ producer, isVacation, inCard = false, next
   if (empty) return null;
   return (
     <div className={`${listPrimary ? "mt-1.5" : "mt-4"} md:mt-0`} data-testid="contact-card">
-      <ContactBody producer={producer} isVacation={isVacation} listPrimary={listPrimary} next={next} besideLogo={besideLogo} />
+      <ContactBody producer={producer} isVacation={isVacation} listPrimary={listPrimary} next={next} />
     </div>
   );
 }
 
-/** @param {{ producer: any, isVacation?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null, besideLogo?: boolean }} props */
-function ContactBody({ producer, isVacation, listPrimary = false, next = null, besideLogo = false }) {
+/** @param {{ producer: any, isVacation?: boolean, listPrimary?: boolean, next?: { pending: boolean, text: string | null } | null }} props */
+function ContactBody({ producer, isVacation, listPrimary = false, next = null }) {
   const t = useTranslations();
   const primaryMethod = getPrimaryMethod(producer);
 
@@ -519,7 +517,7 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null, b
         {/* MEH-4001 (Sapir 29/11): a business that takes orders on the site
             leads with «להזמנה» (scrolls to «מוצרים»); its contact button
             becomes the round icon beside it, as on the order bar. */}
-        <ContactLead producer={producer} listPrimary={listPrimary} next={next} besideLogo={besideLogo}>
+        <ContactLead producer={producer} listPrimary={listPrimary} next={next}>
           {bareCircles && available.length > 0 && (
             // Beside the clock the main channel closes the row, at the thumb.
             <span className="ms-auto flex shrink-0 gap-2">

@@ -343,8 +343,9 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     )}
     {images.length > 1 && (
       // 56px up: the business card covers the photo's last 44px on a phone.
-      // The start corner: «סרטון» has the end one.
-      <div className="absolute bottom-14 start-4 z-20 flex gap-1.5 md:hidden" data-testid="gallery-thumbs">
+      // The end corner: the logo has the start one. «סרטון» stands there too,
+      // so with a video they are above it.
+      <div className={`absolute end-4 z-20 flex gap-1.5 md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`} data-testid="gallery-thumbs">
         {images.slice(0, thumbCount(images.length)).map((src, i) => (
           <SmallPhoto key={src + i} src={src} label={t("thumb_aria", { n: i + 1 })} on={i === current} onClick={() => setCurrent(i)} />
         ))}
