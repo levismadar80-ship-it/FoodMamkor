@@ -2,6 +2,7 @@ import { test, expect } from "./_cloudinary-stub";
 import { SITEMAP_STATIC_PAGES, liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
 import { publishedStories } from "../../lib/stories.js";
+import { readList } from "./_list-read";
 
 /**
  * MEH-4064 — the controls a page opens with are the controls it keeps.
@@ -219,7 +220,7 @@ test.describe("MEH-4064 the controls of the first frame are the controls of the 
   });
 
   test("a business page: no control arrives or leaves after the first frame", async ({ page, request }, testInfo) => {
-    const res = await request.get("/api/producers");
+    const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     const slug = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)

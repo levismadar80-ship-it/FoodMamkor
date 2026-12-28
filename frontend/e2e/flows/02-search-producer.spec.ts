@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
 import { stableCatalog } from "./_stable-catalog";
+import { readList } from "./_list-read";
 
 test.describe("Search", () => {
   test("submitting the header search navigates to /producers?q=", async ({ page }) => {
@@ -79,7 +80,7 @@ test.describe("Search", () => {
     test(`business page: no header control covers another, signed ${signedIn ? "in" : "out"}`, async ({ page }, info) => {
       // eslint-disable-next-line playwright/no-skipped-test -- it sets its own widths, so one project is enough
       test.skip(!!info.project.use.isMobile, "sets its own widths; the desktop project runs it");
-      const res = await page.request.get("/api/producers");
+      const res = await readList(page.request, "/api/producers");
       expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
       const slug = stableCatalog((await res.json()) as Array<{ slug?: string }>).find((p) => p.slug)?.slug;
       expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();

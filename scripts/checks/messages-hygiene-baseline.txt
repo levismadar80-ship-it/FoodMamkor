@@ -10,21 +10,21 @@
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	חוויות
-duplicate	10	פייסבוק
 duplicate	10	קבוצות רכישה
 duplicate	11	הכול
 duplicate	11	מוצרים
+duplicate	11	פייסבוק
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
 duplicate	12	חזרה לדף הבית
 duplicate	12	משלוח
-duplicate	13	אינסטגרם
+duplicate	14	אינסטגרם
 duplicate	14	הקישור הזה כבר לא פעיל
 duplicate	14	נשמר
-duplicate	15	טלפון
+duplicate	16	טלפון
 duplicate	16	שמירה
 duplicate	17	סגירה
-duplicate	18	מייל
+duplicate	19	מייל
 duplicate	2	(חובה)
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
@@ -164,8 +164,8 @@ duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	חשבון שנמחק
 duplicate	2	טופז שנפ.
-duplicate	2	טיקטוק
 duplicate	2	טיקטוק (שם משתמש או קישור)
+duplicate	2	טלפון נוסף
 duplicate	2	טלפון נוסף (לא חובה)
 duplicate	2	טעינת ביקורות…
 duplicate	2	טעינת הרשימה נכשלה.
@@ -191,6 +191,7 @@ duplicate	2	כמה זה עולה?
 duplicate	2	כמה מוצרים יחד, כמו שהלקוחות מקבלים
 duplicate	2	כתבו ביקורת
 duplicate	2	כתובת
+duplicate	2	כתובת האתר
 duplicate	2	לא הגיע
 duplicate	2	לא הוגדר
 duplicate	2	לא הצלחנו לזהות את המיקום. אפשר לבחור עיר ידנית.
@@ -381,12 +382,12 @@ duplicate	2	שמרו הגדרות
 duplicate	2	שמרו שינויים
 duplicate	2	שעות
 duplicate	2	שעות פעילות
+duplicate	2	שריינתם הרבה סלים בזמן קצר. אפשר לנסות שוב מחר.
 duplicate	2	תבלינים וצמחי תיבול
 duplicate	2	תגובת בית העסק
 duplicate	2	תגים
 duplicate	2	תדעו מה עובד
 duplicate	2	תהליך הקבלה של בתי עסק
-duplicate	2	תיאור
 duplicate	2	תיאור העסק
 duplicate	2	תיאור מלא
 duplicate	2	תיעוד ההסכמה
@@ -430,6 +431,7 @@ duplicate	3	חובה
 duplicate	3	חפשו עיר…
 duplicate	3	חקלאות
 duplicate	3	טוענת…
+duplicate	3	טיקטוק
 duplicate	3	ירקות
 duplicate	3	ישראל
 duplicate	3	כל בתי העסק
@@ -454,6 +456,7 @@ duplicate	3	מה קורה אצל בתי העסק
 duplicate	3	מהמקור
 duplicate	3	מהמקור | בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
+duplicate	3	מחיר בשקלים
 duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
 duplicate	3	מי משגיח
@@ -490,6 +493,7 @@ duplicate	3	שמרו אתכם במועדפים
 duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
 duplicate	3	תוכן
+duplicate	3	תיאור
 duplicate	3	תיאור קצר
 duplicate	3	תמונה
 duplicate	3	תמונה ראשית

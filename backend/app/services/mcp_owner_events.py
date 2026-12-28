@@ -209,7 +209,7 @@ def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             db, producer.id, validated, actor=user, background_tasks=tasks
         )
 
-    created = _apply(ctx, token, save)
+    created = _apply(ctx, token, save, attempts=(tool, "30/hour"))
     saved = cast(Event, db.get(Event, created.id))
     view = _event_views(db, [saved])[0]
     result = _event_saved(action, view)

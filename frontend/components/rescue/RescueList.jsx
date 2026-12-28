@@ -24,7 +24,8 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
 import ChipScrollRow from "@/components/ChipScrollRow";
-import RescueFilterSheet, { BAG_TYPE_KEYS, TYPE_ICONS, shownKeys, rescueSheetKeys, useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
+import { dropZeroChips } from "@/lib/chip-gate";
+import RescueFilterSheet, { BAG_TYPE_KEYS, TYPE_ICONS, rescueSheetKeys, useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { bagType, filterBags, filterCounts, toggleFilter } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
@@ -214,17 +215,21 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   );
 
   const hasBags = Boolean(offers?.length) && !failed;
-  // One bag left (a new location): a kind already picked is still named.
-  const typeKeys = counts ? shownKeys({ keys: BAG_TYPE_KEYS, counts, active: pickedTypes }) : [...pickedTypes];
   // No row when every bag is of one kind: it would be the same as «הכול».
   const mixedTypes = new Set((offers ?? []).map(bagType)).size > 1;
-  const typeRow = hasBags && ((mixedTypes && typeKeys.length > 0) || pickedTypes.size > 0) ? (
+  const typeChips = (counts ? BAG_TYPE_KEYS : [...pickedTypes]).map((key) => {
+    const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
+    return { key, label: filterLabel(key), icon: Icon ? <Icon size={16} className={DISCOVERY_CHIP_ICON} /> : null };
+  });
+  // One bag left (a new location): a kind already picked is still named.
+  const rowChips = dropZeroChips({
+    chips: [{ key: "all", label: t("list.filters.all"), icon: null }, ...typeChips],
+    counts, active: pickedTypes, keep: ["all"],
+  });
+  const typeRow = hasBags && ((mixedTypes && rowChips.length > 1) || pickedTypes.size > 0) ? (
     <div data-testid="rescue-types">
       <ChipScrollRow variant="category" ariaLabel={t("list.filters.group_type")} activeKeys={pickedTypes}
-        data-chip-gate="dropZeroChips" chips={[{ key: "all", label: t("list.filters.all") }, ...typeKeys.map((key) => {
-          const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
-          return { key, label: filterLabel(key), icon: Icon ? <Icon size={16} className={DISCOVERY_CHIP_ICON} /> : null };
-        })]}
+        data-chip-gate="dropZeroChips" chips={rowChips}
         onChipClick={(key) => setFilters((previous) => key === "all"
           ? new Set([...previous].filter((k) => !BAG_TYPE_KEYS.includes(k))) : toggleFilter(previous, key))} />
     </div>

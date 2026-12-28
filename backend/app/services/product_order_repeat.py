@@ -60,6 +60,7 @@ from app.services.product_order_copy import (
     REPEAT_PRICE_BUYER,
     REPEAT_PRICE_BUYER_LATE,
     REPEAT_PRICE_WHY_WAITING,
+    _no_links,
 )
 from app.services.product_order_menu import auto_confirms
 from app.services.product_order_facts import _local  # one Israel-clock owner
@@ -67,6 +68,13 @@ from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
 
 log = logging.getLogger(__name__)
+
+
+def _repeat_customer(repeat: ProductOrderRepeat) -> str:
+    """The buyer's name for an email's text, on one line and without links
+    (MEH-4900; the same rule as every other business text)."""
+    return _no_links(str(repeat.customer_name)) or "לקוח"
+
 
 SKIP_LIMIT = 3
 # A week's order is made seven days before its slot (next_slot_start).
@@ -415,7 +423,10 @@ def _buyer_email(db: Session, repeat: ProductOrderRepeat) -> str | None:
     if repeat.user_id is None:
         return None
     buyer = db.get(User, repeat.user_id)
-    return str(buyer.email) if buyer is not None and buyer.email else None
+    # MEH-4900: only an address its owner proved, like every other buyer mail.
+    if buyer is None or not buyer.email or not buyer.email_verified:
+        return None
+    return str(buyer.email)
 
 
 def _is_test(db: Session, producer: Producer | None) -> bool:
@@ -466,10 +477,10 @@ def _mail_skipped(
         owner_email(db, repeat.producer_id),
         BUSINESS_SUBJECT.format(
             business_name=name,
-            subject=f"ההזמנה הקבועה של {repeat.customer_name} "
+            subject=f"ההזמנה הקבועה של {_repeat_customer(repeat)} "
             f"ל{_repeat_day(start)} לא נוצרה",
         ),
-        f"ההזמנה הקבועה של {repeat.customer_name} ל{when} לא נוצרה.\n"
+        f"ההזמנה הקבועה של {_repeat_customer(repeat)} ל{when} לא נוצרה.\n"
         f"הסיבה: {reason}\n\n{warning}\n\nלכל ההזמנות: {business_link()}",
         test_cause=test,
     )
@@ -500,9 +511,9 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             "order_repeat_stopped_business",
             owner_email(db, repeat.producer_id),
             BUSINESS_SUBJECT.format(
-                business_name=name, subject=f"{subject}: {repeat.customer_name}"
+                business_name=name, subject=f"{subject}: {_repeat_customer(repeat)}"
             ),
-            f"ההזמנה הקבועה של {repeat.customer_name} נעצרה, כי {why}. "
+            f"ההזמנה הקבועה של {_repeat_customer(repeat)} נעצרה, כי {why}. "
             "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
             f"לכל ההזמנות: {business_link()}",
             test_cause=test,
@@ -523,9 +534,10 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             "order_repeat_stopped_business",
             owner_email(db, repeat.producer_id),
             BUSINESS_SUBJECT.format(
-                business_name=name, subject=f"הזמנה קבועה בוטלה: {repeat.customer_name}"
+                business_name=name,
+                subject=f"הזמנה קבועה בוטלה: {_repeat_customer(repeat)}",
             ),
-            f"ההזמנה הקבועה של {repeat.customer_name} בוטלה לבקשת הלקוח. "
+            f"ההזמנה הקבועה של {_repeat_customer(repeat)} בוטלה לבקשת הלקוח. "
             "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע. "
             "הזמנות שכבר נוצרו ממנה לא השתנו.\n"
             f"לכל ההזמנות: {business_link()}",
@@ -557,9 +569,9 @@ def _mail_stopped_by_block(db: Session, repeat: ProductOrderRepeat) -> None:
         "order_repeat_stopped_business",
         owner_email(db, repeat.producer_id),
         BUSINESS_SUBJECT.format(
-            business_name=name, subject=f"הזמנה קבועה נעצרה: {repeat.customer_name}"
+            business_name=name, subject=f"הזמנה קבועה נעצרה: {_repeat_customer(repeat)}"
         ),
-        f"ההזמנה הקבועה של {repeat.customer_name} נעצרה על ידי צוות מהמקור. "
+        f"ההזמנה הקבועה של {_repeat_customer(repeat)} נעצרה על ידי צוות מהמקור. "
         "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
         f"לכל ההזמנות: {business_link()}",
         test_cause=test,

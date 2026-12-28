@@ -17,7 +17,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage, settleFailedLoad } from "@/lib/errors";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { detailToMessage, isUnverifiedEmailError, settleFailedLoad } from "@/lib/errors";
 import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
@@ -110,6 +111,48 @@ function clearDraftQuantity(gbId) {
 }
 
 /**
+ * MEH-4847: where and when to collect, out of the component so it stays
+ * readable (sonarjs/cognitive-complexity). Pure: the same group, business and
+ * translations give the same rows, map and pickup time as when this sat inline.
+ * @param {any} gb
+ * @param {any} producer
+ * @param {{ t: (key: string) => string, locale: string, cityLabel: (city: any) => string }} ctx
+ */
+function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
+  // MEH-2621 split (UI): pickup / delivery as two answers; old groups carry only the
+  // pre-split fulfillment_note.
+  const hasSplitNotes = Boolean(gb.pickup_note || gb.delivery_note);
+  // MEH-3597: rows + map for WhereSection. The map pins the business's own
+  // locations (as on its page) unless the group is delivery-only.
+  const whereRows = hasSplitNotes
+    ? [
+        ["pickup", MapPin, gb.pickup_note],
+        ["delivery", Truck, gb.delivery_note],
+      ]
+        .filter(([, , note]) => note)
+        .map(([kind, Icon, note]) => ({ key: kind, Icon, label: t(`${kind}_label`), text: note, testId: `group-buy-${kind}-note` }))
+    : gb.fulfillment_note
+      ? [{ key: "note", Icon: MapPin, text: gb.fulfillment_note, testId: "group-buy-fulfillment-note" }]
+      : [];
+  // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
+  // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
+  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
+  // MEH-3610: the time moved under the title (as the bag's); the branch, when
+  // the business chose one, leads the rows and is the one pin on the map.
+  const place = deliveryOnly ? null : gb.pickup_location;
+  const placeText = place && [place.label, addressLine(place.address, place.address ? place.city : cityLabel(place.city))].filter(Boolean).join(", ");
+  if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
+  const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
+  const whereMap = placePin
+    ? { lat: place.lat, lng: place.lng, name: place.label || gb.producer_name || "" }
+    : producer && typeof producer.lat === "number" && typeof producer.lng === "number" && !deliveryOnly
+      ? { lat: producer.lat, lng: producer.lng, name: producer.name, locations: producer.locations, producer }
+      : null;
+  return { whereRows, whereMap, pickupWhen };
+}
+
+/**
  * MEH-4100: `initialGroupBuy` is the page's own server fetch (page.js), so the
  * heading and the prices are in the server HTML, as on the event page. It was
  * asked for without a user; the read below fills in the visitor's own part.
@@ -169,6 +212,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
+  const [verifyFirst, setVerifyFirst] = useState(false); // MEH-4900: joining needs a verified email
   // MEH-2453: the business's public row, for the map's pin. Null until fetched
   // and valid; on any failure the map simply stays away. (The
   // «מאת {name}» link to its page is MEH-2472's and needs no fetch.)
@@ -303,6 +347,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
       // MEH-975: route through detailToMessage so a 422 `detail` ARRAY never
       // renders as a React child (React #31). Falls back to generic Hebrew copy.
       setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
+      setVerifyFirst(isUnverifiedEmailError(err));
       // MEH-3679: a join sent right after sign-in ran on the guest's copy of
       // the group (e.g. she had already joined); show the real state.
       load();
@@ -365,36 +410,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
   }
 
   const funded = gb.status === "funded";
-  // MEH-2621 split (UI): pickup / delivery as two answers; old groups carry only the
-  // pre-split fulfillment_note.
-  const hasSplitNotes = Boolean(gb.pickup_note || gb.delivery_note);
-  // MEH-3597: rows + map for WhereSection. The map pins the business's own
-  // locations (as on its page) unless the group is delivery-only.
-  const whereRows = hasSplitNotes
-    ? [
-        ["pickup", MapPin, gb.pickup_note],
-        ["delivery", Truck, gb.delivery_note],
-      ]
-        .filter(([, , note]) => note)
-        .map(([kind, Icon, note]) => ({ key: kind, Icon, label: t(`${kind}_label`), text: note, testId: `group-buy-${kind}-note` }))
-    : gb.fulfillment_note
-      ? [{ key: "note", Icon: MapPin, text: gb.fulfillment_note, testId: "group-buy-fulfillment-note" }]
-      : [];
-  // MEH-3597: the structured pickup window leads the rows, as the bag's hours do.
-  // A delivery-only group shows no pickup time, even if one was saved (review, MEH-3597).
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
-  const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
-  // MEH-3610: the time moved under the title (as the bag's); the branch, when
-  // the business chose one, leads the rows and is the one pin on the map.
-  const place = deliveryOnly ? null : gb.pickup_location;
-  const placeText = place && [place.label, addressLine(place.address, place.address ? place.city : cityLabel(place.city))].filter(Boolean).join(", ");
-  if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
-  const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
-  const whereMap = placePin
-    ? { lat: place.lat, lng: place.lng, name: place.label || gb.producer_name || "" }
-    : producer && typeof producer.lat === "number" && typeof producer.lng === "number" && !deliveryOnly
-      ? { lat: producer.lat, lng: producer.lng, name: producer.name, locations: producer.locations, producer }
-      : null;
+  const { whereRows, whereMap, pickupWhen } = groupBuyWhere(gb, producer, { t, locale, cityLabel });
   const cancelUntil = cancelUntilText(gb.deadline, locale);
   const showWhere = whereRows.length > 0 || Boolean(whereMap);
   const fulfilled = gb.status === "fulfilled";
@@ -558,7 +574,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
               dir="ltr"
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
-            {error && <InlineMessage>{error}</InlineMessage>}
+            {error && (verifyFirst ? <UnverifiedEmailNotice text={error} /> : <InlineMessage>{error}</InlineMessage>)}
             <GroupBuyJoinAction
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
               barLabel={t("submit_join")}

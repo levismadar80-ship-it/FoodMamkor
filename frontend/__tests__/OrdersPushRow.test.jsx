@@ -16,7 +16,7 @@ import he from "../messages/he.json";
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 const pushMock = vi.hoisted(() => ({ requestPushPermission: vi.fn(), subscribeToPush: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
-vi.mock("@/lib/push", () => pushMock);
+vi.mock("@/lib/push", async (original) => ({ ...(await original()), ...pushMock }));
 
 import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow";
 import { showWaitingOnIcon } from "@/lib/app-badge";
@@ -91,10 +91,14 @@ describe("OrdersPushRow", () => {
     const fingerprint = `sha256:${createHash("sha256").update(SUB.endpoint).digest("hex")}`;
     expect(apiMock.get).toHaveBeenCalledWith(URL, { params: { endpoint: fingerprint } });
     expect(JSON.stringify(apiMock.get.mock.calls)).not.toContain(SUB.endpoint);
+    // Her own «off» also drops the note that would turn it on at a sign-in.
+    localStorage.setItem("mehamakor.order_push_back", "u1");
     fireEvent.click(theSwitch());
     await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
     expect(apiMock.delete).toHaveBeenCalledWith(URL, { data: { endpoint: SUB.endpoint } });
     expect(unsubscribe).not.toHaveBeenCalled();
+    // eslint-disable-next-line no-restricted-syntax -- the test reads storage
+    expect(localStorage.getItem("mehamakor.order_push_back")).toBeNull();
   });
 
   it("turning it off takes the number off the app icon: no push will update it", async () => {

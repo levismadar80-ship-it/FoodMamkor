@@ -2,6 +2,7 @@ import { test, expect } from "./_cloudinary-stub";
 import { settledField } from "./_settled-field";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
+import { readList } from "./_list-read";
 
 /**
  * MEH-1536 — "מגיעים אלייך?" delivery checker on the producer detail page.
@@ -30,7 +31,7 @@ type Producer = {
 };
 
 async function fetchProducers(page: import("@playwright/test").Page): Promise<Producer[]> {
-  const res = await page.request.get("/api/producers");
+  const res = await readList(page.request, "/api/producers");
   expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
   const body = await res.json();
   expect(Array.isArray(body), "GET /producers must return an array").toBe(true);
