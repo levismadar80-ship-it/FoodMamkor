@@ -51,9 +51,15 @@ describe("the search in the picker", () => {
   const names = he.settings.products.organize.group_icons;
   const find = (query, from = names) => searchGroupIcons(query, (id) => from[id]).map((icon) => icon.id);
   it.each([
-    ["דבש", ["honey"]], ["ריבה", ["jar"]], ["ירקות", ["carrot"]], ["כובע", ["workshop"]], ["סדנת בישול", ["pot", "workshop"]],
+    ["דבש", ["honey"]], ["ריבה", ["jar"]], ["ירקות", ["carrot"]], ["כובע", ["workshop"]], ["סדנת בישול", ["workshop"]],
     ["עוגת שוקולד", ["cake", "chocolate"]], ["פלפלים", ["pepper"]], ["שמן זית", ["oil"]], ["אופניים", []],
+    // By meaning, which the names alone do not hold.
+    ["שבת", ["bread", "pot", "wine", "flower"]], ["לשבת", ["bread", "pot", "wine", "flower"]], ["טבעוני", ["apple", "carrot", "leaf", "soy"]],
+    ["יום הולדת", ["cake", "gift"]], ["על האש", ["meat"]], ["קר", ["ice-cream", "bowl", "drink"]],
   ])("%s → %j", (query, ids) => expect(find(query)).toEqual(ids));
+  it("a word of meaning never chooses a group's icon by itself", () => {
+    for (const name of ["שבת", "טבעוני", "יום הולדת"]) expect(iconFromName(name)).toBeNull();
+  });
   it("empty or only spaces keeps them all", () => {
     for (const query of ["", "  "]) expect(find(query)).toHaveLength(GROUP_ICONS.length);
   });
