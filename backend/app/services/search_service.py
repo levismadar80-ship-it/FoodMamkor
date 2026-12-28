@@ -45,7 +45,7 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, or_
 from sqlalchemy.orm import Session
 
 from app.cuisine_styles import CUISINE_STYLES
@@ -56,6 +56,8 @@ from app.services.natural_search import search_condition
 from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
 from app.services.spelling import correct_query  # MEH-1665, MEH-4562
+from app.utils.hebrew_search import sign_spellings
+from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = logging.getLogger(__name__)
 
@@ -386,17 +388,19 @@ def dropdown_producers(db: Session, text: str, limit: int) -> list[Producer]:
     then the rest, each alphabetically.
     """
     cond = text_condition(db, text)
-    needle = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    spellings = sign_spellings(text)
+    needles = [escape_like(spelling) for spelling in spellings]
     return (
         db.query(Producer)
         .filter(is_business())  # MEH-2459
         .filter(*([cond] if cond is not None else []))
         # False sorts before True, so each key puts its matches first.
         .order_by(
-            (Producer.name != text),
-            ~Producer.name.ilike(f"{needle}%", escape="\\"),
-            ~Producer.name.ilike(f"%{needle}%", escape="\\"),
+            Producer.name.notin_(spellings),
+            ~or_(*(Producer.name.ilike(f"{n}%", escape=LIKE_ESCAPE) for n in needles)),
+            ~or_(*(Producer.name.ilike(f"%{n}%", escape=LIKE_ESCAPE) for n in needles)),
             Producer.name.asc(),
+            Producer.id,
         )
         .limit(limit)
         .all()

@@ -32,6 +32,7 @@ from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
+from app.schemas.identity_check import count_letters
 from app.services.sanitization import person_name
 
 Fulfilment = Literal["pickup", "delivery"]
@@ -48,7 +49,6 @@ SHIPPING_NO_REPEAT_DETAIL = "משלוח לכל הארץ אי אפשר להזמי
 PROPOSAL_EMPTY_DETAIL = "צריך להציע מועד אחר או סכום אחר"
 NOTE_DETAIL = "צריך לכתוב הסבר קצר"
 
-_LETTER = re.compile(r"[א-תa-zA-Z]")
 _MIN_NAME_LETTERS = 2
 _MIN_NOTE_LETTERS = 3
 
@@ -59,10 +59,15 @@ def _utc_second(value: datetime) -> datetime:
     return as_utc(value).replace(microsecond=0)
 
 
+_DIRECTION_OVERRIDES = re.compile(r"[\u202a-\u202e\u2066-\u2069]")
+
+
 def _clean(value: str | None) -> str | None:
     if value is None:
         return None
-    cleaned = " ".join(value.split())
+    # MEH-4467: a right-to-left override turns the rest of a WhatsApp or a plain
+    # text line around («050-1234567» reads backwards). No name needs one.
+    cleaned = " ".join(_DIRECTION_OVERRIDES.sub("", value).split())
     return cleaned or None
 
 
@@ -186,8 +191,8 @@ class OrderCreateIn(BaseModel):
     @field_validator("customer_name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = person_name(value)  # MEH-4900
-        if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
+        cleaned = person_name(_clean(value) or "")  # MEH-4900
+        if count_letters(cleaned) < _MIN_NAME_LETTERS:
             raise ValueError(NAME_DETAIL)
         return cleaned
 
@@ -611,7 +616,7 @@ class ProposeChangeIn(BaseModel):
     @classmethod
     def _explained(cls, value: str) -> str:
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NOTE_LETTERS:
+        if count_letters(cleaned) < _MIN_NOTE_LETTERS:
             raise ValueError(NOTE_DETAIL)
         return cleaned
 

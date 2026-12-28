@@ -106,6 +106,7 @@ def create_access_token(
     token_version: int = 1,
     fingerprint_hash: str | None = None,
     session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> str:
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=settings.access_token_expire_minutes
@@ -128,23 +129,47 @@ def create_access_token(
     # MEH-4467: which sign-in session this token belongs to; a logout ends it.
     if session_id is not None:
         payload["sid"] = str(session_id)
+    # MEH-4865: when the person signed in, for `signed_in_at`.
+    if auth_time is not None:
+        payload["auth_time"] = auth_time
+        payload["exp"] = min(expire, _session_end(auth_time))
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
 
 
+# MEH-4865: a sign-in ends this long after it began, however often it is used.
+SESSION_MAX_AGE = timedelta(days=180)
+
+
+def _session_end(auth_time: int) -> datetime:
+    return datetime.fromtimestamp(auth_time, timezone.utc) + SESSION_MAX_AGE
+
+
 def create_refresh_token(
-    user_id: UUID, token_version: int, session_id: UUID | None = None
+    user_id: UUID,
+    token_version: int,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> str:
     """MEH-326: issue a 14-day refresh token. Same HS256 + JWT_SECRET_KEY
     as access tokens (one secret to rotate). Carried in an HttpOnly cookie
     set by every login/register endpoint and by /auth/refresh on rotation.
+
+    MEH-4865: `auth_time` (the OpenID Connect claim) is when the person signed
+    in. A refresh hands on the one it was given, and no token expires later
+    than SESSION_MAX_AGE after it, so the expiry itself ends the session.
     """
-    expire = datetime.now(timezone.utc) + timedelta(
-        days=settings.refresh_token_expire_days
+    now = datetime.now(timezone.utc)
+    if auth_time is None:
+        auth_time = int(now.timestamp())
+    expire = min(
+        now + timedelta(days=settings.refresh_token_expire_days),
+        _session_end(auth_time),
     )
     payload = {
         "sub": str(user_id),
         "exp": expire,
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(now.timestamp()),
+        "auth_time": auth_time,
         "tv": token_version,
         "scope": "refresh",
     }
@@ -482,6 +507,7 @@ def get_current_user(
     _check_fingerprint(request, token_obj.claims)
     if is_ended(db, token_obj.claims):  # MEH-4467: she signed out
         raise _invalid_token()
+    request.state.auth_time = token_obj.claims.get("auth_time")
 
     # Feed the admin DAU chart — throttled to at most 1 write per 5 min.
     _maybe_bump_last_active(db, user)
@@ -494,6 +520,14 @@ def get_current_user(
     if background_tasks is not None and user.role == "admin":
         admin_audit.schedule(request, background_tasks, user)
     return user
+
+
+def signed_in_at(request: Request) -> int | None:
+    """When the person behind this request signed in (MEH-4865). A route that
+    opens a new session on the strength of the present one alone hands this to
+    `issue_session`, so «sign out everywhere» does not give a lost phone
+    another 180 days. None: signed out, or a token from before the claim."""
+    return getattr(request.state, "auth_time", None)
 
 
 def get_current_user_optional(

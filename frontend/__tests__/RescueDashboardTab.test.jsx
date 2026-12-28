@@ -388,6 +388,15 @@ describe("publishing", () => {
     expect(post.mock.calls[0][1].price_agorot).toBe(1800);
   });
 
+  it("a price with agorot is a whole number of agorot (19.90 * 100 is 1989.99…)", async () => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    fireEvent.change(screen.getByTestId("rescue-publish-price"), { target: { value: "19.90" } });
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].price_agorot).toBe(1990);
+  });
+
   it("the tomorrow button publishes for the NEXT day", async () => {
     render(<RescueTab />);
     await pointsLoaded();

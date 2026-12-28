@@ -83,13 +83,14 @@ def _refuse_past_cap(db: Session, host: User) -> None:
     )
 
 
-def submit_experience_for(
+def submit_experience_for(  # noqa: PLR0913 — the save, its actor, its tasks, its dry run
     db: Session,
     host: User,
     data: ExperienceCreate,
     *,
     actor: User,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,
 ) -> dict[str, Any]:
     """
     MEH-3873: the ONE create path — the owner's POST /experiences and the
@@ -107,6 +108,9 @@ def submit_experience_for(
          (MEH-4150, Sapir 02/12). FLAGGED, or an APPROVED the AI never gave
          (fail-open) → persist as status=pending, admin will review
       4. moderation_status is stored so admins see Claude's signal
+
+    `dry_run`: every check but Claude's, no commit; the caller rolls back
+    (services/mcp_confirm_token.py).
     """
     if _min_above_max(data.min_participants, data.max_participants):
         raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
@@ -139,7 +143,11 @@ def submit_experience_for(
 
     # Before the model reads the text, so a host at her cap spends no reading.
     _refuse_past_cap(db, host)
-    verdict = validate_experience(data.model_dump(mode="json"))
+    verdict: dict[str, Any] = (
+        {"status": "FLAGGED"}
+        if dry_run
+        else validate_experience(data.model_dump(mode="json"))
+    )
     if verdict["status"] == "REJECTED":
         raise HTTPException(
             status_code=400,
@@ -202,6 +210,10 @@ def submit_experience_for(
         moderation_suggestion=verdict.get("suggestion"),
     )
     db.add(ex)
+    if dry_run:
+        db.flush()
+        db.refresh(ex)  # as stored: a price is rounded there
+        return _serialize_detail(ex)
     db.commit()
     db.refresh(ex)
 
@@ -462,13 +474,24 @@ def _moderate_again(ex: Experience) -> bool:
     return was_approved and auto_publishable(verdict)  # MEH-4150
 
 
-def update_experience_row(
+def _as_it_would_be(
+    db: Session, ex: Experience, payload: dict[str, Any]
+) -> dict[str, Any]:
+    """A dry run's answer: the edited row, unsaved. The caller rolls back."""
+    _clamp_tally(ex, payload)
+    db.flush()
+    db.refresh(ex)
+    return _serialize_detail(ex)
+
+
+def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
     db: Session,
     ex: Experience,
     data: ExperienceUpdate,
     *,
     actor: User,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,  # as in submit_experience_for
 ) -> dict[str, Any]:
     """MEH-3873: the ONE update path — the owner's PUT /experiences/{id} and
     the admin's PUT /admin/experiences/{id} both land here. The caller
@@ -536,6 +559,8 @@ def update_experience_row(
     old_content = {field: getattr(ex, field) for field in _REVIEWED_FIELDS}
     for field, value in payload.items():
         setattr(ex, field, value)
+    if dry_run:  # before anyone is told of anything
+        return _as_it_would_be(db, ex, payload)
     # MEH-3441: a removed date's sign-ups are cancelled and mailed.
     cancel_session_signups(db, ex, gone, background_tasks, is_test_item(ex))
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.

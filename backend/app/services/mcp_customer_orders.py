@@ -247,7 +247,7 @@ def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     total = query.count()
     orders = (
         query.options(*BUYER_VIEW_LOADS)  # MEH-4126
-        .order_by(ProductOrder.created_at.desc())
+        .order_by(ProductOrder.created_at.desc(), ProductOrder.id)
         .offset(offset)
         .limit(limit)
         .all()

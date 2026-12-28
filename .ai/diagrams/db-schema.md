@@ -294,6 +294,7 @@ erDiagram
         boolean is_custom "MEH-4390: a custom request, no lines, priced by a proposal"
         int guests "MEH-4390: 1..500 on a custom request, NULL otherwise (CHECK)"
         string inspiration_image_url "MEH-4390: nullable, the buyer's own upload"
+        int cancel_cutoff_hours "MEH-4467: nullable, the cancel window when it was ordered"
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
         text note

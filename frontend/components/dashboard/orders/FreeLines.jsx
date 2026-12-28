@@ -16,7 +16,7 @@
  * History:  MEH-4518 (creation, stage B)
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Trash } from "@phosphor-icons/react";
 
@@ -25,6 +25,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import IconButton from "@/components/ui/IconButton";
 import Input from "@/components/ui/Input";
 import { formatAgorot } from "@/lib/money";
+import { unreadNumberIn } from "@/lib/number-comma";
 import { FREE_NAME_MAX, FREE_QTY_MAX, addFreeLine, readFreeLine, removeFreeLine } from "@/lib/manual-free-lines";
 import { MARKET } from "@/lib/site-region";
 
@@ -66,7 +67,10 @@ function FreeLineForm({ onDone }) {
   const tCommon = useTranslations("reviews"); // «ביטול», a public namespace (messages-hygiene: reuse, not a copy)
   const [typed, setTyped] = useState(BLANK);
   const [error, setError] = useState(/** @type {"name" | "qty" | "price" | null} */ (null));
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   const add = () => {
+    // An unreadable price has the value "", which would be added as 0.
+    if (unreadNumberIn(box.current)) return;
     const read = readFreeLine(typed);
     if ("error" in read) {
       setError(read.error);
@@ -86,7 +90,7 @@ function FreeLineForm({ onDone }) {
   /** @param {keyof typeof BLANK} field @param {string} value */
   const type = (field, value) => setTyped((old) => ({ ...old, [field]: value }));
   return (
-    <div className="space-y-3 rounded-lg border border-border-subtle p-3" data-testid="free-line-form">
+    <div ref={box} className="space-y-3 rounded-lg border border-border-subtle p-3" data-testid="free-line-form">
       <Input label={t("name")} placeholder={t("name_example")} maxLength={FREE_NAME_MAX} value={typed.name} onChange={(e) => type("name", e.target.value)} error={error === "name" ? t("error_name") : undefined} onKeyDown={enterAdds} data-testid="free-line-name" />
       <div className="grid grid-cols-2 gap-3">
         <Input label={tUnits("units")} type="number" inputMode="numeric" min={1} max={FREE_QTY_MAX} value={typed.qty} onChange={(e) => type("qty", e.target.value)} error={error === "qty" ? t("error_qty", { max: FREE_QTY_MAX }) : undefined} onKeyDown={enterAdds} data-testid="free-line-qty" />

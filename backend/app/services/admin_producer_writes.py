@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import get_producer_or_404
+from app.api_errors import api_error_detail
 from app.models import Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.producer import PageDetailsMixin
@@ -31,29 +31,32 @@ from app.schemas.schemas import (
     ProducerAdminOut,
     ProducerAdminUpdate,
 )
-from app.services import delivery_zones  # MEH-3484
-from app.services import indexnow  # MEH-2852
-from app.services import product_lead_days  # MEH-4145
-from app.services import product_order_shipping  # Refs MEH-4467
-from app.services import retired_slugs  # MEH-2528
-from app.services.city_centroid import follow_town
-from app.services.holiday_hours import refresh_as_usual  # MEH-4568
+from app.services import (
+    delivery_zones,  # MEH-3484
+    indexnow,  # MEH-2852
+    product_lead_days,  # MEH-4145
+    product_order_shipping,  # Refs MEH-4467
+    retired_slugs,  # MEH-2528
+)
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
 from app.services.admin_producer_reads import attach_has_owner as _attach_has_owner
 from app.services.availability_validation import (  # MEH-2758
     AvailabilityValidationError,
     validate_transition,
 )
+from app.services.city_centroid import follow_town
 from app.services.delivery_validation import (
     ensure_exclusion_requires_nationwide,
     ensure_location_mode,
     ensure_nationwide_requires_delivery,
 )
 from app.services.edit_conflict import merge_business_edit  # MEH-3625
+from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import (
     _ensure_unique_slug,
     _guard_supplied_slug,
+    assert_still_says_how,
     commit_still_saying_how,
     live_and_says_how,
 )
@@ -66,6 +69,7 @@ from app.services.producer_queries import (
     attach_badge_fields,
     create_market_stand_locations,  # MEH-4423
     create_primary_branch_location,
+    get_producer_or_404,
     market_stand_centroids,  # MEH-4423
     move_primary_branch_town,
     pin_unpinned_primary,
@@ -77,7 +81,6 @@ from app.services.submission_gate import declares_receiving  # MEH-4467
 from app.slug_utils import latin_slug  # MEH-3336
 from app.slug_utils import slugify as _slugify
 from app.utils.clock import israel_now
-from app.api_errors import api_error_detail
 
 
 def _apply_categories(db: Session, producer: Producer, category_ids: list[int]) -> None:
@@ -225,10 +228,17 @@ _CREATE_NO_RECEIVING = api_error_detail(
 
 
 def admin_create_producer_row(
-    db: Session, data: ProducerAdminCreate, background_tasks: BackgroundTasks
+    db: Session,
+    data: ProducerAdminCreate,
+    background_tasks: BackgroundTasks,
+    *,
+    dry_run: bool = False,
 ) -> Producer:
     """Admin-created producers are auto-approved — unless `as_draft`, which
-    prepares an ownerless draft for the owner-claim link (MEH-2322)."""
+    prepares an ownerless draft for the owner-claim link (MEH-2322).
+
+    `dry_run`: every check and the row as it would be saved, flushed and not
+    committed; the caller rolls back (services/mcp_confirm_token.py)."""
     # MEH-3336: the suggestion is Latin (Instagram handle, else the name
     # transliterated); a typed slug must be Latin too (_guard_supplied_slug).
     if data.slug:
@@ -354,6 +364,9 @@ def admin_create_producer_row(
         if not declares_receiving(producer):
             raise HTTPException(status_code=422, detail=_CREATE_NO_RECEIVING)
 
+    if dry_run:
+        db.flush()
+        return producer
     db.commit()
     db.refresh(producer)
     # MEH-2852: an admin-created business is live at once (a draft is not).
@@ -394,6 +407,8 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     producer_id: UUID,
     data: ProducerAdminUpdate,
     background_tasks: BackgroundTasks,
+    *,
+    dry_run: bool = False,  # as in admin_create_producer_row
 ) -> Producer:
     producer = get_producer_or_404(db, producer_id)
     data = merge_business_edit(db, producer, data, ProducerAdminOut)  # MEH-3625
@@ -508,6 +523,10 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # mirror's source off the instance is what makes them unable to drift.
     _mirror_place(db, producer, payload, town_before, point_before)
 
+    if dry_run:
+        assert_still_says_how(db, producer, says_how)
+        db.flush()
+        return producer
     commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
     recompute_after_categories_changed(db, producer.id, category_ids)

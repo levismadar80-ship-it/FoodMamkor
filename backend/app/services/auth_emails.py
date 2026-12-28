@@ -476,6 +476,41 @@ def send_passkey_notice(email: str, *, added: bool, test_cause: bool = False) ->
     )
 
 
+# MEH-4873: the first four sentences, approved by Sapir 26/12/2026; the fifth
+# under her «הנוסחים אתה תבדוק ותאשר», 27/12/2026.
+ADMIN_ACCESS_CHANGES = {
+    "added": "עכשיו נוסף מפתח גישה לחשבון הניהול של מהמקור.",
+    "removed": "עכשיו הוסר מפתח גישה מחשבון הניהול של מהמקור.",
+    "codes": "עכשיו נוצרו קודי שחזור חדשים לחשבון הניהול של מהמקור.",
+    "recovery": "עכשיו נכנסו לחשבון הניהול של מהמקור עם קוד שחזור.",
+    "code_used": "עכשיו השתמשו בקוד שחזור כדי להוסיף מפתח גישה לחשבון הניהול של מהמקור.",
+}
+
+
+def send_admin_access_notice(
+    email: str, *, change: str, test_cause: bool = False
+) -> None:
+    """Tell the admin account's address that a way into it changed, or that a
+    recovery code was used (ASVS 5.0 6.3.7). `change` is a key of
+    ADMIN_ACCESS_CHANGES. If it was not her, this mail is the only sign."""
+    base = settings.frontend_url
+    body = (
+        "שלום,\n\n"
+        f"{ADMIN_ACCESS_CHANGES[change]}\n\n"
+        "אם עשיתם את זה, אין צורך לעשות דבר.\n"
+        f"אם לא, כדאי לבחור מיד סיסמה חדשה: {base}/forgot-password\n"
+        f"אחר כך כדאי לבדוק את מפתחות הגישה: {base}/admin/settings\n\n"
+        "בברכה,\nצוות מהמקור"
+    )
+    send_email(
+        email,
+        "מהמקור - שינוי בכניסה לחשבון הניהול",
+        body,
+        test_cause=test_cause,
+        kind="passkey_changed",
+    )
+
+
 def send_admin_connection_notice(
     email: str, app_name: str, test_cause: bool = False
 ) -> None:

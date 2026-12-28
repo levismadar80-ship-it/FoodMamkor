@@ -22,6 +22,7 @@ from fastapi import (
 )
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth import (
     generate_fingerprint,
@@ -123,12 +124,18 @@ def _change_email(
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = False  # type: ignore[assignment]
+    # Write it even when it was already False here: the old address's link may
+    # have been used since this request read the row (MEH-4467).
+    flag_modified(user, "email_verified")
     raw_token, stored = one_time_secret.new_token()
     user.email_verify_token = stored  # type: ignore[assignment]
     user.email_verify_expires = utc_now() + timedelta(hours=24)  # type: ignore[assignment]
     # MEH-3104: a reset link mailed to the old address must not outlive it.
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
+    # Also one asked for since this request read the row (MEH-4467).
+    flag_modified(user, "reset_token")
+    flag_modified(user, "reset_token_expires_at")
     # MEH-3425: sign every other device out, as logout-all does. The caller's
     # device gets fresh cookies in update_profile and recovers via refresh.
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]

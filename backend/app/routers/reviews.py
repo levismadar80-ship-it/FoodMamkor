@@ -366,7 +366,7 @@ def list_reviews_nested(
     )
     total = base.count()
     rows = (
-        base.order_by(ProducerReview.created_at.desc())
+        base.order_by(ProducerReview.created_at.desc(), ProducerReview.id)
         .offset((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
         .all()

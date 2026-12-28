@@ -52,6 +52,20 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
   tokens on each use. Frontend: `withCredentials: true` + axios interceptor
   silently refreshes on 401. Backward compat: pre-MEH-326 tokens (no `scope`
   claim) still validate via fail-open in `get_current_user`.
+- **A sign-in ends after 180 days (MEH-4865, 26/12/2026, ASVS 7.3.2):** the
+  refresh token carries `auth_time`, when the person signed in, and a refresh
+  hands it on. No access or refresh token expires later than `auth_time` +
+  `SESSION_MAX_AGE` (`backend/app/auth.py`), so the expiry itself ends the
+  session; without use it still ends after 14 days. 180 days is long enough
+  not to bother an owner who works from her phone, and it stops a lost phone
+  from staying signed in forever. Signing out everywhere, a password change
+  and an email change still end a session at once. A new session opened from the
+  present one alone (signing out everywhere, adding a business, accepting an
+  owner invite) keeps its `auth_time`; one opened after a new proof (a password,
+  a passkey) starts a new count. A token from before this
+  counts from its first refresh. AI assistants' grants (MCP) are outside it:
+  an admin's is capped at 7 days, the others slide 30 days and are revoked
+  from the settings page. Test: `tests/test_meh4865_session_max_age.py`.
 - **Cookie names (ASVS 5.0 V3.3.1, MEH-4467):** every cookie the API sets is
   named `__Secure-…`, so a browser refuses one planted from a plain-http page:
   `__Secure-Refresh` (`app/auth.py`), `__Secure-Fgp`,
@@ -498,6 +512,8 @@ module.exports = {
   - `frontend/lib/prehydration-tap-inline.js` ב-`<head>` (MEH-4467).
 
 **הטמעה ב-iframe וזיהוי השרת (MEH-4775, 22/12/2026, מסריקת ZAP):** ה-CSP כולל `frame-ancestors 'none'`, לצד `X-Frame-Options: DENY` שכבר היה. `poweredByHeader: false` מסיר את `X-Powered-By: Next.js`. `CspNoUnsafeEval.test.js` שומר על שניהם.
+
+**תשובות אישיות לא נשמרות (MEH-4860, 26/12/2026, ASVS 14.3.2):** תשובת API לבקשה עם `Authorization`, או תשובה שפותחת כניסה (יש בה עוגייה), יוצאת עם `Cache-Control: private, no-store`. `keep_personal_answers_out_of_caches` ב-`backend/app/middleware.py` ממלאת רק כותרת חסרה: הקטלוג הציבורי שומר על הערך שלו, ותשובה אנונימית בלי כלל נשארת כך בשביל ה-ETag. כפתור «חזרה» לא נפגע: Chrome מוותר על השמירה בזיכרון רק כשגם הדף עצמו `no-store` (נמדד ב-Chromium 159). טסט: `tests/test_meh4860_personal_no_store.py`.
 
 **עוגיית השפה (MEH-4280):** ‏next-intl לא שולח יותר את `NEXT_LOCALE` (`localeCookie: false` ב-`frontend/i18n/routing.js`). כש-`localeDetection: false` אף אחד לא קורא אותה, והיא נשלחה בלי `Secure`. `LocaleCookieOff.test.js` שומר על זה.
 

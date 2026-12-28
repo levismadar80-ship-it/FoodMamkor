@@ -30,6 +30,7 @@ from app.auth import (
     end_presented_session,
     get_current_user_optional,
     hash_password,
+    signed_in_at,
 )
 from app.config import settings
 from app.services.auth_emails import (
@@ -230,7 +231,7 @@ async def register_producer(
             _upgrade_rows,
             db,
             data,
-            (cast(User, current_user), method, farmer_stamp),
+            (cast(User, current_user), method, farmer_stamp, signed_in_at(request)),
             (response, background_tasks),
         )
         # MEH-4467: the reply carries a new session; the one she came with ends.
@@ -299,12 +300,12 @@ def _registration_checks(db: Session, data: ProducerRegister) -> Any:
 def _upgrade_rows(
     db: Session,
     data: ProducerRegister,
-    who: tuple[User, str, Any],
+    who: tuple[User, str, Any, int | None],
     reply: tuple[Response, BackgroundTasks],
 ) -> ProducerRegistrationResponse:
     """UPGRADE PATH: a signed-in account becomes a business (MEH-4715: runs
     in a thread)."""
-    current_user, method, farmer_stamp = who
+    current_user, method, farmer_stamp, auth_time = who
     response, background_tasks = reply
     # ---- UPGRADE PATH (UNCHANGED in MEH-328) -----------------------
     # Authenticated user upgrading to producer. No enumeration vector —
@@ -472,7 +473,7 @@ def _upgrade_rows(
         p_phone and settings.whatsapp_phone_number_id and settings.whatsapp_access_token
     )
     return ProducerRegistrationResponse(
-        access_token=issue_session(response, user),
+        access_token=issue_session(response, user, auth_time=auth_time),
         whatsapp_sent=whatsapp_expected,
     )
 

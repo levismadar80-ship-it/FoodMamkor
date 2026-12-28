@@ -26,7 +26,8 @@ export const FREE_NAME_MAX = serverConstants.order_free_name_max;
 export const FREE_QTY_MAX = serverConstants.order_max_qty_per_item;
 const FREE_NAME_MIN = 2;
 const PRICE_MAX_AGOROT = serverConstants.order_free_price_max_agorot;
-const LETTER = /[א-תa-zA-Z]/g;
+/** A letter in any script, as backend/app/schemas/identity_check.py counts it. */
+const LETTER = /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]/gu;
 
 /** @typedef {{ id: string, name: string, qty: number, priceAgorot: number }} FreeLine */
 

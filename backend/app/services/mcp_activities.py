@@ -75,6 +75,7 @@ from app.services.mcp_directory import (
 )
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.utils.clock import israel_iso, israel_today, utc_now
+from app.utils.hebrew_search import sign_spellings
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
@@ -107,8 +108,8 @@ def _like(text: str) -> str:
 
 
 def _text_match(text: str, *columns: Any) -> Any:
-    pattern = _like(text)
-    return or_(*[c.ilike(pattern, escape=LIKE_ESCAPE) for c in columns])
+    patterns = [_like(spelling) for spelling in sign_spellings(text)]
+    return or_(*[c.ilike(p, escape=LIKE_ESCAPE) for c in columns for p in patterns])
 
 
 def _owner_link(
@@ -289,7 +290,7 @@ def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     query = _event_filters(public_event_feed_query(db), arguments)
     total, rows = _page(
         query.options(joinedload(Event.producer)).order_by(
-            Event.event_date.asc(), Event.event_time.asc()
+            Event.event_date.asc(), Event.event_time.asc(), Event.id
         ),
         limit,
         offset,
@@ -534,7 +535,7 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             selectinload(GroupBuy.commits),
             selectinload(GroupBuy.producer),
             selectinload(GroupBuy.pickup_location),
-        ).order_by(GroupBuy.deadline.asc()),
+        ).order_by(GroupBuy.deadline.asc(), GroupBuy.id),
         limit,
         offset,
     )
@@ -676,7 +677,7 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         query.options(
             joinedload(ProducerRecipe.producer),
             selectinload(ProducerRecipe.products),
-        ).order_by(ProducerRecipe.created_at.desc()),
+        ).order_by(ProducerRecipe.created_at.desc(), ProducerRecipe.id),
         limit,
         offset,
     )

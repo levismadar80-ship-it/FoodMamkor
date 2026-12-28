@@ -545,6 +545,20 @@ def test_search_recipes_lists_published_approved_recipes(client, db):
     assert found[0]["total_time_min"] == 65
 
 
+def test_recipes_of_the_same_moment_keep_their_page(client, db):
+    """Refs MEH-4467: rows equal in the sort could repeat on the next page."""
+    bakery = _business(db, "מאפיית הכוסמין", "spelt-bakery")
+    recipes = [_recipe(db, bakery, f"לחם {n}") for n in range(5)]
+    for recipe in recipes:
+        recipe.created_at = recipes[0].created_at
+    db.commit()
+    seen = []
+    for offset in (0, 2, 4):
+        page = _ok(client, "search_recipes", {"limit": 2, "offset": offset})
+        seen += [row["url"].rsplit("/", 1)[1] for row in page["results"]]
+    assert seen == sorted(str(recipe.id) for recipe in recipes)
+
+
 def test_search_recipes_matches_ingredients_and_business(client, db):
     a = _business(db, "מאפיית הכוסמין", "spelt-bakery")
     b = _business(db, "מחלבת ההר", "har-dairy")

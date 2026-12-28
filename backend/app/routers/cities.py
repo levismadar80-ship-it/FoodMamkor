@@ -101,6 +101,9 @@ def _prefixes(clean: str) -> list[str]:
     return sorted(f for f in forms if f)
 
 
+_NOT_IN_A_NAME = str.maketrans("", "", "%_\\")
+
+
 def _ilike_any(column: Any, clean: str) -> ColumnElement[bool]:
     return or_(*[column.ilike(f"{p}%") for p in _prefixes(clean)])
 
@@ -145,7 +148,8 @@ def list_cities(
     full-dataset seeders (scripts/seed_cities.py / POST /admin/seed-cities),
     so a non-empty table means the official dataset is present.
     """
-    clean = (q or "").strip()
+    # MEH-4467: `%` and `_` are wildcards in LIKE and part of no town's name.
+    clean = (q or "").translate(_NOT_IN_A_NAME).strip()
 
     base = db.query(City.name_he)
     if clean:

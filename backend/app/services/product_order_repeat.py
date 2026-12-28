@@ -772,6 +772,6 @@ def run_due(db: Session, now: datetime | None = None) -> RunCounters:
         except Exception as exc:  # one bad row must not stop the rest
             db.rollback()
             counters.errors.append(str(repeat_id))
-            log.error("[ORDER-REPEAT] %s failed: %s", repeat_id, exc, exc_info=True)
             capture_background_exception(exc, task="order-repeats")
+            log.error("[ORDER-REPEAT] %s failed: %s", repeat_id, exc, exc_info=True)
     return counters

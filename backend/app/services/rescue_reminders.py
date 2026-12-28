@@ -41,6 +41,7 @@ from app.services.rescue_emails import (
 from app.services.rescue_reads import order_timing
 from app.utils.clock import ISRAEL_TZ
 from app.services.address_line import address_line  # MEH-3959
+from app.sentry import one_row
 
 logger = logging.getLogger(__name__)
 
@@ -164,26 +165,28 @@ def _queue(
 ) -> int:
     queued = 0
     for order in due:
-        user = order.user
-        location = order.offer.location
-        if (
-            user is None
-            or not user.email
-            or location is None
-            or location.producer is None
-        ):
-            continue
-        card = _reminder_card(order, now)
-        name = " ".join(card.producer_name.split())
-        subject, body, html = render_reservation_email(
-            card, subject=f"{subject_start}{name}"
-        )
-        # MEH-2952: a test business or a test buyer queues nothing.
-        test_cause = bool(location.producer.is_test or user.is_test)
-        enqueue_email(
-            db, kind, user.email, subject, body, html=html, test_cause=test_cause
-        )
-        queued += 0 if test_cause else 1
+        with one_row(db, kind, str(order.id)):
+            user = order.user
+            location = order.offer.location
+            if (
+                user is None
+                or not user.email
+                or location is None
+                or location.producer is None
+            ):
+                continue
+            card = _reminder_card(order, now)
+            name = " ".join(card.producer_name.split())
+            subject, body, html = render_reservation_email(
+                card, subject=f"{subject_start}{name}"
+            )
+            # MEH-2952: a test business or a test buyer queues nothing.
+            test_cause = bool(location.producer.is_test or user.is_test)
+            enqueue_email(
+                db, kind, user.email, subject, body, html=html, test_cause=test_cause
+            )
+            db.flush()
+            queued += 0 if test_cause else 1
     return queued
 
 

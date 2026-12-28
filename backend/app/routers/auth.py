@@ -30,6 +30,7 @@ from app.auth import (
     is_ended,
     read_refresh_cookie,
     session_id_of,
+    signed_in_at,
     set_refresh_cookie,
     verify_password,
 )
@@ -94,6 +95,7 @@ from app.rate_limit import (
     login_failures_exceeded,
     record_login_failure,
 )
+from app.logging_config import log_session_opened  # MEH-4861
 from app.schemas.schemas import (
     AppleAuthRequest,
     AppleAuthResponse,
@@ -124,7 +126,10 @@ SENTINEL_HASH = hash_password("sentinel-password-do-not-use")
 
 
 def _set_refresh_cookie(
-    response: Response, user: User, session_id: UUID | None = None
+    response: Response,
+    user: User,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> UUID:
     """MEH-326: attach a fresh refresh-token cookie to the outgoing response.
 
@@ -145,6 +150,7 @@ def _set_refresh_cookie(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             session_id=session_id,
+            auth_time=auth_time,
         ),
     )
     return session_id
@@ -177,22 +183,31 @@ def _set_fingerprint_cookie(response: Response, fingerprint: str) -> None:
 
 
 def issue_session(
-    response: Response, user: User, session_id: UUID | None = None
+    response: Response,
+    user: User,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> str:
     """Open a sign-in session on this response: both cookies are set, and the
     access token that belongs with them is returned for the body (MEH-4467).
 
-    /auth/refresh passes the id of the session it continues; every sign-in
-    leaves it out and gets a new one.
+    /auth/refresh passes the id of the session it continues and when it began
+    (`auth_time`, MEH-4865); every sign-in leaves both out and gets new ones.
+    A session opened without a new proof passes `signed_in_at(request)`.
     """
+    if auth_time is None:
+        auth_time = int(utc_now().timestamp())
     fp = generate_fingerprint()
-    sid = _set_refresh_cookie(response, user, session_id)
+    sid = _set_refresh_cookie(response, user, session_id, auth_time)
     _set_fingerprint_cookie(response, fp)
+    if session_id is None:
+        log_session_opened(user.id, user.role)
     return create_access_token(
         user.id,  # type: ignore[arg-type]
         user.token_version,  # type: ignore[arg-type]
         fingerprint_hash=hash_fingerprint(fp),
         session_id=sid,
+        auth_time=auth_time,
     )
 
 
@@ -210,7 +225,8 @@ def refresh_token(
 
     No request body. Reads the refresh cookie (app/auth.py). On success:
     issues a new access token (returned in JSON body) AND rotates the
-    refresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie
+    refresh cookie (new value, 14 days, never past SESSION_MAX_AGE from the
+    sign-in, MEH-4865). Failures: 401 (cookie
     absent / decode failure / user not found / token_version drift) or
     403 (user blocked).
 
@@ -259,7 +275,11 @@ def refresh_token(
                 detail=SESSION_INVALIDATED_BY_PASSWORD_CHANGE,
             )
 
-    return Token(access_token=issue_session(response, user, session_id_of(claims)))
+    return Token(
+        access_token=issue_session(
+            response, user, session_id_of(claims), claims.get("auth_time")
+        )
+    )
 
 
 @router.post(
@@ -626,6 +646,8 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="מייל או סיסמה שגויים"
         )
+    # MEH-4861: the log line of a refusal says which account was tried.
+    request.state.sign_in_user_id = str(user.id)
     if user.password_hash is None:
         # Timing parity: OAuth-only user — same sentinel bcrypt to
         # match wrong-password timing (MEH-626).
@@ -700,7 +722,9 @@ def logout_all_devices(
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
     db.commit()
     db.refresh(user)
-    return Token(access_token=issue_session(response, user))
+    return Token(
+        access_token=issue_session(response, user, auth_time=signed_in_at(request))
+    )
 
 
 @router.post(

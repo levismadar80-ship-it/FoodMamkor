@@ -912,10 +912,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         items=lines,
         repeat_id=repeat_id,
         source="owner" if owner else "site",
+        cancel_cutoff_hours=row.cancel_cutoff_hours,
         via_app=via_app,
         # MEH-4575: the buyer's way in; an order the business typed has none.
         channel=None if owner else body.channel,
-        cancel_cutoff_hours=row.cancel_cutoff_hours,
     )
     _insert_order(db, order)
     record_created(db, order, owner or _creator(user, repeat_id))

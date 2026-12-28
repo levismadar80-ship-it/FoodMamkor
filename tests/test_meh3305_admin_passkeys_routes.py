@@ -24,6 +24,7 @@ import inspect
 import json
 import os
 import struct
+import time
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 
 import cbor2
@@ -31,6 +32,7 @@ import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from app import auth
 from app.config import settings
 from app.models import User
 from app.models.admin_passkeys import AdminPasskey, AdminRecoveryCode
@@ -171,9 +173,9 @@ def _session(client, user) -> dict:
     return _h(_token(client, user).json()["access_token"])
 
 
-def _enroll(client, user, device=None) -> tuple[SoftAuthenticator, dict, list]:
+def _enroll(client, user, device=None, h=None) -> tuple[SoftAuthenticator, dict, list]:
     device = device or SoftAuthenticator()
-    h = _session(client, user)
+    h = h or _session(client, user)
     r = client.post(
         "/auth/passkey/register/options", json={"password": PASSWORD}, headers=h
     )
@@ -582,6 +584,23 @@ def test_a_recovery_code_adds_a_passkey_from_a_second_device(client, db, passkey
     assert db.query(AdminPasskey).filter_by(user_id=admin.id).count() == 2
 
 
+def test_a_code_spent_on_adding_a_passkey_is_told_even_if_she_stops_there(
+    client, db, passkeys_on, access_mails
+):
+    admin = make_user(db, role="admin")
+    _pc, h, codes = _enroll(client, admin)
+    access_mails.clear()
+    url = "/auth/passkey/register/options"
+    assert (
+        client.post(url, json={"recovery_code": "no-such-code"}, headers=h).status_code
+        == 403
+    )
+    assert _changes(access_mails, admin) == []
+    r = client.post(url, json={"recovery_code": codes[0]}, headers=h)
+    assert r.status_code == 200, r.text
+    assert _changes(access_mails, admin) == ["code_used"]
+
+
 def test_adding_a_passkey_signs_every_other_device_out(client, db, passkeys_on):
     """A new passkey is a new way into an admin account, so every session
     opened before it ends, as logout-all and an email change do (MEH-3425).
@@ -664,3 +683,101 @@ def test_a_failed_registration_signs_no_one_out(client, db, passkeys_on):
     db.refresh(admin)
     assert admin.token_version == version
     assert client.get("/auth/me", headers=h).status_code == 200
+
+
+def test_adding_a_passkey_does_not_start_a_new_180_days(client, db, passkeys_on):
+    """MEH-4865: a Google admin's first passkey asks for no other proof, so a
+    lost phone that is still signed in could stay signed in for ever."""
+    admin = make_user(db, role="admin")
+    began = int(time.time()) - 170 * 24 * 3600
+    old = auth.create_refresh_token(admin.id, admin.token_version, auth_time=began)
+    r = client.post("/auth/refresh", headers={"Cookie": f"{auth.REFRESH_COOKIE}={old}"})
+    assert r.status_code == 200, r.text
+    client.cookies.clear()
+    fgp = f"__Secure-Fgp={r.cookies['__Secure-Fgp']}"
+    _, headers, _ = _enroll(
+        client, admin, h={**_h(r.json()["access_token"]), "Cookie": fgp}
+    )
+    payload = headers["Authorization"].split(".")[1]
+    assert json.loads(unb64(payload))["auth_time"] == began
+
+
+# --- MEH-4873: the account hears about every change to the way in -------------
+
+
+@pytest.fixture
+def access_mails(monkeypatch):
+    from app.services import auth_emails
+
+    sent = []
+    monkeypatch.setattr(
+        auth_emails,
+        "send_email",
+        lambda to, subject, body, **kw: sent.append((to, subject, body)),
+    )
+    return sent
+
+
+def _changes(mails, admin):
+    """Which of the four sentences went out, in order, all to the admin."""
+    from app.services.auth_emails import ADMIN_ACCESS_CHANGES
+
+    assert all(to == admin.email for to, _s, _b in mails)
+    return [k for _t, _s, b in mails for k, v in ADMIN_ACCESS_CHANGES.items() if v in b]
+
+
+def test_each_change_sends_one_mail(client, db, passkeys_on, access_mails):
+    admin = make_user(db, role="admin")
+    device, h, codes = _enroll(client, admin)
+    assert _changes(access_mails, admin) == ["added"]
+    _to, subject, body = access_mails[0]
+    assert subject == "מהמקור - שינוי בכניסה לחשבון הניהול"
+    assert "/forgot-password" in body and "/admin/settings" in body
+
+    def proof():
+        opts = client.post("/auth/passkey/step-up/options", headers=h).json()
+        return {"ticket": opts["ticket"], "credential": device.get(opts["options"])}
+
+    r = client.post("/auth/passkey/recovery-codes", json=proof(), headers=h)
+    assert r.status_code == 200, r.text
+    new_codes = r.json()["recovery_codes"]
+    assert codes != new_codes
+
+    _r, body = _second_step(client, admin)
+    r = client.post(
+        "/auth/passkey/login/recovery",
+        json={"ticket": body["ticket"], "code": new_codes[0]},
+    )
+    assert r.status_code == 200, r.text
+    h = _h(r.json()["access_token"])  # the sign-in replaced the first session
+
+    pid = client.get("/auth/passkey", headers=h).json()["passkeys"][0]["id"]
+    r = client.post(f"/auth/passkey/{pid}/delete", json=proof(), headers=h)
+    assert r.status_code == 204, r.text
+    assert _changes(access_mails, admin) == ["added", "codes", "recovery", "removed"]
+
+
+def test_a_refused_step_and_an_ordinary_sign_in_send_none(
+    client, db, passkeys_on, access_mails
+):
+    admin = make_user(db, role="admin")
+    device, h, _codes = _enroll(client, admin)
+    access_mails.clear()
+
+    _r, body = _second_step(client, admin)
+    r = client.post(
+        "/auth/passkey/login/recovery",
+        json={"ticket": body["ticket"], "code": "AAAAA-AAAAA"},
+    )
+    assert r.status_code == 401
+    pid = client.get("/auth/passkey", headers=h).json()["passkeys"][0]["id"]
+    for path in (f"{pid}/delete", "recovery-codes"):
+        r = client.post(f"/auth/passkey/{path}", json={"password": PASSWORD}, headers=h)
+        assert r.status_code == 403, r.text
+    _r, body = _second_step(client, admin)
+    r = client.post(
+        "/auth/passkey/login/verify",
+        json={"ticket": body["ticket"], "credential": device.get(body["options"])},
+    )
+    assert r.status_code == 200, r.text
+    assert access_mails == []

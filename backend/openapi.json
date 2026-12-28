@@ -50313,7 +50313,7 @@
     },
     "/auth/refresh": {
       "post": {
-        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads the refresh cookie (app/auth.py). On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
+        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads the refresh cookie (app/auth.py). On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, 14 days, never past SESSION_MAX_AGE from the\nsign-in, MEH-4865). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
         "operationId": "refresh_token_auth_refresh_post",
         "responses": {
           "200": {

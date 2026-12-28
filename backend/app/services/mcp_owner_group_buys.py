@@ -34,11 +34,13 @@ from app.services.group_buy_writes import (
 from app.services.group_buy_views import _enrich
 from app.schemas.group_buys_requests import GroupBuyCreate
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_owner_page import _READ, _require
 
 # One line per few names, so no import block repeats another owner module's.
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
+from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
@@ -162,6 +164,15 @@ def _gb_saved(action: str, gb: GroupBuy) -> dict[str, Any]:
     }
 
 
+_PRICES = ("price_per_unit_regular", "price_per_unit_group")
+
+
+def _group_as_saved(gb: GroupBuy) -> dict[str, Any]:
+    """What the save fills in or rounds: the page's town when none was given,
+    and a price to the agora."""
+    return {"city": gb.city, **{k: str(getattr(gb, k)) for k in _PRICES}}
+
+
 def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, set(_INPUT))
     _require_write(ctx)
@@ -190,8 +201,23 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         )
 
     if not _confirm_flag(arguments):
-        preview = _page_preview(ctx, tool, action, args, {"running": running()}, args)
-        preview["note"] = (
+        kept = dry_run(
+            db,
+            lambda tasks: create_group_buy_for(
+                db,
+                producer,
+                validated,
+                actor=user,
+                background_tasks=tasks,
+                dry_run=True,
+            ),
+            _group_as_saved,
+            _http_message,
+        )
+        after = {**args, **{k: kept[k] for k in ("city", *_PRICES) if kept[k]}}
+        preview = _page_preview(ctx, tool, action, args, {"running": running()}, after)
+        note = kept_note(args, after)
+        preview["note"] = (f"{note} " if note else "") + (
             "Once people join, the terms cannot change; she can only cancel "
             "it, and they are told and refunded."
         )
