@@ -6,14 +6,15 @@ import { webkitTlsEnabled, WEBKIT_TLS_URL } from "./e2e/webkit-tls";
 const WEBKIT_TLS = webkitTlsEnabled();
 const webkitBase = WEBKIT_TLS ? { baseURL: WEBKIT_TLS_URL } : {};
 
-// MEH-4854: Chromium drawing in software can lose the wake-up of a background
-// tile job, and then the page waits for its own frame for good: a click hangs
-// 20 s and even `Debugger.pause` gets no answer (seen on 160.0.8195.19, about 1
-// run in 540). With this switch those jobs never run in the background. The
-// fault is in Chromium: github.com/microsoft/playwright/issues/44939, analysis
-// and measurements in github.com/zoonk/zoonk/issues/3991. Remove it once a
-// Chromium with the fix ships. Per project and not in the shared `use`, because
-// WebKit does not know the switch.
+// MEH-4854: on a machine that draws in software, a page can stop for good while
+// it waits for its own frame: a click hangs 20 s and even `Debugger.pause` gets
+// no answer (CI, Chromium 160.0.8195.19, 1 of 540 editor tests on 28/12). Same
+// symptoms: github.com/microsoft/playwright/issues/44939. Likely cause, from the
+// analysis in github.com/zoonk/zoonk/issues/3991 (Chromium bug 590693531): a
+// background tile job ends without waking the thread that shows the frame. The
+// switch holds back ALL of Chromium's best-effort work, those jobs included.
+// Remove it, here and wherever else it is set (grep the switch), once that bug
+// is fixed. Per project and not in the shared `use`: WebKit does not know it.
 const chromiumLaunch = { launchOptions: { args: ["--disable-best-effort-tasks"] } };
 
 // MEH-1044 — CI runs E2E against a local `next start`. PLAYWRIGHT_BASE_URL is
