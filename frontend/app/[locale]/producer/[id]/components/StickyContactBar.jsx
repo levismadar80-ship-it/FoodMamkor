@@ -37,6 +37,8 @@ import { scrollToProducts, takesSiteOrdersFirst } from "@/components/public/Orde
 // darker alpha because this pill is solid, not glass. rgba — no shadow token.
 const PILL_SHADOW = "shadow-lg";
 
+const fromMd = (shown) => (shown ? "" : "md:hidden");
+
 export default function StickyContactBar({
   producer,
   isVacation,
@@ -88,7 +90,7 @@ export default function StickyContactBar({
       // (Sapir, 13/11). A pill's ends follow the screen corner instead.
       // pointer-events-none on the shell + auto on the pill: the transparent
       // gutter band passes taps through to the page (MEH-1253's BottomNav fix).
-      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center px-[14px] pointer-events-none md:[&>*]:max-w-md ${cardButtonGone ? "" : "md:hidden"}`}
+      className={`vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center px-[14px] pointer-events-none md:[&>*]:max-w-md ${fromMd(cardButtonGone)}`}
       data-testid="sticky-contact-bar"
       style={{
         // MEH-2148: with the bar flush, its own height is the whole distance it

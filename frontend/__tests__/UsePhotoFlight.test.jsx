@@ -7,7 +7,7 @@ import { Activity } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Pressable from "@/components/ui/Pressable";
-import { photoFlightName, photoLanding, usePhotoFlight } from "@/lib/use-photo-flight";
+import { photoFlightName, usePhotoFlight } from "@/lib/use-photo-flight";
 
 const ID = "b1";
 

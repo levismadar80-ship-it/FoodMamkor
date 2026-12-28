@@ -79,6 +79,22 @@ const COVER_HEIGHT = "[--cover-h:20rem] lg:[--cover-h:clamp(18rem,44vh,25rem)]";
 const LOGO =
   "max-md:!h-[60px] max-md:!w-[60px] md:absolute md:bottom-full md:start-[max(1rem,calc(50%-35rem))] md:z-10 md:mx-1 md:mb-7 md:ring-4 md:ring-surface";
 
+// Classes of the hero's parts. With no photo the business is one card under the masthead.
+function heroLook(hasImages, overPhoto) {
+  if (!hasImages) {
+    return { page: "pt-1.5 md:pt-4", crumbs: "mb-3", hero: PAGE_WIDTH, pencil: "", strip: "", card: "mt-4", row: "" };
+  }
+  return {
+    page: "",
+    crumbs: "py-3",
+    hero: `px-4 md:px-0 ${COVER_HEIGHT}`,
+    pencil: "md:absolute md:top-3 md:end-[calc(max(0.75rem,50%-35rem)+9.5rem)] md:z-20 md:rounded-full md:bg-surface-card",
+    strip: "md:relative md:border-b md:border-border md:bg-surface-card",
+    card: `${overPhoto ? "-mt-11" : "mt-4"} md:contents`,
+    row: "md:mx-auto md:max-w-6xl md:items-center md:px-4 md:py-5",
+  };
+}
+
 /**
  * Producer detail page (docs/archive/ALL_PAGES_DESIGN.md עמוד 2).
  *
@@ -248,6 +264,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // the photo's last 44px. Not over the owner's pencil, which
   // stands under the photo.
   const overPhoto = hasImages && !isOwner;
+  const look = heroLook(hasImages, overPhoto);
   const sideColumn = showsBusinessChat(producer, isPreview);
   const primaryCategory = producer.categories?.[0];
   // MEH-4605: one target for the breadcrumb crumb and the header meta line.
@@ -263,7 +280,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`${hasImages ? "" : "pt-1.5 md:pt-4"} ${cartCount === 0 ? (siteOrders ? "pb-24 lg:pb-6" : "pb-6") : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
+      className={`${look.page} ${cartCount === 0 ? (siteOrders ? "pb-24 lg:pb-6" : "pb-6") : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
@@ -283,7 +300,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           since 15/12; it draws nothing for a business with no category. */}
       <div data-testid="producer-breadcrumb-block">
         <Breadcrumb
-          className={hasImages ? "py-3" : "mb-3"}
+          className={look.crumbs}
           items={[
             ...(primaryCategory
               ? [{ href: primaryCategoryHref, label: categoryLabel(t, primaryCategory) }]
@@ -299,7 +316,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           screen, the logo and the name stand on it (ProducerHeader), and the
           facts and the contact are a strip under it. On a phone it is one card
           that covers the photo's end. */}
-      <div className={hasImages ? `px-4 md:px-0 ${COVER_HEIGHT}` : PAGE_WIDTH} data-testid="producer-hero">
+      <div className={look.hero} data-testid="producer-hero">
       {/* Gallery — MEH-1306: wrapped with the stable section id (deep-link
           target of the edit tab's view-link) + an owner-only pencil row below
           it (→ #images card). Non-owners get an empty zero-height flex div —
@@ -340,7 +357,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             />
           }
         />
-        <div className={`flex justify-end ${hasImages ? "md:absolute md:top-3 md:end-[calc(max(0.75rem,50%-35rem)+9.5rem)] md:z-20 md:rounded-full md:bg-surface-card" : ""}`}>
+        <div className={`flex justify-end ${look.pencil}`}>
           <OwnerSectionEditLink producerId={producer.id} anchor="images" sectionKey="images" />
         </div>
       </div>
@@ -349,12 +366,12 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             a wide photo `contents` drops its box and the strip is the ground;
             with no photo it lies under the masthead. No z-index, opacity or
             transform here: the header holds the fixed alerts sheet. */}
-        <div className={hasImages ? "md:relative md:border-b md:border-border md:bg-surface-card" : ""} data-testid="business-strip">
+        <div className={look.strip} data-testid="business-strip">
         <Card
-          className={`${overPhoto ? "-mt-11" : "mt-4"} relative shadow-sm [overflow-wrap:anywhere] ${hasImages ? "md:contents" : ""}`}
+          className={`${look.card} relative shadow-sm [overflow-wrap:anywhere]`}
           data-testid="business-card"
         >
-        <div className={`md:flex md:gap-10 ${hasImages ? "md:mx-auto md:max-w-6xl md:items-center md:px-4 md:py-5" : ""}`}>
+        <div className={`md:flex md:gap-10 ${look.row}`}>
         <div className="flex min-w-0 flex-1 gap-3">
         {hasImages && (
           <BusinessLogo url={producer.logo_url} size={96} loading="lazy" className={LOGO} />
@@ -369,9 +386,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           alertsOpen={alertsOpen}
           onCloseAlerts={closeAlerts}
           panelKey={panelKey}
+          clockLine={siteOrders && Boolean(nextHandover?.pending || nextHandover?.text)}
         >
           {siteOrders ? (
-            <HandoverLine next={nextHandover} className="mt-1.5 hidden md:flex" data-testid="next-handover-wide" />
+            <HandoverLine next={nextHandover} className="hidden md:flex" data-testid="next-handover-wide" />
           ) : (
             <HowToGetLine producer={producer} />
           )}

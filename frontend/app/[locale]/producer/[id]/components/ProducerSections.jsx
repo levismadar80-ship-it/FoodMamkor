@@ -135,6 +135,20 @@ function ProductDietPills({ product, t }) {
   );
 }
 
+const productsGap = (namedByTab) => (namedByTab ? "mt-5 lg:mt-6" : "mt-6 lg:mt-12");
+
+// Sapir 28/12: the tab right above already says «מוצרים», so the heading is
+// for screen readers only.
+function ProductsHeading({ namedByTab, producerId }) {
+  const t = useTranslations();
+  return (
+    <div className={`flex items-center gap-2 ${namedByTab ? "" : "mb-4"}`}>
+      <SectionHeading size="content" className={namedByTab ? "sr-only" : ""}>{t("producer.detail.sections.products.heading")}</SectionHeading>
+      <OwnerSectionEditLink producerId={producerId} anchor="products" sectionKey="products" />
+    </div>
+  );
+}
+
 /**
  * The middle of the main column. MEH-2592 set the order; since 22/12 (Sapir)
  * the products lead, and since 23/12 the practical facts follow them: updates →
@@ -408,8 +422,7 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
-  // Sapir 28/12: the tab right above already says «מוצרים», so the heading is
-  // for screen readers only. With an update between them it is seen again.
+  // With an update between the tabs and the products, the heading is seen again.
   const namedByTab = !producer.posts?.length;
   const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview, mostOrdered };
 
@@ -424,12 +437,9 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className={`${namedByTab ? "mt-5 lg:mt-6" : "mt-6 lg:mt-12"} focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] ${showChips ? "[--list-bar-h:4.5rem]" : ""}`} ref={productsSectionRef}>
+        <section id="section-products" className={`${productsGap(namedByTab)} focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] ${showChips ? "[--list-bar-h:4.5rem]" : ""}`} ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
-          <div className={`flex items-center gap-2 ${namedByTab ? "" : "mb-4"}`}>
-            <SectionHeading size="content" className={namedByTab ? "sr-only" : ""}>{t("producer.detail.sections.products.heading")}</SectionHeading>
-            <OwnerSectionEditLink producerId={producer.id} anchor="products" sectionKey="products" />
-          </div>
+          <ProductsHeading namedByTab={namedByTab} producerId={producer.id} />
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).

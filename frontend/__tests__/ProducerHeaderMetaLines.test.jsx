@@ -5,7 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 // MEH-2592 (30/10/2026, supersedes MEH-2403's two-line block): ONE facts line
 // «rating · [glyph] category · city · מאז» (`producer-header-meta`) and ONE
 // status line (the status alone, `producer-header-status-line`), then a tags
-// row (`producer-header-tags`, the kosher chip; absent with nothing to tag).
+// row (`producer-header-tags`, the badges and the kosher chip; empty and hidden with nothing to tag).
 // Cells for the facts line: (category+city) · (category only) ·
 // (city only) · (neither, no reviews → the line is absent). At zero reviews
 // the rating slot is EMPTY — no «אין ביקורות עדיין» pill (Sapir, 30/10). The
@@ -225,12 +225,14 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     expect(statusLine.textContent).toBe("producer.detail.header.status.orders_open");
   });
 
-  it("no kosher data: no tags row at all (no empty gap under the status)", () => {
+  it("no kosher data: only the badges in the tags row, and an empty row takes no room", () => {
     render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
-    expect(screen.queryByTestId("producer-header-tags")).toBeNull();
+    const row = screen.getByTestId("producer-header-tags");
+    expect(within(row).getByTestId("badge-row")).toBe(row.lastElementChild);
+    expect(row).toHaveClass("empty:hidden");
   });
 
-  it("with kashrut badges: ONE outlined kosher chip in the tags row, BELOW the status line", () => {
+  it("with kashrut badges: ONE outlined kosher chip in the tags row, above the status line (Sapir 28/12)", () => {
     render(
       <ProducerHeader
         producer={{ ...windowed, kashrut_badges: ["badatz", "mehadrin"] }}
@@ -240,11 +242,11 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     );
     const row = screen.getByTestId("producer-header-tags");
     const kosher = within(row).getByTestId("kashrut");
-    expect(row.children).toHaveLength(1);
+    expect(row.children).toHaveLength(2);
     expect(kosher.className).toMatch(/\bborder-border\b/);
     expect(kosher.className).toMatch(/\brounded-full\b/);
     const statusLine = screen.getByTestId("producer-header-status-line");
-    expect(statusLine.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(statusLine.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(within(statusLine).queryByTestId("kashrut")).toBeNull();
   });
 
@@ -258,7 +260,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     );
     const row = screen.getByTestId("producer-header-tags");
     const kosher = within(row).getByText("producer.detail.header.attr.kosher");
-    expect(row.children).toHaveLength(1);
+    expect(row.children).toHaveLength(2);
     expect(kosher.className).toMatch(/\brounded-full\b/);
   });
 
@@ -268,7 +270,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     );
     const statusLine = screen.getByTestId("producer-header-status-line");
     const gluten = screen.getByTestId("gluten-facility-shared");
-    expect(screen.queryByTestId("producer-header-tags")).toBeNull();
+    expect(screen.getByTestId("producer-header-tags")).not.toContainElement(gluten);
     expect(statusLine.compareDocumentPosition(gluten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -88,12 +88,16 @@ vi.mock("@phosphor-icons/react", () => ({
 const urls = (n) => Array.from({ length: n }, (_, i) => `https://res.cloudinary.com/x/img${i}.jpg`);
 
 describe("ImageGallery imaged state — one photo at every width (MEH-4467)", () => {
-  it.each([1, 2, 5])("%i photos: one cover, and the pill only when there is more to see", (n) => {
-    render(<ImageGallery images={urls(n)} />);
+  it("one photo: one cover and no pill", () => {
+    render(<ImageGallery images={urls(1)} />);
     expect(screen.getAllByTestId("gallery-carousel")).toHaveLength(1);
-    const pill = screen.queryByTestId("gallery-all-pill");
-    if (n === 1) expect(pill).toBeNull();
-    else expect(pill).toHaveTextContent(`כל התמונות (${n})`);
+    expect(screen.queryByTestId("gallery-all-pill")).toBeNull();
+  });
+
+  it.each([2, 5])("%i photos: one cover, and the pill with the number", (count) => {
+    render(<ImageGallery images={urls(count)} />);
+    expect(screen.getAllByTestId("gallery-carousel")).toHaveLength(1);
+    expect(screen.getByTestId("gallery-all-pill")).toHaveTextContent(`כל התמונות (${count})`);
   });
 
   it("the cover alone is eager/priority for LCP", () => {

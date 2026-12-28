@@ -51,7 +51,7 @@ const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 // it reads as a fact tag next to the tinted status tag, never as a second
 // status (no tint, no dot, no colour of its own).
 const KOSHER_CHIP =
-  "inline-flex min-h-[28px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-sm text-text";
+  "inline-flex min-h-[24px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-compact text-text";
 
 // The category's own glyph + colour from lib/category-registry (the same pair
 // as its map pin), 16px, before the category name. An unknown or renamed
@@ -76,8 +76,50 @@ function CategoryGlyph({ category }) {
   );
 }
 
-// The name and its badge lie on the photo, the description does not (Sapir 28/12:
-// the words hid the picture). Dark enough for the words over a white photo, then a fade.
+/**
+ * The kosher tag, last of the badges: ONE chip however many certificates it
+ * lists (up to 8 codes), it wraps inside itself. Badge codes via the quiet
+ * strip (owns the MEH-1260 expiry gate), else the generic label — gated on
+ * admin-verified kashrut only, never the free-text producer.kosher (MEH-986
+ * ch3a, חוק איסור הונאה בכשרות). Nothing to tag: nothing in the DOM.
+ */
+function KosherTag({ producer, supervision, now }) {
+  const t = useTranslations();
+  if (producer.kashrut_badges?.length > 0) {
+    return (
+      <KashrutBadgeStrip
+        variant="quiet"
+        className={KOSHER_CHIP}
+        badges={producer.kashrut_badges}
+        verified_at={producer.kashrut_verified_at}
+        expires_at={producer.kashrut_expires_at}
+        /* MEH-1672: badge codes only — the certificate itself is fetched
+         through our proxy, so no Cloudinary URL reaches the client. */
+        certs={producer.kashrut_certs}
+        producerId={producer.id}
+        kitchen={producer.kashrut_dairy} /* MEH-4379 */
+        supervision={supervision}
+      />
+    );
+  }
+  // MEH-2518: same expiry gate as the strip, so a lapsed certificate never reads «כשר».
+  if (!isKashrutCurrent(producer, now)) return null;
+  return (
+    <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
+      <StarOfDavid size={14} aria-hidden="true" />
+      {t("producer.detail.header.attr.kosher")}
+      {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
+      {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
+        <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
+      )}
+      {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
+    </p>
+  );
+}
+
+// Only the name lies on the photo; the badges and the description do not
+// (Sapir 28/12: the words hid the picture). Dark enough for the words over a
+// white photo, then a fade.
 const TITLE_ON_PHOTO =
   "md:pointer-events-none md:absolute md:inset-x-0 md:bottom-full md:bg-gradient-to-t md:from-black/70 md:via-black/55 md:via-55% md:to-transparent md:pb-7 md:pt-28";
 
@@ -110,6 +152,7 @@ export default function ProducerHeader({
   alertsOpen = false,
   onCloseAlerts,
   panelKey = 0,
+  clockLine = false,
   children = null,
 }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -350,27 +393,31 @@ export default function ProducerHeader({
           and the «עסק של מילואימניקים» pill when declared (MEH-4339).
           MEH-815: imageless profiles carry the h1 in the Tinted Masthead, so
           it is omitted here to keep the name singular.
-          28/12 (Sapir): from md the name and the badge beside it stand on the
-          photo; the one-liner opens the strip under it. The shade is the name's own
+          28/12 (Sapir): from md the name stands on the photo; the badges and
+          the one-liner open the strip under it. The shade is the name's own
           ground, so it has it on any photo; a tap on it still opens the photo. */}
       <div className={hasImages ? TITLE_ON_PHOTO : ""} data-testid="producer-title">
       <div className={hasImages ? `md:mx-auto md:max-w-6xl md:px-4 md:pe-[min(13rem,38%)] ${producer.logo_url ? "md:ps-[calc(2.25rem+100px)]" : ""}` : ""}>
-      <div className="flex items-center flex-wrap gap-2 md:[&_button]:pointer-events-auto">
         {hasImages && (
           // Two lines on the photo, then «…»; the phone's card grows.
-          <PageTitle kind="card" tone="onPhoto" className="me-3 md:line-clamp-2" lang={hebrewLang(producer.name)}>
+          <PageTitle kind="card" tone="onPhoto" className="md:line-clamp-2" lang={hebrewLang(producer.name)}>
             {producer.name}
           </PageTitle>
         )}
+      </div>
+      </div>
+      {/* Sapir 28/12, the text by importance, in three groups at every width:
+          the badges (all of them, kosher too), what the business is, and when
+          the order is handed over. */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden" data-testid="producer-header-tags">
         <BadgeRow producer={producer} hideKeys={badgeHideKeys} />
-      </div>
-      </div>
+        <KosherTag producer={producer} supervision={supervision} now={now} />
       </div>
 
       {/* Group 2 — one-liner. Imageless profiles have no h1 row here (the
           masthead owns it), so the one-liner is the header's FIRST line. */}
       {producer.short_description && (
-        <BusinessTagline text={producer.short_description} className="mt-1.5" />
+        <BusinessTagline text={producer.short_description} className="mt-2" />
       )}
 
       {/* MEH-4050: the Google Maps rating, in its own bordered chip right under
@@ -438,8 +485,9 @@ export default function ProducerHeader({
           currentColor. MEH-4052 (Sapir 30/11): shown only when it says
           something — vacation, closed, or open until a time. The always-open
           default renders no line, like Wolt / Google Maps. */}
+      <div className="mt-3 flex flex-col items-start gap-1.5 empty:hidden" data-testid="producer-header-when">
       {status && (
-        <p className="mt-2.5 text-sm" data-testid="producer-header-status-line">
+        <p className="text-sm" data-testid="producer-header-status-line">
           <span
             className={`inline-flex items-start gap-1.5 rounded-xl px-2.5 py-0.5 font-semibold bg-[color-mix(in_srgb,currentColor_10%,transparent)] ${statusTagTone(status.tone)}`}
             data-testid={status.testid}
@@ -455,9 +503,10 @@ export default function ProducerHeader({
       {/* MEH-4145: «מזמינים לפחות 3 ימים מראש», in the header and not in the delivery
           section: a business that only hands over by arrangement has no such
           section, and the buyer needs it before she writes. Server data, so it
-          is in the first frame; not stated = no line. */}
-      {producer.order_lead_days ? (
-        <FactLine icon={Clock} className="mt-1.5 text-sm text-muted" data-testid="producer-header-order-lead">
+          is in the first frame; not stated = no line. Nor with the clock line:
+          the first free slot is already that many days ahead. */}
+      {producer.order_lead_days && !clockLine ? (
+        <FactLine icon={Clock} className="text-sm text-muted" data-testid="producer-header-order-lead">
           {t("producer.detail.header.order_lead", { days: producer.order_lead_days })}
         </FactLine>
       ) : null}
@@ -468,7 +517,7 @@ export default function ProducerHeader({
           a stamp that a self-ended vacation outdated. Server data + useNow,
           so it is in the first frame and never arrives late. */}
       {confirmedDays !== null && (
-        <p className="mt-1.5 text-xs text-muted" data-testid="producer-header-availability-confirmed">
+        <p className="text-xs text-muted" data-testid="producer-header-availability-confirmed">
           {t("producer.detail.header.availability_confirmed", { days: confirmedDays })}
         </p>
       )}
@@ -477,55 +526,13 @@ export default function ProducerHeader({
           above the delivery block, two scrolls down). Renders nothing when
           there is no live offer, so no gap. */}
       {producer.active_offer && (
-        <OfferBadge offer={producer.active_offer} variant="line" className="mt-2" />
+        <OfferBadge offer={producer.active_offer} variant="line" />
       )}
 
-      {/* How and when the order is handed over: a line of text, so it stands
-          with the lines above and the tags close the block. */}
+      {/* How and when the order is handed over. */}
       {children}
+      </div>
 
-      {/* Tags row — the fact tags under the status: today the kosher chip,
-          tomorrow whatever else earns a tag. Kosher renders ONCE and as ONE
-          chip however many certificates it lists (up to 8 codes): a chip per
-          certificate would crowd the row, one chip wraps inside itself. Badge
-          codes via the quiet strip (owns the MEH-1260 expiry gate), else the
-          generic label — gated on admin-verified kashrut only, never the
-          free-text producer.kosher (MEH-986 ch3a, חוק איסור הונאה בכשרות).
-          Absent from the DOM when there is nothing to tag (no empty gap). */}
-      {(producer.kashrut_badges?.length > 0 || isKashrutCurrent(producer, now)) && (
-        <div
-          className="flex flex-wrap items-center gap-2 mt-2"
-          data-testid="producer-header-tags"
-        >
-          {producer.kashrut_badges?.length > 0 ? (
-            <KashrutBadgeStrip
-              variant="quiet"
-              className={KOSHER_CHIP}
-              badges={producer.kashrut_badges}
-              verified_at={producer.kashrut_verified_at}
-              expires_at={producer.kashrut_expires_at}
-              /* MEH-1672: badge codes only — the certificate itself is fetched
-               through our proxy, so no Cloudinary URL reaches the client. */
-              certs={producer.kashrut_certs}
-              producerId={producer.id}
-              kitchen={producer.kashrut_dairy} /* MEH-4379 */
-              supervision={supervision}
-            />
-          ) : isKashrutCurrent(producer, now) ? (
-            /* MEH-2518: same expiry gate as the strip — this line used to check
-             kashrut_verified_at only, so a lapsed certificate still read «כשר». */
-            <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
-              <StarOfDavid size={14} aria-hidden="true" />
-              {t("producer.detail.header.attr.kosher")}
-              {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
-              {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
-                <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
-              )}
-              {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
-            </p>
-          ) : null}
-        </div>
-      )}
       {supervision && !supervision.kosher_shown && <SupervisionSentence supervision={supervision} />}
 
       {/* MEH-1508 ch2 Phase B — gluten production-facility line. A sentence,

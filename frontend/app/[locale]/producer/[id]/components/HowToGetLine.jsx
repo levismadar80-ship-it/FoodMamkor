@@ -33,7 +33,7 @@ export default function HowToGetLine({ producer: p }) {
   );
   if (tags.length === 0) return null;
   return (
-    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted" data-testid="how-to-get">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted" data-testid="how-to-get">
       {tags.map((tag) => {
         const Icon = tag.Icon || NEUTRAL_ICON[tag.key];
         return (

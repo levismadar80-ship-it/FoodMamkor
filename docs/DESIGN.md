@@ -1205,10 +1205,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (`lib/category-registry`, the same pair as its map pin; an unknown category
   gets no glyph), city, then «מאז»; the **status** stays alone on the next line
   (`producer-header-status-line` — Sapir's call: a longer tags row must never
-  crowd it); then `producer-header-tags`, outlined 13px chips on
-  `surface-card` for the fact tags — today only kosher, rendered as ONE chip
-  however many certificates it lists (up to 8 codes wrap inside it), absent
-  when there is nothing to tag; the gluten sentence stays plain text under
+  crowd it). Kosher is ONE outlined chip however many certificates it lists (up
+  to 8 codes wrap inside it), last in the row of badges under the name
+  (`producer-header-tags`, Sapir 28/12; until then a row of its own at the end); the gluten sentence stays plain text under
   all of it. Status tag since MEH-2596 (29/10/2026): dot + 10% tint of the
   status colour; text on its own tint is held by `ContrastMargin.test.js`:
   green text on a green tint is `primary-dark`, not `primary`]. The
@@ -1274,14 +1273,17 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     text is really hidden (`BusinessTagline.jsx`, Sapir 28/12).
 - **Business page from `md` (MEH-4467, Sapir 28/12/2026, «שם על תמונה
   רחבה»):** the same DOM. The photo is as wide as the screen; the logo (100px)
-  and the name with its badges beside it stand on it, over a black shade that is
-  part of the text block, so the name stays
-  at 4.1:1 or more even on a plain white photo (large text needs 3:1). The
-  description on the photo hid the picture (Sapir 28/12), so it opens the strip
-  under it, and the order set above stays: rating, facts, status, order notice,
-  offer, handover line, kosher tag, with the contact circles at the end. No «להזמנה» here:
+  and the name stand on it, over a black shade that is part of the text block, so
+  the name stays at 4.1:1 or more even on a plain white photo (large text needs
+  3:1). All other text is in the strip under it: on the photo it hid the picture
+  (Sapir 28/12). No «להזמנה» here:
   the products are on the first screen. Heart, share and bell are circles on the
   photo at every width.
+  - The text under the name, by importance, at every width (Sapir 28/12), 12px
+    before the third group: (1) one row of tags, the badges and then the kosher
+    chip; (2) the description, the rating and the facts; (3) when the order is
+    handed over: status, offer, the clock line. The «N days ahead» line shows
+    only without a clock line, whose first slot is already that far ahead.
   - A name over 32 letters goes one size down by itself (`PageTitle`); on the
     photo it takes two lines at most. On a phone a badge uses its short label.
   - «מוצרים» is not a visible heading right under its own tab (`sr-only`).
