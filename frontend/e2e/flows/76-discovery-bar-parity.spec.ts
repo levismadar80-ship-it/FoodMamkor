@@ -570,6 +570,9 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await trigger.click();
         const panel = page.locator(SHEET);
         await expect(panel).toBeVisible();
+        // Empty choices can look stable while the count request is pending.
+        await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+        await expect(panel.locator("h3:visible").first()).toBeVisible();
         await stableChoices(page, SHEET);
         const size = await panel.evaluate((el) => ({
           // The whole panel as if nothing in it were scrolled away: only its body scrolls.
@@ -604,7 +607,10 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await expect(panel).toBeVisible();
       // The choices scroll; the panel's title and buttons stay (26/12).
       const body = panel.getByTestId("filter-sheet-body");
-      // On a window this low the open panel first moves the page to make room.
+      // Wait for real content and a scrollable body before sending the wheel.
+      await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+      await expect.poll(() => body.evaluate((el) => el.scrollHeight - el.clientHeight),
+        { message: "the choices have more than 50px to scroll" }).toBeGreaterThan(50);
       let start = -1;
       await expect.poll(async () => {
         const now = await page.evaluate(() => Math.round(scrollY));
@@ -619,6 +625,37 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await expect.poll(() => body.evaluate((el) => el.scrollTop), { message: "the panel's choices scrolled" }).toBeGreaterThan(50);
       expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(start);
     } finally {
+      await ctx.close();
+    }
+  });
+
+  // 27/12: opened before its counts came, the panel took the focus and the
+  // browser scrolled the page to it. Held on purpose, so no fast server hides it.
+  test("a desktop «סינון» that waits for its counts never moves the page", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 500 } });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    try {
+      const page = await ctx.newPage();
+      await page.route(/[?&]facets=true/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto("/producers");
+      const trigger = page.locator('[data-testid="header-filters-button"]:visible');
+      await hydrated(trigger, "«סינון»");
+      await expect(trigger).toBeInViewport();
+      await trigger.click();
+      const panel = page.locator(SHEET);
+      await expect(panel).toBeFocused();
+      const top = () => page.evaluate(() => Math.round(scrollY));
+      expect(await top(), "the page while the panel waits").toBe(0);
+      release();
+      await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+      await expect(panel).not.toBeFocused();
+      expect(await top(), "the page once the choices are in").toBe(0);
+    } finally {
+      release();
       await ctx.close();
     }
   });
