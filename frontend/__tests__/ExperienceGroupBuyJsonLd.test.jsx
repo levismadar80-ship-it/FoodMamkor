@@ -109,6 +109,14 @@ describe("experience page — Event JSON-LD (MEH-2478)", () => {
     expect(ev.url).toContain(`/experiences/${EXPERIENCE.id}`);
   });
 
+  it("the organizer is the business when there is one, the host only without it (MEH-4467)", async () => {
+    const organizerOf = async (host) => ofType(await ldNodes(ExperiencePage, { ...EXPERIENCE, host }), "Event")[0].organizer;
+    const withBusiness = await organizerOf({ id: "h1", name: "דנה", producer_name: "מטבח הגליל", producer_slug: "galil-kitchen" });
+    expect(withBusiness).toMatchObject({ "@type": "Organization", name: "מטבח הגליל" });
+    expect(withBusiness.url).toMatch(/\/galil-kitchen$/);
+    expect(await organizerOf({ id: "h1", name: "דנה" })).toEqual({ "@type": "Person", name: "דנה" });
+  });
+
   it("no start date → no Event markup", async () => {
     const { event_date, ...noDate } = EXPERIENCE;
     const nodes = await ldNodes(ExperiencePage, noDate);

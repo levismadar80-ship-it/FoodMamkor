@@ -22,7 +22,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // messages the page already has). Measured 10/11: +121 KB JS on /map and
 // +137 KB on /events after load, gone when only those prefetches are blocked.
 // Navigation still works; it fetches on tap. Guarded by ChromePrefetchGuard.test.js.
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import { useHydrated } from "@/lib/use-client-store";
@@ -811,6 +811,7 @@ const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 // ink is added per row (text-text / text-error), never in the base, so a
 // later class cannot override the other (the MEH-4306 lesson).
 function UserMenu({ user, logout, open, setOpen, menuRef }) {
+  const nameId = useId();
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
 
@@ -972,6 +973,10 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
     // mobile account, so the top-bar avatar is gated off mobile (was a
     // double account entry; matches the :47 docstring "logo + search only").
     <div ref={menuRef} className="relative hidden md:block">
+      {/* MEH-4467: the button is named by this masked text, not by an
+          aria-label: the session recorder masks text, and sends an aria-label
+          as it is. Beside the button, so its own text stays the visible one. */}
+      <span id={nameId} hidden data-clarity-mask="true">{t("account.menu.aria", { name: user.name })}</span>
       <Pressable
         type="button"
         ref={triggerRef}
@@ -979,11 +984,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         onKeyDown={onTriggerKeyDown}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("account.menu.aria", { name: user.name })}
+        aria-labelledby={nameId}
         className="w-[34px] h-[34px] rounded-full flex items-center justify-center focus-ring"
       >
         {/* MEH-3069: the shared circle (photo or one initial). */}
-        <Avatar src={user.avatar_url} name={user.name} size={34} />
+        <Avatar src={user.avatar_url} name={user.name} size={34} decorative />
       </Pressable>
 
       {open && (
@@ -1005,7 +1010,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" decorative />
             </span>
             <div className="min-w-0">
-              <p className="font-bold text-base text-text m-0 truncate own-direction">{user.name}</p>
+              <p data-clarity-mask="true" className="font-bold text-base text-text m-0 truncate own-direction">{user.name}</p>
               <p className="text-xs text-fg-muted mt-0.5 m-0">{t("account.sheet.connected")}</p>
             </div>
           </div>

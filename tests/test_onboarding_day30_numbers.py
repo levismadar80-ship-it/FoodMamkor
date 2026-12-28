@@ -68,7 +68,7 @@ class TestCopy:
         assert "מה הלאה" not in subject + body
         assert "חומרים מעמיקים" not in body
         assert "קיבלתם הודעות ראשונות" not in body
-        assert "מה עובד אצלכם ומה פחות?" in body
+        assert "מה עבד ומה פחות?" in body
 
 
 class TestNumbers:

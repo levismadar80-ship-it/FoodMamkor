@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Dialog from "@/components/ui/Dialog";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import AdminReviewPhotos from "@/components/admin/AdminReviewPhotos"; // MEH-3034
@@ -9,12 +8,12 @@ import { formatEventDate } from "@/lib/format-date";
 import { Eye, EyeSlash, Star, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
+import { PrivateName } from "@/components/PrivateScreen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ConfirmDeleteDialog from "@/components/admin/ConfirmDeleteDialog";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import { usePaged } from "@/lib/use-paged";
-import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
 import Checkbox from "@/components/ui/Checkbox";
@@ -426,6 +425,7 @@ export default function AdminReviewsPage() {
                     </td>
                     <td className="px-4 py-3" data-cell="actions" data-line="full">
                       <div className="flex flex-wrap md:flex-col items-start gap-2">
+                        <PrivateName id={`hide-${r.id}`}>{t(r.is_hidden ? "reviews.unhide_aria" : "reviews.hide_aria", { user: r.user_name || t("reviews.default_user") })}</PrivateName>
                         <Pressable
                           type="button"
                           data-toggle-for={r.id}
@@ -433,9 +433,7 @@ export default function AdminReviewsPage() {
                           aria-disabled={togglingIds.has(r.id)}
                           data-testid={r.is_hidden ? "review-unhide" : "review-hide"}
                           className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"
-                          aria-label={t(r.is_hidden ? "reviews.unhide_aria" : "reviews.hide_aria", {
-                            user: r.user_name || t("reviews.default_user"),
-                          })}
+                          aria-labelledby={`hide-${r.id}`}
                         >
                           {r.is_hidden ? <Eye size={14} /> : <EyeSlash size={14} />}
                           {t(r.is_hidden ? "reviews.unhide" : "reviews.hide")}
@@ -452,12 +450,13 @@ export default function AdminReviewsPage() {
                             {t("reviews.keep_hidden")}
                           </Pressable>
                         )}
+                        <PrivateName id={`delete-${r.id}`}>{t("reviews.delete_aria", { user: r.user_name || t("reviews.default_user") })}</PrivateName>
                         <Pressable
                           type="button"
                           onClick={() => handleDelete(r)}
                           disabled={deletingId === r.id}
                           className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-400/40 min-h-touch md:min-h-8"
-                          aria-label={t("reviews.delete_aria", { user: r.user_name || t("reviews.default_user") })}
+                          aria-labelledby={`delete-${r.id}`}
                         >
                           <Trash size={14} />
                           {deletingId === r.id ? t("reviews.deleting") : t("reviews.delete")}
@@ -470,36 +469,19 @@ export default function AdminReviewsPage() {
         </DataTable>
       </AdminPaged>
 
-      {/* Confirmation modal — mirrors content/page.js category-delete dialog (MEH-1023 Ch.B) */}
       {confirmDelete && (
-        <Dialog
-          labelledBy="review-delete-title"
+        <ConfirmDeleteDialog
+          id="review-delete-title"
           title={t("reviews.confirm_delete", {
             user: confirmDelete.user_name || t("reviews.default_user"),
             producer: confirmDelete.producer_name || t("reviews.default_producer"),
           })}
-          size="sm"
-          dismissible={!deleting}
+          action={t("reviews.delete")}
+          busyAction={t("reviews.deleting")}
+          busy={deleting}
+          onConfirm={confirmRemove}
           onClose={() => setConfirmDelete(null)}
-          className="space-y-4"
-        >
-            <ActionRow>
-              <Button
-                disabled={deleting}
-                onClick={confirmRemove}
-                variant="danger"
-              >
-                {deleting ? t("reviews.deleting") : t("reviews.delete")}
-              </Button>
-              <Button data-autofocus
-                disabled={deleting}
-                onClick={() => setConfirmDelete(null)}
-                variant="outlined"
-              >
-                {t("common.cancel")}
-              </Button>
-            </ActionRow>
-        </Dialog>
+        />
       )}
     </div>
   );

@@ -245,6 +245,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
       aria-modal="false"
       aria-label={t("title")}
       data-testid="owner-assistant-panel"
+      data-clarity-mask="true"
       className="vv-pin print:hidden fixed z-chat inset-x-0 bottom-0 md:inset-x-auto md:end-6 md:bottom-6 md:w-[400px] max-h-[85vh] md:max-h-[min(640px,85vh)] flex flex-col bg-background border border-border shadow-lg rounded-t-lg md:rounded-lg overflow-hidden"
     >
       <div className="bg-primary text-white px-4 py-3 flex items-center justify-between gap-2">

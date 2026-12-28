@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Dialog from "@/components/ui/Dialog";
 import Card from "@/components/ui/Card";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -15,6 +14,7 @@ import { SkeletonList } from "@/components/Skeleton";
 // (and create/update swallowed errors silently).
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ConfirmDeleteDialog from "@/components/admin/ConfirmDeleteDialog";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -231,33 +231,16 @@ function CategoriesEditor() {
         )}
       </RowList>
 
-      {/* Confirmation modal — mirrors users/page.js confirm dialog pattern (MEH-1023 Chunk B) */}
       {confirmDelete && (
-        <Dialog
-          labelledBy="category-delete-title"
+        <ConfirmDeleteDialog
+          id="category-delete-title"
           title={t("content.categories.confirm_delete", { name: confirmDelete.name, count: confirmDelete.producer_count })}
-          size="sm"
-          dismissible={!deleting}
+          action={t("users.actions.delete")}
+          busyAction={t("content.categories.deleting")}
+          busy={deleting}
+          onConfirm={confirmRemove}
           onClose={() => setConfirmDelete(null)}
-          className="space-y-4"
-        >
-            <ActionRow>
-              <Button
-                disabled={deleting}
-                onClick={confirmRemove}
-                variant="danger"
-              >
-                {deleting ? t("content.categories.deleting") : t("users.actions.delete")}
-              </Button>
-              <Button type="submit" data-autofocus
-                disabled={deleting}
-                onClick={() => setConfirmDelete(null)}
-                variant="outlined"
-              >
-                {t("common.cancel")}
-              </Button>
-            </ActionRow>
-        </Dialog>
+        />
       )}
     </Card>
   );

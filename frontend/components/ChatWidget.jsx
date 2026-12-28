@@ -367,6 +367,7 @@ export default function ChatWidget({ launcher = true } = {}) {
           ref={panelRef}
           aria-modal="false"
           data-yield-to-modal=""
+          data-clarity-mask="true"
           aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
         >
           {/* Header */}
