@@ -165,7 +165,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 90 | DELETE | `/producers/me/testimonials/{testimonial_id}` | `testimonials.delete_my_testimonial` | business/organizer | `tests/test_meh4271_testimonials.py:125` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 10 |
 | 91 | GET | `/admin/testimonials` | `testimonials.admin_testimonial_queue` | admin | `tests/test_meh4271_testimonials.py:172` | `tests/test_meh4271_testimonials.py:186` | — | 3 |
 | 92 | PUT | `/admin/producers/{producer_id}/testimonials/{testimonial_id}` | `testimonials.admin_set_testimonial_status` | admin | `tests/test_meh4271_testimonials.py:48` | GAP | — | 7 |
-| 93 | POST | `/chat/owner` | `chat_owner.owner_chat` | business/organizer | `tests/test_owner_assistant.py:87` | `tests/test_owner_assistant.py:76` | — | 5 |
+| 93 | POST | `/chat/owner` | `chat_owner.owner_chat` | business/organizer | `tests/test_owner_assistant.py:90` | `tests/test_owner_assistant.py:79` | — | 5 |
 | 94 | POST | `/chat/owner/confirm` | `chat_owner.owner_chat_confirm` | business/organizer | weak `tests/test_bulkhead_mcp_cap.py:194` (path literal) | GAP | — | 9 |
 | 95 | POST | `/chat/owner/product-photo` | `chat_owner_photo.owner_product_photo` | business/organizer | `tests/test_meh4013_owner_photo.py:41` | `tests/test_meh4013_owner_photo.py:76` | — | 5 |
 | 96 | POST | `/producers/me/ai-fill/{form}` | `form_fill.fill_my_form` | business/organizer | `tests/test_meh3740_form_fill.py:176` | `tests/test_meh3740_form_fill.py:240` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 7 |
