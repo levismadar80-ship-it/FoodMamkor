@@ -25,17 +25,13 @@ vi.mock("@/lib/use-api", () => ({
   useApi: (path, { transform }) => ({ data: path === "/search/card-products" && products.data ? transform(products.data) : undefined }),
 }));
 
-/** @type {{ callback: Function, element?: Element }[]} */
-let observers = [];
 const show = (ui, messages = he) => render(<NextIntlClientProvider locale="he" messages={messages}>{ui}</NextIntlClientProvider>);
 const option = (view) => screen.getByLabelText(he.list_view[view]);
 const root = document.documentElement;
 
 beforeEach(() => {
-  observers = [];
   vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback) { this.entry = { callback }; observers.push(this.entry); }
-    observe(element) { this.entry.element = element; }
+    observe() {}
     disconnect() {}
   });
   vi.stubGlobal("matchMedia", (query) => ({ matches: query.includes("max-width"), addEventListener() {}, removeEventListener() {} }));
@@ -178,7 +174,7 @@ describe("the photos of a large card", () => {
       <CardPhotoSwipe producerId={SHOP} images={images.map((file) => `https://x.test/${file}`)} name="מאפייה" {...props} />
     </NextIntlClientProvider>
   );
-  const files = () => screen.getAllByRole("img").map((img) => decodeURIComponent(img.getAttribute("src")).match(/[^/]+\.jpg/)[0]);
+  const files = () => screen.getAllByRole("img").map((img) => decodeURIComponent(img.getAttribute("src")).split(/[/&?]/).find((part) => part.endsWith(".jpg")));
   const labels = () => screen.queryAllByTestId("card-photo-product").map((label) => label.textContent);
   afterEach(() => { products.data = undefined; });
 
