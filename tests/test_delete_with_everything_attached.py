@@ -102,6 +102,8 @@ KEPT_CONTACT = {
 RECOUNTED = {
     "producers": {"avg_rating", "reviews_count", "updated_at"},
     "rescue_offers": {"qty_left", "updated_at"},
+    # MEH-4467 (31): the place she held is offered to whoever waits next.
+    "group_buy_waitlist": {"offered_at", "updated_at"},
 }
 # Deleting her business also takes the owner's second sign-in step
 # (admin.admin_delete_producer, admin_passkey.forget_all).
