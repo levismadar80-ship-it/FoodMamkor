@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.utils.clock import utc_now
-from app.services.email_colors import CARD_BORDER, MUTED, TEXT
+from app.services.email_branding import CARD_BORDER, MUTED, TEXT
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
 from app.services import admin_digest, day_cap  # MEH-4900
 from app.services.whatsapp_templates import flatten_wa_param

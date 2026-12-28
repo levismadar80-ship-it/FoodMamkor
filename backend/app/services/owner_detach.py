@@ -14,7 +14,7 @@ History:  MEH-3256 (grill retro D9, creation).
 
 from html import escape as html_escape
 
-from app.services.email_colors import TEXT
+from app.services.email_branding import TEXT
 from app.services.email import send_email
 from app.services.email_layout import hi_line, frame, greeting_html
 

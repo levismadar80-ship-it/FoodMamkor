@@ -40,7 +40,7 @@ from app.models.saved_carts import (
     CartReminderPastConsent,
     SavedCart,
 )
-from app.services.email_colors import MUTED, TEXT
+from app.services.email_branding import MUTED, TEXT
 from app.services.product_order_guards import order_settings
 from app.services import email_link_token
 from app.services.advertising_mail import (

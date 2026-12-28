@@ -32,7 +32,7 @@ from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
 from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit, User
 from app.services import billing_ledger
-from app.services.email_colors import BRAND
+from app.services.email_branding import BRAND
 from app.services.email import send_email
 from app.services.group_buy_pickup_text import is_delivery_only
 from app.services.registration_emails import GREETING, customer_shell

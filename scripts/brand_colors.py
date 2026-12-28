@@ -4,17 +4,17 @@ Module:   brand_colors
 Purpose:  Keep the design tokens the same where they cannot be imported. The one
           source is docs/DESIGN.md, exported to frontend/tailwind.tokens.json;
           the site reads the tokens, and every email reads
-          services/email_colors.py. A static page, a manifest or a script
+          services/email_branding.py. A static page, a manifest or a script
           outside the site can only hold a copy: this script writes
-          email_colors.py and those copies, and checks them.
-Touches:  without --check, rewrites email_colors.py, the files in COPIES and
+          email_branding.py and those copies, and checks them.
+Touches:  without --check, rewrites email_branding.py, the files in COPIES and
           the test files that quote a changed colour.
 Does NOT: change a token (docs/DESIGN.md does), the logo files (a drawn asset,
           changed only on Sapir's word), or read
           frontend/{app,components,lib,hooks}: scripts/checks/raw-color-tokens.sh
           stops a hand-written colour there.
 Related:  scripts/checks/brand-colors-guard.sh (runs --check on every PR),
-          tests/test_brand_colors.py, backend/app/services/email_colors.py.
+          tests/test_brand_colors.py, backend/app/services/email_branding.py.
 History:  28/12/2026 (refs MEH-4467): Sapir asked to join the hand-written
           colours; about 110 in the emails became names.
 
@@ -34,9 +34,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKENS = "frontend/tailwind.tokens.json"
-OWNER = "backend/app/services/email_colors.py"
+OWNER = "backend/app/services/email_branding.py"
 
-# Name in email_colors.py -> token. A name there with no row here has no token.
+# Name in email_branding.py -> token. A name there with no row here has no token.
 TOKEN_OF = {
     "BRAND": "primary",
     "BRAND_LIGHT": "green-50",
@@ -78,7 +78,7 @@ def _read(root: Path, name: str) -> str:
 
 
 def tokens(root: Path) -> dict[str, str]:
-    """Name in email_colors.py -> the token's six digits, lowercase, no «#»."""
+    """Name in email_branding.py -> the token's six digits, lowercase, no «#»."""
     colors = json.loads(_read(root, TOKENS))["theme"]["extend"]["colors"]
     return {
         name: str(colors[key]).lower().lstrip("#") for name, key in TOKEN_OF.items()
@@ -152,14 +152,14 @@ def problems(root: Path) -> list[str]:
             continue
         out += [
             f"{name}:{line}: {color} is written by hand; import its name from "
-            "app.services.email_colors"
+            "app.services.email_branding"
             for line, color in colors_in_python(path.read_text(encoding="utf-8"))
         ]
     return out
 
 
 def write(root: Path) -> list[str]:
-    """Replace each colour email_colors.py still holds with its token."""
+    """Replace each colour email_branding.py still holds with its token."""
     want, have = tokens(root), owned(root)
     new_of = {have[name]: value for name, value in want.items() if have[name] != value}
     if not new_of:

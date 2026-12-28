@@ -16,7 +16,7 @@ import logging
 from html import escape as html_escape
 
 from app.config import settings
-from app.services.email_colors import BRAND, CARD_BORDER, MUTED, SMALL_PRINT, TEXT
+from app.services.email_branding import BRAND, CARD_BORDER, MUTED, SMALL_PRINT, TEXT
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
     hi_line,

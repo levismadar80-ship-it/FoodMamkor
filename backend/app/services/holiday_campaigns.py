@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.engagement import NewsletterSubscriber
 from app.models.holiday_campaigns import HolidayCampaign
-from app.services.email_colors import MUTED
+from app.services.email_branding import MUTED
 from app.services.advertising_mail import (
     ADVERTISING_PREFIX,
     ADVERTISING_REPLY_TO,

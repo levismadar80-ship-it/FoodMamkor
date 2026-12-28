@@ -33,7 +33,7 @@ from app.models.models import Experience, Registration, User
 from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.services import experience_sessions as sessions_svc
 from app.services import indexnow
-from app.services.email_colors import MUTED
+from app.services.email_branding import MUTED
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause

@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
-from app.services.email_colors import BRAND, CARD_BORDER, MUTED, TEXT
+from app.services.email_branding import BRAND, CARD_BORDER, MUTED, TEXT
 from app.services.producer_queries import business_not_found
 from app.auth import get_current_user_optional
 from app.config import settings

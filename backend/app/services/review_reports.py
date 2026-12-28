@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from html import escape as html_escape
 from threading import Lock
 
-from app.services.email_colors import BRAND, CARD_BORDER, MUTED, TEXT
+from app.services.email_branding import BRAND, CARD_BORDER, MUTED, TEXT
 from app.services.email_layout import frame
 
 # The reason labels the reporter saw (messages he.json reviews.report.*).

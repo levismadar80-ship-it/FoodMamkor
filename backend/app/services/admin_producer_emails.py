@@ -11,7 +11,7 @@ import logging
 from html import escape as _html_escape
 
 from app.config import settings
-from app.services.email_colors import BRAND, SURFACE, TEXT
+from app.services.email_branding import BRAND, SURFACE, TEXT
 from app.services.email_layout import button, frame, greeting_html
 
 logger = logging.getLogger(__name__)

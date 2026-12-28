@@ -64,7 +64,7 @@ from sqlalchemy.orm import Session
 from app.market import MARKET  # MEH-4444
 from app.config import settings
 from app.models import Producer
-from app.services.email_colors import BRAND, CARD_BORDER, MUTED, TEXT
+from app.services.email_branding import BRAND, CARD_BORDER, MUTED, TEXT
 from app.services.business_owner import verified_owner
 from app.services.send_stamp import unclaim_stamp, claim_stamp
 from app.services.email import send_email

@@ -29,7 +29,7 @@ from html import escape as html_escape
 from typing import NamedTuple
 
 from app.config import settings
-from app.services.email_colors import BRAND, MUTED
+from app.services.email_branding import BRAND, MUTED
 from app.services.email import send_email
 from app.services.email_layout import button_table, frame, greeting_html
 

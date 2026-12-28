@@ -1,5 +1,5 @@
 """
-The brand header shared by every HTML email (MEH-2834 PR 2).
+The brand header (MEH-2834 PR 2) and the colours of every HTML email.
 
 One function, one image: the horizontal Hebrew lockup served from the
 frontend's public folder (frontend/public/email-logo.png, 272×68 for a
@@ -36,7 +36,23 @@ fails on an image that is not on this origin, not https, or not PNG/JPEG/GIF.
 from html import escape as html_escape
 
 from app.market import MARKET  # MEH-4443
-from app.services.email_colors import BRAND
+
+# Every colour an email uses (MEH-4467). Each is a design token of
+# frontend/tailwind.tokens.json, except PAGE_BG and CARD_BG: after a token
+# change, scripts/brand_colors.py rewrites them, and brand-colors-guard.sh fails
+# a colour written by hand anywhere else in backend/app.
+BRAND = "#2e6853"
+BRAND_LIGHT = "#eaf3de"
+SURFACE = "#ffffff"
+TEXT = "#1C1A17"
+MUTED = "#4B4840"
+SMALL_PRINT = "#545048"
+CARD_BORDER = "#E5DFD3"
+# The frame around an email has its own approved look; the site's background
+# may change without it (ADR-050).
+PAGE_BG = "#F5F0E8"
+# The details card inside an email. No token has this shade.
+CARD_BG = "#faf7f2"
 
 # Public, unauthenticated, no redirect. Not an env var on purpose: every
 # environment must load the image from the one host a mail client can reach.

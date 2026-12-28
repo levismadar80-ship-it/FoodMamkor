@@ -24,7 +24,14 @@ from typing import Any
 
 from app.market import MARKET  # MEH-4443
 from app.config import settings
-from app.services.email_colors import BRAND, BRAND_LIGHT, CARD_BORDER, MUTED, SURFACE, TEXT
+from app.services.email_branding import (
+    BRAND,
+    BRAND_LIGHT,
+    CARD_BORDER,
+    MUTED,
+    SURFACE,
+    TEXT,
+)
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
 from app.services.email_layout import button_table

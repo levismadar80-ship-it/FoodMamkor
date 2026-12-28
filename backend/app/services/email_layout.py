@@ -29,8 +29,17 @@ from collections.abc import Iterator, Sequence
 from html import escape as html_escape
 
 from app.market import MARKET
-from app.services.email_colors import BRAND, CARD_BG, CARD_BORDER, MUTED, PAGE_BG, SURFACE, TEXT
-from app.services.email_branding import email_logo_html, email_signoff_html
+from app.services.email_branding import (
+    BRAND,
+    CARD_BG,
+    CARD_BORDER,
+    MUTED,
+    PAGE_BG,
+    SURFACE,
+    TEXT,
+    email_logo_html,
+    email_signoff_html,
+)
 from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
 
 # A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email

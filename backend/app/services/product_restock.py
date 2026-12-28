@@ -29,7 +29,7 @@ from app.config import settings
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_restock import ProductRestockRequest
-from app.services.email_colors import MUTED, TEXT
+from app.services.email_branding import MUTED, TEXT
 from app.services.email_outbox import enqueue_email
 from app.services.email_layout import button, frame, note_row
 from app.services.product_order_guards import (

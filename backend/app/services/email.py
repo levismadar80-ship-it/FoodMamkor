@@ -38,7 +38,7 @@ from typing import Any, Literal
 from app.config import settings
 from app.market import MARKET
 from app.sentry import capture_background_exception
-from app.services.email_colors import MUTED, PAGE_BG
+from app.services.email_branding import MUTED, PAGE_BG
 from app.services.email_layout import text_to_html
 from app.services.email_log import record_send
 from app.services.outbound_guard import (

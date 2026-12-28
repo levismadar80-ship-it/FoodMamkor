@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import RescueNoShowTombstone, RescueOffer, RescueOrder, User
-from app.services.email_colors import BRAND
+from app.services.email_branding import BRAND
 from app.services.email import send_email
 from app.services.registration_emails import GREETING, customer_shell
 from app.models.utc_datetime import as_utc

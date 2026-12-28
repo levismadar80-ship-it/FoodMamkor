@@ -31,7 +31,7 @@ from app.models.models import Producer, User
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
-from app.services.email_colors import MUTED, TEXT
+from app.services.email_branding import MUTED, TEXT
 from app.services.email_layout import button, frame, note_row
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_guards import (

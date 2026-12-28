@@ -20,7 +20,7 @@ import re
 from pathlib import Path
 
 from app.routers import marketing
-from app.services import email_colors
+from app.services import email_branding
 
 ROOT = Path(__file__).resolve().parent.parent
 PINNED = {
@@ -43,7 +43,7 @@ def _email_source(sender) -> str:
     """The sender's source without what no subscriber reads, so it is not part
     of the wording: `kind=`, the sent-emails log's name for the mail (MEH-3404),
     `headers=`, the mail client's own unsubscribe button (MEH-4467), and how
-    the call is broken into lines. A colour named in email_colors.py is read as
+    the call is broken into lines. A colour named in email_branding.py is read as
     its value (MEH-4467), so a changed colour still changes the hash."""
 
     def words_only(found: re.Match) -> str:
@@ -52,8 +52,8 @@ def _email_source(sender) -> str:
         return f"send_email({args})"
 
     source = inspect.getsource(sender)
-    for name, value in vars(email_colors).items():
-        if name.isupper():
+    for name, value in vars(email_branding).items():
+        if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(value)):
             source = source.replace(f"{{{name}}}", value)
     # An f-string whose only fields were colours is a plain string again.
     source = re.sub(r'\bf("""[^{}]*?""")', r"\1", source)

@@ -12,7 +12,7 @@ History:  MEH-3526 (creation; copy under Sapir's approval of 20/11, «מאשרת
 
 from html import escape as html_escape
 
-from app.services.email_colors import BRAND, CARD_BORDER, MUTED, SMALL_PRINT, TEXT
+from app.services.email_branding import BRAND, CARD_BORDER, MUTED, SMALL_PRINT, TEXT
 from app.services.email import send_email
 from app.services.email_layout import button, frame, greeting_html, note_row
 
