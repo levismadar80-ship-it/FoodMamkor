@@ -658,19 +658,24 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
   //   After a name of two lines it has one, and on a phone the category stands there (Sapir 28/12).
   //   `sm:block` used to replace line-clamp's display:-webkit-box, so the clamp
   //   never applied and the text wrapped without limit.
-  test("the card description is clamped to two lines", async ({ page }) => {
+  test("after a name of two lines a phone card shows the category, not the description", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await gotoFixtureFeed(page);
-    await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const long = cards(page).filter({ has: page.getByRole("heading", { level: 3, name: P5.name, exact: true }) });
-    await expect(long).toHaveCount(1);
+    await expect(long).toHaveCount(1, FIRST_PAINT);
+    await long.scrollIntoViewIfNeeded();
+    await expect(long.getByTestId("card-description")).toBeHidden();
+    await expect(long.getByTestId("card-category-short")).toBeVisible();
+  });
+
+  test("the card description is clamped to two lines", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoFixtureFeed(page);
+    const long = cards(page).filter({ has: page.getByRole("heading", { level: 3, name: P5.name, exact: true }) });
+    await expect(long).toHaveCount(1, FIRST_PAINT);
     const desc = long.getByTestId("card-description");
     await expect(desc).toHaveCount(1);
     await long.scrollIntoViewIfNeeded();
-    if ((page.viewportSize()?.width ?? 0) < 640) {
-      await expect(desc).toBeHidden();
-      await expect(long.getByTestId("card-category-short")).toBeVisible();
-      return;
-    }
     const m = await desc.evaluate((el) => {
       const cs = getComputedStyle(el);
       return {
