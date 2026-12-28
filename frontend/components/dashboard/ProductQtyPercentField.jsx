@@ -119,11 +119,11 @@ export function PercentForm({ productId, margin, onSaved, onClose, onBusy }) {
       {rows.map((row) => (
         <div key={row.id} className="flex items-end gap-2" data-testid="product-percent-row">
           <div className="min-w-0 flex-1">
-            <Input size="sm" inputMode="numeric" label={t("percent_from")} invalid={badRow === row.id} value={row.qty} onKeyDown={onEnter}
+            <Input size="sm" inputMode="numeric" label={t("percent_from")} required invalid={badRow === row.id} value={row.qty} onKeyDown={onEnter}
               onChange={(e) => edit(row.id, { qty: e.target.value })} data-testid="product-percent-qty" />
           </div>
           <div className="min-w-0 flex-1">
-            <Input size="sm" inputMode="numeric" label={t("percent_off")} invalid={badRow === row.id} value={row.percent} onKeyDown={onEnter}
+            <Input size="sm" inputMode="numeric" label={t("percent_off")} required invalid={badRow === row.id} value={row.percent} onKeyDown={onEnter}
               onChange={(e) => edit(row.id, { percent: e.target.value })} data-testid="product-percent-value" />
           </div>
           {rows.length > 1 && (

@@ -36,6 +36,9 @@ import { orderLineName } from "@/lib/product-variants";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { FreeLineForm } from "./FreeLines";
 import useLineText from "./use-line-text";
+import OptionalMark from "@/components/ui/OptionalMark";
+import { MARKET } from "@/lib/site-region";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 /** @typedef {import("@/lib/order-edit").Draft} Draft */
 
@@ -91,7 +94,7 @@ function AddProduct({ order, products, draft, setDraft }) {
   return (
     <div className="space-y-2">
       {choices.length > 0 && (
-        <Select label={t("add_label")} value="" onChange={(/** @type {any} */ e) => pick(e.target.value)} data-testid="order-edit-add">
+        <Select label={<>{t("add_label")} <OptionalMark /></>} value="" onChange={(/** @type {any} */ e) => pick(e.target.value)} data-testid="order-edit-add">
           <option value="">{tProducts("pairs_add")}</option>
           {choices.map((c) => <option key={c.key} value={c.key}>{t("add_option", { name: c.name, price: shekelsText(c.priceAgorot) })}</option>)}
         </Select>
@@ -162,8 +165,9 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
         <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
         <DraftLines order={order} draft={draft} setDraft={setDraft} />
         <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
+        {asksPrice && <RequiredNote />}
         {asksPrice ? (
-          <Input label={t("final_price")} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
+          <Input label={t("final_price")} required startAdornment={MARKET.currencySymbol} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
             onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, price: e.target.value }))} data-testid="order-edit-price" />
         ) : (
           <p className="font-bold text-text" aria-live="polite" data-testid="order-edit-total">

@@ -110,6 +110,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const cityLabel = useCityLabel();
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
+  const tWhatsOn = useTranslations("home.whats_on"); // home names the same three kinds
   const tFilters = useTranslations("filters");
   const tSearch = useTranslations("search.offer_scope");
   const [locationOpen, setLocationOpen] = useState(false);
@@ -571,7 +572,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       <HubShell
         active={isExp ? "experiences" : "events"}
         title={isExp ? t("h1_experiences") : t("title")}
-        subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
+        subtitle={isExp ? t("subtitle_experiences") : tWhatsOn("lead")}
         onSelect={switchTab}
         help={<HubFaqLink hub={isExp ? "experiences" : "events"} variant="list" />}
         toolbar={discoveryToolbar}

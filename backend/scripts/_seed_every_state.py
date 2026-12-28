@@ -184,6 +184,33 @@ def _seed_product_rules(db: Any, paused: Producer) -> None:
             order_qty_step=3,
         )
     )
+    _seed_product_discounts(db, paused)
+
+
+def _seed_product_discounts(db: Any, paused: Producer) -> None:
+    """One product for each kind of discount, two days into its sale: a sale
+    price, a percent off, «3 for …» and a percent from a quantity. A product
+    has one of them (models/catalog.py), so each needs its own."""
+    now = utc_now()
+    runs = {
+        "sale_started_at": now - timedelta(days=2),
+        "sale_ends_at": now + timedelta(days=12),
+    }
+    for name, price, discount in (
+        ("gb_funded", 90, {"sale_price_agorot": 7900, **runs}),
+        ("gb_cancelled", 60, {"sale_percent": 10, **runs}),
+        ("gb_fulfilled", 160, {"multi_buy_qty": 3, "multi_buy_price_agorot": 45000}),
+        ("gb_expired", 45, {"qty_discounts": [{"min_qty": 5, "percent": 10}]}),
+    ):
+        db.add(
+            Product(
+                producer_id=paused.id,
+                name=COPY[name],
+                price_min=price,
+                price_max=price,
+                **discount,
+            )
+        )
 
 
 def _seed_experiences(db: Any, host: User) -> Experience:
@@ -405,6 +432,7 @@ def _seed_reports_and_kashrut(db: Any, demo: Producer, reporters: list[User]) ->
                 reporter_id=reporter.id,
                 producer_id=demo.id,
                 reason=COPY["report_reason"],
+                category="other",
                 status=status,
                 resolved_at=None if status == "open" else now,
             )

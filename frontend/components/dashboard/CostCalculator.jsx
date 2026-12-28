@@ -28,6 +28,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { MARKET } from "@/lib/site-region";
+import OptionalMark from "@/components/ui/OptionalMark";
 
 const CALCULATOR_HREF = "/about/for-businesses/guides/product-pricing";
 const HUNDRED_GRAMS_IN_KILO = 10;
@@ -42,6 +43,9 @@ const FIELDS = [
   { name: "hourlyRate", money: true, helper: true },
   { name: "packaging", money: true, weighed: true },
 ];
+
+/** Without these two there is no cost to show; the rest only make it more exact. */
+const NEEDED = new Set(["ingredients", "units"]);
 
 /** A shekel amount as the cost fields write it («5», «10.50»).
  * @param {number} shekels */
@@ -154,7 +158,8 @@ export default function CostCalculator({ priceUnit, max, set, tForm }) {
                 data-testid={`cost-calc-${name}`}
                 size="sm"
                 inputMode="decimal"
-                label={tForm(`${copy}.label`)}
+                required={NEEDED.has(name)}
+                label={NEEDED.has(name) ? tForm(`${copy}.label`) : <>{tForm(`${copy}.label`)} <OptionalMark /></>}
                 helperText={helper ? tForm(`${copy}.helper`) : undefined}
                 error={unreadable(answers[name]) ? tErr(money ? "cost_invalid" : "number_invalid") : undefined}
                 startAdornment={money ? MARKET.currencySymbol : undefined}

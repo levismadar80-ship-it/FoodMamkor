@@ -32,6 +32,7 @@ import { agorotFromInput } from "@/lib/product-orders";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useDiscountRequest } from "@/lib/use-discount-request";
 import useIsraelToday from "@/lib/use-israel-today";
+import { MARKET } from "@/lib/site-region";
 
 const MAX_SHEKELS = 10_000; // the cap of a product's price
 const DEFAULT_DAYS = 7;
@@ -84,7 +85,7 @@ export function SaleForm({ productId, margin, onSaved, onClose, onBusy }) {
   };
   return (
     <div className="space-y-2" data-testid="product-sale-form">
-      <Input size="sm" inputMode={margin.sizes ? "numeric" : "decimal"} label={margin.sizes ? tPercent("percent_off") : t("price_label")} value={price} helperText={t(margin.sizes ? "percent_helper" : "helper")}
+      <Input size="sm" inputMode={margin.sizes ? "numeric" : "decimal"} label={margin.sizes ? tPercent("percent_off") : t("price_label")} required startAdornment={margin.sizes ? undefined : MARKET.currencySymbol} value={price} helperText={t(margin.sizes ? "percent_helper" : "helper")}
         onChange={(e) => { setPrice(e.target.value); setError(""); }} data-testid="product-sale-price-input"
         // Enter saves the sale, not the product form around it.
         onKeyDown={(e) => {

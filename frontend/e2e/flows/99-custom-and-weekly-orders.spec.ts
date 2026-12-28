@@ -143,6 +143,8 @@ async function handOver(board: Page, name: string) {
   await board.getByTestId("orders-tab-confirmed").click();
   const card = orderCardOf(board, name);
   await expect(card).toHaveAttribute("data-status", "confirmed", { timeout: 20_000 });
+  // The order is for a later day, so «נמסרה ללקוח» waits under «עוד».
+  await card.getByTestId("order-more-toggle").click();
   await card.getByTestId("order-action-handed").click();
   const dialog = board.getByTestId("order-handed-dialog");
   await dialog.locator('button[type="submit"]').click();

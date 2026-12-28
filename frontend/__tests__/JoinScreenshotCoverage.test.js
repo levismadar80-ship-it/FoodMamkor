@@ -77,6 +77,7 @@ const NO_VISUAL = new Set([
   "orders_from_ai",
   "product_discounts",
   "order_customers",
+  "punch_card", // MEH-4467: shows only on a customer's own orders
   "month_summary",
   "draft_claim",
   "ai_writer",

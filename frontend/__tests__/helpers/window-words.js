@@ -23,6 +23,7 @@ import { afterEach } from "vitest";
 
 const NOT_EXPLAINING =
   "a,button,label,h1,h2,h3,h4,nav,option,select,textarea,input,table,script,style," +
+  "[data-testid=product-sheet-description]," + // the owner's own words, not ours to cut
   "[role=tooltip],[role=switch],[role=tab],[role=radio],[role=alert],[role=log],[aria-hidden=true],[hidden]";
 const MIN_WORDS = 4;
 

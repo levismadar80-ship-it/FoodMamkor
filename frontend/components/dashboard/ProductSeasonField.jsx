@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { hasSeason } from "@/lib/product-weekdays";
+import OptionalMark from "@/components/ui/OptionalMark";
 
 /** Whether the form's last day is before its first. @param {Record<string, any>} f */
 export function seasonBackwards(f) {
@@ -45,9 +46,9 @@ export default function ProductSeasonField({ idPrefix, form, set }) {
       <p id={`${idPrefix}-season-heading`} className="text-xs text-fg-muted mb-1">{t("season_title")}</p>
       <p id={`${idPrefix}-season-where`} className="text-xs text-fg-muted mb-2">{t("season_where")}</p>
       <div className="grid grid-cols-2 gap-3">
-        <DateField size="sm" id={`${idPrefix}-season-from`} testId="product-season-from" label={tDates("holiday_from")} clearable
+        <DateField size="sm" id={`${idPrefix}-season-from`} testId="product-season-from" label={<>{tDates("holiday_from")} <OptionalMark /></>} clearable
           value={form.available_from || ""} onChange={(v) => set({ available_from: v || null })} describedBy={`${idPrefix}-season-where`} />
-        <DateField size="sm" id={`${idPrefix}-season-until`} testId="product-season-until" label={tDates("holiday_to")} clearable
+        <DateField size="sm" id={`${idPrefix}-season-until`} testId="product-season-until" label={<>{tDates("holiday_to")} <OptionalMark /></>} clearable
           value={form.available_until || ""} onChange={(v) => set({ available_until: v || null })} invalid={backwards}
           describedBy={backwards ? `${idPrefix}-season-error` : undefined} />
       </div>

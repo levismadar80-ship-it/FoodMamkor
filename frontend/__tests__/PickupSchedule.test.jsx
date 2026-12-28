@@ -155,12 +155,22 @@ describe("PickupSchedule — one line", () => {
 });
 
 describe("the English page", () => {
-  it.each([[["שני"], "Pickup on Monday"], [["שלישי", "חמישי"], "Pickup on Tuesday and Thursday"]])("%s reads «%s»", (pickup_days, line) => {
+  it.each([[["ראשון", "שני"], "Pickup on Sunday and Monday"], [["שלישי", "חמישי"], "Pickup on Tuesday and Thursday"]])("%s reads «%s»", (pickup_days, line) => {
     render(
       <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
         <PickupSchedule loc={{ pickup_days }} />
       </NextIntlClientProvider>,
     );
     expect(screen.getByTestId("pickup-days").textContent).toBe(line);
+  });
+
+  it("one day is named by the dated line alone, in English", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{ pickup_days: ["שני"] }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByTestId("pickup-days")).toBeNull();
+    expect(screen.getByTestId("next-delivery").textContent).toContain("Monday");
   });
 });

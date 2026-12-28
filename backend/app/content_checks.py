@@ -69,6 +69,7 @@ PRODUCER_CHECK = f"{_APPROVED_EDIT}.check_producer"
 PRODUCT_CHECK = f"{_APPROVED_EDIT}.check_product"
 ITEM_CHECK = f"{_APPROVED_EDIT}.check_item"
 LIST_CHECK = f"{_APPROVED_EDIT}.check_list"
+PUNCH_CHECK = "app.services.product_order_punch.save_card"
 RECIPE_CHECK = "app.services.producer_recipe_moderation.validate_producer_recipe"
 EXPERIENCE_CHECK = "app.services.experience_moderation.validate_experience"
 REVIEW_CHECK = "app.routers.reviews._moderate_review_body"
@@ -317,6 +318,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "not_content",
             "options.size_prices",
             "prices keyed by the dish's own size names",
+        ),
+    ),
+    "PUT /producers/me/punch-card": (
+        d(
+            "ai_text",
+            "reward",
+            "the gift of the customers' card, public on the business page",
+            PUNCH_CHECK,
         ),
     ),
     "PUT /producers/me/product-groups": (
@@ -621,6 +630,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producer-access-request": (
         d("admin_review", "name", "an access request reaches only the admin"),
     ),
+    "POST /auth/logout-all-devices": (
+        d(
+            "not_content",
+            "keep_endpoint",
+            "this browser's push address, compared and never stored or shown",
+        ),
+    ),
     "PATCH /users/me": (d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),),
     "POST /events/{event_id}/registrations": (
         d("private", "name", "a sign-up, seen only by the organiser"),
@@ -685,7 +701,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "order.customer_name order.delivery_address order.delivery_city "
-            "order.delivery_zone_name order.items.note order.note steps.note",
+            "order.delivery_zone_name order.gift.message "
+            "order.gift.recipient_name order.gift.recipient_phone "
+            "order.items.note order.note steps.note",
             ORDER_NOTE,
         ),
         d(

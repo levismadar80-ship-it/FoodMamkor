@@ -157,6 +157,8 @@ def test_an_order_kept_with_a_repeated_city_shows_it_once(point_id):
         points={7: point},
         closing={},
         logged=set(),
+        punch={},
+        cards={},
     )
     assert buyer.pickup_address(order) == "דוכן בחיפה"
     assert facts.business_pickup_place(order) == "דוכן בחיפה"

@@ -26,6 +26,7 @@ import { formatAgorot } from "@/lib/money";
 import { offerUndo } from "@/lib/offer-undo";
 import { agorotFromInput } from "@/lib/product-orders";
 import { useDiscountRequest } from "@/lib/use-discount-request";
+import { MARKET } from "@/lib/site-region";
 
 const MAX_SHEKELS = 10_000; // the server's cap for the price of a set
 const MIN_QTY = 2;
@@ -105,9 +106,9 @@ export function DealForm({ productId, margin, onSaved, onClose, onBusy }) {
   };
   return (
     <div className="space-y-2" data-testid="product-multi-buy-form">
-      <Input size="sm" inputMode="numeric" label={t("qty_label")} value={qty} onKeyDown={onEnter}
+      <Input size="sm" inputMode="numeric" label={t("qty_label")} required value={qty} onKeyDown={onEnter}
         onChange={(e) => edit(setQty, e.target.value)} data-testid="product-multi-buy-qty-input" />
-      <Input size="sm" inputMode="decimal" label={t("price_label")} value={price} helperText={t("helper")} onKeyDown={onEnter}
+      <Input size="sm" inputMode="decimal" label={t("price_label")} required startAdornment={MARKET.currencySymbol} value={price} helperText={t("helper")} onKeyDown={onEnter}
         onChange={(e) => edit(setPrice, e.target.value)} data-testid="product-multi-buy-price-input" />
       <DiscountLeft margin={margin} after={unitInSet(qty, price)} />
       <div className="flex flex-wrap items-center gap-2">

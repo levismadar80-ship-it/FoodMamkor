@@ -1738,7 +1738,7 @@
         "photo_remove": "Remove the photo",
         "photo_login": "Sign in to add an example photo",
         "photo_failed": "The photo did not upload. Please try again.",
-        "after_send": "No price yet. The business sends an offer, and the order is set only if you accept."
+        "after_send": "The business sends an offer. The order is set only if you accept."
       },
       "order_cart": {
         "min_short": "{sum} more to reach the minimum order",
@@ -1900,7 +1900,7 @@
         "cart_reminder_label": "Email me a reminder if I didn't finish my order (advertisement)",
         "cart_reminder_hint": "An email from Mehamakor with a link to the order. Your consent covers every business on the site, up to one email a week. You can cancel in any email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
-        "privacy_line": "To handle the order, your details go to the business and to whoever hands it over, and are kept with us too.",
+        "privacy_line": "For the order, your details go to the business and whoever hands it over. We keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "runs_out": {
           "default": "If something runs out, it comes off the order and the total",
@@ -5193,7 +5193,6 @@
     "no_places": "No spots left",
     "list": {
       "title": "What's on at local businesses",
-      "subtitle": "Markets, workshops and experiences",
       "subtitle_experiences": "Learn, taste, and discover at local businesses",
       "h1_experiences": "Food experiences & workshops",
       "breadcrumb_events": "Events",
@@ -10613,7 +10612,7 @@
           "add_label": "Add an item from the menu",
           "add_option": "{name}, ₪{price}",
           "total_after": "To pay after the change: ₪{total}",
-          "final_price": "New final price in shekels, without delivery",
+          "final_price": "New final price, without delivery",
           "final_price_help": "One item has an estimated price. How much do all the items cost now?",
           "no_message": "The customer is not notified of the change. After saving you can send them a ready WhatsApp message.",
           "emptied": "Keep at least one item. To cancel the whole order, go back to the card and press “Cancel the order”.",
@@ -11069,7 +11068,7 @@
         "percent_helper": "Each option will also show its regular price, struck through",
         "percent_invalid": "A discount from 1 to 90 percent, in whole numbers",
         "end": "End the sale",
-        "price_label": "Sale price in ₪",
+        "price_label": "Sale price",
         "until_label": "End date",
         "helper": "The regular price will appear struck through next to it",
         "save": "Save sale",
@@ -11451,7 +11450,7 @@
         "percent_stale": "The discount isn't applied now: it needs a fixed price for the product, or for each option",
         "percent_rising": "Each row needs a larger quantity and a larger discount than the row above it",
         "qty_label": "Number of units",
-        "price_label": "Price for the whole quantity in ₪",
+        "price_label": "Price for the whole quantity",
         "helper": "For example 3 for 100: every 3 units in one order will cost ₪100",
         "save": "Save quantity price",
         "qty_invalid": "A quantity from 2 to 20",

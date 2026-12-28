@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 
 import Input from "@/components/ui/Input";
 import { ADDRESS_ROOM } from "@/lib/address-line";
+import OptionalMark from "@/components/ui/OptionalMark";
 
 // Not on the way to a button or a choice: the reminder would push it down
 // between the press and the release, and the tap would miss.
@@ -50,7 +51,7 @@ export default function OrderAddressFields({ address, details, testId, onAddress
         aria-describedby={[noNumber && noNumberId, describedBy].filter(Boolean).join(" ") || undefined} />
       {noNumber && <p id={noNumberId} role="status" className="text-sm text-text" data-testid={`${testId}-no-number`}>{t("address_no_number")}</p>}
       {children}
-      <Input label={t("address_details")} value={details} maxLength={Math.max(0, ADDRESS_ROOM - address.length)}
+      <Input label={<>{t("address_details")} <OptionalMark /></>} value={details} maxLength={Math.max(0, ADDRESS_ROOM - address.length)}
         onChange={(event) => onDetails(event.target.value)} autoComplete="off" helperText={t(parcel ? "address_details_hint_parcel" : "address_details_hint")} data-testid={`${testId}-details`} />
     </>
   );

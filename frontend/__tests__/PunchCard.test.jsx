@@ -31,6 +31,8 @@ vi.mock("@/i18n/navigation", async () => ({
 }));
 
 const T = he.dashboard.producer.punch_card;
+/** A field's name, with or without the star or «(לא חובה)» after it. @param {string} name */
+const starts = (name) => (/** @type {string} */ text) => text.startsWith(name);
 // The page isolates names and gifts in bidi marks; a reader sees none.
 const text = (el) => el.textContent.replace(/[\u2066-\u2069]/g, "");
 const wrap = (ui) =>
@@ -73,7 +75,7 @@ describe("the settings page", () => {
     expect(screen.getByTestId("punch-card-save").textContent).toContain(T.turn_on);
     expect(screen.getByTestId("punch-card-save").disabled).toBe(true);
     expect(screen.queryByTestId("punch-card-preview")).toBeNull();
-    fireEvent.change(screen.getByLabelText(T.reward), { target: { value: " לחם מחמצת " } });
+    fireEvent.change(screen.getByLabelText(starts(T.reward)), { target: { value: " לחם מחמצת " } });
     expect(text(screen.getByTestId("punch-card-preview"))).toContain("עוד 5 הזמנות למילוי הכרטיסייה. ההטבה: לחם מחמצת");
     fireEvent.click(screen.getByTestId("punch-card-save"));
     await screen.findByTestId("punch-card-since");
@@ -84,7 +86,7 @@ describe("the settings page", () => {
   it.each(["1", "21", "abc", ""])("«%s» is not a number of orders: says the range and locks the save", async (value) => {
     serve({ card: ON });
     await openPage();
-    fireEvent.change(screen.getByLabelText(T.needed), { target: { value } });
+    fireEvent.change(screen.getByLabelText(starts(T.needed)), { target: { value } });
     expect(screen.getByText("מספר בין 2 ל-20")).toBeTruthy();
     expect(screen.getByTestId("punch-card-save").disabled).toBe(true);
   });
@@ -94,14 +96,14 @@ describe("the settings page", () => {
     await openPage();
     expect(screen.getByText(T.needed_down_only)).toBeTruthy();
     expect(screen.queryByText(T.reward_changes_all)).toBeNull();
-    fireEvent.change(screen.getByLabelText(T.reward), { target: { value: "עוגה" } });
+    fireEvent.change(screen.getByLabelText(starts(T.reward)), { target: { value: "עוגה" } });
     expect(screen.getByText(T.reward_changes_all)).toBeTruthy();
   });
 
   it("a lower number: says who gets the gift right away", async () => {
     serve({ card: ON });
     await openPage();
-    fireEvent.change(screen.getByLabelText(T.needed), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText(starts(T.needed)), { target: { value: "5" } });
     expect(screen.getByText(T.needed_lowered)).toBeTruthy();
     expect(screen.getByTestId("punch-card-save").disabled).toBe(false);
   });
@@ -109,7 +111,7 @@ describe("the settings page", () => {
   it("a higher number: locked while on, and once off says everyone starts a new card", async () => {
     serve({ card: ON });
     await openPage();
-    fireEvent.change(screen.getByLabelText(T.needed), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText(starts(T.needed)), { target: { value: "12" } });
     expect(screen.getByText(T.needed_down_only)).toBeTruthy();
     expect(screen.getByTestId("punch-card-save").disabled).toBe(true);
     fireEvent.click(screen.getByTestId("punch-card-active"));
@@ -143,10 +145,10 @@ describe("the settings page", () => {
     serve({ card: ON });
     api.put.mockRejectedValue({ response: { data: { detail: "אי אפשר להעלות" } } });
     await openPage();
-    fireEvent.change(screen.getByLabelText(T.needed), { target: { value: "8" } });
+    fireEvent.change(screen.getByLabelText(starts(T.needed)), { target: { value: "8" } });
     fireEvent.click(screen.getByTestId("punch-card-save"));
     expect((await screen.findByTestId("punch-card-error")).textContent).toContain("אי אפשר להעלות");
-    expect(screen.getByLabelText(T.needed).value).toBe("8");
+    expect(screen.getByLabelText(starts(T.needed)).value).toBe("8");
   });
 
   it("orders on the site are off: says so with a link to switch them on", async () => {
