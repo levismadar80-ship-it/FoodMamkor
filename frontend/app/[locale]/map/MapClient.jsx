@@ -1001,6 +1001,8 @@ export default function MapPage({ initialChipGate = null }) {
 
   const cardList = (
     <MapCardList
+      // A new answer is a new list: its rows do not slide (useProducersFeed).
+      key={feed.listVersion}
       // MEH-1671: closes the desktop-sidebar empty-state flash. The mobile
       // sheet already gates one level up (:801, MEH-1054); passing it here
       // too is a no-op there (the sheet swaps children for its own skeleton

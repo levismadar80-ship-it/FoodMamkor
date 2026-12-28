@@ -304,4 +304,30 @@ test.describe("Map", () => {
     const after = await readSet();
     expect(after, "the offered diet set changed after a toggle — the gate is reading the feed, not the snapshot").toEqual(before);
   });
+
+  // The filtered list answers over the network, often more than 500 ms after
+  // the tap, so the browser counts every row that moves as a layout shift (seen
+  // on staging and in PR 8232's run as a flake: CLS 0.236). A new answer is a
+  // new list, so no old row slides to a new place. The load guard measures it.
+  test("a slow answer to a filter replaces the list, its rows do not slide", async ({ page }) => {
+    // Not the window's own «כמה נשארו» question, which asks with a limit.
+    const filteredList = /\/api\/producers\?(?!.*limit=).*kosher/;
+    await page.route(filteredList, async (route) => {
+      const answer = await route.fetch();
+      await page.waitForTimeout(900); // the slow answer itself, not a wait for the page
+      await route.fulfill({ response: answer });
+    });
+    await page.goto("/map");
+    const cards = page.locator('[id^="card-"]').filter({ visible: true });
+    await expect(cards.first()).toBeVisible();
+    await page.locator('button[aria-controls="filter-sheet-panel"]').filter({ visible: true }).click();
+    const panel = page.locator("#filter-sheet-panel").filter({ visible: true });
+    const answered = page.waitForResponse((r) => filteredList.test(r.url()));
+    await panel.getByTestId("chip-kosher").click();
+    const rows = (await (await answered).json()) as Array<{ id: string }>;
+    expect(rows.length, "control: the filter must leave something to draw").toBeGreaterThan(0);
+    await page.unrouteAll({ behavior: "wait" });
+    await expect.poll(() => cards.count()).toBeLessThanOrEqual(rows.length);
+    await expect(page.locator(`[id="card-${rows[0].id}"]`).filter({ visible: true })).toBeVisible();
+  });
 });
