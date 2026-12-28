@@ -97,6 +97,7 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  CaretDown: (props) => <svg {...props} />,
   MapPin: (props) => <svg {...props} />,
   Faders: (props) => <span {...props} />,
   Sparkle: (props) => <span {...props} />,

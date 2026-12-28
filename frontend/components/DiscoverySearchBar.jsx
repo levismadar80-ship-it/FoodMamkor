@@ -2,24 +2,24 @@
 /** Purpose: The search bar, city · search · filter in one pill: every discovery page at every width (Header.jsx; HomeHero on home). */
 "use client";
 
-import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
+import { CaretDown, MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 // One width for every city, so the magnifier after it stays where it is when the
-// city changes (Sapir 28/12). On a phone a dot stands between them,
-// not a line (Sapir 28/12: «הקו קצת מפריע לי», «רק תוסיף את הנקודה»). It is drawn, not
-// typed, so it is not part of the city's name; under 360px there is no room for it.
-// After it: 84px for «חיפוש», or 46px for the magnifier alone (320px), and 44px for the
+// city changes (Sapir 28/12). No line between them on a phone (Sapir
+// 28/12: «הקו קצת מפריע לי»): a small arrow after the city says that it opens a list
+// (she tried a dot there and asked for the arrow). Under 375px a name over 9 letters
+// takes the arrow's room, so it is not cut.
+// After it: 91px for «Search», or 46px for the magnifier alone (320px), and 44px for the
 // filter, kept also on a page without one so the search starts in one place everywhere.
-const PHONE_CITY_CLASS = "w-[max(min(6.75rem,calc(100%-128px)),min(5.875rem,calc(100%-90px)))] ps-2 max-[359px]:pe-1";
-const PHONE_DOT = "pointer-events-none -me-[6px] flex min-w-1 flex-1 justify-center text-fg-muted before:size-1 before:shrink-0 before:rounded-full before:bg-current max-[359px]:hidden";
-// Smaller words before a second line: «תל אביב-יפו» stays on one line under 375px,
+const PHONE_CITY_CLASS = "w-[max(min(7rem,calc(100%-135px)),min(5.875rem,calc(100%-90px)))] ps-2";
+// Smaller words before a second line: «תל אביב-יפו» stays on one line under 390px,
 // and «מודיעין-מכבים-רעות» is whole in two.
 const cityTextSize = (/** @type {string} */ place) =>
-  place.length > 14 ? " text-compact" : place.length > 9 ? " max-[374px]:text-compact" : "";
+  place.length > 14 ? " text-compact" : place.length > 9 ? " max-[389px]:text-compact" : "";
 const WIDE_CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 after:w-px after:bg-border";
 
 /**
@@ -60,7 +60,7 @@ const WIDE_CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 af
  */
 const COMPACT_SEARCH_CLASS =
   "group min-w-0 items-center gap-[6px] min-h-11 rounded-full " +
-  "ps-[10px] pe-[8px] focus-ring text-fg-muted [container:search-pill/inline-size]";
+  "ps-2 pe-1 focus-ring text-fg-muted [container:search-pill/inline-size]";
 const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4rem)]:hidden";
 const ICON_ALONE = "[@container_search-pill_(max-width:4rem)]:mx-auto";
 
@@ -121,7 +121,7 @@ export default function DiscoverySearchBar({
           {/* pointer-events-none: a press belongs to the button, which stays,
               whatever words are swapped under it while the page loads. */}
           <span className={`pointer-events-none min-w-0 text-start leading-tight line-clamp-2${wide ? "" : cityTextSize(place)}`}>{shownPlace}</span>
-          {!wide && <span aria-hidden="true" data-city-dot="" className={PHONE_DOT} />}
+          {!wide && <CaretDown size={12} weight="bold" aria-hidden="true" data-city-arrow="" className={`pointer-events-none -me-1.5 shrink-0${place.length > 9 ? " max-[374px]:hidden" : ""}`} />}
         </Pressable>
       )}
       <Pressable

@@ -76,6 +76,7 @@ vi.mock("next/image", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
+  CaretDown: (props) => <span data-icon="CaretDown" {...props} />,
   MapPin: (props) => <span data-icon="MapPin" {...props} />,
   Faders: (props) => <span data-icon="Faders" {...props} />,
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
