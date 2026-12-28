@@ -11,6 +11,7 @@
  * Does NOT: decide who may see a preview; the server does (409 otherwise).
  * History:  MEH-4467 (the link opened a 404 on a business not yet approved).
  */
+import { linkLook } from "@/components/ui/link-look";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -22,7 +23,7 @@ import { showToast } from "@/lib/toast";
 import { useTestBusinessIds } from "@/lib/use-test-business-ids";
 import Pressable from "@/components/ui/Pressable";
 
-const LOOK = "inline-flex items-center justify-center min-w-8 text-muted hover:text-primary text-xs";
+const LOOK = `${linkLook()} inline-flex items-center justify-center min-w-8 text-xs`;
 
 /** @param {Window | null} tab @param {string} url */
 function show(tab, url) {

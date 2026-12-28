@@ -256,7 +256,7 @@ async function stubRejectedOwner(page: Page, reason: string, code: string): Prom
 
 const rowOf = (page: Page, name: string) => page.locator("tbody tr").filter({ has: page.getByText(name, { exact: true }) });
 const kebab = (page: Page, name: string) => rowOf(page, name).getByRole("button", { name: "פעולות נוספות" });
-const approveBtn = (page: Page, name: string) => rowOf(page, name).getByRole("button", { name: "✓ אשר" });
+const approveBtn = (page: Page, name: string) => rowOf(page, name).getByRole("button", { name: "אישור", exact: true });
 const modal = (page: Page) => page.getByTestId("decision-modal");
 const checklistToggle = (page: Page) => page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ });
 const itemBox = (page: Page, label: string) => page.getByRole("checkbox", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
@@ -465,8 +465,8 @@ test.describe("review checklist", () => {
     await expect(checklistToggle(page)).toContainText("(0/7)");
   });
 
-  // MT:MEH-1396:4 · MT:MEH-1399:18 — the soft gate: a dialog with the count; «חזרה לבדיקה» and Esc keep the POST in; «אשרי בכל זאת» sends it.
-  test("approving with unchecked items asks first, with the count; back and Esc send nothing; «אשרי בכל זאת» approves", async ({ page }) => {
+  // MT:MEH-1396:4 · MT:MEH-1399:18 — the soft gate: a dialog with the count; «חזרה לבדיקה» and Esc keep the POST in; «אישור בכל זאת» sends it.
+  test("approving with unchecked items asks first, with the count; back and Esc send nothing; «אישור בכל זאת» approves", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { rows: [row({ id: 304, name: "ממתין לבדיקה" })], checks: { 304: [ITEMS[0].id, ITEMS[1].id] }, writes });
     await openQueue(page);
@@ -487,8 +487,8 @@ test.describe("review checklist", () => {
     await expect(dialog).toHaveCount(0);
     await expectNoPost(writes, "/approve", "Escape must not approve");
     await approveBtn(page, "ממתין לבדיקה").click();
-    await dialog.getByRole("button", { name: "אשרי בכל זאת" }).click();
-    await expect.poll(() => posts(writes, "/approve").length, { message: "«אשרי בכל זאת» never approved" }).toBe(1);
+    await dialog.getByRole("button", { name: "אישור בכל זאת" }).click();
+    await expect.poll(() => posts(writes, "/approve").length, { message: "«אישור בכל זאת» never approved" }).toBe(1);
     expect(posts(writes, "/approve")[0].url).toBe("/admin/producers/304/approve");
     await expect(page.getByText("העסק אושר")).toBeVisible();
   });
@@ -501,7 +501,7 @@ test.describe("review checklist", () => {
     await waitForItems(page, 7);
     await approveBtn(page, "ממתין לבדיקה").click();
     await expect(approveDialog(page)).toContainText("נשארו 7 סעיפים לא מסומנים");
-    await approveDialog(page).getByRole("button", { name: "אשרי בכל זאת" }).click();
+    await approveDialog(page).getByRole("button", { name: "אישור בכל זאת" }).click();
     await expect.poll(() => posts(writes, "/approve").length).toBe(1);
     await expect(page.getByText("העסק אושר")).toBeVisible();
   });
@@ -643,7 +643,7 @@ test.describe("review checklist — evidence dossier", () => {
 
 test.describe("approve — double-submit protection", () => {
   // MT:MEH-228:4 — a rapid double click sends ONE approve; the button is disabled while it is in flight.
-  test("a double click on «✓ אשר» fires one POST and disables the button while it flies", async ({ page }) => {
+  test("a double click on «אישור» fires one POST and disables the button while it flies", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { rows: [row({ id: 309, name: "ממתין לבדיקה" })], items: [], approve: { status: 200, delayMs: 1_200 }, writes });
     await openQueue(page);

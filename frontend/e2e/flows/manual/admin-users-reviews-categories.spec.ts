@@ -799,16 +799,16 @@ test.describe("/admin/reviews — the delete dialog", () => {
   });
 
   // MT:MEH-530:17 · MT:MEH-530:18 — a modal dialog, not a native confirm(); the copy names the user and the business.
-  test("«מחקי» opens a modal dialog naming the user and the business — no native confirm()", async ({ page }) => {
+  test("«מחיקה» opens a modal dialog naming the user and the business — no native confirm()", async ({ page }) => {
     const fired = trapNativeDialogs(page);
     await stubAdmin(page);
     await openReviews(page);
-    await page.getByRole("button", { name: "מחקי ביקורת של דנה כהן" }).click();
+    await page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" }).click();
     const d = reviewDialog(page);
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("aria-modal", "true");
     await expect(d).toHaveText(/^למחוק את הביקורת של דנה כהן על מאפיית שקד\?/);
-    await expect(d.getByRole("button")).toHaveText(["מחקי", "ביטול"]);
+    await expect(d.getByRole("button")).toHaveText(["מחיקה", "ביטול"]);
     expect(fired, "no browser dialog fired").toEqual([]);
   });
 
@@ -817,7 +817,7 @@ test.describe("/admin/reviews — the delete dialog", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openReviews(page);
-    const del = page.getByRole("button", { name: "מחקי ביקורת של דנה כהן" });
+    const del = page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" });
     await del.click();
     await reviewDialog(page).getByRole("button", { name: "ביטול" }).click();
     await expect(reviewDialog(page)).toHaveCount(0);
@@ -830,13 +830,13 @@ test.describe("/admin/reviews — the delete dialog", () => {
   });
 
   // MT:MEH-530:20 — confirm: DELETE /reviews/{id}, both buttons disabled + «במחיקה…» in flight, row gone, success toast.
-  test("«מחקי» in the dialog DELETEs, disables both buttons while it flies, removes the row and toasts", async ({ page }) => {
+  test("«מחיקה» in the dialog DELETEs, disables both buttons while it flies, removes the row and toasts", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes, delayMs: 1_500 });
     await openReviews(page);
-    await page.getByRole("button", { name: "מחקי ביקורת של דנה כהן" }).click();
+    await page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" }).click();
     const d = reviewDialog(page);
-    await d.getByRole("button", { name: "מחקי" }).click();
+    await d.getByRole("button", { name: "מחיקה" }).click();
     await expect(d.getByRole("button", { name: "במחיקה…" })).toBeDisabled();
     await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
     await page.keyboard.press("Escape");
@@ -853,13 +853,13 @@ test.describe("/admin/reviews — the delete dialog", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes, deleteStatus: 500 });
     await openReviews(page);
-    await page.getByRole("button", { name: "מחקי ביקורת של דנה כהן" }).click();
+    await page.getByRole("button", { name: "מחיקת הביקורת של דנה כהן" }).click();
     const d = reviewDialog(page);
-    await d.getByRole("button", { name: "מחקי" }).click();
+    await d.getByRole("button", { name: "מחיקה" }).click();
     await expect(page.getByRole("status").getByText("משהו השתבש, נסו שוב")).toBeVisible();
     await expect.poll(() => writes.length).toBe(1);
     await expect(d, "the dialog stays open for a retry").toBeVisible();
-    await expect(d.getByRole("button", { name: "מחקי" })).toBeEnabled();
+    await expect(d.getByRole("button", { name: "מחיקה" })).toBeEnabled();
     await expect(page.getByRole("row", { name: /דנה כהן/ })).toBeVisible();
   });
 });

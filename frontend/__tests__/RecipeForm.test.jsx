@@ -406,7 +406,8 @@ describe("RecipeForm — edit mode", () => {
     apiMock.state.products = PRODUCTS;
     const onSaved = vi.fn();
     await renderForm({ mode: "edit", initial: INITIAL, onSaved });
-    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByRole("heading", { name: F.heading_create })).toBeNull();
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(Object.values(F.sections));
     expect(titleInput()).toHaveValue("ריבת תאנים");
     expect(descriptionInput()).toHaveValue("ריבה עונתית");
     expect(ingredientsInput()).toHaveValue("תאנים, סוכר, לימון");

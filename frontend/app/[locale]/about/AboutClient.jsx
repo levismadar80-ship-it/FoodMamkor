@@ -20,7 +20,6 @@ import { Link } from "@/i18n/navigation";
 // /en/about/process exists and returns 200. Every OTHER /about/* link in this
 // file has the same defect (6 of them, all pre-existing) — NOT fixed here,
 // that is its own change; this import exists so MEH-1840 does not add a 7th.
-import { Link as LocaleLink } from "@/i18n/navigation";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus } from "@phosphor-icons/react";
@@ -35,7 +34,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
-import { linkLook } from "@/components/ui/link-look";
+import ArrowLink from "@/components/ui/ArrowLink";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -87,16 +86,11 @@ const COMPARE_STOPS = ["row1", "row2", "row3"];
 // those re-renders would unmount and remount all three links, throwing away the
 // IntersectionObserver registrations next/link uses to prefetch. Caught by the
 // CI adversarial reviewer on #3123.
-function ExitLink({ href, testId, children, spacing = "mt-8" }) {
+function ExitLink({ href, testId, children }) {
   return (
-    <LocaleLink
-      href={href}
-      data-testid={testId}
-      className={`${linkLook()} ${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
-    >
+    <ArrowLink href={href} data-testid={testId}>
       {children}
-      <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
-    </LocaleLink>
+    </ArrowLink>
   );
 }
 
@@ -383,11 +377,11 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
             </ul>
             <p>{t("values.licence")}</p>
             <p>{t("values.not_for_sale")}</p>
-            <ExitLink href="/about/badges" testId="about-badges-link" spacing="min-h-touch">
+            <ExitLink href="/about/badges" testId="about-badges-link">
               {t("badges_link.label")}
             </ExitLink>
           </div>
-          <ExitLink href="/about/process" testId="about-process-link" spacing="min-h-touch">
+          <ExitLink href="/about/process" testId="about-process-link">
             {tProcess("crosslink_from_about")}
           </ExitLink>
         </div>
@@ -441,13 +435,12 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               <p className="font-body-md text-fg-muted text-base md:text-lg mt-4 max-w-[42ch] mx-auto">
                 {t("testimonials.subtitle")}
               </p>
-              <Link
+              <ArrowLink
                 href="/contact"
-                className="inline-flex items-center gap-2 mt-6 text-primary font-semibold hover:underline"
+                className="mt-6"
               >
                 {t("testimonials.cta")}
-                <ArrowLeft size={18} aria-hidden="true" className="ltr:rotate-180" />
-              </Link>
+              </ArrowLink>
             </div>
           </div>
         </FadeInSection>

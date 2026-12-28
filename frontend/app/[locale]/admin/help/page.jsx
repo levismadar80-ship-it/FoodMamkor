@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations } from "next-intl";
 import { CaretDown, Lifebuoy, MagnifyingGlass } from "@phosphor-icons/react";
 import { HELP_GROUPS, HELP_TOPICS, topicMatches } from "./topics";
@@ -152,12 +152,9 @@ function Topic({ topic, open, onToggle, openScreenLabel }) {
               <li key={i}>{step}</li>
             ))}
           </List>
-          <Link
-            href={topic.href}
-            className="inline-flex items-center mt-3 min-h-touch text-primary font-medium hover:underline"
-          >
+          <ArrowLink href={topic.href} className="mt-3">
             {openScreenLabel}
-          </Link>
+          </ArrowLink>
         </div>
       )}
     </li>

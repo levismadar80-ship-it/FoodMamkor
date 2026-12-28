@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 // next-intl's Link keeps the /en prefix (next/link drops it under
 // localePrefix: as-needed — MEH-2403 review).
 import { Link } from "@/i18n/navigation";
+import BackLink from "@/components/ui/BackLink";
 import {
   CalendarBlank,
   CalendarPlus,
@@ -146,9 +147,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             <SeedMark size={76} />
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/events" className="text-primary hover:underline">
-            {t("back_to_all")}
-          </Link>
+          <BackLink href="/events" label={t("back_to_all")} />
         </div>
       </FailedOrGone>
     );

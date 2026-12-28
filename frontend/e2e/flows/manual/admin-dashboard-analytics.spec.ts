@@ -286,7 +286,7 @@ test.describe("/admin — «מה מחכה לטיפול»", () => {
     await expect(panel.getByRole("listitem")).toHaveCount(1);
     await expect(panel.getByRole("listitem").first()).toContainText("עסק ממתין");
     await expect(panel.getByRole("listitem").first()).toContainText("חיפה");
-    await expect(panel.getByRole("link", { name: "בדקי" })).toHaveAttribute("href", /\/admin\/producers\/501\/edit$/);
+    await expect(panel.getByRole("link", { name: "בדיקה" })).toHaveAttribute("href", /\/admin\/producers\/501\/edit$/);
     await expect(panel.getByRole("link", { name: /^צפייה בכל/ })).toHaveAttribute("href", /\/admin\/producers\?status=pending$/);
     await expect(page.getByRole("link", { name: /^סטטיסטיקה ואנליטיקס/ })).toHaveAttribute("href", /\/admin\/analytics$/);
     // The 12g furniture — pinned ABSENT, by the selectors 12g pinned it present with.
@@ -341,7 +341,7 @@ async function openSettings(page: Page): Promise<void> {
 const vacationBlock = (page: Page) =>
   page.locator("main div.bg-surface").filter({ has: page.getByRole("heading", { name: /^מצב חופשה/ }) }).last();
 const vacationSwitch = (page: Page) => vacationBlock(page).getByRole("switch");
-const vacationSave = (page: Page) => page.getByRole("button", { name: "שמרי מצב חופשה" });
+const vacationSave = (page: Page) => page.getByRole("button", { name: "שמירת מצב חופשה" });
 const returnDate = (page: Page) => page.getByLabel("אני בחופשה עד");
 
 test.describe("/admin/settings — vacation mode", () => {

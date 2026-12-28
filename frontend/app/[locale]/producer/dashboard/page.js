@@ -2,6 +2,7 @@
 "use client";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useEffect, useRef, useState } from "react";
 import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
@@ -916,12 +917,12 @@ export default function ProducerDashboardPage() {
               {/* MEH-2429: this pointed at /producer/dashboard — the page it
                   sits on, so the CTA did nothing. The catalog is the products
                   card on the edit tab (KEY_TO_ANCHOR.products). */}
-              <LocaleLink
+              <ArrowLink
                 href={sellsOnlyWorkshops(profile) ? "/producer/dashboard/experiences/new" : "/producer/dashboard/edit#products"}
-                className="tap-area text-xs mt-1 inline-block hover:underline text-gold-deep"
+                className="mt-1"
               >
                 {t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}
-              </LocaleLink>
+              </ArrowLink>
             </div>
           </div>
         );
@@ -1148,13 +1149,13 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             word for word by Sapir 10/11 («לכל הנתונים ←»). Not for an organizer:
             she has no insights tab (DashboardLayoutClient, ADR-036). */}
         {!isOrganizer && (
-          <LocaleLink
+          <ArrowLink
             href="/producer/dashboard/insights"
             data-testid="week-all-insights"
-            className="inline-flex items-center min-h-touch mx-3 text-sm font-medium text-primary hover:underline focus-ring rounded"
+            className="mx-3"
           >
             {tWeek("all_insights")}
-          </LocaleLink>
+          </ArrowLink>
         )}
       </div>
     </div>

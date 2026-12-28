@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations } from "next-intl";
 
 import BagRow from "@/components/rescue/BagRow";
@@ -67,13 +67,9 @@ export default function RescueHomeModule({ city = "" }) {
         <SectionHeading>
           {t("home.title_city", { city: cityLabel(city) })}
         </SectionHeading>
-        <Link
-          href="/rescue"
-          data-testid="rescue-home-all"
-          className="tap-area font-body-sm text-sm text-primary font-semibold underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
-        >
+        <ArrowLink href="/rescue" data-testid="rescue-home-all" className="shrink-0">
           {total > 1 ? t("home.all_count", { count: total }) : t("home.all")}
-        </Link>
+        </ArrowLink>
       </div>
       <p className="font-body-sm text-sm text-fg-muted mt-1" data-testid="rescue-home-lead">
         {t("home.lead")}

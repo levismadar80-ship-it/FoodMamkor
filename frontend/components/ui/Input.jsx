@@ -146,6 +146,9 @@ const Input = forwardRef(function Input({
   const describedBy = (shown) => [rest["aria-describedby"], shown && describedById, unitId].filter(Boolean).join(" ");
   const unitProps = unitId ? { "aria-describedby": describedBy(message) } : {};
   const isLtr = (rest.dir ?? typeDefaults.dir) === "ltr";
+  // MEH-3663: Hebrew words shown in an LTR field (an email, a password) start on
+  // the right like the fields around it; what is typed stays on the left.
+  const hebrewHint = isLtr && /[\u0590-\u05FF]/.test(rest.placeholder ?? "") ? "placeholder:text-end" : "";
 
   // MEH-3136: the compact sizes and the inline form. The "md" block below is
   // untouched so its class string and DOM stay byte-identical.
@@ -161,7 +164,7 @@ const Input = forwardRef(function Input({
         required={required || undefined}
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
-        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""} ${className}`.replace(/\s+/g, " ").trim()}
+        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""} ${hebrewHint} ${className}`.replace(/\s+/g, " ").trim()}
         {...typeDefaults}
         {...rest}
         {...(unitId ? { "aria-describedby": describedBy(compactMessage) } : {})}
@@ -211,7 +214,7 @@ const Input = forwardRef(function Input({
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
         // An LTR amount stands beside its unit, not across the field from it.
         unitId && isLtr ? `text-end [html[dir=ltr]_&]:text-start ${className}` : className,
-      ].join(" ")}
+      ].concat(hebrewHint || []).join(" ")}
       {...typeDefaults}
       {...rest}
       {...unitProps}

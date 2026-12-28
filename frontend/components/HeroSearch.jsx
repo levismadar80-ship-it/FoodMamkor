@@ -10,7 +10,8 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 // MEH-1721. Caught by the CI reviewer on #2758; my first version used plain
 // next/link on the strength of a sibling file doing the same, which is
 // precedent, not verification.
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { MagnifyingGlass, ClockCounterClockwise, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
@@ -564,13 +565,13 @@ export default function HeroSearch({
                 {t("no_results_for")} &quot;{trimmed}&quot;
               </p>
               <p className="mt-1 text-xs text-fg-muted max-md:text-sm">{t("no_results_hint")}</p>
-              <Link
+              <ArrowLink
                 href={resultsHref(trimmed)}
                 {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
-                className="mt-2 inline-block text-xs font-medium text-primary hover:underline max-md:mt-0 max-md:inline-flex max-md:items-center max-md:min-h-touch max-md:text-sm"
+                className="mt-2 max-md:mt-0"
               >
                 {t("no_results_cta")}
-              </Link>
+              </ArrowLink>
             </div>
           )}
 

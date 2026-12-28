@@ -3,7 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -422,9 +422,9 @@ export default function AdminSettingsPage() {
       <Card padding="lg">
         <Heading level={2} size={4} className="mb-2">{t("settings.sections.categories")}</Heading>
         <p className="text-sm text-muted mb-3">{t("settings.sections.categories_hint")}</p>
-        <Link href="/admin/content" className="tap-area text-primary text-sm hover:underline">
+        <ArrowLink href="/admin/content">
           {t("settings.sections.categories_link")}
-        </Link>
+        </ArrowLink>
       </Card>
     </div>
   );

@@ -21,6 +21,7 @@ import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
+import ArrowLink from "@/components/ui/ArrowLink";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import { JOIN_CTA } from "@/components/join/join-cta";
@@ -246,13 +247,9 @@ export default async function FaqForBusinessesPage({ params }) {
         {/* MEH-1284: surface the /about/for-businesses/guides index (MEH-539,
             3 guides) — previously reachable only from onboarding emails. */}
         <p className="text-base">
-          <Link
-            href="/about/for-businesses/guides"
-            className="tap-area inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
-          >
+          <ArrowLink href="/about/for-businesses/guides">
             {t("guides_link")}
-            <span aria-hidden="true">←</span>
-          </Link>
+          </ArrowLink>
         </p>
 
         <footer className="mt-8 border-t border-border pt-8">

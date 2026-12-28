@@ -1,6 +1,5 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Envelope, Phone } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
@@ -75,7 +74,7 @@ const SECTIONS = [
         <strong>{t("sections.contact.coordinator_label")}</strong>{" "}
         {t("sections.contact.coordinator_value")}
         <br />
-        <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
+        <strong>{t("sections.contact.email_label")}</strong>{" "}
         <ExternalLink
           href={`mailto:${CONTACT_EMAIL}`}
           className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
@@ -87,7 +86,6 @@ const SECTIONS = [
         {/* MEH-1074 legal review (12/07): named coordinator + real phone line
             restored per תקנות שוויון זכויות (requires a named contact + phone).
             The number is the approved business WhatsApp line. */}
-        <Phone size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
         <strong>{t("sections.contact.phone_label")}</strong>{" "}
         <ExternalLink
           href="tel:+972552553744"

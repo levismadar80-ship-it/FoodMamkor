@@ -4,9 +4,8 @@
  * Purpose: Render the escape paths for a search or filter with no producers.
  * Related: ProducersClient owns filter selection and result fetching.
  */
-import { ArrowLeft, MagnifyingGlass, Plant } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plant } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { categoryLabel } from "@/lib/category-label";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { popularSearchCategories } from "@/lib/home-categories";
@@ -15,7 +14,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
 import { chipLook } from "@/components/ui/chip-look";
-import { linkLook } from "@/components/ui/link-look";
+import ArrowLink from "@/components/ui/ArrowLink";
 
 /**
  * @param {{ onClear: () => void, onPickCategory?: (id: string | number) => void,
@@ -96,14 +95,12 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
       </Button>
       {searchQ && (
         <div className="mt-4">
-          <Link
+          <ArrowLink
             href={`/recommend?name=${encodeURIComponent(searchQ)}`}
             data-testid="recommend-link-search"
-            className={`${linkLook()} inline-flex items-center gap-1 min-h-touch text-sm font-semibold rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
           >
             {tRoot("nav.footer.recommend")}
-            <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-          </Link>
+          </ArrowLink>
         </div>
       )}
     </div>

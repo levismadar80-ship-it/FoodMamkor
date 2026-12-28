@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -133,13 +134,12 @@ export default function AdminExperiencesPage() {
             {t("experiences.subtitle")}
           </p>
         </div>
-        <Link
+        <ArrowLink
           href="/experiences"
           target="_blank"
-          className="tap-area text-primary text-sm hover:underline"
         >
           {t("experiences.public_link")}
-        </Link>
+        </ArrowLink>
       </div>
 
       {/* Tabs */}

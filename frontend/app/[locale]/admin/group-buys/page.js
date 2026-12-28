@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations, useLocale } from "next-intl";
 import { UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
@@ -186,14 +186,14 @@ export default function AdminGroupBuysPage() {
                           {statusLabel(opt)}
                         </Pressable>
                       ))}
-                      <Link
+                      <ArrowLink
                         href={`/group-buys/${gb.id}?preview=1`}
                         aria-label={`${t("group_buys.view_page")}: ${gb.title}`}
                         target="_blank"
-                        className="tap-area text-xs text-primary hover:underline ms-auto"
+                        className="ms-auto"
                       >
                         {t("group_buys.view_page")}
-                      </Link>
+                      </ArrowLink>
                     </div>
                   </Card>
                 );

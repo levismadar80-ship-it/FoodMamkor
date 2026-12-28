@@ -33,7 +33,6 @@
 import { useState } from "react";
 import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
@@ -57,12 +56,11 @@ import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import Pressable from "@/components/ui/Pressable";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { fieldSetter } from "@/lib/field-setter";
 import { MARKET } from "@/lib/site-region";
+import PhotoField from "@/components/ui/PhotoField";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 
@@ -397,56 +395,16 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 {t("image_why")}
               </p>
             )}
-            {form.image_url ? (
-              <div className="flex items-center gap-3">
-                {/* raw img: upload preview. `form.image_url` is whatever POST /upload returned —
-                    a Cloudinary secure_url OR the local /placeholder-image.png fallback
-                    (upload.py:115). Mixed provenance, authenticated form chrome, 96px. */}
-                {/* MEH-2031: NOT alt="" (decorative). A successful upload has no
-                    live region, so this preview appearing IS the success state —
-                    with an empty alt a screen-reader user is told nothing at all
-                    and has to infer it from a remove button materialising nearby.
-                    The field label is reused rather than inventing copy, so there
-                    is no new key and the en twin already exists.
-                    REUSES: components/ExperienceForm.jsx:465-476 (MEH-2012). */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={optimizeCloudinary(form.image_url, { width: 320 })}
-                  alt={t("image_label")}
-                  className="w-24 h-24 object-cover rounded-sm border border-border"
-                />
-                <Pressable
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                  className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
-                >
-                  <X size={14} weight="bold" aria-hidden="true" />
-                  {t("image_remove")}
-                </Pressable>
-              </div>
-            ) : (
-              /* MEH-2031: `sr-only`, NOT `hidden`. `hidden` is display:none, which
-                 removes the input from the tab order — and the wrapping <label> is
-                 not natively focusable, so the whole upload control was unreachable
-                 by keyboard (WCAG 2.1.1, Level A). sr-only keeps the input focusable
-                 while invisible, and `focus-within` on the wrapper renders the ring
-                 the sighted keyboard user needs. Same idiom as AddressSearch.jsx:196
-                 and CitiesAutocomplete.jsx:206, and the form this file's widget was
-                 copied to. Four more `hidden` file inputs remain (ProductsSection
-                 :811/:829, RecipeForm:290, dashboard/edit/cards.jsx:382) — inventory
-                 on MEH-2031, deliberately out of this diff.
-                 REUSES: components/ExperienceForm.jsx:499-514 (MEH-2012). */
-              <label className="flex flex-col items-center justify-center text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  disabled={uploading}
-                  onChange={handleImageUpload}
-                />
-                {uploading ? <span>{t("image_uploading")}</span> : <span>{t("image_upload_hint")}</span>}
-              </label>
-            )}
+            <PhotoField
+              src={form.image_url}
+              label={t("image_label")}
+              hint={t("image_upload_hint")}
+              uploadingText={t("image_uploading")}
+              removeText={t("image_remove")}
+              uploading={uploading}
+              onPick={handleImageUpload}
+              onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
+            />
           </div>
         </FormSection>
 
@@ -462,7 +420,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               helperText={fieldErrors.event_date}
               invalid={Boolean(fieldErrors.event_date)}
             />
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 items-start">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(10.5rem,100%),1fr))] gap-3 items-start">
               <TimeOfDaySelect size="md" id="event_time" optional label={tExp("field_time")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
               {/* MEH-2469: optional end time — shown as «09:30–15:00». */}
               <TimeOfDaySelect
@@ -499,7 +457,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </FormSection>
 
         <FormSection title={tForm("sections.price_signup")}>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-5 items-start">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(13rem,100%),1fr))] gap-3 md:gap-5 items-start">
             <div>
               <Input
                 id="price"

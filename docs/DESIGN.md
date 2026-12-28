@@ -982,7 +982,9 @@ hand-styled `<button>`; layout classes (`w-full`, `flex-1`, margins) go in
 
 **Press, working, saved (Sapir 23/12/2026).** Every `<Button>`, and every link
 that takes `buttonLook`, shrinks to 97% while pressed (`.press` in
-`globals.css`); under reduced motion it does not. While it works, the logo's
+`globals.css`); under reduced motion it dims instead. Every other link, row,
+card and photo picker answers a finger by itself, from one base rule there: a
+pill or a circle shrinks, all else dims (28/12, `PressReactionGuard`). While it works, the logo's
 five seeds light up in turn (`ButtonSpinner.jsx`), in the button's colour, and
 cover the label, which keeps its place unseen, so the button does not change
 width; a long job that has something to tell («קוראים את התפריט…») passes
