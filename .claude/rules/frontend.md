@@ -299,9 +299,9 @@ A Client Component page cannot export it: put it in a `layout.js` beside it.
 
 ## Launch tier (/join tool list) — MEH-2830
 `frontend/lib/business-features.js` feeds the tool list on /join (MEH-2791).
-Its test catches a removed tool, and a new owner route with no row in
-`frontend/__tests__/fixtures/owner-surface-tools.tsv`. A browser-only tool
-passes it, so a PR that changes something a **business** can use states its tier:
+It catches a removed tool, and a new owner route not in
+`__tests__/fixtures/owner-surface-tools.tsv`, not a browser-only
+tool, so a PR that changes something a **business** can use states its tier:
 
 - **א׳ new tool** → add an entry to `frontend/lib/business-features.js`, with
   the he/en copy from the issue's approved table. No tile unless the issue says

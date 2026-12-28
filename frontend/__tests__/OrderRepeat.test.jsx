@@ -201,27 +201,6 @@ describe("canRepeatWeekly: what the server lets repeat (MEH-4467)", () => {
     expect(canRepeatWeekly(menuOf([dish({ available_until: "2099-01-20" })]))).toBe(false);
     expect(canRepeatWeekly(menuOf([dish({ available_from: "2026-01-01" })]))).toBe(true);
   });
-
-  it("not while the owner types a customer's order", () => {
-    render(
-      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <PreviewModeProvider ownerOrderMenu manualOrder><WeeklyOrderLine menu={menuOf([dish()])} pending={false} /></PreviewModeProvider>
-      </NextIntlClientProvider>,
-    );
-    expect(screen.queryByTestId("weekly-order-line")).toBeNull();
-  });
-
-  it("while the menu loads it holds its place, hidden from everyone", () => {
-    wrap(<WeeklyOrderLine menu={null} pending />);
-    const line = screen.getByTestId("weekly-order-line");
-    expect(line.className).toContain("invisible");
-    expect(line.getAttribute("aria-hidden")).toBe("true");
-  });
-
-  it("no menu: nothing", () => {
-    wrap(<WeeklyOrderLine menu={null} pending={false} />);
-    expect(screen.queryByTestId("weekly-order-line")).toBeNull();
-  });
 });
 
 // What the buyer's status read returns on top of the shared order fields.

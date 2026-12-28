@@ -41,7 +41,7 @@ const ACTION =
 /**
  * @param {{ offer: Offer, busy: boolean, onAct: () => void, onOpenCard?: (key: string) => void, onHide: () => void }} props
  */
-function OfferRow({ offer, busy, onAct, onOpenCard, onHide }) {
+function TextOfferRow({ offer, busy, onAct, onOpenCard, onHide }) {
   const t = useTranslations("dashboard.producer.text_offers");
   const tField = useTranslations("page_fill.fields");
   const { code, kind } = offer;
@@ -172,7 +172,7 @@ export default function TextOffers({ profile, state, text, onText, onOpenCard, b
           <Heading level={3} size={5}>{t("title")}</Heading>
           <ul className="divide-y divide-border">
             {offers.slice(0, SHOWN).map((offer) => (
-              <OfferRow
+              <TextOfferRow
                 key={`${offer.kind}:${offer.code}`}
                 offer={offer}
                 busy={busy}

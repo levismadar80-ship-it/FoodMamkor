@@ -189,9 +189,8 @@ _CURRENCY = {"שח", "בשח", "שקלים", "בשקלים", "ils", "nis"}
 
 def _header_key(cell: str) -> str:
     text = re.sub(r"[\"'״׳”“’]", "", (cell or "").lower())
-    words = re.sub(
-        r"[()\[\]₪]", " ", text
-    ).split()  # guard-ok: the shekel sign in an Israeli sheet header
+    signs = r"[()\[\]₪]"  # guard-ok: the shekel sign in an Israeli sheet header
+    words = re.sub(signs, " ", text).split()
     return " ".join(w for w in words if w not in _CURRENCY)
 
 
@@ -281,26 +280,26 @@ def _columns(header: list[str]) -> dict[str, int]:
     return columns
 
 
-def _cell(row: list[str], columns: dict[str, int], fld: str) -> str:
+def _row_cell(row: list[str], columns: dict[str, int], fld: str) -> str:
     i = columns.get(fld)
     return row[i].strip() if i is not None and i < len(row) else ""
 
 
 def _source_id_of_row(row: list[str], columns: dict[str, int]) -> str | None:
     """The source id a row stands for, or None with no name."""
-    name = _cell(row, columns, "name")
+    name = _row_cell(row, columns, "name")
     if not name:
         return None
     # _fold_spaces, not the duplicate key: ids already stored must not change. A
     # mark typed another way makes a new id, and the ingest re-keys it by name.
-    return _cell(row, columns, "external_id") or f"name:{_fold_spaces(name)}"
+    return _row_cell(row, columns, "external_id") or f"name:{_fold_spaces(name)}"
 
 
 def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
     """One data row → an item, or the reason code it was skipped."""
 
     def cell(fld: str) -> str:
-        return _cell(row, columns, fld)
+        return _row_cell(row, columns, fld)
 
     name = cell("name")
     ext = _source_id_of_row(row, columns)
@@ -327,8 +326,8 @@ def _ids_of_row(row: list[str], columns: dict[str, int]) -> list[str]:
     """Every id a row's product may be stored under: its SKU, and its name
     (a SKU column added in this very sync, while the product still has its
     name id). A row with a SKU and no name still names its SKU."""
-    sku = _cell(row, columns, "external_id")
-    name = _cell(row, columns, "name")
+    sku = _row_cell(row, columns, "external_id")
+    name = _row_cell(row, columns, "name")
     ids = ([sku] if sku else []) + ([f"name:{_fold_spaces(name)}"] if name else [])
     return [i for i in ids if len(i) <= EXTERNAL_ID_MAX]
 

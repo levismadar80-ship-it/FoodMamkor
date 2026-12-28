@@ -183,7 +183,7 @@ def _history(db: Session, column: Any, item_id: uuid.UUID, email: str) -> list[i
     return [len(statuses), statuses.count("cancelled")]
 
 
-def _already(
+def _already_signed_up(
     db: Session, column: Any, item_id: uuid.UUID, form: RegistrationCreate
 ) -> str | None:
     scope = sessions_svc.scope(form.session_date, form.session_time)
@@ -343,7 +343,7 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     event_id = _item_id(arguments, "event_id")
     form = _form(ctx, arguments)
     url = site_url(f"events/{event_id}")
-    earlier = _already(db, Registration.event_id, event_id, form)
+    earlier = _already_signed_up(db, Registration.event_id, event_id, form)
     if earlier == "registered":
         return _booked(earlier, url, again=True)
 
@@ -415,7 +415,7 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
         and interest._waiting_row(db, found, str(form.email)) is not None
     ):
         return _booked("interested", url, again=True)
-    earlier = _already(db, Registration.experience_id, experience_id, form)
+    earlier = _already_signed_up(db, Registration.experience_id, experience_id, form)
     if earlier == "registered":
         return _booked(earlier, url, again=True)
 

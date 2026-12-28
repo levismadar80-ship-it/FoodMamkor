@@ -138,7 +138,9 @@ def _paid_any(db: Session, order: ProductOrder) -> bool:
     return logged is not None
 
 
-def _verdict(db: Session, order: ProductOrder, product_id: Any, spoken: bool) -> str:
+def _choice_verdict(
+    db: Session, order: ProductOrder, product_id: Any, spoken: bool
+) -> str:
     """What «נגמר» does to one order: 'changed', 'closed', 'skipped' (hers to
     handle on the card), 'asked' (the buyer wanted a word first; not once
     `spoken`) or 'gone' (no longer open, or no longer holding it)."""
@@ -165,9 +167,9 @@ def _verdict(db: Session, order: ProductOrder, product_id: Any, spoken: bool) ->
 def _sold_out_one(  # noqa: PLR0913 — one argument per fact the move needs
     db: Session, order_id: Any, product_id: Any, name: str, actor: Actor, spoken: bool
 ) -> str:
-    """Apply _verdict to one order, under its lock."""
+    """Apply _choice_verdict to one order, under its lock."""
     order = actions.lock_order(db, order_id)
-    verdict = _verdict(db, order, product_id, spoken)
+    verdict = _choice_verdict(db, order, product_id, spoken)
     if verdict == "closed":
         to = "declined" if str(order.status) == "pending" else "cancelled"
         actions.business_simple_move(db, order.id, actor, to, closing_note(name))
@@ -187,7 +189,9 @@ def plan_for_day(
     out: list[tuple[ProductOrder, str]] = []
     for order_id in _orders_with(db, producer_id, product_id, day, scope):
         order = db.get(ProductOrder, order_id)
-        verdict = "gone" if order is None else _verdict(db, order, product_id, False)
+        verdict = (
+            "gone" if order is None else _choice_verdict(db, order, product_id, False)
+        )
         if order is not None and verdict != "gone":
             out.append((order, verdict))
     return out

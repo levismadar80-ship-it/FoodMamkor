@@ -88,7 +88,7 @@ The reviewer is rule 5a.
    harness-assigned one included: re-cut `git checkout -B
    feature/meh-XXXX-<slug> origin/staging` per ticket before the first commit
    (lowercase slug, `meh-<number>`; `levismadar80/` also passes).
-   Held by `check-branch-name.sh` + a step of CI `Repo guards`.
+   Held by `check-branch-name.sh` + CI.
 4. **Plan before coding + interview mode.** Propose in plain text, wait for
    `go`. A card worked from the queue needs none: its description is the
    approved spec (ADR-032). **When Sapir is away (MEH-4378)** the thread decides
@@ -498,7 +498,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
 
 49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).** Read [ci-and-merge.md](./ci-and-merge.md) first.
 
-52. **Orders, prices, stock:** [code-change.md](./code-change.md).
+52. **Orders, price, stock:** [code-change.md](./code-change.md).
 
 ---
 
