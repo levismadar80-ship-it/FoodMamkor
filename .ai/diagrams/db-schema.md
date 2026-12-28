@@ -280,6 +280,7 @@ erDiagram
         uuid user_id FK "nullable, SET NULL; guest orders have none"
         string source "MEH-4200: site | owner (added by the business, born confirmed, no messages)"
         string via_app "MEH-2109: the AI app a buyer ordered through, NULL from the site"
+        int cancel_cutoff_hours "MEH-4900: the cancelling hours the order was sent with, NULL on older orders"
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"

@@ -28,6 +28,7 @@ from starlette.responses import Response
 
 from app.api_errors import api_error_detail
 from app.problem_details import as_problem
+from app.validation_messages import NUL_IN_TEXT
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ def _sqlstate(exc: DataError) -> str | None:
     return getattr(orig, "pgcode", None) or getattr(orig, "sqlstate", None)
 
 
-def _plain_422(request: Request, detail: str) -> Response:
+def _plain_422(request: Request, detail: object) -> Response:
     return as_problem(
         request, JSONResponse(status_code=422, content={"detail": detail})
     )
@@ -90,9 +91,7 @@ async def data_error(request: Request, exc: Exception) -> Response:
             "text_too_long_plain",
             "השמירה לא הושלמה: אחד השדות ארוך מדי. צריך לקצר אותו ולשמור שוב.",
         )
-    return as_problem(
-        request, JSONResponse(status_code=422, content={"detail": detail})
-    )
+    return _plain_422(request, detail)
 
 
 async def nul_in_value(request: Request, exc: Exception) -> Response:
@@ -108,4 +107,4 @@ async def nul_in_value(request: Request, exc: Exception) -> Response:
     if type(exc) is not ValueError or NUL_MESSAGE not in str(exc):
         raise exc
     log.warning("db_value_has_nul path=%s", request.url.path)
-    return _plain_422(request, "יש בטקסט תו שאי אפשר לשמור. צריך להקליד אותו מחדש.")
+    return _plain_422(request, NUL_IN_TEXT)

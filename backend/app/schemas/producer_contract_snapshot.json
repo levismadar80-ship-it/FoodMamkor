@@ -193,6 +193,7 @@
     "open_saturday",
     "opening_date",
     "opening_hours",
+    "order_cancel_cutoff_hours",
     "order_lead_days",
     "order_window",
     "organic_certified",
@@ -211,7 +212,6 @@
     "product_groups",
     "products",
     "products_count",
-    "report_count",
     "rescue_today",
     "rescued_recently",
     "reservation_url",
@@ -323,6 +323,7 @@
     ],
     "ProducerDetailOut.product_groups": [
       "hours",
+      "icon",
       "id",
       "name"
     ],

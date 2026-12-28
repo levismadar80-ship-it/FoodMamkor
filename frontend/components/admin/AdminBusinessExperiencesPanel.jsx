@@ -35,6 +35,7 @@ import { formatDate } from "@/lib/format-date";
 import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import useIsraelToday from "@/lib/use-israel-today";
+import { experienceOver } from "@/lib/owner-lists";
 import ExperienceForm from "@/components/ExperienceForm";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
@@ -59,7 +60,7 @@ function BusinessExperienceRow({ ex, formOpen, onOpen }) {
   const tCommon = useTranslations("admin.common");
   const locale = useLocale();
   const today = useIsraelToday();
-  const past = !ex.is_recurring && today && ex.event_date && ex.event_date < today;
+  const past = today && ex.event_date && experienceOver(ex, today);
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   return (
     <li className="py-3 flex flex-wrap items-center gap-3">

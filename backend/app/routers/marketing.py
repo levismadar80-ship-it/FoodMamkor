@@ -5,6 +5,7 @@ about page contact form). All endpoints are anonymous — no auth required.
 """
 
 from datetime import datetime, timedelta, timezone
+from html import escape
 from typing import Any
 import logging
 
@@ -17,12 +18,16 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.utils.clock import utc_now
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
+from app.services import admin_digest, day_cap  # MEH-4900
+from app.services.whatsapp_templates import flatten_wa_param
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
-from app.services.holiday_campaigns import campaign_unsubscribe_headers
+from app.services.email_link_token import one_click_headers, read_link, sign_link
+from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.human_check import require_human  # MEH-4467
 from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
@@ -77,8 +82,7 @@ def _unsubscribe_key() -> OctKey:
 
 
 def create_unsubscribe_token(email: str) -> str:
-    payload = {"sub": email, "scope": _UNSUBSCRIBE_SCOPE}
-    return jose_jwt.encode({"alg": settings.algorithm}, payload, _unsubscribe_key())
+    return sign_link(_UNSUBSCRIBE_SCOPE, email)
 
 
 def decode_unsubscribe_token(token: str) -> str | None:
@@ -88,16 +92,7 @@ def decode_unsubscribe_token(token: str) -> str | None:
     (bad signature, wrong/absent scope, malformed) resolves to None so the
     endpoint returns a calm error state instead of a 500.
     """
-    try:
-        token_obj = jose_jwt.decode(
-            token, _unsubscribe_key(), algorithms=[settings.algorithm]
-        )
-    except (JoseError, ValueError):
-        return None
-    if token_obj.claims.get("scope") != _UNSUBSCRIBE_SCOPE:
-        return None
-    sub = token_obj.claims.get("sub")
-    return sub if isinstance(sub, str) and sub else None
+    return read_link(_UNSUBSCRIBE_SCOPE, token) or None
 
 
 # ============================================================
@@ -125,7 +120,9 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # wording still does joins them, or its subscribers get no holiday email.
 # MEH-4467: v7 = the same consent; the field is named «עדכונים במייל» and the
 # privacy link has a text of its own.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v7"
+# MEH-4467: v8 = the same consent in a shorter line under the form, and what the
+# mail brings (businesses before a holiday) above it (Sapir 26/12).
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v9"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
@@ -202,6 +199,18 @@ def get_stats(request: Request, db: Session = Depends(get_db)) -> StatsOut:
     )
 
 
+# MEH-4900: the mail plan is 100 a day (email_day_warning.DAILY_LIMIT), and
+# verification and password mails come out of the same 100. These two forms are
+# open to anyone, so together they stop below it: a confirmation can bring one
+# welcome mail, so 2 x 25 + 20 = 70 at most.
+NEWSLETTER_CONFIRMS_PER_DAY = 25
+CONTACT_MAILS_PER_DAY = 20
+NEWSLETTER_FULL_DETAIL = api_error_detail(
+    "newsletter_full", "לא הצלחנו לשלוח היום מייל אישור. אפשר לנסות שוב מחר."
+)
+# How much of a message past the count goes into the morning email.
+CONTACT_DIGEST_CHARS = 300
+
 # ============================================================
 # NEWSLETTER — POST /newsletter
 # ============================================================
@@ -227,6 +236,9 @@ def subscribe_newsletter(
     subscribed.
     """
     require_human(request, "newsletter")  # MEH-4467
+    # MEH-4900: before the lookup, so a full day answers every address alike.
+    if not day_cap.take("newsletter-confirm", NEWSLETTER_CONFIRMS_PER_DAY):
+        raise HTTPException(status_code=429, detail=NEWSLETTER_FULL_DETAIL)
     email = canonical_email(data.email)
     existing = (
         db.query(NewsletterSubscriber)
@@ -371,9 +383,23 @@ def _send_newsletter_welcome(email: str) -> None:
         "ברוכים הבאים למהמקור",
         plain,
         html=html_body,
-        headers=campaign_unsubscribe_headers(token),
+        headers=one_click_headers(ONE_CLICK_PATH, token),
         kind="newsletter_welcome",
     )
+
+
+def end_by_token(db: Session, token: str, background_tasks: BackgroundTasks) -> bool:
+    """Take the address the token names off the list, here and at Resend.
+    False = a bad token. Used by the page's POST below and by the mail
+    client's own button (routers/newsletter_one_click.py)."""
+    email = decode_unsubscribe_token(token)
+    if not email:
+        return False
+    address = canonical_email(email)
+    end_subscription(db, address)
+    db.commit()
+    background_tasks.add_task(sync_unsubscribe, address)
+    return True
 
 
 @router.post("/newsletter/unsubscribe", status_code=200, response_model=None)
@@ -391,12 +417,8 @@ def unsubscribe_newsletter(
     invalid/expired/wrong-scope token returns 400 with a gentle Hebrew message
     and no stack trace. Never reveals whether the address existed.
     """
-    email = decode_unsubscribe_token(data.token)
-    if not email:
+    if not end_by_token(db, data.token, background_tasks):
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
-    end_subscription(db, canonical_email(email))
-    db.commit()
-    background_tasks.add_task(sync_unsubscribe, canonical_email(email))
     return {"detail": "הוסרת מרשימת התפוצה."}
 
 
@@ -470,7 +492,19 @@ def submit_contact(
     # committed, so no notification failure may turn a saved submission into an
     # error response.
     try:
-        _send_contact_email(msg, label)
+        # MEH-4900: a day of messages must not use up the mail that sign-up and
+        # passwords need. Past the count they come together in the admin's
+        # morning email, so each is still read.
+        if day_cap.take("contact-mail", CONTACT_MAILS_PER_DAY):
+            _send_contact_email(msg, label)
+        else:
+            admin_digest.defer(
+                admin_digest.CHECK,
+                "פנייה מהאתר: "
+                + flatten_wa_param(
+                    f"{msg.name}, {msg.email}. {msg.message}", CONTACT_DIGEST_CHARS
+                ),
+            )
     except Exception as exc:  # noqa: BLE001 — fail-open, submission already saved
         # REUSES: app/sentry.py:73 capture_background_exception — fail-open,
         # no-ops when the SDK is absent or BACKEND_SENTRY_DSN is unset, and
@@ -536,6 +570,13 @@ def _send_contact_email(msg: ContactMessage, label: str) -> None:
         recipient,
         f"מהמקור: פנייה חדשה ({label}) מ-{msg.name}",
         body,
+        # The visitor's words as they were typed: escaped, and never turned
+        # into our links or buttons (MEH-4900).
+        html=frame(
+            f"פנייה חדשה ({escape(label)})",
+            f'<div style="font-size:15px;line-height:1.8;white-space:pre-wrap;">'
+            f"{escape(body)}</div>",
+        ),
         reply_to=msg.email,  # type: ignore[arg-type]
         kind="contact_message",
     )

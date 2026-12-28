@@ -22,7 +22,7 @@
  * `other` («Show 2 more cities»). A single-locale test cannot tell those
  * apart.
  *
- * REUSES: frontend/__tests__/MastheadPopoverRealIntl.test.jsx (the
+ * REUSES: frontend/__tests__/VerifiedPopoverDocType.test.jsx (the
  * NextIntlClientProvider-over-a-real-catalogue idiom, MEH-1843).
  */
 import { describe, it, expect, vi } from "vitest";

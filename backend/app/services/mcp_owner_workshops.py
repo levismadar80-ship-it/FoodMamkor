@@ -28,18 +28,19 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Experience
-from app.routers.experiences import (
+from app.services.experience_writes import (
     _NON_CONTENT_FIELDS,
-    _serialize_detail,
     submit_experience_for,
     update_experience_row,
 )
+from app.services.experience_views import _serialize_detail
 from app.schemas.experiences import (
     EXPERIENCE_CATEGORIES,
     ExperienceCreate,
     ExperienceUpdate,
 )
 from app.services import experience_sessions as sessions_svc
+from app.services.producer_me_writes import _lock_producer_updates
 from app.services.registrations import registered_counts
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
@@ -256,6 +257,7 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         lambda tasks: update_experience_row(
             db, ex, edit, actor=actor, background_tasks=tasks
         ),
+        attempts=(name, "60/hour"),
     )
     return {
         "preview": False,
@@ -296,6 +298,9 @@ def tool_create_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "otherwise it waits for Mehamakor."
         )
         return shown
+    # Two confirms with one token must not both pass the check before either
+    # spends it (as in create_product and create_recipe).
+    _lock_producer_updates(db, ctx.session.producer.id)
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, name, args, held(), token):
         db.rollback()
@@ -306,6 +311,7 @@ def tool_create_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         lambda tasks: submit_experience_for(
             db, host, new, actor=host, background_tasks=tasks
         ),
+        attempts=(name, "10/hour"),
     )
     row = db.get(Experience, made["id"])
     return {

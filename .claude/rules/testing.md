@@ -129,6 +129,10 @@ What a session does when it sees a flake applies to every session:
 
 ## Rule 5a — Adversarial review before every merge to staging
 
+**A model review only for money, sign-in and permissions, privacy, uploads and
+stored data (Alembic, changing or deleting rows) (Sapir 25/12/2026).** Other PRs
+pass on the automatic checks: `Reviewer: not needed — <why>`.
+
 **One review, once, at the end.** After CI is green, a **fresh reviewer
 subagent** gets the diff, the card's acceptance_criteria and, as its checklist,
 `.claude/commands/adversarial-review.md` plus every variant that fits
@@ -156,21 +160,17 @@ string on that screen, the old ones next to the new, never the code). As a
 business owner or a customer it says in its own words what each string asks or
 tells, and which words can go without losing anything (COPY_STYLE.md §9, four
 questions). A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
-points at nothing on the screen, is rewritten and read again. The PR body
-records it: `Cold read: <who read, which screens, N strings, M fixed>`; a finding
-left for later names its card there (MEH-4844)
-(`hebrew-copy-skills-guard.sh`).
+points at nothing on the screen, is rewritten and read again. A reader that did
+not write them also judges the new strings by COPY_STYLE.md §10. The PR body:
+`Cold read: <who read, screens, N strings, K judged, M fixed>`; a finding left
+for later names its card (`hebrew-copy-skills-guard.sh`).
 
-**RED-tier PRs: Sonnet first, Fable only when needed (Sapir 15/12/2026).** For a
-RED-tier PR (auth, schema/Alembic, security, central components, prod, ADR-016)
-the review runs as **narrow Sonnet passes**: each gets one question, the files it
-covers, and writes its findings to a file. Fable runs only when (a) a Sonnet
-finding is real but Sonnet cannot settle it, or (b) the diff is small (under
-~300 changed lines) and touches `auth.py`, `upload.py`, permissions or an
-Alembic revision. It gets only that question and those files, never the whole PR
-with an open brief. The PR body says which: `Reviewer: Sonnet ×N passes (…)`
-plus `Fable: <what it was asked and found>` or `Fable: not needed — <why>`.
-Never skip the review. YELLOW/GREEN keep the default reviewer.
+**RED-tier PRs: Sonnet first (Sapir 15/12, 25/12/2026).** A review that is owed on
+a RED-tier PR (ADR-016) runs as **narrow Sonnet passes**: each gets one question
+and its files, and writes its findings to a file. Opus gets only what Sonnet
+cannot settle. No Fable review. The PR body says `Reviewer: Sonnet ×N passes (…)`
+and `Fable: not needed — Sapir 25/12` (the guard asks for both lines). Never skip
+a review that is owed. On YELLOW/GREEN it is the default reviewer.
 
 **Round cap (MEH-2334):** if a 3rd adversarial round on one PR still produces new
 findings, stop the fix loop and hand Sapir the remaining findings as one list,
@@ -186,7 +186,7 @@ Never review before CI passes. A push without `merge-queue` gets only CI's light
 ### Exception — central components
 
 `MapClient.jsx`, `ProducerDetail`, `main.py` (`.claude/central-components.json`):
-run the rule-5a reviewer even if the build fails.
+an owed review runs even if the build fails.
 
 ---
 
@@ -194,7 +194,7 @@ run the rule-5a reviewer even if the build fails.
 
 - [ ] `npm run build` passes
 - [ ] `pytest tests/test_api.py` passes
-- [ ] the rule-5a fresh reviewer ran — every finding fixed or answered
+- [ ] an owed rule-5a review ran — every finding fixed or answered
 
 ---
 

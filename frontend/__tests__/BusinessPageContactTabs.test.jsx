@@ -110,17 +110,12 @@ describe("section tab bar + single recipe (source)", () => {
     expect(s).toMatch(/useScrollAffordance\(\)/);
   });
   // MEH-3006 supersedes MEH-2836's one-recipe full row (it filled a phone
-  // screen): phones get one sideways strip (same height for 1 or many,
-  // bleeding to the edge so the next card peeks), md+ a 3-column grid. No
-  // branch on the recipe count.
-  it("recipes: one sideways strip on phones, 3-col grid from md, no count branch", () => {
+  // screen): one sideways strip, same height for 1 or many. Since 26/12 it is
+  // CardRail at every width (its own test covers the layout). No branch on the
+  // recipe count.
+  it("recipes: one CardRail strip, no count branch", () => {
     const s = src("app/[locale]/producer/[id]/components/ProducerSections.jsx");
-    const grid = s.match(/data-testid="producer-recipes-grid"\s+className="([^"]+)"/);
-    expect(grid).not.toBeNull();
-    const cls = grid[1].split(/\s+/);
-    for (const c of ["flex", "overflow-x-auto", "snap-x", "-me-4", "pe-4", "md:grid", "md:grid-cols-3", "md:overflow-visible"]) {
-      expect(cls).toContain(c);
-    }
+    expect(s).toMatch(/<CardRail data-testid="producer-recipes-grid"/);
     expect(s).not.toMatch(/recipes\.length === 1/);
   });
 });

@@ -354,6 +354,37 @@ def _owner_write(extra: Docs) -> Docs:
     return {**_WRITE_ENVELOPE, **_under("order.", _OWNER_ORDER_FIELDS), **extra}
 
 
+# MEH-2109: the customer's sign-ups and bag reservations.
+_TAKE: Docs = {
+    "preview": "True: nothing was done yet; show it and ask her.",
+    "applied": "True when the place or bag is taken.",
+    "confirm_token": _WRITE_ENVELOPE["confirm_token"],
+    "next_step": "What to do next.",
+    "url": "The item's page.",
+    "seller": "Who sells, when it is a paid sale.",
+    "seller.name": "The seller's name.",
+    "seller.city": "The seller's town.",
+}
+_SIGN_UP: Docs = {
+    **_TAKE,
+    "sent_to_business": "Which of her account's details the business receives.",
+    "schedule": "The host's usual times, when no date is open.",
+    "already_signed_up": "True when she was signed up before; nothing new.",
+    "title": "The event or workshop.",
+    "city": "Where it is.",
+    "date": "Which date; null when arranged later with the host.",
+    "time": "Start time, Israel.",
+    "party_size": "How many people.",
+    "outcome": "registered, waitlisted, or interested (no date yet).",
+    "price_per_person_ils": "In shekels; null when none is stated.",
+    "price_on_request": "True when the price is agreed with the host.",
+    "places_left": "Open places; null when there is no limit.",
+    "choose_a_date": "The open dates, when she has not chosen one.",
+    "choose_a_date[].session_date": "YYYY-MM-DD",
+    "choose_a_date[].session_time": "HH:MM",
+}
+
+
 OUTPUT_DOCS: dict[str, Docs] = {
     "search_businesses": {
         **_ENVELOPE,
@@ -505,7 +536,6 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "True: an order for an open time is confirmed the moment it is "
             "sent (one with a weight-priced product still waits for the business)."
         ),
-        "business_id_number": "The business's registration number, shown before ordering by law.",
         "min_order_ils": "Minimum order in shekels; null when none.",
         "cancel_cutoff_hours": "She can cancel up to this many hours before the time.",
         "day_orders": (
@@ -619,7 +649,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].title": "The experience's name (Hebrew).",
         "results[].url": "Its page on Mehamakor.",
         "results[].category": "Its kind (Hebrew).",
-        "results[].date": "Date of its first occasion; null when by arrangement or when that date has passed (see recurring_schedule and upcoming_dates).",
+        "results[].date": "Its next coming date; null when by arrangement or when no coming date is set (see recurring_schedule).",
         "results[].start_time": "Start time; null when by arrangement.",
         "results[].duration_minutes": "How long it lasts.",
         "results[].by_arrangement": "True: you book a date with the business.",
@@ -644,12 +674,14 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "search_group_buys": {
         **_ENVELOPE,
         "results[].title": "The group buy's name.",
+        "results[].status": "open, funded (reached its minimum) or fulfilled (done).",
         "results[].url": "Its page; joining happens there.",
         "results[].product": "What is bought.",
         "results[].unit": "The unit it is sold in.",
         "results[].price_per_unit": "Prices per unit.",
         "results[].price_per_unit.regular": "The business's usual price.",
         "results[].price_per_unit.group": "The group price now.",
+        "results[].price_per_unit.final": "The price paid, once the buy closed; null before.",
         "results[].price_per_unit.currency": "Always ILS.",
         "results[].bulk_price": (
             "Quantity discount: a lower price for one order of at least"
@@ -834,6 +866,27 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "will_apply.effective_handover_end": "Validated ISO end with Israel offset, including the next date if the default hour crosses midnight. Show this to the owner, but repeat only the original input arguments when confirming.",
         }
     ),
+    **{
+        tool: dict(_SIGN_UP) for tool in ("sign_up_for_event", "sign_up_for_experience")
+    },
+    "reserve_rescue_bag": {
+        **_TAKE,
+        "already_reserved": "True when this confirm was a repeat; nothing new.",
+        "business": "Whose bag it is.",
+        "item": "What the bag is of, when the business said.",
+        "qty": "How many bags.",
+        "price_per_bag_ils": "In shekels.",
+        "total_ils": "In shekels, paid to the business.",
+        "date": "The pickup day.",
+        "pickup_start": "From when to collect, Israel time.",
+        "pickup_end": "Until when to collect, Israel time.",
+        "address": "Where to collect.",
+        "cancel_until": "Until when she may cancel.",
+        "you_already_hold": "Bags of this offer she holds already.",
+        "paid_before_pickup": "advance or deposit when the business asks for "
+        "money first; else null.",
+        "pickup_code": "The 4 digits she says at the counter.",
+    },
 }
 
 

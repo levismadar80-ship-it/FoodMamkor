@@ -236,7 +236,12 @@ def test_publish_refuses_the_same_size_twice(client, db):
     r = _publish(
         client, user, [{"name": "קטן", "price": 20}, {"name": " קטן", "price": 30}]
     )
-    assert _variants_error(r)
+    # The refusal is of the product, so `loc` stops there, and an answer no
+    # longer repeats what was sent (MEH-4891). The message is the size rule's.
+    assert r.status_code == 422, r.text
+    [error] = r.json()["detail"]
+    assert error["loc"] == ["body", "products", 0]
+    assert "אותה אפשרות מופיעה פעמיים" in error["msg"]
     assert db.query(Product).filter(Product.producer_id == producer.id).count() == 0
 
 

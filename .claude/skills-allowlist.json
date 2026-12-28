@@ -338,6 +338,15 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-403. Chains to product-marketing-context. Pure marketing/CRO/SEO prose, no scripts. Author: Corey Haines."
     },
+    "simplify": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-26",
+      "audit_verdict": "review_needed",
+      "notes": "Written in this repo on 26/12/2026 (Sapir approved the rule: simplify before each commit of code). Instructions only, no script, no network. Replaces Claude Code's built-in skill of the same name.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
     "mehamakor-dod": {
       "source": "local",
       "author_verified": false,
@@ -659,6 +668,15 @@
       "last_audit_date": "2026-12-24",
       "audit_verdict": "review_needed",
       "notes": "Authored internally (MEH-3180). Prose only: a checklist for changes that touch money (receipts, fees, refunds). No scripts, no shell, no network, no env reads.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "mehamakor-social-comments": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-27",
+      "audit_verdict": "review_needed",
+      "notes": "Mehamakor operations skill (replies to other people's posts), written with Sapir and copied from her claude.ai account on 2026-12-27 at her request. Prose only: one SKILL.md, no scripts, no shell, no network, no env reads. It drafts text; Sapir posts every reply herself.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     }

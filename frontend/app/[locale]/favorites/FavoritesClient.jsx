@@ -34,6 +34,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { useDismiss } from "@/lib/use-dismiss";
 
 // MEH-2560: the chips, in order. "all" mixes every type in sections headed by
 // the same labels; the others show one type.
@@ -48,41 +49,24 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
   // floating panel closes like every other overlay. Esc returns focus to the
   // bell; outside-click deliberately excludes the bell (its own onClick owns the
   // toggle) so a tap on the bell doesn't close-then-reopen.
-  useEffect(() => {
-    if (!open) return undefined;
-    const handleClick = (e) => {
-      if (!panelRef.current?.contains(e.target) && !bellRef.current?.contains(e.target)) {
-        onClose();
-      }
-    };
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-        bellRef.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", handleClick);
-    window.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      window.removeEventListener("keydown", handleKey);
-    };
-  }, [open, onClose]);
+  useDismiss(open, [panelRef, bellRef], (why) => {
+    onClose();
+    if (why === "escape") bellRef.current?.focus();
+  });
   // MEH-4467: below sm the panel is a sheet over the page, so the phone's Back
   // closes it. From sm it is a menu under its bell.
   useBackClosesBelow(640, open, onClose);
 
   return (
-    // MEH-1142: h-full + flex-col so the card fills the grid cell (equal row
-    // heights). MEH-1359: the AlertPrefsPanel moved OUT of flow (fixed sheet on
+    // The cell shares its rows with the card (globals.css «Align within each
+    // row only»), so rows are equal and lines level.
+    // MEH-1359: the AlertPrefsPanel moved OUT of flow (fixed sheet on
     // mobile, absolute anchored to the bell on sm+), so opening it no longer
     // grows the grid row or stretches the sibling card.
-    <div className="relative h-full flex flex-col">
-      <div className="flex-1">
-        {/* MEH-2844: the bell below takes the card's top-start corner and the
-            heart the top-end one, so the no-photo plate drops its seed. */}
-        <ProducerCard producer={fav.producer} startCornerControl />
-      </div>
+    <div className="relative">
+      {/* MEH-2844: the bell below takes the card's top-start corner and the
+          heart the top-end one, so the no-photo plate drops its seed. */}
+      <ProducerCard producer={fav.producer} startCornerControl />
       <Pressable
         ref={bellRef}
         onClick={onToggle}
@@ -427,7 +411,7 @@ export default function FavoritesClient() {
     return (
       <div className="border-t border-border">
         {rows.map((row) => (
-          <EventEntryRow key={row.id} entry={toEventEntry(row, tab, tList)} freeLabel={tList("free")} />
+          <EventEntryRow key={row.id} entry={toEventEntry(row, tab, tList, today)} freeLabel={tList("free")} />
         ))}
       </div>
     );
@@ -453,7 +437,7 @@ export default function FavoritesClient() {
         </SectionHeading>
         <div className="border-t border-border opacity-80">
           {items.map(({ kind, row }) => (
-            <EventEntryRow key={`${kind}:${row.id}`} entry={toEventEntry(row, kind, tList)} freeLabel={tList("free")} />
+            <EventEntryRow key={`${kind}:${row.id}`} entry={{ ...toEventEntry(row, kind, tList, today), noPlaces: false }} freeLabel={tList("free")} />
           ))}
         </div>
       </section>

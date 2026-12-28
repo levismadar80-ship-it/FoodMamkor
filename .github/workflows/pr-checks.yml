@@ -73,7 +73,8 @@ concurrency:
   # pending code run of the same head, it finds nothing to reuse and runs
   # every leg itself, so no verdict is lost. A push still cancels the running
   # and pending runs of its PR: they test a head nobody will merge.
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}{1}', github.sha, github.event.action == 'edited' && '-body-edit' || '') || 'code' }}
+  # MEH-4900: by PR number, since two PRs can carry one branch name.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ (github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && format('mergify-batch-{0}{1}', github.sha, github.event.action == 'edited' && '-body-edit' || '') || 'code' }}
   # MEH-4226: a label or body run no longer cancels the one before it. Such a
   # run may now wait (up to 35 min) for the code run of its commit, and a
   # cancelled waiter posts a red CI gate on the live head. With

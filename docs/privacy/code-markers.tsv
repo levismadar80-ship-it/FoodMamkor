@@ -247,3 +247,4 @@ pip:uvicorn	none	server
 pip:webauthn	none	passkeys, checked on our server
 host:calendar.google.com	none	opens Google Calendar's «add by URL» page with the owner's own feed link; nothing personal is in that link (MEH-3962)
 host:challenges.cloudflare.com	cloudflare	the robot check on public forms (Turnstile)
+host:internal.invalid	none	a base that never resolves, for reading a path in the browser (lib/safe-redirect.js); no request is sent

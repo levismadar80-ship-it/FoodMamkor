@@ -13,7 +13,7 @@ import pytest
 from app.services.kashrut_grant import apply_badge
 from app.services.mcp_directory import ToolInputError, search_businesses
 from app.utils.clock import israel_today, utc_now
-from conftest import auth_header, make_producer, make_user
+from conftest import own_cert_url, auth_header, make_producer, make_user
 
 
 def _owner(db, name, email):
@@ -153,7 +153,7 @@ class TestOwnerSwitch:
             "/producers/me/kashrut-request",
             json={
                 "badge_code": "rabanut",
-                "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+                "cert_url": own_cert_url(user),
             },
             headers=auth_header(user),
         )

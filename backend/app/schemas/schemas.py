@@ -11,7 +11,7 @@ from pydantic import (
 
 from app.validation_messages import BAD_DATE, invalid_value, not_in_list
 from app.constants import CONTACT_METHODS
-from app.services.sanitization import sanitize_text
+from app.services.sanitization import person_name, plain_name, sanitize_text
 from app.utils.clock import israel_today
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
 
@@ -679,6 +679,12 @@ _CUSTOM_QUESTION_MAX_LEN = CUSTOM_QUESTION_MAX_LEN
 # a JSON schema does not show them. Named here so the forms read the same
 # number from server-constants.json.
 PERSON_NAME_MAX = 200
+# MEH-4467 (Sapir, 28/12/2026): the longest name a business can take when it signs
+# up, when an admin creates it, and when the owner asks for a new one. It stands
+# large on the page, where a longer one takes three lines on a phone. The admin's
+# edit form (ProducerUpdate.name) sends the name on every save, so it keeps the
+# column's width: a name from before the limit must not block a save.
+BUSINESS_NAME_MAX = 50
 DESCRIPTION_MAX = 2000
 # RFC 5321's path limit; email-validator refuses longer addresses anyway.
 EMAIL_MAX = 254
@@ -824,7 +830,8 @@ def _sanitized_business_name(value: str) -> str:
     coerces that None to "" and raises a clean ValueError (422) instead of
     letting None reach the DB as a 500 (the HOT-003 path, schemas.py:59).
     """
-    return _min_letters_validator(reject_emoji(sanitize_text(value, max_length=200)))
+    cleaned = plain_name(sanitize_text(value, max_length=200) or "")
+    return _min_letters_validator(reject_emoji(cleaned))
 
 
 def _sanitized_person_name(value: str) -> str:
@@ -842,8 +849,8 @@ def _sanitized_person_name(value: str) -> str:
     legitimate as a 2-letter given name ("תה"). Shared rather than copied so
     the two can never drift.
     """
-    cleaned = reject_emoji(sanitize_text(value, max_length=PERSON_NAME_MAX))
-    if cleaned is None:
+    cleaned = person_name(sanitize_text(value, max_length=PERSON_NAME_MAX) or "")
+    if not reject_emoji(cleaned):
         raise ValueError("שם לא יכול להיות ריק")
     return cleaned
 
@@ -1251,6 +1258,8 @@ from app.schemas.reviews import (  # noqa: E402
 from app.schemas.site import (  # noqa: E402
     AlertContent as AlertContent,
     AlertPrefsIn as AlertPrefsIn,
+    FavoriteUndoIn as FavoriteUndoIn,
+    SavedUndoIn as SavedUndoIn,
     AlertPrefsOut as AlertPrefsOut,
     AlertReachOut as AlertReachOut,
     AvailabilityStateUpdate as AvailabilityStateUpdate,

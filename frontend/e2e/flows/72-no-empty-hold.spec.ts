@@ -4,6 +4,7 @@ import { liveSitemapStaticPages } from "../../lib/sitemap-static.js";
 import { stableCatalog } from "./_stable-catalog";
 import { NO_FRAMES, onDrawnPage, openDrawn } from "./_drawn-page";
 import { EMPTY_HOLD_PX, findEmptyHolds, quietPage, walkPage } from "./_empty-hold";
+import { readList } from "./_list-read";
 
 /**
  * No page holds space for content that never came (Sapir 13/12, «צריך לעשות
@@ -165,7 +166,7 @@ test.describe("no page holds space for content that never came", () => {
 
   test("a business page: no empty held space", async ({ browser, request }) => {
     test.setTimeout(120_000);
-    const res = await request.get("/api/producers");
+    const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     const slug = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)

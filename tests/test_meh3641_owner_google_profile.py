@@ -103,9 +103,12 @@ def test_seeded_demo_is_not_a_live_google_link(client, db, google):
     db.commit()
     status = client.get(BASE, headers=auth_header(user))
     checked = client.get(f"{BASE}/check", headers=auth_header(user))
-    assert (status.status_code, status.json(), checked.status_code, google["calls"]) == (
-        200, {"available": True, "google_place_id": None}, 404, []
-    )
+    assert (
+        status.status_code,
+        status.json(),
+        checked.status_code,
+        google["calls"],
+    ) == (200, {"available": True, "google_place_id": None}, 404, [])
     assert checked.json()["detail"] == router_mod.NOT_LINKED
 
 
@@ -195,6 +198,15 @@ def test_link_by_matching_phone_in_international_form(client, db, google):
         ).status_code
         == 200
     )
+
+
+def test_a_match_by_the_second_phone_is_not_enough(client, db, google):
+    google["places"][PLACE] = _place(name="Other", phone="052-765-4321")
+    user, producer = _owner(db)
+    producer.secondary_phone = "0527654321"
+    db.commit()
+    r = client.put(BASE, json={"google_place_id": PLACE}, headers=auth_header(user))
+    assert r.status_code >= 400
 
 
 def test_a_landline_matches_too(client, db, google):

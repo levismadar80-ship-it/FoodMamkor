@@ -29,6 +29,7 @@ set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)" || exit 2
 cd "$ROOT" || exit 2
+git config core.hooksPath scripts/git-hooks # the pre-push hook, from here on
 
 branch="$(git branch --show-current)"
 case "$branch" in

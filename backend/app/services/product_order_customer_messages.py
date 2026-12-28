@@ -26,11 +26,11 @@ from sqlalchemy.orm import Session
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.services import product_order_copy
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.hour_ranges import text_ranges_ltr
 from app.services.review_invite import review_invite_url
-from app.services.seller_details import seller_line
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today
 
@@ -80,7 +80,7 @@ def _preview_place(db: Session, producer: Producer) -> str | None:
     read from her primary location, as the sample order has no status."""
     from app.services.product_order_views import primary_pickup_address  # import cycle
 
-    return outbox.one_line(primary_pickup_address(db, producer.id))
+    return facts.one_line(primary_pickup_address(db, producer.id))
 
 
 def _render(template: wt.WhatsAppTemplate) -> str:
@@ -96,9 +96,9 @@ def _render(template: wt.WhatsAppTemplate) -> str:
 def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     order = _sample_order(producer.id)
     place = _preview_place(db, producer)
-    # MEH-4034: the same flattening the sender applies (product_order_outbox.wa_param)
-    name = outbox.wa_param(str(producer.name))
-    link = outbox.buyer_link(order) or ""
+    # MEH-4034: the same flattening the sender applies (product_order_facts.wa_param)
+    name = facts.wa_param(str(producer.name))
+    link = facts.buyer_link(order) or ""
     rows: list[CustomerMessage] = [
         {
             "kind": kind,
@@ -109,7 +109,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
                     order,
                     name,
                     link,
-                    place if kind in outbox.PLACE_KINDS else None,
+                    place if outbox.KINDS[kind].names_place else None,
                 )
             ),
         }
@@ -127,9 +127,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
     # The owner reads it on a page, not through the email frame.
-    received = text_ranges_ltr(
-        outbox.received_body(order, name, link, seller_line(db, producer))
-    )
+    received = text_ranges_ltr(outbox.received_body(order, name, link))
     # First in the list: it is the first message the buyer gets.
     rows.insert(0, {"kind": "received", "channel": "email", "text": received})
     # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails

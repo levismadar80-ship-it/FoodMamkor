@@ -36,7 +36,6 @@ from app.data.cities import city_key
 from app.models import Product, User
 from app.models.models import City
 from app.rate_limit import limiter
-from app.routers.admin_business_content import _business  # REUSES: the 404
 from app.routers.menu_import import read_upload  # REUSES: size + magic bytes
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
 from app.schemas.form_fill import (
@@ -49,6 +48,7 @@ from app.schemas.form_fill import (
 )
 from app.services.human_check import require_human  # MEH-4467
 from app.services import form_filler, pricing_reader
+from app.services.producer_queries import get_producer_or_404
 from app.utils.db_worker import run_db_read_snapshot, run_db_worker_anyio
 
 router = APIRouter(tags=["producer-management"])
@@ -105,7 +105,7 @@ def _draft_choices(
     db: Session, user: User, form: str, producer_id: UUID | None
 ) -> dict[str, list[tuple[str, str]]]:
     if producer_id is not None:
-        _business(db, producer_id)  # same 404 as the admin's save
+        get_producer_or_404(db, producer_id)  # same 404 as the admin's save
     if form not in form_filler.forms():
         _unknown_form()
     return {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
@@ -196,7 +196,7 @@ async def admin_read_post_image(
 ) -> FormFillImageOut:
     # 404 «בית העסק לא נמצא», as the text route. MEH-4715: the read runs
     # in the thread pool; this route stays async to await the upload.
-    await run_db_worker_anyio(_business, db, producer_id)
+    await run_db_worker_anyio(get_producer_or_404, db, producer_id)
     return await _transcribe(file)
 
 
@@ -221,9 +221,11 @@ def _site_key() -> str:
 
 
 @router.post("/pricing/ai-fill", response_model=PricingFillOut)
-@limiter.limit(PRICING_HOURLY_CAP)
-@limiter.limit(PRICING_DAILY_CAP)
+# The site's cap is first in the list, so counted last: a press the visitor's
+# own limits refused does not spend everybody's (MEH-4900).
 @limiter.limit(PRICING_SITE_CAP, key_func=_site_key)
+@limiter.limit(PRICING_DAILY_CAP)
+@limiter.limit(PRICING_HOURLY_CAP)
 async def fill_pricing_calculator(
     request: Request,  # required by slowapi
     body: PricingFillIn,
@@ -251,8 +253,8 @@ def _image_site_key() -> str:
 
 
 @router.post("/pricing/ai-fill-image", response_model=FormFillImageOut)
-@limiter.limit("3/hour;6/day")
 @limiter.limit(PRICING_IMAGE_SITE_CAP, key_func=_image_site_key)
+@limiter.limit("3/hour;6/day")
 async def read_pricing_photo(
     request: Request,  # required by slowapi
     file: UploadFile = File(...),

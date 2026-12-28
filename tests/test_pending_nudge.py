@@ -87,6 +87,7 @@ def _make_producer_user(
     with_product: bool = False,
     with_category: bool = False,
     with_location: bool = True,
+    with_receiving: bool = True,
     kind: str = "producer",
 ) -> tuple[Producer, User]:
     """Create a Producer + linked User pair, backdated `hours_old` hours.
@@ -107,6 +108,9 @@ def _make_producer_user(
     that mean "complete" keep meaning it and the missing-location case states
     `with_location=False`.
 
+    MEH-4467: `with_receiving` («בתיאום מראש») defaults to True for the same
+    reason: only the case about it takes it away.
+
     Defaults stay at the empty/unverified end so the no-photo cases below are
     unchanged and every "complete" case has to state its completeness
     explicitly — the fail-closed direction for a fixture.
@@ -122,6 +126,7 @@ def _make_producer_user(
         images=images if images is not None else [],
         created_at=backdated,
         phone_verified=phone_verified,
+        by_arrangement=with_receiving,
         kind=kind,
     )
     db.add(producer)
@@ -1049,6 +1054,27 @@ def test_business_missing_only_email_confirmation_is_told_so(db, sent_log):
 
     assert counts == {"sent": 1, "stamped_nothing_missing": 0}
     assert pending_nudge._MISSING_ITEM_EMAIL in sent_log[0][2]
+
+
+def test_business_that_does_not_say_how_customers_receive_is_told_so(db, sent_log):
+    """MEH-4467: an address alone does not say it, so the owner gets the line."""
+    producer, _user = _make_producer_user(
+        db,
+        status="pending",
+        images=["https://res.cloudinary.com/demo/image/upload/x.jpg"],
+        phone_verified=True,
+        with_product=True,
+        with_category=True,
+        with_receiving=False,
+    )
+    from app.services.submission_gate import submission_missing_items
+
+    assert submission_missing_items(producer) == ["receiving"]
+
+    counts = pending_nudge.send_pending_nudges(db)
+
+    assert counts == {"sent": 1, "stamped_nothing_missing": 0}
+    assert pending_nudge._ITEM_COPY["receiving"] in sent_log[0][2]
 
 
 def test_every_item_the_submit_gate_can_ask_for_has_an_email_line():

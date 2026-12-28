@@ -3,7 +3,7 @@
 
 import { cloneElement, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, ChatCircle, Wallet } from "@phosphor-icons/react";
+import { CaretDown, Wallet, WhatsappLogo } from "@phosphor-icons/react";
 import { normalizePhone, getWhatsAppHref, formatPrice } from "@/lib/utils";
 import { buildDeliveryAnswer, hasDeliverySection } from "@/lib/quick-answers";
 import { deliveryDayText } from "@/lib/delivery-days";
@@ -14,6 +14,7 @@ import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-trac
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
+import FaqRow, { FAQ_ROW, FaqList } from "@/components/FaqRow";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
@@ -21,8 +22,8 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
- * it sits right after «מוצרים», with the AI assistant's box right under it
- * (BusinessQuestions); 20/11–07/12 under «משלוחים»; before that, a block
+ * it sits right after «מוצרים», and since 26/12 it is one box of rows
+ * (FaqRow) whose last row is the AI assistant (BusinessQuestions); 20/11–07/12 under «משלוחים»; before that, a block
  * under the primary CTA in the contact card.
  *
  * MEH-1302 reworked this from WhatsApp-only chips into an answer-first
@@ -115,44 +116,9 @@ import { hebrewLang } from "@/lib/hebrew-lang";
  *     supersedes the MEH-2154 note above that it must always render.
  */
 
-// MEH-2592 C: ready-made questions are pills (like WhatsApp Business quick
-// replies) rather than accordion rows, so they read as tappable at a glance.
-const QUESTION_PILL =
-  "inline-flex items-center gap-1.5 min-h-touch px-3.5 rounded-full border font-body-md text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
-
-/** Collapsible answer row: button + aria-expanded + CaretDown (rotates open). */
-function Disclosure({ question, children, defaultOpen = false }) {
-  // MEH-3666: the page's only in-page answer starts open (see the caller).
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    // MEH-2592 C: an open question takes the whole row so its answer has room.
-    <li className={open ? "basis-full" : ""}>
-      <Pressable
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        data-testid="quick-answer-toggle"
-        className={`${QUESTION_PILL} text-start border-primary/15 bg-green-50 text-primary-dark hover:bg-primary/10`}
-      >
-        <CaretDown
-          size={16}
-          weight="bold"
-          aria-hidden="true"
-          className={`flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-        />
-        {question}
-      </Pressable>
-      {open && (
-        <div
-          data-testid="quick-answer-content"
-          className="px-3.5 pt-2 pb-1 font-body-md text-sm text-text"
-        >
-          {children}
-        </div>
-      )}
-    </li>
-  );
-}
+// The rows that are not an answer (a WhatsApp link, «עוד שאלות») take the
+// shape of a FaqRow question, so the box reads as one list.
+const ROW = `w-full text-start ${FAQ_ROW}`;
 
 // MEH-3035 chunk 3: «איך משלמים?» — what the business entered in its
 // dashboard («איך משלמים לעסק?»), as text under ONE Wallet line icon (design
@@ -184,30 +150,28 @@ function PaymentContent({ answer, t }) {
 
 // MEH-2634: every row WaItem renders is a wa.me deep link that leaves the site —
 // the Q1/Q2 fallbacks AND the owner's custom questions, which have no
-// answer-first branch at all. The chip looked like the Disclosure rows beside
+// answer-first branch at all. The chip looked like the FaqRow rows beside
 // it, which open in place, so the suffix names the destination before the tap.
 // It is appended here rather than at each call site precisely because this
 // component IS the wa.me branch: a row that renders in-page answers is a
-// Disclosure, never a WaItem. MEH-3170: the suffix copy is
+// FaqRow, never a WaItem. MEH-3170: the suffix copy is
 // `whatsapp.question_chips.wa_suffix` in messages/*.json (leading space kept).
 
-/** WhatsApp deep-link row (unchanged idiom: ChatCircle glyph + quiet link). */
+/** A question the page cannot answer: a row that leaves for WhatsApp, so it
+ *  carries the WhatsApp mark where the others carry the caret. */
 function WaItem({ href, question, onTrack }) {
   const t = useTranslations("whatsapp.question_chips");
   return (
-    <li>
-      <ExternalLink
-        href={href}
-        newTab
-        onClick={onTrack}
-        data-testid="question-link"
-        className={`${QUESTION_PILL} border-primary/15 bg-green-50 text-primary-dark hover:bg-primary/10`}
-      >
-        <ChatCircle size={16} weight="regular" className="flex-shrink-0" aria-hidden="true" />
-        {question}
-        {t("wa_suffix")}
-      </ExternalLink>
-    </li>
+    <ExternalLink
+      href={href}
+      newTab
+      onClick={onTrack}
+      data-testid="question-link"
+      className={`${ROW} text-text`}
+    >
+      <span className="max-w-read">{question}{t("wa_suffix")}</span>
+      <WhatsappLogo size={18} weight="regular" className="mt-1 shrink-0 text-primary" aria-hidden="true" />
+    </ExternalLink>
   );
 }
 
@@ -248,7 +212,10 @@ function DeliveryContent({ answer, t }) {
   }
 }
 
-export default function WhatsAppQuestionChips({ producer }) {
+/** @param {{ producer: any, lastRow?: import("react").ReactNode, whenEmpty?: import("react").ReactNode }} props
+ *  `lastRow` closes the questions' box (the AI assistant); `whenEmpty` is shown
+ *  instead of the section when there is no question at all. */
+export default function WhatsAppQuestionChips({ producer, lastRow = null, whenEmpty = null }) {
   const t = useTranslations("whatsapp.question_chips");
   const visitorCity = useUserCityInRender();
   const digits = normalizePhone(producer?.phone);
@@ -332,9 +299,9 @@ export default function WhatsAppQuestionChips({ producer }) {
   const deliveryOnPage = hasDeliverySection(producer) || answered(deliveryQ);
   if (!deliveryOnPage && delivery) {
     items.push(
-      <Disclosure key="delivery" question={deliveryQ}>
+      <FaqRow asHeading testId="quick-answer" key="delivery" question={deliveryQ}>
         <DeliveryContent answer={delivery} t={t} />
-      </Disclosure>,
+      </FaqRow>,
     );
   } else if (!deliveryOnPage && waEnabled) {
     items.push(
@@ -348,9 +315,21 @@ export default function WhatsAppQuestionChips({ producer }) {
   const payment = paymentAnswer(producer?.payment_info);
   if (payment && !answered(t("payment_q"))) {
     items.push(
-      <Disclosure key="payment" question={t("payment_q")}>
+      <FaqRow asHeading testId="quick-answer" key="payment" question={t("payment_q")}>
         <PaymentContent answer={payment} t={t} />
-      </Disclosure>,
+      </FaqRow>,
+    );
+  }
+
+  // MEH-4467 (Sapir 28/12): «עד מתי אפשר לבטל הזמנה?», from the business's own setting,
+  // only where orders are sent on the site. It does not say «לשנות»: after the
+  // business confirms, a buyer can cancel but not change (canChangeOrder).
+  const cancelHours = producer?.order_cancel_cutoff_hours;
+  if (cancelHours != null && !answered(t("cancel_q"))) {
+    items.push(
+      <FaqRow asHeading testId="quick-answer" key="cancel" question={t("cancel_q")}>
+        <p data-testid="cancel-answer">{t("cancel_a", { hours: cancelHours })}</p>
+      </FaqRow>,
     );
   }
 
@@ -359,9 +338,9 @@ export default function WhatsAppQuestionChips({ producer }) {
   // that asks the same thing as an automatic row or a WhatsApp question wins.
   for (const faq of ownerFaqs(producer)) {
     items.push(
-      <Disclosure key={`faq-${faq.id}`} question={faq.question}>
+      <FaqRow asHeading testId="quick-answer" key={`faq-${faq.id}`} question={faq.question}>
         <p className="whitespace-pre-line break-words" data-testid="owner-faq-answer" lang={hebrewLang(faq.answer)}>{faq.answer}</p>
-      </Disclosure>,
+      </FaqRow>,
     );
   }
 
@@ -375,36 +354,39 @@ export default function WhatsAppQuestionChips({ producer }) {
   }
 
   // Nothing to show at all → no block (MEH-3460: no escalation row either).
-  if (items.length === 0) return null;
+  if (items.length === 0) return whenEmpty;
+
+  // The page's own answers first, the questions that leave for WhatsApp after
+  // them (26/12). lib/resolved-questions.js sorts the owner's preview the same.
+  items.sort((a, b) => Number(a.type === WaItem) - Number(b.type === WaItem));
 
   // MEH-3666 (Sapir 21/11): when the section holds exactly one in-page answer,
-  // it is shown open; a closed pill would hide the page's only answer behind a
+  // it is shown open; a closed row would hide the page's only answer behind a
   // tap. WhatsApp questions beside it stay links. Two or more answers stay
-  // closed (MEH-3460). Read once on mount (useState), like any disclosure.
-  const answerAt = items.flatMap((item, i) => (item.type === Disclosure ? [i] : []));
+  // closed (MEH-3460).
+  const answerAt = items.flatMap((item, i) => (item.type === FaqRow ? [i] : []));
   if (answerAt.length === 1) {
-    items[answerAt[0]] = cloneElement(items[answerAt[0]], { defaultOpen: true });
+    items[answerAt[0]] = cloneElement(items[answerAt[0]], { open: true });
   }
 
-  return <QuestionList items={items} t={t} />;
+  return <QuestionList items={items} t={t} lastRow={lastRow} />;
 }
 
 // MEH-1334 chunk 2: progressive-disclosure wrapper — the first VISIBLE_MAX
 // ready-made questions render immediately; the rest hide behind one "עוד
 // שאלות" expander (single level, no pagination). MEH-1302's answer-first
 // behavior of each item is untouched — this only caps how many show at once.
-// The container was restyled to the quiet card idiom (hairline top rule,
-// tighter row rhythm) per the approved mockup.
+// 26/12: the rows are the site's FaqList (DESIGN.md «Question rows»), not pills.
 const VISIBLE_MAX = 3;
 
-function QuestionList({ items, t }) {
+function QuestionList({ items, t, lastRow }) {
   const [expanded, setExpanded] = useState(false);
   const hasMore = items.length > VISIBLE_MAX;
   const extrasId = useId();
 
   // MEH-3460 (Sapir 20/11, decision card): the questions are their own page
   // section, not a block inside the contact card (since MEH-4410, right after
-  // «מוצרים», above the assistant's box). The card
+  // «מוצרים»). The card
   // keeps one job (the button + the channel icons); FAQs are an extension of
   // the page's details (Airbnb «Things to know», Etsy shop FAQ, Baymard).
   // Each question is still closed until tapped, so no outer toggle.
@@ -417,28 +399,29 @@ function QuestionList({ items, t }) {
       <SectionHeading size="content" className="mb-4">
         {t("common_questions")}
       </SectionHeading>
-      <ul className="flex flex-wrap gap-2">{items.slice(0, VISIBLE_MAX)}</ul>
-
-      {/* "עוד שאלות" — reveals the remaining ready-made questions in place.
-          ≥44px hit-area via min-h + transparent padding (revision-2 #5). */}
-      {hasMore && (
-        <Pressable
-          type="button"
-          onClick={() => setExpanded((value) => !value)}
-          data-testid="more-questions"
-          aria-expanded={expanded}
-          aria-controls={extrasId}
-          className={`${QUESTION_PILL} mt-2 border-primary/15 font-medium text-primary hover:bg-primary/[0.06]`}
-        >
-          <CaretDown size={16} weight="bold" className={`shrink-0 ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
-          {t(expanded ? "fewer_questions" : "more_questions")}
-        </Pressable>
-      )}
-      {hasMore && (
-        <ul id={extrasId} className={expanded ? "mt-2 flex flex-wrap gap-2" : "hidden"} hidden={!expanded}>
-          {expanded && items.slice(VISIBLE_MAX)}
-        </ul>
-      )}
+      <FaqList>
+        {items.slice(0, VISIBLE_MAX)}
+        {hasMore && (
+          <Pressable
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            data-testid="more-questions"
+            aria-expanded={expanded}
+            aria-controls={extrasId}
+            className={`${ROW} text-primary`}
+          >
+            {t(expanded ? "fewer_questions" : "more_questions")}
+            <CaretDown size={18} weight="bold" className={`mt-1 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Pressable>
+        )}
+        {/* After the button, so the next Tab goes into the rows it opened. */}
+        {hasMore && (
+          <div id={extrasId} hidden={!expanded} className="divide-y divide-border">
+            {expanded && items.slice(VISIBLE_MAX)}
+          </div>
+        )}
+        {lastRow}
+      </FaqList>
     </section>
   );
 }

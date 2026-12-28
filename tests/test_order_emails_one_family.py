@@ -53,7 +53,9 @@ CHANGE = "לצפייה בשינוי"
 
 def test_no_order_email_is_missing_from_the_lists():
     known = {"review_request", *BUYER, *BUSINESS}
-    assert set(outbox._BUYER_EMAIL_KINDS) | set(outbox._BUSINESS_KINDS) <= known
+    assert {
+        k for k, row in outbox.KINDS.items() if row.to_business or row.buyer_email
+    } == known
 
 
 def _send(db, monkeypatch, kind, **over):
@@ -126,7 +128,9 @@ def test_the_buyer_reads_who_sells_and_where_it_will_be_brought(db, monkeypatch,
         delivery_city="חיפה",
         delivery_address="הרצל 1",
     )
-    assert "\nהמוכר: " in body and "512345678" in body
+    # MEH-4467: the seller is named once there is a deal, not when it is sent.
+    named = kind != "received"
+    assert ("\nהמוכר: " in body) is named and ("512345678" in body) is named
     assert "\nכתובת למשלוח: הרצל 1, חיפה\n" in body
 
 

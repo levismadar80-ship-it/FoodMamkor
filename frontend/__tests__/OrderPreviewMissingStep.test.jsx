@@ -18,6 +18,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import api from "@/lib/api";
 import OrderPreviewClient from "@/app/[locale]/producer/dashboard/orders/preview/OrderPreviewClient";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import OrderSheet from "@/components/public/OrderSheet";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -109,11 +110,13 @@ describe("OrderPreviewClient missing-step line", () => {
   });
 });
 
-describe("OrderSheet seller line", () => {
+describe("OrderSheet seller line in the owner's preview", () => {
   const sheet = (m) =>
     render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderSheet producer={{ id: PRODUCER, name: "מאפייה", city: "חיפה" }} menu={m} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+        <PreviewModeProvider ownerOrderMenu>
+          <OrderSheet producer={{ id: PRODUCER, name: "מאפייה", city: "חיפה" }} menu={m} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+        </PreviewModeProvider>
       </NextIntlClientProvider>,
     );
 

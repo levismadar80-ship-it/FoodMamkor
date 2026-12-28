@@ -256,7 +256,7 @@ def test_the_change_email_says_set_changed_or_removed(monkeypatch):
 
 
 def test_the_funded_send_carries_the_pickup(client, db, monkeypatch):
-    from app.routers import group_buys as gb_router
+    from app.services import group_buy_join_mails as gb_router
 
     queued = []
     monkeypatch.setattr(gb_router, "send_funded_notifications", lambda *a, **kw: queued.append(kw.get("pickup")))

@@ -13,6 +13,8 @@ Purpose:  Which businesses have something on today besides their products: a
             - experiences: visible_experiences_query (a page by link),
               listed_experiences_query (the list)
             - events: public_event_feed_query
+            - recipes: public_recipes_query; published_recipe() for a business
+              the caller has already resolved
             - bags: rescue_today_query (shared with attach_rescue_today); the
               bag list itself is rescue_reads.public_offers_query
           tests/test_meh3824_offer_filters.py pins each flag against the
@@ -40,6 +42,7 @@ from app.models import (
     Experience,
     Producer,
     ProducerLocation,
+    ProducerRecipe,
     RescueOffer,
     User,
 )
@@ -185,6 +188,29 @@ def listed_experiences_query(db: Session) -> Query[Experience]:
     )
 
 
+def published_recipe() -> tuple[ColumnElement[bool], ...]:
+    """The two conditions a recipe itself must meet to be public. A caller
+    that resolved the live business already (the pages under its address)
+    adds only these; everyone else starts from public_recipes_query."""
+    return (
+        ProducerRecipe.published.is_(True),
+        ProducerRecipe.moderation_status == "approved",
+    )
+
+
+def public_recipes_query(db: Session) -> Query[ProducerRecipe]:
+    """The ONE definition of "this recipe is public": published, approved, and
+    of a live business (MEH-4467: it was written in five places)."""
+    # Call-time: producer_listing imports this module.
+    from app.services.producer_listing import is_business
+
+    return (
+        db.query(ProducerRecipe)
+        .join(Producer, ProducerRecipe.producer_id == Producer.id)
+        .filter(is_business(), *published_recipe())
+    )
+
+
 def public_group_buys_query(db: Session) -> Query[GroupBuy]:
     """The ONE definition of "this group buy is public" (MEH-2484).
 
@@ -228,6 +254,10 @@ def group_buy_tab_query(db: Session, status: str, city: str | None) -> Query[Gro
         # next to a join button the commit route refuses. The list only — its
         # page still resolves for a shared link and says the deadline passed.
         q = q.filter(GroupBuy.deadline >= utc_now())
+        # MEH-4467: the tab says «פתוחות להצטרפות», so a group whose business
+        # stopped joins is not in it. Its page and its members' own list read
+        # other queries and keep it.
+        q = q.filter(GroupBuy.joins_closed_at.is_(None))
     if city:
         q = q.filter(_city_matches(GroupBuy.city, city))
     return q

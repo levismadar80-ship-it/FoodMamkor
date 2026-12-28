@@ -15,7 +15,9 @@ import {
   SavedRecipeSchema,
 } from "@/lib/api-responses";
 import { eventWhen } from "@/lib/event-when";
+import { comingDate } from "@/lib/event-date-filter";
 import { israelToday } from "@/lib/israel-date";
+import { experienceOver } from "@/lib/owner-lists";
 
 const EMPTY = { recipes: [], events: [], experiences: [] };
 
@@ -54,7 +56,7 @@ export async function loadSavedItems() {
 /**
  * «עברו» holds an event whose date passed (Israel calendar) or that its
  * host cancelled, and an experience that is over — a one-off whose date
- * passed, or one its host cancelled. A recurring experience is never past: its date is the first
+ * passed, a course after its last meeting, or one its host cancelled. A recurring experience is never past: its date is the first
  * occasion, not the only one (MEH-2476).
  *
  * Upcoming: soonest first. Past: most recent first.
@@ -62,11 +64,11 @@ export async function loadSavedItems() {
 export function splitByTime(events, experiences, today = israelToday()) {
   const isPastEvent = (ev) => ev.is_active === false || eventWhen(ev.event_date, today) === "past";
   const isPastExperience = (ex) =>
-    ex.is_active === false || (!ex.is_recurring && eventWhen(ex.event_date, today) === "past");
+    ex.is_active === false || experienceOver(ex, today);
   // MEH-4020: a by-arrangement workshop (placeholder date) sorts last.
   const byDate = (a, b) =>
     Number(Boolean(a.by_arrangement)) - Number(Boolean(b.by_arrangement)) ||
-    String(a.event_date).localeCompare(String(b.event_date));
+    String(comingDate(a, today).event_date).localeCompare(String(comingDate(b, today).event_date));
   const tag = (kind) => (row) => ({ kind, row });
 
   const upcomingEvents = events.filter((ev) => !isPastEvent(ev)).sort(byDate);

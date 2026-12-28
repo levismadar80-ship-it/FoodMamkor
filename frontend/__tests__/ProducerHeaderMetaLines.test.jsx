@@ -5,7 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 // MEH-2592 (30/10/2026, supersedes MEH-2403's two-line block): ONE facts line
 // «rating · [glyph] category · city · מאז» (`producer-header-meta`) and ONE
 // status line (the status alone, `producer-header-status-line`), then a tags
-// row (`producer-header-tags`, the kosher chip; absent with nothing to tag).
+// row (`producer-header-tags`, the badges and the kosher chip; empty and hidden with nothing to tag).
 // Cells for the facts line: (category+city) · (category only) ·
 // (city only) · (neither, no reviews → the line is absent). At zero reviews
 // the rating slot is EMPTY — no «אין ביקורות עדיין» pill (Sapir, 30/10). The
@@ -142,7 +142,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     expect(glyph).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("MEH-2831: the category name is underlined WITHOUT hover (phones have none); the glyph is not; the rating keeps its own", () => {
+  it("no line under the category or the rating (Sapir 28/12): the icon beside each is the cue, and the category's line comes on hover", () => {
     render(
       <ProducerHeader
         producer={{ ...baseProducer, avg_rating: 4.8, reviews_count: 12 }}
@@ -153,14 +153,12 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     const link = screen.getByTestId("producer-header-category-link");
     const name = within(link).getByTestId("producer-header-category-name");
     const cls = (el) => (el.getAttribute("class") || "").split(/\s+/);
-    // The permanent cue is the bare `underline`, not a hover:/group-hover: variant.
-    expect(cls(name)).toContain("underline");
-    expect(cls(name)).toEqual(expect.arrayContaining(["decoration-text/35", "underline-offset-[5px]", "group-hover:decoration-primary"]));
+    expect(cls(name)).not.toContain("underline");
+    expect(cls(name)).toContain("group-hover:underline");
+    expect(within(link).getByTestId("producer-header-category-glyph")).toBeInTheDocument();
     expect(name).toHaveTextContent("לחמים ואפייה");
-    expect(cls(link)).not.toContain("hover:underline");
-    expect(cls(within(link).getByTestId("producer-header-category-glyph"))).not.toContain("underline");
     const ratingCount = within(screen.getByTestId("trust-strip-rating")).getByText(/ביקורות|review_count/);
-    expect(cls(ratingCount)).toEqual(expect.arrayContaining(["underline", "underline-offset-4"]));
+    expect(cls(ratingCount)).not.toContain("underline");
   });
 
   it("an unknown category gets a link but no glyph (no fallback Leaf)", () => {
@@ -225,12 +223,21 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     expect(statusLine.textContent).toBe("producer.detail.header.status.orders_open");
   });
 
-  it("no kosher data: no tags row at all (no empty gap under the status)", () => {
+  it("no kosher data: only the badges in the tags row, and an empty row takes no room", () => {
     render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
-    expect(screen.queryByTestId("producer-header-tags")).toBeNull();
+    const row = screen.getByTestId("producer-header-tags");
+    expect(within(row).getByTestId("badge-row")).toBe(row.lastElementChild);
+    expect(row).toHaveClass("empty:hidden");
   });
 
-  it("with kashrut badges: ONE outlined kosher chip in the tags row, BELOW the status line", () => {
+  it("on a phone the logo stands on the photo's edge, so the name leaves it room only when there is one", () => {
+    const { rerender } = render(<ProducerHeader producer={{ ...baseProducer, logo_url: "https://example.com/l.png" }} primaryCategory={category} hasImages />);
+    expect(screen.getByTestId("producer-title")).toHaveClass("max-md:pt-8");
+    rerender(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
+    expect(screen.getByTestId("producer-title")).not.toHaveClass("max-md:pt-8");
+  });
+
+  it("with kashrut badges: ONE outlined kosher chip in the tags row, above the status line (Sapir 28/12)", () => {
     render(
       <ProducerHeader
         producer={{ ...windowed, kashrut_badges: ["badatz", "mehadrin"] }}
@@ -240,11 +247,11 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     );
     const row = screen.getByTestId("producer-header-tags");
     const kosher = within(row).getByTestId("kashrut");
-    expect(row.children).toHaveLength(1);
+    expect(row.children).toHaveLength(2);
     expect(kosher.className).toMatch(/\bborder-border\b/);
     expect(kosher.className).toMatch(/\brounded-full\b/);
     const statusLine = screen.getByTestId("producer-header-status-line");
-    expect(statusLine.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(statusLine.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(within(statusLine).queryByTestId("kashrut")).toBeNull();
   });
 
@@ -258,7 +265,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     );
     const row = screen.getByTestId("producer-header-tags");
     const kosher = within(row).getByText("producer.detail.header.attr.kosher");
-    expect(row.children).toHaveLength(1);
+    expect(row.children).toHaveLength(2);
     expect(kosher.className).toMatch(/\brounded-full\b/);
   });
 
@@ -268,7 +275,7 @@ describe("ProducerHeader status line + tags row (MEH-2592)", () => {
     );
     const statusLine = screen.getByTestId("producer-header-status-line");
     const gluten = screen.getByTestId("gluten-facility-shared");
-    expect(screen.queryByTestId("producer-header-tags")).toBeNull();
+    expect(screen.getByTestId("producer-header-tags")).not.toContainElement(gluten);
     expect(statusLine.compareDocumentPosition(gluten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

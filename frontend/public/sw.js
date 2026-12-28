@@ -77,6 +77,41 @@ async function showCount(count) {
   }
 }
 
+// MEH-4650: lib/order-push-sign-out.js leaves this mark at a sign-out and takes
+// it off when the server confirms that the order alerts ended here.
+const HOLD_CACHE = "order-push";
+const HOLD_KEY = "/order-push-ended";
+const ORDERS_PATH = "/producer/dashboard/orders";
+
+/** An order alert on a browser its owner signed out of. Never rejects. */
+async function signedOutOrder(url) {
+  if (!String(url).includes(ORDERS_PATH)) return false;
+  try {
+    return Boolean(await caches.match(HOLD_KEY, { cacheName: HOLD_CACHE }));
+  } catch {
+    return false;
+  }
+}
+
+/** Browsers require a visible notification for every push, so a held order
+ * still shows one, without the buyer's name and without the count. */
+async function notify({ title = "מהמקור", body = "", url = "/", app_badge: count }) {
+  const held = await signedOutOrder(url);
+  await Promise.all([
+    self.registration.showNotification(title, {
+      body: held ? "כדי לראות את ההזמנה צריך להתחבר לחשבון" : body,
+      icon: "/icon-192.png",
+      // MEH-2834: Android draws the badge from its alpha only — a one-colour
+      // seed silhouette on transparent, not the full-colour icon (a white square).
+      badge: "/badge-96.png",
+      data: { url },
+      dir: "rtl",
+      lang: "he",
+    }),
+    held ? undefined : showCount(count),
+  ]);
+}
+
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
@@ -87,23 +122,7 @@ self.addEventListener("push", (event) => {
     payload = { title: "מהמקור", body: event.data.text(), url: "/" };
   }
 
-  const { title = "מהמקור", body = "", url = "/", app_badge: count } = payload;
-
-  event.waitUntil(
-    Promise.all([
-      self.registration.showNotification(title, {
-        body,
-        icon: "/icon-192.png",
-        // MEH-2834: Android draws the badge from its alpha only — a one-colour
-        // seed silhouette on transparent, not the full-colour icon (a white square).
-        badge: "/badge-96.png",
-        data: { url },
-        dir: "rtl",
-        lang: "he",
-      }),
-      showCount(count),
-    ])
-  );
+  event.waitUntil(notify(payload));
 });
 
 self.addEventListener("notificationclick", (event) => {

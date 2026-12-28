@@ -29,10 +29,13 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
-from app.models.utc_datetime import UpdatedAt
+from app.models.utc_datetime import UpdatedAt, check_in
 
 STAFF_ROLES = ("orders",)
 STAFF_STATUSES = ("pending", "active", "revoked")
+# Which orders a helper gets (services/order_scope.py): all of them, one pickup
+# point's, or only the ones sent to the customer.
+ORDER_SCOPES = ("all", "point", "deliveries")
 
 
 class ProducerStaff(UpdatedAt, Base):
@@ -52,6 +55,10 @@ class ProducerStaff(UpdatedAt, Base):
         CheckConstraint(
             "status IN ('pending', 'active', 'revoked')",
             name="ck_producer_staff_status",
+        ),
+        CheckConstraint(
+            check_in("orders_scope", ORDER_SCOPES),
+            name="producer_staff_orders_scope_check",
         ),
         Index(
             "uq_producer_staff_active_user",
@@ -89,6 +96,17 @@ class ProducerStaff(UpdatedAt, Base):
     )
     invited_email = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="orders", server_default="orders")
+    orders_scope = Column(
+        String(10), nullable=False, default="all", server_default=text("'all'")
+    )
+    # SET NULL: deleting a point keeps the person, who then gets no orders
+    # until the owner chooses again (order_scope.OrderScope).
+    pickup_location_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producer_locations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     token_hash = Column(String(64), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     invited_by = Column(
