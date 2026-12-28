@@ -92,40 +92,41 @@ function DevSave() {
 }
 
 const FACTS = [
-  { key: "goods", term: "מוצרים", value: `120 ${MARKET.currencySymbol}` },
-  { key: "sum", term: "סך הכל", value: `140 ${MARKET.currencySymbol}`, total: true },
+  { key: "goods", term: "Goods", value: `120 ${MARKET.currencySymbol}` },
+  { key: "sum", term: "Total", value: `140 ${MARKET.currencySymbol}`, total: true },
 ];
 
-/** The parts of MEH-4467 (28/12/2026), in the states a screen shows. */
+/** The parts of MEH-4467 (28/12/2026), in the states a screen shows. Samples
+ * are in English: Hebrew copy belongs in messages/ (HebrewLiteralRatchet). */
 function DevSmallParts() {
-  const [search, setSearch] = useState("חלה");
+  const [search, setSearch] = useState("Query");
   const nothing = () => {};
   return (
     <div className="grid gap-8 sm:grid-cols-2" data-testid="dev-small-parts">
-      <Swatch label="SearchField md / sm"><SearchField aria-label="חיפוש" value={search} onValueChange={setSearch} /><SearchField size="sm" aria-label="חיפוש קטן" value="" placeholder="חיפוש" onValueChange={nothing} /></Swatch>
-      <Swatch label="PhoneField"><PhoneField label="טלפון" defaultValue="050-0000000" /></Swatch>
+      <Swatch label="SearchField md / sm"><SearchField aria-label="Search" value={search} onValueChange={setSearch} /><SearchField size="sm" aria-label="Search small" value="" placeholder="Search" onValueChange={nothing} /></Swatch>
+      <Swatch label="PhoneField"><PhoneField label="Phone" defaultValue="050-0000000" /></Swatch>
       <Swatch label="FieldLabel · SmallTitle · TextAction">
-        <FieldLabel>תווית</FieldLabel><SmallTitle as="h3">כותרת קטנה</SmallTitle>
+        <FieldLabel>Label</FieldLabel><SmallTitle as="h3">Small title</SmallTitle>
         <div className="flex gap-3">{/** @type {const} */ (["primary", "muted", "danger"]).map((tone) => <TextAction key={tone} tone={tone} onClick={nothing}>{tone}</TextAction>)}</div>
       </Swatch>
-      <Swatch label="RowList box / lines">{["box", "lines"].map((edge) => <RowList key={edge} edge={edge} className="w-full"><li className="p-3">אחת</li><li className="p-3">שתיים</li></RowList>)}</Swatch>
+      <Swatch label="RowList box / lines">{["box", "lines"].map((edge) => <RowList key={edge} edge={edge} className="w-full"><li className="p-3">One</li><li className="p-3">Two</li></RowList>)}</Swatch>
       <Swatch label="Divided · FactList ends / above"><FactList className="w-full" rows={FACTS} /><Divided className="w-full"><FactList layout="above" rows={FACTS} /></Divided></Swatch>
       <Swatch label="StatNumber · CountDot · ProgressBar">
-        <StatNumber label="הזמנות" value="12" note="השבוע" />
+        <StatNumber label="Orders" value="12" note="This week" />
         <div className="flex gap-2"><CountDot count={3} /><CountDot count={120} /></div>
         {/** @type {const} */ (["primary", "accent", "quiet"]).map((tone) => <ProgressBar key={tone} className="w-full" value={40} tone={tone} />)}
       </Swatch>
       <Swatch label="HelpMark inline / float">
-        <p className="flex flex-wrap items-center">רדיוס<HelpMark label="רדיוס">עד כמה רחוק מגיע המשלוח.</HelpMark></p>
-        <p className="flex items-center">מינימום<HelpMark panel="float" label="מינימום">הסכום הקטן ביותר להזמנה.</HelpMark></p>
+        <p className="flex flex-wrap items-center">Radius<HelpMark label="Radius">How far it goes.</HelpMark></p>
+        <p className="flex items-center">Minimum<HelpMark panel="float" label="Minimum">The smallest sum.</HelpMark></p>
       </Swatch>
       <Swatch label="ResendCode: send / wait / again">
-        {[{ seconds: 0, sent: false }, { seconds: 30, sent: true }, { seconds: 0, sent: true }].map(({ seconds, sent }) => <ResendCode key={`${seconds}${sent}`} seconds={seconds} sent={sent} sending={false} onSend={nothing} sendText="שליחת קוד" againText="שליחה חוזרת" waitText="שליחה חוזרת בעוד 30 שניות" sendingText="שולחת" />)}
+        {[{ seconds: 0, sent: false }, { seconds: 30, sent: true }, { seconds: 0, sent: true }].map(({ seconds, sent }) => <ResendCode key={`${seconds}${sent}`} seconds={seconds} sent={sent} sending={false} onSend={nothing} sendText="Send" againText="Again" waitText="Again in 30 seconds" sendingText="Sending" />)}
       </Swatch>
-      <Swatch label="ReadyMessage"><ReadyMessage text={"שלום,\nההזמנה מוכנה לאיסוף."} actions={<Button size="sm">העתקה</Button>} /></Swatch>
-      <Swatch label="SelectionBar"><SelectionBar className="w-full" text="נבחרו 2" toggleText="ניקוי" onToggleAll={nothing}><Button size="sm">סימון</Button></SelectionBar></Swatch>
-      <Swatch label="PhotoCount · CloseButton · ArrowLink"><div className="relative h-24 w-40 rounded-md bg-primary/40"><PhotoCount current={2} total={5} className="absolute bottom-2 start-2" /></div><CloseButton label="סגירה" onClick={nothing} /><ArrowLink href="/">לכל בתי העסק</ArrowLink></Swatch>
-      <Swatch label="FilePick · PhotoField"><FilePick onPick={nothing}>בחירת קובץ</FilePick><PhotoField label="תמונה" hint="תמונה אחת" uploadingText="עולה" removeText="הסרת תמונה" onPick={nothing} onRemove={nothing} /></Swatch>
+      <Swatch label="ReadyMessage"><ReadyMessage text={"One line,\nand another."} actions={<Button size="sm">Copy</Button>} /></Swatch>
+      <Swatch label="SelectionBar"><SelectionBar className="w-full" text="2 chosen" toggleText="Clear" onToggleAll={nothing}><Button size="sm">Mark</Button></SelectionBar></Swatch>
+      <Swatch label="PhotoCount · CloseButton · ArrowLink"><div className="relative h-24 w-40 rounded-md bg-primary/40"><PhotoCount current={2} total={5} className="absolute bottom-2 start-2" /></div><CloseButton label="Close" onClick={nothing} /><ArrowLink href="/">See all</ArrowLink></Swatch>
+      <Swatch label="FilePick · PhotoField"><FilePick onPick={nothing}>Choose a file</FilePick><PhotoField label="Photo" hint="One photo" uploadingText="Uploading" removeText="Remove" onPick={nothing} onRemove={nothing} /></Swatch>
     </div>
   );
 }
