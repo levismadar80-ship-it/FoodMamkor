@@ -50,6 +50,7 @@ from app.services.sanitization import sanitize_text
 from app.utils.clock import israel_today
 from app.validation_messages import invalid_value, not_in_list
 from app.schemas.schemas import (
+    BUSINESS_NAME_MAX,
     EMAIL_MAX_LENGTH,
     MAX_DELIVERY_MONEY,
     SanitizedBusinessNameField,
@@ -288,8 +289,7 @@ class ProducerAdminCreate(PageDetailsMixin):
     # MEH-3883: True = the admin saw the 409 list of businesses that look
     # like this one and chose to create it anyway. Not stored.
     allow_duplicate: bool = False
-    # MEH-229: cap at the String(200) column width.
-    name: SanitizedBusinessNameField = Field(max_length=200)
+    name: SanitizedBusinessNameField = Field(max_length=BUSINESS_NAME_MAX)
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair
     # looked symmetric and was invisible to a comparison-based check.

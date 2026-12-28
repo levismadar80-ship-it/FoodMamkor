@@ -30,6 +30,23 @@ def test_a_missing_fact_and_a_wrong_one_are_both_named() -> None:
     assert problems == ["does not say /join/pricing", "says «אין עמלה»"]
 
 
+def test_a_denied_claim_is_not_a_claim() -> None:
+    case = {"says": [], "never": ["אנחנו מפקחים"]}
+    denied = "התג מראה שהתעודה נבדקה, לא שאנחנו מפקחים על המטבח."
+    for denial in (denied, "התג לא מבטיח כלום, ולא שאנחנו מפקחים."):
+        assert run.chat_problems(case, denial) == []
+    for claim in (
+        "אנחנו מפקחים על המטבח",
+        "ברור שאנחנו מפקחים",
+        f"{denied} אנחנו מפקחים",
+        "לא שאנחנו מפקחים, אבל אנחנו מפקחים",
+        "זה לא שאנחנו מפקחים רק על המטבח, אלא גם על חומרי הגלם",
+        "זה לא שאנחנו מפקחים על המטבח, וגם על חומרי הגלם",
+        "לא שאנחנו מפקחים בלבד, אנחנו אפילו בודקים",
+    ):
+        assert run.chat_problems(case, claim) == ["says «אנחנו מפקחים»"]
+
+
 def test_no_answer_is_counted_apart_from_a_wrong_answer() -> None:
     replies = iter(
         [None, "העוזרת לא זמינה כרגע. נסו שוב", "בלי העובדות", "חינם /join/pricing"]

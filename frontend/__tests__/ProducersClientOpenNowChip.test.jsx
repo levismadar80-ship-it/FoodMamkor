@@ -58,7 +58,7 @@ vi.mock("@phosphor-icons/react", () => ({
   UsersThree: () => null,
   PersonSimpleWalk: () => null, // 15/12: pickup (lib/fulfillment-icons.js)
   Ticket: () => null, // 15/12: experiences
-  ChalkboardTeacher: () => null,
+  ChefHat: () => null,
   Crosshair: () => null,
   CookingPot: () => null,
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
