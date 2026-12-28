@@ -129,9 +129,12 @@ export async function categoryTotals(categories, { directory = false } = {}) {
   }));
 }
 
-/** The category list. Throws on failure: the category and cell pages cannot resolve without it (the region page catches it, chips only). */
-export async function fetchLandingCategories() {
-  const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: 300 } });
+/**
+ * The category list. Throws on failure: the category and cell pages cannot resolve without it (the region page catches it, chips only).
+ * @param {{ signal?: AbortSignal }} [options]
+ */
+export async function fetchLandingCategories({ signal } = {}) {
+  const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: 300 }, signal });
   if (!res.ok) {
     /** @type {Error & { status?: number }} */
     const err = new Error(`categories lookup failed: ${res.status} ${res.statusText}`);

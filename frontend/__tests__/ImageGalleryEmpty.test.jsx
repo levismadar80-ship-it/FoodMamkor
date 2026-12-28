@@ -108,23 +108,21 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     expect(bloom.getAttribute("width")).toBe("280");
     expect(bloom.getAttribute("aria-hidden")).toBe("true");
     const cls = bloom.getAttribute("class");
-    // past the END edge at each size → cropped (MEH-2844 moved it below lg)
+    // past the END edge at each size → cropped
     expect(cls).toMatch(/(^|\s)w-\[200px\] h-\[200px\] /);
     expect(cls).toMatch(/md:w-\[280px\] md:h-\[280px\]/);
-    expect(cls).toMatch(/lg:-end-\[140px\]/);
+    expect(cls).toMatch(/md:-end-\[95px\]/);
     expect(cls).not.toMatch(/rotate|scale-x/); // never rotated or mirrored
     expect(bloom.querySelectorAll("[data-seed]")).toHaveLength(5);
     // the card crops it
     expect(screen.getByTestId("gallery-empty-state").className).toMatch(/overflow-hidden/);
   });
 
-  // MEH-2844 (Sapir 08/11): below lg the bell/share/heart circles sit in the
-  // top-end corner (the lg:hidden cluster) and the green seed ran under the
-  // bell. Below lg the bloom sits lower and further in: ≥12px from every
-  // circle, ≥3 seeds visible (measured on staging — see ImageGallery.jsx).
-  // From lg the circles leave the masthead and the board's centred bloom
-  // returns. Old classes (-bottom-10 -end-[100px], md:top-1/2) fail here.
-  it("below lg the bloom sits low and in, clear of the corner circles; centred only from lg", () => {
+  // MEH-2844 (Sapir 08/11): the bell/share/heart circles sit in the top-end
+  // corner and the green seed ran under the bell, so the bloom sits low and in:
+  // ≥12px from every circle, ≥3 seeds visible (see ImageGallery.jsx). Since
+  // 28/12/2026 the circles are there at every width, so nothing centres it.
+  it("the bloom sits low and in, clear of the corner circles, at every width", () => {
     render(<ImageGallery images={[]} producerName="חוות הדבש" />);
     const cls = document
       .querySelector('[data-testid="gallery-tint-layer"] svg[data-seed-mark="light"]')
@@ -132,20 +130,15 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
       .split(/\s+/);
     expect(cls).toEqual(expect.arrayContaining(["-bottom-[90px]", "-end-[70px]"]));
     expect(cls).toEqual(expect.arrayContaining(["md:-bottom-[135px]", "md:-end-[95px]"]));
-    expect(cls).toEqual(
-      expect.arrayContaining(["lg:bottom-auto", "lg:top-1/2", "lg:-translate-y-1/2", "lg:-end-[140px]"])
-    );
-    // no breakpoint below lg centres it again (the overlap at 768)
-    expect(cls.filter((c) => /^(md:)?top-1\/2$|^(md:)?-translate-y-1\/2$/.test(c))).toEqual([]);
+    expect(cls.filter((c) => /(^|:)-?(top-1\/2|translate-y-1\/2)$|^lg:/.test(c))).toEqual([]);
   });
 
   it("the name block stops short of the bloom, so the h1 never sits on a seed", () => {
     render(<ImageGallery images={[]} producerName="מאפיית רוח השדה של משפחת כהן בזכרון יעקב" />);
     const block = screen.getByTestId("masthead-name-block");
-    // visible bloom + 12px gap: 130px on a phone, 185px at md, 140px from lg
+    // visible bloom + 12px gap: 130px on a phone, 185px from md
     expect(block.className).toMatch(/(^|\s)max-w-\[calc\(100%-9rem\)\]/);
     expect(block.className).toMatch(/md:max-w-\[calc\(100%-12\.5rem\)\]/);
-    expect(block.className).toMatch(/lg:max-w-\[calc\(100%-9\.5rem\)\]/);
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(block).toContainElement(h1);
     // a long unbreakable word wraps inside the cap instead of overflowing it
@@ -172,13 +165,13 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     expect(wrapper.className).not.toMatch(/h-\[180px\]/);
   });
 
-  it("shows the mobile share overlay when producerId is passed (MEH-1334)", () => {
+  it("shows the share circle when producerId is passed, at every width", () => {
     render(
       <ImageGallery images={[]} producerId={"p-123"} producerName="חוות הדבש" shareUrl="https://x/p" />,
     );
     const share = screen.getByTestId("share-overlay");
     expect(share).toHaveAttribute("data-variant", "overlay");
-    expect(share.parentElement.className).toMatch(/lg:hidden/);
+    expect(share.parentElement.className).not.toMatch(/hidden/);
   });
 
   // MEH-1693: the heart returned to the hero (override of MEH-1334 decision 6).
@@ -197,7 +190,7 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     expect(hearts[0].parentElement).toBe(
       screen.getByTestId("share-overlay").parentElement
     );
-    expect(hearts[0].parentElement.className).toMatch(/lg:hidden/);
+    expect(hearts[0].parentElement.className).not.toMatch(/hidden/);
     // MEH-2671: inline-END corner (top-left in RTL), heart first. (The
     // «מ·ה» start-corner mark it moved away from is gone — MEH-2833.)
     expect(hearts[0].parentElement.className).toMatch(/\bend-3\b/);
