@@ -5,7 +5,7 @@
  * Purpose:  The icon beside a product group's name in the dashboard (MEH-3055,
  *           Sapir 28/12): a button that shows the icon the shop shows (a plus
  *           when the name matches none), and the full set it opens, with a
- *           search above it (Sapir 28/12) and «בלי אייקון» under it.
+ *           search and «בלי אייקון» above it (Sapir 28/12).
  * Does NOT: save (ProductOrganizer does, with the groups) or match an icon to
  *           a name (lib/product-group-icons.js).
  *

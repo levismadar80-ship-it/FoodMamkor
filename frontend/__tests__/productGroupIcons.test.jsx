@@ -45,6 +45,8 @@ describe("the icon a name gets", () => {
     ["לימונדה", "drink"], ["בייגלה", "pretzel"], ["בייגלים", "bread"],
   ])("from the sheet: %s → %s", (name, icon) => expect(iconFromName(name)).toBe(icon));
 
+  it.each([["קליית פיצוחים", "nuts"], ["קליית קפה", "coffee"], ["בציר 2026", "wine"]])("roast and vintage: %s → %s", (name, icon) =>
+    expect(iconFromName(name)).toBe(icon));
   it("what is inside wins over how it is packed", () => expect(iconFromName("מארזי דבש")).toBe("honey"));
 
   it.each(["תהליך", "הדגמות", "עוד דברים", "כללי", "מלח", "", "Specials"])("«%s» gets none: part of a word is no match", (name) =>
@@ -73,6 +75,8 @@ describe("the search in the picker", () => {
   it("empty or only spaces keeps them all", () => {
     for (const query of ["", "  "]) expect(find(query)).toHaveLength(GROUP_ICONS.length);
   });
+  it("vowel marks do not split the word", () => expect(find("לֶחֶם")).toEqual(find("לחם")));
+  it("finds an English plural", () => expect(find("cakes", en.settings.products.organize.group_icons)).toEqual(["cake"]));
   it("finds by the English name, in any case", () => expect(find("CAKE", en.settings.products.organize.group_icons)).toEqual(["cake"]));
   it("every icon is found by its own name", () => {
     for (const { id } of GROUP_ICONS) expect(find(names[id])).toContain(id);

@@ -80,9 +80,9 @@ export const GROUP_ICONS = [
   { id: "nuts", words: ["אגוז", "שקד", "פיצוח", "בוטנ", "פיסטוק", "פקאן", "פקאנ"] },
   { id: "grains", words: ["קמח", "דגן$", "דגנים", "קטני", "חיטה", "קרקר", "גריסי", "כוסמין"] },
   { id: "gluten-free", words: ["ללא גלוטן", "בלי גלוטן", "נטול גלוטן"] },
-  { id: "coffee", words: ["קפה", "אספרסו", "קליי"] },
+  { id: "coffee", words: ["קפה", "אספרסו"] },
   { id: "tea", words: ["תה$", "חליטות תה"] },
-  { id: "wine", words: ["יין", "יינות", "יקב"] },
+  { id: "wine", words: ["בציר", "יין", "יינות", "יקב"] },
   { id: "spirits", words: ["ליקר", "אלכוהול", "תזקיק", "ערק$", "ויסקי", "וויסקי", "וודקה", "ג'ין$", "קוקטייל", "מזקק"] },
   { id: "beer", words: ["בירה", "בירות", "סיידר"] },
   { id: "drink", words: ["שתיי", "שתיה", "משקה", "משקאות", "מיץ", "מיצים", "מיצי$", "קומבוצ", "לימונדה", "סירופ", "שייק"] },
@@ -159,7 +159,7 @@ const SEARCH_WORDS = {
   avocado: "טבעוני בריא",
   dates: "רמדאן מתוק בריא ערבה דקל",
   tomato: "שרי ירקות סלט",
-  eggplant: "ירקות על האש",
+  eggplant: "ירקות על האש eggplant",
   onion: "ירקות תיבול",
   corn: "ירקות קיץ",
   pumpkin: "ירקות סתיו חורף",
@@ -222,19 +222,20 @@ export function groupIcon(group) {
   return group.icon && IDS.has(group.icon) ? group.icon : iconFromName(group.name);
 }
 
-/** The parts of a search or a name, in lower case. @param {string} text */
-const searchParts = (text) => String(text || "").toLowerCase().replace(/[׳’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+/** The parts of a search or a name, in lower case and without niqqud. @param {string} text */
+const searchParts = (text) => String(text || "").normalize("NFKC").replace(/\p{M}/gu, "").toLowerCase().replace(/[׳’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
 
 /**
  * The icons one typed word finds. Two letters that are a whole word somewhere
  * find only that («קר» is cold, not «קרואסון»); a longer word is a beginning.
- * With no match, the word is tried without a prefix letter («לשבת»).
+ * With no match, the word is tried without a prefix letter («לשבת») or an English plural s.
  * @param {string} part @param {{ id: string, known: string[], words: string[] }[]} icons @returns {string[]}
  */
 function idsFor(part, icons) {
   const exact = part.length === 2 ? icons.filter((icon) => icon.known.includes(part)) : [];
   const found = exact.length > 0 ? exact : icons.filter(({ known, words }) => known.some((word) => word.startsWith(part)) || words.some((word) => startsWith(part, word)));
   if (found.length === 0 && part.length > 2 && PREFIX.test(part)) return idsFor(part.slice(1), icons);
+  if (found.length === 0 && /^[a-z]{3,}s$/.test(part)) return idsFor(part.slice(0, -1), icons);
   return found.map((icon) => icon.id);
 }
 
