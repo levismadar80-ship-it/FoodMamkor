@@ -160,15 +160,19 @@ const DRAW = { sprout, flower, fountain, ring };
  */
 export function openSeedMark(target) {
   if (!target || !canAnimate()) return;
-  target.querySelectorAll("[data-seed-mark] > g").forEach((seed, i) => {
-    const turn = `rotate(${SEED_ROTATIONS[i]}deg)`;
-    seed.animate([{ transform: `${turn} scale(0)` }, { transform: `${turn} scale(1)` }], {
-      duration: T.mark.ms,
-      delay: i * T.mark.stepMs,
-      easing: T.easeBack,
-      fill: "backwards",
+  try {
+    target.querySelectorAll("[data-seed-mark] > g").forEach((seed, i) => {
+      const turn = `rotate(${SEED_ROTATIONS[i]}deg)`;
+      seed.animate([{ transform: `${turn} scale(0)` }, { transform: `${turn} scale(1)` }], {
+        duration: T.mark.ms,
+        delay: i * T.mark.stepMs,
+        easing: T.easeBack,
+        fill: "backwards",
+      });
     });
-  });
+  } catch {
+    // Decoration only: the mark is already on the page, whole.
+  }
 }
 
 /** The heart itself gives a small jump. */

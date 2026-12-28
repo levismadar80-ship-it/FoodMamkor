@@ -132,10 +132,16 @@ describe("openSeedMark", () => {
   it("opens the five seeds where they stand, with no second flower over them", async () => {
     const { openSeedMark } = await freshModule();
     const frames = [];
-    Element.prototype.animate = (keyframes) => frames.push(keyframes);
+    const timings = [];
+    Element.prototype.animate = (keyframes, timing) => {
+      frames.push(keyframes);
+      timings.push(timing);
+    };
     openSeedMark(mark());
     expect(frames).toHaveLength(5);
     expect(frames.map(([, end]) => end.transform)).toEqual(SEED_ROTATIONS.map((deg) => `rotate(${deg}deg) scale(1)`));
+    // One after another, and closed while it waits, so none flashes open first.
+    expect(timings.every(({ delay, fill }, i) => fill === "backwards" && (i === 0 || delay > timings[i - 1].delay))).toBe(true);
     expect(document.querySelector("[data-save-bloom-stage]")).toBeNull();
   });
 
