@@ -409,7 +409,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             priority
             fetchPriority="high" // Next 16 preloads a `priority` image without it
             className="object-cover"
-            sizes="(min-width: 1024px) 40vw, 45vw"
+            sizes="(min-width: 1280px) 774px, (min-width: 1024px) 60vw, 45vw"
           />
         </Pressable>
         </ViewTransition>
@@ -436,7 +436,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                 alt={imageAlt(idx + 1)}
                 fill
                 className="object-cover"
-                sizes="(min-width: 1024px) 25vw, 30vw"
+                sizes="(min-width: 1280px) 474px, (min-width: 1024px) 37vw, 30vw"
               />
               {isPillCell && (
                 <span

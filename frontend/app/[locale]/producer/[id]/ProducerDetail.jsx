@@ -199,8 +199,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // its server HTML for the loading line.
   // MEH-3836: the loading and not-found lines carry their own keys, so the
   // page below MOUNTS a new root instead of React reusing the loading line's
-  // <div> and re-classing it from max-w-4xl to max-w-6xl. A reused node that
-  // grows from 896 to 1152 px counts as a layout shift of the whole first
+  // <div> and re-classing it from max-w-4xl to max-w-7xl. A reused node that
+  // grows from 896 to 1280 px counts as a layout shift of the whole first
   // screen (CLS 0.13 on every /producer/<id> load, MEH-3809 guard); a new
   // node is an insertion, which CLS does not count.
   if (loading || (producer && !painted)) {
@@ -208,7 +208,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       // data-route-loader: the footer waits (globals.css), so the page's
       // arrival does not push it down in view.
       <div key="loading" data-route-loader="">
-        <SkeletonDetail width="max-w-6xl" label={t("producer.detail.loading_fresh")} />
+        <SkeletonDetail width="max-w-7xl" label={t("producer.detail.loading_fresh")} />
       </div>
     );
   }
@@ -241,7 +241,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`max-w-6xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount === 0 ? "pb-6" : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
+      className={`max-w-7xl mx-auto px-4 pt-1.5 md:pt-6 ${cartCount === 0 ? "pb-6" : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in

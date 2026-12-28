@@ -352,8 +352,8 @@ export function SkeletonTiles({ count = 4, label, className = "", testId }) {
  * MEH-2606 — a detail page (group buy, experience): optional hero band, then
  * tag + title + meta row + content block, the geometry EventDetailClient's
  * MEH-858 skeleton draws, so the page does not jump on hydrate. `width` is the
- * loaded page's own container class (group buy max-w-6xl, experience
- * max-w-[1100px]) so the placeholder column matches the content column.
+ * loaded page's own container class (group buy max-w-7xl, experience
+ * max-w-7xl) so the placeholder column matches the content column.
  *
  * @param {{ hero?: boolean, width?: string, label?: string, className?: string, testId?: string }} props
  */
@@ -385,7 +385,7 @@ export function SkeletonDetail({ hero = true, width = "max-w-3xl", label, classN
  * MEH-858 F7 → MEH-3983: the event page's wait state, moved here from
  * EventDetailClient so the client fallback and the route's loading.js draw the
  * same frame (a second copy would drift). Full-width 360px cover, then the
- * max-w-3xl column: category pill, title, three meta lines, body block.
+ * max-w-7xl column: category pill, title, three meta lines, body block.
  *
  * @param {{ label?: string, testId?: string }} props
  */
@@ -394,15 +394,15 @@ export function SkeletonEventDetail({ label, testId }) {
     // MEH-1957: aria-label needs a role to be permitted (axe aria-prohibited-attr).
     <div role="status" aria-busy="true" aria-label={label} data-testid={testId}>
       <SkeletonBlock as="div" className="h-[360px]" />
-      <div className="max-w-3xl mx-auto px-4 py-12">
+      <div className="max-w-7xl mx-auto px-4 py-12">
         <SkeletonBlock className="block w-24 h-6 rounded-full mb-3" />
-        <SkeletonBlock className="block w-3/4 h-10 rounded mb-4" />
+        <SkeletonBlock className="block w-3/4 max-w-xl h-10 rounded mb-4" />
         <div className="flex flex-wrap gap-4 mb-6">
           <SkeletonBlock className="w-40 h-4 rounded" />
           <SkeletonBlock className="w-28 h-4 rounded" />
           <SkeletonBlock className="w-20 h-4 rounded" />
         </div>
-        <SkeletonBlock className="block w-full h-32 rounded-lg" />
+        <SkeletonBlock className="block w-full max-w-2xl h-32 rounded-lg" />
       </div>
     </div>
   );

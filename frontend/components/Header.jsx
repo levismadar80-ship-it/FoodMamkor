@@ -557,7 +557,13 @@ export default function Header() {
             // Only on the narrowest phones: the full search label needs
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
-            "gap-[8px] md:gap-8 md:px-8 lg:px-12",
+            // Sapir 26/12: from md the logo and the account sit on the edges of
+            // the page column (max-w-7xl px-4), as they do on a phone. The bar
+            // stayed full width with its own px-8 / px-12, so at 1440 the logo
+            // was 48px outside the content, and further out on a wider screen.
+            // /map has no column: the map fills the screen, and so does the bar.
+            "gap-[8px] md:gap-8",
+            pathname === "/map" ? "md:px-4" : "md:px-[max(1rem,calc((100%-80rem)/2+1rem))]",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
@@ -607,7 +613,8 @@ export default function Header() {
               searchTestId="header-search"
               searchLabel={desktopSearchLabel}
               shortSearchLabel={assistantOnDesktop ? visibleSearchLabel : undefined}
-              searchAriaLabel={searchActionLabel}
+              // With the short word in it, which a narrow bar shows instead.
+              searchAriaLabel={mobileSearchName}
               filterTestId="header-filters-button" />
             {/* Where the page's «סינון» panel opens from lg up (FilterSheet). */}
             <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />

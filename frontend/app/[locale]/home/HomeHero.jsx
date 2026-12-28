@@ -379,12 +379,13 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         the page on scroll. It opens centred, half over the photo's lower edge,
         and its slot is sticky: it docks in the header's centre column, where
         every other page has its search, and city and filter stay with it. Its
-        width is that column: at most 34rem, and the row minus its padding, two
-        gaps and two 8rem sides (24rem, 26rem from lg; Header.jsx). */}
+        width is that column: at most 34rem, and the row minus its page-column
+        padding, two gaps and two 8rem sides (22rem; Header.jsx). From lg the
+        34rem is always the smaller. */}
     <div data-home-search-entry-desktop
       data-top-bar="always"
       className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
-      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
+      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-22rem))]">
         <DiscoverySearchBar wide {...bar}
           locationTestId="home-bar-location"
           searchTestId="home-search-entry-desktop"

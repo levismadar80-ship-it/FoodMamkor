@@ -139,7 +139,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
     formatDate(/** @type {string} */ (h.day), locale, String(h.day).slice(0, 4) === today.slice(0, 4) ? "long" : "longYear");
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12" data-testid="season-page">
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: t("heading") }]} />
       <PageTitle kind="page">{t("heading")}</PageTitle>
       <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{t("intro")}</p>

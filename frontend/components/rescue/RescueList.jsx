@@ -166,11 +166,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const pickedTypes = new Set([...filters].filter((key) => BAG_TYPE_KEYS.includes(key)));
   const sheetFilters = new Set([...filters].filter((key) => !pickedTypes.has(key)));
   const setSheetFilters = (/** @type {Set<string>} */ next) => setFilters(new Set([...pickedTypes, ...next]));
-  const selectedCount = sheetFilters.size + Number(order !== "time");
   const savedCityOffered = useSavedCityOffer(savedCity, commitCity);
   // From lg the sort is on the row, so a panel with no day, hour or diet to offer
   // would be empty, and there is no «סינון».
   const isDesktop = useMediaQuery("(min-width: 1024px)") === true;
+  // The panel counts what it holds: from lg not the sort.
+  const selectedCount = sheetFilters.size + Number(!isDesktop && order !== "time");
   const held = counts ? rescueSheetKeys(counts, sheetFilters) : { days: [], hours: [], diets: [] };
   const { connected: unified, open: panelOpen, onClose: closePanel } = useMobileDiscoveryPanel({
     route: "/rescue",
@@ -248,7 +249,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       {/* The full page has one row of controls, and it stays on screen while the
           bags scroll, as on every list page (Sapir 26/12). */}
       {limit ? <div>{cityButton}</div> : (
-        <DiscoveryBar phoneChips testId="rescue-controls" slots={{ chipRow: "max-md:-mx-4 max-md:px-4", end: "max-lg:hidden" }}
+        <DiscoveryBar phoneChips testId="rescue-controls"
+          // Below lg the kinds are the row; without them it is an empty band.
+          className={typeRow ? undefined : "max-lg:!hidden"} slots={{ chipRow: "max-md:-mx-4 max-md:px-4", end: "max-lg:hidden" }}
           chipRow={typeRow} end={hasBags && sortable ? sortField() : null} />
       )}
       {unified && panelOpen && (
