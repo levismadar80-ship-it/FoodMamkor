@@ -258,18 +258,18 @@ async function clickCentremostCluster(
     (els, { c, box }) => {
       let hit: { x: number; y: number } | null = null;
       let bestDistance = Number.POSITIVE_INFINITY;
-      els.forEach((el) => {
+      for (const el of els) {
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0) return;
+        if (r.width === 0 || r.height === 0) continue;
         const x = r.x + r.width / 2;
         const y = r.y + r.height / 2;
-        if (x < box.x || x > box.x + box.width || y < box.y || y > box.y + box.height) return;
+        if (x < box.x || x > box.x + box.width || y < box.y || y > box.y + box.height) continue;
         const d = Math.hypot(x - c.x, y - c.y);
         if (d < bestDistance) {
           bestDistance = d;
           hit = { x, y };
         }
-      });
+      }
       return hit;
     },
     { c: centre, box: mapBox },

@@ -9,7 +9,7 @@
  *           golden/08-owner-sweep-and-privacy.spec.ts
  * History:  MEH-4503 (moved out of flows/73 when the weekly sweep reused it).
  */
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page, type Request } from "@playwright/test";
 import {
   BUSINESS_FEATURES,
   DASHBOARD_FRAME_PAGES,
@@ -91,11 +91,11 @@ export function watchFailedReads(page: Page, origin: string): string[] {
   page.on("request", (req) => {
     if (ours(req.url())) out.n += 1;
   });
-  for (const done of ["requestfinished", "requestfailed"] as const) {
-    page.on(done, (req) => {
-      if (ours(req.url())) out.n -= 1;
-    });
-  }
+  const onDone = (req: Request) => {
+    if (ours(req.url())) out.n -= 1;
+  };
+  page.on("requestfinished", onDone);
+  page.on("requestfailed", onDone);
   page.on("response", (res) => {
     const u = new URL(res.url());
     if (u.origin !== origin || !u.pathname.startsWith("/api/")) return;

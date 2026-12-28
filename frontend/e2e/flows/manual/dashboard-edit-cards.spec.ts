@@ -110,7 +110,8 @@ const FULL = {
   owner_photo_url: "https://res.cloudinary.com/demo/image/upload/owner.jpg",
 };
 
-type Overrides = Partial<typeof FULL> & Record<string, unknown>;
+type NullableFields = "city" | "phone" | "whatsapp" | "primary_contact_method";
+type Overrides = Partial<Omit<typeof FULL, NullableFields>> & Partial<Record<NullableFields, string | null>> & Record<string, unknown>;
 const profile = (o: Overrides = {}) => ({ ...FULL, ...o });
 
 type EditOpts = {
