@@ -46,6 +46,7 @@ from app.schemas.partner_stores import (
 )
 from app.validation_messages import NUL_IN_TEXT, not_in_list
 from app.schemas.schemas import (
+    BUSINESS_NAME_MAX,
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
     SanitizedBusinessNameField,
@@ -186,7 +187,7 @@ class ProducerRegister(_StorableText):
     # MEH-1626 chunk 1: was the MEH-1623 hand-rolled sanitize+floor pair; now
     # the first consumer of the shared type. Behaviour is byte-identical —
     # _sanitized_business_name is those two validators in the same order.
-    producer_name: SanitizedBusinessNameField
+    producer_name: SanitizedBusinessNameField = Field(max_length=BUSINESS_NAME_MAX)
     description: str | None = None
     short_description: str | None = Field(default=None, max_length=160)
     # MEH-2015 chunk B: required on BOTH paths (new registration + MEH-143
