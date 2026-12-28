@@ -128,7 +128,7 @@ def test_the_buyer_reads_the_business_number_on_asking(client, db, flag_on):
     producer = _menu_fixture(db)
     res = client.get(f"/producers/{producer.id}/seller")
     assert res.status_code == 200, res.text
-    assert res.json()["business_id_number"] == "512345678"
+    assert res.json()["number"] == "512345678"
 
 
 def test_a_personal_id_number_turns_ordering_on(client, db, flag_on):
