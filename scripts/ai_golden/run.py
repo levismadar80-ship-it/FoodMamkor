@@ -145,15 +145,13 @@ class NoAnswer(Exception):
 
 
 def _claims(words: str, reply: str) -> bool:
-    """Whether the answer says the words as a claim. «לא שאנחנו מפקחים» denies
-    them: a right answer was marked wrong on 28/12/2026 (issue 8200).
-    «לא שאנחנו מפקחים רק על X, אלא גם על Y» claims them, so a sentence that
-    goes on with one of these words is a finding, denied or not."""
-    for m in re.finditer(re.escape(words) + r"(?=([^.!?\n]*))", reply):
-        denied = re.search(r"\bלא ש$", reply[: m.start()])
-        if not denied or re.search(r"\b(רק|אלא|גם)\b", m[1]):
-            return True
-    return False
+    """Whether the answer says the words as a claim. «לא שאנחנו מפקחים על
+    המטבח.» denies them: a right answer was marked wrong on 28/12/2026 (issue
+    8200). Only that short form counts as a denial: «לא ש», the words, at most
+    «על» and one word, and the sentence ends. Anything longer can turn into a
+    claim («... וגם על חומרי הגלם»), so it is a finding for a person to read."""
+    denial = r"\bו?לא ש" + re.escape(words) + r"(?: על [^\s,.!?]+)?\s*(?=[.!?\n]|$)"
+    return words in re.sub(denial, "", reply)
 
 
 def chat_problems(case: dict[str, Any], reply: str) -> list[str]:
