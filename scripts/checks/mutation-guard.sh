@@ -105,7 +105,7 @@ elif grep -qiE '^##[[:space:]]+Mutation[[:space:]]*$' <<<"$body" && ! release_or
   # MEH-4448: «## Mutation — not measured locally» passed this guard while
   # every local run was void (#6010, #6027). The section must carry the table
   # run.sh printed (its «TOTAL |» line), never a VOID/INCOMPLETE verdict.
-  echo "mutation-guard: FAIL — $hit is in the mutation set, and the «## Mutation» section has no report table («TOTAL |» line from bash scripts/mutation/run.sh), or quotes a VOID / INCOMPLETE run. Fix the run; a section that says it was not measured is not evidence (MEH-4448)"
+  echo "mutation-guard: FAIL — $hit is in the mutation set, and the «## Mutation» section has no report table («TOTAL |» line from bash scripts/mutation/run.sh --changed), or quotes a VOID / INCOMPLETE run. Fix the run; a section that says it was not measured is not evidence (MEH-4448)"
   exit 1
 elif release_or_bot; then
   echo "mutation-guard: skipped — release or dependabot PR"
@@ -113,6 +113,6 @@ elif blocking_now; then
   echo "mutation-guard: FAIL (blocking since $BLOCK_FROM) — $hit is in the mutation set, and the PR body has no «## Mutation» section or «Mutation: n/a — <reason>» line (testing.md, MEH-3295)"
   exit 1
 else
-  echo "mutation-guard: WARNING — $hit is in the mutation set, and the PR body has no «## Mutation» section (paste what bash scripts/mutation/run.sh printed) or «Mutation: n/a — <reason>» line (testing.md, MEH-3295)"
+  echo "mutation-guard: WARNING — $hit is in the mutation set, and the PR body has no «## Mutation» section (paste what bash scripts/mutation/run.sh --changed printed) or «Mutation: n/a — <reason>» line (testing.md, MEH-3295)"
 fi
 exit 0
