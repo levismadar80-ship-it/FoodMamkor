@@ -48,6 +48,7 @@ import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } fr
 import IconButton from "@/components/ui/IconButton";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Lightbox from "@/components/LazyLightbox"; // MEH-4467: the whole photo, on a tap
 import Pressable from "@/components/ui/Pressable";
 import { OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
@@ -213,6 +214,16 @@ export default function ProductSheet({
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925). Must sit
   // above the `if (!product) return null` below — hooks cannot be conditional.
   const [failedSrc, setFailedSrc] = useState(null);
+  // MEH-4467: the photo here is cropped; a tap opens all of it. While it is
+  // open the keys are the viewer's: Escape closes it and not the sheet too.
+  const [zoomed, setZoomed] = useState(false);
+  const zoomedRef = useRef(false);
+  const zoomRef = useRef(null);
+  const setZoom = (/** @type {boolean} */ on) => {
+    zoomedRef.current = on;
+    setZoomed(on);
+    if (!on) zoomRef.current?.focus();
+  };
 
   // MEH-2045. Paging is offered only when there is somewhere to page TO *and*
   // the caller wired the handlers — `total > 1` alone would render two dead
@@ -272,6 +283,7 @@ export default function ProductSheet({
     const releaseScroll = acquireScrollLock(document.body);
 
     const onKey = (e) => {
+      if (zoomedRef.current) return;
       if (e.key === "Escape") {
         onClose();
         return;
@@ -302,7 +314,7 @@ export default function ProductSheet({
   useEffect(() => {
     if (!canPage) return undefined;
     const onArrow = (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (zoomedRef.current || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       // In RTL, ArrowLeft advances and ArrowRight goes back — the same mapping
       // Lightbox.jsx:97-98 uses, and the one that matches which physical side
       // each logically-positioned chevron actually lands on. LTR is the mirror.
@@ -557,6 +569,7 @@ export default function ProductSheet({
             data-testid="product-sheet-media"
           >
             {hasPhoto ? (
+              <>
               <Image
                 src={img}
                 alt={product.name}
@@ -565,6 +578,16 @@ export default function ProductSheet({
                 sizes="(max-width: 768px) 100vw, 448px"
                 onError={() => setFailedSrc(img)}
               />
+              <Pressable
+                ref={zoomRef}
+                type="button"
+                onClick={() => setZoom(true)}
+                aria-label={t("producer.detail.sections.products.sheet_photo_enlarge")}
+                aria-haspopup="dialog"
+                data-testid="product-sheet-photo-enlarge"
+                className="absolute inset-0 cursor-zoom-in focus-ring"
+              />
+              </>
             ) : bare ? null : (
               // MEH-1305 E: the same typographic no-photo cell the grid uses —
               // the product's initial in Frank Ruhl on a bg-primary/[0.06]
@@ -655,6 +678,8 @@ export default function ProductSheet({
               </>
             )}
           </div>
+
+          {zoomed && hasPhoto && <Lightbox images={[product.image_url]} startIndex={0} onClose={() => setZoom(false)} />}
 
           <div className="flex flex-col gap-3 p-4">
             <Heading level={2} size={3} lang={hebrewLang(product.name)}>

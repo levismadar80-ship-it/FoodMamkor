@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 // MEH-4467 (Sapir 28/12): one photo at every width. From md it is as wide as
 // the screen, the name lies on it, and «כל התמונות (N)» opens the rest.
@@ -139,26 +139,33 @@ describe("ImageGallery imaged state — one photo at every width (MEH-4467)", ()
 });
 
 describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () => {
-  it("shows a counter chip (current/total), no progress bar and no dots", () => {
-    render(<ImageGallery images={urls(5)} />);
-    expect(screen.getByTestId("gallery-counter")).toHaveTextContent("1/5");
-    // Bottom-end since 22/12: at the top it stood beside the way back, and
-    // the arrow read as the gallery's «next».
-    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bend-4\b.*\bbottom-14\b/);
-    expect(screen.getByTestId("gallery-counter").className).not.toMatch(/\btop-/);
-    // 27/12: the business card covers the photo's last 44px, where the gold
-    // bar was; the counter says the same thing above it.
-    expect(screen.queryByTestId("gallery-progress")).not.toBeInTheDocument();
-    // dots + arrows removed — their aria-labels must no longer exist
-    expect(screen.queryByLabelText(/עבור לתמונה/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("תמונה קודמת")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("תמונה הבאה")).not.toBeInTheDocument();
-  });
+  const thumbs = () => screen.getAllByTestId("gallery-thumb");
 
-  it("omits the counter for a single image", () => {
-    render(<ImageGallery images={urls(1)} />);
+  it("2 photos: two small ones, the first marked; a tap shows the second", () => {
+    render(<ImageGallery images={urls(2)} />);
+    expect(thumbs()).toHaveLength(2);
+    expect(thumbs()[0]).toHaveAttribute("aria-current", "true");
+    fireEvent.click(thumbs()[1]);
+    expect(thumbs()[1]).toHaveAttribute("aria-current", "true");
+    expect(thumbs()[0]).not.toHaveAttribute("aria-current");
     expect(screen.queryByTestId("gallery-counter")).not.toBeInTheDocument();
   });
+  it("4 photos: all four, no «+N»", () => {
+    render(<ImageGallery images={urls(4)} />);
+    expect(thumbs()).toHaveLength(4);
+    expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
+  });
+  it("12 photos: three and «+9», named for all of them", () => {
+    render(<ImageGallery images={urls(12)} />);
+    expect(thumbs()).toHaveLength(4);
+    expect(thumbs()[3]).toHaveTextContent("+9");
+    expect(thumbs()[3]).toHaveAccessibleName(/12/);
+  });
+  it("one photo: no small ones", () => {
+    render(<ImageGallery images={urls(1)} />);
+    expect(screen.queryByTestId("gallery-thumbs")).not.toBeInTheDocument();
+  });
+
 });
 
 // MEH-2593: the phone hero is edge to edge and ~4:3. The -mx-4 on the shared
@@ -198,10 +205,11 @@ describe("ImageGallery backButton — the start corner (Sapir 22/12)", () => {
     expect(within(corner).queryByTestId("gallery-counter")).toBeNull();
   });
 
-  it("a business with a video: the counter stands above «סרטון», not on it", () => {
+  it("a business with a video: the small photos keep to the other corner", () => {
     render(<ImageGallery images={urls(3)} video={{ provider: "youtube", id: "abcdefghijk", url: "https://youtu.be/abcdefghijk", plays_in_page: true }} />);
-    expect(screen.getByTestId("gallery-counter").className).toMatch(/\bbottom-\[6\.5rem\]/);
+    expect(screen.getByTestId("gallery-thumbs").className).toMatch(/\bstart-4\b/);
   });
+
 
   it("no back button: no empty corner", () => {
     render(<ImageGallery images={urls(3)} />);

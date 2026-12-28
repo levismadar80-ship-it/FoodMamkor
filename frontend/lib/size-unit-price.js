@@ -1,0 +1,82 @@
+// @ts-check
+/**
+ * Module:   size-unit-price
+ * Purpose:  What a size of a product comes to per kilo, liter or piece, so the
+ *           sizes can be compared («פח 5 ליטר» 52 ₪ לליטר, «פח 1 ליטר» 65 ₪).
+ *           The amount is read from the size's own name; owners type it freely.
+ * Does NOT: guess. A name that says anything besides a container and one amount
+ *           (a gift box, a range «6-8 יחידות», «שתי תבניות») gives no number.
+ * Related:  components/public/ProductVariantsBlock.jsx (draws it)
+ * History:  MEH-4467 (creation, Sapir 28/12)
+ */
+
+/** Words before the amount that only name the container. */
+const CONTAINER = "(?:פח|בקבוק|צנצנת|כד|שקית|שק|קופסה|קופסת|מארז|חבילה|אריזה|זכוכית|מהודר|קטן|קטנה|גדול|גדולה|bottle|jar|bag|box|pack|tin|can)";
+/** «שלישית פח 1 ליטר» is three of them. */
+const MULTIPLE = /** @type {Record<string, number>} */ ({ זוג: 2, שלישית: 3, רביעית: 4, שישייה: 6, שישיית: 6 });
+const AMOUNT = String.raw`\d+(?:[.,]\d+)?|\d+/\d+|חצי|רבע`;
+/** Each unit: its dimension, and how many base units (gram, ml, piece) it is. */
+const UNITS = /** @type {[RegExp, "g" | "ml" | "piece", number][]} */ ([
+  [/^(?:ק[״"']?ג|קילו|קילוגרם|kg)$/i, "g", 1000],
+  [/^(?:גרם|גר['׳]?|ג['׳]|g|gr|gram|grams)$/i, "g", 1],
+  [/^(?:ליטר|ל['׳]|l|liter|litre|liters|litres)$/i, "ml", 1000],
+  [/^(?:מ[״"']?ל|מיליליטר|ml)$/i, "ml", 1],
+  [/^(?:יחידות|יח['׳]?|כדורים|pieces|units|pcs)$/i, "piece", 1],
+]);
+const NAME = new RegExp(
+  String.raw`^(?:(${Object.keys(MULTIPLE).join("|")})\s+)?(?:${CONTAINER}\s+)*(?:של\s+)?(${AMOUNT})\s*([^\s\d]+)(?:\s+במבצע)?$`,
+  "i",
+);
+
+/** @param {string} text */
+function amountOf(text) {
+  if (text === "חצי") return 0.5;
+  if (text === "רבע") return 0.25;
+  const [top, bottom] = text.split("/");
+  return bottom ? Number(top) / Number(bottom) : Number(text.replace(",", "."));
+}
+
+/**
+ * How much a size holds, or null when its name does not say it plainly.
+ * @param {string} name
+ * @returns {{ kind: "g" | "ml" | "piece", amount: number } | null}
+ */
+export function sizeAmount(name) {
+  const text = String(name ?? "").replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
+  const match = NAME.exec(text);
+  if (!match) return null;
+  const [, multiple, amount, word] = match;
+  const unit = UNITS.find(([re]) => re.test(word));
+  if (!unit) return null;
+  const total = amountOf(amount) * unit[2] * (multiple ? MULTIPLE[multiple] : 1);
+  return Number.isFinite(total) && total > 0 ? { kind: unit[1], amount: total } : null;
+}
+
+const KILO = 1000;
+const HUNDRED = 100;
+
+/**
+ * The price of each size per one unit, by the size's id. All sizes that are
+ * measured alike use ONE unit: kilo or liter once any of them reaches it, else
+ * 100 grams or ml. Empty unless two sizes at least can be compared.
+ * @param {{ id: string, name: string, shekels: number | string | null | undefined }[]} sizes
+ * @returns {Record<string, { shekels: number, unit: "kg" | "100g" | "liter" | "100ml" | "unit" }>}
+ */
+export function sizeUnitPrices(sizes) {
+  const read = sizes.flatMap((size) => {
+    const holds = sizeAmount(size.name);
+    const shekels = size.shekels === null || size.shekels === undefined || size.shekels === "" ? NaN : Number(size.shekels);
+    return holds && shekels > 0 ? [{ id: size.id, shekels, ...holds }] : [];
+  });
+  /** @type {ReturnType<typeof sizeUnitPrices>} */
+  const out = {};
+  for (const kind of /** @type {const} */ (["g", "ml", "piece"])) {
+    const alike = read.filter((size) => size.kind === kind);
+    if (new Set(alike.map((size) => size.amount)).size < 2) continue;
+    const big = alike.some((size) => size.amount >= KILO);
+    const per = kind === "piece" ? 1 : big ? KILO : HUNDRED;
+    const unit = kind === "piece" ? "unit" : kind === "g" ? (big ? "kg" : "100g") : big ? "liter" : "100ml";
+    for (const size of alike) out[size.id] = { shekels: Math.round((size.shekels / size.amount) * per * 100) / 100, unit };
+  }
+  return out;
+}

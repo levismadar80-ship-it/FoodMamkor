@@ -21,10 +21,11 @@ import { lineKey, needsChoice, variantsOf } from "@/lib/product-variants";
 import { formatPrice } from "@/lib/utils";
 import { variantCap } from "@/lib/daily-stock";
 import { agorotToShekels } from "@/lib/money";
+import { sizeUnitPrices } from "@/lib/size-unit-price";
 
 /**
  * @param {{
- *   product: { id: string, name: string, price_min?: number | string | null, variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[] | null },
+ *   product: { id: string, name: string, price_min?: number | string | null, price_unit?: string | null, variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[] | null },
  *   orderable?: { id: string, in_stock: boolean, variants?: { id: string, name: string, price_agorot: number, in_stock: boolean }[] } | null,
  *   picks?: Record<string, number>,
  *   onChange?: (key: string, qty: number) => void,
@@ -33,6 +34,7 @@ import { agorotToShekels } from "@/lib/money";
 export default function ProductVariantsBlock({ product, orderable = null, picks = {}, onChange }) {
   const t = useTranslations("product_variants");
   const tCart = useTranslations("producer.detail.order_cart");
+  const tUnit = useTranslations("price_unit");
   if (!needsChoice(product)) return null;
   const menuVariants = new Map(variantsOf(orderable ?? {}).map((v) => [v.id, v]));
   // Daily stock: a variant's own room, and the product's room less the
@@ -41,6 +43,14 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
     const others = variantsOf(product).reduce((sum, o) => (o.id === id ? sum : sum + (picks[lineKey(product.id, o.id)] ?? 0)), 0);
     return variantCap(/** @type {any} */ (menuVariants.get(id))?.left ?? null, /** @type {any} */ (orderable)?.left ?? null, others);
   };
+  const shekelsOf = (/** @type {any} */ v) => {
+    const menu = menuVariants.get(v.id);
+    return menu ? agorotToShekels(menu.price_agorot) : priceOf(product, v);
+  };
+  // Not for a product sold by weight: its price is per kilo already.
+  const perUnit = ["kg", "100g", "liter"].includes(String(product.price_unit))
+    ? {}
+    : sizeUnitPrices(variantsOf(product).map((v) => ({ id: v.id, name: v.name, shekels: shekelsOf(v) })));
   return (
     <section aria-labelledby="product-variants-title" data-testid="product-variants">
       <h3 id="product-variants-title" className="text-sm font-medium text-text">
@@ -50,14 +60,20 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
       <ul className="mt-2 divide-y divide-border-subtle">
         {variantsOf(product).map((v) => {
           const menu = menuVariants.get(v.id);
-          const price = formatPrice(menu ? agorotToShekels(menu.price_agorot) : priceOf(product, v));
+          const price = formatPrice(shekelsOf(v));
+          const each = perUnit[v.id];
           return (
             <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-3 py-2 min-h-[52px]" data-testid="product-variant-row">
               {/* A gap, not a margin: the price has its own span, so its inline
                   start is the side away from the name. */}
-              <span className={`flex min-w-0 flex-1 basis-28 items-baseline gap-2 ${v.in_stock ? "text-text" : "text-fg-muted"}`}>
+              <span className={`flex min-w-0 flex-1 basis-28 flex-wrap items-baseline gap-x-2 ${v.in_stock ? "text-text" : "text-fg-muted"}`}>
                 <span>{v.name}</span>
                 {price && <span>{price}</span>}
+                {each && (
+                  <span className="basis-full text-xs text-fg-muted" data-testid="product-variant-unit-price">
+                    {formatPrice(each.shekels)} {each.unit === "100ml" ? t("per_100ml") : tUnit(each.unit)}
+                  </span>
+                )}
               </span>
               {orderable && menu && onChange ? (
                 <OrderStepper

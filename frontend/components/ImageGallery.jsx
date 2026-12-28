@@ -34,6 +34,32 @@ export function carouselSlides(current, count) {
   return [...new Set([current, next, prev])];
 }
 
+/** The phone's small photos: four places, the last one «+N» when there are more. */
+const THUMBS_MAX = 4;
+/** @param {number} count */
+const thumbCount = (count) => (count > THUMBS_MAX ? THUMBS_MAX - 1 : count);
+
+/**
+ * One small photo over the big one (Baymard; Sapir approved 28/12): a visitor sees that there are
+ * more photos and what is in them; «1/3» said only how many.
+ * @param {{ src: string, label: string, on: boolean, more?: number, onClick: (e: any) => void }} props
+ */
+function Thumb({ src, label, on, more, onClick }) {
+  return (
+    <Pressable
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-current={on ? "true" : undefined}
+      className={`relative h-11 w-11 overflow-hidden rounded-md border-2 bg-background-alt shadow-sm focus-ring ${on ? "border-primary" : "border-white"}`}
+      data-testid="gallery-thumb"
+    >
+      <ImageWithFallback src={src} alt="" fill className="object-cover" sizes="44px" />
+      {more && <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-sm font-label-md text-white" dir="ltr">+{more}</span>}
+    </Pressable>
+  );
+}
+
 /**
  * A small copy (320px, our R2 copy) painted behind the hero while the full
  * photo loads, so the slot shows the photo softly at once instead of an empty
@@ -316,15 +342,21 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       </div>
     )}
     {images.length > 1 && (
-      <div
-        // 56px up: the business card covers the photo's last 44px on a phone.
-        // A business with a video has «סרטון» in that corner: the counter
-        // stands above it.
-        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-[6.5rem]" : "bottom-14"}`}
-        data-testid="gallery-counter"
-      >
-        {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}
-        {current + 1}/{images.length}
+      // 56px up: the business card covers the photo's last 44px on a phone.
+      // The start corner: «סרטון» has the end one.
+      <div className="absolute bottom-14 start-4 z-20 flex gap-1.5 md:hidden" data-testid="gallery-thumbs">
+        {images.slice(0, thumbCount(images.length)).map((src, i) => (
+          <Thumb key={src + i} src={src} label={t("thumb_aria", { n: i + 1 })} on={i === current} onClick={() => setCurrent(i)} />
+        ))}
+        {images.length > THUMBS_MAX && (
+          <Thumb
+            src={images[THUMBS_MAX - 1]}
+            label={t("view_all", { n: images.length })}
+            on={current >= THUMBS_MAX - 1}
+            more={images.length - THUMBS_MAX + 1}
+            onClick={(e) => openLightbox(Math.max(current, THUMBS_MAX - 1), e.currentTarget)}
+          />
+        )}
       </div>
     )}
     {images.length > 1 && (
@@ -365,7 +397,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     )}
     {/* MEH-339: «סרטון» on the cover. Phone: bottom-end (logo bottom-start,
         circles top-end). md+: top-start of the hero, the one free corner
-        there («כל התמונות» is bottom-end, the counter is phone-only). */}
+        there («כל התמונות» is bottom-end, the small photos are phone-only). */}
     <VideoChip
       video={video}
       producerName={producerName}
