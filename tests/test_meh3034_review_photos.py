@@ -160,10 +160,14 @@ def test_upload_fail_open_stores_a_clean_photo_and_its_small_copy(
     assert list(people_r2.objects) == [f"{pid}-320.jpg", f"{pid}.jpg"]
     sizes = [Image.open(io.BytesIO(p["Body"])).size for p in people_r2.objects.values()]
     assert sizes == [(320, 213), (900, 600)]
-    assert {p["CacheControl"] for p in people_r2.objects.values()} == {"public, max-age=86400"}
+    assert {p["CacheControl"] for p in people_r2.objects.values()} == {
+        "public, max-age=86400"
+    }
 
 
-def test_a_heic_is_refused_and_never_leaves_our_server(client, db, monkeypatch, people_r2):
+def test_a_heic_is_refused_and_never_leaves_our_server(
+    client, db, monkeypatch, people_r2
+):
     asked = []
     monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: asked.append(a))
     monkeypatch.setattr("app.routers.upload.settings.cloudinary_cloud_name", "demo")
@@ -436,17 +440,12 @@ def test_moderate_photo_reads_every_answer_shape():
     image = ok.sent[0]["messages"][0]["content"][0]
     assert image["source"]["type"] == "base64"
     assert (
-        review_photos.moderate_photo(_Client(_Msg(stop="refusal")), jpeg)
-        == "REJECTED"
+        review_photos.moderate_photo(_Client(_Msg(stop="refusal")), jpeg) == "REJECTED"
     )
     assert (
-        review_photos.moderate_photo(_Client(_Msg('{"status": "maybe"}')), jpeg)
-        is None
+        review_photos.moderate_photo(_Client(_Msg('{"status": "maybe"}')), jpeg) is None
     )
-    assert (
-        review_photos.moderate_photo(_Client(exc=RuntimeError("down")), jpeg)
-        is None
-    )
+    assert review_photos.moderate_photo(_Client(exc=RuntimeError("down")), jpeg) is None
     assert review_photos.moderate_photo(None, jpeg) is None
 
 
@@ -459,7 +458,9 @@ def test_a_review_takes_her_own_r2_photo_and_nobody_elses(client, db):
         _photo_url(author) + "?x=1",
         _photo_url(author).replace(".jpg", "-320.jpg"),
         _photo_url(author).replace("img.", "IMG."),
-        _photo_url(author).replace(people_photos.url_of("x")[:-5], "https://a.example/"),
+        _photo_url(author).replace(
+            people_photos.url_of("x")[:-5], "https://a.example/"
+        ),
         # Her own upload from before: a hidden photo that moved must not
         # come back under its old address.
         "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/"

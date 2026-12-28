@@ -239,19 +239,31 @@ _IMAGE_NAME = re.compile(r"image|photo|avatar|cover|logo|card|cert|_url$")
 _EXEMPT = {
     ("events", "registration_url"): "external sign-up link",
     ("experiences", "registration_url"): "external sign-up link",
-    ("producers", "reservation_url"): "external table-booking link, never a Cloudinary asset",
+    (
+        "producers",
+        "reservation_url",
+    ): "external table-booking link, never a Cloudinary asset",
     ("producers", "coverage_cta_enabled"): "boolean flag, matched on 'cover'",
     ("producers", "organic_certified"): "boolean flag, matched on 'cert'",
     # MEH-2312: the source store's own image URL (e.g. Firebase Storage), kept
     # for a later import; never uploaded to Cloudinary, so never destroyed.
     ("products", "source_image_url"): "third-party URL, never a Cloudinary asset",
     # MEH-4422: the address of a business's outside catalog (a sheet, a store).
-    ("catalog_connections", "source_url"): "outside catalog address, never a Cloudinary asset",
+    (
+        "catalog_connections",
+        "source_url",
+    ): "outside catalog address, never a Cloudinary asset",
     # MEH-3325: the link to the published Instagram / Facebook post.
     # MEH-3457: the website the owner imported from at sign-up.
-    ("producers", "import_source_url"): "the owner's own website, never a Cloudinary asset",
+    (
+        "producers",
+        "import_source_url",
+    ): "the owner's own website, never a Cloudinary asset",
     ("social_posts", "post_url"): "published post link on Meta, not Cloudinary",
-    ("billing_receipts", "document_url"): "receipt at the receipts provider, never a Cloudinary asset",
+    (
+        "billing_receipts",
+        "document_url",
+    ): "receipt at the receipts provider, never a Cloudinary asset",
 }
 
 

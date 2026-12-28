@@ -19,6 +19,7 @@ import pytest
 
 # ---------- MEH-291: availability_state consolidation (Phase 2) ----------
 
+
 class TestAvailabilityState:
     """Pause-only enum (2 values since MEH-2782) that consolidates is_available_today + availability_status.
 
@@ -34,6 +35,7 @@ class TestAvailabilityState:
     @staticmethod
     def _setup(db):
         from app.models import User
+
         user = make_user(db, role="producer")
         producer = make_producer(db)
         user.producer_id = producer.id
@@ -76,6 +78,7 @@ class TestAvailabilityState:
         self, client, db
     ):
         from datetime import timedelta
+
         user, producer = self._setup(db)
         future = (israel_today() + timedelta(days=10)).isoformat()
         resp = client.post(
@@ -104,6 +107,7 @@ class TestAvailabilityState:
 
     def test_auto_clear_past_vacation_normalizes_the_state(self, client, db):
         from datetime import timedelta
+
         producer = make_producer(db)
         producer.availability_state = "on_vacation"
         producer.vacation_until = israel_today() - timedelta(days=2)
@@ -117,6 +121,7 @@ class TestAvailabilityState:
 
     def test_vacation_until_preserved_through_state_round_trip(self, client, db):
         from datetime import timedelta
+
         user, producer = self._setup(db)
         future = (israel_today() + timedelta(days=14)).isoformat()
         # Set on_vacation with a date.
@@ -345,6 +350,7 @@ class TestFavoritesCount:
         # add a favorite
         u = make_user(db)
         from app.models.models import Favorite
+
         fav = Favorite(user_id=u.id, producer_id=p.id)
         db.add(fav)
         db.commit()
@@ -403,8 +409,12 @@ class TestContactClickTracking:
     def test_all_valid_methods_accepted(self, client, db):
         p = make_producer(db, status="approved")
         for method in ("phone", "instagram", "website", "email"):
-            resp = client.post(f"/producers/{p.id}/contact-click", json={"method": method})
-            assert resp.status_code == 204, f"method={method} returned {resp.status_code}"
+            resp = client.post(
+                f"/producers/{p.id}/contact-click", json={"method": method}
+            )
+            assert resp.status_code == 204, (
+                f"method={method} returned {resp.status_code}"
+            )
 
     def test_invalid_method_returns_422(self, client, db):
         p = make_producer(db, status="approved")
@@ -413,6 +423,7 @@ class TestContactClickTracking:
 
     def test_unknown_producer_returns_404(self, client, db):
         import uuid
+
         resp = client.post(
             f"/producers/{uuid.uuid4()}/contact-click",
             json={"method": "phone"},
@@ -510,6 +521,7 @@ class TestGetProducersMeRouteOrder:
         # (conftest.py:151-159) forces description="Test producer" + non-null
         # lat/lng, which would mask the NULL-field shape this test guards.
         from app.models.models import Producer
+
         producer = Producer(
             name="חוות מה-321",
             description=None,
@@ -539,11 +551,15 @@ class TestGetProducersMeRouteOrder:
     def test_get_me_with_null_created_at_returns_200(self, client, db):
         """MEH-321: created_at is nullable=True in DB — NULL must not crash serialization."""
         from sqlalchemy import text as sa_text
+
         user = make_user(db, role="producer")
         producer = make_producer(db)
         user.producer_id = producer.id
         db.commit()
-        db.execute(sa_text("UPDATE producers SET created_at = NULL WHERE id = :pid"), {"pid": str(producer.id)})
+        db.execute(
+            sa_text("UPDATE producers SET created_at = NULL WHERE id = :pid"),
+            {"pid": str(producer.id)},
+        )
         db.commit()
 
         resp = client.get("/producers/me", headers=auth_header(user))
@@ -568,15 +584,18 @@ class TestUploadGoogleAvatarOrNone:
 
     def test_none_input_returns_none(self):
         from app.routers.auth import _upload_google_avatar_or_none
+
         assert _upload_google_avatar_or_none(None) is None
 
     def test_empty_string_returns_none(self):
         from app.routers.auth import _upload_google_avatar_or_none
+
         assert _upload_google_avatar_or_none("") is None
 
     def test_no_r2_returns_url_unchanged(self, monkeypatch):
         from app.routers.auth import _upload_google_avatar_or_none
         from app.config import settings
+
         monkeypatch.setattr(settings, "r2_images_bucket", "")
         url = "https://lh3.googleusercontent.com/photo.jpg"
         assert _upload_google_avatar_or_none(url) == url
@@ -591,6 +610,7 @@ class TestUploadGoogleAvatarOrNone:
         the requested chunks from iter_bytes(...).
         """
         from unittest.mock import MagicMock
+
         resp = MagicMock()
         resp.raise_for_status.return_value = None
         resp.iter_bytes.return_value = iter(chunks)
@@ -602,14 +622,18 @@ class TestUploadGoogleAvatarOrNone:
     def test_httpx_error_is_fail_open(self, people_r2):
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
+
         with patch("httpx.stream", side_effect=Exception("network error")):
-            result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
+            result = _upload_google_avatar_or_none(
+                "https://lh3.googleusercontent.com/photo.jpg"
+            )
         assert result is None
 
     @staticmethod
     def _photo_bytes():
         import io
         from PIL import Image
+
         out = io.BytesIO()
         Image.new("RGB", (96, 96), (120, 80, 40)).save(out, format="JPEG")
         return out.getvalue()
@@ -617,10 +641,15 @@ class TestUploadGoogleAvatarOrNone:
     def test_r2_error_is_fail_open(self, people_r2):
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
+
         cm = self._fake_stream_cm([self._photo_bytes()])
         with patch("httpx.stream", return_value=cm):
-            with patch.object(people_r2, "put_object", side_effect=Exception("R2 down")):
-                result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
+            with patch.object(
+                people_r2, "put_object", side_effect=Exception("R2 down")
+            ):
+                result = _upload_google_avatar_or_none(
+                    "https://lh3.googleusercontent.com/photo.jpg"
+                )
         assert result is None
 
     def test_success_keeps_our_own_copy_in_r2(self, people_r2):
@@ -628,10 +657,13 @@ class TestUploadGoogleAvatarOrNone:
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
         from app.services import people_photos
+
         cm = self._fake_stream_cm([self._photo_bytes()])
         with patch("httpx.stream", return_value=cm):
             with patch("cloudinary.uploader.upload") as to_cloudinary:
-                result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
+                result = _upload_google_avatar_or_none(
+                    "https://lh3.googleusercontent.com/photo.jpg"
+                )
         to_cloudinary.assert_not_called()
         pid = people_photos.photo_id(result)
         assert pid is not None and pid.startswith("people/test/avatars/")
@@ -643,13 +675,18 @@ class TestUploadGoogleAvatarOrNone:
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
         from app.services.oauth_verifiers import MAX_AVATAR_BYTES
+
         # A real photo first, then padding (a JPEG reader ignores what follows
         # it), so without the cap this would be stored. 600 KiB x 2 = 1.2 MB.
         chunk = self._photo_bytes().ljust(600 * 1024, b"\x00")
         cm = self._fake_stream_cm([chunk, chunk])
         with patch("httpx.stream", return_value=cm):
-            result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
-        assert result is None, f"oversized stream must short-circuit (cap = {MAX_AVATAR_BYTES})"
+            result = _upload_google_avatar_or_none(
+                "https://lh3.googleusercontent.com/photo.jpg"
+            )
+        assert result is None, (
+            f"oversized stream must short-circuit (cap = {MAX_AVATAR_BYTES})"
+        )
         assert people_r2.objects == {}
 
 
@@ -670,19 +707,23 @@ class TestAuthEmailHtmlEscape:
         # MEH-301: send_verify_email now pre-flights resend_api_key; patch it
         # so the early-return guard doesn't short-circuit before send_email.
         from app.services import auth_emails as _ae
+
         monkeypatch.setattr(_ae.settings, "resend_api_key", "test-key")
 
         from app.services.auth_emails import send_verify_email
+
         hostile = "<script>alert(1)</script>"
         send_verify_email("u@example.com", hostile, "tok123")
 
         # Plain-text body keeps the raw name.
         assert hostile in captured["body"], "plain text must keep raw name"
         # HTML body has the escaped form, never the raw markup.
-        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in captured["html"], \
+        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in captured["html"], (
             "HTML body must contain the escaped name"
-        assert hostile not in captured["html"], \
+        )
+        assert hostile not in captured["html"], (
             "HTML body must not contain the unescaped name"
+        )
 
 
 class TestResetPasswordFlow:
@@ -691,44 +732,62 @@ class TestResetPasswordFlow:
     def test_happy_path(self, client, db):
         import secrets
         from datetime import timedelta
-        user = make_user(db, password="OldPass1!")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
+
+        user = make_user(
+            db, password="OldPass1!"
+        )  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
         token = secrets.token_urlsafe(32)
         user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = utc_now() + timedelta(hours=1)
         db.commit()
 
-        res = client.post("/auth/reset-password", json={"token": token, "new_password": "NewPass1!Long"})
+        res = client.post(
+            "/auth/reset-password",
+            json={"token": token, "new_password": "NewPass1!Long"},
+        )
         assert res.status_code == 200
         db.refresh(user)
         assert user.reset_token is None
 
         # old password must no longer work
-        login_old = client.post("/auth/login", json={"email": user.email, "password": "OldPass1!"})
+        login_old = client.post(
+            "/auth/login", json={"email": user.email, "password": "OldPass1!"}
+        )
         assert login_old.status_code == 401
 
         # new password must work
-        login_new = client.post("/auth/login", json={"email": user.email, "password": "NewPass1!Long"})
+        login_new = client.post(
+            "/auth/login", json={"email": user.email, "password": "NewPass1!Long"}
+        )
         assert login_new.status_code == 200
 
     def test_unknown_token_returns_404(self, client, db):
-        res = client.post("/auth/reset-password", json={"token": "nonexistent_token_abc", "new_password": "NewPass1!Long"})
+        res = client.post(
+            "/auth/reset-password",
+            json={"token": "nonexistent_token_abc", "new_password": "NewPass1!Long"},
+        )
         assert res.status_code == 404
 
     def test_expired_token_returns_410(self, client, db):
         import secrets
         from datetime import timedelta
+
         user = make_user(db)
         token = secrets.token_urlsafe(32)
         user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = utc_now() - timedelta(seconds=1)
         db.commit()
 
-        res = client.post("/auth/reset-password", json={"token": token, "new_password": "NewPass1!Long"})
+        res = client.post(
+            "/auth/reset-password",
+            json={"token": token, "new_password": "NewPass1!Long"},
+        )
         assert res.status_code == 410
 
     def test_check_reads_the_link_and_changes_nothing(self, client, db):
         import secrets
         from datetime import timedelta
+
         user = make_user(db)
         token = secrets.token_urlsafe(32)
         user.reset_token = one_time_secret.token_hash(token)
@@ -742,8 +801,16 @@ class TestResetPasswordFlow:
 
         user.reset_token_expires_at = utc_now() - timedelta(seconds=1)
         db.commit()
-        assert client.post("/auth/reset-password/check", json={"token": token}).status_code == 410
-        assert client.post("/auth/reset-password/check", json={"token": "nope"}).status_code == 404
+        assert (
+            client.post("/auth/reset-password/check", json={"token": token}).status_code
+            == 410
+        )
+        assert (
+            client.post(
+                "/auth/reset-password/check", json={"token": "nope"}
+            ).status_code
+            == 404
+        )
 
     def test_invalid_body_returns_422(self, client, db):
         res = client.post("/auth/reset-password", json={"token": "abc"})
@@ -752,10 +819,13 @@ class TestResetPasswordFlow:
     def test_short_password_returns_422(self, client, db):
         import secrets
         from datetime import timedelta
+
         user = make_user(db)
         token = secrets.token_urlsafe(32)
         user.reset_token = one_time_secret.token_hash(token)
         user.reset_token_expires_at = utc_now() + timedelta(hours=1)
         db.commit()
-        res = client.post("/auth/reset-password", json={"token": token, "new_password": "short"})
+        res = client.post(
+            "/auth/reset-password", json={"token": token, "new_password": "short"}
+        )
         assert res.status_code == 422

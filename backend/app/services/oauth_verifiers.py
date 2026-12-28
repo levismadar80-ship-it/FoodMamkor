@@ -103,7 +103,9 @@ def upload_google_avatar_or_none(picture_url: str | None) -> str | None:
                         MAX_AVATAR_BYTES,
                     )
                     return None
-        square = people_photos.clean_photo(bytes(contents), "google", people_photos.AVATARS)
+        square = people_photos.clean_photo(
+            bytes(contents), "google", people_photos.AVATARS
+        )
         if square is None:
             raise review_photos.Unreadable("google")
         # No account exists yet, so the owner part of the id is random; a later

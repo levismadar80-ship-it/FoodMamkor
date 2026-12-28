@@ -256,7 +256,7 @@ async def upload_avatar(
         await run_db_worker_for_session(
             db,
             destroy_image,
-            old_url,
+            str(old_url),
             context="upload.upload_avatar old photo",
             db=db,  # MEH-3247
         )
@@ -335,7 +335,7 @@ async def _store_owner_photo(
         await run_db_worker_for_session(
             db,
             destroy_image,
-            old_url,
+            str(old_url),
             context="upload.owner_photo old photo",
             db=db,  # MEH-3247
         )
@@ -523,7 +523,9 @@ async def _clean_person_photo(contents: bytes, kind: str) -> bytes:
 
     sniffed = _sniff_image_type(contents[:32]) or ""
     try:
-        jpeg = await asyncio.to_thread(people_photos.clean_photo, contents, sniffed, kind)
+        jpeg = await asyncio.to_thread(
+            people_photos.clean_photo, contents, sniffed, kind
+        )
     except review_photos.Unreadable:
         jpeg = None
     if jpeg is None:
