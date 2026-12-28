@@ -1266,11 +1266,17 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   photo or without, all the badges are one row under it, Sapir 28/12).
   - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
-    bare 48px circles beside it; from 3 they are the named grid with «עוד».
+    bare 48px circles beside it; from 3 they are the icon row below.
     «להזמנה» is the floating pill alone, on screen from the start.
     The clock line has the look and the start edge of the facts above it, with
     no divider between them (Sapir 28/12).
-  - Does not: the contact button and the named grid, as in the desktop card.
+  - Does not: the contact button, and the icon row under it.
+  - The icon row, at every width (Sapir 28/12): known icons stand alone (44px to
+    tap, the name in `aria-label` and on hover), three and «עוד» from five up.
+    Names come back when «עוד» is open, or when a shown channel is not in
+    `KNOWN_ICONS` (`ContactCard.jsx`: an order form, a table booking, a group).
+  - The phone's photo is 60vw high (was 78vw), so that the products start on the
+    first screen. Measured on the live businesses at 390×664, 28/12.
   - The description is cut after two lines with «עוד» at their end, only when
     text is really hidden (`BusinessTagline.jsx`, Sapir 28/12).
 - **Business page from `md` (MEH-4467, Sapir 28/12/2026, «שם על תמונה

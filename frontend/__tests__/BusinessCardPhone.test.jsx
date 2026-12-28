@@ -63,24 +63,35 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     expect(screen.getByTestId("site-order-contact")).toHaveAttribute("href", expect.stringContaining("instagram.com/abc"));
   });
 
-  it("three channels: names under the circles, the main one first, and its click is counted", () => {
+  it("three channels people know: icons alone with a name for a screen reader, the main one first, and its click is counted", () => {
     card({ ...two, facebook: "https://facebook.com/abc" });
     expect(channels().map((c) => c.getAttribute("data-testid"))).toEqual([
       "contact-channel-whatsapp",
       "contact-channel-phone",
       "contact-channel-facebook",
     ]);
-    expect(channels()[0]).toHaveTextContent("וואטסאפ");
+    expect(channels()[0]).toHaveTextContent("");
+    expect(channels()[0]).toHaveAccessibleName("וואטסאפ");
     expect(screen.queryByTestId("contact-channels-more")).toBeNull();
     fireEvent.click(channels()[0]);
     expect(tracked).toHaveBeenCalledWith(7, "whatsapp");
   });
 
-  it("many channels: three and «עוד»; open shows them all", () => {
+  it("a channel with no known icon in the row: every name is back", () => {
+    card({ ...two, external_order_form: "https://forms.gle/abc" });
+    expect(channels().map((link) => link.textContent).every(Boolean)).toBe(true);
+  });
+
+  it("many channels: three icons and «עוד»; open shows them all, with names; closed again, icons", () => {
     card(ten);
+    const more = screen.getByTestId("contact-channels-more");
     expect(channels()).toHaveLength(3);
-    fireEvent.click(screen.getByTestId("contact-channels-more"));
+    expect(channels()[0]).toHaveTextContent("");
+    fireEvent.click(more);
     expect(channels()).toHaveLength(7);
+    expect(channels().map((link) => link.textContent).every(Boolean)).toBe(true);
+    fireEvent.click(more);
+    expect(channels()[0]).toHaveTextContent("");
   });
 
   it("no channel: the clock line alone; no channel and no slot: nothing at all", () => {
