@@ -15,6 +15,7 @@ import api from "@/lib/api";
 import { formatEventDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import StatusPage from "@/components/StatusPage";
 import DeadEmailLink from "@/components/DeadEmailLink";
 import { WarningCircle } from "@phosphor-icons/react";
@@ -49,6 +50,15 @@ function Unreadable({ missing, onRetry }) {
       title={title}
       primary={{ label: tErr("retry"), testid: "registration-cancel-retry", onClick: onRetry }}
     />
+  );
+}
+
+/** A button still loading: as wide and tall as the words it will hold. */
+function ButtonShape({ children }) {
+  return (
+    <SkeletonBlock as="div" className="min-h-touch border border-transparent px-6 py-3 rounded-full font-medium">
+      <span className="invisible">{children}</span>
+    </SkeletonBlock>
   );
 }
 
@@ -134,14 +144,18 @@ export default function CancelRegistrationClient({ token }) {
 
   if (!info || state === "loading") {
     return (
-      // As tall as the loaded page: it is centred, so a short placeholder moved
-      // everything when the answer came (layout shift 0.105 on a phone, MEH-4467).
+      // The loaded page's own sizes: it is centred, so any difference in height
+      // moves everything when the answer comes (layout shift 0.105 on a phone,
+      // MEH-4467). The title is two lines, and the buttons hold their real words,
+      // hidden, in the same row, so they follow the copy and the screen width.
       <StatusPage testid="registration-cancel" icon="seed">
         <div aria-busy="true">
-          <SkeletonBlock as="div" className="h-16 w-64 rounded mx-auto mb-3" />
-          <SkeletonBlock as="div" className="h-7 w-40 rounded mx-auto" />
-          <SkeletonBlock as="div" className="h-12 rounded-full mt-8" />
-          <SkeletonBlock as="div" className="h-12 rounded-full mt-3 sm:hidden" />
+          <SkeletonBlock as="div" className="h-20 w-64 rounded mx-auto mb-3" />
+          <SkeletonBlock as="div" className="h-7 w-48 rounded mx-auto" />
+          <ActionRow className="mt-8 gap-3 sm:mx-auto">
+            <ButtonShape>{t("confirm")}</ButtonShape>
+            <ButtonShape>{t("back_event")}</ButtonShape>
+          </ActionRow>
         </div>
       </StatusPage>
     );
