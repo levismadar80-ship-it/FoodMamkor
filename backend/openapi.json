@@ -16473,7 +16473,7 @@
             "type": "boolean"
           },
           "business_id_number": {
-            "default": "",
+            "default": "יופיע אחרי רענון הדף",
             "title": "Business Id Number",
             "type": "string"
           },

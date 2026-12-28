@@ -3,7 +3,7 @@
 // not in the visible text, «not a party» is. Open: the full seller line and
 // the law line. The same control on the order page, after the order.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 import api from "@/lib/api";
 import NotAPartyLine from "@/components/public/NotAPartyLine";
 import SellerDetails from "@/components/public/SellerDetails";
-import { loadBagSeller, loadGroupBuySeller, loadSignupSeller } from "@/lib/seller-details";
+import { loadBagSeller, loadGroupBuySeller, loadOrderSeller, loadSignupSeller } from "@/lib/seller-details";
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 
@@ -148,6 +148,27 @@ describe("SellerDetails that load on opening", () => {
     fireEvent.click(retry);
     await waitFor(() => expect(details().textContent).toContain(NUMBER));
     expect(screen.queryByTestId("line-error")).toBeNull();
+  });
+
+  // What the order form does: one instance per business (`key`), so a slow
+  // answer about the last business never fills the next one's panel.
+  it("another business while a read is on its way: the late answer is dropped", async () => {
+    let answerFirst = (/** @type {unknown} */ _value) => {};
+    get.mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }));
+    const form = (/** @type {string} */ id) => (
+      <NextIntlClientProvider locale="he" messages={he}>
+        <SellerDetails key={id} load={() => loadOrderSeller(id)} testId="line" />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(form("p1"));
+    fireEvent.click(screen.getByTestId("line-toggle"));
+    rerender(form("p2"));
+    get.mockResolvedValueOnce({ data: { name: "חוות הדס", number: null, city: null } });
+    fireEvent.click(screen.getByTestId("line-toggle"));
+    await waitFor(() => expect(details().textContent).toBe("המוכר: חוות הדס"));
+    await act(async () => answerFirst({ data: { name: "מאפיית שקד", number: NUMBER, city: null } }));
+    expect(details().textContent).toBe("המוכר: חוות הדס");
+    expect(get.mock.calls.flat()).toEqual(["/producers/p1/seller", "/producers/p2/seller"]);
   });
 
   it("each kind of sale reads its own address", async () => {

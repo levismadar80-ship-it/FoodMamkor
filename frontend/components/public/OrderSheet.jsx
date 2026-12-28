@@ -642,7 +642,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
           «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
           number, so a buyer's page asks for it only on that tap. The owner's own screens
           have it in the menu, empty until she types one (MEH-3763). */}
-      <SellerDetails name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} load={loadSeller} />
+      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} load={loadSeller} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ from datetime import datetime, time
 
 import pytest
 
+from app.schemas.product_order_offer import SELLER_NUMBER_AFTER_RELOAD
 from app.config import settings
 from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
@@ -110,7 +111,7 @@ def test_the_body_is_the_buyer_body_once_ordering_is_on(client, db, flag_on):
     assert public.status_code == preview.status_code == 200
     # MEH-4467: only her own preview carries the number (it can be her ID number).
     assert preview.json() == {**public.json(), "business_id_number": "512345678"}
-    assert public.json()["business_id_number"] == ""
+    assert public.json()["business_id_number"] == SELLER_NUMBER_AFTER_RELOAD
 
 
 def test_a_guest_gets_401(client, db, flag_on):

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from app.schemas.product_order_offer import SELLER_NUMBER_AFTER_RELOAD
 from app.config import settings
 from app.models.models import Producer, Product
 from app.models.product_orders import (
@@ -782,7 +783,7 @@ def test_the_sellers_number_leaves_only_when_asked_for(client, db, flag_on):
     assert menu.status_code == 200, menu.text
     assert "512345678" not in menu.text
     # A page opened before the change still parses the menu.
-    assert menu.json()["business_id_number"] == ""
+    assert menu.json()["business_id_number"] == SELLER_NUMBER_AFTER_RELOAD
     seller = client.get(f"/producers/{producer.id}/seller")
     assert seller.status_code == 200, seller.text
     assert seller.json() == {
