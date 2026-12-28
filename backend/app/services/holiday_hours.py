@@ -34,7 +34,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import HolidayHoursReminder, Producer, User
+from app.models import HolidayHoursReminder, Producer
 from app.schemas.schemas import _special_hours_validator
 from app.services.business_owner import link_still_hers, verified_owner
 from app.services import owner_email_prefs as prefs
