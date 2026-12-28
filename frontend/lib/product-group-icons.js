@@ -114,3 +114,24 @@ export function groupIcon(group) {
   if (group.icon === NO_ICON) return null;
   return group.icon && IDS.has(group.icon) ? group.icon : iconFromName(group.name);
 }
+
+/** The parts of a search or a name, without a mark or a lone «ו». @param {string} text */
+const searchParts = (text) => String(text || "").toLowerCase().replace(/[׳’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+
+/**
+ * The icons a search in the picker keeps, in the picker's order. Found by the
+ * icon's own name and by the words that match a group to it, so «ריבה» finds
+ * the jar. Any word of the search is enough («עוגת שוקולד» gives both), and a
+ * single letter counts only when it is the whole search.
+ * @param {string} query @param {(id: string) => string} nameOf the icon's name on the screen
+ */
+export function searchGroupIcons(query, nameOf) {
+  const all = searchParts(query);
+  if (all.length === 0) return GROUP_ICONS;
+  const long = all.filter((part) => part.length > 1);
+  const parts = long.length ? long : all;
+  return GROUP_ICONS.filter(({ id, words }) => {
+    const known = [nameOf(id), ...words].flatMap((word) => searchParts(word));
+    return parts.some((part) => known.some((word) => word.startsWith(part)) || words.some((word) => startsWith(part, word)));
+  });
+}

@@ -12,7 +12,7 @@ import en from "../messages/en.json";
 import api from "@/lib/api";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import ProductGroupChips from "@/components/public/ProductGroupChips";
-import { GROUP_ICONS, NO_ICON, groupIcon, iconFromName } from "@/lib/product-group-icons";
+import { GROUP_ICONS, NO_ICON, groupIcon, iconFromName, searchGroupIcons } from "@/lib/product-group-icons";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -44,6 +44,22 @@ describe("the icon a name gets", () => {
     expect(groupIcon({ name: "דבש", icon: "gift" })).toBe("gift");
     expect(groupIcon({ name: "דבש", icon: NO_ICON })).toBeNull();
     expect(groupIcon({ name: "דבש", icon: "from-the-future" })).toBe("honey");
+  });
+});
+
+describe("the search in the picker", () => {
+  const names = he.settings.products.organize.group_icons;
+  const find = (query, from = names) => searchGroupIcons(query, (id) => from[id]).map((icon) => icon.id);
+  it.each([
+    ["דבש", ["honey"]], ["ריבה", ["jar"]], ["ירקות", ["carrot"]], ["כובע", ["workshop"]], ["סדנת בישול", ["pot", "workshop"]],
+    ["עוגת שוקולד", ["cake", "chocolate"]], ["פלפלים", ["pepper"]], ["שמן זית", ["oil"]], ["אופניים", []],
+  ])("%s → %j", (query, ids) => expect(find(query)).toEqual(ids));
+  it("empty or only spaces keeps them all", () => {
+    for (const query of ["", "  "]) expect(find(query)).toHaveLength(GROUP_ICONS.length);
+  });
+  it("finds by the English name, in any case", () => expect(find("CAKE", en.settings.products.organize.group_icons)).toEqual(["cake"]));
+  it("every icon is found by its own name", () => {
+    for (const { id } of GROUP_ICONS) expect(find(names[id])).toContain(id);
   });
 });
 
@@ -85,6 +101,28 @@ describe("in the dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "קופסת מתנה" }));
     await waitFor(() => expect(sent()).toEqual([{ id: "g1", name: "לחמים" }, { id: "g2", name: "דבש", icon: "gift" }]));
     await waitFor(() => expect(screen.queryByTestId("product-group-icons")).toBeNull());
+  });
+
+  it("the search: many, one and none, open; cleared it shows them all again; a found icon is picked", async () => {
+    const rows = await open([{ id: "g1", name: "כללי" }]);
+    fireEvent.click(within(rows[0]).getByTestId("product-group-icon-open"));
+    const field = screen.getByRole("searchbox", { name: "חיפוש אייקון" });
+    expect(field).not.toHaveFocus();
+    const type = (value) => fireEvent.change(field, { target: { value } });
+    const status = screen.getByTestId("product-group-icon-status");
+    type("אופניים");
+    expect(screen.queryAllByTestId("product-group-icon")).toHaveLength(0);
+    expect(status).toHaveTextContent("אין אייקון שמתאים ל«אופניים».");
+    expect(screen.getByTestId("product-group-icon-none")).toBeInTheDocument();
+    type("");
+    expect(screen.getAllByTestId("product-group-icon")).toHaveLength(GROUP_ICONS.length);
+    expect(status).toBeEmptyDOMElement();
+    type("עוגת שוקולד");
+    expect(status).toHaveTextContent("נמצאו שני אייקונים");
+    type("ריבה");
+    expect(status).toHaveTextContent("נמצא אייקון אחד");
+    fireEvent.click(screen.getByTestId("product-group-icon"));
+    await waitFor(() => expect(sent()).toEqual([{ id: "g1", name: "כללי", icon: "jar" }]));
   });
 
   it("«בלי אייקון» on one group", async () => {
