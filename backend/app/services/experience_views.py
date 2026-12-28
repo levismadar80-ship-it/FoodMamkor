@@ -131,4 +131,5 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
         "moderation_suggestion": ex.moderation_suggestion,
         "admin_feedback": ex.admin_feedback,
         "rejection_reason": ex.rejection_reason,
+        "updated_at": ex.updated_at,
     }

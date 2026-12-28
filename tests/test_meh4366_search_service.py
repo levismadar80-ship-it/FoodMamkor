@@ -145,16 +145,18 @@ def test_every_producers_route_parameter_is_a_search_axis():
 def test_mcp_tool_searches_through_the_seam(db, monkeypatch):
     _world(db)
     calls = []
-    real = mcp_directory.search
+    real = mcp_directory.search_result
 
-    def spy(session, filters):
-        calls.append(filters)
-        return real(session, filters)
+    def spy(session, filters, **kwargs):
+        calls.append((filters, kwargs))
+        return real(session, filters, **kwargs)
 
-    monkeypatch.setattr(mcp_directory, "search", spy)
+    monkeypatch.setattr(mcp_directory, "search_result", spy)
     out = mcp_directory.search_businesses(db, {"query": "דבש"})
     assert len(calls) == 1
-    assert isinstance(calls[0], SearchFilters)
+    [(filters, kwargs)] = calls
+    assert isinstance(filters, SearchFilters)
+    assert kwargs == {"ai_fallbacks": False}  # MEH-4900: no AI step for an assistant
     assert out["total"] >= 1
 
 

@@ -10,11 +10,17 @@ after a WhatsApp code to the phone already on the draft, so a forwarded /v/
 link is not enough. A /c/ code claims as before.
 """
 
+import threading
+from datetime import timedelta
+
 import pytest
 
 from conftest import auth_header, make_producer, make_user
+from app.database import SessionLocal
 from app.models import Producer, User
+from app.models.models import PhoneOtpToken
 from app.services import share_links
+from app.utils.clock import utc_now
 
 CLAIM = "/producer-claim"
 PREVIEW = "/producer-claim/preview"
@@ -308,6 +314,41 @@ def test_five_codes_a_day_per_draft_across_accounts(client, db, monkeypatch):
     # 409, not 429: the page's own state, and errorMessage shows a 409's words.
     assert r.status_code == 409, r.text
     assert r.json()["detail"]["code"] == "claim_phone_code_daily_cap"
+
+
+def test_the_daily_cap_counts_codes_sent_at_the_same_moment(client, db, monkeypatch):
+    """The request waits for one that holds the business, then counts its code."""
+    monkeypatch.setattr("app.routers.producer_claim.CODES_PER_DAY", 1)
+    p = _draft(db)
+    code = _preview_code(client, make_user(db, role="admin"), p.id)
+    headers = auth_header(make_user(db, email="same-4370@example.com"))
+    producer_id, phone = p.id, p.phone
+    db.commit()
+    answers = []
+    first = SessionLocal()
+    try:
+        first.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
+        second = threading.Thread(
+            target=lambda: answers.append(
+                client.post(PHONE_CODE, json={"token": code}, headers=headers)
+            )
+        )
+        second.start()
+        second.join(timeout=1)
+        assert not answers, "it did not wait for the row"
+        first.add(
+            PhoneOtpToken(
+                producer_id=producer_id,
+                phone=phone,
+                code_hash="x" * 64,
+                expires_at=utc_now() + timedelta(minutes=10),
+            )
+        )
+        first.commit()
+    finally:
+        first.close()
+    second.join(timeout=20)
+    assert answers[0].status_code == 409, answers[0].text
 
 
 def test_a_second_send_kills_the_first_code(client, db, monkeypatch):

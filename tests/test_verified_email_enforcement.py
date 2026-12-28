@@ -82,7 +82,6 @@ def _recipe_payload(**overrides):
         "prep_time_min": 30,
         "cook_time_min": 35,
         "servings": 8,
-        "image_url": "https://res.cloudinary.com/demo/image/upload/sample.jpg",
         "product_ids": [],
     }
     payload.update(overrides)
@@ -116,7 +115,9 @@ class TestUnverifiedProducerBlocked:
         _assert_verify_detail(resp)
 
     def test_events_blocked(self, client, db):
-        self._assert_blocked(client, db, "/events", _event_payload, "ev-unv@example.com")
+        self._assert_blocked(
+            client, db, "/events", _event_payload, "ev-unv@example.com"
+        )
 
     def test_recipes_blocked(self, client, db):
         self._assert_blocked(

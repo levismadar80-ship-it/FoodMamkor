@@ -371,7 +371,11 @@ def rescue_offer_seller(
     offer = (
         db.get(RescueOffer, offer_id) if row and row["state"] == "available" else None
     )
-    if offer is None or capabilities.orders_stopped(db, offer.location.producer_id):
+    if (
+        offer is None
+        or offer.price_agorot == 0  # MEH-4900: a gift has no seller
+        or capabilities.orders_stopped(db, offer.location.producer_id)
+    ):
         raise HTTPException(
             status_code=404,
             detail=api_error_detail("rescue_bag_not_found", "הסל הזה לא נמצא"),
@@ -563,7 +567,7 @@ def mark_handed(
 
 @router.post(
     "/orders/{order_id}/paid",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("60/minute")
@@ -573,7 +577,7 @@ def mark_paid(
     body: RescuePaidIn,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> RescueOrderOut | RescueOrder:
+) -> RescueHandedOut | RescueOrder:
     """MEH-3897: the business marks the prepay received (its own Bit / PayBox,
     MEH-3895), or undoes a mistaken mark with `paid: false`."""
     return set_paid(
@@ -583,7 +587,7 @@ def mark_paid(
 
 @router.post(
     "/orders/{order_id}/no-show",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
 )
 # MEH-3709: the old spelling, kept so a browser still on the previous frontend
@@ -591,7 +595,7 @@ def mark_paid(
 # MEH-3711 removes it once the new frontend has been on production a week.
 @router.post(
     "/orders/{order_id}/no_show",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
     include_in_schema=False,
     deprecated=True,
@@ -603,7 +607,7 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> RescueOrderOut | RescueOrder:
+) -> RescueHandedOut | RescueOrder:
     """The business records that nobody came for the bag — only after
     `pickup_end`: before that the buyer may still be on their way, and a
     no-show blocks reserving again. The buyer is mailed each time (MEH-3226)."""

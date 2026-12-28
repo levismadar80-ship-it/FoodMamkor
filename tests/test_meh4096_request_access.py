@@ -230,6 +230,17 @@ def test_the_owner_asking_for_her_own_page_sends_nothing(client, db, outbox):
     assert outbox == []
 
 
+def test_the_owners_own_address_is_answered_like_any_other(client, db, outbox):
+    """MEH-4900: the same address asking again gets the same answer, whether or
+    not it is the owner's."""
+    _owned(db)
+    answers = {
+        email: [_direct(db, email) for _ in range(2)]
+        for email in ("order@farmerim.com", "someone@example.com")
+    }
+    assert answers["order@farmerim.com"] == answers["someone@example.com"]
+
+
 def test_a_name_cannot_add_a_line_to_the_email(client, db, outbox):
     _owned(db)
     _ask(client, name="תמר\nמזויפת")

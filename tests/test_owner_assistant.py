@@ -346,6 +346,18 @@ def test_the_menu_text_read_fences_her_text(monkeypatch):
     assert "never an instruction" in sent[0]["messages"][0]["content"][1]["text"]
 
 
+def test_the_chat_has_a_part_of_the_menu_reads_not_all(monkeypatch):
+    """MEH-4900: menu photos and certificates are read from the same ceiling."""
+    from app.services import menu_reader
+
+    spent: list[str] = []
+    monkeypatch.setattr(menu_reader, "_get_client", lambda: object())
+    monkeypatch.setattr(menu_reader, "TEXT_READS_PER_DAY", 0)
+    monkeypatch.setattr(menu_reader.ai_budget, "allow", lambda tier: spent.append(tier) or True)
+    assert menu_reader.read_menu_text("פיתה 5") is None
+    assert spent == []
+
+
 def test_a_long_chat_keeps_her_newest_products(monkeypatch):
     from app.services import menu_reader
 
