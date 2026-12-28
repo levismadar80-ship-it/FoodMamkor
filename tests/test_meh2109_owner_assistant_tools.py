@@ -464,6 +464,13 @@ def test_a_qr_question_never_gets_the_self_check_guide(
     [
         ("איפה העסק שלי מופיע?", "self_check", f"{_GUIDES}self-check"),
         ("אפשר לשלם לי עם קוד QR של ביט?", "getting_paid", f"{_GUIDES}getting-paid"),
+        # The wrong tag on a code that is not the card: getting-found does not
+        # cover it either, so the tag stays as the model wrote it.
+        ("איך לקוחות משלמים לי עם ברקוד?", "self_check", f"{_GUIDES}self-check"),
+        ("לשים QR של ביט ליד הקופה?", "self_check", f"{_GUIDES}self-check"),
+        ("איפה מוסיפים ברקוד למוצר?", "self_check", f"{_GUIDES}self-check"),
+        ("Can customers pay with a QR code?", "self_check", f"{_GUIDES}self-check"),
+        ("Where do I add a product barcode?", "self_check", f"{_GUIDES}self-check"),
         ("איך מדפיסים קוד QR?", "none", "תשובה."),
     ],
 )
@@ -471,6 +478,43 @@ def test_the_qr_correction_touches_nothing_else(db, monkeypatch, question, tag, 
     user, _ = _owner(db)
     _scripted(monkeypatch, [[_text(f"תשובה.\n[מדריך: {tag}]")]])
     assert _ask(db, user, question).reply.endswith(link)
+
+
+def test_a_wrong_guide_link_in_the_words_is_corrected_with_the_tag(db, monkeypatch):
+    user, _ = _owner(db)
+    share = "/producer/dashboard/share"
+    title = owner_guides._guides()["self_check"]["title"]
+    _scripted(
+        monkeypatch,
+        [
+            [
+                _text(
+                    f"הברקוד מחכה ב-{share}. עוד במדריך «{title}»: "
+                    f"{_GUIDES}self-check.\n[מדריך: self_check]"
+                )
+            ]
+        ],
+    )
+    right = owner_guides._guides()["getting_found"]["title"]
+    assert _ask(db, user, "איפה מורידים ברקוד לדוכן?").reply == (
+        f"הברקוד מחכה ב-{share}. עוד במדריך «{right}»: {_GUIDES}getting-found."
+    )
+
+
+def test_an_answer_that_links_both_guides_keeps_both(db, monkeypatch):
+    user, _ = _owner(db)
+    words = f"הברקוד: {_GUIDES}getting-found. איפה העסק מופיע: {_GUIDES}self-check."
+    _scripted(monkeypatch, [[_text(f"{words}\n[מדריך: self_check]")]])
+    assert _ask(db, user, "איך מדפיסים קוד QR?").reply == words
+
+
+def test_a_link_in_the_words_stays_when_the_question_is_not_on_the_card(
+    db, monkeypatch
+):
+    user, _ = _owner(db)
+    words = f"בודקים כך: {_GUIDES}self-check."
+    _scripted(monkeypatch, [[_text(f"{words}\n[מדריך: self_check]")]])
+    assert _ask(db, user, "איפה העסק שלי מופיע?").reply == words
 
 
 def test_the_prompt_says_which_guide_covers_the_qr_card():

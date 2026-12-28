@@ -201,7 +201,9 @@ def _end_with_guide(
     for block in texts:
         block.text, named = owner_guides.take_tags(block.text, rescue_on)
         found += named
-    found = owner_guides.right_paths(found, asked)
+    found, words = owner_guides.right_guide(found, [b.text for b in texts], asked)
+    for block, text in zip(texts, words, strict=True):
+        block.text = text
     # The tag can come as a block of its own, empty once it is taken: the link
     # goes on the last block that has words. No words at all, no link.
     worded = [b for b in texts if b.text.strip()]
