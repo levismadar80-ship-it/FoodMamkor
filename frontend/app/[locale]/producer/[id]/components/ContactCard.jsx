@@ -415,7 +415,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
   // `href` is written on each <a> (not spread) so the anchor stays a real,
   // keyboard-operable link to the linter as well as to the browser.
   const linkHref = (value) => (isPreview ? undefined : value);
-  const previewInert = isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {};
+  const previewInert = isPreview ? { role: "link", "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {};
 
   const onChannelClick = (e, { key }) => {
     if (isPreview) {

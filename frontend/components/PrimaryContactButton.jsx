@@ -83,7 +83,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
     <>
     <ExternalLink
       href={isPreview ? undefined : href}
-      {...(isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {})}
+      {...(isPreview ? { role: "link", "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {})}
       // MEH-2999: the button records its own click, every channel, so no
       // mount site can forget it again (the recipe page recorded nothing,
       // and a non-WhatsApp primary never unlocked the review form).
