@@ -5,16 +5,15 @@
  * Purpose:  The line above a list of businesses: how many there are and, on a
  *           phone, how to look at them: two in a row, one large card, or the
  *           map. The same line on home, /producers, a category or an area page
- *           and the map's sheet. Once it has scrolled away on a phone, a small
- *           «מפה» button floats above the bottom bar, unless the bar has «מפה»
- *           itself (BottomNav.jsx hides the button and opens this list's map).
+ *           and the map's sheet. While the list is on screen «מפה» in the phone's
+ *           bottom bar opens this list's map too (BottomNav.jsx).
  * Does NOT: change the wide screens: from md up the switch is not drawn and the
  *           floating map button is the one that was there.
  * Related:  lib/card-view.js (the choice), components/BusinessCardGrid.jsx (the
  *           lists that follow it), components/DiscoveryMapLink.jsx (the button).
  * History:  MEH-4467 (Sapir 28/12/2026).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { MapTrifold, Rows, SquaresFour } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -99,57 +98,24 @@ function ListViewSwitch({ mapHref, listHref }) {
   );
 }
 
-/** The header covers the top of the page; a line under it is not in sight. */
-const HEADER_PX = 112;
-
-/** True while the reader is inside the list: its top line went up out of sight
- *  and the site's footer is not on screen yet.
- *  @param {import("react").RefObject<HTMLElement | null>} ref */
-function useInsideList(ref) {
-  const [passed, setPassed] = useState(false);
-  const [footer, setFooter] = useState(false);
-  useEffect(() => {
-    const line = ref.current;
-    if (!line || typeof window.IntersectionObserver === "undefined") return undefined;
-    const top = new window.IntersectionObserver((entries) => {
-      const last = entries.at(-1);
-      if (last) setPassed(!last.isIntersecting && last.boundingClientRect.top < HEADER_PX);
-    }, { rootMargin: `-${HEADER_PX}px 0px 0px 0px` });
-    top.observe(line);
-    const end = new window.IntersectionObserver((entries) => setFooter(Boolean(entries.at(-1)?.isIntersecting)));
-    const siteFooter = document.querySelector("footer[data-site-footer]");
-    if (siteFooter) end.observe(siteFooter);
-    return () => {
-      top.disconnect();
-      end.disconnect();
-    };
-  }, [ref]);
-  return passed && !footer;
-}
-
 /**
  * @param {{
  *   children?: import("react").ReactNode, className?: string, "data-testid"?: string,
  *   mapHref?: string, mapLabel?: string, mapTestId?: string,
- *   listHref?: string, phoneOnlyMap?: boolean, attrs?: Record<string, string>,
+ *   listHref?: string, noFloatingMap?: boolean, attrs?: Record<string, string>,
  * }} props `children` is the count. On the map pass `listHref`; on a list the
- *   `map*` props. `phoneOnlyMap`: this list had no floating map button from md up.
+ *   `map*` props. `noFloatingMap`: this list had no floating map button from md up.
  */
-export default function BusinessListBar({ children, className = "", mapHref, mapLabel, mapTestId, listHref, phoneOnlyMap = false, attrs = {}, "data-testid": testId }) {
-  const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const inside = useInsideList(ref);
+export default function BusinessListBar({ children, className = "", mapHref, mapLabel, mapTestId, listHref, noFloatingMap = false, attrs = {}, "data-testid": testId }) {
   const ownMap = listHref === undefined ? mapHref ?? "/map" : null;
   useEffect(() => (ownMap ? offerListMap(ownMap) : undefined), [ownMap]);
   return (
     <>
-      <div ref={ref} data-testid={testId} {...attrs} className={`flex items-center gap-x-3 ${className}`}>
+      <div data-testid={testId} {...attrs} className={`flex items-center gap-x-3 ${className}`}>
         <div className="min-w-0 flex-1">{children}</div>
         <ListViewSwitch mapHref={mapHref} listHref={listHref} />
       </div>
-      {ownMap && (
-        <DiscoveryMapLink href={ownMap} label={mapLabel} testId={mapTestId} floating
-          onPhone={inside} phoneOnly={phoneOnlyMap} onOpen={noteLeftListForMap} />
-      )}
+      {ownMap && !noFloatingMap && <DiscoveryMapLink href={ownMap} label={mapLabel} testId={mapTestId} floating />}
     </>
   );
 }

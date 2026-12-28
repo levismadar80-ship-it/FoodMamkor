@@ -188,7 +188,7 @@ for (const locale of ["he", "en"] as const) {
 // no-loader assertion would test a prefetch that is switched off. What this
 // pins instead is the split itself: the link leaves the opportunities group
 // and lands in the events group. MEH-4821: a tab of the other group shows when
-// that group has something to show, since the phone's bar has one tab for both;
+// that group has something to show, since the phone's bar has one tab for all four;
 // so what is pinned here is the page and its one selected tab, not the row's length.
 const EVENTS_GROUP = /\/(events|experiences)$/;
 for (const locale of ["he", "en"] as const) {
@@ -202,8 +202,8 @@ for (const locale of ["he", "en"] as const) {
     // once it shows, a 0 below is not 0 merely because nothing rendered yet.
     await expect(liveH1(page)).toBeVisible({ timeout: 15_000 });
     const link = page
-      // Header on desktop, the pill on mobile (the header copy is hidden
-      // there); the first visible link into the events group either way.
+      // The first visible link into the events group: the footer's, or a tab
+      // of the other group while it has something to show.
       .locator(`a[href="${prefix}/events"], a[href="${prefix}/experiences"]`)
       .filter({ visible: true })
       .first();

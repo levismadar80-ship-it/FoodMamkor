@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-597 routes. admin: 182 · verified business owner: 22 · business owner: 118 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 134
+598 routes. admin: 182 · verified business owner: 22 · business owner: 118 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 135
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -331,6 +331,7 @@
 | POST | `/oauth/revoke` | anyone | 30 per 1 minute |
 | POST | `/oauth/token` | anyone | 600 per 1 minute |
 | GET | `/openapi-public.json` | anyone | 60 per 1 minute |
+| GET | `/opportunities-tab` | anyone | 60 per 1 minute |
 | POST | `/order-destinations/unsubscribe` | anyone | 20 per 1 hour |
 | GET | `/order-destinations/unsubscribe/one-click` | anyone | 60 per 1 hour |
 | POST | `/order-destinations/unsubscribe/one-click` | anyone | 300 per 1 hour |

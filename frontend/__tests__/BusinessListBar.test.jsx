@@ -86,29 +86,16 @@ describe("the choice of view", () => {
   });
 });
 
-describe("the floating map button on a phone", () => {
-  const scrolled = (top, isIntersecting = false) =>
-    act(() => observers[0].callback([{ isIntersecting, boundingClientRect: { top } }]));
-  const pill = () => screen.getByTestId("pill");
-
-  it("shows only while the line is above the screen and the footer is not on it", () => {
-    show(<><footer data-site-footer="" /><BusinessListBar mapHref="/map?category=bread" mapTestId="pill" /></>);
-    expect(pill()).toHaveClass("hidden");
-    scrolled(900); // still below the screen
-    expect(pill()).toHaveClass("hidden");
-    scrolled(-40);
-    expect(pill()).toHaveClass("inline-flex");
-    expect(pill()).toHaveAttribute("href", "/map?category=bread");
-    act(() => observers[1].callback([{ isIntersecting: true }]));
-    expect(pill()).toHaveClass("hidden");
-    act(() => observers[1].callback([{ isIntersecting: false }]));
-    scrolled(200, true);
-    expect(pill()).toHaveClass("hidden");
+describe("the floating map button", () => {
+  it("is on wide screens alone: a phone has «מפה» in the line and in the bottom bar", () => {
+    show(<BusinessListBar mapHref="/map?category=bread" mapTestId="pill" />);
+    expect(screen.getByTestId("pill")).toHaveClass("hidden", "md:inline-flex");
+    expect(screen.getByTestId("pill")).toHaveAttribute("href", "/map?category=bread");
   });
 
-  it("is not added to a wide screen where the page had none", () => {
-    show(<BusinessListBar mapHref="/map" mapTestId="pill" phoneOnlyMap />);
-    expect(pill()).toHaveClass("md:hidden");
+  it("is not added where the page had none", () => {
+    show(<BusinessListBar mapHref="/map" mapTestId="pill" noFloatingMap />);
+    expect(screen.queryByTestId("pill")).toBeNull();
   });
 });
 

@@ -160,13 +160,15 @@ async function fetchUpcomingEventsCapped() {
  */
 export async function getNavSupply() {
   const rescueOn = HUBS.rescue.enabled();
-  const [eventsUpcoming, experiences, groupBuys, rescue] = await Promise.all([
+  const [eventsUpcoming, experiences, groupBuys, rescue, tab] = await Promise.all([
     fetchUpcomingEventsCapped(),
     fetchCount("experiences"),
     fetchCount("groupBuys"),
     rescueOn ? fetchCount("rescue") : Promise.resolve(0),
+    /** @type {Promise<{ shown?: unknown } | null>} */ (readSupply("/opportunities-tab")),
   ]);
-  return supplyFromCounts({ eventsUpcoming, experiences, groupBuys, rescue });
+  const opportunitiesTab = typeof tab?.shown === "boolean" ? tab.shown : null;
+  return { ...supplyFromCounts({ eventsUpcoming, experiences, groupBuys, rescue }), opportunitiesTab };
 }
 
 /** Sitemap rule: list a hub only when it is known to have at least one item. */

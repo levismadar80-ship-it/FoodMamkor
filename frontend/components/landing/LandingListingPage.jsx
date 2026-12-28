@@ -43,7 +43,7 @@ export default function LandingListingPage({ jsonLd, heading, countLine, hubLabe
       )}
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: hubLabel }, { label: heading }]} />
       <PageTitle>{heading}</PageTitle>
-      <BusinessListBar mapHref={mapHref} phoneOnlyMap className="mt-3">
+      <BusinessListBar mapHref={mapHref} noFloatingMap className="mt-3">
         <p className="text-base text-fg-muted max-md:text-sm" data-testid="landing-count-line">
           {countLine}
         </p>

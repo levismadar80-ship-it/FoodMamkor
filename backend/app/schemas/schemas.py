@@ -1300,6 +1300,7 @@ from app.schemas.site import (  # noqa: E402
     StaticPageOut as StaticPageOut,
     StaticPageUpdate as StaticPageUpdate,
     StatsOut as StatsOut,
+    OpportunitiesTabOut as OpportunitiesTabOut,
     StoryCardUploadRequest as StoryCardUploadRequest,
     UserAdminOut as UserAdminOut,
     UserRoleUpdate as UserRoleUpdate,

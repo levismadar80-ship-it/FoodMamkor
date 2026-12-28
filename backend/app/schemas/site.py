@@ -425,6 +425,12 @@ class StatsOut(BaseModel):
     categories_count: int
 
 
+class OpportunitiesTabOut(BaseModel):
+    """Whether «הזדמנויות» is in the phone's bottom bar (GET /opportunities-tab)."""
+
+    shown: bool
+
+
 class NewsletterIn(BaseModel):
     email: EmailStr = Field(max_length=EMAIL_MAX_LENGTH)
 

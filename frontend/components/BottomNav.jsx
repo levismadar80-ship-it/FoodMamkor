@@ -17,7 +17,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { House, CalendarBlank, MapTrifold, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
+import { House, MapTrifold, Tag, User } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
@@ -25,8 +25,9 @@ import AccountSheet from "@/components/AccountSheet";
 import { itemsForSurface } from "@/lib/nav-registry";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
-import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
+import { isHubPath, opportunitiesHref } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
+import { useOpportunitiesTab } from "@/lib/use-opportunities-tab";
 import { noteLeftListForMap, useListMap } from "@/lib/card-view";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
@@ -60,21 +61,17 @@ const BAR_CLEARANCE = "calc(4.5rem + env(safe-area-inset-bottom, 0px))";
 const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none font-medium";
 // MEH-1703 chunk 3: the pill's destination sequence. Order lives HERE and not
 // in the registry because it genuinely differs per shell — the Header renders
-// none of them, this pill renders home/whatsOn/opportunities, and no single
+// none of them, this pill renders home/map/opportunities, and no single
 // declaration order describes both (the chunk-0 finding; see the SHAPE NOTE in
 // lib/nav-registry.js). The registry supplies identity — which items exist,
 // their hrefs and their i18n keys — and this array supplies sequence.
 //
-// Events appear only when the date-bound hub has supply. About stays in the
-// footer, so empty inventory does not substitute an unrelated destination.
-// MEH-3125 (Sapir 14/11): «הזדמנויות» (group buys + rescue bags) is a tab of
-// its own, present only while its group has supply.
-// MEH-4467 (Sapir 27/12): it stays its own tab beside «אירועים», and the map
-// moved to the line above each list (BusinessListBar.jsx) to make the room: גלו · אירועים ·
-// הזדמנויות · חשבון, and the cart after them (BottomNavCart) — the
-// Apple / Material cap of five. 28/12: with neither of the two, «מפה» is here
-// instead (גלו · מפה · חשבון), and a list's floating «מפה» is not drawn.
-const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "opportunities"];
+// MEH-4467 (Sapir 28/12): the bar is the same on every page and every day:
+// גלו · מפה · חשבון, and the cart after them (BottomNavCart). It never swaps a
+// tab for another, as Apple's guidelines ask. «הזדמנויות» (events, experiences,
+// group buys, surprise bags) joins once, after the map, and stays
+// (lib/use-opportunities-tab.js); with it the bar holds five, the Material cap.
+const BOTTOM_NAV_ORDER = ["home", "map", "opportunities"];
 // Icons stay shell-local for the same reason: the pill's 22px Phosphor set is
 // a rendering decision, not an identity one, and the Header uses none of them.
 const BOTTOM_NAV_ICONS = {
@@ -82,16 +79,8 @@ const BOTTOM_NAV_ICONS = {
   // word says what is there.
   home: House,
   map: MapTrifold,
-  whatsOn: CalendarBlank,
+  opportunities: Tag,
 };
-// MEH-3125: which hub group each gated pill tab opens (lib/hub-landing.js).
-const HUB_GROUP_BY_GATE = {
-  "listing-supply": HUB_GROUPS.whatsOn,
-  "opportunity-supply": HUB_GROUPS.opportunities,
-};
-// MEH-2965 / MEH-3125: each hub tab is current on every route of its own
-// group (isHubPath — segment boundary, so `/eventsx` is not the hub).
-
 // Both glyphs use the same 24px box. Blend outline and fill instead of
 // replacing the SVG or animating the icon's position, size, or rotation.
 function NavGlyph({ Icon, selected, route = false }) {
@@ -130,40 +119,27 @@ export default function BottomNav() {
     itemsForSurface("bottomNav", navState).map((entry) => [entry.item.id, entry]),
   );
 
-  // MEH-2965: the same four reads the Header makes for its «מה קורה» link
-  // (Header.jsx, MEH-2859). Each hook owns one endpoint, shares one request
-  // with every other consumer on the page, caches the answer per session and
-  // starts from the answer the server rendered (MEH-4060), so on a hard load
-  // the slot is right from the first frame. Only when the server had no answer
-  // do they start false and fail closed, rather than offering an empty hub.
-  const showEvents = useEventsNavGate();
-  const showExperiences = useExperiencesNavGate();
-  const showGroupBuys = useHubNavGate("groupBuys");
-  const showRescue = useHubNavGate("rescue");
-  // MEH-3125: one gate per group. «אירועים»
-  // answers to events + experiences only; «הזדמנויות» to the other two.
-  const supply = { events: showEvents, experiences: showExperiences, groupBuys: showGroupBuys, rescue: showRescue };
-  const gateOpen = {
-    "listing-supply": showEvents || showExperiences,
-    "opportunity-supply": showGroupBuys || showRescue,
+  // Where «הזדמנויות» leads: the first of its pages with something to show. Each
+  // hook shares its one request with the Footer and starts from the answer the
+  // server rendered (MEH-4060). None of them decides whether the tab is there.
+  const tabJoined = useOpportunitiesTab();
+  const supply = {
+    events: useEventsNavGate(),
+    experiences: useExperiencesNavGate(),
+    groupBuys: useHubNavGate("groupBuys"),
+    rescue: useHubNavGate("rescue"),
   };
 
   const listMap = useListMap();
-  /** @param {string} link */
-  const isActive = (link) => {
+  /** @param {{ id: string, href: string }} tab */
+  const isActive = ({ id, href }) => {
     const path = pathname || "/";
-    const [href] = link.split("?");
-    if (href === "/") return path === "/";
-    // MEH-2975: the hub tab's href is whichever hub route has supply, so the
-    // test is "is this a hub href", not "is this /events". MEH-3125: and only
-    // its own group's routes — on /rescue «הזדמנויות» is current, not «אירועים».
-    for (const group of Object.values(HUB_GROUPS)) {
-      if (isHubHref(href, group)) return isHubPath(path, group);
-    }
-    return path.startsWith(href);
+    if (id === "opportunities") return isHubPath(path);
+    const [page] = href.split("?");
+    return page === "/" ? path === "/" : path.startsWith(page);
   };
 
-  // 3 destination links + the account tab (rendered separately — it toggles
+  // The destination links + the account tab (rendered separately — it toggles
   // the sheet instead of navigating). Identity from the registry, sequence
   // from BOTTOM_NAV_ORDER, icons from BOTTOM_NAV_ICONS.
   //
@@ -171,28 +147,18 @@ export default function BottomNav() {
   // its `nav.explore` key left with MEH-3080 (11/12); the logo goes home there.
   const destinations = BOTTOM_NAV_ORDER.map((id) => byId.get(id))
     .filter(Boolean)
-    // The data gate stays here, as in the Header: the registry records THAT an
-    // item is gated on supply (`dataGate`) or gives its slot up to one that is
-    // (`yieldsTo`), not what the current supply is.
-    .filter(({ item, surface }) => {
-      if (item.dataGate in HUB_GROUP_BY_GATE) return gateOpen[item.dataGate];
-      return !surface.yieldsTo?.some((gate) => gateOpen[gate]);
-    })
+    .filter(({ item }) => item.dataGate !== "opportunities-tab" || tabJoined)
     .map((entry) => ({
       id: entry.item.id,
-      // MEH-2975: the hub tab lands on the first hub route whose supply gate
-      // is open, not on an empty «אירועים» when the supply is elsewhere.
       href:
-        entry.item.dataGate in HUB_GROUP_BY_GATE
-          ? hubLandingHref(supply, HUB_GROUP_BY_GATE[entry.item.dataGate])
+        entry.item.id === "opportunities"
+          ? opportunitiesHref(supply)
           : // Over a list, its own businesses on the map, as the button above it.
             (entry.item.id === "map" && listMap) || entry.item.href,
-      Icon: entry.item.id === "opportunities"
-        ? showGroupBuys && showRescue ? Tag : showGroupBuys ? UsersThree : ShoppingBagOpen
-        : BOTTOM_NAV_ICONS[entry.item.id],
+      Icon: BOTTOM_NAV_ICONS[entry.item.id],
       label: t(entry.surface.labelKey),
     }));
-  // The fourth tab. Unlike `destinations` above it is NOT dropped when absent:
+  // The last tab. Unlike `destinations` above it is NOT dropped when absent:
   // this tab is the sheet's only trigger, so a missing record is a registry
   // error rather than a runtime state, and it is asserted here so the failure
   // is loud and UNIFORM.
@@ -315,8 +281,7 @@ export default function BottomNav() {
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
       active ? "text-primary" : "text-fg-muted",
     ].join(" ");
-  const mapTab = destinations.some(({ id }) => id === "map");
-  const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(({ href }) => isActive(href));
+  const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(isActive);
   const slotCount = destinations.length + 1;
   const slotWidth = `calc((100% - ${slotCount - 1} * var(--bottom-tab-gap)) / ${slotCount})`;
 
@@ -359,7 +324,7 @@ export default function BottomNav() {
     <>
       <style
         data-flat-bottom-nav=""
-        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${BAR_CLEARANCE}}${mapTab ? "a[data-floating-map]{display:none}" : ""}}` }}
+        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${BAR_CLEARANCE}}}` }}
       />
       {/* The shell is as high as the room the bar takes, so the measured reserve
           protects the cookie banner, toasts and the map. Its fade keeps what
@@ -395,7 +360,7 @@ export default function BottomNav() {
             </span>
           )}
           {destinations.map((tab) => {
-            const active = isActive(tab.href);
+            const active = isActive(tab);
             const Icon = tab.Icon;
             const selected = active && !sheetOpen;
             return (

@@ -3472,6 +3472,7 @@ POST /reports/review           🌐 public (optional auth), rate-limited 5/day/I
 
 ```
 GET  /stats                      public — { producers_count, categories_count, cities_count }
+GET  /opportunities-tab          public — { shown }: whether «הזדמנויות» joined the phone's bottom bar. True from the first read that finds three businesses with something open (events, experiences, group buys, surprise bags); that read writes `admin_settings.opportunities_tab_since`, and it stays true (MEH-4467)
 POST /newsletter                 public — { email } → MEH-3300 double opt-in: writes NOTHING; a new
                                  address gets a confirmation email (signed token, scope
                                  `newsletter_confirm`, exp 48 h); an address that already agreed to

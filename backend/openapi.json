@@ -15331,6 +15331,20 @@
         "title": "OfferHit",
         "type": "object"
       },
+      "OpportunitiesTabOut": {
+        "description": "Whether «הזדמנויות» is in the phone's bottom bar (GET /opportunities-tab).",
+        "properties": {
+          "shown": {
+            "title": "Shown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shown"
+        ],
+        "title": "OpportunitiesTabOut",
+        "type": "object"
+      },
       "OptionGroupProductsIn": {
         "additionalProperties": false,
         "description": "Every dish that uses the group, from the group's side («להחיל על…»).",
@@ -54171,6 +54185,28 @@
         "summary": "Oauth Token",
         "tags": [
           "oauth"
+        ]
+      }
+    },
+    "/opportunities-tab": {
+      "get": {
+        "description": "Whether the phone's bottom bar has «הזדמנויות» (28/12/2026).",
+        "operationId": "get_opportunities_tab_opportunities_tab_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunitiesTabOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Opportunities Tab",
+        "tags": [
+          "marketing"
         ]
       }
     },

@@ -148,73 +148,33 @@ export const NAV_ITEMS = Object.freeze([
     href: "/map",
     surfaces: {
       listPhone: { labelKey: "nav.map", audience: "all" },
-      bottomNav: { labelKey: "nav.map", audience: "all", yieldsTo: ["listing-supply", "opportunity-supply"] },
+      bottomNav: { labelKey: "nav.map", audience: "all" },
     },
     only: "mobile",
     note:
       "MEH-4467 (Sapir 28/12): on a phone the map is one of the ways to look at a list of businesses, " +
-      "in the line above it (BusinessListBar.jsx). It is also a tab of the bottom bar while neither " +
-      "«אירועים» nor «הזדמנויות» has anything to show; either one takes its place (`yieldsTo`). " +
+      "in the line above it (BusinessListBar.jsx), and always a tab of the bottom bar. " +
       "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
   },
   // About has one public entry point in Footer, not a primary app tab.
   {
-    id: "whatsOn",
-    kind: "link",
-    href: "/events",
-    surfaces: {
-      // MEH-2965: «אירועים», not «מה קורה» — as a lone tab label the latter
-      // reads as a greeting (Sapir 12/11). An existing string; it names the
-      // hub's first tab, and the other three types are in the same tab row.
-      bottomNav: { labelKey: "nav.events", audience: "all" },
-    },
-    /**
-     * Data-gated on top of its audience, and on a WIDER predicate than the
-     * item it replaced: the link now names all four date-bound types, so it
-     * appears when ANY of them has supply, not only experiences. Absent,
-     * never disabled — the same shape as before.
-     *
-     * MEH-2859: this entry was `experiences` (`/experiences`,
-     * `nav.experiences`, gate `experiences-supply`) until the hub grew from
-     * two tabs to four. The destination moved to the hub itself, `/events`,
-     * because that is where all four are now reachable from.
-     *
-     * MEH-2975: `href` here is the hub's DEFAULT. Both shells render the link
-     * to the first hub route that has supply (lib/hub-landing.js), so a
-     * visitor does not open an empty «אירועים» tab when the supply is in
-     * another type.
-     *
-     * MEH-3125: narrowed again, to events + experiences. Group buys and
-     * rescue bags moved to the `opportunities` item below, with their own
-     * gate; `listing-supply` now means "events or experiences have supply".
-     */
-    dataGate: "listing-supply",
-    only: "mobile",
-    note:
-      "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
-      "its link row; on desktop the hub is reached from the Footer. " +
-      "Both platforms MEH-2965 to MEH-3080. Until 15/12 it took the pill's third slot " +
-      "from the about item (`yieldsTo`); About is now reached from the Footer only. The Footer still links " +
-      "/experiences separately and is untouched.",
-  },
-  {
-    // MEH-3125 (Sapir 14/11): group buys + rescue bags get their own entry,
-    // apart from events. Same shape as whatsOn: data-gated (absent, never
-    // disabled) on its OWN group's supply, and both shells render it to the
-    // first route of the group that has supply (lib/hub-landing.js).
+    // MEH-4467 (Sapir 28/12): one tab for events, experiences, group buys and
+    // surprise bags. It replaces the two tabs of MEH-3125, which came and went
+    // with the day's supply. It joins the bar once, by itself, when three
+    // businesses have something open (`opportunities-tab`,
+    // lib/use-opportunities-tab.js), and stays from then on.
     id: "opportunities",
     kind: "link",
     href: "/group-buys",
     surfaces: {
       bottomNav: { labelKey: "nav.opportunities", audience: "all" },
     },
-    dataGate: "opportunity-supply",
+    dataGate: "opportunities-tab",
     only: "mobile",
     note:
-      "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
-      "its link row; on desktop these pages are reached from the Footer. On the pill it is a fifth tab (Apple/Material cap), " +
-      "present only while a group buy is open or rescue bags are on today; the " +
-      "about item does not yield to it, only to whatsOn.",
+      "`href` is the default: the tab opens the first of the four pages that has something " +
+      "(lib/hub-landing.js). Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
+      "its link row; on desktop, and on a phone until the tab joins, these pages are reached from the Footer and the home page.",
   },
   {
     // MEH-4069 follow-up (Sapir 14/12): «העגלות שלי», the carts saved in this

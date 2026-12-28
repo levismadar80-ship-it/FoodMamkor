@@ -7,9 +7,8 @@ import { hydrated } from "./_hydrated";
  * WHAT IT CHECKS, in a real layout (BusinessListBar.test.jsx has the logic):
  *  1. The choice is painted on the first frame of the next page: a list that
  *     starts with two and turns into one would move under the finger.
- *  2. Once the line has scrolled away there is one «מפה» at the bottom: a tab of
- *     the bottom bar when neither events nor opportunities have anything, else a
- *     button floating clear of the bar.
+ *  2. Once the line has scrolled away «מפה» is still at hand, once: the tab of
+ *     the bottom bar, which opens this list's map.
  *  3. From the map, a view button returns to the same place in the list.
  *  4. On the large card a finger brings in a product with its name and price,
  *     clear of the dots, and a tap still opens the business.
@@ -48,17 +47,12 @@ test("the large card is kept from the list to home, from the first paint", async
 test("one «מפה» stays at hand once the line has scrolled away, and leads back to the same place", async ({ page }) => {
   await page.goto("/producers");
   const bar = page.getByTestId("bottom-nav");
-  // Which of the two depends on the server's events and opportunities.
-  const floating = page.getByTestId("producers-map-link");
-  const atHand = bar.getByRole("link", { name: "מפה" }).or(floating).filter({ visible: true });
+  const atHand = bar.getByRole("link", { name: "מפה" });
   await hydrated(page.getByTestId("list-view-map"), "map link");
-  await expect(floating).toBeHidden();
   await page.evaluate(() => window.scrollTo(0, 1200));
   await expect(page.getByTestId("list-view-map")).not.toBeInViewport();
-  await expect(atHand).toHaveCount(1);
-  const [button, box] = [(await atHand.boundingBox())!, (await bar.boundingBox())!];
-  const inBar = button.y >= box.y;
-  expect(inBar || button.y + button.height < box.y).toBe(true);
+  await expect(page.getByTestId("producers-map-link")).toBeHidden(); // the wide screens' button
+  await expect(atHand).toBeInViewport();
   const before = await page.evaluate(() => window.scrollY);
   await atHand.click();
   await expect.poll(() => new URL(page.url()).pathname).toBe("/map");

@@ -169,7 +169,7 @@ export default async function RegionLandingPage({ params }) {
       />
 
       <PageTitle kind="page">{heading}</PageTitle>
-      <BusinessListBar mapHref={`/map?category=${category.id}`} phoneOnlyMap className="mt-3">
+      <BusinessListBar mapHref={`/map?category=${category.id}`} noFloatingMap className="mt-3">
         <p className="text-base text-fg-muted max-md:text-sm" data-testid="region-count-line">
           {t("count_line", { count: total })}
         </p>
