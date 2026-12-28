@@ -797,6 +797,30 @@ def changes_self_test(tree: Callable, line: Callable, ok: dict) -> list[str]:
     commit()
     want("squashed, changed since", ["/a"], stale())
 
+    # Not known is not «unchanged»: a clone with no history, then a git that fails.
+    everyone = "All pages checked.\nChecked: 4 of 4 pages, not checked: none"
+    real = changes.git
+
+    def told(broken: str, answer: str | None) -> list[str]:
+        """What each row is worth, and whether the claim holds, when one git command answers this."""
+
+        def fake(base: Path, *args: str) -> str | None:
+            return answer if args[0] == broken else real(base, *args)
+
+        changes.git = fake
+        try:
+            now = rows_now(base, load(base), ok["date"])
+        finally:
+            changes.git = real
+        fault = "«unmeasured»" in changes.claim(everyone, now)
+        return [*(r["result"] for r in now), "refused" if fault else "accepted"]
+
+    lost = ["unmeasured"] * 4 + ["refused"]
+    want("a shallow clone without the commit", lost, told("rev-parse", "true"))
+    want("no blame for the row", lost, told("blame", None))
+    want("a diff that fails", lost, told("diff", None))
+    want("an empty diff", ["passed"] * 4 + ["accepted"], told("diff", ""))
+
     # A shared part and a window go stale with their own file.
     (parts / "ui").mkdir()
     (parts / "ui/Pill.jsx").write_text("1\n")
@@ -926,16 +950,18 @@ def claim_faults() -> list[str]:
 
 def rows_now(base: Path, rows: list[dict], today: str) -> list[dict]:
     """The rows with what they are worth today: `expired` after their days,
-    `changed` when their files changed since the check."""
+    `changed` when their files changed since the check, `unmeasured` when this
+    clone cannot tell (no such commit here, or git failed)."""
     days = valid_days(base)
-    moved = {(r["item"], r["check"]) for r in changes.changed_since(base, rows)[0]}
+    worth = {
+        (r["item"], r["check"]): word
+        for word, found in zip(
+            ("changed", "unmeasured"), changes.changed_since(base, rows), strict=True
+        )
+        for r in found
+    }
     return [
-        {
-            **r,
-            "result": "changed"
-            if (r["item"], r["check"]) in moved
-            else state_of(r, days, today),
-        }
+        {**r, "result": worth.get((r["item"], r["check"])) or state_of(r, days, today)}
         for r in rows
     ]
 
@@ -1051,7 +1077,7 @@ def main(argv: list[str]) -> int:
     known = {r["name"] for r in read_tsv(a.base / "docs/checks/not-checks.tsv")[1]}
     changed, unread = changes.changed_since(a.base, rows)
     print(f"עמודים שהשתנו מאז שנבדקו: {len(changed)}.")
-    stale = stale_part(changed, unread, changes.unrecorded(rows, known))
+    stale = stale_part(changed, len(unread), changes.unrecorded(rows, known))
     stale += skills.part(a.base, rows)
     if over := changes.over_the_page(a.base):
         stale += ["## מצויר מעל העמוד ולא ברשימת החלונות", ""]

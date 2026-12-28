@@ -53,7 +53,7 @@ COUNTED = re.compile(
 )
 CHECKED_NA = re.compile(r"(?im)^[>\s\-\[\]x]*checked:\W*n/a\W+\w.{9,}")
 # No valid result now: never looked at, too old, or its files changed since.
-OWED = {"unchecked", "expired", "changed"}
+OWED = {"unchecked", "expired", "changed", "unmeasured"}
 NONE = re.compile(r"(?i)^\W*(?:none|nothing|אין)?\W*$")
 QUOTED = re.compile(r"«[^»\n]*»|“[^”\n]*”|\"[^\"\n]*\"|`[^`\n]*`|(?m:^>.*$)")
 SCOPES = {
@@ -194,14 +194,14 @@ def seen_at(base: Path, row: dict) -> str | None:
     return blame.split()[0] if blame else None
 
 
-def changed_since(base: Path, rows: list[dict]) -> tuple[list[dict], int]:
-    """(checked page, part and window rows whose own code changed after the check, how many rows
+def changed_since(base: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(checked page, part and window rows whose own code changed after the check, the rows
     this clone could not compare: «not measured» is not «unchanged»)."""
     files = page_files(base)
     for named in (parts_on_disk(base), windows_on_disk(base)):
         files |= {item: {path} for item, path in named.items()}
-    diffs: dict[str, set[str]] = {}
-    out, unread = [], 0
+    diffs: dict[str, set[str] | None] = {}
+    out, unread = [], []
     for row in rows:
         if row["kind"] not in {"page", "part", "window"} or row["result"] not in {
             "passed",
@@ -209,13 +209,13 @@ def changed_since(base: Path, rows: list[dict]) -> tuple[list[dict], int]:
         }:
             continue
         sha = seen_at(base, row)
-        if sha is None:
-            unread += 1
-            continue
-        if sha not in diffs:
+        if sha is not None and sha not in diffs:
             names = git(base, "diff", "--name-only", sha, "HEAD", "--", "frontend")
-            diffs[sha] = set((names or "").splitlines())
-        if files.get(row["item"], set()) & diffs[sha]:
+            diffs[sha] = None if names is None else set(names.splitlines())
+        since = None if sha is None else diffs[sha]
+        if since is None:
+            unread.append(row)
+        elif files.get(row["item"], set()) & since:
             out.append(row)
     return out, unread
 
