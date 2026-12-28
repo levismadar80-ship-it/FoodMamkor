@@ -97,6 +97,7 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     # committed, and joined the waitlist after the cancel found nobody there.
     lock_item(db, item)
     was_active = reg.status == "registered"
+    was_waiting = reg.status == "waitlisted"
     # MEH-3314: a waitlisted visitor leaves the list with the same link.
     # MEH-4019: an interested one too («הסרה» in the date-opened email).
     if was_active or reg.status in ("waitlisted", "interested"):
@@ -115,7 +116,12 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     # so without it the count below still sees the cancelled party.
     db.flush()
     if not was_active:
-        return CancelMails(None, [])
+        # MEH-4467: she was offered a place and says no. The next one waiting
+        # hears of it now, not after some later cancel.
+        declined = was_waiting and reg.waitlist_offered_at is not None
+        return CancelMails(
+            None, waitlist.offer_open_places(db, item) if declined else []
+        )
     offers = waitlist.offer_places(
         db,
         item,
