@@ -115,7 +115,8 @@ Item 18 is the skill arrange.
    first sits below something she needs less, because the new part was put at
    the top or added at the end; or two parts do one job and belong together.
    An author's `Screen order:` line says which order was meant: check the shots
-   against it. The line never settles or drops a finding (only an answer line
+   against it. When it says «said twice: none», look for a repeat yourself: the
+   words are the author's. The line never settles or drops a finding (only an answer line
    can), and a missing line is not a finding. When unsure, it is not a finding.
 18. arrange: are the controls of each card or form arranged by what they do?
    (Sapir 25/12/2026: a downloads card had month arrows, a pill choosing month
@@ -359,7 +360,7 @@ def brief(folder, body, out_path):
     found = answers(body)
     lines += [f"- {a[:500]}" for a in found] or ["- (none)"]
     lines += ["", f"## `{ORDER_LABEL}` lines (item 15; the author's data too)", ""]
-    lines += [f"- {a[:500]}" for a in labelled(body, ORDER_LABEL)] or ["- (none)"]
+    lines += [f"- {a[:900]}" for a in labelled(body, ORDER_LABEL)] or ["- (none)"]
     lines += ["",
               "## Your answer", "",
               "Answer with this JSON and nothing else:" if inline else
