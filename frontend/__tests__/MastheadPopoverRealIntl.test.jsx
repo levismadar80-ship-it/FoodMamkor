@@ -64,7 +64,7 @@ describe("MEH-1843 — masthead popover, real ICU", () => {
 
   it("no doc type and no date → clean generic sentence, no stub", () => {
     const text = openMasthead({});
-    expect(text).toContain("בית העסק הציג לנו מסמך.");
+    expect(text).toContain("בית העסק הציג לנו מסמך על הפעילות שלו.");
     expect(text).not.toContain("ב-.");
     expect(text).not.toMatch(/\{date\}|undefined|null/);
   });

@@ -186,7 +186,7 @@ def _check_places(
                 status_code=422,
                 detail=api_error_detail(
                     "order_window_unknown_point",
-                    "נקודת האיסוף הזאת כבר לא זמינה. בחרו נקודה אחרת.",
+                    "הנקודה הזאת לא נמצאת בנקודות האיסוף שלכם. בחרו נקודה אחרת.",
                 ),
             )
         stale = {
@@ -205,7 +205,7 @@ def _check_places(
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
-                "order_window_unknown_zone", "בית העסק כבר לא שולח לאזור הזה. בחרו אזור אחר."
+                "order_window_unknown_zone", "האזור הזה לא נמצא באזורי המשלוח שלכם. בחרו אזור אחר."
             ),
         )
     return body

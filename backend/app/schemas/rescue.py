@@ -119,7 +119,7 @@ class RescueOfferCreate(BaseModel):
             and self.value_max_agorot is not None
             and self.value_min_agorot > self.value_max_agorot
         ):
-            raise ValueError("הערך המינימלי גדול מהערך המקסימלי")
+            raise ValueError("השווי הנמוך של הסל לא יכול להיות גדול מהשווי הגבוה")
         if (self.item_description or self.item_image_url) and not (
             self.item_name or self.product_id
         ):
