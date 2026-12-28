@@ -1,4 +1,4 @@
-import { test, expect } from "./_cloudinary-stub";
+import { test, expect, type Page } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
 import { checkSettled } from "./_check-settled";
 
@@ -32,7 +32,7 @@ const DECLARATIONS = 'input[type="checkbox"]:not([data-testid="social-consent-ch
 // (PR #6070, MEH-4450).
 test.use({ trace: "retain-on-failure" });
 
-async function reachStory(page) {
+async function reachStory(page: Page) {
   await page.goto("/register/producer");
   await page.getByTestId("register-account-name").fill("טסט מגדלת");
   await page.getByTestId("register-account-email").fill(`farmer+${Date.now()}@mehamakor.online`);

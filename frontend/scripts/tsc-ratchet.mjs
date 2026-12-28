@@ -1,13 +1,8 @@
 #!/usr/bin/env node
 // tsc ratchet for the e2e TypeScript project (MEH-581, Sapir 20/12).
 //
-// Why: `tsc --project tsconfig.e2e.json` reports ~96 pre-existing errors
-// across ~40 e2e files, so the CI job ran with `|| true` and caught nothing.
-// This freezes today's errors per (file, error code) in
-// tsc-ratchet-baseline.tsv. A count that RISES, or a new (file, code) pair,
-// fails; a count that falls is reported so the baseline can be lowered.
-// Line numbers are not part of the key, so moving code does not fail.
-//
+// All E2E TypeScript must pass strict checking. Infer the types of imported JS
+// from its source. The JS files themselves have a separate check below.
 //   node scripts/tsc-ratchet.mjs              compare (CI)
 //   node scripts/tsc-ratchet.mjs --update     rewrite the baseline (refuses to raise it
 //                                             unless --allow-raise is also given)
@@ -16,11 +11,8 @@
 // The compare run also type-checks the `// @ts-check` files (ts-check-files.mjs,
 // MEH-4467): same job, same compiler, and no unit-test shard carries it.
 //
-// Run from frontend/, after `npm ci` (its postinstall generates
-// lib/generated/api.zod.js; without it five manual specs report TS2307
-// instead of TS7016 and the counts differ from CI's). A renamed or moved file
-// is a new (file, code) key: run --update in the same PR.
-import { execFileSync } from "node:child_process";
+// Run from frontend/ after npm ci generates lib/generated/api.zod.js.
+import ts from "typescript";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -70,7 +62,7 @@ function writeBaseline(counts) {
   const rows = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([k, n]) => `${k}\t${n}`);
   writeFileSync(
     BASELINE,
-    `# file\tcode\tcount — frozen tsc errors (tsconfig.e2e.json); regenerate with --update, only to lower\n${rows.join("\n")}\n`,
+    `# file\tcode\tcount — frozen tsc errors (tsconfig.e2e.json); regenerate with --update, only to lower\n${rows.map((row) => row + "\n").join("")}`,
   );
 }
 
@@ -89,24 +81,22 @@ export function checkRun(status, output) {
 }
 
 function runTsc() {
-  let status = 0;
-  let out;
-  let err = "";
-  try {
-    out = execFileSync("npx", ["tsc", "--project", "tsconfig.e2e.json", "--noEmit", "--pretty", "false"], {
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    });
-  } catch (e) {
-    status = typeof e.status === "number" ? e.status : -1;
-    out = `${e.stdout || ""}`;
-    err = `${e.stderr || ""}`;
+  const host = { ...ts.sys, getCanonicalFileName: ts.createGetCanonicalFileName(ts.sys.useCaseSensitiveFileNames), getNewLine: () => ts.sys.newLine };
+  const config = ts.readConfigFile("tsconfig.e2e.json", ts.sys.readFile);
+  if (config.error) throw new Error(ts.formatDiagnostic(config.error, host));
+  const { fileNames, options, errors } = ts.parseJsonConfigFileContent(config.config, ts.sys, process.cwd());
+  if (errors.length) throw new Error(ts.formatDiagnostics(errors, host));
+  if (!options.strict || !fileNames.some((f) => f.endsWith(".spec.ts"))) {
+    throw new Error("Expected strict TypeScript and E2E specs");
   }
-  const problem = checkRun(status, out);
-  if (problem) {
-    process.stderr.write(out + err);
-    throw new Error(problem);
-  }
+  const program = ts.createProgram(fileNames, options);
+  const diagnostics = ts.getPreEmitDiagnostics(program).filter(
+    (d) => !d.file || !/\.jsx?$/.test(d.file.fileName),
+  );
+  const out = ts.formatDiagnostics(diagnostics, host);
+  const problem = checkRun(diagnostics.length ? 2 : 0, out);
+  if (problem) throw new Error(problem);
+  if (diagnostics.length) process.stderr.write(out);
   return out;
 }
 
@@ -161,6 +151,6 @@ else {
     }
     // Both checks always run, so one red does not hide the other.
     const typed = checkTsCheckFiles();
-    if (rose.length || !typed) process.exit(1);
+    if (current.size || !typed) process.exit(1);
   }
 }
