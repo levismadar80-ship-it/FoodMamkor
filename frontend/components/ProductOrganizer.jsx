@@ -836,7 +836,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 onBlur={(e) => rename(g.id, e.target.value)}
                 className="flex-1 min-w-0 basis-40 min-h-touch"
               />
-              <div className="flex gap-2">
+              <GroupHours group={g} onSave={(hours) => setHours(g.id, hours)} t={t}>
               <IconButton
                 type="button"
                 label={t("move_up_aria", { name: g.name })}
@@ -864,10 +864,9 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
               >
                 <Trash size={18} aria-hidden="true" />
               </IconButton>
-              </div>
+              </GroupHours>
               </div>
               {iconsFor === g.id && <GroupIconSet group={g} onPick={(icon) => setIcon(g.id, icon)} t={t} />}
-              <GroupHours group={g} onSave={(hours) => setHours(g.id, hours)} t={t} />
             </li>
           ))}
         </ul>
@@ -912,7 +911,9 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
  * MEH-4572 chunk D: the hours a group's dishes are served («ארוחת בוקר»
  * 08:00–12:00). In a site order its dishes take only a time that starts
  * inside them. Closed, it is one line that says the hours or «כל היום».
- * @param {{ group: Group, onSave: (hours: Group["hours"]) => Promise<Group[] | null>, t: (k: string, v?: any) => string }} props
+ * The arrows and the bin (`children`) share that line, so a phone has two rows
+ * per group and not three; the open panel takes the full width under it.
+ * @param {{ group: Group, onSave: (hours: Group["hours"]) => Promise<Group[] | null>, t: (k: string, v?: any) => string, children: import("react").ReactNode }} props
  */
 /** «שעות הגשה: 08:00–12:00», the hours as one left-to-right run. @param {any} t @param {{ start: string, end: string }} hours */
 function groupHoursText(t, hours) {
@@ -920,7 +921,7 @@ function groupHoursText(t, hours) {
   return t("group_hours_set", { start, end });
 }
 
-function GroupHours({ group, onSave, t }) {
+function GroupHours({ group, onSave, t, children }) {
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -942,21 +943,24 @@ function GroupHours({ group, onSave, t }) {
     setOpen(true);
   };
   return (
-    <div>
+    <>
+      <div className="flex grow sm:grow-0 items-center justify-between gap-2">
       <Pressable
         ref={opener}
         type="button"
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className="min-h-touch text-xs font-medium text-primary hover:underline"
+        className="min-h-touch sm:min-w-36 text-start text-xs font-medium text-primary hover:underline"
         data-testid="product-group-hours-open"
       >
           {group.hours ? <HoursText text={groupHoursText(t, group.hours)} /> : t("group_hours_none")}
           <span className="sr-only"> ({group.name})</span>
       </Pressable>
+      <div className="flex gap-2">{children}</div>
+      </div>
       {open && (
-        <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">
+        <div id={panelId} className="basis-full flex flex-col gap-2 pt-1" data-testid="product-group-hours">
           <p className="text-xs text-fg-muted">{t("group_hours_help")}</p>
           <div className="flex flex-wrap gap-3">
             <TimeOfDaySelect optional label={t("group_hours_from")} ariaLabel={`${t("group_hours_from")} · ${group.name}`} value={start} onChange={setStart} testId="product-group-hours-from" />
@@ -978,6 +982,6 @@ function GroupHours({ group, onSave, t }) {
           </ActionRow>
         </div>
       )}
-    </div>
+    </>
   );
 }
