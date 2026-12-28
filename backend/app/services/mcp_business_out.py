@@ -350,7 +350,6 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "trust_tier": "Internal ranking; verification is the public answer.",
     "is_recommended": "Editorial ranking signal, not a fact about the business.",
     "ambassador": "Internal programme flag.",
-    "report_count": "Moderation count.",
     "coverage_cta_enabled": "A page-layout switch.",
     "created_at": "Row time, not a fact for the user.",
     "updated_at": "Row time, not a fact for the user.",

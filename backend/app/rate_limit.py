@@ -214,12 +214,12 @@ def public_read_key(request: Request) -> str:
 
 
 def _no_email_fallback(request: Request, reason: str) -> str:
-    """SEN-004 (MEH-775): return the shared key-less bucket, never "".
+    """SEN-004 (MEH-775): return a key-less bucket, never "".
 
     A falsy key makes slowapi skip the limit, so a missing/undecodable email
-    would otherwise disable per-email rate limiting on the auth route. All
-    key-less requests share NO_EMAIL_BUCKET (the per-IP limit on the same
-    route is the second layer). Logged so the fallback is observable without
+    would otherwise disable per-email rate limiting on the auth route. One
+    bucket per visitor (MEH-4900): a signed-in upgrade sends no email either,
+    and one shared bucket let any visitor use up everybody's. Logged so the fallback is observable without
     re-creating the slowapi "Empty value" error noise.
     """
     path = getattr(getattr(request, "url", None), "path", "<unknown>")
@@ -228,7 +228,7 @@ def _no_email_fallback(request: Request, reason: str) -> str:
         reason=reason,
         route=path,
     )
-    return NO_EMAIL_BUCKET
+    return f"{NO_EMAIL_BUCKET}:{get_real_client_ip(request)}"
 
 
 def _canonical_email(raw: str) -> str:
@@ -349,6 +349,25 @@ def apply_rate_limit_headers(request: Request, response: Response) -> Response:
 # the per-email decorators key on — so another spelling is not a fresh budget.
 LOGIN_FAILURE_LIMIT = parse_limit("10/15 minutes")
 _LOGIN_FAILURE_SCOPE = "login-failures"
+
+
+TOO_MANY_TODAY = "יותר מדי ניסיונות היום. אפשר לנסות שוב מחר."
+
+
+def within_budget(limit: str, scope: str, *key: object) -> bool:
+    """Spend one from a budget that is counted by hand (by account, by group),
+    on the limiter's own storage. False when it was already used up."""
+    return bool(limiter.limiter.hit(parse_limit(limit), scope, *map(str, key)))
+
+
+def budget_left(limit: str, scope: str, *key: object) -> bool:
+    """What `within_budget` would answer, with nothing spent."""
+    return bool(limiter.limiter.test(parse_limit(limit), scope, *map(str, key)))
+
+
+def within_mailbox_budget(limit: str, scope: str, email: str) -> bool:
+    """`within_budget` for one inbox, whichever way its address is spelled."""
+    return within_budget(limit, scope, _canonical_email(email))
 
 
 def login_failures_exceeded(email: str) -> bool:

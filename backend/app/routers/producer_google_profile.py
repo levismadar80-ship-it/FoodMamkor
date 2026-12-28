@@ -70,7 +70,9 @@ def _my_producer(user: User, db: Session) -> Producer:
 
 
 def _phones(producer: Producer) -> list[str | None]:
-    return [producer.phone, producer.secondary_phone]  # type: ignore[list-item]
+    """The number customers call. Not the second one: she can type any number
+    there, so it says nothing about whose profile it is (MEH-4900)."""
+    return [producer.phone]  # type: ignore[list-item]
 
 
 def _page_paths(producer: Producer) -> list[str]:

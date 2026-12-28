@@ -666,6 +666,9 @@ class ProductOrder(OrderBuyerColumns, Base):
     # (source "site"), written once by product_order_create. Read by the
     # owner's «סיכום החודש» (services/product_order_month_report.py).
     channel = Column(String(10), nullable=True)
+    # MEH-4900: the business's cancel_cutoff_hours when the order was sent.
+    # NULL on older orders (services/product_order_actions.py::cutoff_for).
+    cancel_cutoff_hours = Column(Integer, nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.

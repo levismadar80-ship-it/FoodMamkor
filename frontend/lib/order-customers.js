@@ -10,6 +10,7 @@
  * History:  MEH-3561 (creation); MEH-4034 (loadCustomerMessages)
  */
 
+import { csvCell } from "@/lib/admin-billing-export";
 import api from "@/lib/api";
 import { localPhone } from "@/lib/product-orders";
 import {
@@ -42,17 +43,10 @@ export async function loadCustomerMessages() {
 export const REPEAT_FROM = 2;
 const AGOROT = 100;
 
-// MEH-3561: a buyer types her own name, so a cell that starts with = + - @
-// (or a tab / CR) would run as a formula when the business opens the file.
-// A leading apostrophe makes Excel and Sheets show it as text (OWASP CSV injection).
-const FORMULA_START = /^[=+\-@\t\r]/;
-
-/** One CSV cell: quoted, inner quotes doubled, a formula start neutralised. */
-export function csvCell(/** @type {string | number} */ value) {
-  const text = String(value);
-  const safe = FORMULA_START.test(text) ? `'${text}` : text;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
+// MEH-3561: a buyer types her own name, so a cell that would run as a formula is
+// neutralised. MEH-4900: by the same rule as the billing file, which also looks
+// past spaces and invisible marks at the start.
+export { csvCell };
 
 /**
  * @param {Customer[]} customers

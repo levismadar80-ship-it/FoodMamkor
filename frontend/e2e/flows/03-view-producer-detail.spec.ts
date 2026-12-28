@@ -91,7 +91,7 @@ test.describe("Producer detail", () => {
       page
         .locator(
           '[data-testid="primary-contact-button"]:visible, [data-testid="whatsapp-cta"]:visible, ' +
-            '[data-testid="site-order-cta"]:visible',
+            '[data-testid="site-order-cta"]:visible, [data-testid="sticky-site-order-cta"]:visible',
         )
         .first(),
     ).toBeVisible();

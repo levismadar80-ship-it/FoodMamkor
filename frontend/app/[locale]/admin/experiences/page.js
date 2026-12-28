@@ -60,7 +60,7 @@ export default function AdminExperiencesPage() {
     setBusy(true);
     try {
       await api.post(`/admin/experiences/${ex.id}/approve`, undefined, {
-        params: { expected_status: ex.status },
+        params: { expected_status: ex.status, seen_updated_at: ex.updated_at },
       });
       showToast.success(t("experiences.approve_toast"), { icon: <Leaf size={18} /> });
       load();
