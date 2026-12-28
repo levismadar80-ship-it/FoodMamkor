@@ -127,7 +127,7 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     api.get.mockImplementation((url) =>
       url === "/group-buys/counts" ? Promise.resolve({ data: COUNTS }) : Promise.reject(new Error("down")),
     );
-    const { container } = render(<GroupBuysClient initialItems={null} initialCounts={null} />, { wrapper: FreshSwr });
+    render(<GroupBuysClient initialItems={null} initialCounts={null} />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("group-buys-error")).toBeInTheDocument();
     api.get.mockImplementation((url) =>
       url === "/group-buys/counts"
