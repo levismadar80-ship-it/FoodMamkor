@@ -122,7 +122,10 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # privacy link has a text of its own.
 # MEH-4467: v8 = the same consent in a shorter line under the form, and what the
 # mail brings (businesses before a holiday) above it (Sapir 26/12).
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v9"
+# MEH-4467: v9 = v8's words, joined with another branch's.
+# MEH-4467: v10 = the same consent; the line above the form says that an email
+# comes before the holidays (Sapir 28/12).
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v10"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
