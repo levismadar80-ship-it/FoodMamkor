@@ -215,7 +215,6 @@ rescue.offer_page.no_show	17
 rescue.review.public_note	16
 reviews.contact_first_toast	18
 reviews.login_prompt_message	18
-reviews.owner_empty_description	19
 reviews.reply_suggest.hint	15
 screenshot_import.whatsapp_how	24
 screenshot_import.wolt_how	22
