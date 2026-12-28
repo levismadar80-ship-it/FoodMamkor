@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-596 routes. admin: 182 · verified business owner: 22 · business owner: 118 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 133
+597 routes. admin: 182 · verified business owner: 22 · business owner: 118 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 134
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -579,6 +579,7 @@
 | PUT | `/reviews/{review_id}/reply` | signed in | 30 per 1 hour |
 | POST | `/reviews/{review_id}/reply/suggest` | signed in | 10 per 1 hour; 30 per 1 day |
 | GET | `/search` | anyone | 60 per 1 minute |
+| GET | `/search/card-products` | anyone | 60 per 1 minute |
 | GET | `/search/products` | anyone | 60 per 1 minute |
 | GET | `/shared-favorites/{token}` | anyone | 300 per 1 minute |
 | POST | `/staff-invites/accept` | signed in | 10 per 1 hour |

@@ -3693,6 +3693,10 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  offers (bool, default false — also fill `offers`)
                                  returns { producers, products, offers, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
+GET  /search/card-products public — no parameters
+                                 returns [CardProductsOut]: producer_id, products (at most 2: the photos
+                                 a visitor swipes to on the large phone card, with name and price)
+                                 rate-limited 60/minute per IP
 GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
                                  returns [ProductCardOut]: id, name, image_url, price_min, price_max,
                                  price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
