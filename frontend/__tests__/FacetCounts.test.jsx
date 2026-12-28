@@ -178,6 +178,18 @@ describe("the panel opens once, with the right choices", () => {
     for (const frame of frames) for (const key of frame) expect(last).toContain(key);
   });
 
+  // The height itself is measured by e2e/flows/27 (layout shift on the home page).
+  it("opened while the numbers load: the room kept for the choices stays after they come", async () => {
+    let answer;
+    get.mockReturnValue(new Promise((r) => { answer = r; }));
+    render(<Page open params={{ city: "x" }} />);
+    const kept = screen.getByTestId("filter-sheet-choices").className;
+    expect(kept).toContain("min-h-");
+    await act(async () => answer({ headers: { "x-facet-counts": ZERO_DIET } }));
+    expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull();
+    expect(screen.getByTestId("filter-sheet-choices").className).toBe(kept);
+  });
+
   it("numbers asked before the open: the first frame is already the final one", async () => {
     get.mockResolvedValue({ headers: { "x-facet-counts": ZERO_DIET } });
     const { rerender } = render(<Page open={false} params={{ city: "x" }} />);

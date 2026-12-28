@@ -275,6 +275,10 @@ export default function FilterSheet({
   const [seen, setSeen] = useState(() => /** @type {Set<string>} */ (new Set()));
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
   const holdChoices = choices === "hold";
+  // This opening began by waiting: the panel keeps the height it opened with.
+  const [held, setHeld] = useState(false);
+  if (holdChoices && !held) setHeld(true);
+  if (!open && held) setHeld(false);
   // Gave up waiting: every choice, and no late numbers that would drop some.
   const shownCounts = choices === "gave-up" ? null : optionCounts;
   // Held at open, focus waits on the panel; the first choice takes it after.
@@ -503,6 +507,10 @@ export default function FilterSheet({
 
         <div ref={bodyRef} data-testid="filter-sheet-body" className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
         {leading}
+        {/* A phone panel that opened waiting keeps one height until it closes: it
+            hangs from the bottom, so growing or shrinking when the choices come
+            moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
+        <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
         {!phoneHasAreaPicker && beforeGroups}
 
         {holdChoices ? (
@@ -583,6 +591,7 @@ export default function FilterSheet({
           </FilterSheetSection>
           );
         })}
+        </div>
 
         </div>
 
