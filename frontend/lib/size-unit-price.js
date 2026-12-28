@@ -42,7 +42,9 @@ function numberIn(text) {
   if (text === "חצי") return 0.5;
   if (text === "רבע") return 0.25;
   if (/\.\d{3}$/.test(text)) return NaN; // «1.000»: one, or a thousand
-  if (/^\d{1,3}(?:,\d{3})+$/.test(text)) return Number(text.replaceAll(",", ""));
+  const [first, ...rest] = text.split(",");
+  const thousands = rest.length > 0 && first.length <= 3 && rest.every((part) => /^\d{3}$/.test(part));
+  if (thousands) return Number(first + rest.join(""));
   const [top, bottom] = text.split("/");
   return bottom ? Number(top) / Number(bottom) : Number(text.replace(",", "."));
 }
