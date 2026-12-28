@@ -3945,12 +3945,15 @@
         "vacation_hint": "כשמופעל, לקוחות שיכתבו לעסק יקבלו תשובת חופשה, גם בשעות הפעילות. היא נעצרת אחרי תאריך החזרה, ואפשר לכבות אותה קודם.",
         "vacation_active": "מצב חופשה מופעל",
         "vacation_return_label": "אני בחופשה עד",
-        "vacation_save": "שמירת מצב חופשה",
+        "vacation_save": "שמרי מצב חופשה",
         "vacation_saved_on": "מצב חופשה הופעל עד {date}",
         "vacation_saved_off": "מצב חופשה בוטל",
         "vacation_error": "לא הצלחנו לשמור את מצב החופשה. נסו שוב.",
         "vacation_date_required": "חובה לציין תאריך חזרה כשמצב חופשה מופעל",
-        "tests": "בדיקות חיבור"
+        "tests": "בדיקות חיבור",
+        "categories": "ניהול קטגוריות",
+        "categories_hint": "הוספה, עריכה ומחיקה נעשות במסך התוכן.",
+        "categories_link": "לעמוד תוכן ←"
       },
       "fields": {
         "holiday_key_label": "איזה חג להציג",
@@ -3967,12 +3970,12 @@
         "not_configured": "✗ לא מוגדר",
         "testing": "בבדיקה…",
         "connected": "✓ מחובר",
-        "test_btn": "בדיקת חיבור"
+        "test_btn": "בדקי"
       },
       "save": {
         "confirm_prefix": "האם לשמור את השינויים הבאים?",
         "saving": "בשמירה…",
-        "submit": "שמירת חג ושישי",
+        "submit": "שמרו הגדרות",
         "nothing_to_save_title": "אין שינויים לשמירה",
         "unsaved_count": "{count, plural, one {שינוי אחד לא שמור} two {שני שינויים לא שמורים} other {{count} שינויים לא שמורים}}"
       },

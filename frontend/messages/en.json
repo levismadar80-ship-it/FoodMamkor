@@ -3950,7 +3950,10 @@
         "vacation_saved_off": "Vacation mode cancelled",
         "vacation_error": "We could not save vacation mode. Try again.",
         "vacation_date_required": "A return date is required when vacation mode is on",
-        "tests": "Connection tests"
+        "tests": "Connection tests",
+        "categories": "Manage categories",
+        "categories_hint": "To add, edit, and delete: the content screen.",
+        "categories_link": "Go to content →"
       },
       "fields": {
         "holiday_key_label": "Which holiday to show",

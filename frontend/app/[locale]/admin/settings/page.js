@@ -3,6 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -223,6 +224,12 @@ export default function AdminSettingsPage() {
       {question}
       {title}
 
+      {/* MEH-1399: the pre-approval review checklist, now DB-editable. Its own
+          component — this file already carries a blanket max-lines-per-function
+          disable, and a fifth stateful section here would make that disable
+          load-bearing instead of historical. */}
+      <ChecklistSettings preload={checklistPreload} />
+
       {/* MEH-3305: the signed-in admin's own passkeys + recovery codes. */}
       <PasskeySettings preload={passkeyPreload} />
 
@@ -380,13 +387,6 @@ export default function AdminSettingsPage() {
         </>)}
       </Card>
 
-      {/* MEH-1399: the pre-approval review checklist, now DB-editable. Its own
-          component — this file already carries a blanket max-lines-per-function
-          disable, and a fifth stateful section here would make that disable
-          load-bearing instead of historical. Below the switches: it is long and
-          rarely changed, and it used to push them off the first screens. */}
-      <ChecklistSettings preload={checklistPreload} />
-
       <Card padding="lg" className="space-y-3">
         <Heading level={2} size={4}>{t("settings.sections.tests")}</Heading>
         {[
@@ -406,7 +406,7 @@ export default function AdminSettingsPage() {
                     {statusText}
                   </InlineMessage>
                 )}
-                <Button variant="outlined" size="sm"
+                <Button variant="primary" size="sm"
                   aria-label={`${t("settings.tests.test_btn")} ${label}`}
                   onClick={() => testService(key)}
                   busy={isBusy(key)}
@@ -417,6 +417,14 @@ export default function AdminSettingsPage() {
             </div>
           );
         })}
+      </Card>
+
+      <Card padding="lg">
+        <Heading level={2} size={4} className="mb-2">{t("settings.sections.categories")}</Heading>
+        <p className="text-sm text-muted mb-3">{t("settings.sections.categories_hint")}</p>
+        <Link href="/admin/content" className="tap-area text-primary text-sm hover:underline">
+          {t("settings.sections.categories_link")}
+        </Link>
       </Card>
     </div>
   );
