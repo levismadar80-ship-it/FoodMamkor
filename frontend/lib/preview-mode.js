@@ -17,7 +17,7 @@
  *           recipe heart, MEH-2969), producer/[id]/components/StickyContactBar.jsx and
  *           ContactCard.jsx (contact stays visible, stops acting),
  *           components/public/OrderSheet.jsx + OrderSheetPhone.jsx (no quote,
- *           no send, no code), lib/use-order-cart.js (reads useOwnerOrderMenu).
+ *           no send, no code; the seller from her own menu), lib/use-order-cart.js (reads useOwnerOrderMenu).
  * History:  MEH-2916 (C4 — the A4 regression; Sapir's ruling 11/11);
  *           MEH-3746 (ownerOrderMenu: an explicit opt-in, because the
  *           draft-preview page has no owner session to read the menu with).

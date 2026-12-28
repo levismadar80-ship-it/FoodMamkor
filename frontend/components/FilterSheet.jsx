@@ -281,8 +281,10 @@ export default function FilterSheet({
   // Gave up waiting: every choice, and no late numbers that would drop some.
   const shownCounts = choices === "gave-up" ? null : optionCounts;
   // Held at open, focus waits on the panel; the first choice takes it after.
+  // preventScroll on both: the desktop panel can end below the window, and
+  // focusing it moved the page under the visitor (36px at 1280x500).
   useEffect(() => {
-    if (!holdChoices && document.activeElement === panelRef.current) focusables()[0]?.focus();
+    if (!holdChoices && document.activeElement === panelRef.current) focusables()[0]?.focus({ preventScroll: true });
   }, [holdChoices]);
 
   // REUSES: frontend/components/AccountSheet.jsx:40-68 — modal a11y, split in
@@ -294,7 +296,7 @@ export default function FilterSheet({
     if (!open) return;
     const prevActive = document.activeElement;
     // Choices held at open (useHoldChoices): the panel itself, until they come.
-    if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus();
+    if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus({ preventScroll: true });
     else focusables()[0]?.focus();
     return () => {
       if (prevActive instanceof HTMLElement) prevActive.focus();

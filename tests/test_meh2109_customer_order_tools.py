@@ -194,6 +194,9 @@ def test_preview_sends_nothing_and_confirm_sends_one_order(client, db, on):
     assert preview["preview"] is True and preview["applied"] is False
     assert preview["total_ils"] == 56
     assert preview["customer_name"] == "דנה לוי"
+    # The app is not given the seller's number, so it says where she reads it.
+    assert "פרטי המוכר" in preview["next_step"]
+    assert "business_id_number" not in str(preview)
     assert _count(db, me) == 0
 
     confirmed = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
