@@ -87,6 +87,7 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     const more = screen.getByTestId("contact-channels-more");
     expect(channels()).toHaveLength(3);
     expect(channels()[0]).toHaveTextContent("");
+    expect(more).toHaveTextContent("עוד");
     fireEvent.click(more);
     expect(channels()).toHaveLength(7);
     expect(channels().map((link) => link.textContent).every(Boolean)).toBe(true);

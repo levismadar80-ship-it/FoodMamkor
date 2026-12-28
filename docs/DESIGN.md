@@ -1272,7 +1272,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     no divider between them (Sapir 28/12).
   - Does not: the contact button, and the icon row under it.
   - The icon row, at every width (Sapir 28/12): known icons stand alone (44px to
-    tap, the name in `aria-label` and on hover), three and «עוד» from five up.
+    tap, the name in `aria-label` and on hover), three and the word «עוד» from five up.
     Names come back when «עוד» is open, or when a shown channel is not in
     `KNOWN_ICONS` (`ContactCard.jsx`: an order form, a table booking, a group).
   - The phone's photo is 60vw high (was 78vw), so that the products start on the

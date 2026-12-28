@@ -391,7 +391,6 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
   const rowChannels = bareCircles ? [] : firstChannels;
   const showChannelRow = rowChannels.length > 0 || revealed;
   const plain = inCard && !single && !showAllChannels && rowChannels.every((c) => KNOWN_ICONS.has(c.key));
-  const iconSize = plain ? 22 : 18;
 
   // Shared by both affordances (circle + single row) so the tracking and the
   // desktop phone-reveal behave identically whichever one is rendered.
@@ -519,7 +518,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
         className={CHANNEL_LINK}
       >
         <span className={channelIconBox(plain)}>
-          <Icon size={iconSize} aria-hidden="true" />
+          <Icon size={plain ? 22 : 18} aria-hidden="true" />
         </span>
         {!plain && t(`producer.detail.contact_card.aria.${labelKey}`)}
       </ExternalLink>
@@ -589,7 +588,9 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
                 className={CHANNEL_LINK}
               >
                 <span className={channelIconBox(plain)}>
-                  {showAllChannels ? <CaretUp size={18} aria-hidden="true" /> : <DotsThree size={iconSize} weight="bold" aria-hidden="true" />}
+                  {/* Dots alone say nothing (Sapir 28/12): among bare icons the word stands instead. */}
+                  {plain && <span className="text-sm font-medium">{t("producer.detail.contact_card.more")}</span>}
+                  {!plain && (showAllChannels ? <CaretUp size={18} aria-hidden="true" /> : <DotsThree size={18} weight="bold" aria-hidden="true" />)}
                 </span>
                 {!plain && t(showAllChannels ? "producer.detail.contact_card.less" : "producer.detail.contact_card.more")}
               </Pressable>
