@@ -147,6 +147,21 @@ describe("FilterSheet (MEH-1075)", () => {
       expect(screen.getByTestId("chip-price_50")).toBeInTheDocument();
     });
 
+    it("numbers that come after the panel gave up waiting bring nothing in until it opens again", () => {
+      vi.useFakeTimers();
+      try {
+        const { props, rerender } = renderSheet({ optionCounts: null, optionCountsSettled: false });
+        act(() => vi.advanceTimersByTime(10_000));
+        rerender(<FilterSheet {...props} optionCounts={counts} optionCountsSettled />);
+        expect(screen.queryByTestId("chip-price_30")).toBeNull();
+        rerender(<FilterSheet {...props} optionCounts={counts} optionCountsSettled open={false} />);
+        rerender(<FilterSheet {...props} optionCounts={counts} optionCountsSettled />);
+        expect(screen.getByTestId("chip-price_30")).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("one that came on with a link stays without numbers, so it can be switched off", () => {
       renderSheet({ chipState: { ...ALL_OFF, no_milk: true } });
       expect(screen.getByRole("switch", { name: "ללא חלב" })).toHaveAttribute("aria-checked", "true");

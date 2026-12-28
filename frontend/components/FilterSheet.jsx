@@ -388,7 +388,7 @@ export default function FilterSheet({
     };
   }, [open]);
 
-  const news = chips.filter(({ key }) => FILTER_AXES[key]?.gate === "facet" && !seen.has(key) && (chipState[key] || facetCountFor(optionCounts, key)));
+  const news = chips.filter(({ key }) => FILTER_AXES[key]?.gate === "facet" && !seen.has(key) && (chipState[key] || facetCountFor(shownCounts, key)));
   if (news.length > 0) setSeen(new Set([...seen, ...news.map(({ key }) => key)]));
 
   if (!open) return null;
