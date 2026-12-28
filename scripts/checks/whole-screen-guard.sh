@@ -90,7 +90,7 @@ def values(label):
         if title or start:
             heading = bool(title)
             cur = None
-            if start or title[1].strip(" :*").lower() == label.lower():
+            if start or re.fullmatch(re.escape(label) + r"\s*(\(.*\))?", title[1].strip(" :*#"), re.I):
                 cur = [start[1]] if start else []
                 out.append(cur)
         elif cur is None:
@@ -115,8 +115,8 @@ if not any(order_ok(v) for v in values("Screen order")):
     print("no full `Screen order: <the parts in order>; said twice: <what, or none>; removed: <what, or none>` line, or `Screen order: n/a — <reason>` (docs/DESIGN.md «Screen order»)")
 
 links = [u for v in values("Screenshots") for u in re.findall(r"https://[^\s)\]>]+", v)]
-# A run, a PR or its comment on GitHub, or an address of the site itself, is not a picture taken by hand.
-other = re.compile(r"https://(github\.com/[^/]+/[^/]+/(actions/runs|pull|issues)/\d+|([\w-]+\.)*mehamakor\.co\.il)")
+# A run, a PR or its comment on GitHub, or an address of the site itself, or the PR footer, is not a picture taken by hand.
+other = re.compile(r"https://(github\.com/[^/]+/[^/]+/(actions/runs|pull|issues)/\d+|([\w-]+\.)*mehamakor\.co\.il|claude\.com/claude-code|claude\.ai/code/)")
 own = [v for v in values("Own pictures") if len(v) > 3 and not re.fullmatch(r"(n/?a|none|no|yes)\W*", v, re.I)]
 if any(not other.match(u) for u in links) and not own:
     print("`Screenshots:` links pictures that CI did not take, with no `Own pictures: <what the CI pictures do not show>` line; the `PR screenshots` job already takes the changed pages at 390 and 1280 (docs/STANDING_RULES.md «A page is not photographed twice»)")
@@ -201,6 +201,8 @@ self_test() {
   check "heading → ok"                       "OK — the PR body" $'## Screen order\n\n1. title\n2. list\n\n- said twice: none\n- removed: none\n\n## Next' "$ui"
   check "the next heading ends it → warns"   "WARNING" $'## Screen order\n\ntitle, list\n\n## Notes\nsaid twice: none; removed: none' "$ui"
   check "own pictures under a heading"       "CI did not take" "$good"$'\n\n## Screenshots\n\n'"$drive" "$ui"
+  check "own pictures, heading with a note"  "CI did not take" "$good"$'\n\n## Screenshots (390)\n\n'"$drive" "$ui"
+  check "the PR footer is not a picture"     "OK — the PR body" "$good"$'\n\n## Screenshots\n\n'"$ci"$'\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_1' "$ui"
   check "own pictures on a ticked item"      "CI did not take" "$good"$'\n'"- [x] Screenshots: $drive" "$ui"
   check "own pictures as a list"             "CI did not take" "$good"$'\n'"Screenshots:"$'\n'"- $ci"$'\n'"- $drive" "$ui"
   check "the PR comment and the site → ok"   "OK — the PR body" "$good"$'\n'"Screenshots: https://github.com/o/r/pull/1#issuecomment-2 (of https://staging.mehamakor.co.il/cart)" "$ui"
