@@ -159,7 +159,7 @@ for (const [path, buttons] of [["/producers", ["back-to-top"]], ["/map", ["map-k
     }
     const [bar] = await shapesIn(page, BOTTOM);
     const floating = await shapesIn(page, "body", true);
-    expect(floating.map((s) => s.name).toSorted(), "found on the page, not from a list").toEqual(expect.arrayContaining([...buttons]));
+    expect(floating.map((s) => s.name), "found on the page, not from a list").toEqual(expect.arrayContaining([...buttons]));
     for (const shape of floating) expect({ ...shape, name: "" }, shape.name).toEqual({ ...bar, name: "" });
   });
 }
@@ -169,13 +169,14 @@ test("what differs between the two bars is only what is written down", async ({ 
   await page.goto("/events");
   await hydrated(page.getByTestId("header-assistant"), "the assistant button");
   const measure = (shapes: string[], icon: string) => page.evaluate(([list, svg]) => {
-    const boxes = (list as string[]).map((s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).find((b) => b.width)!)
-      .toSorted((a, b) => a.left - b.left);
+    const boxes = (list as string[]).map((s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).find((b) => b.width)!);
+    // Between the two, whichever stands first (Hebrew and English mirror each other).
+    const gap = Math.max(boxes[0].left, boxes[1].left) - Math.min(boxes[0].right, boxes[1].right);
     const edge = [...document.querySelectorAll(svg as string)].map((e) => e.getBoundingClientRect()).find((b) => b.width)!;
-    return { height: Math.round(boxes[0].height), gap: Math.round(boxes[1].left - boxes[0].right), iconSize: Math.round(edge.width) };
+    return { height: Math.round(boxes[0].height), gap: Math.round(gap), iconSize: Math.round(edge.width) };
   }, [shapes, icon] as const);
   const top = await measure([`${TOP} [data-mobile-discovery-cluster]`, `${TOP} [data-testid="header-assistant"]`], '[data-testid="header-assistant"] svg');
   const bottom = await measure(["[data-bottom-nav-pill]", '[data-testid="bottom-nav-cart"]'], '[data-testid="bottom-nav-cart"] svg');
   const differs = (Object.keys(top) as (keyof typeof top)[]).filter((k) => top[k] !== bottom[k]);
-  expect(differs.toSorted()).toEqual(Object.keys(DIFFERENT).toSorted());
+  expect(new Set<string>(differs)).toEqual(new Set(Object.keys(DIFFERENT)));
 });
