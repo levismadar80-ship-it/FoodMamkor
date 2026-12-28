@@ -18,7 +18,8 @@
  * History:  MEH-3055 (creation); MEH-3477 (products shown inside their group,
  *           order set per group, thumbnails, width cap at 1440; mark several
  *           → move to a group in one write, or to the top / end of the
- *           group); MEH-3478 («הצעת קבוצות», ProductGroupSuggest.jsx)
+ *           group); MEH-3478 («הצעת קבוצות», ProductGroupSuggest.jsx);
+ *           an icon per group (28/12, ProductGroupIconPicker.jsx)
  */
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useRef, useState } from "react";
@@ -48,9 +49,11 @@ import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { NO_ICON, groupIcon } from "@/lib/product-group-icons";
+import { GroupIconButton, GroupIconSet } from "@/components/ProductGroupIconPicker";
 
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
-/** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null }} Group */
+/** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null, icon?: string | null }} Group */
 
 const PANEL = "mb-4 max-w-2xl border border-border rounded-md p-4 space-y-6 bg-surface-card";
 const ICON_BTN =
@@ -238,10 +241,11 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   /**
    * The whole list goes on every write. A group's serving hours (MEH-4572)
    * go only for `hoursFor`: the server keeps hours a group is sent without,
-   * so a rename from a stale tab never clears hours set elsewhere.
+   * so a rename from a stale tab never clears hours set elsewhere. Its icon
+   * goes only when this change sets it, for the same reason.
    * Saves run one after the other and `change` gets the list the last one
    * left, so two quick clicks (or a rename that a click ends) both land.
-   * @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[]} change
+   * @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"], icon?: string | null }[]} change
    * @param {string | null} [hoursFor]
    * @param {Group[]} [opened] the list it changes, when not the one on screen (MEH-3625)
    * @param {(err: unknown) => void} [onFail] says why it was not saved
@@ -252,9 +256,14 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     return done;
   };
 
-  /** @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[]} change @param {string | null} hoursFor @param {Group[]} opened @param {(err: unknown) => void} onFail */
+  /** @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"], icon?: string | null }[]} change @param {string | null} hoursFor @param {Group[]} opened @param {(err: unknown) => void} onFail */
   const putGroups = async (change, hoursFor, opened, onFail) => {
-    const sent = change(opened).map(({ hours, ...g }) => ((hoursFor && g.id === hoursFor) || (!g.id && hours) ? { ...g, hours: hours ?? null } : g));
+    const iconWas = new Map(opened.map((g) => [g.id, g.icon ?? null]));
+    const sent = change(opened).map(({ hours, icon = null, ...g }) => ({
+      ...g,
+      ...((hoursFor && g.id === hoursFor) || (!g.id && hours) ? { hours: hours ?? null } : {}),
+      ...(icon !== (iconWas.get(g.id ?? "") ?? null) ? { icon } : {}),
+    }));
     try {
       const r = await api.put(`${basePath}/product-groups`, withSeen({ groups: sent }, { groups: opened }));
       groupsRef.current = r.data;
@@ -310,7 +319,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   };
 
   /**
-   * «ביטול» on a deleted group: the name, the hours and the place in the list,
+   * «ביטול» on a deleted group: the name, the hours, the icon and the place in the list,
    * then the products that are still in no group.
    * @param {Group} gone @param {number} place @param {string[]} members
    */
@@ -325,8 +334,8 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     return async () => {
       if (!made) {
         const known = new Set(groupsRef.current.map((g) => g.id));
-        const { name, hours } = gone;
-        const saved = await saveGroups((now) => [...now.slice(0, place), { name, hours }, ...now.slice(place)], null, undefined, whyOnly);
+        const { name, hours, icon } = gone;
+        const saved = await saveGroups((now) => [...now.slice(0, place), { name, hours, icon }, ...now.slice(place)], null, undefined, whyOnly);
         if (!saved) return false;
         const back = saved.find((g) => !known.has(g.id));
         if (!back) return false;
@@ -744,7 +753,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
 /**
  * @param {{
  *   groups: Group[],
- *   onSave: (change: (now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[], hoursFor?: string) => Promise<Group[] | null>,
+ *   onSave: (change: (now: Group[]) => { id?: string, name: string, hours?: Group["hours"], icon?: string | null }[], hoursFor?: string) => Promise<Group[] | null>,
  *   onDelete: (id: string) => void,
  *   t: (k: string, v?: any) => string,
  * }} props
@@ -758,7 +767,8 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
     e.preventDefault();
     const name = draft.trim();
     if (!name) return;
-    const saved = await onSave((now) => [...now, { name }]);
+    // Icons hidden for every group: a new one comes without an icon too.
+    const saved = await onSave((now) => [...now, now.length && now.every((g) => g.icon === NO_ICON) ? { name, icon: NO_ICON } : { name }]);
     if (!saved) return;
     setDraft("");
     showToast.success(t("saved"));
@@ -780,6 +790,24 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
     });
   /** MEH-4572 chunk D @param {string} id @param {Group["hours"]} hours */
   const setHours = (id, hours) => onSave((now) => now.map((g) => (g.id === id ? { ...g, hours } : g)), id);
+  // The group whose set of icons is open: one at a time.
+  const [iconsFor, setIconsFor] = useState(/** @type {string | null} */ (null));
+  const list = useRef(/** @type {HTMLUListElement | null} */ (null));
+  /** @param {string} id @param {string} icon */
+  const setIcon = async (id, icon) => {
+    if (!(await onSave((now) => now.map((g) => (g.id === id ? { ...g, icon } : g))))) return;
+    // The set closes, so the focus goes back to the button that opened it.
+    /** @type {HTMLElement | null | undefined} */ (list.current?.querySelector('[data-testid="product-group-icon-open"][aria-expanded="true"]'))?.focus();
+    setIconsFor(null);
+    showToast.success(t("saved"));
+  };
+  const iconsShown = groups.some((g) => groupIcon(g));
+  const iconsOff = groups.some((g) => g.icon === NO_ICON);
+  // Hidden for every group, or back to the ones matched by name.
+  const toggleIcons = async () => {
+    const icon = iconsShown ? NO_ICON : null;
+    if (await onSave((now) => now.map((g) => ({ ...g, icon })))) showToast.success(t("saved"));
+  };
 
   return (
     <section aria-labelledby="product-groups-heading" data-testid="product-groups-editor">
@@ -792,10 +820,13 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
           {t("groups_empty")}
         </p>
       ) : (
-        <ul className="divide-y divide-border border-y border-border mb-3">
+        <>
+        <p className="text-xs text-fg-muted mb-3">{t("group_icons_hint")}</p>
+        <ul ref={list} className="divide-y divide-border border-y border-border mb-3">
           {groups.map((g, i) => (
             <li key={g.id} className="py-2" data-testid="product-group-row">
               <div className="flex flex-wrap items-center gap-2">
+              <GroupIconButton group={g} open={iconsFor === g.id} onToggle={() => setIconsFor(iconsFor === g.id ? null : g.id)} t={t} />
               <Input inline size="xs"
                 key={`${g.name}:${rev}`}
                 data-testid="product-group-name"
@@ -803,8 +834,9 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 {...serverTextLimit(SHARED.product_group_name_max)}
                 aria-label={t("group_rename_aria", { name: g.name })}
                 onBlur={(e) => rename(g.id, e.target.value)}
-                className="flex-1 min-w-0 basis-24 min-h-touch"
+                className="flex-1 min-w-0 basis-40 min-h-touch"
               />
+              <div className="flex gap-2">
               <IconButton
                 type="button"
                 label={t("move_up_aria", { name: g.name })}
@@ -833,10 +865,18 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 <Trash size={18} aria-hidden="true" />
               </IconButton>
               </div>
+              </div>
+              {iconsFor === g.id && <GroupIconSet group={g} onPick={(icon) => setIcon(g.id, icon)} t={t} />}
               <GroupHours group={g} onSave={(hours) => setHours(g.id, hours)} t={t} />
             </li>
           ))}
         </ul>
+        </>
+      )}
+      {(iconsShown || iconsOff) && (
+        <Button type="button" variant="text" size="sm" onClick={toggleIcons} className="mb-3" data-testid="product-group-icons-toggle">
+          {iconsShown ? t("group_icons_off") : t("group_icons_on")}
+        </Button>
       )}
       <form onSubmit={add} className="flex flex-wrap items-end gap-2">
         <span className="flex-1 min-w-0 basis-32">
@@ -909,11 +949,11 @@ function GroupHours({ group, onSave, t }) {
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={t("group_hours_aria", { name: group.name })}
-        className="min-h-touch text-xs text-fg-muted hover:text-primary"
+        className="min-h-touch text-xs font-medium text-primary hover:underline"
         data-testid="product-group-hours-open"
       >
           {group.hours ? <HoursText text={groupHoursText(t, group.hours)} /> : t("group_hours_none")}
+          <span className="sr-only"> ({group.name})</span>
       </Pressable>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">
