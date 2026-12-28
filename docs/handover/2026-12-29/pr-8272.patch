@@ -1,0 +1,233 @@
+diff --git a/docs/DESIGN.md b/docs/DESIGN.md
+index b3ab0348a..b616b3c84 100644
+--- a/docs/DESIGN.md
++++ b/docs/DESIGN.md
+@@ -2099,7 +2099,7 @@ page.
+ - **How to receive** is one line with one sign and a «·» between services. The
+   delivery price and minimum need a card 12rem wide (a computer, or the large
+   phone card); two in a row on a phone say only the service.
+-- **What is open now is on the photo**, top start corner: «פתוח עד 19:00»,
++- **What is open now is on the photo**, top start corner: «הזמנות עד 19:00»,
+   «מקרר פתוח», a holiday, an opening day, a pre-order. Closed for orders says
+   nothing on the card; the business page says when it opens. The pill clears the
+   heart's 44px, and under 360px of screen it stands one row lower.
+diff --git a/docs/features/discovery.md b/docs/features/discovery.md
+index 0abfce095..6be1cab50 100644
+--- a/docs/features/discovery.md
++++ b/docs/features/discovery.md
+@@ -66,7 +66,7 @@
+ 
+ * `frontend/components/CardFulfillmentLine.jsx` — שורת «איך מקבלים» בכרטיס הרשימה, אותן עובדות כמו בכרטיס המפה (`frontend/lib/fulfillment-tags.js`), ושורת «הזמנה במהמקור» בירוק (MEH-4222).
+ * `frontend/components/CardWords.jsx` — שם, תיאור ושורת המקום בכרטיס, בגובה קבוע לכל כרטיס (ספיר 28/12).
+-* `frontend/components/CardPhotoStatus.jsx` — מה פתוח עכשיו, על תמונת הכרטיס («פתוח עד 19:00»). השומר על הגובה האחיד: `frontend/e2e/flows/45-card-grid-equal-height.spec.ts`.
++* `frontend/components/CardPhotoStatus.jsx` — מה פתוח עכשיו, על תמונת הכרטיס («הזמנות עד 19:00»). השומר על הגובה האחיד: `frontend/e2e/flows/45-card-grid-equal-height.spec.ts`.
+ * `frontend/lib/use-home-page.js` — הזנת עמוד הבית. כשסינון עיר מחזיר אפס תוצאות, ההצעות מהאזור נטענות לפני שהרשת מתעדכנת, ושתיהן מוצגות יחד (MEH-3821).
+ * `frontend/lib/home-filter-gate-inline.js` · `frontend/lib/use-home-filter-gate.js` — קישור לבית עם סינון (`?city=`, `?category=`, צ'יפ): עמוד הבית נבנה מראש בלי ה-query, ולכן ה-HTML שלו מחזיק את כל בתי העסק. סקריפט קטן בראש הדף מסמן את זה לפני הציור, והרשת הכללית וכל מה שמתחתיה לא מצוירים: שלד ממלא מסך אחד עד שהרשימה המסוננת מגיעה. כך הרשימה לא מתחלפת מתחת לעיני הקוראת ושום דבר לא זז. נמדד על `?city=`; בצ'יפ שורת המסננים הפעילים עדיין נוספת אחרי ה-hydration מעל השלד (קטגוריה כבר לא מוסיפה אותה מאז MEH-3080: היא מסומנת בשורת הקטגוריות) (MEH-3887; `frontend/e2e/flows/64-home-filtered-link-no-swap.spec.ts`, `frontend/__tests__/HomeFilterGate.test.jsx`). ה-hero עצמו מחזיק את הציור הראשון עד שכולו נקרא (Chrome 124 ומעלה; דפדפן אחר מתעלם וצובע כמו קודם) (`<link rel="expect" blocking="render">` ב-`frontend/app/[locale]/home/HomeHero.jsx`): בלי זה דפדפן עמוס צייר כותרת בלי שורת החיפוש מתחתיה, והכותרת קפצה למעלה (`frontend/__tests__/HomeHeroRenderBlock.test.jsx`). תמונת ה-hero היא רקע CSS, ולכן הדפדפן מגלה אותה רק אחרי שה-CSS נטען. הדף טוען אותה מראש ב-`<link rel="preload" fetchpriority="high">`, בדיוק עם הכתובות שה-CSS בוחר: ב-/he עד 639px עותק אחד ברוחב 1200 לכל טלפון (עד 22/12 טלפונים בצפיפות 2 ו-3 הורידו את עותק 1920, 282KB במקום 141KB), ומעל 639px וב-/en ‏w_1920, כולם מהעותקים ב-R2 (`img.mehamakor.co.il`). עד 14/12 טלפונים עד 420px קיבלו 4:3 משרשרת המרות ב-Cloudinary, ש-R2 לא שומר, וכל כניסה מהם עלתה בקרדיטים של התוכנית החינמית (MEH-4190). נמדד 11/12 ב-build מקומי (4G איטי, CPU ×4): הבקשה לתמונה יוצאת אחרי ~370ms במקום ~1,370ms, ובכל רוחב וצפיפות התמונה יורדת פעם אחת (MEH-4519; `frontend/lib/home-hero-image.js`, `frontend/__tests__/HomeHeroPreloadMEH4519.test.jsx`).
+ * `frontend/app/[locale]/home/HomeProducersGrid.jsx` — רשת בתי העסק בעמוד הבית. השלד מוצג רק בטעינה הראשונה. בשינוי סינון התוצאות הקודמות נשארות מעומעמות עד שהחדשות מגיעות (MEH-3821). הרשת נפתחת על 12 בתי עסק (שורות מלאות בטלפון, 2 בשורה, ובמחשב, 4 בשורה; היו 8), הכפתור אומר כמה הוא מוסיף («הצגת עוד 12 בתי עסק») ומוסיף פעם אחת עד 24, ושם הוא מתחלף בקישור «לכל 34 בתי העסק ←» אל `/producers`. המספר בקישור מופיע רק ברשת בלי סינון: תחת סינון הקישור מוביל לכל בתי העסק ולא לרשימה המסוננת, אז הוא נשאר «לכל בתי העסק ←» (MEH-3080, `frontend/__tests__/HomeFeedBudget.test.jsx`).
+diff --git a/frontend/__tests__/HomeRecentlyViewedTop.test.jsx b/frontend/__tests__/HomeRecentlyViewedTop.test.jsx
+index 9ac4de5d7..4697ccece 100644
+--- a/frontend/__tests__/HomeRecentlyViewedTop.test.jsx
++++ b/frontend/__tests__/HomeRecentlyViewedTop.test.jsx
+@@ -80,9 +80,8 @@ describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
+     render(<HomeRecentlyViewed items={[{ id: 7, slug: "x", name, city: "חיפה" }, other(8), other(9)]} settled />);
+     // <bdi> keeps the name in its own order; the line around it starts at the
+     // page's side, so it carries the clamp (PR 8253).
+-    const text = screen.getByText(name);
+-    expect(text.tagName).toBe("BDI");
+-    const line = text.parentElement;
++    expect(screen.getByText(name).tagName).toBe("BDI");
++    const line = screen.getByText((_, el) => el.tagName === "P" && el.textContent === name);
+     expect(line.className).toContain("line-clamp-2");
+     expect(line.className).not.toMatch(/\btruncate\b/);
+     expect(line.getAttribute("dir")).toBeNull();
+diff --git a/frontend/__tests__/ProducerCard.test.jsx b/frontend/__tests__/ProducerCard.test.jsx
+index 590e182f3..81450e5f1 100644
+--- a/frontend/__tests__/ProducerCard.test.jsx
++++ b/frontend/__tests__/ProducerCard.test.jsx
+@@ -478,7 +478,7 @@ describe("ProducerCard — Phase B anatomy", () => {
+     const row = screen.getByTestId("card-context");
+     expect(row).toContainElement(line);
+     expect(row).toContainElement(place);
+-    expect(place).toHaveClass("sm:shrink-0");
++    expect(line).toHaveClass("sm:shrink-[99999]");
+     expect(line).toHaveClass("max-sm:hidden");
+   });
+ 
+@@ -499,6 +499,9 @@ describe("ProducerCard — Phase B anatomy", () => {
+       />,
+     );
+     expect(screen.getByTestId("card-context")).toContainElement(screen.getByTestId("distance-pill"));
++    // No town: the category stands in its place on a phone too, once.
++    expect(screen.getByTestId("location-line")).not.toHaveClass("max-sm:hidden");
++    expect(screen.queryByTestId("card-category-short")).not.toBeInTheDocument();
+   });
+ 
+   it("renders no place line when the business has no city", () => {
+diff --git a/frontend/__tests__/ProducerCardExtraHours.test.jsx b/frontend/__tests__/ProducerCardExtraHours.test.jsx
+index b5097ca21..a925603c2 100644
+--- a/frontend/__tests__/ProducerCardExtraHours.test.jsx
++++ b/frontend/__tests__/ProducerCardExtraHours.test.jsx
+@@ -10,7 +10,6 @@ import { ProducersResponseSchema } from "@/lib/schemas";
+ 
+ vi.mock("next-intl", () => ({
+   useTranslations: () => (key, values = {}) => {
+-    if (key === "producer.detail.header.status.orders_closed_short") return `opens ${values.day} ${values.time}`;
+     if (key === "producer.detail.header.status.orders_open") {
+       // Mirrors the real he.json ICU string so the assertion below is about
+       // the card interpolating the cutoff, not about copy text.
+@@ -84,7 +83,7 @@ describe("ProducerCard — «שעות נוספות» line (MEH-4563)", () => {
+     expect(EXTRA().textContent).toBe(
+       "producer.extra_hours.fridge_open_card",
+     );
+-    expect(screen.queryByTestId("card-order-window-closed")).toBeNull();
++    expect(screen.queryByTestId("card-order-window")).toBeNull();
+   });
+ 
+   it("no order hours at all: the fridge line alone", () => {
+diff --git a/frontend/__tests__/ProducerCardOrderWindow.test.jsx b/frontend/__tests__/ProducerCardOrderWindow.test.jsx
+index 951bfaea4..b262ba839 100644
+--- a/frontend/__tests__/ProducerCardOrderWindow.test.jsx
++++ b/frontend/__tests__/ProducerCardOrderWindow.test.jsx
+@@ -28,7 +28,7 @@ const OPEN_WINDOW = { sunday: [{ open: "09:00", close: "13:00" }] };
+ vi.mock("next-intl", () => ({
+   useTranslations: () => (key, values = {}) => {
+     // As in he.json: the assertions are about the real closing time, not copy.
+-    if (key === "producer.card.open_until") return `פתוח עד ${values.time}`;
++    if (key === "producer.card.open_until") return `הזמנות עד ${values.time}`;
+     if (key === "producer.detail.header.status.preorder_no_time") {
+       return "הזמנה מראש";
+     }
+diff --git a/frontend/app/[locale]/producer/[id]/lib/order-status.js b/frontend/app/[locale]/producer/[id]/lib/order-status.js
+index 8e97793f7..5566d7ed5 100644
+--- a/frontend/app/[locale]/producer/[id]/lib/order-status.js
++++ b/frontend/app/[locale]/producer/[id]/lib/order-status.js
+@@ -160,9 +160,7 @@ export function orderStatusLabel(status, t, { compact = false } = {}) {
+     // Wolt list items say «opens Fri 6:30» / «pre-order» and leave the rest
+     // to the page. The header keeps the full sentence.
+     case "orders_closed":
+-      return compact
+-        ? withDay("producer.detail.header.status.orders_closed_short", "producer.detail.header.status.closed")
+-        : withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
++      return withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
+     case "preorder":
+       return compact
+         ? t("producer.detail.header.status.preorder_no_time")
+diff --git a/frontend/components/CardPhotoStatus.jsx b/frontend/components/CardPhotoStatus.jsx
+index f2462dd30..310867e88 100644
+--- a/frontend/components/CardPhotoStatus.jsx
++++ b/frontend/components/CardPhotoStatus.jsx
+@@ -2,7 +2,7 @@
+ /**
+  * Module:   CardPhotoStatus
+  * Purpose:  The pill at the top of a business card's photo (Sapir 28/12): what
+- *           is open or different right now, «פתוח עד 19:00», «מקרר פתוח», a
++ *           is open or different right now, «הזמנות עד 19:00», «מקרר פתוח», a
+  *           holiday, an opening day, a pre-order.
+  * Does NOT: say that a business is closed for orders; the business page says
+  *           when it opens. Decide the status itself (resolveHeaderStatus does).
+diff --git a/frontend/components/CardWords.jsx b/frontend/components/CardWords.jsx
+index 70c9aaa74..d12169211 100644
+--- a/frontend/components/CardWords.jsx
++++ b/frontend/components/CardWords.jsx
+@@ -27,9 +27,9 @@ const DOT = "\u00a0·\u00a0";
+ /** What the name leaves of the three lines: two for the description, or one.
+  *  One line cuts a sentence to three words, so on a phone, where the place line
+  *  names a town and no category, the category stands there whole instead.
+- *  @param {{ leadText: string, category?: string, hasPlace: boolean }} props */
+-function Description({ leadText, category, hasPlace }) {
+-  const givesWay = Boolean(category && hasPlace);
++ *  @param {{ leadText: string, category?: string, hasCity: boolean }} props */
++function Description({ leadText, category, hasCity }) {
++  const givesWay = Boolean(category && hasCity);
+   return (
+     <div className="text-sm leading-snug text-fg-muted" data-card-words-room="" data-testid="card-context-zone">
+       {leadText ? (
+@@ -49,8 +49,8 @@ function Description({ leadText, category, hasPlace }) {
+   );
+ }
+ 
+-/** One line. From sm the category opens it and gives way first; on a phone the
+- *  category is there only when there is no town. A distance with no room beside
++/** One line. From sm the category opens it and gives way first, then the town,
++ *  never the distance; on a phone the category is there only when there is no town. A distance with no room beside
+  *  the town drops to a second line that is not shown, never a cut number. The
+  *  zero-width `before` fills the first line, so it drops when it stands alone too.
+  *  `signs`: town names are longer in English, so /en leaves them the sign's room.
+@@ -60,7 +60,7 @@ function Place({ category, Glyph, city, distanceLabel, signs }) {
+   return (
+     <span className="flex h-[1lh] min-w-0 flex-1 items-baseline overflow-hidden max-sm:flex-wrap max-sm:before:content-['\200b']">
+       {category && (
+-        <span className={`min-w-0 max-w-full truncate ${hasPlace ? "max-sm:hidden" : "max-sm:font-normal"}`} data-testid="location-line">
++        <span className={`min-w-0 max-w-full truncate ${hasPlace ? "sm:min-w-6 sm:shrink-[99999]" : ""} ${city ? "max-sm:hidden" : "max-sm:font-normal"}`} data-testid="location-line">
+           {signs && Glyph && <Glyph size={14} className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />}
+           {category}
+         </span>
+@@ -68,7 +68,7 @@ function Place({ category, Glyph, city, distanceLabel, signs }) {
+       {/* Outside the text that may be cut, so «…» never swallows it. */}
+       {category && hasPlace && <span aria-hidden="true" className="shrink-0 max-sm:hidden">{DOT}</span>}
+       {city && (
+-        <span data-testid="card-place" className="max-w-full truncate sm:shrink-0">
++        <span data-testid="card-place" className="min-w-0 max-w-full truncate">
+           {/* From sm the category opens the line, so the pin would stand mid-line. */}
+           {signs && <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />}
+           <bdi>{city}</bdi>
+@@ -76,7 +76,7 @@ function Place({ category, Glyph, city, distanceLabel, signs }) {
+       )}
+       {distanceLabel && (
+         <span className="shrink-0 whitespace-nowrap" data-card-distance="">
+-          {city && DOT}
++          {city ? DOT : category && <span className="sm:hidden">{DOT}</span>}
+           <span data-testid="distance-pill">{distanceLabel}</span>
+         </span>
+       )}
+@@ -105,7 +105,7 @@ export default function CardWords({ producer, href, linkProps, leadText, distanc
+             <bdi>{highlightQuery ? highlightMatch(producer.name, highlightQuery) : producer.name}</bdi>
+           </h3>
+         </Link>
+-        <Description leadText={leadText} category={category} hasPlace={Boolean(producer.city || distanceLabel)} />
++        <Description leadText={leadText} category={category} hasCity={Boolean(producer.city)} />
+       </div>
+       <div className="flex h-[1lh] min-w-0 items-baseline gap-x-2 text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
+         <Place
+diff --git a/frontend/messages/en.json b/frontend/messages/en.json
+index 5b6b3cd97..a3752c772 100644
+--- a/frontend/messages/en.json
++++ b/frontend/messages/en.json
+@@ -1598,7 +1598,6 @@
+           "vacation": "On break · back on {date}",
+           "vacation_no_date": "Temporarily closed",
+           "orders_closed": "Orders are closed now · reopening {day} at {time}",
+-          "orders_closed_short": "Orders open {day} at {time}",
+           "preorder": "Pre-order · Order hours from {day} at {time}",
+           "preorder_no_time": "Pre-order",
+           "orders_open": "Open for orders · until {time}",
+@@ -1868,7 +1867,7 @@
+       }
+     },
+     "card": {
+-      "open_until": "Open till {time}",
++      "open_until": "Orders till {time}",
+       "contact": {
+         "website": "Website",
+         "facebook": "Facebook",
+diff --git a/frontend/messages/he.json b/frontend/messages/he.json
+index 0b49ed368..9d497ebd5 100644
+--- a/frontend/messages/he.json
++++ b/frontend/messages/he.json
+@@ -1598,7 +1598,6 @@
+           "vacation": "בחופשה · חוזרים ב־{date}",
+           "vacation_no_date": "סגור זמנית",
+           "orders_closed": "ההזמנות סגורות עכשיו · נפתחות {day} ב־{time}",
+-          "orders_closed_short": "ההזמנות נפתחות {day} ב־{time}",
+           "preorder": "הזמנה מראש · שעות ההזמנות מ{day} ב־{time}",
+           "preorder_no_time": "הזמנה מראש",
+           "orders_open": "פתוח להזמנות · עד {time}",
+@@ -1868,7 +1867,7 @@
+       }
+     },
+     "card": {
+-      "open_until": "פתוח עד {time}",
++      "open_until": "הזמנות עד {time}",
+       "contact": {
+         "website": "אתר",
+         "facebook": "פייסבוק",

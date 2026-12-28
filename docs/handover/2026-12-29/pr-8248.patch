@@ -1,0 +1,296 @@
+diff --git a/frontend/__tests__/HomeWhatsOn.test.jsx b/frontend/__tests__/HomeWhatsOn.test.jsx
+index cec2c29cc..6d5070398 100644
+--- a/frontend/__tests__/HomeWhatsOn.test.jsx
++++ b/frontend/__tests__/HomeWhatsOn.test.jsx
+@@ -765,6 +765,41 @@ describe("HomeWhatsOn — rows the server already read are in the first render (
+     groupBuy: [groupBuy(3, "2026-08-25T12:00:00")],
+     rescue: [],
+   };
++  // jsdom lays nothing out: every box is at 0. Say where the strip stands.
++  let stripTop = 0;
++  beforeEach(() => {
++    stripTop = window.innerHeight + 300;
++    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => /** @type {any} */ ({ top: stripTop }));
++  });
++  afterEach(() => vi.restoreAllMocks());
++
++  it("MEH-4467: an answer that lands while the strip is on screen waits until it is under the screen", async () => {
++    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
++    responses.current = { [EVENTS]: [event(9, "2026-08-21")] };
++    render(<HomeWhatsOn initialSeed={SEED} />);
++    stripTop = 100;
++    await act(async () => observers[0].fire(true));
++    expect(screen.getByText("אירוע 1")).toBeInTheDocument();
++    expect(screen.getByText("רכישה 3")).toBeInTheDocument();
++    const wait = observers.at(-1);
++    const report = (isIntersecting, top) => act(async () => wait.cb([{ isIntersecting, boundingClientRect: { top } }]));
++    await report(true, 100);
++    await report(false, -2000); // scrolled past it: a change above still jumps in Safari
++    expect(screen.getByText("אירוע 1")).toBeInTheDocument();
++    await report(false, window.innerHeight + 1);
++    expect(screen.getByText("אירוע 9")).toBeInTheDocument();
++    expect(screen.queryByText("רכישה 3")).toBeNull();
++    expect(wait.disconnected).toBe(true);
++  });
++
++  it("MEH-4467: with nothing drawn, the answer shows at once even on screen", async () => {
++    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
++    responses.current = { [EVENTS]: [event(9, "2026-08-21")] };
++    render(<HomeWhatsOn />);
++    stripTop = 100;
++    await act(async () => observers[0].fire(true));
++    expect(screen.getByText("אירוע 9")).toBeInTheDocument();
++  });
+ 
+   it("the strip is in the server HTML, with a row per seeded type", async () => {
+     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+diff --git a/frontend/app/[locale]/home/HomeProducersGrid.jsx b/frontend/app/[locale]/home/HomeProducersGrid.jsx
+index 2bb132a04..7b2d5d1cb 100644
+--- a/frontend/app/[locale]/home/HomeProducersGrid.jsx
++++ b/frontend/app/[locale]/home/HomeProducersGrid.jsx
+@@ -61,6 +61,19 @@ import { useCityLabel } from "@/lib/place-names-context";
+ /** How many businesses come before «עכשיו בעונה» (ADR-046): two rows from lg, four on a phone. */
+ const SEASON_ROW_AFTER = 8;
+ 
++/**
++ * Where «עכשיו בעונה» stands: inside the whole list, and in the same slot of
++ * its skeleton, so it does not jump when the cards arrive. A filtered list or a
++ * short one is not cut in the middle: the row follows it. Too few in season: nowhere.
++ * @param {{ inSeason: any[] | null, showSkeleton: boolean, unfiltered: boolean, feedFailed: boolean, shownUnfiltered: boolean, shownCount: number }} list
++ * @returns {"skeleton" | "grid" | "after" | null}
++ */
++function seasonPlaceOf({ inSeason, showSkeleton, unfiltered, feedFailed, shownUnfiltered, shownCount }) {
++  if (seasonRowOf(inSeason).length === 0) return null;
++  if (showSkeleton) return unfiltered ? "skeleton" : "after";
++  return !feedFailed && shownUnfiltered && shownCount >= SEASON_ROW_AFTER ? "grid" : "after";
++}
++
+ /**
+  * MEH-2198: the days a region-fallback producer delivers to the ACTIVE city,
+  * read from the `delivery_areas` rows the list payload already carries
+@@ -428,14 +441,10 @@ export function HomeProducersGrid({
+   const resultSetKey = JSON.stringify([filters.category, cityActive || "", Boolean(geoActive), chips || {}, unfiltered]);
+   const [shownSet, setShownSet] = useState({ key: resultSetKey, unfiltered });
+   if (!producersLoading && shownSet.key !== resultSetKey) setShownSet({ key: resultSetKey, unfiltered });
+-  // «עכשיו בעונה» stands inside the whole list, and in the same slot of its
+-  // skeleton, so it does not jump when the cards arrive. A filtered list or a
+-  // short one is not cut in the middle: the row follows it.
+-  const seasonRow = seasonRowOf(inSeason).length > 0
+-    ? <HomeSeasonalNow producers={inSeason} shownIds={visibleProducers.map((p) => p.id)} />
+-    : null;
+-  const seasonInSkeleton = showSkeleton && unfiltered;
+-  const seasonInGrid = !showSkeleton && !feedFailed && shownSet.unfiltered && visibleProducers.length >= SEASON_ROW_AFTER;
++  const seasonRow = <HomeSeasonalNow producers={inSeason} shownIds={visibleProducers.map((p) => p.id)} />;
++  const seasonPlace = seasonPlaceOf({
++    inSeason, showSkeleton, unfiltered, feedFailed, shownUnfiltered: shownSet.unfiltered, shownCount: visibleProducers.length,
++  });
+   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
+   return (
+     // MEH-2712: pb-8 so the gap to the mini-map below is 56px on phones, not
+@@ -613,7 +622,7 @@ export function HomeProducersGrid({
+       {showSkeleton ? (
+         <div data-home-filter-hide>
+           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
+-          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
++          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={seasonPlace === "skeleton" ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
+         </div>
+       ) : feedFailed ? (
+         <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
+@@ -656,9 +665,10 @@ export function HomeProducersGrid({
+                 {startsArrangement(visibleProducers, idx) && <ArrangementHeading className="col-span-full mt-2" />}
+                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
+                 {/* By DOM position, never by CSS placement (VisualOrderGuard),
+-                    so it is drawn once and read where it is seen. */}
+-                {seasonInGrid && seasonRow && idx === SEASON_ROW_AFTER - 1 && (
+-                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonRow}</div>
++                    so it is drawn once and read where it is seen. More space under
++                    it than over it: the cards that follow are the list again. */}
++                {seasonPlace === "grid" && idx === SEASON_ROW_AFTER - 1 && (
++                  <div className="col-span-full mb-8 mt-4 min-w-0 md:mb-10" data-testid="home-season-slot">{seasonRow}</div>
+                 )}
+               </Fragment>
+             ))}
+@@ -842,7 +852,7 @@ export function HomeProducersGrid({
+         </div>
+       )}
+       {/* A filtered list, or fewer than eight businesses: the row follows it. */}
+-      {!seasonInGrid && !seasonInSkeleton && seasonRow && <div className="mt-8" data-home-filter-hide>{seasonRow}</div>}
++      {seasonPlace === "after" && <div className="mt-8" data-home-filter-hide>{seasonRow}</div>}
+       <div className="relative" aria-hidden="true">
+         <div ref={resultsEndRef} className="absolute inset-x-0 bottom-0 h-px pointer-events-none" data-testid="home-results-end" />
+       </div>
+diff --git a/frontend/app/[locale]/home/HomeSeasonalNow.jsx b/frontend/app/[locale]/home/HomeSeasonalNow.jsx
+index e556aed9e..e760edabc 100644
+--- a/frontend/app/[locale]/home/HomeSeasonalNow.jsx
++++ b/frontend/app/[locale]/home/HomeSeasonalNow.jsx
+@@ -55,7 +55,7 @@ export function SeasonHubLink() {
+       {...intent(SEASON_PAGE_PATH)}
+       href={SEASON_PAGE_PATH}
+       data-testid="home-season-hub-link"
+-      className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
++      className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark no-underline hover:underline focus-visible:underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+     >
+       {t("all_link")}
+       <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
+@@ -82,9 +82,10 @@ export default function HomeSeasonalNow({ producers, shownIds = [] }) {
+         <SectionHeading id="home-seasonal-heading">{t("home.seasonal.heading")}</SectionHeading>
+         <SeasonHubLink />
+       </div>
+-      {/* A phone shows two whole cards, the size of the list's own, and the
+-          edge of a third, which says there is more to swipe. */}
+-      <CardRail colClassName="auto-cols-[43%] sm:max-md:auto-cols-[14rem]" data-testid="home-seasonal-row">
++      {/* A phone shows two whole cards, as near the list's own width as leaves
++          24px of a third, which says there is more to swipe: a thinner edge
++          reads as a fault. */}
++      <CardRail colClassName="auto-cols-[calc(50%-1rem)] sm:max-md:auto-cols-[14rem]" data-testid="home-seasonal-row">
+         {ordered.map((p) => (
+           <ProducerCard key={p.id} producer={withoutSeasonBadge(p)} referrer="home-seasonal" />
+         ))}
+diff --git a/frontend/components/HomeWhatsOn.jsx b/frontend/components/HomeWhatsOn.jsx
+index 7c0a25956..26d54e634 100644
+--- a/frontend/components/HomeWhatsOn.jsx
++++ b/frontend/components/HomeWhatsOn.jsx
+@@ -78,6 +78,7 @@ import { buttonLook } from "@/components/ui/Button";
+ import { useCityLabel } from "@/lib/place-names-context";
+ import { hebrewLang } from "@/lib/hebrew-lang";
+ import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
++import { whenBelowScreen } from "@/lib/when-below-screen";
+ 
+ export { WHATS_ON_MAX_CARDS };
+ 
+@@ -648,7 +649,7 @@ function WhatsOnGroup({ group, first, labels }) {
+  * @param {{ initialSeed?: Record<string, unknown[] | null> | null }} props
+  *   MEH-4110: the lists the server read with the page (lib/whats-on-ssr.js).
+  *   With them the strip is in the first HTML; the read near the viewport then
+- *   only refreshes it.
++ *   only refreshes it, and not while the reader looks at it.
+  */
+ export default function HomeWhatsOn({ initialSeed = null }) {
+   const tPrice = useTranslations("product_price"); // MEH-4423
+@@ -669,9 +670,10 @@ export default function HomeWhatsOn({ initialSeed = null }) {
+   useEffect(() => {
+     if (!near) return undefined;
+     let alive = true;
++    let cancelWait = () => {};
+     const sources = SOURCES.filter((source) => source.enabled());
+-    Promise.all(sources.map(loadSource)).then((buckets) => {
+-      if (!alive) return;
++    /** @param {Array<any[] | null>} buckets */
++    const show = (buckets) => {
+       // A list that failed teaches nothing: what is already shown for that
+       // type (the server's rows) stays, instead of the strip losing a row.
+       setByType((shown) => {
+@@ -687,11 +689,19 @@ export default function HomeWhatsOn({ initialSeed = null }) {
+         const anyNext = Object.values(next).some((rows) => rows?.length);
+         return anyShown && !anyNext ? shown : next;
+       });
++    };
++    Promise.all(sources.map(loadSource)).then((buckets) => {
++      if (!alive) return;
++      // MEH-4467: rows already drawn change only while they are under the
++      // screen; the empty sentinel has nothing to move, so it fills at once.
++      const el = sentinelRef.current;
++      cancelWait = whenBelowScreen(el?.childElementCount ? el : null, () => show(buckets));
+     });
+     return () => {
+       alive = false;
++      cancelWait();
+     };
+-  }, [near]);
++  }, [near, sentinelRef]);
+ 
+   // One row per kind of thing, in this order; a row with no entries is dropped
+   // here, so its heading and its explanation go with it.
+diff --git a/frontend/components/Skeleton.jsx b/frontend/components/Skeleton.jsx
+index e8084b7f4..93752ec48 100644
+--- a/frontend/components/Skeleton.jsx
++++ b/frontend/components/Skeleton.jsx
+@@ -104,7 +104,7 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 })
+       {slot ? (
+         <>
+           {cards.slice(0, slotAfter)}
+-          <div className="col-span-full my-4 min-w-0">{slot}</div>
++          <div className="col-span-full mb-8 mt-4 min-w-0 md:mb-10">{slot}</div>
+           {cards.slice(slotAfter)}
+         </>
+       ) : (
+diff --git a/frontend/e2e/flows/45-card-grid-equal-height.spec.ts b/frontend/e2e/flows/45-card-grid-equal-height.spec.ts
+index e43b14291..87b03c007 100644
+--- a/frontend/e2e/flows/45-card-grid-equal-height.spec.ts
++++ b/frontend/e2e/flows/45-card-grid-equal-height.spec.ts
+@@ -99,6 +99,37 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
+   });
+ });
+ 
++/**
++ * MEH-4467 (Sapir 28/12/2026): on a phone the season row shows two whole cards
++ * and at least 24px of a third. A thinner edge read as a fault, and cards much
++ * narrower than the list's above them read as another kind of card.
++ */
++const MIN_PEEK_PX = 24;
++const MAX_NARROWER_PX = 12;
++
++test.describe("«עכשיו בעונה» row on a phone — two cards and the edge of a third", () => {
++  for (const width of [320, 375, 390, 430]) {
++    test(`at ${width}px`, async ({ page }) => {
++      const n = await apiCount(page, "/api/producers?in_season=true");
++      test.skip(n < SEASONAL_MIN, `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`);
++
++      await page.setViewportSize({ width, height: 900 });
++      await page.goto("/");
++      const cards = page.locator('[data-testid="home-seasonal-now"] [data-testid="producer-card"]');
++      await expect(cards.nth(2)).toBeAttached({ timeout: 15_000 });
++      const listCard = page.getByTestId("home-producers-grid").getByTestId("producer-card").first();
++      await expect(listCard).toBeVisible({ timeout: 15_000 });
++      const [, second, third] = await boxes(cards);
++      const list = await listCard.boundingBox();
++      // RTL: the row starts on the right, so the third card's right edge is what shows.
++      expect(second.x, "the second card is whole").toBeGreaterThanOrEqual(0);
++      expect(third.x + third.width, "the third card's edge").toBeGreaterThanOrEqual(MIN_PEEK_PX - 0.5);
++      expect(third.x, "the third card is cut").toBeLessThan(0);
++      expect(list!.width - second.width, "as near the list's card as the peek allows").toBeLessThanOrEqual(MAX_NARROWER_PX);
++    });
++  }
++});
++
+ /**
+  * Sapir 26/12/2026: the town and the description stood at different heights on
+  * neighbouring cards.
+diff --git a/frontend/lib/when-below-screen.js b/frontend/lib/when-below-screen.js
+new file mode 100644
+index 000000000..92de137a2
+--- /dev/null
++++ b/frontend/lib/when-below-screen.js
+@@ -0,0 +1,32 @@
++// @ts-check
++/**
++ * Module:   lib/when-below-screen
++ * Purpose:  Runs a change to a drawn section only while the section starts
++ *           under the screen, so nothing the reader sees moves.
++ * Does NOT: run while the section is above the screen: Safari has no scroll
++ *           anchoring there, so a height change above the reader still jumps.
++ * Related:  components/HomeWhatsOn.jsx (its refresh moved the page by 0.319 at
++ *           1280, MEH-4467) · hooks/useNearViewport.js.
++ */
++
++/** @param {{ top: number }} rect */
++const isBelow = (rect) => rect.top >= window.innerHeight;
++
++/**
++ * @param {Element | null} el  the drawn section; none = nothing to move
++ * @param {() => void} run
++ * @returns {() => void} cancels a change that still waits
++ */
++export function whenBelowScreen(el, run) {
++  if (!el || typeof window.IntersectionObserver !== "function" || isBelow(el.getBoundingClientRect())) {
++    run();
++    return () => {};
++  }
++  const observer = new window.IntersectionObserver((records) => {
++    if (!records.some((record) => !record.isIntersecting && isBelow(record.boundingClientRect))) return;
++    observer.disconnect();
++    run();
++  });
++  observer.observe(el);
++  return () => observer.disconnect();
++}
