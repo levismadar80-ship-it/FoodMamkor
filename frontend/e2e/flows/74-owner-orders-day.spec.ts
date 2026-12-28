@@ -8,7 +8,7 @@ import { BOARD, addManualOrder, orderCardOf as cardOf } from "./_manual-order";
  *           «כאילו אתה אופה עוגיות אמיתי»), end to end against the real
  *           backend: she has entered what a product costs her, takes the same
  *           customer's order twice by «הוספת הזמנה», and then on the board
- *           sees «לקוח חוזר · שתי הזמנות» and «נשאר לכם אחרי העלות», logs a
+ *           sees «לקוח חוזר · שתי הזמנות» and «הרווח מההזמנה אחרי עלות המוצרים», logs a
  *           deposit by Bit and reads what is left to pay, finds the order in
  *           «לפי תאריך» on its day, downloads the month's payments for the
  *           accountant, and makes the private calendar link: the feed has the
@@ -54,7 +54,7 @@ test.describe("a baker's day with orders (MEH-3962)", () => {
       await expect(card).toBeVisible({ timeout: 20_000 });
       // One of the two cards is her second order; the newest is listed with the count.
       await expect(cardOf(board, name).getByTestId("order-repeat-customer").first()).toContainText("שתי הזמנות");
-      await expect(card.getByTestId("order-margin")).toContainText(/נשאר לכם אחרי העלות: \d+\s₪/); // \s: a no-break space before ₪ (MEH-3816)
+      await expect(card.getByTestId("order-margin")).toContainText(/הרווח מההזמנה אחרי עלות המוצרים: \d+\s₪/); // \s: a no-break space before ₪ (MEH-3816)
 
       // A deposit by Bit: «שולמו 10 ₪ מתוך …» and what is left, by the pickup day.
       await card.getByTestId("order-pay-toggle").click();

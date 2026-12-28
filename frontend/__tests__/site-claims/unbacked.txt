@@ -206,7 +206,6 @@ business_features.groups.contact.card_line 18257d6adf18
 business_features.groups.contact.card_title 38afd025674b
 business_features.groups.contact.label 38afd025674b
 business_features.groups.contact.lead 8c4a6cc4795a
-business_features.groups.found.card_line db3095b7c5e5
 business_features.groups.found.card_title 571f4f13a6c9
 business_features.groups.found.label 571f4f13a6c9
 business_features.groups.insights.card_line 5c933749ff28
@@ -216,7 +215,6 @@ business_features.groups.return.card_line 4fb2224672ad
 business_features.groups.return.card_line_no_rescue cd82f76f4bae
 business_features.groups.return.card_title 0b2fe94c497c
 business_features.groups.return.label 0b2fe94c497c
-business_features.groups.return.lead 9da50121e4a6
 business_features.groups.trust.card_line 5c4fac335289
 business_features.groups.trust.card_title c56d6a6bc322
 business_features.groups.trust.label c56d6a6bc322
@@ -232,8 +230,6 @@ business_features.items.delivery_checker.tile_title 805a45846634
 business_features.items.demand_cities.label 6773835e85fc
 business_features.items.demand_cities.tile_line 914a5a4368c2
 business_features.items.demand_cities.tile_title e50bff2dec5b
-business_features.items.discovery.label 7c56a1c4c150
-business_features.items.discovery.tile_line 5b183fb02a2c
 business_features.items.discovery.tile_title 546b64643479
 business_features.items.drop_point_hosts.label 6b85f37cd832
 business_features.items.drop_point_hosts.tip 59d29519c47e
@@ -251,11 +247,9 @@ business_features.items.gallery_story.tile_line 8c6a5f48c503
 business_features.items.gallery_story.tile_title 46749301314b
 business_features.items.google_profile.label c4e205d0dd74
 business_features.items.group_buys.label 11040f365569
-business_features.items.group_buys.tile_line 75b73de1c06c
 business_features.items.group_buys.tile_title 11040f365569
 business_features.items.group_buys.tip 0a352d923fb3
 business_features.items.guides.label a56082f0ac84
-business_features.items.hours.label a95931296cee
 business_features.items.hours.tile_line 833545d65bdb
 business_features.items.hours.tile_title 9ecc9adadbf6
 business_features.items.kashrut_verified.label ee635b36ebf6
@@ -273,13 +267,11 @@ business_features.items.product_details.tile_line 9a31355c0029
 business_features.items.product_details.tile_title 98cb6a34dbcc
 business_features.items.product_wa.label 853ec72132dc
 business_features.items.qr_code.label ce98a9ef4309
-business_features.items.qr_code.tile_line 561983573077
 business_features.items.qr_code.tile_title 7dfff1ccff3c
 business_features.items.recipes.label 6965c7c494a4
 business_features.items.recipes.tile_line 04e09e4bfa80
 business_features.items.recipes.tile_title 708cc4baae62
 business_features.items.rescue_bags.label cf64f0eab0cd
-business_features.items.rescue_bags.tile_line 716ae4881f16
 business_features.items.rescue_bags.tile_title 3ff893443f30
 business_features.items.rescue_bags.tip bffb2e8b134d
 business_features.items.rescue_schedule.label 7e58736426dc
@@ -287,8 +279,6 @@ business_features.items.rescue_schedule.tip 0335111b7a5e
 business_features.items.reservist_diet_tags.label d6f43096f1c0
 business_features.items.review_request.label 18bd0a2c1af6
 business_features.items.reviews_contacted.label ff969184bf80
-business_features.items.reviews_contacted.tile_line a94fa2603f4d
-business_features.items.reviews_contacted.tile_title d1de71d08603
 business_features.items.share_cards.label 84a67f0536f4
 business_features.items.share_cards.tile_line 85cb4e0b92a6
 business_features.items.share_cards.tile_title bb5a4bea9e2a
@@ -304,7 +294,6 @@ business_features.items.verified_badge.tile_title de1db812db3d
 business_features.items.views.tile_line 9000c34aac26
 business_features.items.views.tile_title 00234768001a
 business_features.items.wa_group.label 7459b72525f4
-business_features.items.wa_prefill.label 8f91e013c57e
 business_features.items.wa_prefill.tile_line 3bc25f30e03b
 business_features.items.wa_prefill.tile_title eef96bbc1524
 business_features.items.waitlist.label 46e5131440b1
@@ -399,7 +388,6 @@ group_buys_guide.faq_no_show_q 3f4d0cf921cc
 group_buys_guide.faq_stop_a 6aaadd18f109
 group_buys_guide.faq_stop_q dbb68821e78c
 group_buys_guide.h1 0e4c1ec1e7a3
-group_buys_guide.lead 817ea99e8414
 group_buys_guide.owner_codes_body fc111b4e5fd6
 group_buys_guide.owner_codes_title 24b2ed1bc5f0
 group_buys_guide.owner_email_title c4a69b610e3b
@@ -705,7 +693,6 @@ guides.self_check.body.b13 dd47d26b43dc
 guides.self_check.body.b14 b25bc785580d
 guides.self_check.body.b15 5b86cb58b425
 guides.self_check.body.b16.i6 2fdad8e12aa1
-guides.self_check.body.b17 cfd12dc80dbd
 guides.self_check.body.b2 9029030384cf
 guides.self_check.body.b3 220c0c9cd0f0
 guides.self_check.body.b4 8ae6a0f2ca3b
@@ -1045,7 +1032,6 @@ orders_guide.faq_shabbat_q c150193e666d
 orders_guide.faq_staff_q bd1baf723cf0
 orders_guide.faq_title 1799615dc8b3
 orders_guide.faq_whatsapp_a 9f149639385a
-orders_guide.faq_whatsapp_q b210ab157a94
 orders_guide.faq_wolt_q 07f2f66667e6
 orders_guide.h1 5595de9a6073
 orders_guide.late_title 1bbaac417291
@@ -1255,7 +1241,6 @@ recommend.own.field_photos_hint 855a15cdc406
 recommend.own.field_photos_label 3d5940de809f
 recommend.own.field_website_label ac97b8fe4e75
 recommend.own.submit bab4e0bb0407
-recommend.own.subtitle 1778cd9a87b2
 recommend.own.success 69f467e9f8b0
 recommend.own.success_title 426284e4dc3e
 recommend.own.title d9e489a8f9df
@@ -1383,7 +1368,6 @@ seo.group_buys.og_description 916dcf480ae8
 seo.group_buys.og_title 11040f365569
 seo.group_buys.title 11040f365569
 seo.group_buys_guide.description cf4eb20307fb
-seo.group_buys_guide.og_description 471d8fbb2de2
 seo.group_buys_guide.og_title 6c94fee26256
 seo.group_buys_guide.title 378addfce953
 seo.help.description 158acb781761

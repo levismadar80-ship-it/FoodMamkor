@@ -199,7 +199,6 @@ producers.product_results.cart_full	17
 product_weekdays.editor_where	16
 recipes.form.fill.intro	15
 recommend.own.field_photos_hint	15
-recommend.own.subtitle	16
 recommend.subtitle	15
 rescue.confirm.terms	18
 rescue.confirm.terms_no_cancel	17
@@ -224,11 +223,9 @@ settings.products.catalog_sync.intro	18
 settings.products.delete_confirm.body	15
 settings.products.describe.hint	19
 settings.products.empty.description	17
-settings.products.form.cost_help	19
 settings.products.form.stamp_help	20
 settings.products.menu_import.match_update_hint	17
 settings.products.organize.group_hours_help	17
-settings.products.top_product_hint	18
 settings.security.connected_apps.body	17
 staff_invite.intro	16
 sweep_tail.alert_prefs.whatsapp_verify_description	20
