@@ -75,7 +75,9 @@ def build_events_calendar(db: Session, city: str | None) -> str:
     query = public_event_feed_query(db).options(joinedload(Event.producer))
     if city:
         query = query.filter(_city_matches(Event.city, city))
-    events = query.order_by(Event.event_date, Event.event_time).limit(MAX_EVENTS).all()
+    # The id last: at the cap, events at one hour must not take turns in the feed.
+    in_order = query.order_by(Event.event_date, Event.event_time, Event.id)
+    events = in_order.limit(MAX_EVENTS).all()
     now = utc_now()
     lines = [
         "BEGIN:VCALENDAR",

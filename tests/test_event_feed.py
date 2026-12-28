@@ -5,13 +5,16 @@ visitor sees on /events is in it, a cancelled event leaves it, and the hour is
 right in winter and in summer.
 """
 
+import re
 from datetime import date, time, timedelta
+from unittest.mock import patch
 
 import pytest
 
 from app.models.models import Event
+from app.services import event_feed
 from app.utils.clock import israel_today
-from conftest import make_producer
+from conftest import auth_header, make_producer, make_user
 
 FEED = "/events/calendar.ics"
 
@@ -111,3 +114,49 @@ def test_owner_text_cannot_add_lines_and_the_entry_links_to_the_page(
 def test_head_answers_and_a_very_long_town_is_refused(client, db):
     assert client.head(FEED).status_code == 200
     assert client.get(FEED, params={"city": "א" * 81}).status_code == 422
+
+
+def test_a_subscriber_sees_an_edit_on_the_same_entry_and_then_the_cancellation(
+    client, db, producer
+):
+    """The calendar app replaces an entry by its UID, so the UID must stay."""
+    owner = make_user(db, role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    row = _event(db, producer, event_date=date(2098, 1, 15), event_time=time(18))
+    uid = f"UID:event-{row.id}@"
+    first = _body(client, "חיפה")
+    assert first.count(uid) == 1
+    assert "DTSTART:20980115T160000Z" in first
+
+    with patch(
+        "app.services.approved_edit_moderation.moderate", return_value="APPROVED"
+    ):
+        res = client.put(
+            f"/events/{row.id}",
+            json={
+                "title": "קטיף תפוזים",
+                "event_date": "2098-01-16",
+                "event_time": "10:00",
+            },
+            headers=auth_header(owner),
+        )
+    assert res.status_code == 200, res.text
+    edited = _body(client, "חיפה")
+    assert edited.count("BEGIN:VEVENT") == edited.count(uid) == 1
+    assert "DTSTART:20980116T080000Z" in edited
+    assert "SUMMARY:קטיף תפוזים" in edited
+    assert "קטיף הדרים" not in edited
+
+    res = client.delete(f"/events/{row.id}", headers=auth_header(owner))
+    assert res.status_code == 200, res.text
+    assert "BEGIN:VEVENT" not in _body(client, "חיפה")
+
+
+def test_at_the_cap_events_of_one_hour_keep_their_places(
+    client, db, producer, monkeypatch
+):
+    monkeypatch.setattr(event_feed, "MAX_EVENTS", 4)
+    rows = [_event(db, producer, event_time=time(18)) for _ in range(12)]
+    kept = re.findall(r"UID:event-([0-9a-f-]{36})@", _body(client))
+    assert kept == sorted(str(row.id) for row in rows)[:4]
