@@ -150,6 +150,8 @@ const UNPROCESSABLE = 422;
 /** @type {import("@/lib/manual-free-lines").FreeLine[]} */
 const NO_FREE = [];
 const keepOpen = () => {};
+// MEH-4467 (Baymard): a phone keyboard must not "fix" a name, a town or a street.
+const AS_TYPED = { autoCorrect: "off", spellCheck: false };
 
 /**
  * @param {{
@@ -432,10 +434,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" {...AS_TYPED} data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
             {/* MEH-4467: said under the field it asks for. */}
             {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
-            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
+            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" {...AS_TYPED} data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
             {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
             {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
             {canRememberAddress && (
@@ -489,7 +491,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
-        <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
+        {/* MEH-4467 (Baymard): said once it is known that she is not signed in, never before. */}
+        {!manual && !inert && !signedIn && auth?.loading === false && <p className="text-sm text-fg-muted" data-testid="order-sheet-guest">{t("guest_ok")}</p>}
+        <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" {...AS_TYPED} data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
