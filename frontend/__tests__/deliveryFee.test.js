@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolveDeliveryFee, resolveDeliveryMinimum, slimCardList } from "@/lib/delivery-fee";
+import { ProducerListSchema } from "@/lib/schemas";
 
 // MEH-2602 — card and business page read ONE fee. The staging sweep found the
 // card «25₪» beside the page «מ-20₪» for the same business.
@@ -63,5 +64,7 @@ describe("resolveDeliveryMinimum — one minimum for the whole business, or none
   ])("%s", (_name, producer, expected) => {
     expect(resolveDeliveryMinimum(producer)).toBe(expected);
     expect(resolveDeliveryMinimum(slimCardList([producer])[0])).toBe(expected);
+    // Rows fetched in the browser pass the schema first, which drops what it does not know.
+    expect(resolveDeliveryMinimum(ProducerListSchema.parse({ id: "1", name: "x", ...producer, delivery_areas: producer.delivery_areas ?? undefined }))).toBe(expected);
   });
 });
