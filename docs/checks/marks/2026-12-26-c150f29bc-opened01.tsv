@@ -1,2 +1,0 @@
-kind	item	check	prio	result	date	commit	evidence	value	note
-site	כל המסכים: חלונות, תפריטים וקיפולים שנפתחים בלחיצה, 320 עד 1024 וטלפון מסובב	look	2	passed	2026-12-26	c150f29bcf	project-files:next-train/one-button-shape/README.md		161 מסכים, כ-500 פתיחות בכל שפה, 6 גדלים. נמדד גלישה ומה שלא מגיעים אליו; לא חלונות שנפתחים רק אחרי שמירה

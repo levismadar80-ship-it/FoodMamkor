@@ -1,2 +1,0 @@
-kind	item	check	prio	result	date	commit	evidence	value	note
-site	כרטיסים שכנים: שורות הטקסט באותו גובה	look	2	passed	2026-12-26	75de63a9	project-files:audits/card-lines/README.md		תוקן באותו PR. לא נראו: דף תזונה אמיתי, אזור עם שורת יום, Safari (נבדק ב-CI, spec 45)

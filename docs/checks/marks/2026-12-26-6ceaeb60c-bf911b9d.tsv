@@ -1,2 +1,0 @@
-kind	item	check	prio	result	date	commit	evidence	value	note
-state	התחברות עם Google או Apple למייל קיים	look	2	found	2026-12-26	6ceaeb60c7	project-files:next-train/rare-states/README.md		ההודעה שלחה לסיסמה שלא קיימת. תוקן בחבילה rare-states

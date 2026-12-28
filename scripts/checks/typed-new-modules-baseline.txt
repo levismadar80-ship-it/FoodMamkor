@@ -1,1 +1,0 @@
-# Files that existed untyped when typed-new-modules.sh was born (13/11/2026). Only remove lines (when a file gets typed or deleted); never add.

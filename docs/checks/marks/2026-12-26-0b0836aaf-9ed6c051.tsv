@@ -1,2 +1,0 @@
-kind	item	check	prio	result	date	commit	evidence	value	note
-state	עמודי הרשימות: העיר, «סינון» והקטגוריות נשארים על המסך באמצע גלילה, ב-390, 768, 1024 ו-1280	device	1	passed	2026-12-26	0b0836aaf	project-files:next-train/phone-desktop-same-scroll/evidence		הבית, בתי עסק, אירועים, סדנאות, רכישות קבוצתיות. בדיקה קבועה: e2e/flows/99-controls-stay-while-scrolling. /rescue נבדק ב-768 וב-1280 עם סלים לדוגמה
