@@ -146,7 +146,7 @@ class TestDeclaringAllergens:
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 422
-        assert "peanutz" in r.text
+        assert r.json()["detail"][0]["loc"] == ["body", "allergens"]
         # Nothing was written — not even the valid half.
         assert _row(db, shop["producer"].id) is None
 

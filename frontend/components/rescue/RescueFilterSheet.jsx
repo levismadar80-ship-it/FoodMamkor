@@ -64,7 +64,7 @@ export function useRescueFilterLabel() {
 }
 
 /** @param {{ keys: string[], counts: Record<string, number>, active: Set<string> }} args */
-export function shownKeys({ keys, counts, active }) {
+function shownKeys({ keys, counts, active }) {
   return dropZeroChips({
     chips: keys.map((key) => ({ key })),
     counts,

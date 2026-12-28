@@ -48,6 +48,9 @@ TEMPLATE_VACATION = "vacation_response_he_v3"
 # {{1}} of «ההודעה שלכם ל{{1}} התקבלה»: the inbox is the site's own number.
 VACATION_RECIPIENT = "מהמקור"
 TEMPLATE_AFTER_HOURS = "after_hours_response_he_v2"
+# MEH-4900: the same automatic answer once per person in this time. Five messages in a
+# row are one conversation, and each answer is a paid template.
+ANSWER_AGAIN_AFTER = timedelta(hours=12)
 
 
 # ---- Business hours (pure function) ----------------------------------------
@@ -116,6 +119,19 @@ def _decide_template(
 # ---- Watchdog tick (the APScheduler-invoked entry point) -------------------
 
 
+def _answered_lately(db: Session, phone: str, template: str, now: datetime) -> bool:
+    return (
+        db.query(InboundMessage.id)
+        .filter(
+            InboundMessage.from_phone == phone,
+            InboundMessage.bot_template_sent == template,
+            InboundMessage.bot_replied_at > now - ANSWER_AGAIN_AFTER,
+        )
+        .first()
+        is not None
+    )
+
+
 def run_watchdog(db: Session, *, now: datetime | None = None) -> dict[str, int]:
     """Scan recent inbound messages and dispatch auto-replies.
 
@@ -123,7 +139,8 @@ def run_watchdog(db: Session, *, now: datetime | None = None) -> dict[str, int]:
     the WhatsApp send, so a send failure leaves the message permanently
     un-auto-replied (one shot, no retry storm). The `bot_template_sent`
     column is the audit trail of which template fired — NULL while
-    bot_replied=True means "we tried and failed".
+    bot_replied=True means "we tried and failed", or that this person had the
+    same automatic answer in the last ANSWER_AGAIN_AFTER.
 
     Returns a counter dict for caller logging. Never raises — per-
     message failures are caught + logged so one bad send does not block
@@ -150,6 +167,7 @@ def run_watchdog(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         "sent_after_hours": 0,
         "sent_vacation": 0,
         "send_failed": 0,
+        "skipped_answered": 0,
     }
 
     if not candidates:
@@ -181,6 +199,9 @@ def run_watchdog(db: Session, *, now: datetime | None = None) -> dict[str, int]:
         msg.bot_replied = True  # type: ignore[assignment]
         msg.bot_replied_at = now  # type: ignore[assignment]
         db.commit()
+        if _answered_lately(db, str(msg.from_phone), template.name, now):
+            counters["skipped_answered"] += 1
+            continue
 
         try:
             ok = send_template(msg.from_phone, template)  # type: ignore[arg-type]

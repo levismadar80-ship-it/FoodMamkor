@@ -34,7 +34,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import HolidayHoursReminder, Producer
+from app.models import HolidayHoursReminder, Producer, User
 from app.schemas.schemas import _special_hours_validator
 from app.services.business_owner import verified_owner
 from app.services import owner_email_prefs as prefs
@@ -318,13 +318,28 @@ def apply_choice(
 # ---------------------------------------------------------------------------
 
 
-def create_holiday_token(producer_id: UUID, now: datetime | None = None) -> str:
-    return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now)
+def create_holiday_token(
+    producer_id: UUID, now: datetime | None = None, owner_id: UUID | None = None
+) -> str:
+    return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now, owner_id)
 
 
-def decode_holiday_token(token: str) -> UUID | None:
-    """The producer id, or None on ANY failure. Never raises."""
-    return read_producer_token(token, LINK_SCOPE)
+def business_for_token(db: Session, token: str) -> Any:
+    """The live business a mailed link may answer for, locked, or None. A link
+    mailed to an owner who no longer has the business is dead. Links mailed
+    before the owner was in them carry none and work until they expire
+    (LINK_TTL)."""
+    claims = read_producer_token(token, LINK_SCOPE)
+    if claims is None:
+        return None
+    producer_id, owner_id = claims
+    producer = live_business(db, producer_id)
+    if producer is None or owner_id is None:
+        return producer
+    owns = db.query(User.id).filter(
+        User.id == owner_id, User.producer_id == producer_id
+    )
+    return producer if owns.first() is not None else None
 
 
 def _live_clause() -> Any:
@@ -497,7 +512,7 @@ def send_holiday_hours_emails(
                 counters["already"] += 1
                 continue
             claimed = True
-            token = create_holiday_token(pid, now)
+            token = create_holiday_token(pid, now, owner.id)
             link = f"{base}{CONFIRM_PATH}?token={token}"
             subject, body = build_holiday_email(
                 season,

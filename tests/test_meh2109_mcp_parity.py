@@ -192,6 +192,10 @@ SAMPLES = {
     "verified": True,
     "in_season": True,
     "grass_fed": True,
+    "delivery_nationwide": True,
+    "accessible_entrance": True,
+    "well_rated": True,
+    "price_up_to": 30,
     "sort": "rating",
 }
 

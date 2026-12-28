@@ -504,6 +504,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -515,6 +517,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -625,6 +629,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -717,6 +722,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -728,6 +735,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -974,6 +983,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -985,6 +996,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1051,6 +1064,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -1272,6 +1286,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -1283,6 +1299,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -1375,6 +1393,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -1684,8 +1703,20 @@
         "type": "object"
       },
       "AdminPackagingStampApproveIn": {
-        "description": "Approve exactly what admin reviewed: the photo she saw (`stamp_url`,\n409 if the owner replaced it meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
+        "description": "Approve exactly what admin reviewed: the photo and the product's name\nshe saw (409 if the owner changed either meanwhile) and the body's name as it will be\nshown — the owner's, or her correction to match the print.",
         "properties": {
+          "product_name": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
           "stamp_url": {
             "maxLength": 500,
             "minLength": 1,
@@ -2571,6 +2602,7 @@
       "AppleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -2912,6 +2944,7 @@
         "properties": {
           "state": {
             "description": "accepting_orders | on_vacation",
+            "maxLength": 50,
             "title": "State",
             "type": "string"
           },
@@ -6491,12 +6524,14 @@
       "ContactClickIn": {
         "properties": {
           "method": {
+            "maxLength": 50,
             "title": "Method",
             "type": "string"
           },
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -7062,6 +7097,7 @@
         "description": "MEH-2673: the signed token from the «אשמח לארח» confirmation link.\nIts own model so a change to the unsubscribe input never changes this\nendpoint.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -7140,6 +7176,7 @@
         "description": "MEH-2618: the signed token from the «לא רוצה עדכונים» link.",
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -7783,6 +7820,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -7794,6 +7833,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8386,6 +8427,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 30,
                 "type": "string"
               },
               {
@@ -8478,6 +8520,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8489,6 +8533,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8737,6 +8783,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -8748,6 +8796,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -8809,6 +8859,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -9208,6 +9259,18 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
           }
         },
         "required": [
@@ -9777,6 +9840,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -9788,6 +9853,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -9875,6 +9942,7 @@
           "recurring_schedule": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "type": "string"
               },
               {
@@ -10455,6 +10523,7 @@
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -10913,6 +10982,7 @@
           "description": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -13359,6 +13429,7 @@
       "KashrutRequestCreate": {
         "properties": {
           "badge_code": {
+            "maxLength": 50,
             "title": "Badge Code",
             "type": "string"
           },
@@ -13897,6 +13968,7 @@
             "type": "string"
           },
           "password": {
+            "maxLength": 1024,
             "title": "Password",
             "type": "string"
           }
@@ -15056,6 +15128,7 @@
       "NewsletterUnsubscribeIn": {
         "properties": {
           "token": {
+            "maxLength": 2000,
             "minLength": 1,
             "title": "Token",
             "type": "string"
@@ -17638,6 +17711,7 @@
       "OtpConfirmIn": {
         "properties": {
           "code": {
+            "maxLength": 20,
             "title": "Code",
             "type": "string"
           }
@@ -17763,6 +17837,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -18044,6 +18119,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -18067,6 +18143,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -20242,6 +20319,7 @@
       "PasswordChange": {
         "properties": {
           "current_password": {
+            "maxLength": 1024,
             "minLength": 1,
             "title": "Current Password",
             "type": "string"
@@ -21099,6 +21177,7 @@
           },
           "delivery_excluded_cities": {
             "items": {
+              "maxLength": 100,
               "type": "string"
             },
             "maxItems": 300,
@@ -21255,6 +21334,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -21278,6 +21359,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -21331,6 +21414,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -21486,6 +21570,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -22737,11 +22822,6 @@
             ],
             "title": "Rejection Reason Code"
           },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
-            "type": "integer"
-          },
           "requested_changes": {
             "anyOf": [
               {
@@ -23142,6 +23222,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -23347,6 +23428,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -23630,6 +23712,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -23653,6 +23737,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -23710,6 +23796,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -23954,6 +24041,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -23977,6 +24065,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -25055,11 +25144,6 @@
           "products_count": {
             "default": 0,
             "title": "Products Count",
-            "type": "integer"
-          },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
             "type": "integer"
           },
           "rescue_today": {
@@ -26477,6 +26561,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -27029,6 +27114,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -27343,6 +27429,7 @@
       "ProducerOAuthSignupRequest": {
         "properties": {
           "id_token": {
+            "maxLength": 16384,
             "title": "Id Token",
             "type": "string"
           },
@@ -28767,11 +28854,6 @@
             ],
             "title": "Rejection Reason Code"
           },
-          "report_count": {
-            "default": 0,
-            "title": "Report Count",
-            "type": "integer"
-          },
           "requested_changes": {
             "anyOf": [
               {
@@ -29804,6 +29886,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -29820,6 +29904,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -30007,6 +30093,7 @@
           "preset_key": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -30133,6 +30220,7 @@
           "admin_notes": {
             "anyOf": [
               {
+                "maxLength": 10000,
                 "type": "string"
               },
               {
@@ -30338,6 +30426,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 300,
@@ -30609,6 +30698,8 @@
           "lat": {
             "anyOf": [
               {
+                "maximum": 90.0,
+                "minimum": -90.0,
                 "type": "number"
               },
               {
@@ -30632,6 +30723,8 @@
           "lng": {
             "anyOf": [
               {
+                "maximum": 180.0,
+                "minimum": -180.0,
                 "type": "number"
               },
               {
@@ -30689,6 +30782,7 @@
           "opening_hours": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -30933,6 +31027,7 @@
           "slug": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -30956,6 +31051,7 @@
           "status": {
             "anyOf": [
               {
+                "maxLength": 50,
                 "type": "string"
               },
               {
@@ -31062,11 +31158,12 @@
         "type": "object"
       },
       "ProducerViewIn": {
-        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nDeliberately unvalidated at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
+        "description": "MEH-2159: body of POST /producers/{id}/view.\n\n`referrer` is the `?from=` value off the PAGE url (ProducerCard.jsx:205\nbuilds `/{slug}?from={referrer}`). It reaches the API for the first time\nhere: before this endpoint the page-url query string was never forwarded\nby either fetch, so `producer_page_views.referrer` was NULL for every row\never written.\n\nOnly its size is checked at the schema layer — `record_analytics_event`\nnormalizes against the `_ALLOWED_REFERRERS` allowlist and writes NULL for\nanything else (services/analytics.py:213, applied at :305). A 422 here\nwould turn a fire-and-forget beacon into a client error for a value the\nwriter would have discarded anyway.",
         "properties": {
           "referrer": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -31078,6 +31175,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -31959,6 +32057,7 @@
           "price": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
@@ -33305,6 +33404,7 @@
           "avatar_url": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -33542,6 +33642,36 @@
           "auth"
         ],
         "title": "PushKeys",
+        "type": "object"
+      },
+      "PushSignOut": {
+        "additionalProperties": false,
+        "description": "The body of /sign-out: which browser, and which account is leaving it\n(absent when the site never learned who she is).",
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "endpoint": {
+            "maxLength": 2048,
+            "minLength": 12,
+            "pattern": "^https://\\S+$",
+            "title": "Endpoint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "title": "PushSignOut",
         "type": "object"
       },
       "PushStatusOut": {
@@ -34044,7 +34174,7 @@
         "type": "object"
       },
       "RescueHandedOut": {
-        "description": "MEH-4461: one reservation, as the counter gets it back after «נמסר».\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).",
+        "description": "MEH-4461: one reservation, as the business gets it back after a mark.\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).",
         "properties": {
           "cancelled_at": {
             "anyOf": [
@@ -36057,6 +36187,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 50,
@@ -36072,6 +36203,7 @@
             "anyOf": [
               {
                 "items": {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 "maxItems": 50,
@@ -36578,6 +36710,7 @@
           },
           "items": {
             "items": {
+              "maxLength": 300,
               "type": "string"
             },
             "maxItems": 12,
@@ -36652,6 +36785,7 @@
             "type": "string"
           },
           "token": {
+            "maxLength": 200,
             "title": "Token",
             "type": "string"
           }
@@ -37682,6 +37816,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -39777,6 +39912,7 @@
           "search_term": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -41118,6 +41254,23 @@
                 }
               ],
               "title": "Expected Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seen_updated_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen Updated At"
             }
           }
         ],
@@ -47318,6 +47471,23 @@
               ],
               "title": "Expected Status"
             }
+          },
+          {
+            "in": "query",
+            "name": "seen_updated_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen Updated At"
+            }
           }
         ],
         "responses": {
@@ -52254,6 +52424,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 100,
                   "type": "string"
                 },
                 {
@@ -52269,6 +52440,7 @@
             "required": false,
             "schema": {
               "default": "open",
+              "maxLength": 20,
               "title": "Status",
               "type": "string"
             }
@@ -53107,7 +53279,7 @@
     },
     "/health/places": {
       "get": {
-        "description": "MEH-2482 — is the Google Places key answering right now?\n\nUnauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an\nuptime monitor can hit it; rate-limited so it cannot be used to spend the\nkey's quota. 503 is the alerting signal.",
+        "description": "MEH-2482 — is the Google Places key answering right now?\n\nUnauthenticated so a cron (docs/ci/places-health-probe.patch.md) or an\nuptime monitor can hit it; rate-limited so it cannot be used to spend the\nkey's quota, and asked of Google once in 10 minutes however many ask us\n(MEH-4900). 503 is the alerting signal.",
         "operationId": "places_health_health_places_get",
         "responses": {
           "200": {
@@ -55345,6 +55517,70 @@
                 }
               ],
               "title": "Allergen Free"
+            }
+          },
+          {
+            "in": "query",
+            "name": "delivery_nationwide",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Delivery Nationwide"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accessible_entrance",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accessible Entrance"
+            }
+          },
+          {
+            "in": "query",
+            "name": "well_rated",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Well Rated"
+            }
+          },
+          {
+            "in": "query",
+            "name": "price_up_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Up To"
             }
           },
           {
@@ -61176,6 +61412,48 @@
         ]
       }
     },
+    "/producers/me/push-subscription/sign-out": {
+      "post": {
+        "description": "She signed out on this browser: it hears no business's orders any more.\n`subscribed` = whether the account that signs out had turned it on, so the\nbrowser offers it back to her alone, never to the next person at the device.\n\nNo sign-in on purpose. The session is ending in the same moment, and its\naccess token has often expired by then. The endpoint is the proof: a\nsecret address that only this browser and the server hold, and all it can\ndo here is turn its own notification off.",
+        "operationId": "end_push_on_sign_out_producers_me_push_subscription_sign_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSignOut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Push On Sign Out",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/recipes": {
       "get": {
         "operationId": "list_my_recipes_producers_me_recipes_get",
@@ -65352,7 +65630,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RescueOrderOut"
+                  "$ref": "#/components/schemas/RescueHandedOut"
                 }
               }
             },
@@ -65411,7 +65689,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RescueOrderOut"
+                  "$ref": "#/components/schemas/RescueHandedOut"
                 }
               }
             },

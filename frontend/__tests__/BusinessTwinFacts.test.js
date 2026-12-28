@@ -265,3 +265,14 @@ describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
     expect(facts({ products })[0].lines).toHaveLength(40);
   });
 });
+
+it("names the delivery and pickup days in English on the English page", () => {
+  const body = md({
+    offers_delivery: true,
+    delivery_areas: [{ city: "חיפה", delivery_days: ["שני", "חמישי"] }],
+    locations: [{ kind: "pickup", label: "Market", pickup_days: ["שלישי"] }],
+  }, "en");
+  expect(body).toContain("Monday, Thursday");
+  expect(body).toContain("Pickup on Tuesday");
+  expect(body).not.toMatch(/שני|שלישי|חמישי/);
+});

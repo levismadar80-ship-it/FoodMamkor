@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.models.producer_posts import ProducerPost
 from app.schemas.producer_posts import ProducerPostOut
+from app.services.kashrut_claim_words import kashrut_gated, text_claims
 from app.utils.clock import utc_now
 
 
@@ -60,6 +61,9 @@ def fire_new_post_alert(
     # + BackgroundTasks fan-out; fire_alerts is fail-open end to end.
     from app.routers.alerts import AlertContent, fire_alerts
 
+    # MEH-2572: the page does not show this post, so nobody is sent to it.
+    if kashrut_gated(producer) and text_claims(str(post.body)):
+        return
     name = str(producer.name or "")
     slug = getattr(producer, "slug", None)
     background_tasks.add_task(

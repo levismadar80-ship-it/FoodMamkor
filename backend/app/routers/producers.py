@@ -19,6 +19,7 @@ from fastapi import (
     Response,
 )
 from fastapi.responses import JSONResponse
+from limits import parse as parse_limit
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
@@ -138,6 +139,8 @@ router = APIRouter(tags=["producers"])
 # ~100-producer payload up to 60x more often for a lower-stakes staleness. Do
 # not read the 90s as site-wide.
 _PUBLIC_CATALOG_CACHE = "public, s-maxage=30, stale-while-revalidate=30"
+# The filter panel asks once for a run of quick taps.
+FACETS_LIMIT = "40/minute"
 
 
 _LISTING_JSON = TypeAdapter(list[ProducerListOut])
@@ -158,14 +161,21 @@ def _listing_page(
     )
 
 
-def _listing_headers(
-    request: Request, response: Response, *, total: int, end: int, as_of: datetime
+def _listing_headers(  # noqa: PLR0913 — one call, keyword-only
+    request: Request,
+    response: Response,
+    *,
+    total: int,
+    end: int,
+    as_of: datetime,
+    shared: bool = True,
 ) -> None:
     """Total, shared-cache policy and the next page's cursor. `end` is the
-    position after the last row sent; `as_of` the moment the rows were read."""
+    position after the last row sent; `as_of` the moment the rows were read.
+    `shared` is False for an answer that lacks something only for this caller."""
     response.headers["X-Total-Count"] = str(total)
     # MEH-1833: public catalog listing — safe to cache at the edge.
-    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+    response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE if shared else "no-store"
     if end >= total:
         return
     next_cursor = list_cursor.encode(end, as_of)
@@ -183,6 +193,20 @@ def _facet_header(response: Response, counts: dict[str, int] | None) -> None:
     """MEH-4239: the number per filter option; no header when none was counted."""
     if counts is not None:
         response.headers["X-Facet-Counts"] = json.dumps(counts, separators=(",", ":"))
+
+
+def _may_count_facets(request: Request) -> bool:
+    """MEH-4900: the counts are some 40 queries, so they have a smaller limit
+    than the list. Past it the list still comes, without the numbers."""
+    try:
+        return bool(
+            limiter._limiter.hit(
+                parse_limit(FACETS_LIMIT), "facet-counts", public_read_key(request)
+            )
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort, logged
+        logger.warning("facet_count_limit_unavailable", error=str(e))
+        return True
 
 
 @router.get("/producers", response_model=list[ProducerListOut])
@@ -276,6 +300,12 @@ def list_producers(
     # MEH-4360: «התאמה אישית» — repeatable ?allergen_free=peanuts&allergen_free=sesame.
     # At least one product declared free of ALL of them (allergens.py codes).
     allergen_free: list[str] | None = Query(None),
+    # MEH-4467: conditions in services/listing_extra_filters.py. Only `true`
+    # filters. price_up_to: a public product priced up to 30 or 50 shekels.
+    delivery_nationwide: bool | None = None,
+    accessible_entrance: bool | None = None,
+    well_rated: bool | None = None,
+    price_up_to: int | None = None,
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
@@ -376,6 +406,7 @@ def list_producers(
         delivery_day=delivery_day,
         delivery_days=delivery_days,
         allergen_free=allergen_free,
+        price_up_to=price_up_to,
     )
     validate_order_date(order_date)  # MEH-4074
     validate_order_date(available_on)
@@ -383,6 +414,9 @@ def list_producers(
         offset, as_of = list_cursor.decode(cursor)
     else:
         as_of = datetime.now(timezone.utc)
+    facets = facets and cursor is None
+    counted = not facets or _may_count_facets(request)
+    facets = facets and counted
     # MEH-4366: every business search goes through search_service.
     filters = SearchFilters(
         lat=lat,
@@ -413,6 +447,10 @@ def list_producers(
         open_for_orders_now=open_for_orders_now,  # MEH-1881
         site_orders=site_orders,  # MEH-4000
         allergen_free=allergen_free,  # MEH-4360
+        delivery_nationwide=delivery_nationwide,  # MEH-4467
+        accessible_entrance=accessible_entrance,
+        well_rated=well_rated,
+        price_up_to=price_up_to,
         order_date=order_date,  # MEH-4074
         available_on=available_on,
         city=city,
@@ -452,7 +490,12 @@ def list_producers(
         )
         cached = Response(content=page.body, media_type="application/json")
         _listing_headers(
-            request, cached, total=page.total, end=offset + page.count, as_of=page.as_of
+            request,
+            cached,
+            total=page.total,
+            end=offset + page.count,
+            as_of=page.as_of,
+            shared=counted,
         )
         _facet_header(cached, page.facets)
         return cached
@@ -476,7 +519,12 @@ def list_producers(
         # Guarded because `response` is an optional injected param here
         # (defaults to None in direct-call tests).
         _listing_headers(
-            request, response, total=total_count, end=offset + len(results), as_of=as_of
+            request,
+            response,
+            total=total_count,
+            end=offset + len(results),
+            as_of=as_of,
+            shared=counted,
         )
     return results
 
@@ -653,8 +701,10 @@ def record_item_click_beacon(
     if is_bot_user_agent(request.headers.get("user-agent")):
         return
     producer = get_producer_or_404(db, producer_id)
-    if not is_business_row(producer) or is_internal_viewer(current_user, producer_id):
+    if is_internal_viewer(current_user, producer_id):
         return
+    if not is_business_row(producer):  # MEH-4900: as the page itself, a 404
+        raise business_not_found()
     images: list[str] | None = producer.images  # type: ignore[assignment]
     record_item_click(db, producer_id, images, data.kind, data.item)
 
@@ -686,7 +736,12 @@ def record_whatsapp_click(
     per IP to bound abuse. Unknown producer IDs return 404.
     """
     # existence check — full row acceptable at 10/min rate limit
-    get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
+    # MEH-4900: the same gate as record_producer_view above.
+    if not is_business_row(producer) and not is_internal_viewer(
+        current_user, producer_id
+    ):
+        raise business_not_found()
     # MEH-2156: the owner's own clicks (and any admin's) are not audience, so
     # they are not logged. The check gates the WRITE and not the return, so
     # there is exactly one exit and the two paths cannot drift apart — an
@@ -764,7 +819,12 @@ def record_contact_click(
     if data.method not in _VALID_CONTACT_METHODS:
         raise HTTPException(status_code=422, detail="סוג הפנייה לא תקין")
     # existence check — full row acceptable at 10/min rate limit
-    get_producer_or_404(db, producer_id)
+    producer = get_producer_or_404(db, producer_id)
+    # MEH-4900: the same gate as record_producer_view above.
+    if not is_business_row(producer) and not is_internal_viewer(
+        current_user, producer_id
+    ):
+        raise business_not_found()
     # MEH-2156: owner/admin clicks are not audience, so they are not logged.
     # Same shape as record_whatsapp_click deliberately — gate the WRITE, not
     # the return. Placed after the 422 and the 404 so validation is identical
@@ -790,6 +850,9 @@ def record_contact_click(
     response_model=DeliveryWaitlistOut,
     status_code=201,
 )
+# One visitor, all businesses together: the line below counts per business. First
+# in the list, so counted last (MEH-4900).
+@limiter.shared_limit("30/hour", scope="delivery-waitlist")
 @limiter.limit("10/minute")  # anonymous write — same cap as whatsapp-click
 def join_delivery_waitlist(
     request: Request,

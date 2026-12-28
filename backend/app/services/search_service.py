@@ -52,6 +52,7 @@ from app.cuisine_styles import CUISINE_STYLES
 from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.models import Producer
 from app.services import llm_query_fallback, semantic_search
+from app.services.listing_extra_filters import PRICE_LIMITS
 from app.services.natural_search import search_condition
 from app.services.offer_supply import OFFER_KEYS
 from app.services.producer_listing import build_producers_query, is_business
@@ -87,6 +88,8 @@ class SearchFilters:
     delivery_days: list[str] | None = None
     has_delivery: bool | None = None
     free_delivery: bool | None = None  # MEH-4074: «משלוח חינם», also from a total
+    delivery_nationwide: bool | None = None  # MEH-4467: «משלוח לכל הארץ»
+    accessible_entrance: bool | None = None  # MEH-4467: «כניסה נגישה»
     pickup_points: bool | None = None
     on_site: bool | None = None
     open_for_orders_now: bool | None = None
@@ -102,6 +105,8 @@ class SearchFilters:
     experience: bool | None = None
     # trust
     verified: bool | None = None
+    well_rated: bool | None = None  # MEH-4467: «דירוג 4 ומעלה»
+    price_up_to: int | None = None  # MEH-4467: a product up to this price
     kosher: bool | None = None
     kosher_level: str | None = None  # MEH-4367: «מהדרין ומעלה»
     kashrut_dairy: str | None = None  # MEH-4367: dairy / meat / parve
@@ -225,6 +230,9 @@ def search_result(
 FACET_FLAGS = (
     "has_delivery",
     "free_delivery",
+    "delivery_nationwide",
+    "accessible_entrance",
+    "well_rated",
     "pickup_points",
     "on_site",
     "site_orders",
@@ -247,6 +255,11 @@ FACET_FLAGS = (
 )
 
 
+# MEH-4467: the allergens the panel offers, the seven of «התאמה אישית»
+# (frontend/lib/personal-match.js ALLERGEN_OPTIONS).
+FILTER_ALLERGENS = ("peanuts", "tree_nuts", "sesame", "eggs", "milk", "soy", "fish")
+
+
 def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
     """Each option's key and what turning it on changes in the filters."""
     changes: dict[str, dict[str, Any]] = {key: {key: True} for key in FACET_FLAGS}
@@ -259,6 +272,12 @@ def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
     named = list(filters.supervisor or [])
     for code in SUPERVISOR_CODES:
         changes[f"supervisor:{code}"] = {"supervisor": [*named, code]}
+    for limit in PRICE_LIMITS:
+        changes[f"price_up_to:{limit}"] = {"price_up_to": limit}
+    # One product free of every allergen asked, so each one narrows (AND).
+    free_of = list(filters.allergen_free or [])
+    for code in FILTER_ALLERGENS:
+        changes[f"allergen_free:{code}"] = {"allergen_free": [*free_of, code]}
     return changes
 
 

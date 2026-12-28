@@ -2,10 +2,10 @@
 Module:   listing_extra_filters
 Purpose:  Narrowing filters of GET /producers that live outside
           producer_listing.py: ?allergen_free (MEH-4360, «התאמה אישית»),
-          ?free_delivery (MEH-4074, «משלוח חינם») and the semantic
-          fallback's `ids` (MEH-4369).
-Touches:  producers and delivery_areas (read), products (read, via
-          allergen_free_condition).
+          ?free_delivery (MEH-4074, «משלוח חינם»), the four of MEH-4467
+          (?delivery_nationwide, ?accessible_entrance, ?well_rated,
+          ?price_up_to) and the semantic fallback's `ids` (MEH-4369).
+Touches:  producers, delivery_areas, producer_locations and products (read).
 Does NOT: rank or score anything; they only narrow the query and its count
           query by the same condition.
 Related:  app/services/producer_listing.py (build_producers_query),
@@ -21,9 +21,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, ColumnElement, or_
+from sqlalchemy import and_, case, ColumnElement, or_
 
-from app.models import DeliveryArea, Producer
+from app.models import DeliveryArea, Producer, ProducerLocation, Product
 from app.services.listing_delivery_filters import (
     _MAX_DELIVERY_CITIES,
     _city_matches,
@@ -79,6 +79,59 @@ def free_delivery_condition(cities: list[str] | None = None) -> ColumnElement[bo
     return or_(*[to_city(city) for city in cities])
 
 
+# MEH-4467: the prices «מחיר» offers. 100 is left out on purpose: of the 20
+# businesses on the site that stated a starting price (28/12/2026) 19 were at or
+# under it, so it told nothing apart. 30 kept 9 of them and 50 kept 13.
+PRICE_LIMITS: tuple[int, ...] = (30, 50)
+# A rating counts from this many reviews: one friend's five stars is not a rating.
+RATING_MIN_REVIEWS = 3
+# 3.95 is shown as 4.0 on the card, so it is in.
+RATING_MIN_AVERAGE = 3.95
+
+
+def nationwide_condition() -> ColumnElement[bool]:
+    """MEH-4467, «משלוח לכל הארץ»: the owner's own switch; the table refuses it
+    without a delivery. Towns left out still count, as on the business's page.
+    A product's own parcel shipping is another setting and is not read here."""
+    return Producer.delivery_nationwide.is_(True)
+
+
+def accessible_condition() -> ColumnElement[bool]:
+    """MEH-4467, «כניסה נגישה»: marked by the owner on one of its places
+    (MEH-4478). Nothing marked is «not known», so it is not in the answer."""
+    return Producer.locations.any(
+        ProducerLocation.place_features.any("accessible_entrance")
+    )
+
+
+def well_rated_condition() -> ColumnElement[bool]:
+    """MEH-4467, «דירוג 4 ומעלה»: an average shown as 4.0 or more, from enough
+    public reviews. avg_rating and reviews_count are written together."""
+    return and_(
+        Producer.reviews_count >= RATING_MIN_REVIEWS,
+        Producer.avg_rating >= RATING_MIN_AVERAGE,
+    )
+
+
+def price_condition(limit: int) -> ColumnElement[bool]:
+    """MEH-4467, «מחיר»: at least one public product priced up to `limit` ₪, by
+    the price written on it: of a unit, or of a kilo. A price for 100 grams is
+    counted for the kilo, or a cheese at ₪25 for 100 grams would pass as cheap.
+    It says something of a product, not of the business. No price is not in."""
+    price = case(
+        (Product.price_unit == "100g", Product.price_min * 10),
+        else_=Product.price_min,
+    )
+    return Producer.products.any(
+        and_(
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.is_(None),
+            Product.price_min > 0,
+            price <= limit,
+        )
+    )
+
+
 def _asked_cities(filters: dict[str, Any]) -> list[str]:
     """The delivery cities of the request, with the precedence and the cap of
     build_producers_query: a day asked with no single city drops the region."""
@@ -98,8 +151,19 @@ def apply_extra_filters(
     q: Any, count_q: Any, filters: dict[str, Any]
 ) -> tuple[Any, Any]:
     """Narrow the listing query and its count query by ?allergen_free,
-    ?free_delivery and `ids`; both unchanged when none is given."""
-    conds = []
+    ?free_delivery, the MEH-4467 four and `ids`; both unchanged when none is
+    given."""
+    conds = [
+        condition()
+        for name, condition in (
+            ("delivery_nationwide", nationwide_condition),
+            ("accessible_entrance", accessible_condition),
+            ("well_rated", well_rated_condition),
+        )
+        if filters.get(name)
+    ]
+    if filters.get("price_up_to"):
+        conds.append(price_condition(filters["price_up_to"]))
     if filters.get("allergen_free"):  # MEH-4360: one product free of each
         from app.services.natural_search import allergen_free_condition
 

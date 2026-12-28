@@ -172,3 +172,39 @@ def test_every_admin_decision_says_what_the_screen_showed() -> None:
     bare = {"paths": {"/admin/x/{id}/approve": {"post": {}}}, "components": {}}
     assert _decisions_without_a_check(bare) == {"/admin/x/{id}/approve"}
     assert _decisions_without_a_check(spec) == set(_OTHER_PROTECTION)
+
+
+@pytest.mark.parametrize("kind", ["recipes", "experiences"])
+def test_an_approval_is_for_the_text_the_admin_read(client, db, kind):
+    """MEH-4900: the owner saved again after the admin's list was read."""
+    if kind == "recipes":
+        producer = make_producer(db)
+        row = _make_recipe(db, producer, moderation_status="pending", published=False)
+        status = lambda: row.moderation_status  # noqa: E731
+    else:
+        host = make_user(db, role="consumer", email=f"h{uuid4().hex[:6]}@t.com")
+        row = _make_experience(db, host, status="pending")
+        status = lambda: row.status  # noqa: E731
+    url, admin = f"/admin/{kind}/{row.id}/approve", _admin(db)
+
+    def approve(seen):
+        return client.post(
+            url,
+            params={"expected_status": "pending", "seen_updated_at": seen},
+            headers=admin,
+        )
+
+    listed = client.get(
+        f"/admin/{kind}", params={"status": "pending"}, headers=admin
+    ).json()
+    items = listed if isinstance(listed, list) else listed["items"]
+    seen = items[0]["updated_at"]
+
+    row.updated_at = datetime(2020, 1, 1, tzinfo=UTC)
+    db.commit()
+    assert _decided_already(approve(seen))
+    db.refresh(row)
+    assert status() == "pending"
+    row.updated_at = datetime.fromisoformat(seen)
+    db.commit()
+    assert approve(seen).status_code == 200

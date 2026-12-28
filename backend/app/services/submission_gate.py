@@ -109,7 +109,7 @@ ORGANIZER_SUBMISSION_REQUIREMENTS: tuple[str, ...] = (
 
 
 def _is_usable_coord(value: object) -> bool:
-    """A coordinate is usable only when it is a real, non-NaN number.
+    """A coordinate is usable only when it is a real, finite number.
 
     Mirrors producer-points.js:20's `isUsableCoord`. `bool` is excluded
     explicitly because in Python `isinstance(True, int)` is True, so a stray
@@ -117,7 +117,7 @@ def _is_usable_coord(value: object) -> bool:
     """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    return not math.isnan(value)
+    return math.isfinite(value)
 
 
 def _sold_through_others(producer: Producer) -> bool:

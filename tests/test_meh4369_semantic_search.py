@@ -246,6 +246,7 @@ def test_daily_cap_stops_new_calls_but_cache_still_serves(db, key, calls, monkey
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
     monkeypatch.setattr(semantic_search, "_http_client", lambda: _Posting(fake_post))
     monkeypatch.setattr(semantic_search, "DAILY_CALL_CAP", 1)
+    monkeypatch.setattr(semantic_search, "REFRESH_RESERVE", 0)
     semantic_search._reset_for_tests()
     assert [p.id for p in search(db, SearchFilters(search_q="משהו מתוק"))[0]] == [
         hive.id
@@ -268,6 +269,21 @@ def test_cap_resets_on_the_next_israel_day(monkeypatch, key):
     assert semantic_search._take_daily_call() is False
     monkeypatch.setattr(semantic_search, "israel_today", lambda: date(2026, 12, 7))
     assert semantic_search._take_daily_call() is True
+    semantic_search._reset_for_tests()
+
+
+def test_a_day_of_searches_leaves_calls_for_new_businesses(monkeypatch, key):
+    """MEH-4900: a search nobody answers must not stop the refresh job."""
+    monkeypatch.setattr(semantic_search, "DAILY_CALL_CAP", 3)
+    monkeypatch.setattr(semantic_search, "REFRESH_RESERVE", 1)
+    semantic_search._reset_for_tests()
+    assert [semantic_search._take_daily_call(True) for _ in range(3)] == [
+        True,
+        True,
+        False,
+    ]
+    assert semantic_search._take_daily_call() is True
+    assert semantic_search._take_daily_call() is False
     semantic_search._reset_for_tests()
 
 

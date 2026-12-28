@@ -66,7 +66,6 @@ def _recipe_payload(**overrides) -> dict:
         "prep_time_min": 30,
         "cook_time_min": 35,
         "servings": 8,
-        "image_url": "https://res.cloudinary.com/demo/image/upload/sample.jpg",
         "product_ids": [],
     }
     base.update(overrides)
