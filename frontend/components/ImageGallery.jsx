@@ -7,9 +7,9 @@ import { useTranslations } from "next-intl";
 import { Images } from "@phosphor-icons/react";
 import ImageWithFallback from "./ImageWithFallback";
 import BusinessLogo from "./BusinessLogo";
-import FavoriteButton from "./FavoriteButton";
+import FavoriteButton from "@/components/FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
-import ShareButton from "./ShareButton";
+import ShareButton from "@/components/ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
 import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so its code loads then
 import { previewPhotoUrl } from "@/lib/cloudinary";
