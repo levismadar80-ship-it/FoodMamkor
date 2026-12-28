@@ -57,8 +57,8 @@ export const NAV_SURFACES = Object.freeze({
   header: "components/Header.jsx",
   /** Desktop avatar dropdown — Header.jsx:569-586 (mounts only when signed in). */
   headerMenu: "components/Header.jsx",
-  /** Phone only: the round map button beside the search (MEH-4467). */
-  headerPhone: "components/HeaderMapLink.jsx",
+  /** Phone only: «מפה» in the line above a list of businesses (MEH-4467). */
+  listPhone: "components/BusinessListBar.jsx",
   /** Mobile bottom pill's destination tabs — BottomNav.jsx:142-146. */
   bottomNav: "components/BottomNav.jsx",
   /** Mobile account sheet rows — AccountSheet.jsx:129-225. */
@@ -76,7 +76,7 @@ export const NAV_SURFACES = Object.freeze({
 export const NAV_PLATFORMS = Object.freeze({
   header: "desktop",
   headerMenu: "desktop",
-  headerPhone: "mobile",
+  listPhone: "mobile",
   bottomNav: "mobile",
   accountSheet: "mobile",
 });
@@ -147,12 +147,12 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/map",
     surfaces: {
-      headerPhone: { labelKey: "nav.map", audience: "all" },
+      listPhone: { labelKey: "nav.map", audience: "all" },
     },
     only: "mobile",
     note:
-      "MEH-4467 (Sapir 27/12): on a phone the map is a round button beside the search " +
-      "(HeaderMapLink.jsx), on every page that has the bottom bar; until then it was a tab of the bar. " +
+      "MEH-4467 (Sapir 28/12): on a phone the map is one of the ways to look at a list of businesses, " +
+      "in the line above it (BusinessListBar.jsx); until then it was a tab of the bottom bar. " +
       "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
   },
   // About has one public entry point in Footer, not a primary app tab.

@@ -125,6 +125,7 @@ export const ROUTE_NAMESPACES = {
     "price_unit",
   ],
   "/": [
+    "list_view",
     "badges",
     "common",
     "events",
@@ -227,6 +228,7 @@ export const ROUTE_NAMESPACES = {
     "group_buys",
     "holidays",
     "home",
+    "list_view",
     "map",
     "opening_hours",
     "order_again",
@@ -292,7 +294,7 @@ export const ROUTE_NAMESPACES = {
   "join/for/[type]": ["join_types"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
+  "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "phone_verify", "process", "rescue", "producer", "sweep_tail"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "messages": [], // a redirect to /about#faq, draws nothing
   "my-orders": ["common", "forms", "group_buys", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
@@ -337,7 +339,7 @@ export const ROUTE_NAMESPACES = {
     "producer",
     "sweep_tail",
   ],
-  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "map", "opening_hours", "price_unit", "product_variants", "trust"],
+  "producers": ["badges", "cart", "common", "filters", "group_buys", "home", "list_view", "map", "opening_hours", "price_unit", "product_variants", "trust"],
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],

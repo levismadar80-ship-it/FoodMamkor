@@ -92,7 +92,7 @@ describe("BottomNav", () => {
     for (const key of Object.keys(gates)) gates[key] = false;
   });
 
-  // The map is in the header (HeaderMapLink.test.jsx); the account is a button
+  // The map is above each list (BusinessListBar.test.jsx); the account is a button
   // (it toggles the sheet).
   it("renders only Discover when the hubs have no supply", () => {
     render(<BottomNav />);
@@ -288,7 +288,7 @@ describe("BottomNav", () => {
         flush();
       }
       expect(nav.className).toBe(before.nav);
-      expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
+      expect(nav.className).toMatch(/(^|\s)h-\[3\.75rem\](\s|$)/);
       const labelWrap = screen.getByText("גלו").parentElement;
       expect(labelWrap.className).toBe(before.label);
       // MEH-4059: the label is shown, not screen-reader-only.
@@ -534,16 +534,15 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
     },
   );
 
-  // The flat bar replaced the floating pill: the consumers' 4.5rem fallback is
-  // the old pill + gutter, so the server HTML now carries the bar's own height
-  // on phones and nothing moves when the measured value lands (MEH-3820).
-  it("a consumer page's server HTML carries the flat bar's height, on phones only", () => {
+  // The server HTML carries the room the floating bar takes, its own height and
+  // the space under it, so nothing moves when the measured value lands (MEH-3820).
+  it("a consumer page's server HTML carries the bar's room, on phones only", () => {
     pathnameRef.current = "/";
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString gives a string, not a render result
     const html = renderToString(<BottomNav />);
-    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(3.5rem + env(safe-area-inset-bottom, 0px))}}");
-    // …and that height is the bar's: h-14 = 3.5rem.
-    expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-14\b/);
+    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(4.5rem + env(safe-area-inset-bottom, 0px))}}");
+    // …and the bar is 3.75rem of it.
+    expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-\[3\.75rem\]/);
   });
 
   // The StickyContactBar sits at the bottom of a business page; the fallback is

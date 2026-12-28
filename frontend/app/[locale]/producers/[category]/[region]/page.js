@@ -19,6 +19,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
 import BusinessListHeading from "@/components/BusinessListHeading";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { fetchLandingCategories, fetchListing, landingMetadata } from "@/lib/landing-listing";
@@ -167,12 +169,14 @@ export default async function RegionLandingPage({ params }) {
       />
 
       <PageTitle kind="page">{heading}</PageTitle>
-      <p className="mt-3 text-base text-fg-muted" data-testid="region-count-line">
-        {t("count_line", { count: total })}
-      </p>
+      <BusinessListBar mapHref={`/map?category=${category.id}`} phoneOnlyMap className="mt-3">
+        <p className="text-base text-fg-muted max-md:text-sm" data-testid="region-count-line">
+          {t("count_line", { count: total })}
+        </p>
+      </BusinessListBar>
 
       <BusinessListHeading />
-      <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+      <BusinessCardGrid className="mt-2 md:mt-8">
         {items.map((producer, i) => (
           <ProducerCard
             key={producer.id}
@@ -182,7 +186,7 @@ export default async function RegionLandingPage({ params }) {
             imagePriority={cardImagePriority(i)}
           />
         ))}
-      </div>
+      </BusinessCardGrid>
 
       {siblings.sameCategory.length > 0 && (
         <nav

@@ -14729,5 +14729,10 @@
     "group_buy_order": "Group buy order",
     "rescue_bag": "Surprise bag",
     "product_order": "Product order"
+  },
+  "list_view": {
+    "group": "List view",
+    "two": "Two businesses in a row",
+    "large": "One business in a row"
   }
 }

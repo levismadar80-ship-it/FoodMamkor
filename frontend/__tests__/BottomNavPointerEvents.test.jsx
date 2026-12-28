@@ -87,13 +87,14 @@ describe("BottomNav pointer-events shield (MEH-1253)", () => {
     expect(wrapper.className).toMatch(/(^|\s)z-bottom-nav(\s|$)/);
   });
 
-  it("re-enables events on the <nav> pill with pointer-events-auto", () => {
+  it("re-enables events on the pill and the cart, and not on the gap between them", () => {
     const { container } = render(<BottomNav />);
     const nav = container.querySelector("nav");
     expect(nav).not.toBeNull();
-    expect(nav.className).toMatch(/\bpointer-events-auto\b/);
-    // The nav element itself is not accidentally also -none.
-    expect(nav.className).not.toMatch(/\bpointer-events-none\b/);
+    expect(nav.className).not.toMatch(/\bpointer-events-auto\b/);
+    const parts = [...nav.children].filter((el) => !el.hidden);
+    expect(parts).toHaveLength(2);
+    for (const part of parts) expect(part).toHaveClass("pointer-events-auto");
   });
 
   it("keeps interactive tabs inside the pointer-events-auto <nav> subtree", () => {

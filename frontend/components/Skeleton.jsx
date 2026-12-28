@@ -58,7 +58,7 @@ export function SkeletonProducerCard() {
       data-producer-card-skeleton=""
       aria-hidden="true"
     >
-      <div className="bg-background w-full aspect-[25/27] sm:aspect-square" />
+      <div data-card-skeleton-photo="" className="bg-background w-full aspect-[25/27] sm:aspect-square" />
       <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1.5">
         <div className="skeleton-box rounded-lg h-[20px] w-[80%]" />
         <div className="skeleton-box rounded-lg h-[14px] w-[90%]" />
@@ -80,24 +80,27 @@ export function SkeletonProducerCard() {
 /**
  * Grid of skeleton cards — matches the producer grid layout.
  *
- * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number }} props
+ * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number, followsView?: boolean }} props
  *   slot — a full-width block drawn after the first `slotAfter` cards, where
  *   the real grid draws it (the home trust band, MEH-3080), so it does not
  *   move when the cards arrive.
+ *   followsView — the list it stands for is a BusinessCardGrid, so a phone
+ *   draws it two in a row or one, as the visitor chose.
  */
-export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
+export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4, followsView = false }) {
   const t = useTranslations("common.skeleton");
   const cards = Array.from({ length: count }).map((_, i) => <SkeletonProducerCard key={i} />);
   return (
     <div
       className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4"
+      data-card-grid={followsView ? "" : undefined}
       role="status"
       aria-label={t("loading_businesses")}
     >
       {slot ? (
         <>
           {cards.slice(0, slotAfter)}
-          <div className="col-span-2 lg:col-span-4">{slot}</div>
+          <div className="col-span-full">{slot}</div>
           {cards.slice(slotAfter)}
         </>
       ) : (

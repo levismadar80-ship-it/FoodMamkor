@@ -126,8 +126,7 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     const b = screen.getByTestId("band");
     expect(cards[3].compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(b.compareDocumentPosition(cards[4]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(b.parentElement.className).toContain("col-span-2");
-    expect(b.parentElement.className).toContain("lg:col-span-4");
+    expect(b.parentElement.className).toContain("col-span-full");
   });
 
   it("with fewer than 4 cards the band still shows once, after the list", () => {
@@ -149,8 +148,7 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     expect(cells.indexOf(b.parentElement), "four skeleton cards before it").toBe(4);
     // Train 11: the skeleton is one first page (HOME_FIRST_PAGE, #6406).
     expect(cells.length - 5, "the rest of the first page after it").toBe(HOME_FIRST_PAGE - 4);
-    expect(b.parentElement.className).toContain("col-span-2");
-    expect(b.parentElement.className).toContain("lg:col-span-4");
+    expect(b.parentElement.className).toContain("col-span-full");
     expect(skeleton.className).toContain("grid-cols-2");
   });
 });

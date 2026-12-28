@@ -13,6 +13,7 @@ import {
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import AccountSheet from "@/components/AccountSheet";
+import BusinessListBar from "@/components/BusinessListBar";
 
 /**
  * MEH-1703 chunk 1 — the equivalence proof for lib/nav-registry.js.
@@ -123,7 +124,7 @@ vi.mock("@phosphor-icons/react", () => {
     SealCheck: stub("SealCheck"),
     // BottomNav
     House: stub("House"),
-    MapTrifold: stub("MapTrifold"),
+    MapTrifold: stub("MapTrifold"), SquaresFour: stub("SquaresFour"), Rows: stub("Rows"),
     Flower: stub("Flower"),
     CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBagOpen: stub("ShoppingBagOpen"), Tag: stub("Tag"),
     ShoppingBag: stub("ShoppingBag"), ShoppingCartSimple: stub("ShoppingCartSimple"),
@@ -254,8 +255,6 @@ function expectedLinks(surfaceName, state, gates = {}) {
  */
 function renderedLinks(container) {
   return Array.from(container.querySelectorAll("a[href]"))
-    // The phone's map button is a surface of its own (headerPhone, below).
-    .filter((a) => a.dataset.testid !== "header-map")
     .filter((a) => !a.querySelector('[data-testid^="header-logo-"]'))
     .map((a) => ({
       href: a.getAttribute("href"),
@@ -307,9 +306,8 @@ describe("MEH-1703 — the harness itself", () => {
       harvested.length,
       "the harvester dropped every anchor — the logo filter is over-matching",
     ).toBeGreaterThan(0);
-    // The logo and the phone's map button (its own surface) are anchors and are
-    // NOT harvested: exactly two anchors of difference.
-    expect(anchors.length - harvested.length).toBe(2);
+    // The logo is an anchor and is NOT harvested: exactly one anchor of difference.
+    expect(anchors.length - harvested.length).toBe(1);
   });
 
   /**
@@ -435,22 +433,20 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     },
   );
 
-  // MEH-4467: the map left the bottom bar for the header, on a phone only.
-  it("draws the phone's map button as the registry's headerPhone surface names it", () => {
-    pathnameRef.current = "/about";
-    userRef.current = null;
-    render(<Header />);
-    const button = screen.getByTestId("header-map");
-    expect([{ href: button.getAttribute("href"), label: button.getAttribute("aria-label") }])
-      .toEqual(expectedLinks("headerPhone", STATES.guest));
-    expect(button).toHaveClass("md:hidden");
+  // MEH-4467: the map left the bottom bar for the line above a list, on a phone.
+  it("draws the phone's way to the map as the registry's listPhone surface names it", () => {
+    render(<BusinessListBar />);
+    const link = screen.getByTestId("list-view-map");
+    expect([{ href: link.getAttribute("href"), label: link.textContent }])
+      .toEqual(expectedLinks("listPhone", STATES.guest));
+    expect(screen.getByTestId("list-view-switch")).toHaveClass("md:hidden");
   });
 
-  it.each(["/register/producer", "/admin"])("draws no map button on %s", (path) => {
+  it.each(["/", "/about", "/admin"])("draws no map button in the header on %s", (path) => {
     pathnameRef.current = path;
     userRef.current = null;
-    render(<Header />);
-    expect(screen.queryByTestId("header-map")).toBeNull();
+    const { container } = render(<Header />);
+    expect(container.querySelector('a[href^="/map"]')).toBeNull();
   });
 
   it("renders the header controls the registry declares", () => {

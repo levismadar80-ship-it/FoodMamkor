@@ -1384,12 +1384,12 @@ describe("ProducerCard — imagePriority (MEH-2233)", () => {
 // MEH-4088: the server pages (home, /producers) send their card lists through
 // slimCardList. The card must draw the same thing from the slim row, and the
 // slim row must be smaller: the long description, every photo after the
-// first, and the empty fields of each location are not read by a card.
+// third, and the empty fields of each location are not read by a card.
 describe("ProducerCard — the slim server row draws the same card (MEH-4088)", () => {
   const rich = {
     ...fullProducer,
     description: "סיפור ארוך על החווה, ".repeat(40),
-    images: ["https://example.com/photo.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg"],
+    images: ["https://example.com/photo.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg", "https://example.com/4.jpg"],
     delivery_fee: 25,
     delivery_areas: [
       { city: "רחובות", delivery_fee: 20 },
@@ -1411,14 +1411,15 @@ describe("ProducerCard — the slim server row draws the same card (MEH-4088)", 
     expect(html(slim)).toBe(full);
   });
 
-  it("the slim row carries no long description, one photo and no empty location fields", () => {
+  it("the slim row carries no long description, at most three photos and no empty location fields", () => {
     const [slim] = slimCardList([rich]);
     expect("description" in slim).toBe(false);
-    expect(slim.images).toEqual(["https://example.com/photo.jpg"]);
+    // The large card turns between three photos (CardPhotoSwipe.jsx).
+    expect(slim.images).toEqual(rich.images.slice(0, 3));
     expect(slim.locations.map((l) => Object.keys(l).length)).toEqual([6, 7]);
     expect(slim.locations[1]).toEqual({ kind: "pickup", label: "נקודת איסוף", city: "נס ציונה", lat: 31.93, lng: 34.8, is_primary: false, precision: "approximate" });
     expect(slim.delivery_areas.map((a) => a.city)).toEqual(["רחובות", "יבנה"]);
-    expect(rich.images).toHaveLength(3);
+    expect(rich.images).toHaveLength(4);
     expect(rich.description).toBeTruthy();
   });
 

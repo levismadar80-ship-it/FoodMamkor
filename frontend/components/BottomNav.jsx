@@ -34,13 +34,13 @@ import Pressable from "@/components/ui/Pressable";
 
 // MEH-2490: what the routes with a nav of their own (lib/bottom-nav-routes.js) publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
-// The flat bar's own height (h-14 + the safe area), sent with the server HTML
-// on phones. The consumers' 4.5rem fallback is the old floating pill (56px +
-// a 16px gutter); without this rule the map, the cookie banner and every other
+// The floating bar's own height: the pill (h-15), the gap under it and the safe
+// area, sent with the server HTML on phones. The consumers' 4.5rem fallback is
+// a little less; without this rule the map, the cookie banner and every other
 // reserve moved by that gutter when the effect below published the real height
 // after hydration (map-banner-controls «does not move when the page hydrates»).
 // md:hidden bar → the rule stops at md, where the var stays absent as before.
-const FLAT_BAR_CLEARANCE = "calc(3.5rem + env(safe-area-inset-bottom, 0px))";
+const BAR_CLEARANCE = "calc(4.5rem + env(safe-area-inset-bottom, 0px))";
 // MEH-2927 (pilot B3c): the registration flow. Same shape as the two above —
 // a surface whose own primary action sits where this pill floats. Imported
 // rather than redeclared: InstallPrompt gates on the same fact, and two
@@ -48,7 +48,8 @@ const FLAT_BAR_CLEARANCE = "calc(3.5rem + env(safe-area-inset-bottom, 0px))";
 // `isProducerDetail` is imported above.
 
 /**
- * Flat mobile tab bar. Site destinations and icons are independent of the
+ * Floating mobile tab bar: the tabs in one pill, the cart in a circle of its own
+ * beside it (Sapir 28/12/2026; solid, without glass or blur). Site destinations and icons are independent of the
  * presentation. One local tint capsule marks the selected tab, with no scroll-
  * driven changes. Every tab shows its label under the icon, at every scroll
  * position: Sapir read a tab bar without labels as a fault (MEH-4059, 06/12),
@@ -68,7 +69,7 @@ const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none f
 // MEH-3125 (Sapir 14/11): «הזדמנויות» (group buys + rescue bags) is a tab of
 // its own, present only while its group has supply.
 // MEH-4467 (Sapir 27/12): it stays its own tab beside «אירועים», and the map
-// moved to the header (HeaderMapLink.jsx) to make the room: גלו · אירועים ·
+// moved to the line above each list (BusinessListBar.jsx) to make the room: גלו · אירועים ·
 // הזדמנויות · חשבון, and the cart after them (BottomNavCart) — the
 // Apple / Material cap of five.
 const BOTTOM_NAV_ORDER = ["home", "whatsOn", "opportunities"];
@@ -351,20 +352,22 @@ export default function BottomNav() {
     <>
       <style
         data-flat-bottom-nav=""
-        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${FLAT_BAR_CLEARANCE}}}` }}
+        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${BAR_CLEARANCE}}}` }}
       />
-      {/* Flat, opaque consumer chrome: safe area and the measured reserve
-          continue to protect the cookie banner, toasts and the map. */}
+      {/* The shell is as high as the room the bar takes, so the measured reserve
+          protects the cookie banner, toasts and the map. Its fade keeps what
+          scrolls behind the gap under the pill quiet. */}
       <div
         ref={shellRef}
-        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav pointer-events-none bg-background"
+        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav pointer-events-none bg-gradient-to-t from-background via-background/80 to-transparent px-3.5"
         data-parse-whole=""
-        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+        style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}
       >
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
-          className="relative mx-auto flex h-14 w-full max-w-screen-sm items-stretch gap-1 px-4 py-1 pointer-events-auto border-t border-border/50">
+          className="relative mx-auto flex h-[3.75rem] w-full max-w-screen-sm items-stretch gap-2.5">
           {/* The tabs are one group; the cart stands apart after them. */}
-          <div className="relative flex min-w-0 flex-1 items-stretch justify-between gap-[var(--bottom-tab-gap)] [--bottom-tab-gap:0.25rem]">
+          <div className="pointer-events-auto min-w-0 flex-1 rounded-full border border-border/60 bg-surface p-1 shadow-floating-bar">
+          <div className="relative flex h-full items-stretch justify-between gap-[var(--bottom-tab-gap)] [--bottom-tab-gap:0.125rem]">
           {/* One moving background, not one fading background per icon. The
               absolute track shares the links' padding and gap. Logical start
               follows RTL automatically; a changed set of tabs snaps to fit. */}
@@ -380,7 +383,7 @@ export default function BottomNav() {
                   transform: `translateX(calc(var(--bottom-nav-dir) * ${selectedIndex} * (100% + var(--bottom-tab-gap))))`,
                 }}
               >
-                <span className="absolute inset-x-[12%] inset-y-1 rounded-full bg-primary/[0.14]" />
+                <span className="absolute inset-0 rounded-full bg-primary/[0.12]" />
               </span>
             </span>
           )}
@@ -440,6 +443,7 @@ export default function BottomNav() {
               )}
               <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
             </Pressable>
+          </div>
           </div>
           </div>
           <BottomNavCart current={pathname === "/cart"} labelClassName={TAB_LABEL_CLS} />

@@ -51,6 +51,8 @@ import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { addsCardFact } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
+import CardPhotoSwipe from "./CardPhotoSwipe";
+import { useIsLargeCard } from "@/lib/card-view";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -224,6 +226,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // probed only there. Probing it on every card downloaded a logo nobody saw
   // (10 on the home page, 16 on /producers, each the 320px R2 copy).
   const showsPhoto = Boolean(imgSrc) && !imgError;
+  const large = useIsLargeCard();
+  const allPhotos = [...new Set((producer.images ?? []).filter(Boolean))];
   const logoSrc = useImageLoads(!showsPhoto && producer.logo_url ? optimizeCloudinary(producer.logo_url, { width: 112 }) : null);
   // A small blurred copy of the same photo under it while it loads, instead
   // of an empty sand box (LQIP; lib/cloudinary.js previewPhotoUrl: our 320px
@@ -465,7 +469,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 alt={producer.name}
                 fill
                 className="object-cover object-center transition-transform duration-300 ease-quart group-hover:scale-[1.02]"
-                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                sizes={`(max-width: 768px) ${large ? 100 : 50}vw, (max-width: 1200px) 33vw, 25vw`}
                 // MEH-2233: a card in the first screen of a grid can be the
                 // page's LCP element; lazy makes the browser wait for layout
                 // before it asks for the file. The grid decides per position
@@ -519,6 +523,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </div>
             )}
+            {large && showsPhoto && allPhotos.length > 1 && <CardPhotoSwipe images={allPhotos} name={producer.name} />}
           </BusinessCardPhoto>
           </ViewTransition>
         </Link>

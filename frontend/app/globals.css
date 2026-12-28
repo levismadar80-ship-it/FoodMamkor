@@ -1034,8 +1034,8 @@ html[data-saved-city] [data-saved-city-slot]::after {
 }
 /* MEH-4821: the bottom bar's cart button is filled while a cart is saved. The
    flag on <html> holds it until React knows (BottomNavCart.jsx). */
-html[data-has-cart] [data-testid="bottom-nav-cart"] [data-nav-cart-bag],
-[data-testid="bottom-nav-cart"][data-filled="true"] [data-nav-cart-bag] {
+html[data-has-cart] [data-testid="bottom-nav-cart"],
+[data-testid="bottom-nav-cart"][data-filled="true"] {
   @apply border-primary bg-primary text-white;
 }
 /* Small delight 7: the home hero greeting, picked before the first paint
@@ -2289,6 +2289,40 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
     ) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, 50% - 0.5rem)), 1fr));
   }
+}
+/* MEH-4467: one large card in a row, when the visitor chose it on a phone
+   (lib/card-view.js; <html data-card-view> is set before the first paint). Only
+   in a list that carries the choice (BusinessCardGrid.jsx), not in a shelf. */
+@media (max-width: 767.98px) {
+  html[data-card-view="large"] .grid[data-card-grid]:not([data-card-rail]) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+  }
+  html[data-card-view="large"] [data-card-grid] :is([data-testid="producer-card-media"], [data-card-skeleton-photo]) {
+    aspect-ratio: 4 / 3;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-testid="card-description"] {
+    -webkit-line-clamp: none;
+    min-height: 0;
+  }
+}
+/* The phone's floating bar: the tab pill and the cart circle (BottomNav.jsx). */
+.shadow-floating-bar {
+  box-shadow: 0 1px 2px rgb(45 38 22 / 0.08), 0 10px 28px -6px rgb(45 38 22 / 0.24);
+}
+:root[data-theme="dark"] .shadow-floating-bar {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -6px rgb(0 0 0 / 0.7);
+}
+/* The view switch shows its choice from the first paint, filled. On the map
+   neither is chosen: the map is. */
+[data-view-option] [data-view-fill],
+html:not([data-card-view="large"]) [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="two"] [data-view-outline],
+html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="large"] [data-view-outline] {
+  display: none;
+}
+html:not([data-card-view="large"]) [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="two"] [data-view-fill],
+html[data-card-view="large"] [data-testid="list-view-switch"]:not([data-on-map]) [data-view-option="large"] [data-view-fill] {
+  display: block;
 }
 [data-card-caption] {
   display: flex;

@@ -58,6 +58,7 @@ export const GOES_ON_SIGN_OUT = [
 export const STAYS_ON_THE_DEVICE = [
   // A choice about this device, or this browser's own position on a page
   "theme",
+  "meh_card_view", // two businesses in a row or one large card, on a phone (lib/card-view.js)
   "cookieConsent",
   "mehamakor.orderRing",
   "mehamakor.orderPushOff",

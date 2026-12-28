@@ -37,6 +37,9 @@ export function resolveDeliveryFee(producerFee, areas = []) {
   return { fee: fallback, from: false };
 }
 
+/** The photos a card can show: the large card turns between them (CardPhotoSwipe.jsx). */
+export const CARD_PHOTOS = 3;
+
 /** @param {Record<string, any>} location */
 function withoutNullFields(location) {
   if (!location || typeof location !== "object") return location;
@@ -54,7 +57,7 @@ function dropUnreadCardFields(row) {
   /** @type {Record<string, any>} */
   const out = { ...row };
   delete out.description;
-  if (Array.isArray(out.images) && out.images.length > 1) out.images = out.images.slice(0, 1);
+  if (Array.isArray(out.images) && out.images.length > CARD_PHOTOS) out.images = out.images.slice(0, CARD_PHOTOS);
   if (Array.isArray(out.locations)) out.locations = out.locations.map(withoutNullFields);
   return /** @type {R} */ (out);
 }
@@ -101,8 +104,8 @@ export function slimCardList(list) {
     }
     // MEH-4088: what else a card never reads. The long `description` (a card
     // shows `short_description`; 12 KB of the home page's 142 KB of rows on
-    // 09/12), every photo after the first (cards, the strips and the map
-    // popup draw `images[0]`), and the empty fields of each location
+    // 09/12), every photo after the third (the large card on a phone turns
+    // between them; the rest draw `images[0]`), and the empty fields of each location
     // (all optional in ProducerSchema.locations; nothing compares them to null).
     return dropUnreadCardFields(slim);
   });

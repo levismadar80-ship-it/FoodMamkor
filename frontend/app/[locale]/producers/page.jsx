@@ -222,7 +222,7 @@ export default async function ProducersIndexPage(props) {
       {/* data-route-loader: no footer until the list is in (globals.css). The
           placeholder is shorter than the list, so the footer sat on screen for
           a reader who had scrolled, and the cards pushed it away. */}
-      <Suspense fallback={<div data-route-loader=""><SkeletonProducerGrid count={8} /></div>}>
+      <Suspense fallback={<div data-route-loader=""><SkeletonProducerGrid followsView count={8} /></div>}>
         <ProducersClient
           initialItems={items}
           initialTotal={total}
