@@ -1258,8 +1258,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   "0 ביקורות"); a producer with only rating-only reviews shows the pill but no
   excerpt. Numerals stay Latin + bidi-isolated. RTL logical props only.
 - **Business card on a phone (MEH-4467, Sapir 27/12/2026, «כרטיס אחד על
-  התמונה»):** below `lg` the logo (60px), name, facts, next pickup and contact
-  are ONE white card that covers the photo's last 44px (`-mt-11`, phones only).
+  התמונה»):** below `lg` the name, facts, next pickup and contact are ONE
+  white card that covers the photo's last 44px (`-mt-11`, phones only). The logo
+  (80px) stands on the card's top edge, at the start side (Sapir 28/12).
   It does not cover the photo on the owner's own page (her pencil is there) or
   with no photo (the masthead has the logo and name, never a badge: with a
   photo or without, all the badges are one row under it, Sapir 28/12).
