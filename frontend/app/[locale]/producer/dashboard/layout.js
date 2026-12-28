@@ -1,5 +1,6 @@
 // @ts-check
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import PrivateScreen from "@/components/PrivateScreen";
 import DashboardLayoutClient from "./DashboardLayoutClient";
 
 // MEH-3177: never indexed. robots.txt alone did not cover the bare URL
@@ -12,7 +13,9 @@ export const metadata = { robots: { index: false, follow: false } };
 export default function ProducerDashboardLayout({ children }) {
   return (
     <RouteMessagesProvider>
-      <DashboardLayoutClient>{children}</DashboardLayoutClient>
+      <PrivateScreen>
+        <DashboardLayoutClient>{children}</DashboardLayoutClient>
+      </PrivateScreen>
     </RouteMessagesProvider>
   );
 }

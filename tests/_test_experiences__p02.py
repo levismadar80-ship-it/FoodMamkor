@@ -554,6 +554,9 @@ class TestHostBusinessLink:
         assert host["producer_slug"] == "meh2476-farm"
         assert host["producer_name"] == producer.name
         assert host["producer_phone"] == "0521234567"
+        # MEH-4467: the business only; the account's own name and id stay here.
+        assert host["id"] == str(producer.id)
+        assert host["name"] == producer.name
 
     def test_detail_carries_the_business(self, client, db):
         producer = self._approved_with_business(db)
