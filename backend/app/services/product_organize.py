@@ -40,14 +40,17 @@ def groups_of(producer: Producer) -> list[dict[str, Any]]:
     return [g for g in raw if isinstance(g, dict) and g.get("id") and g.get("name")]
 
 
-def _groups_as_sent(groups: Any, timed: set[str]) -> dict[str, Any]:
-    """MEH-3625: the ordered names, and the hours of only the groups this save
-    sets hours for: hours left out keep what the group has."""
+def _groups_as_sent(groups: Any, timed: set[str], iconed: set[str]) -> dict[str, Any]:
+    """MEH-3625: the ordered names, and the hours and icon of only the groups
+    this save sets them for: left out, they keep what the group has."""
     rows = rows_of(groups)
     hours = {
         f"hours:{g['id']}": g.get("hours") for g in rows if str(g.get("id")) in timed
     }
-    return {"groups": [[g.get("id"), g.get("name")] for g in rows], **hours}
+    icons = {
+        f"icon:{g['id']}": g.get("icon") for g in rows if str(g.get("id")) in iconed
+    }
+    return {"groups": [[g.get("id"), g.get("name")] for g in rows], **hours, **icons}
 
 
 def replace_groups(
@@ -63,11 +66,12 @@ def replace_groups(
     db.refresh(producer, with_for_update=True)
     if body.seen:  # MEH-3625
         timed = {g.id for g in body.groups if g.id and "hours" in g.model_fields_set}
+        iconed = {g.id for g in body.groups if g.id and "icon" in g.model_fields_set}
         sent = [g.model_dump() for g in body.groups]
         refuse_stale(
-            _groups_as_sent(sent, timed),
-            _groups_as_sent(body.seen.get("groups"), timed),
-            _groups_as_sent(groups_of(producer), timed),
+            _groups_as_sent(sent, timed, iconed),
+            _groups_as_sent(body.seen.get("groups"), timed, iconed),
+            _groups_as_sent(groups_of(producer), timed, iconed),
         )
     old = {g["id"]: g for g in groups_of(producer)}
     known = set(old)
@@ -83,6 +87,13 @@ def replace_groups(
             hours = old.get(g.id or "", {}).get("hours")
         if hours:
             entry["hours"] = hours
+        icon = (
+            g.icon
+            if "icon" in g.model_fields_set
+            else old.get(g.id or "", {}).get("icon")
+        )
+        if icon:
+            entry["icon"] = icon
         new.append(entry)
     kept = {g["id"] for g in new}
     removed = known - kept

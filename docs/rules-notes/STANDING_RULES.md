@@ -10,6 +10,7 @@
 
 ## How to work with Sapir
 
+- What was checked comes from a list: «אם הסתמכת על הזיכרון שלך אסור אף פעם» (28/12/2026), after a look sweep named its pages by hand and missed 82 of the 160 in the code, though the checks tracker already listed them. Elsewhere: every Storybook story becomes a visual test (storybook.js.org/docs/writing-tests/visual-testing).
 - Every screenshot is reviewed whole. Precedent: the home page showed search twice and nobody caught it.
 - A page is not photographed twice: «מרגיש לי שאתה מצלם את הדפים מלא פעמים».
 - Flaky tests: She does not see flakes happen, so she will never be the one to ask.

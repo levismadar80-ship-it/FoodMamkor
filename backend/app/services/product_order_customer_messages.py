@@ -31,7 +31,6 @@ from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
 from app.services.hour_ranges import text_ranges_ltr
 from app.services.review_invite import review_invite_url
-from app.services.seller_details import seller_line
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.utils.clock import ISRAEL_TZ, israel_today
 
@@ -128,9 +127,7 @@ def customer_messages(db: Session, producer: Producer) -> list[CustomerMessage]:
     # MEH-4066: the «נשלחה» email a buyer with an account gets, by the
     # sender's own builder.
     # The owner reads it on a page, not through the email frame.
-    received = text_ranges_ltr(
-        outbox.received_body(order, name, link, seller_line(db, producer))
-    )
+    received = text_ranges_ltr(outbox.received_body(order, name, link))
     # First in the list: it is the first message the buyer gets.
     rows.insert(0, {"kind": "received", "channel": "email", "text": received})
     # MEH-4345: «מוכנה» and «בוטלה» go by WhatsApp only. Their emails
