@@ -1426,14 +1426,12 @@ title, text, details and buttons look like one screen. Also a note. Before
 showing a screen for approval, ask it yourself with the old version out of
 sight: next to a worse one, a half-fitting screen looks finished.
 
-**Contact CTA colour per channel (MEH-2813).** One map,
-`components/ContactCtaVariants.jsx`, read by both the contact-card CTA and the
-sticky bar, so the two cannot drift. WhatsApp = its own darkened green fill
-(`btn-whatsapp`); phone = `bg-primary`; email = `bg-primary-dark`; website,
-Instagram, Facebook, external order = white outlined button. Instagram and
-Facebook carry their brand colour **in the logo only** (multicolour Instagram
-glyph, Facebook blue) — never as a fill: white text on the Instagram gradient's
-orange end is 2.6:1.
+**Contact CTA: one calm look (MEH-2813, Sapir 28/12/2026 «הירוק הבהיר
+הרגוע»).** `buttonLook("contact", "lg")` through `components/ContactCtaVariants.jsx`,
+read by the contact card, the sticky bar and the product sheet, so they cannot
+drift: light green, dark green words, the icon in the colour of the words, for
+WhatsApp too. The full green is kept for one thing, «להזמנה» on the site. The
+fill is opaque, because on a phone the button floats over photos.
 
 On the order page (`/order/[id]`) the business card's contact button is quiet
 (`<PrimaryContactButton quiet>`): white, neutral border, full width, only the

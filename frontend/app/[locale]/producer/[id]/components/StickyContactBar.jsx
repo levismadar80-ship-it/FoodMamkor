@@ -176,8 +176,8 @@ export default function StickyContactBar({
           // a green haze along the bottom of a page with the bar "hidden".
           // MEH-76 chunk 1: the vacation pale-green CTA fork was an ADR-019
           // violation (state-color fill + raw hex). The CTA keeps its normal
-          // method-driven color — the whole bar is already dimmed via opacity.
-          className={`pointer-events-auto w-full h-12 flex items-center justify-center gap-2 rounded-full font-medium text-sm transition ${isBarVisible ? PILL_SHADOW : ""} focus-visible:ring-2 ${variant.className}`}
+          // colour — the whole bar is already dimmed via opacity.
+          className={`${variant.className} pointer-events-auto w-full text-center ${isBarVisible ? PILL_SHADOW : ""}`}
         >
           <CtaIcon size={20} />
           {isVacation ? t("producer.detail.sticky_bar.vacation_msg") : getPrimaryContactLabel(producer, t)}
