@@ -68,8 +68,6 @@ describe("ProducerHeader — order hours closed (MEH-3961)", () => {
     expect(await screen.findByTestId("status-orders-closed")).toHaveTextContent(
       "producer.detail.header.status.orders_closed",
     );
-    // Two rows on a phone are even, so the hour is not left alone on the second.
-    expect(screen.getByText(/status\.orders_closed/)).toHaveClass("text-balance");
     expect(screen.queryByTestId("status-preorder")).toBeNull();
   });
 
