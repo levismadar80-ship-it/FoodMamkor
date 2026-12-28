@@ -24,8 +24,7 @@ import { hydrated } from "./_hydrated";
  */
 const DIFFERENT = {
   height: "the top row holds the search and stands above the content: 44px, against 60px under the thumb",
-  gap: "the search needs the width: with a chosen city at 375px the word «חיפוש» has a few px to spare",
-  iconSize: "20px beside words in the search, against icons that stand alone below",
+  iconSize: "24px in a 44px row, against 26px in a 60px one",
 } as const;
 
 type Shape = { fill: string; border: string; round: boolean; ownShadow: string; shadow: string; blur: string; name: string };
@@ -128,7 +127,7 @@ for (const theme of ["light", "dark"] as const) {
     expect(used.filter((c) => !allowed.includes(c) && !own.includes(c)), "an icon colour the bottom bar does not have").toEqual([]);
 
     const below = await feel(page, '[data-bottom-nav-pill] button', "[data-bottom-nav-pill]");
-    const above = await feel(page, '[data-testid="header-assistant"]', '[data-testid="header-assistant"]');
+    const above = await feel(page, '[data-testid="header-assistant"]', `${TOP} [data-floating-tools]`);
     const search = await feel(page, '[data-testid="header-search-mobile"]', `${TOP} [data-mobile-discovery-cluster]`);
     expect(above, "the assistant answers as the bottom bar").toEqual(below);
     expect(search, "the search answers as the bottom bar").toEqual(below);
@@ -145,7 +144,7 @@ test("what differs between the two bars is only what is written down", async ({ 
     const edge = [...document.querySelectorAll(svg as string)].map((e) => e.getBoundingClientRect()).find((b) => b.width)!;
     return { height: Math.round(boxes[0].height), gap: Math.round(boxes[1].left - boxes[0].right), iconSize: Math.round(edge.width) };
   }, [shapes, icon] as const);
-  const top = await measure([`${TOP} [data-mobile-discovery-cluster]`, '[data-testid="header-assistant"]'], '[data-testid="header-assistant"] svg');
+  const top = await measure([`${TOP} [data-mobile-discovery-cluster]`, `${TOP} [data-floating-tools]`], '[data-testid="header-assistant"] svg');
   const bottom = await measure(["[data-bottom-nav-pill]", '[data-testid="bottom-nav-cart"]'], '[data-testid="bottom-nav-cart"] svg');
   const differs = (Object.keys(top) as (keyof typeof top)[]).filter((k) => top[k] !== bottom[k]);
   expect(differs.toSorted()).toEqual(Object.keys(DIFFERENT).toSorted());

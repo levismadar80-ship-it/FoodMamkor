@@ -18,7 +18,7 @@
 import { Sparkle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { openSiteChat } from "@/lib/business-chat";
-import FloatingShadow, { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
+import { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -30,17 +30,16 @@ export default function AssistantButton({ askBusiness, className = "" }) {
   const label = askBusiness ? t("business.find_ask") : t("launcher_open_label");
   return (
     <Pressable type="button" aria-haspopup="dialog" aria-label={label} title={label}
-      data-replay-tap="" // a tap before React runs is kept (MEH-4467)
+      data-replay-tap="" data-floating-tool="" // a tap before React runs is kept (MEH-4467)
       // iOS does not focus a tapped button; the chat returns focus here on close.
       onClick={(event) => {
         event.currentTarget.focus();
         if (askBusiness) askBusiness("header");
         else openSiteChat("header");
       }}
-      className={`group ${FLOATING_PRESS} relative grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted ${className}`}
+      className={`group grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:bg-transparent max-md:text-fg-muted ${className}`}
       data-testid={askBusiness ? "header-business-assistant" : "header-assistant"}>
-      <FloatingShadow />
-      <Sparkle size={20} aria-hidden="true" className={FLOATING_ICON} />
+      <Sparkle size={20} aria-hidden="true" className={`max-md:size-6 ${FLOATING_ICON}`} />
     </Pressable>
   );
 }

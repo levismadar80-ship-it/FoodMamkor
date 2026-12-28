@@ -24,6 +24,7 @@ import { useEffect } from "react";
 import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
+import FloatingShape from "@/components/ui/FloatingShadow";
 import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { CART_BADGE_MAX } from "@/lib/cart-badge";
@@ -45,7 +46,8 @@ export default function BottomNavCart({ current, open = current }) {
   }, [hydrated, count]);
 
   return (
-    <Link
+    <FloatingShape
+      as={Link}
       prefetch={false}
       href="/cart"
       {...(current ? {} : intent("/cart"))}
@@ -53,9 +55,8 @@ export default function BottomNavCart({ current, open = current }) {
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
-      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${open ? "text-text" : "text-fg-muted"}`}
+      className={`pointer-events-auto flex size-[3.75rem] shrink-0 items-center justify-center focus-ring ${open ? "text-text" : "text-fg-muted"}`}
     >
-      <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
       {open && <span className="nav-open-fill absolute inset-[5px] rounded-full" aria-hidden="true" />}
       <span
         data-nav-cart-bag=""
@@ -76,6 +77,6 @@ export default function BottomNavCart({ current, open = current }) {
       {/* No visible word: the drawing of a cart says it (Sapir 28/12). */}
       <span className="sr-only">{t("nav.cart")}</span>
       {count > 0 && <span className="sr-only">{t("nav.cart_items", { count })}</span>}
-    </Link>
+    </FloatingShape>
   );
 }

@@ -33,6 +33,7 @@ import { noteLeftListForMap, useListMap } from "@/lib/card-view";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
+import FloatingShape from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 // MEH-2490: what the routes with a nav of their own (lib/bottom-nav-routes.js) publish instead of removing the var.
@@ -362,16 +363,14 @@ export default function BottomNav() {
           scrolls behind the gap under the pill quiet. */}
       <div
         ref={shellRef}
-        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav pointer-events-none bg-gradient-to-t from-background via-background/80 to-transparent px-3.5 min-[360px]:px-6"
+        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav pointer-events-none floating-fade-bottom px-3.5 min-[360px]:px-6"
         data-parse-whole=""
         style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
       >
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
           className="relative mx-auto flex h-[3.75rem] w-full max-w-screen-sm items-stretch gap-2">
           {/* The tabs are one group; the cart stands apart after them. */}
-          <div data-bottom-nav-pill="" className="group/pill pointer-events-auto relative min-w-0 flex-1 rounded-full bg-surface p-[5px] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-quart motion-safe:has-[:active]:scale-x-[1.032] motion-safe:has-[:active]:scale-y-[1.04]">
-          {/* Under both shapes, so neither one shades the other. */}
-          <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
+          <FloatingShape data-bottom-nav-pill="" className="group/pill pointer-events-auto min-w-0 flex-1 p-[5px]">
           <div className="relative flex h-full items-stretch justify-between">
           {/* One moving background, not one fading background per icon. The
               absolute track shares the links' padding. Logical start follows
@@ -455,7 +454,7 @@ export default function BottomNav() {
             </Pressable>
           </div>
           </div>
-          </div>
+          </FloatingShape>
           <BottomNavCart current={pathname === "/cart"} open={pathname === "/cart" && !sheetOpen} />
           <span data-parse-end="" hidden />
         </nav>

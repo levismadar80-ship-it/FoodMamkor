@@ -40,6 +40,8 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import { FloatingTools } from "@/components/ui/FloatingShadow";
 import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -482,7 +484,7 @@ export default function Header() {
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
         data-top-bar="always"
-        className="sticky top-0 z-header pointer-events-none bg-background"
+        className="floating-fade-top sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -569,7 +571,7 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "bg-background border-border md:py-3",
+            "md:bg-background border-border md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -660,7 +662,7 @@ export default function Header() {
           {/* Where the assistant joins it from md up, it is wider than the
               8rem the grid reserves: the column then takes the row's real width
               and the search gives way, or the button covers the search. */}
-          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[4px] md:gap-3 max-md:isolate`}>
+          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -687,6 +689,11 @@ export default function Header() {
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope} />
             )}
+            {/* On a phone the tools stand in a shape of their own, 8px from the
+                search as the bottom bar's two shapes (Sapir 28/12); from md the
+                filter is inside the search bar. */}
+            <FloatingTools>
+            {!noShopperSearch && <DiscoveryFilterButton toolbar={mobileToolbar} reserve={reserveFilter} className="md:hidden" />}
             {/* Before the cart, so the cart keeps its place on a business page. */}
             {showAssistant && <AssistantButton askBusiness={askBusiness}
               className={assistantOnDesktop ? "" : "md:hidden"} />}
@@ -699,6 +706,7 @@ export default function Header() {
                 phone shows the account, not a shopper's cart. On desktop the
                 cart is always here and the account follows it. */}
             <HeaderCartLink className={cartLinkClass(pathname)} />
+            </FloatingTools>
             {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
             {/* Phone admin: the panel's menu button is drawn here
                 (AdminLayoutClient), so there is one bar and not two. */}

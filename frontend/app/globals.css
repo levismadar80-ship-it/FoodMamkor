@@ -2170,19 +2170,52 @@ body:has([aria-modal="true"]:not(
 }
 
 
+/* Behind the phone's two floating bars (Sapir 28/12: «למה הוא לא מרחף»): no
+   solid band; the page scrolls under them and fades into the page's cream, at
+   the top as at the bottom. Apple calls it the scroll edge effect, and Konsta
+   UI and Framework7 (both MIT) draw the same gradient, longer where a second
+   row stands under the first. Their blur is left out: it dropped the bar on
+   iPhones (MEH-4161).
+   -under is that second row (the categories): it starts a little under the top
+   row, so nothing shows between the two. It stays almost solid behind the
+   words and lets go at its end.
+   Kept solid: a top row with no floating shape, where bare text would run
+   behind the logo (MEH-947), and one with the section tabs under it, whose
+   band is solid. */
+.floating-fade-bottom {
+  background: linear-gradient(to top, theme("colors.background"), theme("colors.background / 80%"), transparent);
+}
+@media (max-width: 767.98px) {
+  body:not(:has([data-testid="section-anchor-nav"])) .floating-fade-top:not([data-home-search-header]):has([data-floating-shadow]) {
+    background: linear-gradient(to bottom, theme("colors.background"), theme("colors.background / 90%") 70%, transparent);
+  }
+  .floating-fade-under { background: none; }
+  .floating-fade-under::before {
+    content: "";
+    position: absolute;
+    inset: -16px 0 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, theme("colors.background / 97%") 55%, transparent);
+  }
+}
+
 /* Home search band (Sapir 15/12): the phone search bar opens as a floating
    card over the photo's edge, with nothing behind it. Once it docks at the
    top (--home-dock, set by HomeHero), the page colour fades in behind it over the last 24px, so the list never shows
    through. Paint only, no layout; without scroll timelines the docked card
    simply keeps floating. */
-@keyframes home-search-band {
-  from { background-color: transparent; }
-  to { background-color: theme("colors.background"); }
-}
+@keyframes home-search-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 767px) {
   @supports (animation-timeline: scroll()) {
-    [data-home-search-entry] {
-      animation: home-search-band linear both;
+    [data-home-search-entry]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(to bottom, theme("colors.background"), theme("colors.background / 90%") 70%, transparent);
+      animation: home-search-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--home-dock, 120px) - 24px) var(--home-dock, 120px);
     }

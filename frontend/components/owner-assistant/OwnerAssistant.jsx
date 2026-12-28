@@ -29,7 +29,7 @@ import { useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { usePathname } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
-import FloatingShadow, { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
+import { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 import OwnerAssistantPanel from "@/components/owner-assistant/OwnerAssistantPanel";
 import { ownerSectionFor } from "@/lib/owner-pages";
@@ -115,10 +115,10 @@ export default function OwnerAssistant({ className = "" }) {
           aria-label={t("button")}
           title={t("button")}
           data-testid={OPEN_ID}
-          className={`group ${FLOATING_PRESS} relative grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:text-fg-muted`}
+          data-floating-tool=""
+          className="group grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring max-md:border-0 max-md:bg-transparent max-md:text-fg-muted"
         >
-          <FloatingShadow />
-          <Sparkle size={20} aria-hidden="true" className={FLOATING_ICON} />
+          <Sparkle size={20} aria-hidden="true" className={`max-md:size-6 ${FLOATING_ICON}`} />
         </Pressable>,
         slot,
       ) : (

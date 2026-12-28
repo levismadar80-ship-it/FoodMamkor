@@ -16,7 +16,7 @@
 
 | Rows | Count | covered | weak | GAP | n/a |
 |---|---|---|---|---|---|
-| API routes (actor actions) | 591 | 553 | 18 | 20 | 0 |
+| API routes (actor actions) | 591 | 554 | 18 | 19 | 0 |
 | — negative cell of gated routes (401/403) | 437 | 285 | 0 | 152 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
 | Business tools | 67 | 64 | 2 | 1 | 0 |
@@ -28,7 +28,7 @@
 
 Pages opened by a CI-run Playwright spec: **60 / 160** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
-**GAP cells in total: 202** (route positive 20 · route negative 152 · tools 1 · pages 19 · machine rows 9 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
+**GAP cells in total: 201** (route positive 19 · route negative 152 · tools 1 · pages 19 · machine rows 9 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
 ## Top gaps by risk
 
@@ -333,7 +333,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 258 | POST | `/upload/review-photo` | `upload.upload_review_photo` | registered user | `tests/test_meh3034_review_photos.py:113` | `tests/test_meh3034_review_photos.py:195` | — | 4 |
 | 259 | POST | `/upload/request-photo` | `upload.upload_request_photo` | anonymous | `tests/test_meh4399_request_photos.py:84` | n/a | — | 4 |
 | 260 | GET | `/stats` | `marketing.get_stats` | anonymous | `tests/_test_api__p06.py:811` | n/a | — | 1 |
-| 261 | GET | `/opportunities-tab` | `marketing.get_opportunities_tab` | anonymous | GAP | n/a | — | 5 |
+| 261 | GET | `/opportunities-tab` | `marketing.get_opportunities_tab` | anonymous | `tests/test_opportunities_tab.py:16` | n/a | — | 1 |
 | 262 | POST | `/newsletter` | `marketing.subscribe_newsletter` | anonymous | `tests/test_meh2611_newsletter_resend_sync.py:42` | n/a | — | 6 |
 | 263 | POST | `/newsletter/confirm` | `marketing.confirm_newsletter` | anonymous | `tests/test_meh2611_newsletter_resend_sync.py:46` | n/a | — | 6 |
 | 264 | POST | `/newsletter/unsubscribe` | `marketing.unsubscribe_newsletter` | anonymous (token in request) | `tests/test_meh2611_newsletter_resend_sync.py:61` | n/a | — | 6 |

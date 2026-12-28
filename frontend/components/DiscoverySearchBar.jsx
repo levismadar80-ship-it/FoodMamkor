@@ -5,8 +5,17 @@
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
-import FloatingShadow, { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
+import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
+
+// One width for every city, so the line and the magnifier after it stay where
+// they are when the city changes (Sapir 28/12: «מוזר שהקו זז»). The line is
+// short, as the ones beside «סינון» and «מפה».
+// The search beside it needs 84px for its word, and 46px for the magnifier alone (320px).
+const PHONE_CITY_CLASS = "w-[max(min(6.5rem,calc(100%-84px)),min(5.875rem,calc(100%-46px)))] ps-2 pe-1";
+// «מודיעין-מכבים-רעות» is whole in two lines only in the smaller size.
+const LONG_CITY = 14;
+const CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 after:w-px after:bg-border";
 
 /**
  * The search bar: city · search · filter, in one pill (MEH-3080).
@@ -31,7 +40,7 @@ import Pressable from "@/components/ui/Pressable";
  * search (50).
  *
  * MEH-4778: words that have no room are left out whole, never cut to «ח…».
- * The search part measures itself (a container query): under 4.2rem («חיפוש»
+ * The search part measures itself (a container query): under 4rem («חיפוש»
  * plus the magnifier, with room to spare) it shows the magnifier alone, a
  * wide bar whose sentence does not fit says «חיפוש» (WordsThatFit), and
  * the words stay in its aria-label. That is a 320px screen, large text, or a
@@ -46,9 +55,9 @@ import Pressable from "@/components/ui/Pressable";
  */
 const COMPACT_SEARCH_CLASS =
   "group min-w-0 items-center gap-[6px] min-h-11 rounded-full " +
-  "ps-[12px] pe-[10px] focus-ring text-fg-muted [container:search-pill/inline-size]";
-const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4.2rem)]:hidden";
-const ICON_ALONE = "[@container_search-pill_(max-width:4.2rem)]:mx-auto";
+  "ps-[10px] pe-[8px] focus-ring text-fg-muted [container:search-pill/inline-size]";
+const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4rem)]:hidden";
+const ICON_ALONE = "[@container_search-pill_(max-width:4rem)]:mx-auto";
 
 const WIDE_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-3 rounded-full ps-4 pe-1 focus-ring text-fg";
@@ -89,11 +98,11 @@ export default function DiscoverySearchBar({
   const shownPlace = locationLabel || short === empty ? place : (
     <><span className="min-[360px]:hidden">{short}</span><span className="max-[359px]:hidden">{empty}</span></>
   );
+  const Box = wide ? "div" : FloatingShape;
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
-    <div className={`flex min-w-0 items-center rounded-full bg-surface ${wide ? "h-12 border border-border" : `relative h-11 ${FLOATING_PRESS}`} ${className}`}
+    <Box className={`flex min-w-0 items-center ${wide ? "h-12 rounded-full border border-border bg-surface" : "h-11"} ${className}`}
       data-mobile-discovery-cluster="">
-      {!wide && <FloatingShadow />}
       {showLocation && (
         <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" data-testid={locationTestId}
           aria-label={placeName}
@@ -101,12 +110,12 @@ export default function DiscoverySearchBar({
             event.currentTarget.focus({ preventScroll: true });
             onLocation();
           }}
-          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-94px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary text-sm ${wide ? "ps-4 pe-3" : "ps-2 pe-1.5"}`}>
+          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 font-semibold text-primary text-sm ${CITY_LINE} ${wide ? "max-w-[min(9.5rem,38vw,calc(100%-94px))] ps-4 pe-3" : PHONE_CITY_CLASS}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           {/* A long city left «חיפוש» beside it one letter on a phone. */}
           {/* pointer-events-none: a press belongs to the button, which stays,
               whatever words are swapped under it while the page loads. */}
-          <span className="pointer-events-none min-w-0 text-start leading-tight line-clamp-2">{shownPlace}</span>
+          <span className={`pointer-events-none min-w-0 text-start leading-tight line-clamp-2${!wide && place.length > LONG_CITY ? " text-xs" : ""}`}>{shownPlace}</span>
         </Pressable>
       )}
       <Pressable
@@ -123,9 +132,8 @@ export default function DiscoverySearchBar({
         </> : <SearchPillContent label={searchLabel} shortLabel={t("nav.search_label")} quiet={!wide} iconEnd={wide} context={searchContext}
           twoLines={twoLineLabel && !searchContext} />}
       </Pressable>
-      <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId}
-        label={wide ? t("filters.button") : ""} />
-    </div>
+      {wide && <DiscoveryFilterButton toolbar={toolbar} embedded reserve={reserveFilter} testId={filterTestId} label={t("filters.button")} />}
+    </Box>
   );
 }
 

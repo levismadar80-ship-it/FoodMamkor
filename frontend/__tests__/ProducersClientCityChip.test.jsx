@@ -191,16 +191,16 @@ beforeEach(() => {
 });
 
 describe("the city in the header's bar on /producers (MEH-1503)", () => {
-  it("saved city present → filters instantly (?city=) without opening the modal", () => {
+  // Sapir 28/12: the button says «בחרו עיר», so a tap opens the window, where
+  // the city of the last visit waits first. It no longer applies it unasked.
+  it("saved city present → a tap opens the window and filters nothing by itself", () => {
     savedCity = "תל אביב-יפו";
     show(<ProducersClient {...PROPS} />);
     fireEvent.click(screen.getByTestId("header-bar-location"));
 
-    expect(new URLSearchParams(window.location.search).get("city")).toBe("תל אביב-יפו");
-    expect(screen.queryByTestId("location-modal")).toBeNull();
-    // Same apply path as a modal pick → setUserCity runs (the MEH-1485
-    // write-back trigger) so a logged-in pick silently PUTs the profile city.
-    expect(setCityMock).toHaveBeenCalledWith("תל אביב-יפו");
+    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
+    expect(window.location.search).not.toContain("city=");
+    expect(setCityMock).not.toHaveBeenCalled();
   });
 
   it("no saved city → opens LocationModal (current behavior preserved)", () => {

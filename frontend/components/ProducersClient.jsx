@@ -1236,9 +1236,9 @@ export default function ProducersClient({
       {/* On phones the search and category rows pin directly below Header;
           the count line and the cards scroll under them. Wider screens keep the
           same bar pinned (DISCOVERY_PINNED); only a phone hides it on the way down. */}
-      <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full`} data-testid="producers-sticky-controls">
+      <div ref={stickyControlsRef} data-top-bar="always" data-scroll-hidden={railHidden ? "true" : undefined} className={`${DISCOVERY_PINNED} max-md:transition-[transform,opacity] max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full max-md:data-[scroll-hidden=true]:opacity-0`} data-testid="producers-sticky-controls">
       <div
-        className="-mx-4 px-4 mb-3 bg-background pt-1 lg:mx-0 lg:px-0"
+        className="-mx-4 px-4 max-md:pb-3 md:mb-3 md:bg-background pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
       >
       <div
