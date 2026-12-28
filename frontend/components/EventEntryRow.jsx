@@ -77,6 +77,23 @@ function PriceOnRequestLabel() {
   return t("varies");
 }
 
+/** The places come before the category and the price. On a phone they fill a line
+ * of their own (no room for a third text); from 768 up all stand in one row. */
+const placesLine = "text-sm font-semibold text-text max-md:basis-full";
+
+/** «אין יותר מקומות», else «נשארו 3 מקומות» in the words of the event's own page.
+ * @param {{ full?: boolean, few?: number | null }} props */
+function PlacesLabel({ full, few }) {
+  const tEvents = useTranslations("events");
+  const tDetail = useTranslations("experiences.detail");
+  if (!full && !few) return null;
+  return (
+    <span className={placesLine} data-testid={full ? "event-row-full" : "event-row-few"}>
+      {full ? tEvents("no_places") : tDetail("spots_left_few", { n: few })}
+    </span>
+  );
+}
+
 /** MEH-4020: the rail of a by-arrangement workshop — its own component so
  * rows without one never ask for the translations. */
 function ByArrangementRail({ className }) {
@@ -233,7 +250,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
           <span className="font-headline-display font-bold text-3xl md:text-5xl leading-none text-text numeric">
             {day}
           </span>
-          <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
+          <DayName near={entry.nearDay} weekday={weekday} />
           <span className="text-xs text-fg-muted">{month}</span>
           {time && (
             <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
@@ -262,16 +279,12 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}
             data-testid={compact ? "event-row-footer" : undefined}
           >
+            {/* MEH-4467: said on the row, before she opens the page to sign up. */}
+            <PlacesLabel full={entry.noPlaces} few={entry.fewPlaces} />
             {entry.category && (
               <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full ${catChip}`}>
                 <Icon size={12} weight="bold" aria-hidden="true" />
                 {eventCategoryLabel(tEvents, entry.category, isExp ? "experience" : "event", locale)}
-              </span>
-            )}
-            {/* MEH-4467: said on the row, before she opens the page to sign up. */}
-            {entry.noPlaces && (
-              <span className="text-xs font-bold text-text" data-testid="event-row-full">
-                {tEvents("no_places")}
               </span>
             )}
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
@@ -310,6 +323,17 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
         <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} itemName={entry.title} variant="row" />
       </div>
     </div>
+  );
+}
+
+/** «היום» / «מחר» in place of the weekday, when the event is that near.
+ * @param {{ near?: "today" | "tomorrow" | null, weekday: string }} props */
+function DayName({ near, weekday }) {
+  const tEvents = useTranslations("events");
+  return near ? (
+    <span className="text-xs font-bold text-primary mt-1" data-testid="event-row-near">{tEvents(`list.when_${near}`)}</span>
+  ) : (
+    <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
   );
 }
 
