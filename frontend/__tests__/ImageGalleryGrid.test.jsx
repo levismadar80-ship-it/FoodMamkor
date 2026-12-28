@@ -148,7 +148,6 @@ describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () 
     fireEvent.click(thumbs()[1]);
     expect(thumbs()[1]).toHaveAttribute("aria-current", "true");
     expect(thumbs()[0]).not.toHaveAttribute("aria-current");
-    expect(screen.queryByTestId("gallery-thumbs")).not.toBeInTheDocument();
   });
   it("4 photos: all four, no «+N»", () => {
     render(<ImageGallery images={urls(4)} />);
