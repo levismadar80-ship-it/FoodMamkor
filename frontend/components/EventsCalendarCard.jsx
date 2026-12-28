@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
+import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import { buttonLook } from "@/components/ui/Button";
 import { eventsFeedUrl, googleHref, webcalHref } from "@/lib/calendar-links";
@@ -38,14 +39,14 @@ export default function EventsCalendarCard({ city, cityName }) {
         </Heading>
         <p className="text-sm text-fg-muted">{t("body")}</p>
         <ActionRow>
-          <a href={webcalHref(url)} className={look} data-testid="events-feed-iphone">
+          <ExternalLink href={webcalHref(url)} className={look} data-testid="events-feed-iphone">
             <CalendarPlus size={18} aria-hidden="true" />
             {tCommon("add_to_iphone_calendar")}
-          </a>
-          <a href={googleHref(url)} target="_blank" rel="noopener noreferrer" className={look} data-testid="events-feed-google">
+          </ExternalLink>
+          <ExternalLink href={googleHref(url)} newTab className={look} data-testid="events-feed-google">
             <CalendarPlus size={18} aria-hidden="true" />
             {tCommon("add_to_google_calendar")}
-          </a>
+          </ExternalLink>
         </ActionRow>
         <p className="text-xs text-fg-muted">{t("google_note")}</p>
       </Card>
