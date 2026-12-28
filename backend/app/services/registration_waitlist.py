@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import sys
 from datetime import date, time, timedelta
-from typing import Any
+from typing import Any, TypeGuard
 from uuid import UUID
 
 from fastapi import BackgroundTasks, HTTPException
@@ -125,7 +125,7 @@ def _date_places(
     from before the dates existed frees nothing: the form now takes only a
     date."""
     found = sessions_svc.find(ex, d, t)
-    if found is None or t is None:
+    if found is None or d is None or t is None:
         return 0
     if ex.max_participants is None:
         return None
@@ -147,6 +147,17 @@ def active_row(
             *scope,
         )
         .first()
+    )
+
+
+def missed_offer(row: Registration | None) -> TypeGuard[Registration]:
+    """She waits, was offered a place and did not take it. Asking for the
+    list again puts her back in line (routers/registrations.py::_signup_row);
+    the site's form and the assistant both ask this."""
+    return bool(
+        row is not None
+        and row.status == "waitlisted"
+        and row.waitlist_offered_at is not None
     )
 
 

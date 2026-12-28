@@ -16,6 +16,7 @@ from app.utils.clock import israel_today, utc_now
 from conftest import auth_header
 from test_meh2763_registrations import _event, _owner, _signup
 from test_meh3441_session_signups import D1, _join, _s, _workshop, mail  # noqa: F401
+from tests.test_meh2109_customer_signups import _call, _confirm, _her, _ok, mails  # noqa: F401
 
 
 def _join_event(client, ev, email, **extra):
@@ -138,3 +139,92 @@ def test_an_event_whose_cap_is_raised_offers_its_waitlist(
     )
     assert res.status_code == 200, res.text
     assert sent == ["w@example.com"]
+
+
+def test_from_the_list_to_a_place_she_keeps_the_phone_she_typed(client, db):
+    """Bug 32: the business got the phone she gave when she joined the list."""
+    owner = _owner(db, email="o@example.com")
+    ev = _event(db, owner, max_participants=1)
+    assert _join_event(client, ev, "a@example.com").status_code == 201
+    assert _join_event(client, ev, "w@example.com", waitlist=True).status_code == 201
+    assert _cancel(client, db, "a@example.com").status_code == 200
+    body = _signup(name="שם חדש", phone="054-1112233", email="w@example.com")
+    res = client.post(f"/events/{ev.id}/registrations", json=body)
+    assert res.json()["status"] == "registered"
+    db.expire_all()
+    row = db.query(Registration).filter_by(email="w@example.com").one()
+    assert (row.status, row.name, row.phone) == ("registered", "שם חדש", "0541112233")
+
+
+def test_the_assistant_puts_her_back_in_line_after_a_missed_offer(client, db, mails):
+    """Bug 19: the assistant said she was waiting already, and her row went
+    on waiting for an offer that was spent. Her yes now does what the site's
+    form does."""
+    owner = _owner(db, email="oo@example.com")
+    ev = _event(db, owner, max_participants=1)
+    user, token = _her(client, db)
+    assert _join_event(client, ev, "first@example.com").status_code == 201
+    args = {"event_id": str(ev.id), "waitlist": True}
+    _, yes = _confirm(client, token, "sign_up_for_event", args)
+    _ok(_call(client, token, "sign_up_for_event", yes))
+    row = db.query(Registration).filter_by(email=user.email).one()
+    row.waitlist_offered_at = utc_now() - timedelta(days=2)
+    db.commit()
+
+    preview, yes = _confirm(client, token, "sign_up_for_event", args)
+    assert preview["applied"] is False and preview["outcome"] == "waitlisted"
+    done = _ok(_call(client, token, "sign_up_for_event", yes))
+    assert done["applied"] is True
+    db.expire_all()
+    row = db.query(Registration).filter_by(email=user.email).one()
+    assert (row.status, row.waitlist_offered_at) == ("waitlisted", None)
+
+
+def test_the_assistant_still_answers_once_for_a_row_that_waits(client, db, mails):
+    owner = _owner(db, email="oo@example.com")
+    ev = _event(db, owner, max_participants=1)
+    user, token = _her(client, db)
+    assert _join_event(client, ev, "first@example.com").status_code == 201
+    args = {"event_id": str(ev.id), "waitlist": True}
+    _, yes = _confirm(client, token, "sign_up_for_event", args)
+    _ok(_call(client, token, "sign_up_for_event", yes))
+    again = _ok(_call(client, token, "sign_up_for_event", args))
+    assert again["already_signed_up"] is True
+
+
+def test_a_sign_up_during_a_cancel_gets_the_place(client, db):
+    """Bug 46: the cancel did not take the item's lock. A sign-up that came
+    while it was open counted the place as taken and joined the list, after
+    the cancel had found nobody there to offer it to."""
+    import threading
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.routers.registrations import _by_token, sign_up_for_event
+    from app.schemas.schemas import RegistrationCreate
+    from app.services.registration_cancel import cancel_signup
+
+    owner = _owner(db, email="o@example.com")
+    ev = _event(db, owner, max_participants=1)
+    assert _join_event(client, ev, "a@example.com").status_code == 201
+    ev_id = ev.id
+    token = db.query(Registration).filter_by(event_id=ev_id).one().cancel_token
+    db.commit()
+    make = sessionmaker(bind=db.get_bind())
+    cancelling, signing = make(), make()
+    try:
+        cancel_signup(cancelling, _by_token(cancelling, token, lock=True))
+        form = RegistrationCreate(**_signup(email="n@example.com"), waitlist=True)
+        out = []
+        late = threading.Thread(
+            target=lambda: out.append(sign_up_for_event(signing, ev_id, form).status)
+        )
+        late.start()
+        late.join(1)
+        assert out == []  # it waits for the cancel's lock
+        cancelling.commit()
+        late.join(10)
+        assert out == ["registered"]
+    finally:
+        cancelling.close()
+        signing.close()
