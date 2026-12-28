@@ -2785,7 +2785,7 @@
     },
     "dashboard": {
       "title": "Needs attention",
-      "subtitle": "Only what needs a decision. Stats and charts live in Analytics.",
+      "subtitle": "Only what needs a decision.",
       "pending_panel": {
         "heading": "Pending requests",
         "view_all": "View all →",
@@ -3950,10 +3950,7 @@
         "vacation_saved_off": "Vacation mode cancelled",
         "vacation_error": "We could not save vacation mode. Try again.",
         "vacation_date_required": "A return date is required when vacation mode is on",
-        "tests": "Connection tests",
-        "categories": "Manage categories",
-        "categories_hint": "To add, edit, and delete: the content screen.",
-        "categories_link": "Go to content →"
+        "tests": "Connection tests"
       },
       "fields": {
         "holiday_key_label": "Which holiday to show",
