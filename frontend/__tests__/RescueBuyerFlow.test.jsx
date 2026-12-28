@@ -306,7 +306,7 @@ describe("the home module — only when the town has bags", () => {
     fetchOffers.mockResolvedValue(["a", "b", "c", "d", "e"].map((id) => offer({ id })));
     render(<RescueHomeModule city="חיפה" />);
     expect(await screen.findAllByTestId("rescue-bag-row")).toHaveLength(3);
-    expect(screen.getByTestId("rescue-home-all").textContent).toBe("לכל 5 הסלים ←");
+    expect(screen.getByTestId("rescue-home-all").textContent).toBe("לכל 5 הסלים");
   });
 
   it("a town change mid-flight: the older answer never paints", async () => {

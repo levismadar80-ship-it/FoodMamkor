@@ -54,7 +54,7 @@ export default function UnverifiedEmailNotice({ className = "", live = true, foc
       <div className="flex flex-col gap-1">
         <span className="text-text">{text ?? t("auth.verify.publish_gate")}</span>
         {resendError ? (
-          <InlineMessage as="span" size="xs" className="font-medium">{resendError}</InlineMessage>
+          <InlineMessage as="span" size="xs">{resendError}</InlineMessage>
         ) : !resendSent ? (
           <Pressable
             type="button"

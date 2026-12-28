@@ -36,7 +36,6 @@
 
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
-import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
@@ -58,6 +57,7 @@ import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
 import RequiredNote from "@/components/ui/RequiredNote";
+import ArrowLink from "@/components/ui/ArrowLink";
 
 // The recommender's own fields → account field (MEH-3112). Never the
 // business fields: those describe someone else.
@@ -257,16 +257,15 @@ export default function RecommendClient() {
               beside «sign up your store»). A text link, not a button, so the
               form stays the primary action. BusinessCtaLink: a producer sees
               «לוח הבקרה שלי», an admin sees no link. */}
-          <p className="mt-3 mb-8 flex flex-wrap items-baseline gap-x-2 text-base text-start" data-testid="recommend-owner-line">
+          <p className="mt-3 mb-8 flex flex-wrap items-baseline gap-x-2 text-sm text-start" data-testid="recommend-owner-line">
             <span className="text-fg-muted">{t("owner_line")}</span>{" "}
-            <BusinessCtaLink
+            <ArrowLink
+              as={BusinessCtaLink}
               href="/join"
               data-testid="recommend-owner-link"
-              className="inline-flex items-center gap-1 min-h-touch font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {tJoin("cta")}
-              <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-            </BusinessCtaLink>
+            </ArrowLink>
           </p>
 
           {/* `noValidate` (24/12/2026): handleSubmit is the empty-field gate for
@@ -395,7 +394,7 @@ export default function RecommendClient() {
             {canGetUpdate && (
               <div className="mt-4">
                 <Checkbox
-                  className="flex items-center gap-2 text-sm text-text"
+                  className="flex items-center gap-2"
                   checked={form.wants_update}
                   onChange={(e) => setForm({ ...form, wants_update: e.target.checked })}
                   data-testid="recommend-wants-update"

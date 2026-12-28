@@ -66,7 +66,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
     <Card as="section" padding="wide" className="my-6" data-testid="admin-business-events">
       {/* Design sweep 21/12: the front-page heading size (32px) sat beside
           the 18px headings of every other panel on this admin screen. */}
-      <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} variant="sans" tone="primary" className="mb-2">{t("title")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border mb-4" label={tCommon("loading")} />}

@@ -19,7 +19,7 @@
  * summaries.
  */
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import api from "@/lib/api";
@@ -59,12 +59,11 @@ const sectionTitle = () => document.getElementById(TITLE_ID);
  * A dialog that writes one thing and closes. `submit` rejects → its message.
  * @param {{ title: string, body: string, textLabel: string, confirm: string, testId: string, maxLength: number,
  *   field?: import("react").ReactNode, done: string, problem?: string | null, submit: (text: string) => Promise<unknown>,
- *   onClose: () => void, onDone: () => void }} props `problem`: why the caller's own field cannot be sent.
+ *   onClose: () => void, onDone: () => void, danger?: boolean }} props `problem`: why the caller's own field cannot be sent.
  */
-function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field, done, problem, submit, onClose, onDone }) {
+function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field, done, problem, submit, onClose, onDone, danger = false }) {
   const t = useTranslations("admin.billing.statements");
   const tCommon = useTranslations("admin.common");
-  const titleId = useId();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -86,21 +85,23 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
     }
   };
   return (
-    <Dialog mobileSheet open onClose={onClose} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={sectionTitle} labelledBy={titleId} size="sm" testId={testId}>
+    <Dialog mobileSheet open onClose={onClose} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={sectionTitle} title={title} size="sm" testId={testId}>
       <form onSubmit={send} noValidate>
-        <Heading level={3} size={4} id={titleId}>{title}</Heading>
-        <p className="mt-2 text-sm text-text">{body}</p>
+        <p className="text-sm text-text">{body}</p>
         {field}
-        <Textarea
-          className="mt-4 resize-none"
-          label={textLabel}
-          value={text}
-          maxLength={maxLength}
-          onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => setText(e.target.value)}
-        />
+        {/* The space above is the box's: on the textarea it fell under the label. */}
+        <div className="mt-4">
+          <Textarea
+            className="resize-none"
+            label={textLabel}
+            value={text}
+            maxLength={maxLength}
+            onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => setText(e.target.value)}
+          />
+        </div>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <ActionRow className="mt-5">
-          <Button type="submit" loading={sending}>{confirm}</Button>
+          <Button type="submit" variant={danger ? "danger" : "primary"} loading={sending}>{confirm}</Button>
           <Button variant="outlined" onClick={onClose} disabled={sending}>{tCommon("cancel")}</Button>
         </ActionRow>
       </form>
@@ -138,6 +139,7 @@ function ReportCard({ report, onDone }) {
           body={t(`${key}.body`)}
           textLabel={t("answer_label")}
           confirm={t("answer_send")}
+          danger={!accept}
           done={t("answer_sent")}
           testId="admin-billing-answer"
           maxLength={SHARED.field_max.AdminBillingAnswerIn.answer}
@@ -190,17 +192,18 @@ function StatementCard({ statement, onDone }) {
           testId="admin-billing-lower"
           maxLength={SHARED.field_max.AdminBillingLowerIn.reason}
           field={
-            <Input
-              className="mt-4"
-              type="number"
-              inputMode="decimal"
-              min={1 / AGOROT_PER_SHEKEL}
-              step={1 / AGOROT_PER_SHEKEL}
-              label={t("lower.amount")}
-              startAdornment={MARKET.currencySymbol}
-              value={amount}
-              onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => setAmount(e.target.value)}
-            />
+            <div className="mt-4">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={1 / AGOROT_PER_SHEKEL}
+                step={1 / AGOROT_PER_SHEKEL}
+                label={t("lower.amount")}
+                startAdornment={MARKET.currencySymbol}
+                value={amount}
+                onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => setAmount(e.target.value)}
+              />
+            </div>
           }
           problem={agorot > 0 && agorot <= total ? null : t("amount_wrong")}
           submit={lower}

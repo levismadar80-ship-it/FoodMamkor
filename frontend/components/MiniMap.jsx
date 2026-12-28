@@ -22,8 +22,8 @@ import { MiniMapNavRow } from "@/components/NavAppGlyphs";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
 import { spreadPins } from "@/lib/mini-map-spread";
-import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
+import IconButton from "@/components/ui/IconButton";
 
 // Fix Leaflet's broken default icon paths in Next.js/webpack builds.
 // MEH-1834: served from /public/leaflet instead of a third-party CDN — three
@@ -65,7 +65,6 @@ const SECONDARY_PIN_PX = 24;
 // expand button lands at top-start exactly as specced. The close button uses
 // the same corner rather than the opposite one: it is where the finger already
 // went to open the overlay, and top-end there is the +/− corner.
-const MAP_BUTTON_POSITION = "absolute top-3 right-3"; // rtl-ok: map control layer, see above
 // MEH-2148: this was `z-[1000]` — a PAGE-level token — on a button that only
 // ever needs to outrank its own map. `relative` alone does not create a stacking
 // context, so the value escaped to the root and painted over the producer page's
@@ -74,8 +73,7 @@ const MAP_BUTTON_POSITION = "absolute top-3 right-3"; // rtl-ok: map control lay
 // inside a stacking context of their own — the inline wrapper below carries
 // `isolate`, the overlay is `fixed … z-[1150]` — so a LOCAL value is sufficient
 // and cannot reach the page scale again.
-const MAP_BUTTON_STYLE =
-  "z-10 flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-primary shadow-lg transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary";
+const MAP_BUTTON_POSITION = "absolute top-3 right-3 z-10"; // rtl-ok: map control layer, see above
 
 // pickup / market_stand are the business's satellite points; a branch (and any
 // unknown kind) is the business itself. Same split as the /map fan-out
@@ -647,14 +645,15 @@ export default function MiniMap({
           onExpand={expand}
           mapKey={`inline-${coordKeyPart}-${points.length}`}
         />
-        <Pressable
+        <IconButton
           type="button"
           onClick={expand}
-          aria-label={t("expand_aria")}
-          className={`${MAP_BUTTON_POSITION} ${MAP_BUTTON_STYLE}`}
+          label={t("expand_aria")}
+          look="floating"
+          className={MAP_BUTTON_POSITION}
         >
           <ArrowsOut size={24} weight="bold" aria-hidden="true" />
-        </Pressable>
+        </IconButton>
       </div>
 
       {/* Fullscreen overlay. Mounted only while open, so its MapContainer is a
@@ -687,15 +686,16 @@ export default function MiniMap({
               draggable) tests in MiniMap.test.jsx — dropping the forwarding here
               reddens exactly one of them. */}
           <MapSurface {...surfaceProps} box={viewportBox} interactive mapKey={`overlay-${coordKeyPart}-${points.length}`} />
-          <Pressable
+          <IconButton
             type="button"
             ref={closeRef}
             onClick={collapse}
-            aria-label={t("close_aria")}
-            className={`${MAP_BUTTON_POSITION} ${MAP_BUTTON_STYLE}`}
+            label={t("close_aria")}
+            look="floating"
+            className={MAP_BUTTON_POSITION}
           >
             <X size={24} weight="bold" aria-hidden="true" />
-          </Pressable>
+          </IconButton>
         </div>
       )}
 

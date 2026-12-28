@@ -84,8 +84,8 @@ vi.mock("next-intl", () => {
     "admin.users.roles.consumer": "צרכנית",
     "admin.users.roles.admin": "אדמין",
     "admin.users.actions.block": "חסום",
-    "admin.users.actions.promote": "העלי לאדמין",
-    "admin.users.actions.demote": "הסירי הרשאות",
+    "admin.users.actions.promote": "העלאה לאדמין",
+    "admin.users.actions.demote": "הסרת הרשאת אדמין",
     "admin.users.actions.menu_aria": "פעולות נוספות",
     "admin.users.confirm.promote":
       "את בטוחה שברצונך להעניק הרשאות אדמין ל{name}?",
@@ -118,7 +118,7 @@ const PROMPT = "את בטוחה שברצונך להעניק הרשאות אדמ�
 async function openConfirm() {
   render(<AdminUsersPage />, { wrapper: FreshSwr });
   await screen.findByText("u4@example.com");
-  fireEvent.click(screen.getByRole("button", { name: "העלי לאדמין" }));
+  fireEvent.click(screen.getByRole("button", { name: "העלאה לאדמין" }));
   return screen.getByRole("dialog");
 }
 

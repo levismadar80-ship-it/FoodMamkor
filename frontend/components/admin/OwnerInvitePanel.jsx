@@ -246,7 +246,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
       data-testid="owner-invite-panel"
       className="mb-6 max-w-4xl"
     >
-      <Heading level={2} size={3} className="mb-2 text-primary">{account("label")}</Heading>
+      <Heading level={2} size={3} tone="primary" className="mb-2">{account("label")}</Heading>
 
       {owner && (
         <p className="text-sm text-text" data-testid="owner-invite-connected">
@@ -384,7 +384,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             onChange={(v) => setForm((f) => ({ ...f, note: v }))}
           />
           <Checkbox
-            className="flex items-start gap-2 text-sm"
+            className="flex items-start gap-2"
             boxClassName="mt-0.5"
             data-testid="owner-invite-consent"
             checked={form.consent}

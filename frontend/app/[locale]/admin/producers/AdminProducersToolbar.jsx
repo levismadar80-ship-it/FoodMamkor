@@ -8,6 +8,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 
 // Phosphor icon size used in this toolbar.
 const ICON_SIZE_SM = 16;
@@ -49,7 +50,7 @@ function StatusSelect({ value, onChange }) {
 }
 
 /**
- * One look for the queue filters beside the search: a pill, yellow when on.
+ * One look for the queue filters beside the search: a filter chip.
  * `count` is drawn at 0 too: a badge that comes and goes changes the button's
  * width, the toolbar wraps to a second line or back, and the table jumps 56px.
  * @param {{ active: boolean, onToggle: (next: (v: boolean) => boolean) => void, label: string, title?: string, Icon?: any, count?: number, testId?: string }} props
@@ -63,11 +64,7 @@ function QueueToggle({ active, onToggle, label, title, Icon, count, testId }) {
       aria-pressed={active}
       title={title}
       data-testid={testId}
-      className={`inline-flex min-h-touch items-center gap-1.5 rounded-full border px-4 text-sm whitespace-nowrap transition ${
-        active
-          ? "bg-warning-100 border-warning-400 text-warning-900"
-          : "bg-surface border-border text-text hover:border-warning-400"
-      }`}
+      className={chipLook(active)}
     >
       {Icon && <Icon size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />}
       {active ? t("producers.toolbar.show_all") : label}

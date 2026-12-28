@@ -1037,16 +1037,13 @@ export default function ProductsSection({
       {/* MEH-1447: confirm before DELETE (replaces one-click delete). A failure
           is told in a toast. */}
       {confirmDelete && (
-        <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
-          <p id="product-delete-title" className="font-medium text-base text-text">
-            {t("delete_confirm.title", { name: confirmDelete.name })}
-          </p>
+        <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" title={t("delete_confirm.title", { name: confirmDelete.name })} size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
           <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
           <ActionRow>
             <Button
               type="button"
               onClick={() => handleDelete(confirmDelete.id)}
-              variant="danger" size="sm"
+              variant="danger"
             >
               {t("delete_confirm.confirm")}
             </Button>
@@ -1054,7 +1051,7 @@ export default function ProductsSection({
               type="button"
               data-autofocus
               onClick={() => setConfirmDelete(null)}
-              variant="outlined" size="sm"
+              variant="outlined"
             >
               {t("delete_confirm.cancel")}
             </Button>
@@ -1066,10 +1063,7 @@ export default function ProductsSection({
           product as-is; declining (Escape and the phone's Back too) sends
           nothing and leaves the form filled so the name can be changed. */}
       {confirmDuplicate && (
-        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
-          <p id="product-duplicate-title" className="font-medium text-base text-text">
-            {t("duplicate_name_confirm.title")}
-          </p>
+        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" title={t("duplicate_name_confirm.title")} size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
           <ActionRow>
             <Button
               type="button"
@@ -1079,7 +1073,7 @@ export default function ProductsSection({
                 setConfirmDuplicate(false);
                 submitAdd();
               }}
-              variant="primary" size="sm"
+              variant="primary"
             >
               {t("duplicate_name_confirm.confirm")}
             </Button>
@@ -1089,7 +1083,7 @@ export default function ProductsSection({
               data-autofocus
               disabled={saving}
               onClick={() => setConfirmDuplicate(false)}
-              variant="outlined" size="sm"
+              variant="outlined"
             >
               {t("duplicate_name_confirm.cancel")}
             </Button>

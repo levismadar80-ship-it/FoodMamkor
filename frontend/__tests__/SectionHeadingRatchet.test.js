@@ -36,7 +36,6 @@ const SIZE = /^(?:[a-z0-9-]+:)*!?(?:text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headlin
 const ALLOWED = {
   "app/[locale]/home/HomeStaticBlocks.jsx": 1, // the green «היכרות» band
   "components/ClosingCtaBand.jsx": 1, // closing band
-  "components/LocationModal.jsx": 1, // dialog title
   "components/ProfileCompletenessCard.jsx": 1, // owner card title
 };
 

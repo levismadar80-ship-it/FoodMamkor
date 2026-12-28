@@ -82,11 +82,10 @@ const COMMON = he.admin.common;
 const BADGES = he.kashrut.badges;
 
 const bodyRows = () => document.querySelectorAll("tbody tr");
-const statusSelect = () => screen.getByRole("combobox");
 // The reject modal carries no role="dialog"; its panel is the h2's parent.
-const rejectPanel = () => screen.getByRole("heading", { name: K.reject_modal.title }).parentElement;
-const approvePanel = () => screen.getByRole("heading", { name: K.approve_modal.title }).parentElement;
-const revokePanel = () => screen.getByRole("heading", { name: K.revoke_modal.title }).parentElement;
+const rejectPanel = () => screen.getByRole("heading", { name: K.reject_modal.title }).closest('[role="dialog"]');
+const approvePanel = () => screen.getByRole("heading", { name: K.approve_modal.title }).closest('[role="dialog"]');
+const revokePanel = () => screen.getByRole("heading", { name: K.revoke_modal.title }).closest('[role="dialog"]');
 
 // MEH-4467: the queue is read through useUserApi (lib/use-admin-list.js):
 // an admin is signed in, and each render gets its own SWR cache.

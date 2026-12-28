@@ -64,7 +64,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
 
   return (
     <Card as="section" padding="wide" data-testid="kashrut-grant-panel" className="mb-6 max-w-4xl">
-      <Heading level={2} size={3} className="mb-2 text-primary flex items-center gap-2">
+      <Heading level={2} size={3} tone="primary" className="mb-2 flex items-center gap-2">
         <SealCheck size={20} aria-hidden="true" /> {t("heading")}
       </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>

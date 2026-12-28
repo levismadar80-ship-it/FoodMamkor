@@ -94,19 +94,17 @@ export default function AdminReviewReply({ review, onRemoved }) {
       {confirming && (
         <Dialog
           labelledBy={`reply-remove-title-${review.id}`}
+          title={t("reviews.confirm_remove_reply", {
+            producer: review.producer_name || t("reviews.default_producer"),
+          })}
           size="sm"
           dismissible={!removing}
           onClose={() => setConfirming(false)}
           fallbackFocus={() => rowRef.current?.querySelector("button") ?? null}
           className="space-y-4"
         >
-          <p id={`reply-remove-title-${review.id}`} className="font-medium text-base">
-            {t("reviews.confirm_remove_reply", {
-              producer: review.producer_name || t("reviews.default_producer"),
-            })}
-          </p>
           <ActionRow>
-            <Button busy={removing} onClick={remove} variant="danger" size="sm">
+            <Button busy={removing} onClick={remove} variant="danger">
               {t("reviews.remove_reply")}
             </Button>
             <Button
@@ -114,7 +112,6 @@ export default function AdminReviewReply({ review, onRemoved }) {
               disabled={removing}
               onClick={() => setConfirming(false)}
               variant="outlined"
-              size="sm"
             >
               {t("common.cancel")}
             </Button>

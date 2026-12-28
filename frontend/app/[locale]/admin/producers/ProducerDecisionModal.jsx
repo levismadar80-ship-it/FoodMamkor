@@ -29,7 +29,6 @@
 import { useEffect, useRef } from "react";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -95,7 +94,7 @@ function ReasonGroup({ legend, helper, name, options, value, onChange, firstRadi
       <p className="text-fg-muted text-xs mb-2">{helper}</p>
       <div className="space-y-1">
         {options.map((opt, index) => (
-          <label key={opt.value} className="flex items-start gap-2 text-sm text-text cursor-pointer">
+          <label key={opt.value} className="flex items-center gap-2 min-h-11 md:min-h-0 text-sm text-text cursor-pointer">
             <input
               ref={index === 0 ? firstRadioRef : undefined}
               type="radio"
@@ -103,7 +102,6 @@ function ReasonGroup({ legend, helper, name, options, value, onChange, firstRadi
               value={opt.value}
               checked={value === opt.value}
               onChange={() => onChange(opt.value)}
-              className="mt-1"
             />
             <span>{opt.label}</span>
           </label>
@@ -180,7 +178,7 @@ function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, 
       <>
         <ListLoadError inline className="mb-4" message={t("producers.reject.presets_error")} onRetry={onRetryPresets} testId="decision-presets-error" />
         <div className="flex gap-2 justify-end">
-          <Button type="button" onClick={onClose} variant="outlined" size="sm">
+          <Button type="button" onClick={onClose} variant="outlined">
             {t("common.cancel")}
           </Button>
         </div>
@@ -234,7 +232,6 @@ function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, 
             never advertise an outcome different from the one it performs. */}
         <Button
           variant={isReject ? "danger" : "primary"}
-          size="sm"
           onClick={onSubmit}
           disabled={!canSubmitDecision(value, freeText)}
           data-testid="decision-submit"
@@ -243,7 +240,7 @@ function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, 
             ? t("producers.decision.submit_reject")
             : t("producers.decision.submit_changes")}
         </Button>
-        <Button type="button" onClick={onClose} variant="outlined" size="sm">
+        <Button type="button" onClick={onClose} variant="outlined">
           {t("common.cancel")}
         </Button>
       </ActionRow>
@@ -269,16 +266,12 @@ export default function ProducerDecisionModal({
 
   return (
     <Dialog mobileSheet closeOnBackdrop={false}
-      labelledBy="producer-decision-title"
+      labelledBy="producer-decision-title" title={t("producers.decision.modal_title", { name: producer.name })}
       size="lg"
       dismissible={!submitting}
       onClose={confirming ? onCancelConfirm : onClose}
       testId="decision-modal"
     >
-        <Heading level={2} size={3} id="producer-decision-title" className="mb-4">
-          {t("producers.decision.modal_title", { name: producer.name })}
-        </Heading>
-
         {confirming ? (
           <ConfirmStep onCancelConfirm={onCancelConfirm} onSubmit={onSubmit} submitting={submitting} />
         ) : (

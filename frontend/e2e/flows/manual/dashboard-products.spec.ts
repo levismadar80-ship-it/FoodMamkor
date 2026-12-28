@@ -399,7 +399,7 @@ test.describe("products card — edit flow", () => {
     });
   }
 
-  // MT:MEH-295:45 — «בטלו» closes the form; the row shows the ORIGINAL name; nothing is PUT.
+  // MT:MEH-295:45 — «ביטול» closes the form; the row shows the ORIGINAL name; nothing is PUT.
   test("cancelling an edit closes the form and keeps the original name, with no PUT", async ({ page }) => {
     const writes: Rec[] = [];
     await stubEdit(page, two(), writes);
@@ -407,7 +407,7 @@ test.describe("products card — edit flow", () => {
     await rowOf(page, "חלה").getByRole("button", { name: "ערכו חלה" }).click();
     const form = body(page).locator("form");
     await form.getByLabel("שם המוצר").fill("שם שלא יישמר");
-    await form.getByRole("button", { name: "בטלו" }).click();
+    await form.getByRole("button", { name: "ביטול" }).click();
     await expect(body(page).locator("form")).toHaveCount(0);
     await expect(rowOf(page, "חלה")).toBeVisible();
     await expect(rowOf(page, "שם שלא יישמר")).toHaveCount(0);

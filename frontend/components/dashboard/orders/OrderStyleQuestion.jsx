@@ -35,7 +35,7 @@ export default function OrderStyleQuestion({ picked, suggested = null, onPick, f
   const t = useTranslations("dashboard.producer.orders.style");
   return (
     <Card as="section" className="pb-1 space-y-1" data-testid="order-style">
-      <Heading level={2} variant="sans" id="order-style-title" className="font-bold text-lg text-text">{t("title")}</Heading>
+      <Heading level={2} size={3} variant="sans" id="order-style-title">{t("title")}</Heading>
       {/* MEH-4467: a list of answers with a radio mark, not three big
           outlined pills (at 390 the three stacked to ~290px). Still buttons
           with aria-pressed, not role="radio": a tap FILLS the cards below and

@@ -189,7 +189,7 @@
       "passkey_last": "Last time",
       "or": "or",
       "no_account": "Don't have an account?",
-      "register_cta": "Sign up →",
+      "register_cta": "Sign up",
       "email_placeholder": "name@example.com",
       "oauth_terms_google": "By continuing with Google, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
       "oauth_terms_apple": "By continuing with Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
@@ -443,9 +443,9 @@
           "farmer_declaration": "The produce I will offer through Mehamakor is produce that I grew on my own plot only."
         },
         "actions": {
-          "next": "Next →",
+          "next": "Next",
           "back": "Previous step",
-          "submit": "Join →",
+          "submit": "Join",
           "submitting": "Submitting…",
           "write_later": "I'll write this later",
           "edit_description": "Edit description",
@@ -469,7 +469,7 @@
           "next_step1": "Personal review",
           "next_step2": "WhatsApp message",
           "next_step3": "Your shop goes live",
-          "dashboard_cta": "Go to my dashboard →",
+          "dashboard_cta": "Go to my dashboard",
           "share_msg": "Hi, my business is now on Mehamakor, a site where you find food from local businesses. Want to join too? https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "We got your details. Now check your email",
@@ -977,8 +977,8 @@
       "clear_category_cta": "Clear the filter",
       "explore_map": "Explore on map",
       "load_more": "{count, plural, one {1 more business} other {# more businesses}}",
-      "all_businesses": "All businesses →",
-      "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
+      "all_businesses": "All businesses",
+      "all_businesses_count": "{count, plural, one {One business} other {All # businesses}}",
       "geo_chip": "Businesses near you",
       "city_chip": "Delivery to {city}",
       "city_chip_nearby": "Businesses in {city}",
@@ -1163,9 +1163,9 @@
       "aria_label": "Pagination",
       "per_page_label": "Per page",
       "per_page_aria": "Items per page",
-      "prev": "← Previous",
+      "prev": "Previous",
       "page_aria": "Page {page}",
-      "next": "Next →"
+      "next": "Next"
     },
     "breadcrumb": {
       "aria": "Breadcrumb navigation",
@@ -2077,6 +2077,11 @@
     },
     "form": {
       "heading_create": "Publish new recipe",
+      "sections": {
+        "what": "The recipe",
+        "how": "How to make it",
+        "products": "Products"
+      },
       "title_label": "Recipe name",
       "description_label": "Short description",
       "ingredients_label": "Ingredients",
@@ -2180,7 +2185,6 @@
       "loading": "Loading…",
       "not_found_title": "Group buy not found",
       "back_to_list": "Back to group buys",
-      "back_to_list_arrow": "← Back to group buys",
       "funded_title": "Price unlocked!",
       "funded_subtitle": "The group reached its goal! To arrange your order, contact {name}",
       "cancelled": "This group buy was cancelled.",
@@ -2788,7 +2792,7 @@
       "subtitle": "Only what needs a decision.",
       "pending_panel": {
         "heading": "Pending requests",
-        "view_all": "View all →",
+        "view_all": "View all",
         "empty": "No pending requests",
         "check": "Review",
         "more": "{count} more in the queue"
@@ -2797,7 +2801,7 @@
         "heading": "Other queues",
         "all_clear": "Nothing waiting in the other queues"
       },
-      "analytics_link": "Stats and analytics →",
+      "analytics_link": "Stats and analytics",
       "licences": {
         "heading": "Licences expiring soon",
         "subtitle": "Approved businesses whose licence expires in the next 30 days",
@@ -2872,7 +2876,7 @@
           "dedup_phone_title": "Same phone as another producer. Check whether it's a duplicate."
         },
         "actions": {
-          "approve_short": "✓ Approve",
+          "approve_short": "Approve",
           "request_changes": "Request completion",
           "edit": "Edit",
           "view": "View",
@@ -3292,7 +3296,6 @@
           "saving": "Saving…",
           "loading": "Loading…",
           "load_error": "Couldn't load the checklist.",
-          "retry": "Try again",
           "empty": "No active items. You can add some in Settings."
         },
         "approve_confirm": {
@@ -3610,7 +3613,7 @@
     "experiences": {
       "title": "Experiences",
       "subtitle": "Moderation for user-submitted experiences",
-      "public_link": "Public page →",
+      "public_link": "Public page",
       "tabs": {
         "pending": "Pending",
         "changes_requested": "Changes requested",
@@ -3953,7 +3956,7 @@
         "tests": "Connection tests",
         "categories": "Manage categories",
         "categories_hint": "To add, edit, and delete: the content screen.",
-        "categories_link": "Go to content →"
+        "categories_link": "Go to content"
       },
       "fields": {
         "holiday_key_label": "Which holiday to show",
@@ -4364,7 +4367,7 @@
       "until": "until {date}",
       "change_status": "Change status:",
       "joined": "{count, plural, one {# participant} other {# participants}}{min, plural, =0 {} other { of # needed}}",
-      "view_page": "View page →"
+      "view_page": "View page"
     },
     "billing": {
       "title": "Billing",
@@ -4576,7 +4579,7 @@
       "search_label": "Search help",
       "search_placeholder": "Search: approve, kashrut, report…",
       "no_results": "No matching topic. Try another word.",
-      "open_screen": "Open screen →",
+      "open_screen": "Open screen",
       "topics": {
         "daily": {
           "q": "Where do I start each day?",
@@ -4593,7 +4596,7 @@
             "On “Businesses”, filter by “Pending”.",
             "Open the pre-approval checklist on the business row and tick what you checked. Ticks are saved and never block approval.",
             "Check the business's Google profile from the checklist.",
-            "Click “✓ Approve”. The business goes live at once.",
+            "Click “Approve”. The business goes live at once.",
             "Missing a photo? Approval fails and a completion request opens. Missing a licence number? The business is approved and goes live without the “verified” badge."
           ]
         },
@@ -5169,10 +5172,10 @@
     "detail": {
       "loading": "Loading event…",
       "not_found": "We couldn't find this event",
-      "back_to_all": "← Back to all events",
-      "register": "Register →",
+      "back_to_all": "Back to all events",
+      "register": "Register",
       "contact_producer": "Contact the business",
-      "all_events": "All events →",
+      "all_events": "All events",
       "organized_by": "Organized by",
       "participants_limit": "Up to {n, plural, one {# participant} other {# participants}}",
       "free": "Free entry",
@@ -5243,8 +5246,8 @@
     "detail": {
       "loading": "Loading experience…",
       "not_found": "We couldn't find this experience",
-      "back_to_all": "← Back to all experiences",
-      "all_experiences": "All experiences →",
+      "back_to_all": "Back to all experiences",
+      "all_experiences": "All experiences",
       "status_pending": "Your workshop or experience is waiting for review by the Mehamakor team",
       "status_changes_requested": "Changes are required before we can publish",
       "status_rejected": "This workshop or experience was not approved for publication",
@@ -5783,7 +5786,7 @@
       "group_food": "Food",
       "group_home": "Home & care",
       "no_results_prefix": "Can't find your category?",
-      "no_results_cta": "Tell us →",
+      "no_results_cta": "Tell us",
       "dietary_hint": "Vegan, vegetarian and gluten-free aren't chosen here. You mark them on each product separately, in the «Products» section of the «Edit» tab.",
       "dietary_terms": "vegan,vegetarian,gluten",
       "show_more": "{count, plural, one {Show 1 more category} other {Show {count} more categories}}",
@@ -5855,8 +5858,8 @@
     },
     "pagination": {
       "aria": "Pagination",
-      "prev": "← Previous",
-      "next": "Next →",
+      "prev": "Previous",
+      "next": "Next",
       "page_of": "Page {page} of {totalPages}"
     },
     "index_meta": {
@@ -6074,7 +6077,7 @@
     "field_message_label": "How can we help?",
     "submit": "Send",
     "submit_loading": "Sending…",
-    "open_mail_fallback": "Open email directly →",
+    "open_mail_fallback": "Open email directly",
     "error_default": "The form failed to send. You can email us directly.",
     "mailto_subject": "Inquiry via the website",
     "mailto_body_prefix": "Name:",
@@ -6153,7 +6156,7 @@
       "no_results_for": "No results for",
       "search_failed": "Search didn't work just now",
       "no_results_hint": "Try different words, or browse all businesses and filter there.",
-      "no_results_cta": "Browse all businesses →",
+      "no_results_cta": "Browse all businesses",
       "no_results_businesses": "Businesses on Mehamakor",
       "section_producers": "Businesses",
       "section_categories": "Categories",
@@ -6440,7 +6443,6 @@
           "empty": "To create a post you need at least one product in your price list.",
           "empty_cta": "Add products",
           "load_error": "We couldn't load your products.",
-          "retry": "Try again",
           "caption_week": "What we have this week: {items}. All the details and prices at the link:",
           "caption_new": "New: {item}. All the details at the link:",
           "caption_holiday": "For {holiday}: {items}. All the details at the link:",
@@ -6516,6 +6518,7 @@
         "intro": "Encountered an accessibility issue? We would be glad to help and fix it. You can reach the site's accessibility coordinator:",
         "coordinator_label": "Accessibility coordinator:",
         "coordinator_value": "Sapir Schnapp",
+        "email_label": "Email:",
         "phone_label": "Phone:",
         "footnote": "When contacting us, please describe the issue, the page where it appeared, and the assistive technology in use. We aim to respond within 3 business days."
       },
@@ -8390,15 +8393,14 @@
           "resubmit_toast": "Sent for re-review",
           "resubmit_error": "Couldn't send. Please try again.",
           "capped": "You have reached the maximum number of submissions.",
-          "support_cta": "Talk to us →"
+          "support_cta": "Talk to us"
         },
         "inactive": {
           "title": "Your account is currently inactive",
           "body": "Your business is hidden from the site. Contact us to reactivate it.",
-          "support_cta": "Talk to us →"
+          "support_cta": "Talk to us"
         },
         "support": {
-          "section_aria": "Contact support",
           "heading": "Contact us",
           "body": "We're happy to help. Pick the channel that suits you:",
           "whatsapp_label": "WhatsApp",
@@ -8410,8 +8412,8 @@
           "close_cta": "Close"
         }
       },
-      "holiday_catalog_cta": "Update the catalog →",
-      "holiday_workshop_cta": "Add a workshop →",
+      "holiday_catalog_cta": "Update the catalog",
+      "holiday_workshop_cta": "Add a workshop",
       "availability": {
         "heading": "Current status",
         "intro": "Taking a break? Mark it here and pick a return date, or say there is no date yet. Until then customers see in your shop that you are on a break.",
@@ -8483,7 +8485,6 @@
         }
       },
       "pulse": {
-        "section_aria": "Recent activity",
         "window_7d": "Last 7 days",
         "hero": "There were new clicks on the WhatsApp button. Worth checking for messages.",
         "rows": {
@@ -9020,7 +9021,7 @@
         "saved": "Saved",
         "upload_error": "Image upload failed. Please try again.",
         "save_error": "Save failed. Please try again.",
-        "guide_link": "How to shoot with your phone: the full guide →",
+        "guide_link": "How to shoot with your phone: the full guide",
         "coach": {
           "checking": "Checking your photos…",
           "title": "{count, plural, one {We checked your photo} other {We checked your photos}}",
@@ -9631,7 +9632,7 @@
         "hint": "Send it to everyone, not only to the ones sure to praise you. That keeps reviews trustworthy.",
         "cta": "Copy link",
         "cta_copied": "Copied ✓",
-        "guide_link": "How and when to ask →"
+        "guide_link": "How and when to ask"
       },
       "organizer_city": {
         "heading": "Your city",
@@ -9661,7 +9662,7 @@
         "helper": "When on, your shop shows a button for people in areas you don't reach yet"
       },
       "week": {
-        "all_insights": "All your numbers →"
+        "all_insights": "All your numbers"
       },
       "reviews_page": {
         "summary": "{unanswered} without a reply · {total} in total"
@@ -11865,7 +11866,7 @@
       "title": "Freed up today",
       "title_city": "Freed up today in {city}",
       "all": "All bags",
-      "all_count": "{count, plural, one {See the bag →} other {All # bags →}}",
+      "all_count": "{count, plural, one {See the bag} other {All # bags}}",
       "lead": "Bags of what didn't sell today, at a reduced price. Self pickup."
     },
     "list": {
@@ -12528,7 +12529,7 @@
       "signup_event": "Sign up for the event",
       "whatsapp": "Sign up on WhatsApp",
       "phone": "Call to sign up",
-      "external": "Sign up →",
+      "external": "Sign up",
       "question": "Ask the host",
       "whatsapp_message": "Hi! I'd like to sign up for \"{title}\"",
       "question_message": "Hi! I have a question about \"{title}\"",
@@ -13714,7 +13715,6 @@
     "lead": "Many customers search Google first. A Google business profile with a link to your shop here helps them find you.",
     "loading": "Loading…",
     "load_error": "We couldn't load this tool. Try again.",
-    "retry": "Try again",
     "unavailable": "The connection to Google isn't available right now, so the profile can't be linked or checked. The guide below works without it.",
     "guide_title": "How to open or update a Google profile",
     "step_1": "Go to Google Business Profile, and open a profile for your business or verify one that already exists.",

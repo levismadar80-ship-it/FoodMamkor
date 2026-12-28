@@ -9,14 +9,18 @@
  * Touches:  none.
  * Related:  frontend/components/GuideArticle.jsx (the `details` block).
  */
+import { CaretDown } from "@phosphor-icons/react/ssr";
 import { useOpenOnHash } from "@/lib/use-open-on-hash";
 
 /** @param {{ id?: string, summary: import("react").ReactNode, children: import("react").ReactNode }} props */
 export default function GuideDetails({ id, summary, children }) {
   const ref = useOpenOnHash(id ? [id] : []);
   return (
-    <details ref={ref} id={id} className="mt-8 mb-4 rounded-md border border-border bg-surface-card px-4 py-3" data-testid="guide-details">
-      <summary className="relative -my-2 md:-my-1 py-2 md:py-1 cursor-pointer font-headline-md text-lg font-bold text-primary-dark">{summary}</summary>
+    <details ref={ref} id={id} className="group/guide mt-8 mb-4 rounded-lg border border-border bg-surface-card px-4 py-3" data-testid="guide-details">
+      <summary className="-my-3 flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 py-3 font-headline-md text-lg font-bold text-primary-dark [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">{summary}</span>
+        <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 text-primary transition-transform group-open/guide:rotate-180" />
+      </summary>
       <div className="mt-3">{children}</div>
     </details>
   );

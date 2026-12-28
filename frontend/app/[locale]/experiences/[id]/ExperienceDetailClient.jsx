@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 // next-intl's Link keeps the /en prefix (next/link drops it).
 import { Link } from "@/i18n/navigation";
+import BackLink from "@/components/ui/BackLink";
 import {
   ArrowsClockwise,
   GraduationCap,
@@ -169,9 +170,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <SeedMark size={76} />
           </div>
           <p className="text-fg-muted mb-6">{t("not_found")}</p>
-          <Link href="/experiences" className="text-primary hover:underline">
-            {t("back_to_all")}
-          </Link>
+          <BackLink href="/experiences" label={t("back_to_all")} />
         </div>
       </FailedOrGone>
     );

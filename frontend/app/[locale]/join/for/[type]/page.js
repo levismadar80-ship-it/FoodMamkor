@@ -12,6 +12,8 @@ import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import ArrowLink from "@/components/ui/ArrowLink";
+import { linkLook } from "@/components/ui/link-look";
 import { landingMetadata } from "@/lib/landing-listing";
 import { isJoinTypeIndexable, typeBusinessesOrNull } from "@/lib/join-type-listing";
 import { JOIN_TYPE_POINTS, JOIN_TYPES, joinTypeBySlug, joinTypeFaq, joinTypePath } from "@/lib/join-types";
@@ -64,7 +66,6 @@ async function typeBusinesses(entry) {
   return (await typeBusinessesOrNull(entry)) ?? [];
 }
 
-const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
 const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
 /** What stands beside the title: the screen that shows this type's shop. */
@@ -141,7 +142,7 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
               {key === "q3" ? tPricing("workshop_cost", values) : t(`${key}_a`)}
               {key === "q3" && (
                 <span className="block">
-                  <Link href={PRICING_PATH} className={LINK_CLASS} data-testid="join-type-pricing">{tPricing("link_full")}</Link>
+                  <Link href={PRICING_PATH} className={`${linkLook()} inline-flex min-h-touch items-center rounded-sm font-semibold`} data-testid="join-type-pricing">{tPricing("link_full")}</Link>
                 </span>
               )}
             </dd>
@@ -149,10 +150,9 @@ function TypeFaq({ t, tShared, tPricing, keys, values }) {
         ))}
       </dl>
       <p className="mt-8">
-        <Link href="/join" className={LINK_CLASS} data-testid="join-type-back">
+        <ArrowLink href="/join" data-testid="join-type-back">
           {tShared("more_link")}
-          <ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
-        </Link>
+        </ArrowLink>
       </p>
     </section>
   );

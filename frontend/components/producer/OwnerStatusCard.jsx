@@ -29,7 +29,7 @@ const ICON_TONE = { action: "text-accent", danger: "text-danger-700", paused: "t
  */
 export default function OwnerStatusCard({ icon: Icon, tone, title, children, actions, footer, ...rest }) {
   return (
-    <Card as="section" className="text-text" {...rest}>
+    <Card as="section" {...rest}>
       <Heading level={2} size={3} variant="sans" className="flex items-start gap-2">
         <Icon size={20} weight="fill" aria-hidden="true" className={`mt-1 shrink-0 ${ICON_TONE[tone]}`} />
         <span className="min-w-0">{title}</span>

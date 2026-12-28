@@ -1,12 +1,13 @@
 // @ts-check
 "use client";
 
+import IconButton from "@/components/ui/IconButton";
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Question, X } from "@phosphor-icons/react";
+import { Check, Question } from "@phosphor-icons/react";
 
 import { styleForProducer } from "@/lib/category-registry";
-import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
 
 /**
@@ -29,13 +30,6 @@ import Heading from "@/components/ui/Heading";
  * Positioning belongs to the caller (MapPane renders one per shell): `buttonClassName` / `buttonStyle` place the ? control,
  * `panelClassName` places the panel inside the pane.
  */
-
-// Same token set as NearMePill.jsx (MapPane's shared constant left with the
-// pickup-layer toggle, 13/11).
-const CONTROL_CLASS =
-  "w-11 h-11 rounded-full shadow-lg items-center justify-center transition-colors z-map-controls focus-visible:ring-2 focus-visible:ring-primary";
-const CONTROL_OFF = "bg-surface-floating text-primary border border-border hover:bg-green-50";
-const CONTROL_ON = "bg-primary text-white border border-primary";
 
 // 28px stand-ins for the 36px pins — small enough to sit in a text row,
 // same border / ring / badge recipe as the real marker.
@@ -195,7 +189,8 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
         data-testid={`map-key-toggle${testIdSuffix}`}
         data-replay-tap="" // a tap before React runs is kept (MEH-4467)
         style={buttonStyle}
-        className={`${buttonClassName} ${CONTROL_CLASS} ${open ? CONTROL_ON : CONTROL_OFF}`}
+        look="floating"
+        className={`${buttonClassName} z-map-controls`}
       >
         <Question size={20} weight={open ? "bold" : "regular"} aria-hidden="true" />
       </IconButton>
@@ -213,14 +208,12 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
             <Heading level={2} size={4} id={`${panelId}-title`}>
               {t("map.pane.key.title")}
             </Heading>
-            <IconButton
+            <CloseButton
               ref={closeRef}
               onClick={close}
               label={t("common.aria.close")}
-              className="-m-2 inline-flex w-11 h-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <X size={16} weight="bold" aria-hidden="true" />
-            </IconButton>
+              className="-m-2"
+            />
           </div>
           <ul className="space-y-2.5">
             {rows.map(([Sample, label]) => (

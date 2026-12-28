@@ -91,9 +91,9 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
     <div>
       {/* Chrome + heading live in the EditAccordionCard header (MEH-1116). */}
       {required && (
-        <p className="text-xs text-fg-muted mb-3">
+        <p className="text-sm text-fg-muted mb-3">
           {t("required_hint")}{" "}
-          <SourceLink href={FOOD_LICENSE_SERVICE_URL} className="text-xs" testId="license-how-to-get">
+          <SourceLink href={FOOD_LICENSE_SERVICE_URL} testId="license-how-to-get">
             {t("how_to_get")}
           </SourceLink>
         </p>

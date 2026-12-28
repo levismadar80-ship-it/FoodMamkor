@@ -21,13 +21,12 @@
  *           the footer).
  */
 
+import CloseButton from "@/components/ui/CloseButton";
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { keepTabInside } from "@/lib/tab-stops";
 import { watchInReach } from "@/lib/watch-in-reach";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "@phosphor-icons/react";
-import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
 import useBackCloses from "@/lib/use-back-closes";
 
@@ -122,7 +121,7 @@ export function StickyRegistrationBar({ note, children }) {
   if (footerInView) return null;
   return (
     <div
-      className="vv-pin lg:hidden fixed inset-x-0 bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px+var(--cookie-banner-h,0px))] z-sticky-bar flex px-[14px] pointer-events-none"
+      className="vv-pin lg:hidden fixed inset-x-0 bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px+var(--cookie-banner-h,0px))] z-sticky-bar flex px-3.5 pointer-events-none"
       data-testid="registration-bar"
       data-chat-hide=""
     >
@@ -178,15 +177,12 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
         <Heading level={2} size={4} id="registration-sheet-title" className="pe-12 min-h-touch flex items-center">
           {title}
         </Heading>
-        <IconButton
-          type="button"
+        <CloseButton
           onClick={onClose}
           label={closeLabel}
-          className="absolute bottom-2 end-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
+          className="absolute bottom-2 end-2"
           data-testid="registration-sheet-close"
-        >
-          <X size={24} aria-hidden="true" />
-        </IconButton>
+        />
       </div>
       <div className="flex-1 overflow-y-auto px-4 pt-4 space-y-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
         {children}

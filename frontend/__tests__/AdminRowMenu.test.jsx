@@ -16,12 +16,12 @@ function renderMenu(items, extra = {}) {
 
 const promote = (onSelect = () => {}) => ({
   key: "promote",
-  label: "העלי לאדמין",
+  label: "העלאה לאדמין",
   onSelect,
 });
 const demote = (onSelect = () => {}) => ({
   key: "demote",
-  label: "הסירי הרשאות",
+  label: "הסרת הרשאת אדמין",
   tone: "danger",
   onSelect,
 });
@@ -85,7 +85,7 @@ describe("admin/AdminRowMenu", () => {
     const onSelect = vi.fn();
     renderMenu([promote(onSelect)]);
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "העלי לאדמין" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "העלאה לאדמין" }));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
@@ -95,7 +95,7 @@ describe("admin/AdminRowMenu", () => {
     renderMenu([promote(() => { focusedDuringSelect = document.activeElement; })]);
     const trigger = screen.getByRole("button", { name: "פעולות נוספות" });
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("menuitem", { name: "העלי לאדמין" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "העלאה לאדמין" }));
     expect(focusedDuringSelect).toBe(trigger);
     expect(document.activeElement).toBe(trigger);
   });
@@ -108,14 +108,14 @@ describe("admin/AdminRowMenu", () => {
     renderMenu([
       {
         key: "delete",
-        label: "מחקו",
+        label: "מחיקה",
         tone: "danger",
         disabled: true,
         onSelect,
       },
     ]);
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
-    const item = screen.getByRole("menuitem", { name: "מחקו" });
+    const item = screen.getByRole("menuitem", { name: "מחיקה" });
     expect(item).toHaveAttribute("aria-disabled", "true");
     item.focus();
     expect(document.activeElement).toBe(item); // keyboard users can reach it (APG)
@@ -138,7 +138,7 @@ describe("admin/AdminRowMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
     expect(screen.getAllByRole("menuitem")).toHaveLength(2);
     expect(
-      screen.getByRole("menuitem", { name: "הסירי הרשאות" }),
+      screen.getByRole("menuitem", { name: "הסרת הרשאת אדמין" }),
     ).toBeInTheDocument();
   });
 
@@ -155,7 +155,7 @@ describe("admin/AdminRowMenu", () => {
       fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
       // Old behaviour: focus stayed on the trigger and this was the trigger.
       expect(document.activeElement).toBe(
-        screen.getByRole("menuitem", { name: "העלי לאדמין" }),
+        screen.getByRole("menuitem", { name: "העלאה לאדמין" }),
       );
     });
 
@@ -163,7 +163,7 @@ describe("admin/AdminRowMenu", () => {
       renderMenu([{ ...promote(), disabled: true }, demote()]);
       fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
       expect(document.activeElement).toBe(
-        screen.getByRole("menuitem", { name: "הסירי הרשאות" }),
+        screen.getByRole("menuitem", { name: "הסרת הרשאת אדמין" }),
       );
     });
 
@@ -175,7 +175,7 @@ describe("admin/AdminRowMenu", () => {
       fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
       expect(document.activeElement).not.toBe(document.body);
       expect(document.activeElement).toBe(
-        screen.getByRole("menuitem", { name: "העלי לאדמין" }),
+        screen.getByRole("menuitem", { name: "העלאה לאדמין" }),
       );
     });
 
@@ -199,7 +199,7 @@ describe("admin/AdminRowMenu", () => {
       fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
       fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
       expect(document.activeElement).toBe(
-        screen.getByRole("menuitem", { name: "הסירי הרשאות" }),
+        screen.getByRole("menuitem", { name: "הסרת הרשאת אדמין" }),
       );
     });
 

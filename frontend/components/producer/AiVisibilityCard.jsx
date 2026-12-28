@@ -102,7 +102,7 @@ export default function AiVisibilityCard({ visibility, gapsCardShown = false }) 
       <Heading
         level={2}
         size={3}
-        className="flex items-center gap-1.5 font-bold mb-1"
+        className="flex items-center gap-1.5 mb-1"
       >
         <ChatsCircle
           size={18}

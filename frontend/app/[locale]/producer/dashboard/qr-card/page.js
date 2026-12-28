@@ -13,6 +13,7 @@ import { buildBusinessQrUrl, renderQrSvg } from "@/lib/qr";
 import BackLink from "@/components/ui/BackLink";
 import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKitLayouts";
 import Pressable from "@/components/ui/Pressable";
+import { chipLook } from "@/components/ui/chip-look";
 import Button from "@/components/ui/Button";
 
 /**
@@ -141,11 +142,7 @@ export default function QrCardPage() {
               data-testid={`print-kit-format-${f}`}
               aria-pressed={format === f}
               onClick={() => setFormat(f)}
-              className={`min-h-11 px-4 rounded-full border text-sm font-medium transition-colors ${
-                format === f
-                  ? "bg-primary text-white border-primary"
-                  : "bg-surface text-fg border-border hover:bg-bg-subtle"
-              }`}
+              className={chipLook(format === f)}
             >
               {t(`formats.${f}`)}
             </Pressable>

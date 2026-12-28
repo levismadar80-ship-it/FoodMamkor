@@ -114,7 +114,7 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
         className="h-20 w-[6.5rem] shrink-0 rounded-sm border border-border object-cover"
       />
       <div className="min-w-0">
-        <Heading level={3} size={5} id="cover-suggestion-title" className="text-fg">
+        <Heading level={3} size={5} id="cover-suggestion-title">
           {t("title")}
         </Heading>
         <p className="mt-1 text-sm text-fg-muted">

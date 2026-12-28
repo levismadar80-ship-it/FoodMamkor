@@ -24,10 +24,11 @@ const SEGMENT =
   "after:absolute after:start-[9px] after:top-6 after:-bottom-5 after:w-0.5 after:bg-primary/30 last:after:hidden";
 const DOT = "absolute start-0 top-1 h-5 w-5 rounded-full border-2 border-primary bg-background";
 
-/** @param {{ children: import("react").ReactNode, testId?: string, className?: string }} props */
-export default function Timeline({ children, testId, className = "" }) {
+/** `compact`: 14px, for a history inside a card.
+ * @param {{ children: import("react").ReactNode, testId?: string, compact?: boolean, className?: string }} props */
+export default function Timeline({ children, testId, compact = false, className = "" }) {
   return (
-    <ol className={`${LINE} ${className}`} data-testid={testId}>
+    <ol className={`${LINE} ${compact ? "text-sm " : ""}${className}`} data-testid={testId}>
       {children}
     </ol>
   );

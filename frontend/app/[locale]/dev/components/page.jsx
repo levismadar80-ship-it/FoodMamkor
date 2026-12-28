@@ -37,7 +37,7 @@ const LINK_VARIANTS = ["default", "muted", "accent", "nav"];
 function Section({ title, children }) {
   return (
     <section className="flex flex-col gap-4 border-b border-border pb-10">
-      <Heading level={2} variant="sans" className="text-headline-md">
+      <Heading level={2} variant="sans">
         {title}
       </Heading>
       {children}
@@ -126,10 +126,10 @@ export default function DevComponentsPage() {
         </div>
       </Section>
 
-      {/* MEH-3052: the one "show more" control — block ends a list, inline sits in a box. */}
+      {/* MEH-3052: the one "show more" control — compact ends a list, inline sits in a box. */}
       <Section title="ShowMore">
         <div className="flex flex-col gap-6">
-          <Swatch label='size: block'>
+          <Swatch label='size: compact'>
             <ShowMore onClick={() => {}} label={t("reviews.show_all", { count: 12 })} />
           </Swatch>
           <Swatch label="size: inline (closed / open)">

@@ -131,7 +131,7 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
         </div>
       )}
       {error && (
-        <InlineMessage size="xs" className="font-medium" data-testid="claim-phone-error">
+        <InlineMessage size="xs" data-testid="claim-phone-error">
           {error}
         </InlineMessage>
       )}

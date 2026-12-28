@@ -25,6 +25,7 @@ import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import { useUrlSearch } from "@/lib/use-client-store";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import ArrowLink from "@/components/ui/ArrowLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -282,14 +283,11 @@ export default function ContactClient() {
             />
 
             {status === "error" && (
-              <InlineMessage as="div" variant="box" className="rounded-md p-3">
+              <InlineMessage as="div" variant="box" className="p-3">
                 <p>{errorMsg}</p>
-                <ExternalLink
-                  href={mailtoHref}
-                  className="tap-area text-primary underline inline-block mt-2"
-                >
+                <ArrowLink as={ExternalLink} href={mailtoHref} className="mt-2">
                   {t("open_mail_fallback")}
-                </ExternalLink>
+                </ArrowLink>
               </InlineMessage>
             )}
 

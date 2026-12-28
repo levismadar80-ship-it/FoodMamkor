@@ -29,6 +29,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /**
@@ -165,19 +166,19 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
         playsInline
         preload="none"
       />
-      <Pressable
-        type="button"
+      <IconButton
         data-testid="join-clip-toggle"
-        aria-label={paused ? labels.play : labels.pause}
+        label={paused ? labels.play : labels.pause}
+        look="floating"
         aria-pressed={paused}
         onClick={(event) => {
           event.stopPropagation();
           setPaused((v) => !v);
         }}
-        className="absolute bottom-2 end-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="absolute bottom-2 end-2"
       >
         {paused ? <Play size={20} aria-hidden="true" /> : <Pause size={20} aria-hidden="true" />}
-      </Pressable>
+      </IconButton>
     </>
   );
 }

@@ -37,9 +37,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
 import { useMountMoment } from "@/lib/use-client-store";
@@ -55,6 +53,7 @@ import useActiveHoliday from "@/lib/use-active-holiday";
 import { storyForHoliday, STORIES } from "@/lib/stories";
 import HomeSeasonalNow, { SEASONAL_MIN_PRODUCERS } from "./HomeSeasonalNow";
 import HomeHolidayStory from "./HomeHolidayStory";
+import ArrowLink from "@/components/ui/ArrowLink";
 
 /** MEH-4406: the season hub (app/[locale]/producers/season/page.js). */
 const SEASON_PAGE_PATH = "/producers/season";
@@ -230,16 +229,14 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
       <HomeSeasonalNow producers={seasonRows} withHeading={!!headHoliday} />
       {/* MEH-4406: the season hub gathers the businesses, recipes and holidays. */}
       <p className="mt-2">
-        <Link
+        <ArrowLink
           prefetch={false}
           {...intent(SEASON_PAGE_PATH)}
           href={SEASON_PAGE_PATH}
           data-testid="home-season-hub-link"
-          className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {tSeason("all_link")}
-          <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-        </Link>
+        </ArrowLink>
       </p>
     </section>
   );
@@ -269,15 +266,13 @@ function HolidayShelfRows({ holiday, rows, result, intent }) {
       <div className="mt-1">
         {/* DESIGN.md «Text links look tappable without hover» (MEH-2831). */}
         {/* MEH-4088: loads /producers on intent, like the category tiles. */}
-        <Link
+        <ArrowLink
           prefetch={false}
           {...intent(href)}
           href={href}
-          className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {tHoliday(`${key}.cta`)}
-          <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-        </Link>
+        </ArrowLink>
       </div>
     </div>
   );

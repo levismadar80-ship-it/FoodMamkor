@@ -59,7 +59,7 @@ vi.mock("next-intl", () => {
     "admin.reviews.loading": "טעינת ביקורות…",
     "admin.reviews.empty": "אין ביקורות להצגה",
     "admin.reviews.stars_aria": "{stars} כוכבים",
-    "admin.reviews.delete_aria": "מחיקת הביקורת של {user}",
+    "admin.reviews.delete_aria": "מחיקה: הביקורת של {user}",
     "admin.reviews.confirm_delete": "למחוק את הביקורת של {user} על {producer}?",
     "admin.reviews.delete": "מחקי",
     "admin.reviews.deleting": "במחיקה…",

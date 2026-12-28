@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Dialog from "@/components/ui/Dialog";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import AdminReviewPhotos from "@/components/admin/AdminReviewPhotos"; // MEH-3034
@@ -12,11 +11,10 @@ import { showToast } from "@/lib/toast";
 import { PrivateName } from "@/components/PrivateScreen";
 import InfoTooltip from "@/components/InfoTooltip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ConfirmDeleteDialog from "@/components/admin/ConfirmDeleteDialog";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import { usePaged } from "@/lib/use-paged";
-import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
 import Checkbox from "@/components/ui/Checkbox";
@@ -291,7 +289,7 @@ export default function AdminReviewsPage() {
           <option value="5">★ 5</option>
         </Select>
         <Checkbox
-          className="inline-flex items-center gap-2 text-sm text-muted whitespace-nowrap"
+          className="inline-flex items-center gap-2 whitespace-nowrap"
           checked={flaggedOnly}
           onChange={(e) => setFlaggedOnly(e.target.checked)}
           data-testid="review-ai-flag-filter"
@@ -470,38 +468,19 @@ export default function AdminReviewsPage() {
         </DataTable>
       </AdminPaged>
 
-      {/* Confirmation modal — mirrors content/page.js category-delete dialog (MEH-1023 Ch.B) */}
       {confirmDelete && (
-        <Dialog
-          labelledBy="review-delete-title"
-          size="sm"
-          dismissible={!deleting}
+        <ConfirmDeleteDialog
+          id="review-delete-title"
+          title={t("reviews.confirm_delete", {
+            user: confirmDelete.user_name || t("reviews.default_user"),
+            producer: confirmDelete.producer_name || t("reviews.default_producer"),
+          })}
+          action={t("reviews.delete")}
+          busyAction={t("reviews.deleting")}
+          busy={deleting}
+          onConfirm={confirmRemove}
           onClose={() => setConfirmDelete(null)}
-          className="space-y-4"
-        >
-            <p id="review-delete-title" className="font-medium text-base">
-              {t("reviews.confirm_delete", {
-                user: confirmDelete.user_name || t("reviews.default_user"),
-                producer: confirmDelete.producer_name || t("reviews.default_producer"),
-              })}
-            </p>
-            <ActionRow>
-              <Button
-                disabled={deleting}
-                onClick={confirmRemove}
-                variant="danger" size="sm"
-              >
-                {deleting ? t("reviews.deleting") : t("reviews.delete")}
-              </Button>
-              <Button data-autofocus
-                disabled={deleting}
-                onClick={() => setConfirmDelete(null)}
-                variant="outlined" size="sm"
-              >
-                {t("common.cancel")}
-              </Button>
-            </ActionRow>
-        </Dialog>
+        />
       )}
     </div>
   );

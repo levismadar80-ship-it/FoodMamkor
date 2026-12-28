@@ -16,13 +16,12 @@
  * History:  MEH-4572 (creation)
  */
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
-import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
@@ -63,7 +62,6 @@ const RULES = /** @type {const} */ (["one_required", "one_optional", "any", "cus
 export default function OptionGroupEditor({ groupId, opened = null, initial, products, onClose, onStored, onSaved, onDeleted }) {
   const t = useTranslations("option_groups");
   const tp = useTranslations("settings.products");
-  const titleId = useId();
   const seen = useSeen(opened);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -142,9 +140,8 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
   });
 
   return (
-    <Dialog mobileSheet open onClose={onClose} labelledBy={titleId} size="lg" as="form" onSubmit={submit} testId="option-group-editor">
-      <div className="space-y-5 p-5">
-        <Heading level={2} size={3} variant="sans" id={titleId}>{storedId ? t("editor_edit") : t("editor_new")}</Heading>
+    <Dialog mobileSheet open onClose={onClose} title={storedId ? t("editor_edit") : t("editor_new")} size="lg" as="form" onSubmit={submit} testId="option-group-editor">
+      <div className="space-y-5">
         <Input label={t("name_label")} value={draft.name} maxLength={NAME_MAX} placeholder={t("name_placeholder")}
           onChange={(e) => patch({ name: e.target.value })} data-testid="option-group-name" />
 
@@ -167,7 +164,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
           )}
           {(draft.rule === "any" || draft.rule === "custom") && (
             <div className="flex flex-wrap items-end gap-3">
-              <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={draft.repeat}
+              <Checkbox className="flex items-center gap-1.5" checked={draft.repeat}
                 onChange={(e) => patch({ repeat: e.target.checked })} data-testid="option-group-repeat">
                 {t("repeat_label")}
               </Checkbox>
@@ -205,7 +202,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
             <ul className="max-h-56 overflow-y-auto divide-y divide-border-subtle">
               {products.map((p) => (
                 <li key={p.id}>
-                  <Checkbox className="flex items-center gap-2 min-h-touch text-sm text-text" checked={draft.productIds.includes(p.id)}
+                  <Checkbox className="flex items-center gap-2 min-h-touch" checked={draft.productIds.includes(p.id)}
                     onChange={() => toggleDish(p.id)} data-testid="option-group-dish">
                     {p.name}
                   </Checkbox>
@@ -222,8 +219,8 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
             <div className="space-y-2" data-testid="option-group-delete-confirm">
               <p className="text-sm text-text">{t("delete_confirm")}</p>
               <ActionRow>
-                <Button type="button" variant="danger" size="sm" busy={busy} onClick={remove} data-testid="option-group-delete-yes">{t("delete_yes")}</Button>
-                <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(false)}>{tp("delete_confirm.cancel")}</Button>
+                <Button type="button" variant="danger" busy={busy} onClick={remove} data-testid="option-group-delete-yes">{t("delete_yes")}</Button>
+                <Button type="button" variant="outlined" onClick={() => setConfirming(false)}>{tp("delete_confirm.cancel")}</Button>
               </ActionRow>
             </div>
           ) : (
@@ -277,16 +274,16 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
-        <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={row.in_stock} aria-label={t("stock_aria", { name: label })}
+        <Checkbox className="flex items-center gap-1.5" checked={row.in_stock} aria-label={t("stock_aria", { name: label })}
           onChange={(e) => edit(index, { in_stock: e.target.checked })}>
           {tv("in_stock")}
         </Checkbox>
-        <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={row.is_default}
+        <Checkbox className="flex items-center gap-1.5" checked={row.is_default}
           onChange={(e) => edit(index, { is_default: e.target.checked })} data-testid="option-default">
           {t("is_default")}
         </Checkbox>
         {sizes.length > 0 && (
-          <Checkbox className="flex items-center gap-1.5 text-sm text-text" checked={bySize} data-testid="option-by-size"
+          <Checkbox className="flex items-center gap-1.5" checked={bySize} data-testid="option-by-size"
             onChange={(e) => {
               setBySize(e.target.checked);
               if (!e.target.checked) edit(index, { sizes: {} });

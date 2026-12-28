@@ -88,7 +88,6 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
   const t = useTranslations("dashboard.producer.billing.statements");
   const tReport = useTranslations("report");
   const locale = useLocale();
-  const titleId = useId();
   const [reason, setReason, forgetReason] = useKeptDraft(`billing-report:${row.id}`, "");
   const [sending, setSending] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -115,25 +114,26 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
 
   const close = () => onClose(error !== null);
   return (
-    <Dialog mobileSheet open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} labelledBy={titleId} size="sm" testId="billing-report-dialog">
+    <Dialog mobileSheet open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} title={t("report_title")} size="sm" testId="billing-report-dialog">
       <form onSubmit={send} noValidate>
-        <Heading level={3} size={4} id={titleId}>{t("report_title")}</Heading>
-        <p className="mt-2 break-words text-sm font-medium text-text">
+        <p className="break-words text-sm font-medium text-text">
           <BookingName row={row} />, {formatDate(row.counted_at, locale, "dateTime")}, {formatAgorot(row.value_agorot)}
         </p>
         <p className="mt-2 text-sm text-text">{t("report_body")}</p>
-        <Textarea
-          className="mt-4 resize-none"
-          label={t("reason")}
-          helperText={t("reason_hint")}
-          error={missing ? t("reason_missing") : undefined}
-          value={reason}
-          maxLength={SHARED.field_max.BillingReportIn.reason}
-          onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => {
-            setReason(e.target.value);
-            setMissing(false);
-          }}
-        />
+        <div className="mt-4">
+          <Textarea
+            className="resize-none"
+            label={t("reason")}
+            helperText={t("reason_hint")}
+            error={missing ? t("reason_missing") : undefined}
+            value={reason}
+            maxLength={SHARED.field_max.BillingReportIn.reason}
+            onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => {
+              setReason(e.target.value);
+              setMissing(false);
+            }}
+          />
+        </div>
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
         <ActionRow className="mt-5">
           <Button type="submit" loading={sending}>{t("report_send")}</Button>

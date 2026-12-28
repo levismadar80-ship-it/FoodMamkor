@@ -46,7 +46,7 @@ export default function AiGapsCard({ gaps, opened = 0 }) {
 
   return (
     <Card as="section" padding="lg" data-testid="insights-ai-gaps">
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
+      <Heading level={2} size={3} className="flex items-center gap-1.5 mb-1">
         <Question size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
       </Heading>

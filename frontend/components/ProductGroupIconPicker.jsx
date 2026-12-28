@@ -67,7 +67,6 @@ export function GroupIconSet({ group, onPick, t }) {
         autoComplete="off"
         onChange={(/** @type {any} */ e) => setQuery(e.target.value)}
         startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
-        className="text-base"
         data-testid="product-group-icon-search"
       />
       {/* Mounted before the first search, so a screen reader hears each change. */}

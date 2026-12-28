@@ -55,7 +55,7 @@ export default function HandoverWeekShareCard({ business }) {
       aria-labelledby="days-share-title"
       data-testid="days-share"
     >
-      <Heading level={2} variant="sans" id="days-share-title" className="!text-base">{t("title")}</Heading>
+      <Heading level={2} variant="sans" id="days-share-title" size={4}>{t("title")}</Heading>
       {text ? (
         <>
           <p className="text-sm text-fg-muted">{t("intro")}</p>

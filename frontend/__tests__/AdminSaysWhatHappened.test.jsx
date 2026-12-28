@@ -48,7 +48,7 @@ const expectSaid = (text) => waitFor(() => expect(toastMock.success).toHaveBeenC
 describe("an admin action says what it did", () => {
   it("a category with no name is refused in words, and a saved one is confirmed", async () => {
     show(<AdminContentPage />);
-    const add = await screen.findByRole("button", { name: "+ הוסיפי" });
+    const add = await screen.findByRole("button", { name: "+ הוספה" });
     fireEvent.click(add);
     expect(await screen.findByText("כתבו שם לקטגוריה")).toHaveAttribute("role", "alert");
     expect(apiMock.post).not.toHaveBeenCalled();
@@ -63,15 +63,15 @@ describe("an admin action says what it did", () => {
 
   it("closing reports", async () => {
     show(<AdminReportsPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /התעלם/ }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /התעלם/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /התעלמות/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /התעלמות/ }));
     await expectSaid("הדיווחים נסגרו");
   });
 
   it("suspending a business", async () => {
     apiMock.post.mockResolvedValue({ data: { status: "inactive" } });
     show(<AdminReportsPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /השהה עסק/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /השהיית העסק/ }));
     await expectSaid("בית העסק הושהה והדיווחים נסגרו");
   });
 
@@ -190,7 +190,7 @@ describe("a refused save on the business edit page puts her where the mistake is
 
   it("a new business: a locked save says why beside the button", async () => {
     show(<ProducerForm />);
-    const save = await screen.findByRole("button", { name: "צרי עסק" });
+    const save = await screen.findByRole("button", { name: "יצירת עסק" });
     const place = within(screen.getByTestId("business-type-section")).getAllByRole("checkbox")[0];
     expect(save).toBeEnabled();
     expect(screen.queryByTestId("producer-save-locked")).toBeNull();

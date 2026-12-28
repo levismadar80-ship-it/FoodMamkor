@@ -31,8 +31,8 @@ describe("GuideBlocks — a closed section with a term", () => {
     const control = term.href ? screen.getByTestId("term-link") : screen.getByRole("button", { hidden: true });
     expect(place).toContainElement(control);
     // The summary holds the heading's words and nothing else.
-    const summary = screen.getByText("כותרת");
-    expect(summary.tagName).toBe("SUMMARY");
+    const summary = screen.getByText("כותרת").closest("summary");
+    expect(summary).not.toBeNull();
     expect(summary).not.toContainElement(place);
     expect(summary).toHaveTextContent(/^כותרת$/);
   });

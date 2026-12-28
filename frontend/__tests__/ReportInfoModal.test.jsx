@@ -15,7 +15,7 @@ vi.mock("next-intl", () => ({
       email_label: "מייל לעדכון חוזר (לא חובה)",
       submit: "שליחה",
       submit_loading: "בשליחה…",
-      close: "סגרו",
+      close: "סגירה",
       "toasts.success": "תודה, נבדוק תוך 3 ימי עסקים",
       "toasts.error": "שגיאה בשליחה. נסו שוב",
     };

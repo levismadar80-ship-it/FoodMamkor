@@ -62,7 +62,7 @@ function Intro({ last, canResume, onStart, onResume, onForget }) {
   return (
     <div className="sm:text-center" data-testid="presence-intro">
       <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
-      <PageTitle kind="hero" id="presence-q-title" tabIndex={-1} className="mb-4 text-balance focus:outline-none">{t("h1")}</PageTitle>
+      <PageTitle kind="hero" tone="primary" id="presence-q-title" tabIndex={-1} className="mb-4 text-balance focus:outline-none">{t("h1")}</PageTitle>
       <p className="sm:mx-auto mb-4 max-w-read leading-relaxed text-text/85" data-testid="presence-why">{t("why")}</p>
       <p className="sm:mx-auto mb-8 max-w-read leading-relaxed text-text/85">{t("lead")}</p>
       <PresenceOpening last={last} quiet={canResume} onStart={onStart} />

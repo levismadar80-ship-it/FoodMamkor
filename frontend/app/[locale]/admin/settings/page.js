@@ -3,7 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -152,8 +152,18 @@ export default function AdminSettingsPage() {
 
   const askToSave = () => {
     if (!isDirty) return;
+    // The words the screen shows, not the stored keys and values.
+    const onOff = (value) => t(value === "true" || value === true ? "billing.csv.yes" : "billing.csv.no");
+    const shown = {
+      holiday_override_enabled: ["settings.sections.holiday_active", onOff],
+      holiday_override_key: ["settings.fields.holiday_key_label", (value) => t(value ? `settings.fields.holiday_${value}` : "settings.fields.holiday_none")],
+      friday_mode_override: ["settings.sections.friday_active", onOff],
+    };
     const summary = changedKeys
-      .map((key) => `• ${key}: ${originalSettings[key] || "∅"} → ${settings[key] || "∅"}`)
+      .map((key) => {
+        const [label, words] = shown[key] ?? [null, (value) => value || "∅"];
+        return `• ${label ? t(label) : key}: ${words(originalSettings[key])} → ${words(settings[key])}`;
+      })
       .join("\n");
     ask({ title: t("settings.save.confirm_prefix"), body: summary, confirm: t("settings.save.submit"), danger: false, run: save });
   };
@@ -422,9 +432,9 @@ export default function AdminSettingsPage() {
       <Card padding="lg">
         <Heading level={2} size={4} className="mb-2">{t("settings.sections.categories")}</Heading>
         <p className="text-sm text-muted mb-3">{t("settings.sections.categories_hint")}</p>
-        <Link href="/admin/content" className="tap-area text-primary text-sm hover:underline">
+        <ArrowLink href="/admin/content">
           {t("settings.sections.categories_link")}
-        </Link>
+        </ArrowLink>
       </Card>
     </div>
   );

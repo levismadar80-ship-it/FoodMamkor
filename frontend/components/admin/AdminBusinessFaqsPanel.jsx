@@ -102,7 +102,7 @@ export default function AdminBusinessFaqsPanel({ producerId }) {
 
   return (
     <Card as="section" padding="wide" ref={panelRef} className="my-6" data-testid="admin-business-faqs">
-      <Heading level={2} size={3} tabIndex={-1} data-focus="heading" variant="sans" className="mb-2 text-primary">{t("heading")}</Heading>
+      <Heading level={2} size={3} tabIndex={-1} data-focus="heading" variant="sans" tone="primary" className="mb-2">{t("heading")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (

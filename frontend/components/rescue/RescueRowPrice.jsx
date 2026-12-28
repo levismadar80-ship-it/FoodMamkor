@@ -48,7 +48,7 @@ export default function RescueRowPrice({ offer, testId, className = "", priceCla
     <span className={`flex items-baseline gap-1.5 ${className}`}>
       {/* aria-hidden: read aloud as two bare prices it says nothing useful. */}
       {worthText !== null && (
-        <StruckPrice className="text-xs numeric" testId={`${testId}-worth`}>
+        <StruckPrice size="xs" className="numeric" testId={`${testId}-worth`}>
           {worthText}
         </StruckPrice>
       )}

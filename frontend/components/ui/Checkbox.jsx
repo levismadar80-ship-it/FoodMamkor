@@ -22,7 +22,8 @@
  * History:  MEH-3830 (creation). MEH-4572: `radio` for one pick in a group
  *           (dish add-ons, a size) — same row, same hit area.
  *
- * className    : on the <label> row — text size and colour, alignment, width.
+ * className    : on the <label> row — alignment, width, margin. The letters are
+ *                the part's own: 14px in the text ink (MEH-4467).
  * boxClassName : extra classes on the box itself (rare; e.g. a top offset).
  * invalid      : a red outline on the box and aria-invalid, as on ui/Input. The
  *                caller renders the message and points aria-describedby at it.
@@ -60,7 +61,7 @@ export default function Checkbox({ children, className = "", boxClassName = "", 
   const gap = /(^|\s)gap-/.test(className) ? "" : "gap-2";
   return (
     <label
-      className={`${display} ${align} ${gap} ${height} cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
+      className={`${display} ${align} ${gap} ${height} text-sm text-text cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
     >
       <input
         type={radio ? "radio" : "checkbox"}

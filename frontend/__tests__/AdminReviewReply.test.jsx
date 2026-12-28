@@ -1,6 +1,6 @@
 /**
  * MEH-3259 — /admin/reviews shows the business owner's reply, its AI flag,
- * and «הסירי תגובה» with a confirm dialog.
+ * and «הסרת התגובה» with a confirm dialog.
  *
  * Cells: replies 0 / 1 / many × dialog closed / open; the flagged filter
  * catches a row whose only flag is on the reply; a failed removal keeps the
@@ -31,8 +31,8 @@ vi.mock("next-intl", () => {
     "admin.reviews.count": "{filtered} מתוך {total}",
     "admin.reviews.ai_flagged": "סומן ע״י AI",
     "admin.reviews.reply_label": "תגובת בית העסק",
-    "admin.reviews.remove_reply": "הסירי תגובה",
-    "admin.reviews.remove_reply_aria": "הסירי את התגובה של בית העסק לביקורת של {user}",
+    "admin.reviews.remove_reply": "הסרת התגובה",
+    "admin.reviews.remove_reply_aria": "הסרת התגובה של בית העסק לביקורת של {user}",
     "admin.reviews.confirm_remove_reply":
       "להסיר את התגובה של {producer}? היא תיעלם מהאתר, ובית העסק יוכל לכתוב תגובה חדשה.",
     "admin.reviews.reply_removed_toast": "התגובה הוסרה",
@@ -106,8 +106,8 @@ describe("MEH-3259 owner reply on /admin/reviews", () => {
     // whose reply it is lives in the description.
     expect(
       within(block).getByRole("button", {
-        name: "הסירי תגובה",
-        description: "הסירי את התגובה של בית העסק לביקורת של משתמשת a",
+        name: "הסרת התגובה",
+        description: "הסרת התגובה של בית העסק לביקורת של משתמשת a",
       }),
     ).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -146,7 +146,7 @@ describe("MEH-3259 owner reply on /admin/reviews", () => {
         "להסיר את התגובה של עסק a? היא תיעלם מהאתר, ובית העסק יוכל לכתוב תגובה חדשה.",
       ),
     ).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "הסירי תגובה" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "הסרת התגובה" }));
     await waitFor(() => expect(replies()).toHaveLength(1));
     expect(api.put).toHaveBeenCalledWith("/admin/reviews/a/clear-reply");
     expect(showToast.success).toHaveBeenCalledWith("התגובה הוסרה");
@@ -169,7 +169,7 @@ describe("MEH-3259 owner reply on /admin/reviews", () => {
     await renderWith([row("a", { reply: "תשובה א" })]);
     fireEvent.click(screen.getByTestId("review-remove-reply"));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "הסירי תגובה" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "הסרת התגובה" }));
     await waitFor(() => expect(showToast.error).toHaveBeenCalled());
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(replies()).toHaveLength(1);

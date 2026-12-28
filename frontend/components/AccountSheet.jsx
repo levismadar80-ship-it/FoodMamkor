@@ -3,10 +3,12 @@
 
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
+import Pressable from "@/components/ui/Pressable";
+import CloseButton from "@/components/ui/CloseButton";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { User, ArrowUpLeft, Sparkle, X } from "@phosphor-icons/react";
+import { User, ArrowUpLeft, Sparkle } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
@@ -18,7 +20,6 @@ import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
 import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
-import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
 
@@ -173,15 +174,12 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
         {/* MEH-3271 (Sapir 18/11): a visible close — the scrim alone is not
             discoverable. end-3 mirrors to the reading end (rtl.md MEH-2038);
             the head reserves 12 + 44 − 22 = 34px → pe-9. */}
-        <Pressable
-          type="button"
+        <CloseButton
           onClick={onClose}
-          aria-label={t("nav.menu_close")}
+          label={t("nav.menu_close")}
           data-testid="account-sheet-close"
-          className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-fg-muted hover:bg-background transition-colors"
-        >
-          <X size={18} weight="regular" aria-hidden="true" />
-        </Pressable>
+          className="absolute top-3 end-3"
+        />
 
         {/* Head — avatar · name · state */}
         <div className="flex items-center gap-3 pb-4 border-b border-border pe-9">

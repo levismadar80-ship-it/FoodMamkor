@@ -61,10 +61,6 @@ frontend/components/Footer.jsx:border-white
 frontend/components/Footer.jsx:divide-white
 frontend/components/IdentityReauth.jsx:bg-black
 frontend/components/Lightbox.jsx:bg-white
-frontend/components/Lightbox.jsx:bg-white
-frontend/components/Lightbox.jsx:bg-white
-frontend/components/Lightbox.jsx:ring-white
-frontend/components/Lightbox.jsx:ring-white
 frontend/components/Lightbox.jsx:ring-white
 frontend/components/Lightbox.jsx:ring-white
 frontend/components/MapBottomSheet.jsx:arb:#d4c5a9
@@ -105,6 +101,9 @@ frontend/components/ui/GoogleButton.jsx:hex:#34a853
 frontend/components/ui/GoogleButton.jsx:hex:#4285f4
 frontend/components/ui/GoogleButton.jsx:hex:#ea4335
 frontend/components/ui/GoogleButton.jsx:hex:#fbbc05
+frontend/components/ui/icon-look.js:bg-white
+frontend/components/ui/icon-look.js:bg-white
+frontend/components/ui/icon-look.js:ring-white
 frontend/lib/brand-seeds.js:hex:#1f4a3a
 frontend/lib/brand-seeds.js:hex:#2e6853
 frontend/lib/brand-seeds.js:hex:#5a8f73

@@ -77,11 +77,11 @@ const BADGES = he.kashrut.badges;
 const decisionPosts = () => apiMock.post.mock.calls.filter(([url]) => url !== "/admin/kashrut/read-cert");
 
 const bodyRows = () => document.querySelectorAll("tbody tr");
-const statusSelect = () => screen.getByRole("combobox");
+const statusChip = (status) => screen.getByRole("button", { name: K.status[status] });
 // The reject modal carries no role="dialog"; its panel is the h2's parent.
-const rejectPanel = () => screen.getByRole("heading", { name: K.reject_modal.title }).parentElement;
-const approvePanel = () => screen.getByRole("heading", { name: K.approve_modal.title }).parentElement;
-const revokePanel = () => screen.getByRole("heading", { name: K.revoke_modal.title }).parentElement;
+const rejectPanel = () => screen.getByRole("heading", { name: K.reject_modal.title }).closest('[role="dialog"]');
+const approvePanel = () => screen.getByRole("heading", { name: K.approve_modal.title }).closest('[role="dialog"]');
+const revokePanel = () => screen.getByRole("heading", { name: K.revoke_modal.title }).closest('[role="dialog"]');
 
 // MEH-4467: the queue is read through useUserApi (lib/use-admin-list.js):
 // an admin is signed in, and each render gets its own SWR cache.
@@ -161,7 +161,7 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     expect(screen.getByRole("button", { name: K.actions.approve })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: K.actions.reject })).toBeInTheDocument();
 
-    fireEvent.change(statusSelect(), { target: { value: "approved" } });
+    fireEvent.click(statusChip("approved"));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
     expect(apiMock.get).toHaveBeenLastCalledWith("/admin/kashrut", { params: { status: "approved" } });
     // The table unmounts while `loading` flips, so read the settled end state:
@@ -174,7 +174,7 @@ describe("AdminKashrutPage — queue rendering (MEH-2280)", () => {
     expect(screen.queryByRole("button", { name: K.actions.approve })).toBeNull();
     expect(screen.queryByRole("button", { name: K.actions.reject })).toBeNull();
 
-    fireEvent.change(statusSelect(), { target: { value: "rejected" } });
+    fireEvent.click(statusChip("rejected"));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(screen.queryByRole("columnheader", { name: K.columns.actions })).toBeNull();
@@ -261,12 +261,12 @@ describe("AdminKashrutPage — «מאומת» is never derived from a self-decla
 
   it("the same payload under the approved filter still shows no «מאומת» — the admin fact is the filter label, not a per-row badge", async () => {
     await renderWith([SELF_DECLARED]);
-    fireEvent.change(statusSelect(), { target: { value: "approved" } });
+    fireEvent.click(statusChip("approved"));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
     expect(apiMock.get).toHaveBeenLastCalledWith("/admin/kashrut", { params: { status: "approved" } });
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(screen.getByText("עסק שמצהיר על עצמו")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: K.status.approved }).selected).toBe(true);
+    expect(statusChip("approved")).toHaveAttribute("aria-pressed", "true");
     expect(document.body.textContent).not.toMatch(/מאומת/);
   });
 });
@@ -310,7 +310,7 @@ describe("AdminKashrutPage — decision wiring", () => {
 
   it("approved filter: revoke opens the modal → POST /revoke with { notes }, toast, reload (MEH-2518)", async () => {
     await renderWith([{ ...REQUEST, status: "approved" }]);
-    fireEvent.change(statusSelect(), { target: { value: "approved" } });
+    fireEvent.click(statusChip("approved"));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
     fireEvent.click(await screen.findByRole("button", { name: K.actions.revoke }));
     fireEvent.change(within(revokePanel()).getByRole("textbox"), { target: { value: "התעודה בוטלה" } });

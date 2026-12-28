@@ -192,7 +192,7 @@ function Cost({ title, now, later, linkLabel, children }) {
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
       </div>
-      <Card padding="lg" className="leading-relaxed sm:p-8 lg:col-start-2 lg:row-span-2">
+      <Card padding="lg" className="sm:p-8 lg:col-start-2 lg:row-span-2">
         <ul className="divide-y divide-border text-text/85">
           {later.map((line) => (
             <li key={line} className="py-3 text-pretty first:pt-0">{line}</li>

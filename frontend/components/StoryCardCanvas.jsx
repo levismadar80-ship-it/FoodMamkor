@@ -20,8 +20,9 @@
  *     on as an Instagram link sticker in the empty band under the city line.
  */
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect, useRef, useState } from "react";
-import { Camera, DownloadSimple, X } from "@phosphor-icons/react";
+import { Camera, DownloadSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import api from "@/lib/api";
@@ -54,7 +55,6 @@ import Button from "@/components/ui/Button";
 import useCopied from "@/lib/use-copied";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
-import Pressable from "@/components/ui/Pressable";
 import CaptionPreview from "@/components/producer/CaptionPreview";
 
 const W = 1080;
@@ -445,14 +445,11 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       {/* MEH-1267: X sits at the logical-start top corner; kebab toggle unchanged. */}
       <div className="flex items-center gap-2">
         {onClose && (
-          <Pressable
-            type="button"
+          <CloseButton
             onClick={onClose}
-            aria-label={t("close")}
-            className="tap-area shrink-0 rounded-full p-1 text-muted hover:bg-background-alt hover:text-text transition"
-          >
-            <X size={18} aria-hidden="true" />
-          </Pressable>
+            label={t("close")}
+            className="-me-2 -mt-2"
+          />
         )}
         <p className="text-sm font-semibold text-text inline-flex items-center gap-1"><Camera size={16} className="text-current" />{t("title")}</p>
       </div>

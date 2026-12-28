@@ -2,6 +2,7 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations } from "next-intl";
 import { CheckCircle, HourglassSimple } from "@phosphor-icons/react";
 import { detailToMessage } from "@/lib/errors";
@@ -109,9 +110,9 @@ export default function AdminHome() {
               </span>
             )}
           </Heading>
-          <Link href="/admin/producers?status=pending" className="tap-area text-primary text-sm hover:underline whitespace-nowrap">
+          <ArrowLink href="/admin/producers?status=pending" className="whitespace-nowrap">
             {t("dashboard.pending_panel.view_all")}
-          </Link>
+          </ArrowLink>
         </div>
         {pending.length === 0 && pendingCount === null ? (
           <p className="text-sm text-muted" data-testid="admin-home-pending-unknown">
@@ -183,9 +184,9 @@ export default function AdminHome() {
       <AdminLicenceExpiry />
 
       <p className="text-xs text-muted">
-        <Link href="/admin/analytics" className="tap-area hover:underline">
+        <ArrowLink href="/admin/analytics">
           {t("dashboard.analytics_link")}
-        </Link>
+        </ArrowLink>
       </p>
     </div>
   );

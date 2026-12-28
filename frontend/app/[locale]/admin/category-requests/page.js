@@ -103,7 +103,7 @@ export default function AdminCategoryRequestsPage() {
   const renderGroup = (group, isWaiting) => (
             <div
               key={group.requested_name}
-              className="bg-surface border border-border rounded-md overflow-x-auto"
+              className="bg-surface border border-border rounded-lg overflow-x-auto"
             >
               <div className="px-5 py-4 border-b border-border flex items-center justify-between">
                 <div>
@@ -171,7 +171,7 @@ export default function AdminCategoryRequestsPage() {
                               <Button
                                 onClick={() => updateStatus(req.id, "rejected")}
                                 busy={actionLoading === req.id}
-                                variant="outlined"
+                                variant="dangerOutlined"
                                 size="sm"
                               >
                                 {t("category_requests.actions.reject")}

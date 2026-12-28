@@ -98,7 +98,7 @@ export default function ChoiceDisclosure(props) {
         {legend}
         {required && <span className="text-error" aria-hidden="true">{" *"}</span>}
       </span>
-      <div className={`rounded-sm border bg-surface ${error ? "border-error" : "border-border"}`}>
+      <div className={`rounded-sm border bg-surface ${error ? "border-error" : "border-control"}`}>
         <Pressable
           ref={rowRef}
           id={id}

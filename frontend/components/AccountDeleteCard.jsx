@@ -31,7 +31,6 @@ import PasswordField from "@/components/ui/PasswordField";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
 import SectionHeading from "@/components/ui/SectionHeading";
 import RequiredNote from "@/components/ui/RequiredNote";
 
@@ -62,7 +61,7 @@ function AdminNotice({ isSuper }) {
   const t = useTranslations("settings.security.danger_zone");
   return (
     <section className="bg-surface border border-danger-200 rounded-lg p-6" data-testid="delete-admin-notice">
-      <SectionHeading size="tool" className="text-danger-700 mb-1">{t("heading")}</SectionHeading>
+      <SectionHeading size="tool" tone="danger" className="mb-1">{t("heading")}</SectionHeading>
       <p className="text-sm text-fg-muted">{t(isSuper ? "super_admin_blocked" : "admin_blocked")}</p>
     </section>
   );
@@ -130,17 +129,18 @@ export default function AccountDeleteCard() {
           other security cards; on a phone it stays under the text. */}
       <div className="md:flex md:items-center md:justify-between md:gap-8">
         <div>
-          <SectionHeading size="tool" className="text-danger-700 mb-1">{t("heading")}</SectionHeading>
+          <SectionHeading size="tool" tone="danger" className="mb-1">{t("heading")}</SectionHeading>
           <p className="text-sm text-fg-muted">{t("body")}</p>
         </div>
         {!open && (
-          <Pressable
-            type="button"
+          <Button
+            variant="dangerOutlined"
+            size="sm"
             onClick={() => setOpen(true)}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-danger-400 text-danger-600 px-5 py-2 rounded-full text-sm font-medium hover:bg-danger-50 transition"
+            className="mt-4 md:mt-0 shrink-0"
           >
             {t("delete_cta")}
-          </Pressable>
+          </Button>
         )}
       </div>
 

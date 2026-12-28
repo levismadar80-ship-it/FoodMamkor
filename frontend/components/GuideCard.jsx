@@ -14,6 +14,7 @@
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import { guidePath } from "@/lib/owner-guides";
+import Heading from "@/components/ui/Heading";
 
 /**
  * @param {{
@@ -25,7 +26,6 @@ import { guidePath } from "@/lib/owner-guides";
  *   `href`: a guide that is not an article (a /join explainer, 22/12/2026).
  */
 export default function GuideCard({ guide, minutes, title, preview, headingLevel = "h2", href }) {
-  const Heading = headingLevel;
   return (
     <Link
       href={href ?? guidePath(guide.slug)}
@@ -33,7 +33,7 @@ export default function GuideCard({ guide, minutes, title, preview, headingLevel
       className="group flex items-start gap-4 rounded-sm py-5 focus-ring"
     >
       <span className="min-w-0 flex-1">
-        <Heading className="font-headline-md text-lg font-bold leading-snug text-text underline-offset-4 group-hover:underline">{title}</Heading>
+        <Heading level={headingLevel === "h3" ? 3 : 2} size={3} className="underline-offset-4 group-hover:underline">{title}</Heading>
         <span className="mt-1 block max-w-[31em] leading-relaxed text-text/85">{preview}</span>
         <span className="mt-1.5 block text-sm text-fg-muted">{minutes}</span>
       </span>

@@ -15,6 +15,7 @@ import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so i
 import { previewPhotoUrl } from "@/lib/cloudinary";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import PageTitle, { LONG_NAME } from "@/components/ui/PageTitle";
+import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { PHOTO_FLIGHT_CLASS, photoFlightName, photoLanding } from "@/lib/use-photo-flight";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
@@ -328,16 +329,18 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       </div>
     )}
     {images.length > 1 && (
-      <Pressable
+      <Button
         type="button"
+        variant="onDark"
+        size="sm"
         data-replay-tap=""
         onClick={(e) => openLightbox(0, e.currentTarget)}
-        className="absolute bottom-7 end-[max(1rem,calc(50%-35rem))] z-20 hidden min-h-touch items-center gap-1.5 rounded-full bg-surface-card px-4 text-sm font-label-md text-text shadow-sm focus-ring md:inline-flex"
+        className="absolute bottom-7 end-[max(1rem,calc(50%-35rem))] z-20 hidden md:inline-flex"
         data-testid="gallery-all-pill"
       >
         <Images size={16} weight="bold" aria-hidden="true" />
         {t("view_all", { n: images.length })}
-      </Pressable>
+      </Button>
     )}
     {/* MEH-2671: heart, share, bell in the top-END corner (actions trail). The
         three share one anatomy, components/ui/overlay-icon-button.js: a 32px

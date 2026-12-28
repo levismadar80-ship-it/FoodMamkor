@@ -226,7 +226,6 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search_placeholder")}
           startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
-          className="text-base"
         />
       </div>
 
@@ -285,8 +284,8 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                   className={[
                     // MEH-4467: two a row on a phone, glyph over the text, so 18
                     // categories no longer push «הצטרפו» far below the fold.
-                    "relative flex flex-col items-start justify-start gap-2 text-start md:grid md:grid-cols-[46px_1fr] md:items-center md:gap-[14px]",
-                    "rounded-lg md:rounded-full border p-3 md:p-[18px] min-h-[78px] transition",
+                    "relative flex flex-col items-start justify-start gap-2 text-start md:grid md:grid-cols-[46px_1fr] md:items-center md:gap-3.5",
+                    "rounded-lg md:rounded-full border p-3 md:p-4 min-h-[78px] transition",
                     selected
                       ? "border-primary bg-green-50"
                       : capDisabled

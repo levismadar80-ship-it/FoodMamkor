@@ -3,9 +3,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
-import IconButton from "@/components/ui/IconButton";
+import CloseButton from "@/components/ui/CloseButton";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -50,13 +49,11 @@ export default function DeliveryContextBanner({ city }) {
             the second child lands at the inline-end, the same
             outcome the MEH-2038 end-* rule produces for absolutely
             positioned close buttons; no physical class involved. */}
-        <IconButton
+        <CloseButton
           onClick={() => setDismissed(true)}
           label={t("map.filter.banner_dismiss_aria")}
-          className="shrink-0 w-11 h-11 -my-2.5 -me-1 rounded-full hover:bg-primary/10 flex items-center justify-center transition"
-        >
-          <X size={14} weight="bold" aria-hidden="true" />
-        </IconButton>
+          className="-my-2.5 -me-1"
+        />
       </div>
       <Link
         href={`/producers?city=${encodeURIComponent(city)}`}

@@ -18,7 +18,7 @@
  */
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -42,7 +42,6 @@ export function DraftTwinNotice({ producer, onMerged }) {
   const tCommon = useTranslations("admin.common");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const titleId = useId(); // both rows of a pair can be on screen
   const twin = producer.draft_twin;
   if (!twin || typeof twin !== "object") return null;
 
@@ -91,23 +90,20 @@ export function DraftTwinNotice({ producer, onMerged }) {
           column 140px wide on a phone. */}
       <Dialog
         open={confirming}
-        labelledBy={titleId}
+        title={
+          // One name when both rows carry it; both when they differ.
+          twin.draft_name === twin.target_name
+            ? t("question", { own: twin.target_name })
+            : t("question_named", { draft: twin.draft_name, own: twin.target_name })
+        }
         size="sm"
         dismissible={!busy}
         onClose={() => setConfirming(false)}
         className="space-y-4"
       >
-        <div className="space-y-2">
-          <p id={titleId} className="font-medium text-base [overflow-wrap:anywhere]">
-            {/* One name when both rows carry it; both when they differ. */}
-            {twin.draft_name === twin.target_name
-              ? t("question", { own: twin.target_name })
-              : t("question_named", { draft: twin.draft_name, own: twin.target_name })}
-          </p>
-          <p className="text-sm text-fg-muted">{t("confirm")}</p>
-        </div>
+        <p className="text-sm text-fg-muted">{t("confirm")}</p>
         <ActionRow>
-          <Button variant="primary" loading={busy} disabled={busy} onClick={merge}>
+          <Button variant="danger" loading={busy} disabled={busy} onClick={merge}>
             {t("confirm_yes")}
           </Button>
           <Button variant="outlined" data-autofocus disabled={busy} onClick={() => setConfirming(false)}>

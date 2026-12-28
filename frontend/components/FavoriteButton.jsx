@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
 import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
+import { chipLook } from "@/components/ui/chip-look";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
@@ -214,15 +215,12 @@ function ProducerFavoriteButton({
       <Pressable type="submit"
         {...commonProps}
         aria-label={labelInName(t("inline_label"), label)}
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium min-h-[32px] border transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary ${
-          favorited
-            ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
-            : "bg-surface text-text border-border hover:bg-green-50"
-        }`}
+        className={`${chipLook(favorited, "answer")} gap-1.5 disabled:opacity-50`}
       >
         <HeartStraight
           size={14}
           weight={favorited ? "fill" : "regular"}
+          className={favorited ? "text-primary" : undefined}
           aria-hidden="true"
         />
         {t("inline_label")}
