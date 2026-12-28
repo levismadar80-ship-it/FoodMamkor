@@ -221,7 +221,7 @@ def test_the_email_says_what_changes_and_when(db, owner, announced, mail):
         "1,500 ₪ במקום 500 ₪",
     ):
         assert line in body
-    assert "ימים לכתוב לנו" not in body  # it did not change
+    assert "עד כמה ימים מהסיכום" not in body  # it did not change
     assert "אתם בלי מנוי. העמלה שלכם תהיה 4% במקום 5%." in body
 
 

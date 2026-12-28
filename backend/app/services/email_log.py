@@ -162,6 +162,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_moved": False,
     "registration_dropped": True,
     "registration_updated": False,
+    "pickup_updated": False,
     "registration_reminder": False,
     "owner_new_interest": True,
     "interest_date_opened": False,

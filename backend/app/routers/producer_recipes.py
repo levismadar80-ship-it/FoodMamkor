@@ -94,6 +94,12 @@ def _serialize(recipe: ProducerRecipe) -> dict[str, Any]:
     }
 
 
+def _serialize_public(recipe: ProducerRecipe) -> dict[str, Any]:
+    """The same shape for a reader of the page. moderation_notes is what the
+    reviewer wrote to the owner (MEH-4467), so it goes to her and the admin only."""
+    return {**_serialize(recipe), "moderation_notes": None}
+
+
 # ---------- M2M product validation ----------
 
 
@@ -614,7 +620,7 @@ def list_public_recipes(
         .order_by(ProducerRecipe.created_at.desc())
         .all()
     )
-    return [_serialize(r) for r in rows]
+    return [_serialize_public(r) for r in rows]
 
 
 @router.get(
@@ -632,4 +638,4 @@ def get_public_recipe(
     recipe = _published_recipe(db, producer.id, recipe_id)
     if not recipe:
         raise HTTPException(status_code=404, detail="המתכון לא נמצא")
-    return _serialize(recipe)
+    return _serialize_public(recipe)

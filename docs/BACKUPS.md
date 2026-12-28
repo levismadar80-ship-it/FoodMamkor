@@ -14,23 +14,18 @@
 
 ---
 
-## 1 · בדיקת automatic backups ב-Railway
+## 1 · מה באמת מגובה (נבדק חי ב-27/12/2026)
 
-Railway מריצה snapshots אוטומטיים על ה-Postgres volume. לוודא שהם פעילים:
+| גיבוי | מצב |
+|---|---|
+| **dump לילי ל-R2** (שירות `backup-cron`, ‏23:00 UTC) | הגיבוי היחיד שרץ לבד. נשמר לפי כלל ה-lifecycle של ה-bucket ([DEPLOYMENT.md](./DEPLOYMENT.md) «R2 lifecycle rule»). |
+| **snapshots אוטומטיים של Railway** | **אין.** ‏Railway פותחת אותם רק בתוכנית Pro, וה-workspace לא בה: בקשה להפעיל לוח גיבויים נדחתה. |
+| **snapshot ידני של Railway** | אחד, מ-12/12/2026, נמחק ב-11/01/2027. |
 
-1. בדשבורד Railway → הפרויקט `believable-tenderness` → בחרי את שירות ה-Postgres.
-2. תחת שירות ה-Postgres, בטאב הגיבויים/Backups — ודאי שה-automatic backups
-   מסומנים כפעילים ושמופיע לפחות snapshot אחד עם timestamp עדכני.
-3. **Retention:** ודאי מהי מדיניות השמירה (כמה snapshots / כמה ימים אחורה)
-   ורשמי אותה. אם אין snapshot מהשבוע האחרון — זו התראה, לא "בסדר".
-
-> אם שם המסך המדויק ב-Railway UI שונה — חפשי תחת שירות ה-Postgres את הקטע
-> שמציג snapshots/backups. אל תסתמכי על "כנראה מופעל" — ודאי snapshot ממשי עם
-> תאריך.
-
-**מה זה מכסה ומה לא:** snapshots של Railway מגנים מפני אובדן volume ומאפשרים
-point-in-time restore בגבול ה-retention. הם **לא** מחליפים dump ידני לפני
-שינוי מסוכן (§2), ולא מוכיחים שהשחזור עובד — רק drill מוכיח (§3).
+המשמעות: מה שנכתב מאז הגיבוי הלילי האחרון אבוד אם המסד אובד (עד יממה), ותקלה
+שמוחקת נתונים ומתגלה אחרי שחלון השמירה נגמר אי אפשר לשחזר. אין point-in-time
+restore. drill על נתוני staging רץ כל שבוע (§3א); על dump של production עוד לא
+תועד אף drill.
 
 ---
 
@@ -176,8 +171,8 @@ drill שלא תועד = drill שלא קרה. רשמי תאריך + תוצאה כ
 
 | תרחיש | צעד ראשון |
 |---|---|
-| **מחיקת data בטעות** (DELETE/TRUNCATE שגוי, seed שדרס) | אל תריצי כלום נוסף על ה-DB. קחי dump של המצב הנוכחי (§2), ואז שחזרי את ה-snapshot האחרון מ-Railway (§1) ל-DB זמני, אמתי (§3), ורק אז החליטי על point-in-time restore. |
-| **Migration שגוי** (סכמה נשברה) | `alembic downgrade -1` ידנית דרך Railway Shell ([MIGRATIONS.md → Rollback](./MIGRATIONS.md)). אם ה-data נפגע ולא רק הסכמה — שחזרי מ-snapshot כמו בתרחיש המחיקה. |
+| **מחיקת data בטעות** (DELETE/TRUNCATE שגוי, seed שדרס) | אל תריצי כלום נוסף על ה-DB. קחי dump של המצב הנוכחי (§2), ואז שחזרי את ה-dump האחרון מ-R2 שקדם למחיקה ל-DB זמני, אמתי (§3), ורק אז החליטי מה מעתיקים חזרה. |
+| **Migration שגוי** (סכמה נשברה) | `alembic downgrade -1` ידנית דרך Railway Shell ([MIGRATIONS.md → Rollback](./MIGRATIONS.md)). אם ה-data נפגע ולא רק הסכמה — שחזרי מה-dump כמו בתרחיש המחיקה. |
 | **Railway outage** (השירות למטה) | בדקי [status.railway.app](https://status.railway.app). זו לא בעיית data — אין מה לשחזר. אל תריצי restore בזמן outage. חכי לחזרת השירות, ואז ודאי ש-`GET /health` של ה-backend חוזר 200. |
 
 ---
