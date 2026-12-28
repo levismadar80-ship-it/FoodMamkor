@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
-import { launchChromium } from "./screens.mjs";
+import { formatIndex, launchChromium, resolveCommit } from "./screens.mjs";
 import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture, sitemapPaths, installBoundedRoutes, coverageByWidth } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
@@ -65,7 +65,7 @@ test("sitemap <loc> entries become paths, locale dropped", () => {
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync as read } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync as read, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -73,7 +73,7 @@ const page = (body) => `<!doctype html><html lang="he" dir="rtl"><head><meta cha
 <style>body{margin:0;font:16px sans-serif;color:#1c1a17;background:#f5f0e8}input,button{min-width:48px;min-height:48px}</style></head>
 <body><main><h1>בית</h1><button type="button" style="background:#2e6853;color:#fff;border:0">הזמנה</button>${body}</main></body></html>`;
 
-function sweepAgainst(html, { handle = () => false, args = [] } = {}) {
+function sweepAgainst(html, { handle = () => false, args = [], shots = false, env = {} } = {}) {
   return new Promise((resolve, reject) => {
     const srv = createServer((req, res) => {
       if (handle(req, res)) return;
@@ -82,8 +82,8 @@ function sweepAgainst(html, { handle = () => false, args = [] } = {}) {
     }).listen(0, "127.0.0.1", () => {
       const out = mkdtempSync(join(tmpdir(), "discovery-sweep-"));
       const base = `http://127.0.0.1:${srv.address().port}`;
-      execFile(process.execPath, [new URL("./discovery-sweep.mjs", import.meta.url).pathname, "--base", base, "--only", "/", "--out", out, "--no-shots", ...args],
-        { timeout: 120_000 }, (err, stdout) => {
+      execFile(process.execPath, [new URL("./discovery-sweep.mjs", import.meta.url).pathname, "--base", base, "--only", "/", "--out", out, ...(shots ? ["--no-save"] : ["--no-shots"]), ...args],
+        { timeout: 120_000, env: { ...process.env, ...env } }, (err, stdout) => {
           srv.close();
           if (err) return reject(err);
           resolve({ stdout, flagged: read(join(out, "flagged.md"), "utf8"), report: JSON.parse(read(join(out, "report.json"), "utf8")),
@@ -321,4 +321,20 @@ test("end to end: one withheld width makes a real sweep partial, not covered", a
   assert.deepEqual(r.coverage, { covered: [], partial: [{ route: "/", path: "/", measured: ["1280"], missing: ["390"] }], measured: 1 });
   assert.doesNotMatch(r.list, /^\/$/m);
   assert.match(r.flagged, /Partial only: \/ missing widths 390/);
+});
+
+test("end to end: a page with a current picture is measured and not photographed again, unless --again says why", async () => {
+  const store = mkdtempSync(join(tmpdir(), "screens-"));
+  mkdirSync(join(store, "one"));
+  writeFileSync(join(store, "one/home.jpg"), "x");
+  writeFileSync(join(store, "one/index.tsv"), formatIndex([{ route: "/", width: "390", viewer: "guest", data: "local demo", commit: resolveCommit("HEAD"), taken: new Date().toISOString(), file: "home.jpg", state: "", ignore: "", note: "" }]));
+  const sweep = async (...more) => {
+    const r = await sweepAgainst(page(""), { shots: true, env: { SCREENS_DIR: store }, args: ["--widths", "390,1280", "--no-states", "--no-band", ...more] });
+    return Object.fromEntries(r.report.filter((x) => x.path === "/" && x.metrics).map((x) => [x.viewport, [Boolean(x.shot), x.picture ?? null]]));
+  };
+  const [reused, forced] = await Promise.all([sweep(), sweep("--again", "the picture was taken before a server change")]);
+  // 1280 has no picture yet: it is taken. Both widths are measured (they have a row).
+  assert.deepEqual(reused, { 390: [false, join(store, "one/home.jpg")], 1280: [true, null] });
+  assert.deepEqual(forced, { 390: [true, null], 1280: [true, null] });
+  await assert.rejects(sweep("--again"), /--again needs a reason/);
 });

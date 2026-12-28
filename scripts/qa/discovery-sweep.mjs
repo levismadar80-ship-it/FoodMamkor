@@ -15,9 +15,12 @@
 //           changed: docs/qa/discovery-page-checklist.md «How it runs».
 // Usage:    node scripts/qa/discovery-sweep.mjs [--base URL] [--role anon|owner|consumer|admin]
 //                [--only /a,/b] [--changed] [--out DIR] [--no-shots] [--no-states] [--no-band]
-//                [--widths 390,1280] [--stale] [--commit SHA] [--no-save]
-//           --stale    only pages with no current picture in the shared set
-//                      (scripts/qa/screens.mjs check)
+//                [--widths 390,1280] [--stale] [--again "REASON"] [--commit SHA] [--no-save]
+//           Every page is measured, but one with a current picture in the
+//           shared set (scripts/qa/screens.mjs check) is not photographed
+//           again (Sapir 24/12 and 28/12): flagged.md points at that picture.
+//           --again    photograph it all the same, and say why
+//           --stale    skip those pages altogether
 //           --commit   the staging commit --base runs; a local server is taken
 //                      to run this checkout's HEAD
 //           --no-save  do not add the pictures to the shared set. By default an
@@ -199,7 +202,7 @@ export function sampleFor(route, hrefs, allRoutes = []) {
 }
 
 function args(argv) {
-  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, band: true, widths: null, stateFile: null, stale: false, commit: null, save: true };
+  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, band: true, widths: null, stateFile: null, stale: false, again: null, commit: null, save: true };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i].replace(/\/$/, "");
@@ -210,6 +213,10 @@ function args(argv) {
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--no-shots") a.shots = false;
     else if (k === "--stale") a.stale = true;
+    else if (k === "--again") {
+      a.again = argv[++i]?.trim();
+      if (!a.again || a.again.startsWith("--")) throw new Error("--again needs a reason: why is the current picture not enough?");
+    }
     else if (k === "--commit") a.commit = argv[++i];
     else if (k === "--no-save") a.save = false;
     else if (k === "--no-states") a.states = false;
@@ -412,20 +419,27 @@ async function main() {
     console.log(`--changed: ${routes.length} page file(s) changed vs origin/staging`);
   }
   const known = [];
-  if (a.stale) {
+  const pictured = new Map(); // "<path> <width>" → the current picture in the shared set
+  if (a.stale || (a.shots && !a.again)) {
     const ask = Object.assign([...routes], { all });
     const rows = readStore(storeDir());
     const since = changeReader(ROOT);
     const lines = plan({ routes: ask, rows, since, viewer: "guest", data: a.local ? "local demo" : "live content" });
+    // Their own addresses first, so a sample page is the one that has a picture.
+    for (const { current } of lines.filter((l) => l.current)) {
+      pictured.set(`${current.route} ${current.width}`, current.abs);
+      known.push(current.route);
+    }
     const need = new Set(lines.filter((l) => !l.current).map((l) => l.route));
     // The pages that link to a sample may be skipped: the last picture's address is the sample.
     for (const r of rows) if (need.has(patternOf(r.route, all))) known.push(r.route);
     const note = serverNote(lines, since);
     if (note) console.log(note);
-    console.log(`--stale: ${need.size} of ${routes.length} page(s) need a new picture`);
-    routes = routes.filter((r) => need.has(r));
+    console.log(`${need.size} of ${routes.length} page(s) need a new picture; the others are not photographed again (--again "<reason>" does)`);
+    if (a.stale) routes = routes.filter((r) => need.has(r));
     if (!routes.length) return;
   }
+  if (a.again) console.log(`photographing pages again: ${a.again}`);
   if (a.only) routes = routes.filter((r) => a.only.some((o) => o === r || routeRegExp(r).test(o)));
 
   const remote = !a.local;
@@ -489,7 +503,8 @@ async function main() {
           const p = (h || "").replace(/^https?:\/\/[^/]+/, "").replace(/^\/(he|en)(?=\/|$)/, "").replace(/[?#].*$/, "");
           if (p.startsWith("/")) hrefs.add(p || "/");
         }
-        if (a.shots) {
+        row.picture = pictured.get(`${path} ${vpName}`) ?? null;
+        if (a.shots && !row.picture) {
           // A map differs on every shot: not a change (screens.mjs save).
           row.ignore = await page.$$eval(".leaflet-container, [data-screens-ignore]", (els) =>
             els.map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.height)
@@ -592,7 +607,7 @@ async function main() {
     "Read every screen below against docs/qa/discovery-page-checklist.md, then the pages the PR changed.",
     ...coverage.partial.map((p) => "Partial only: " + p.route + " missing widths " + p.missing.join(", ")),
     "",
-    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot ? `![](${r.shot})` : "", ...r.problems.map((p) => `- ${p}`), ""]),
+    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot || r.picture ? `![](${r.shot ?? r.picture})` : "", ...r.problems.map((p) => `- ${p}`), ""]),
   ];
   writeFileSync(join(a.out, "flagged.md"), md.join("\n"));
 

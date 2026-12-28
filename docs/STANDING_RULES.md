@@ -137,11 +137,11 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Every screenshot is reviewed whole (15/12).** The whole screen, not only
   the changed part, including anything shown twice (the same action, words or
   component), by a reviewer who did not write the code.
-- **A page is not photographed twice (24/12).** Before capturing staging pages, `node scripts/qa/screens.mjs
-  check` says which already have a current picture in
-  `/mnt/project-files/screens/`; only the rest are shot, and only pictures that
-  look different are opened. What was checked on a page stays in
-  the checks tracker, not there.
+- **A page is not photographed twice (24/12).** Capture staging pages with
+  `scripts/qa/discovery-sweep.mjs`; it skips a page with a current picture in
+  `/mnt/project-files/screens/` (`screens.mjs check` lists them). In a PR use
+  the CI pictures; others need an `Own pictures:`
+  line (`whole-screen-guard.sh`). Open only those that look different.
 - **One search per screen, the one that fits the page (23/12).** A page with a search of its own is listed in
   `frontend/lib/page-search.js` and the header leaves the site search out;
   a list or business page keeps the header's field and
