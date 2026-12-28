@@ -22,6 +22,7 @@ import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { act, handoverOf, offeredSlots } from "@/lib/product-orders";
+import { useHandedLine } from "./HandedMoment";
 import {
   CancelDialog,
   NoShowDialog,
@@ -112,13 +113,16 @@ export default function OrderActions({ order, onChanged, inWaiting = false }) {
   const [error, setError] = useState(/** @type {string|null} */ (null));
   // null = the read failed: the form says so, never an empty list of times.
   const [slots, setSlots] = useState(/** @type {any[] | null} */ ([]));
+  const line = useHandedLine();
   const buttons = buttonsFor(order, new Date());
   if (buttons.length === 0) return null;
 
   // The order moves to another list, so a line says where it is now. The
-  // waiting list has its own line for an approval (OrdersWaiting).
+  // waiting list has its own line for an approval (OrdersWaiting), the board's
+  // lists one for an order handed over (HandedMoment).
   const changed = (/** @type {any} */ updated) => {
-    if (!(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
+    const said = (inWaiting && updated.status === "confirmed") || (line && updated.status === "handed");
+    if (!said) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
     onChanged(updated);
   };
   const done = (/** @type {any} */ updated) => {
