@@ -18,8 +18,11 @@
 //                [--widths 390,1280] [--stale] [--again "REASON"] [--commit SHA] [--no-save]
 //           Every page is measured, but one with a current picture in the
 //           shared set (scripts/qa/screens.mjs check) is not photographed
-//           again at 390 or 1280 (Sapir 24/12 and 28/12): flagged.md
-//           points at that picture. The set holds no tablet pictures.
+//           again at 390 or 1280 (Sapir 24/12 and 28/12). A page with a
+//           finding is photographed as it is now; its earlier picture is
+//           named for reference only. An address that is not local needs
+//           --commit, equal to this checkout, or no picture counts as
+//           current. The set holds no tablet pictures.
 //           --again    photograph it all the same, and say why
 //           --stale    skip those pages altogether
 //           --commit   the staging commit --base runs; a local server is taken
@@ -246,6 +249,28 @@ function localCommit() {
   return git("status", "--porcelain", "--", "frontend", "backend") ? null : git("rev-parse", "--short=9", "HEAD");
 }
 
+/**
+ * Why no earlier picture may stand for what this address shows, or null.
+ * A picture is judged against this checkout, so the address has to run it.
+ * The site does not say which commit it runs: --commit is the runner's word.
+ */
+export function reuseRefused({ local, commit }, head = localCommit()) {
+  if (!commit) return local ? null : "name the commit this address runs with --commit";
+  return resolveCommit(commit) === head ? null : `the address runs ${resolveCommit(commit)} and this checkout is ${head ?? "edited and not committed"}`;
+}
+
+/** The file is a whole JPEG or PNG: right first bytes and right last ones. */
+export function isPicture(file) {
+  let b;
+  try {
+    b = readFileSync(file);
+  } catch {
+    return false;
+  }
+  const ends = (head, tail) => b.length > head.length + tail.length && b.subarray(0, head.length).equals(head) && b.subarray(-tail.length).equals(tail);
+  return ends(Buffer.from("ffd8ff", "hex"), Buffer.from("ffd9", "hex")) || ends(Buffer.from("89504e470d0a1a0a", "hex"), Buffer.from("49454e44ae426082", "hex"));
+}
+
 /** A picture with a hole in it: not a picture of the page, so it is not shared. */
 const HOLE = /Still loading|Broken image|visual resource/;
 const hole = (r) => r.partial || r.problems.some((p) => HOLE.test(p));
@@ -424,10 +449,12 @@ async function main() {
   const pictured = new Map(); // "<path> <width>" → the current picture in the shared set
   if (a.stale || (a.shots && !a.again)) {
     const ask = Object.assign([...routes], { all });
-    const rows = readStore(storeDir());
+    const refused = reuseRefused(a);
+    if (refused) console.log(`no earlier picture counts as current: ${refused}`);
+    const rows = refused ? [] : readStore(storeDir()).filter((r) => isPicture(r.abs));
     const since = changeReader(ROOT);
     const lines = plan({ routes: ask, rows, since, viewer: "guest", data: a.local ? "local demo" : "live content" });
-    if (a.shots) for (const { current } of lines) if (current) pictured.set(`${current.route} ${current.width}`, current.abs);
+    if (a.shots) for (const { current } of lines) if (current) pictured.set(`${current.route} ${current.width}`, { file: current.abs, commit: current.commit, taken: current.taken });
     const need = new Set(lines.filter((l) => !l.current).map((l) => l.route));
     // The pages that link to a sample may be skipped: the last picture's address is the sample.
     if (a.stale) for (const r of rows) if (need.has(patternOf(r.route, all))) known.push(r.route);
@@ -502,7 +529,7 @@ async function main() {
           if (p.startsWith("/")) hrefs.add(p || "/");
         }
         row.picture = pictured.get(`${path} ${vpName}`) ?? null;
-        if (a.shots && !row.picture) {
+        const photograph = async () => {
           // A map differs on every shot: not a change (screens.mjs save).
           row.ignore = await page.$$eval(".leaflet-container, [data-screens-ignore]", (els) =>
             els.map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.height)
@@ -513,9 +540,12 @@ async function main() {
             .screenshot({ path: shot, fullPage: true })
             .catch(() => page.screenshot({ path: shot }).then(() => { row.partial = true; }))
             .then(() => (row.shot = shot), (e) => row.problems.push(`[NO SHOT] ${String(e.message).split("\n")[0]}`));
-        }
+        };
+        if (a.shots && !row.picture) await photograph();
         const r = await screenChecks(page, `${vpName} ${path}`);
         row.problems.push(...r.problems);
+        // The earlier picture may show other content: a finding gets its own.
+        if (a.shots && row.picture && r.problems.length) await photograph();
         row.metrics = { ...r.discovery.metrics, placementMeasured: r.placement.metrics.measured, keyActions: r.placement.metrics.keyActions };
         // Controls and layout at this width, compared across widths at the end.
         const lay = await collectLayout(page, { openSheet: a.local });
@@ -608,7 +638,7 @@ async function main() {
     "Read every screen below against docs/qa/discovery-page-checklist.md, then the pages the PR changed.",
     ...coverage.partial.map((p) => "Partial only: " + p.route + " missing widths " + p.missing.join(", ")),
     "",
-    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot || r.picture ? `![](${r.shot ?? r.picture})` : "", ...r.problems.map((p) => `- ${p}`), ""]),
+    ...flagged.flatMap((r) => [`## ${r.viewport} ${r.path ?? r.route}`, r.shot ? `![](${r.shot})` : "", r.picture ? `Earlier picture (${r.picture.commit}, ${r.picture.taken.slice(0, 10)}), for reference, not proof of what is below: ${r.picture.file}` : "", ...r.problems.map((p) => `- ${p}`), ""]),
   ];
   writeFileSync(join(a.out, "flagged.md"), md.join("\n"));
 

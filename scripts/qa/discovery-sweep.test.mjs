@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
 import { formatIndex, launchChromium, resolveCommit } from "./screens.mjs";
-import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture, sitemapPaths, installBoundedRoutes, coverageByWidth } from "./discovery-sweep.mjs";
+import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture, sitemapPaths, installBoundedRoutes, coverageByWidth, isPicture, reuseRefused } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
 
@@ -323,28 +323,76 @@ test("end to end: one withheld width makes a real sweep partial, not covered", a
   assert.match(r.flagged, /Partial only: \/ missing widths 390/);
 });
 
-test("end to end: a page with a current picture is measured and not photographed again, unless --again says why", async () => {
+// The smallest whole files: a 1x1 PNG, and a JPEG's first and last bytes.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const JPG = Buffer.from("ffd8ffe000104a46494600010100000100010000ffd9", "hex");
+
+/** A picture set with one guest picture at 390. `bytes` null: the row has no file. */
+function storeWith(route, file, bytes) {
   const store = mkdtempSync(join(tmpdir(), "screens-"));
   mkdirSync(join(store, "one"));
-  writeFileSync(join(store, "one/home.jpg"), "x");
-  writeFileSync(join(store, "one/index.tsv"), formatIndex([{ route: "/", width: "390", viewer: "guest", data: "local demo", commit: resolveCommit("HEAD"), taken: new Date().toISOString(), file: "home.jpg", state: "", ignore: "", note: "" }]));
-  const sweep = async (...more) => {
-    const r = await sweepAgainst(page(""), { shots: true, env: { SCREENS_DIR: store }, args: ["--widths", "390,1280", "--no-states", "--no-band", ...more] });
-    return Object.fromEntries(r.report.filter((x) => x.path === "/" && x.metrics).map((x) => [x.viewport, [Boolean(x.shot), x.picture ?? null]]));
-  };
-  const [reused, forced] = await Promise.all([sweep(), sweep("--again", "the picture was taken before a server change")]);
+  if (bytes !== null) writeFileSync(join(store, "one", file), bytes);
+  writeFileSync(join(store, "one/index.tsv"), formatIndex([{ route, width: "390", viewer: "guest", data: "local demo", commit: resolveCommit("HEAD"), taken: new Date().toISOString(), file, state: "", ignore: "", note: "" }]));
+  return store;
+}
+
+const FAST = ["--no-states", "--no-band"];
+const sweepHome = async (store, body, ...more) => {
+  const r = await sweepAgainst(page(body), { shots: true, env: { SCREENS_DIR: store }, args: ["--widths", "390,1280", ...FAST, ...more] });
+  return { ...r, seen: Object.fromEntries(r.report.filter((x) => x.path === "/" && x.metrics).map((x) => [x.viewport, [Boolean(x.shot), x.picture?.file ?? null]])) };
+};
+
+test("a file is a picture only when it is whole", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pictures-"));
+  const file = (name, bytes) => (writeFileSync(join(dir, name), bytes), join(dir, name));
+  assert.equal(isPicture(file("a.png", PNG)), true);
+  assert.equal(isPicture(file("a.jpg", JPG)), true);
+  assert.equal(isPicture(file("cut.png", PNG.subarray(0, 40))), false);
+  assert.equal(isPicture(file("cut.jpg", JPG.subarray(0, 12))), false);
+  assert.equal(isPicture(file("text.jpg", "x")), false);
+  assert.equal(isPicture(file("empty.jpg", "")), false);
+  assert.equal(isPicture(join(dir, "missing.jpg")), false);
+});
+
+test("an earlier picture counts only when the address runs this checkout", () => {
+  const head = resolveCommit("HEAD");
+  assert.equal(reuseRefused({ local: true, commit: null }, head), null);
+  assert.equal(reuseRefused({ local: false, commit: "HEAD" }, head), null);
+  assert.match(reuseRefused({ local: false, commit: null }, head), /name the commit/);
+  assert.match(reuseRefused({ local: false, commit: "0123456789" }, head), /the address runs 0123456789/);
+  assert.match(reuseRefused({ local: false, commit: "HEAD" }, null), /edited and not committed/);
+});
+
+test("end to end: a page with a current picture is measured and not photographed again, unless --again says why", async () => {
+  const store = storeWith("/", "home.jpg", JPG);
+  const [reused, forced] = await Promise.all([sweepHome(store, ""), sweepHome(store, "", "--again", "the picture was taken before a server change")]);
   // 1280 has no picture yet: it is taken. Both widths are measured (they have a row).
-  assert.deepEqual(reused, { 390: [false, join(store, "one/home.jpg")], 1280: [true, null] });
-  assert.deepEqual(forced, { 390: [true, null], 1280: [true, null] });
-  await assert.rejects(sweep("--again"), /--again needs a reason/);
-  await assert.rejects(sweep("--stale", "--again", "x"), /pick one/);
+  assert.deepEqual(reused.seen, { 390: [false, join(store, "one/home.jpg")], 1280: [true, null] });
+  assert.deepEqual(forced.seen, { 390: [true, null], 1280: [true, null] });
+  await assert.rejects(sweepHome(store, "", "--again"), /--again needs a reason/);
+  await assert.rejects(sweepHome(store, "", "--stale", "--again", "x"), /pick one/);
+});
+
+test("end to end: same code, other content with a finding: photographed as it is now, the earlier picture is a reference", async () => {
+  const store = storeWith("/", "home.jpg", JPG);
+  const r = await sweepHome(store, `<input type="search" aria-label="חיפוש"><input type="search" aria-label="חיפוש">`);
+  assert.deepEqual(r.seen[390], [true, join(store, "one/home.jpg")], r.flagged);
+  assert.match(r.flagged, /!\[\]\([^)]*390[^)]*\.png\)/);
+  assert.match(r.flagged, /for reference, not proof/);
+});
+
+test("end to end: a broken or missing picture, or an address on another commit, does not save the photograph", async () => {
+  const runs = await Promise.all([
+    sweepHome(storeWith("/", "home.jpg", "x"), ""),
+    sweepHome(storeWith("/", "home.jpg", null), ""),
+    sweepHome(storeWith("/", "home.jpg", JPG), "", "--commit", "0123456789"),
+  ]);
+  for (const r of runs) assert.deepEqual(r.seen, { 390: [true, null], 1280: [true, null] }, r.stdout);
+  assert.match(runs[2].stdout, /no earlier picture counts as current/);
 });
 
 test("end to end: the sample page is one the site links to, not an old address of the picture set", async () => {
-  const store = mkdtempSync(join(tmpdir(), "screens-"));
-  mkdirSync(join(store, "one"));
-  writeFileSync(join(store, "one/gone.jpg"), "x");
-  writeFileSync(join(store, "one/index.tsv"), formatIndex([{ route: "/gone-business", width: "390", viewer: "guest", data: "local demo", commit: resolveCommit("HEAD"), taken: new Date().toISOString(), file: "gone.jpg", state: "", ignore: "", note: "" }]));
-  const r = await sweepAgainst(page(`<a href="/he/real-business">עסק</a>`), { shots: true, env: { SCREENS_DIR: store }, args: ["--only", "/,/real-business", "--widths", "390", "--no-states", "--no-band"] });
+  const store = storeWith("/gone-business", "gone.jpg", JPG);
+  const r = await sweepAgainst(page(`<a href="/he/real-business">עסק</a>`), { shots: true, env: { SCREENS_DIR: store }, args: ["--only", "/,/real-business", "--widths", "390", ...FAST] });
   assert.deepEqual(r.report.filter((x) => x.route === "/[slug]").map((x) => x.path), ["/real-business"], r.stdout);
 });

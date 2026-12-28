@@ -11,8 +11,10 @@
 # Touches:  nothing — reads the PR body and the changed-file list. In CI it may
 #           deepen the base branch with `git fetch` (writes .git only).
 # Does NOT: judge the answers: the CI `Visual review` reads the `Screen order:`
-#           line next to the shots (item 15). Does not see a page that was
-#           photographed and never linked. Warns until BLOCK_FROM, then blocks.
+#           line next to the shots (item 15). Does not prove a picture: a link
+#           is read by its shape. That CI took pictures of this exact commit
+#           is checked by the PR screenshots job. Does not see a page that
+#           was photographed and never linked. Warns until BLOCK_FROM, then blocks.
 # Related:  docs/DESIGN.md «Screen order», scripts/ci/visual-review.py item 15,
 #           scripts/qa/discovery-sweep.mjs (does not shoot a page twice),
 #           scripts/checks/pr-evidence-guard.sh (that a Screenshots link exists),
@@ -71,7 +73,7 @@ is_screen_file() {
 # problems BODY — one line per thing that is missing; nothing when all is there.
 problems() {
   python3 -c '
-import re, sys
+import os, re, sys
 body = re.sub(r"<!--.*?-->", "", sys.stdin.read(), flags=re.S)
 body = re.sub(r"^(```|~~~).*?^\1", "", body, flags=re.S | re.M)
 NA = re.compile(r"n/?a\s*[—–:,-]+\s*\S.{2,}", re.I | re.S)
@@ -116,7 +118,8 @@ if not any(order_ok(v) for v in values("Screen order")):
 
 links = [u for v in values("Screenshots") for u in re.findall(r"https://[^\s)\]>]+", v)]
 # A run, a PR or its comment on GitHub, or an address of the site itself, or the PR footer, is not a picture taken by hand.
-other = re.compile(r"https://(github\.com/[^/]+/[^/]+/(actions/runs|pull|issues)/\d+|([\w-]+\.)*mehamakor\.co\.il|claude\.com/claude-code|claude\.ai/code/)")
+repo = re.escape(os.environ.get("GITHUB_REPOSITORY", "")) or r"[^/]+/[^/]+"
+other = re.compile(r"(?i)https://(github\.com/" + repo + r"/(actions/runs|pull|issues)/\d+|([\w-]+\.)*mehamakor\.co\.il|claude\.com/claude-code|claude\.ai/code/)")
 own = [v for v in values("Own pictures") if len(v) > 3 and not re.fullmatch(r"(n/?a|none|no|yes)\W*", v, re.I)]
 if any(not other.match(u) for u in links) and not own:
     print("`Screenshots:` links pictures that CI did not take, with no `Own pictures: <what the CI pictures do not show>` line; the `PR screenshots` job already takes the changed pages at 390 and 1280 (docs/STANDING_RULES.md «A page is not photographed twice»)")
@@ -177,7 +180,7 @@ self_test() {
   local good="Screen order: 1 title: where am I; 2 list: what is there; said twice: none; removed: the second button"
   local ci="https://github.com/o/r/actions/runs/123/artifacts/456" drive="https://drive.google.com/drive/folders/abc"
   check() { # name expected-substring body changed
-    out="$(WHOLE_SCREEN_PR_BODY="$3" WHOLE_SCREEN_CHANGED="$4" run)"
+    out="$(GITHUB_REPOSITORY="o/r" WHOLE_SCREEN_PR_BODY="$3" WHOLE_SCREEN_CHANGED="$4" run)"
     if grep -qF -- "$2" <<<"$out"; then echo "  ok   $1"; else echo "  FAIL $1 → $out"; fails=$((fails+1)); fi
   }
   echo "whole-screen-guard self-test:"
@@ -208,6 +211,7 @@ self_test() {
   check "the PR comment and the site → ok"   "OK — the PR body" "$good"$'\n'"Screenshots: https://github.com/o/r/pull/1#issuecomment-2 (of https://staging.mehamakor.co.il/cart)" "$ui"
   check "a layout in .js → warns"            "WARNING" "" "frontend/app/[locale]/layout.js"
   check "CI pictures → ok"                   "OK — the PR body" "$good"$'\n'"Screenshots: $ci (390 and 1280)" "$ui"
+  check "a run of another repository → warns" "CI did not take" "$good"$'\n'"Screenshots: ${ci/o\/r/x\/y}" "$ui"
   check "own pictures, no reason → warns"    "CI did not take" "$good"$'\n'"Screenshots: $drive" "$ui"
   check "CI and own, no reason → warns"      "CI did not take" "$good"$'\n'"Screenshots: $ci , $drive" "$ui"
   check "own pictures with a reason → ok"    "OK — the PR body" "$good"$'\n'"Screenshots: $drive"$'\n'"Own pictures: the sheet after a tap" "$ui"
