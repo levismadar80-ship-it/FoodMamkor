@@ -366,7 +366,7 @@ export default function BottomNav() {
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
           className="relative mx-auto flex h-[3.75rem] w-full max-w-screen-sm items-stretch gap-2.5">
           {/* The tabs are one group; the cart stands apart after them. */}
-          <div className="pointer-events-auto min-w-0 flex-1 rounded-full border border-border/60 bg-surface p-1 shadow-floating-bar">
+          <div className="pointer-events-auto min-w-0 flex-1 rounded-full border border-border/60 bg-surface p-1 shadow-lg">
           <div className="relative flex h-full items-stretch justify-between gap-[var(--bottom-tab-gap)] [--bottom-tab-gap:0.125rem]">
           {/* One moving background, not one fading background per icon. The
               absolute track shares the links' padding and gap. Logical start

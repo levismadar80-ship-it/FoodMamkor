@@ -52,7 +52,7 @@ export default function BottomNavCart({ current, labelClassName }) {
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
-      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 flex-col items-center justify-center gap-px rounded-full border border-border/60 bg-surface shadow-floating-bar transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${current ? "text-primary ring-2 ring-primary ring-offset-2 ring-offset-background" : "text-fg-muted"}`}
+      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 flex-col items-center justify-center gap-px rounded-full border border-border/60 bg-surface shadow-lg transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${current ? "text-primary ring-2 ring-primary ring-offset-2 ring-offset-background" : "text-fg-muted"}`}
     >
       <span
         data-nav-cart-bag=""

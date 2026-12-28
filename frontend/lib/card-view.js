@@ -7,8 +7,6 @@
  *           <html data-card-view> (app/globals.css), which the script in <head>
  *           sets before the first paint, so a returning visitor's list does not
  *           change shape after it is drawn.
- *           Also: whether the map was opened from a list, so its way back is the
- *           browser's own Back, to the same place in the list.
  * Does NOT: change anything from md up.
  * Related:  components/BusinessListBar.jsx (the control),
  *           components/BusinessCardGrid.jsx (the lists that follow it),
@@ -54,31 +52,3 @@ export function useIsLargeCard() {
   const phone = useMediaQuery("(max-width: 767.98px)") === true;
   return follows && phone && view === LARGE;
 }
-
-const FRESH_MS = 15_000;
-let leftListAt = 0;
-
-/** A list's own map button was tapped. */
-export const noteLeftListForMap = () => {
-  leftListAt = Date.now();
-};
-
-/** This place in the browser's history, with the filters it shows in any order. */
-const here = () => {
-  const entry = /** @type {{ navigation?: { currentEntry?: { key: string } } }} */ (/** @type {unknown} */ (window)).navigation?.currentEntry?.key;
-  return `${entry ?? window.history.length} ${[...new URLSearchParams(window.location.search)].map(String).sort().join("&")}`;
-};
-let openedFromList = "";
-
-/** The map is on screen: remember this place if a list's map button led to it.
- *  Kept here and not in the component, because the map is hidden and shown again
- *  (Back from a business) and its line is drawn anew between its states. */
-export const noteMapOpened = () => {
-  if (Date.now() - leftListAt < FRESH_MS) openedFromList = here();
-  // Without entry keys (older Safari) a later visit could look like this one.
-  else if (!("navigation" in window)) openedFromList = "";
-  leftListAt = 0;
-};
-
-/** Is one step Back the list, as it was left, with the same filters? */
-export const listIsOneBack = () => openedFromList === here();
