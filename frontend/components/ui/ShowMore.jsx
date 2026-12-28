@@ -49,6 +49,7 @@ const SIZE_CLASSES = {
  *   className?: string,
  *   "data-testid"?: string,
  *   "aria-controls"?: string,
+ *   "aria-label"?: string,
  * }} props
  */
 export default function ShowMore(props) {
@@ -59,6 +60,7 @@ export default function ShowMore(props) {
       onClick={onClick}
       busy={busy}
       disabled={disabled}
+      aria-label={props["aria-label"]}
       aria-expanded={expanded}
       aria-controls={props["aria-controls"]}
       data-testid={props["data-testid"]}
