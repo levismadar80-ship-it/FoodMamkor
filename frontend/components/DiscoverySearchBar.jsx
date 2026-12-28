@@ -9,11 +9,13 @@ import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 // One width for every city, so the magnifier after it stays where it is when the
-// city changes (Sapir 28/12). No line between them on a phone: the green city and
-// the grey search are told apart without one (Sapir 28/12: «הקו קצת מפריע לי»).
+// city changes (Sapir 28/12). On a phone a dot stands between them,
+// not a line (Sapir 28/12: «הקו קצת מפריע לי», «רק תוסיף את הנקודה»). It is drawn, not
+// typed, so it is not part of the city's name; under 360px there is no room for it.
 // After it: 84px for «חיפוש», or 46px for the magnifier alone (320px), and 44px for the
 // filter, kept also on a page without one so the search starts in one place everywhere.
-const PHONE_CITY_CLASS = "w-[max(min(6.75rem,calc(100%-128px)),min(5.875rem,calc(100%-90px)))] ps-2 pe-1";
+const PHONE_CITY_CLASS = "w-[max(min(6.75rem,calc(100%-128px)),min(5.875rem,calc(100%-90px)))] ps-2 max-[359px]:pe-1";
+const PHONE_DOT = "pointer-events-none -me-[6px] flex min-w-1 flex-1 justify-center text-fg-muted before:size-1 before:shrink-0 before:rounded-full before:bg-current max-[359px]:hidden";
 // Smaller words before a second line: «תל אביב-יפו» stays on one line under 375px,
 // and «מודיעין-מכבים-רעות» is whole in two.
 const cityTextSize = (/** @type {string} */ place) =>
@@ -119,6 +121,7 @@ export default function DiscoverySearchBar({
           {/* pointer-events-none: a press belongs to the button, which stays,
               whatever words are swapped under it while the page loads. */}
           <span className={`pointer-events-none min-w-0 text-start leading-tight line-clamp-2${wide ? "" : cityTextSize(place)}`}>{shownPlace}</span>
+          {!wide && <span aria-hidden="true" data-city-dot="" className={PHONE_DOT} />}
         </Pressable>
       )}
       <Pressable
