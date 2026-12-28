@@ -31,8 +31,10 @@ MAX_PAGES = 3
 # A window draws the shared Dialog, a sheet on a phone (Popover), the shared
 # «are you sure?» question, or is a dialog itself. Not a mention in a comment.
 WINDOW = re.compile(
-    r"""<[Dd]ialog\b|(?<!\[)role=\{?["'](?:alert)?dialog["']|\bsheetOnMobile\b|\buseAskFirst\("""
+    r"""<[Dd]ialog\b|(?<!\[)role=\{?["'](?:alert)?dialog["']|\bsheetOnMobile\b|\buseAskFirst\(|\bfixed inset-0\b"""
 )
+# Drawn over the page in a way the list can't name: `report` shows them for a person to judge.
+OVER = re.compile(r"\bcreatePortal\(")
 # «I checked everything», as a PR body writes it, and the line that backs it with numbers.
 _DONE = r"(?:\b(?:checked|reviewed|opened|photographed|looked at)\b|נבדקו|נבדק|בדקתי|צילמתי)"
 _WHOLE = (
@@ -45,8 +47,23 @@ CLAIM = re.compile(rf"(?i){_DONE}[^.\n]{{0,40}}{_WHOLE}|{_WHOLE}[^.\n]{{0,40}}{_
 NO_CLAIM = re.compile(
     r"(?i)\b(?:not|never|must|should|need|needs|will|when|if|before|unless|whether|that)\b|n't\b|(?<!\w)(?:לא|צריך|צריכים|חייב|אם|לפני|כש\w+)(?!\w)"
 )
+# «Checked: 158 of 160 pages, not checked: /dev/a, /dev/b»
 COUNTED = re.compile(
-    r"(?im)^[>\s\-\[\]x]*checked:\W*(?:\d+ ?(?:of|/|מתוך) ?\d+\b.*\bnot checked:[ \t]*\S|n/a\W+\w.{9,})"
+    r"(?im)^[>\s\-\[\]x]*checked:\W*(\d+) ?(?:of|/|מתוך) ?(\d+)\b([^\n]*?)\bnot checked:([^\n]*)$"
+)
+CHECKED_NA = re.compile(r"(?im)^[>\s\-\[\]x]*checked:\W*n/a\W+\w.{9,}")
+NONE = re.compile(r"(?i)^\W*(?:none|nothing|אין)?\W*$")
+QUOTED = re.compile(r"«[^»\n]*»|“[^”\n]*”|\"[^\"\n]*\"|`[^`\n]*`|(?m:^>.*$)")
+SCOPES = {
+    "page": re.compile(
+        r"(?i)\bpages?\b|\bwhole site\b|העמודים|עמודים|הדפים|דפים|כל האתר"
+    ),
+    "part": re.compile(r"(?i)\b(?:components?|parts?)\b|הרכיבים|רכיבים"),
+    "window": re.compile(r"(?i)\bwindows?\b|החלונות|חלונות"),
+}
+# «All pages this PR changed»: a part of the site, so its total is not the tracker's.
+LIMITED = re.compile(
+    r"(?i)\b(?:chang\w+|touch\w+|affected|edited|moved|new|this PR|the PR|these|listed|under|admin|dashboard)\b|ששונו|שהשתנו|ב-?PR|שנגע"
 )
 # A quoted text is kept whole, so accept="image/*" opens no comment.
 COMMENT = re.compile(
@@ -137,6 +154,20 @@ def windows_on_disk(base: Path) -> dict[str, str]:
     return out
 
 
+def over_the_page(base: Path) -> list[str]:
+    """Files that draw over the page and are not on the windows list."""
+    known = set(windows_on_disk(base).values())
+    return [
+        path
+        for top in ("app", "components", "lib")
+        for f in sorted((base / "frontend" / top).rglob("*"))
+        if f.suffix in CODE
+        and (path := str(f.relative_to(base))) not in known
+        and not path.startswith(UI)
+        and OVER.search(COMMENT.sub(r"\1", f.read_text(encoding="utf-8")))
+    ]
+
+
 def git(base: Path, *args: str) -> str | None:
     got = subprocess.run(
         ["git", "-c", "core.quotepath=off", *args],
@@ -206,18 +237,68 @@ def pr_notes(base: Path, rows: list[dict], body: str, changed: set[str]) -> list
     )
 
 
-def claim(body: str) -> str:
-    """The sentence that says everything was checked, when no
-    `Checked: N of M, not checked: …` (or `Checked: n/a, <why>`) line backs it;
-    empty otherwise."""
+def scope_of(text: str) -> str:
+    """Which list a sentence or a count talks about; empty when it names none, or two."""
+    named = [k for k, words in SCOPES.items() if words.search(text)]
+    return named[0] if len(named) == 1 else ""
+
+
+def count_fault(n: int, m: int, rest: str) -> str:
+    """What is wrong with the numbers of one `Checked:` line, read alone."""
+    if n > m:
+        return f"{n} of {m} is more than there is"
+    if n < m and NONE.match(rest):
+        return f"{m - n} were not checked and the line does not name them"
+    if n == m and not NONE.match(rest):
+        return (
+            f"{n} of {m} is all of them, and the line names some that were not checked"
+        )
+    return ""
+
+
+def list_fault(scope: str, m: int, rest: str, rows: list[dict]) -> str:
+    """A claim about the whole site against the tracker: its total, and every
+    row nobody recorded must be named as not checked."""
+    looks = {r["item"]: r for r in rows if r["kind"] == scope and r["check"] == "look"}
+    if m != len(looks):
+        return f"the tracker lists {len(looks)} {scope} rows, not {m}"
+    named = {w.strip(" .,;()") for w in re.split(r"[,;\s]+", rest)} & set(looks)
+    unseen = {i for i, r in looks.items() if r["result"] == "unchecked"} - named
+    if unseen:
+        return (
+            f"{len(unseen)} {scope} rows are «unchecked» in the tracker and not named, "
+            f"such as {min(unseen)}"
+        )
+    return ""
+
+
+def claim(body: str, rows: list[dict]) -> str:
+    """Why a sentence that says everything was checked is not backed by numbers;
+    empty when it is, or when nothing claims it. `Checked: n/a, <why>` answers
+    only for a quoted sentence, never for the PR's own claim."""
+    if CHECKED_NA.search(re.sub(r"[*_`]", "", body)):
+        body = QUOTED.sub("", body)
     plain = re.sub(r"[*_`]", "", body)
-    if COUNTED.search(plain):
-        return ""
+    counts = [
+        (int(c[1]), int(c[2]), c[3], c[4].strip()) for c in COUNTED.finditer(plain)
+    ]
     # A sentence wrapped over two lines is one sentence; a list item starts a new one.
-    joined = re.sub(r"(?<=[^\n.])\n(?=[^\n#>|\-\s])", " ", plain)
+    joined = re.sub(r"(?<=[^\n.])\n(?=[^\n#>|\-\s])", " ", COUNTED.sub("\n", plain))
     for sentence in re.split(r"\n|\.(?=\s|$)", joined):
-        if CLAIM.search(sentence) and not NO_CLAIM.search(sentence):
-            return sentence.strip()[:120]
+        if not CLAIM.search(sentence) or NO_CLAIM.search(sentence):
+            continue
+        scope, why = scope_of(sentence), "no count line for it"
+        for n, m, words, rest in counts:
+            of = scope_of(words)
+            if scope and of != scope and (of or len(counts) > 1):
+                continue  # A count of another list answers another sentence.
+            why = count_fault(n, m, rest)
+            if not why and scope and not LIMITED.search(sentence):
+                why = list_fault(scope, m, rest, rows)
+            if not why:
+                break
+        if why:
+            return f"«{sentence.strip()[:120]}»: {why}"
     return ""
 
 

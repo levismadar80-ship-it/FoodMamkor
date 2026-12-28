@@ -24,7 +24,7 @@ A pass over more than one page or part starts from the checks tracker:
 `python scripts/ops/check_tracker.py view` (pages, shared parts, windows, states;
 [docs/checks/README.md](../../../docs/checks/README.md)). A page or part that
 has no row gets one first. Mark each row after you looked, and end the report
-with the line `Checked: N of M, not checked: <names, or none>`. A list you wrote yourself
+with the line `Checked: N of M pages, not checked: <names, or none>`. A list you wrote yourself
 does not count (Sapir 28/12/2026: a sweep missed 82 of 160 pages that way).
 
 ### Is there already a picture?

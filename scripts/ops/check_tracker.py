@@ -619,6 +619,7 @@ def self_test() -> int:
     for how in (
         '<div role="dialog" />',
         "<Popover sheetOnMobile />",
+        '<div className="fixed inset-0 z-40" />',
         "const ask = useAskFirst();",
         '<input accept="image/*" />\n<Dialog open />\n{/* x */}',
     ):
@@ -626,25 +627,7 @@ def self_test() -> int:
         expect(f"window: {how}", base_rows, page="lib/ask has no row", files=one)
     window = line("components/Buy", kind="window")
     expect("a window with its row", [*base_rows, ui, window], files=drawn)
-    for body, wanted in (
-        ("All pages were checked.", True),
-        ("בדקתי את כל העמודים", True),
-        ("All 160 pages checked.\nChecked: 158 of 160, not checked: /dev/x", False),
-        ("Everything was checked.", True),
-        ("I checked all of the\npages on a phone.", True),
-        ("All shared parts checked", True),
-        ("צילמתי את כל 160 העמודים", True),
-        ("Not all pages were checked.", False),
-        ("Every page must be reviewed before release.", False),
-        ("Checked that every button has a label.", False),
-        ("All pages checked.\n- **Checked:** 158/160, **not checked:** —", False),
-        ("All pages checked.\nChecked: 158 of 160", True),
-        ("All pages checked.\nChecked: n/a, a quote from the card", False),
-        ("Every page has a row.", False),
-        ("Checked the login page.", False),
-    ):
-        if bool(changes.claim(body)) != wanted:
-            fails.append(f"claim «{body}»: wanted {wanted}")
+    fails += claim_faults()
     expect("part removed", [*base_rows, part], page="ui/Button has a row but no part")
 
     expect("blank line", [base_rows[0], "", *base_rows[1:]], "blank line")
@@ -862,6 +845,75 @@ def changes_self_test(tree: Callable, line: Callable, ok: dict) -> list[str]:
     return fails
 
 
+def claim_faults() -> list[str]:
+    """The claim check: each body, and the words its answer must hold («» = no fault)."""
+    looks = [("page", i, "passed") for i in ("/", "/a")] + [
+        ("page", "/dev", "unchecked"),
+        ("part", "ui/A", "passed"),
+        ("window", "lib/w", "unchecked"),
+    ]
+    rows = [{"kind": k, "item": i, "check": "look", "result": r} for k, i, r in looks]
+    seen = [{**r, "result": "passed"} for r in rows]
+    done, no = "All pages checked.\nChecked: ", "no count line"
+    fails = []
+    for body, want, data in (
+        ("All pages were checked.", no, rows),
+        ("בדקתי את כל העמודים", no, rows),
+        ("Everything was checked.", no, rows),
+        ("I checked all of the\npages on a phone.", no, rows),
+        ("All shared parts checked", no, rows),
+        ("צילמתי את כל 160 העמודים", no, rows),
+        (done + "2 of 3", no, rows),
+        ("Not all pages were checked.", "", rows),
+        ("Every page must be reviewed before release.", "", rows),
+        ("Checked that every button has a label.", "", rows),
+        ("Every page has a row.", "", rows),
+        ("Checked the login page.", "", rows),
+        # The numbers alone.
+        (done + "4 of 3, not checked: none", "more than there is", seen),
+        (done + "2 of 3, not checked: —", "does not name", rows),
+        (done + "2 of 3, not checked: none", "does not name", rows),
+        (done + "2 of 3, not checked:", "does not name", rows),
+        (done + "3 of 3, not checked: /dev", "all of them", seen),
+        # Against the tracker.
+        (done + "2 of 3 pages, not checked: /dev", "", rows),
+        ("All pages checked.\n- **Checked:** 2/3, **not checked:** `/dev`", "", rows),
+        (done + "3 of 3 pages, not checked: none", "", seen),
+        (done + "3 of 3 pages, not checked: none", "«unchecked»", rows),
+        (done + "2 of 3 pages, not checked: a page", "such as /dev", rows),
+        (done + "9 of 9 pages, not checked: none", "lists 3", seen),
+        # A count of another list is no answer.
+        (done + "1 of 1 parts, not checked: none", no, seen),
+        (
+            done + "3 of 3 pages, not checked: none\nAll windows checked.",
+            no,
+            seen,
+        ),
+        # A part of the site has its own total; its numbers still have to add up.
+        (
+            "All pages this PR changed were checked.\nChecked: 5 of 5 pages, not checked: none",
+            "",
+            rows,
+        ),
+        (
+            "All pages this PR changed were checked.\nChecked: 6 of 5 pages, not checked: none",
+            "more than there is",
+            rows,
+        ),
+        # n/a answers for a quote only.
+        (
+            "The card says «all pages checked».\nChecked: n/a, a quote from the card",
+            "",
+            rows,
+        ),
+        (done + "n/a, a quote from the card", no, rows),
+    ):
+        got = changes.claim(body, data)
+        if (want not in got) if want else got:
+            fails.append(f"claim «{body}»: wanted «{want}», got «{got}»")
+    return fails
+
+
 def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
     names = changes.pr_notes(
         base,
@@ -877,12 +929,13 @@ def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
             f'"{name}" look passed|found --evidence <link> --commit <sha>. Not a check of the whole page? '
             "Add to the PR body: Tracked: n/a, <why>"
         )
-    said = changes.claim(body.read_text(encoding="utf-8"))
+    said = changes.claim(body.read_text(encoding="utf-8"), load(base))
     if said:
         print(
-            f"{'FAIL' if blocking else 'WARNING (blocks from ' + PR_BLOCK_FROM + ')'} the PR body says «{said}» with no count. "
-            "Take the list from the code (check_tracker.py view) and add the line: "
-            "Checked: N of M, not checked: <names, or none>. Not a claim? Checked: n/a, <why>"
+            f"{'FAIL' if blocking else 'WARNING (blocks from ' + PR_BLOCK_FROM + ')'} the PR body says {said}. "
+            "Take the list from the code (check_tracker.py view), mark what was looked at, and add: "
+            "Checked: N of M pages|parts|windows, not checked: <names, or none>. "
+            "Only a quote? Put it in quotation marks and add Checked: n/a, <why>"
         )
     return 1 if (names or said) and blocking else 0
 
@@ -970,6 +1023,9 @@ def main(argv: list[str]) -> int:
     print(f"עמודים שהשתנו מאז שנבדקו: {len(changed)}.")
     stale = stale_part(changed, unread, changes.unrecorded(rows, known))
     stale += skills.part(a.base, rows)
+    if over := changes.over_the_page(a.base):
+        stale += ["## מצויר מעל העמוד ולא ברשימת החלונות", ""]
+        stale += [f"- {f}" for f in over] + [""]
     print(report(rows, days, a.today, runs, a.next, stale), end="")
     return 4 if any(problem == "unread" for problem, _ in runs or []) else 0
 
