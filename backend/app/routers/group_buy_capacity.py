@@ -223,7 +223,7 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
-                "group_buy_already_joined", "ההצטרפות לקבוצת הרכישה הזאת כבר קיימת"
+                "group_buy_already_joined", "אתם כבר בקבוצת הרכישה הזאת"
             ),
         )
     waiting = (
@@ -238,7 +238,7 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(
-                "group_buy_waitlist_already_joined", "ההרשמה לרשימת ההמתנה כבר קיימת"
+                "group_buy_waitlist_already_joined", "אתם כבר ברשימת ההמתנה"
             ),
         )
     if capacity.waitlist_count(db, gb.id) >= capacity.WAITLIST_MAX:

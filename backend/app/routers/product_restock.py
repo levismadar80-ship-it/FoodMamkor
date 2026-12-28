@@ -34,8 +34,8 @@ router = APIRouter(
 NOT_FOUND_DETAIL = "מוצר לא נמצא"
 IN_STOCK_DETAIL = "המוצר במלאי, ואפשר להזמין אותו עכשיו"
 CAP_DETAIL = (
-    f"אפשר לחכות לעד {product_restock.MAX_OPEN_RESTOCK_REQUESTS} מוצרים בבת אחת. "
-    "כדי להוסיף עוד, אפשר לבטל עדכון על מוצר אחר."
+    f"כבר ביקשתם עדכון על {product_restock.MAX_OPEN_RESTOCK_REQUESTS} מוצרים, "
+    "וזה המקסימום. כדי להוסיף מוצר, בטלו עדכון על מוצר אחר."
 )
 
 
