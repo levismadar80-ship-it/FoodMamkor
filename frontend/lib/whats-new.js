@@ -105,6 +105,11 @@ export const TOP_UPDATES = 3;
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  {
+    version: "1.5.54", key: "v1_5_54", date: "2026-12-28", items: 6,
+    areas: ["dashboard", "products", "orders", "orders", "orders", "page"],
+    tools: ["/producer/dashboard/punch-card"],
+  },
   { version: "1.5.53", key: "v1_5_53", date: "2026-12-28", items: 2, areas: ["page", "orders"] },
   // 1.5.51 (26/12): i0 certificate_badges, i1 faq_answers, i2 primary_cta
   // (TikTok). Wording approved by Sapir word for word on 25/12; the English

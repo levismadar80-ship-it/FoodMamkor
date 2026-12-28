@@ -34,6 +34,7 @@ import { newToolHrefs, NEW_TOOL_DAYS, WHATS_NEW_RELEASES } from "@/lib/whats-new
 import { useFirstMoment } from "@/hooks/useFirstMoment";
 import { israelToday } from "@/lib/israel-date";
 import FirstMomentCard from "@/components/producer/FirstMomentCard";
+import { ToolRow } from "@/components/producer/ToolGroupCard";
 import NewToolPill from "@/components/producer/NewToolPill";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
@@ -217,6 +218,9 @@ describe("new tools («חדש» pill)", () => {
     ];
     const page = files.map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n");
     const pilled = new Set([...page.matchAll(/<NewToolPill href="([^"]+)"/g)].map((m) => m[1]));
+    // The tools page also delegates its pill to ToolRow. Verify the rendered
+    // row below before counting the literal destinations on this page.
+    for (const [, href] of page.matchAll(/<ToolRow\s+href="([^"]+)"/g)) pilled.add(href);
     expect(pilled.size).toBeGreaterThan(0);
     for (const r of WHATS_NEW_RELEASES) for (const href of r.tools ?? []) expect(pilled).toContain(href);
   });
@@ -227,6 +231,20 @@ describe("new tools («חדש» pill)", () => {
     expect(newToolHrefs(day0 + NEW_TOOL_DAYS * DAY, list).has("/a")).toBe(true);
     expect(newToolHrefs(day0 + (NEW_TOOL_DAYS + 1) * DAY, list).size).toBe(0);
     expect(newToolHrefs(day0 - DAY, list).has("/a")).toBe(false);
+  });
+
+  it("ToolRow shows the pill only for the destination announced today", () => {
+    const href = "/producer/dashboard/punch-card";
+    toolsMock.list = [rel(israelToday(), [href])];
+    const Icon = () => null;
+    wrap(
+      <>
+        <ToolRow href={href} testId="new-row" Icon={Icon} title="Loyalty" sub="" />
+        <ToolRow href="/producer/dashboard/offer" testId="old-row" Icon={Icon} title="Offers" sub="" />
+      </>,
+    );
+    expect(screen.getByTestId("new-row")).toHaveTextContent("חדש");
+    expect(screen.getByTestId("old-row")).not.toHaveTextContent("חדש");
   });
 
   it("the pill shows on a new tool's tile only", () => {
