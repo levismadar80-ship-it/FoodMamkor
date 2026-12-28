@@ -15,10 +15,9 @@ import useTextOffers from "@/hooks/useTextOffers";
 import { factOffers, movedSentence, valueOffers, withoutSentence } from "@/lib/text-offers";
 import { DescriptionCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 
-vi.mock("@/i18n/navigation", async () => {
-  const { createElement } = await import("react");
-  return { Link: ({ children, href, ...props }) => createElement("a", { href, ...props }, children) };
-});
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
+}));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -59,19 +58,19 @@ function renderPage(profile, props = {}) {
     </NextIntlClientProvider>,
   );
 }
+/** Lets the save and the page reseed that a click starts finish. */
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 const box = () => screen.getByDisplayValue((v) => v === server.description || v.startsWith("מאפייה"), { selector: "textarea" });
 const write = (text) => fireEvent.change(box(), { target: { value: text } });
-/** A click, and what it asked for answered. */
-const click = async (el) => {
-  fireEvent.click(el);
-  await act(() => Promise.resolve());
-};
 const save = async () => {
-  await click(screen.getByRole("button", { name: D.save_cta }));
+  fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
+  await settle();
 };
 const hide = async (row, label) => {
-  await click(within(screen.getByTestId(`text-offer-${row}`)).getByRole("button", { name: /אפשרויות/ }));
-  await click(await screen.findByRole("menuitem", { name: label }));
+  fireEvent.click(within(screen.getByTestId(`text-offer-${row}`)).getByRole("button", { name: /אפשרויות/ }));
+  await settle();
+  fireEvent.click(await screen.findByRole("menuitem", { name: label }));
+  await settle();
 };
 const draftIs = (draft) => api.post.mockResolvedValue({ data: { draft: { ...EMPTY_DRAFT, ...draft } } });
 
@@ -119,7 +118,8 @@ describe("offers after a save (MEH-2572)", () => {
     await hide(`fact-${shown}`, he.dashboard.producer.questions.not_relevant);
     expect(await screen.findByTestId(`text-offer-fact-${waiting[0]}`)).toBeInTheDocument();
     expect(server.dismissed_hints).toEqual([`about:${shown}`]);
-    await click(within(screen.getByTestId("text-offers-undo")).getByRole("button"));
+    fireEvent.click(within(screen.getByTestId("text-offers-undo")).getByRole("button"));
+    await settle();
     expect(await screen.findByTestId(`text-offer-fact-${shown}`)).toBeInTheDocument();
     expect(server.dismissed_hints).toEqual([]);
   });
@@ -129,12 +129,14 @@ describe("offers after a save (MEH-2572)", () => {
     renderPage({ description: OPENING });
     write(`${OPENING} ${PHONE_LINE}`);
     await save();
-    await click(within(await screen.findByTestId("text-offer-value-phone")).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
+    fireEvent.click(within(await screen.findByTestId("text-offer-value-phone")).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
+    await settle();
     await screen.findByTestId("text-offer-move-phone");
     await hide("move-phone", O.move_keep);
     expect(screen.queryByTestId("text-offer-move-phone")).not.toBeInTheDocument();
     expect(server.description).toContain("052-1234567");
-    await click(within(screen.getByTestId("text-offers-undo")).getByRole("button"));
+    fireEvent.click(within(screen.getByTestId("text-offers-undo")).getByRole("button"));
+    await settle();
     expect(screen.getByTestId("text-offer-move-phone")).toBeInTheDocument();
   });
 
@@ -165,18 +167,21 @@ describe("accept, then move the sentence out", () => {
     await save();
     const row = await screen.findByTestId("text-offer-value-phone");
     expect(server.phone).toBeUndefined();
-    await click(within(row).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
+    fireEvent.click(within(row).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
+    await settle();
     expect(server.phone).toBeTruthy();
     expect(server.description).toBe(text);
 
     const move = await screen.findByTestId("text-offer-move-phone");
     expect(move).toHaveTextContent("052-1234567");
-    await click(within(move).getByRole("button", { name: new RegExp(`^${O.move_cta}:`) }));
+    fireEvent.click(within(move).getByRole("button", { name: new RegExp(`^${O.move_cta}:`) }));
+    await settle();
     expect(server.description).toBe(OPENING);
     expect(box()).toHaveValue(OPENING);
     expect(api.post).toHaveBeenCalledTimes(1);
 
-    await click(within(screen.getByTestId("text-offers-undo")).getByRole("button"));
+    fireEvent.click(within(screen.getByTestId("text-offers-undo")).getByRole("button"));
+    await settle();
     expect(server.description).toBe(text);
     expect(screen.queryByTestId("text-offer-move-phone")).not.toBeInTheDocument();
   });
@@ -187,7 +192,8 @@ describe("accept, then move the sentence out", () => {
     write(`${OPENING} ${PHONE_LINE}`);
     await save();
     const row = await screen.findByTestId("text-offer-value-phone");
-    await click(within(row).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
+    fireEvent.click(within(row).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
+    await settle();
     expect(server.phone).toBeUndefined();
     expect(screen.getByText(he.page_fill.blocked)).toBeInTheDocument();
   });
@@ -229,8 +235,10 @@ describe("nothing she typed or saved is written over", () => {
     renderPage({ description: OPENING });
     write(`${OPENING} ${PHONE_LINE}`);
     await save();
-    await click(within(await screen.findByTestId("text-offer-value-phone")).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
-    await click(within(await screen.findByTestId("text-offer-move-phone")).getByRole("button", { name: new RegExp(`^${O.move_cta}:`) }));
+    fireEvent.click(within(await screen.findByTestId("text-offer-value-phone")).getByRole("button", { name: new RegExp(`^${O.value_cta}:`) }));
+    await settle();
+    fireEvent.click(within(await screen.findByTestId("text-offer-move-phone")).getByRole("button", { name: new RegExp(`^${O.move_cta}:`) }));
+    await settle();
     expect(screen.getByTestId("text-offers-undo")).toBeInTheDocument();
     write(`${OPENING} אופים כל בוקר.`);
     await save();

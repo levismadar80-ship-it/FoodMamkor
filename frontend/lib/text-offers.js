@@ -41,7 +41,7 @@ export const OFFER_TARGET = {
 };
 const FACT_CODES = ABOUT_HINT_CODES.filter((code) => code !== "kashrut" && OFFER_TARGET[code]);
 
-const SENTENCE_END = /((?<![.!?])[.!?]+(?:\s+|$)|\n+)/;
+const SENTENCE_END = /((?<![.!?])[.!?]+(?:\s+|$)|(?<!\s)\n+)/;
 /** @param {string} text @returns {string[]} [sentence, separator, sentence, …] */
 const splitSentences = (text) => text.split(SENTENCE_END);
 /** @param {string} text */
@@ -52,14 +52,14 @@ const SAYS_NO = /(?<![א-ת])ו?(?:לא|אין|בלי|ללא|איננו|אינה
 /** @param {string} text */
 const saidYes = (text) => text.split(/([,;.!?\n])/).map((part) => (SAYS_NO.test(part) ? " " : part)).join("");
 
-const AMOUNT = /\d[,.]*\s?(?:₪|ש["״]ח|שקל)|₪\s?\d/; // guard-ok: reads the shekel sign in Hebrew text the owner typed
+const AMOUNT = /(?<![\d,.])\d[\d,.]*\s?(?:₪|ש["״]ח|שקל)|₪\s?\d/; // guard-ok: reads the shekel sign in Hebrew text the owner typed
 /** What goes stale in a text, and has a place of its own. An amount next to
  * «משלוח», «תוספת» or «מינימום» is a fee, an add-on or a threshold, not a price.
  * @type {Array<{ code: string, in: (sentence: string) => boolean }>} */
 const STALE = [
   { code: "price", in: (s) => AMOUNT.test(s) && !/משלוח|תוספת|מינימ|מעל|החל מהזמנה/.test(s) },
   { code: "promo", in: (s) => /(?<![א-ת])ב?(?:מבצע(?:ים)?|הנחה|הנחות|קופון)(?![א-ת])|1\+1/.test(s) },
-  { code: "link", in: (s) => /https?:\/\/|www\.|[\w-]\.(?:co\.il|com|net|org\.il)(?![\w@])/i.test(s.replace(/(?<!\S)[^\s@]+@\S+/g, "")) },
+  { code: "link", in: (s) => /https?:\/\/|www\.|(?<![\w-])[\w-]+\.(?:co\.il|com|net|org\.il)(?![\w@])/i.test(s.replace(/(?<!\S)\S+@\S+/g, "")) },
 ];
 
 /** The owner's payload with the names the shared rules read: GET /producers/me
