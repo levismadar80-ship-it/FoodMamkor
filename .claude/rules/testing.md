@@ -160,10 +160,10 @@ string on that screen, the old ones next to the new, never the code). As a
 business owner or a customer it says in its own words what each string asks or
 tells, and which words can go without losing anything (COPY_STYLE.md §9, four
 questions). A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
-points at nothing on the screen, is rewritten and read again. The PR body
-records it: `Cold read: <who read, which screens, N strings, M fixed>`; a finding
-left for later names its card there (MEH-4844)
-(`hebrew-copy-skills-guard.sh`).
+points at nothing on the screen, is rewritten and read again. A reader that did
+not write them also judges the new strings by COPY_STYLE.md §10. The PR body:
+`Cold read: <who read, screens, N strings, K judged, M fixed>`; a finding left
+for later names its card (`hebrew-copy-skills-guard.sh`).
 
 **RED-tier PRs: Sonnet first (Sapir 15/12, 25/12/2026).** A review that is owed on
 a RED-tier PR (ADR-016) runs as **narrow Sonnet passes**: each gets one question

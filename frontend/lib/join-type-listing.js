@@ -17,11 +17,12 @@ import { fetchLandingCategories } from "@/lib/landing-listing";
 /**
  * The type's listed businesses; null when the read failed.
  * @param {import("@/lib/join-types").JOIN_TYPES[number]} entry
+ * @param {{ signal?: AbortSignal }} [options] the caller's own time limit
  */
-export async function typeBusinessesOrNull(entry) {
+export async function typeBusinessesOrNull(entry, options) {
   try {
-    const query = joinTypeQuery(entry, await fetchLandingCategories());
-    return query ? await fetchStripOrNull(query) : [];
+    const query = joinTypeQuery(entry, await fetchLandingCategories(options));
+    return query ? await fetchStripOrNull(query, options) : [];
   } catch {
     return null;
   }
@@ -32,8 +33,9 @@ export async function typeBusinessesOrNull(entry) {
  * results until it has some to show. Only a known count decides: a failed
  * read keeps the page indexable (one API blip must not drop it, MEH-1754).
  * @param {import("@/lib/join-types").JOIN_TYPES[number]} entry
+ * @param {{ signal?: AbortSignal }} [options]
  */
-export async function isJoinTypeIndexable(entry) {
-  const listed = await typeBusinessesOrNull(entry);
+export async function isJoinTypeIndexable(entry, options) {
+  const listed = await typeBusinessesOrNull(entry, options);
   return listed === null || listed.length >= RECENT_MIN;
 }
