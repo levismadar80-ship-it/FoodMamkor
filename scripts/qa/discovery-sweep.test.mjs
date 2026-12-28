@@ -6,8 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
-import { formatIndex, launchChromium, resolveCommit } from "./screens.mjs";
-import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture, sitemapPaths, installBoundedRoutes, coverageByWidth, isPicture, reuseRefused } from "./discovery-sweep.mjs";
+import { formatIndex, isPicture, launchChromium, resolveCommit } from "./screens.mjs";
+import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths, sweepTarget, checkedDemoState, navigationProblem, exactStagingContext, verifyStagingDemoRole, readDemoFixture, sitemapPaths, installBoundedRoutes, coverageByWidth, reuseRefused } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
 

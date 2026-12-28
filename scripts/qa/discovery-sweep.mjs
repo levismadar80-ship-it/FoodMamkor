@@ -19,7 +19,7 @@
 //           Every page is measured, but one with a current picture in the
 //           shared set (scripts/qa/screens.mjs check) is not photographed
 //           again at 390 or 1280 (Sapir 24/12 and 28/12). A page with a
-//           finding is photographed as it is now; its earlier picture is
+//           finding at that width is photographed as it is now; its earlier picture is
 //           named for reference only. An address that is not local needs
 //           --commit, equal to this checkout, or no picture counts as
 //           current. The set holds no tablet pictures.
@@ -259,18 +259,6 @@ export function reuseRefused({ local, commit }, head = localCommit()) {
   return resolveCommit(commit) === head ? null : `the address runs ${resolveCommit(commit)} and this checkout is ${head ?? "edited and not committed"}`;
 }
 
-/** The file is a whole JPEG or PNG: right first bytes and right last ones. */
-export function isPicture(file) {
-  let b;
-  try {
-    b = readFileSync(file);
-  } catch {
-    return false;
-  }
-  const ends = (head, tail) => b.length > head.length + tail.length && b.subarray(0, head.length).equals(head) && b.subarray(-tail.length).equals(tail);
-  return ends(Buffer.from("ffd8ff", "hex"), Buffer.from("ffd9", "hex")) || ends(Buffer.from("89504e470d0a1a0a", "hex"), Buffer.from("49454e44ae426082", "hex"));
-}
-
 /** A picture with a hole in it: not a picture of the page, so it is not shared. */
 const HOLE = /Still loading|Broken image|visual resource/;
 const hole = (r) => r.partial || r.problems.some((p) => HOLE.test(p));
@@ -451,7 +439,7 @@ async function main() {
     const ask = Object.assign([...routes], { all });
     const refused = reuseRefused(a);
     if (refused) console.log(`no earlier picture counts as current: ${refused}`);
-    const rows = refused ? [] : readStore(storeDir()).filter((r) => isPicture(r.abs));
+    const rows = refused ? [] : readStore(storeDir());
     const since = changeReader(ROOT);
     const lines = plan({ routes: ask, rows, since, viewer: "guest", data: a.local ? "local demo" : "live content" });
     if (a.shots) for (const { current } of lines) if (current) pictured.set(`${current.route} ${current.width}`, { file: current.abs, commit: current.commit, taken: current.taken });
@@ -544,8 +532,6 @@ async function main() {
         if (a.shots && !row.picture) await photograph();
         const r = await screenChecks(page, `${vpName} ${path}`);
         row.problems.push(...r.problems);
-        // The earlier picture may show other content: a finding gets its own.
-        if (a.shots && row.picture && r.problems.length) await photograph();
         row.metrics = { ...r.discovery.metrics, placementMeasured: r.placement.metrics.measured, keyActions: r.placement.metrics.keyActions };
         // Controls and layout at this width, compared across widths at the end.
         const lay = await collectLayout(page, { openSheet: a.local });
@@ -564,6 +550,13 @@ async function main() {
           const st = await discoveryStates(page, { interactive: a.local });
           row.problems.push(...st.problems);
           row.states = st.ran;
+        }
+        // The earlier picture may show other content: a finding gets its own,
+        // from a fresh load, because the checks above scroll, open and go back.
+        if (a.shots && row.picture && row.problems.length) {
+          await page.goto(`${a.base}/he${path === "/" ? "" : path}`, { waitUntil: "load", timeout: 45_000 });
+          await settle(page);
+          await photograph();
         }
       }
     } catch (e) {
