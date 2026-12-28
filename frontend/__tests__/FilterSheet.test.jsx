@@ -115,6 +115,15 @@ describe("FilterSheet (MEH-1075)", () => {
 
   // MEH-4467: the list rows do not say which allergens or prices a business
   // has, so these choices are offered by the server's numbers alone.
+  it("with the page's sort inside, the phone title names it; without one it stays the filters' own", () => {
+    const { unmount } = renderSheet({ leading: <div>sort</div> });
+    expect(screen.getByText("filters.sheet.title_with_sort")).toHaveClass("lg:hidden");
+    expect(screen.getByText("filters.sheet.title")).toHaveClass("hidden", "lg:inline");
+    unmount();
+    renderSheet();
+    expect(screen.queryByText("filters.sheet.title_with_sort")).toBeNull();
+  });
+
   describe("choices only the server's numbers bring in", () => {
     const counts = { "allergen_free:sesame": 3, "allergen_free:milk": 0, "price_up_to:30": 9 };
 

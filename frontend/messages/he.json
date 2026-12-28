@@ -11404,6 +11404,7 @@
     "button": "סינון",
     "sheet": {
       "title": "סינון",
+      "title_with_sort": "סינון ומיון",
       "close_aria": "סגירת הסינון",
       "group_diet": "תזונה",
       "group_cuisine": "סגנון מטבח",

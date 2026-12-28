@@ -11410,6 +11410,7 @@
     "button": "Filters",
     "sheet": {
       "title": "Filters",
+      "title_with_sort": "Filters & sort",
       "close_aria": "Close filters",
       "group_diet": "Diet",
       "group_cuisine": "Cuisine style",

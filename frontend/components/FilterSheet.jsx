@@ -496,7 +496,9 @@ export default function FilterSheet({
         </Pressable>
 
         <Heading level={2} size={3} id="filter-sheet-title" className="m-0 shrink-0 pe-11 pb-1 lg:pe-0">
-          {title ?? t("filters.sheet.title")}
+          {leading
+            ? <><span className="lg:hidden">{t("filters.sheet.title_with_sort")}</span><span className="hidden lg:inline">{t("filters.sheet.title")}</span></>
+            : title ?? t("filters.sheet.title")}
         </Heading>
 
         <div ref={bodyRef} data-testid="filter-sheet-body" className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
