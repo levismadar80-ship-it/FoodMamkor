@@ -11,9 +11,9 @@ duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	חוויות
 duplicate	10	קבוצות רכישה
-duplicate	11	הכול
 duplicate	11	מוצרים
 duplicate	11	פייסבוק
+duplicate	12	הכול
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
 duplicate	12	חזרה לדף הבית

@@ -2179,7 +2179,8 @@ body:has([aria-modal="true"]:not(
    -under is that second row (the categories): it starts a little under the top
    row, so nothing shows between the two. It stays almost solid behind the
    words and lets go under them, so a photo is never sharp behind a chip
-   (Sapir 28/12: «הקטגוריות קצת עולות על התמונות»).
+   (Sapir 28/12: «הקטגוריות קצת עולות על התמונות»). The row over it is
+   `relative`, so it paints above the fade with no z-index.
    Kept solid: a top row with no floating shape, where bare text would run
    behind the logo (MEH-947), and one with the section tabs under it, whose
    band is solid. */
@@ -2195,7 +2196,6 @@ body:has([aria-modal="true"]:not(
     content: "";
     position: absolute;
     inset: -16px 0;
-    z-index: -1;
     pointer-events: none;
     background: linear-gradient(to bottom, theme("colors.background / 97%") calc(100% - 32px), transparent);
   }
@@ -2213,7 +2213,6 @@ body:has([aria-modal="true"]:not(
       content: "";
       position: absolute;
       inset: 0;
-      z-index: -1;
       pointer-events: none;
       background: linear-gradient(to bottom, theme("colors.background"), theme("colors.background / 90%") 70%, transparent);
       animation: home-search-fade linear both;
