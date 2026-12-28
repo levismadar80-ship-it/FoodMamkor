@@ -50,6 +50,7 @@ from app.services.delivery_validation import (
     ensure_nationwide_requires_delivery,
 )
 from app.services.edit_conflict import merge_business_edit  # MEH-3625
+from app.services.order_places import pickup_spots, tell_pickups_moved
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import (
     _ensure_unique_slug,
@@ -60,6 +61,7 @@ from app.services.producer_approval import (
 from app.services.producer_me_writes import (  # MEH-3475
     _apply_delivery_cities,
     _apply_delivery_rows,
+    _sync_active_offer,
     reconcile_secondary_phone,  # MEH-3339
 )
 from app.services.producer_queries import (
@@ -419,6 +421,9 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     delivery_rows = payload.pop("delivery_areas", None)
     # MEH-3484: same three-valued zones as the owner PUT (None = not sent).
     zones_sent = data.delivery_zones if "delivery_zones" in payload else None
+    # MEH-4467: the same for the offer, and an explicit null ends it.
+    offer_sent = "active_offer" in payload
+    offer = payload.pop("active_offer", None)
     payload.pop("delivery_zones", None)
     # MEH-903 A: stop writing the legacy delivery_cities column — delivery_areas
     # is the single store now. Pop it out of the payload so the bulk setattr loop
@@ -488,6 +493,8 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
 
     if category_ids is not None:
         _apply_categories(db, producer, category_ids)
+    if offer_sent:
+        _sync_active_offer(db, producer, offer)
     zone_before = delivery_zones.memberships(db, producer)  # MEH-3484
     _write_delivery_areas(db, producer, delivery_rows, delivery_area_cities)
     if any(x is not None for x in (zones_sent, delivery_rows, delivery_area_cities)):
@@ -506,7 +513,13 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # MEH-1939 takes the flushed Producer rather than five loose fields
     # (producer_queries.py:378-383) — the row is a mirror, and reading the
     # mirror's source off the instance is what makes them unable to drift.
+    spots = pickup_spots(db, producer.id)  # MEH-4467
     _mirror_place(db, producer, payload, town_before, point_before)
+    db.flush()  # the mirror may have added the row
+    # A moved pin alone also writes the admin's address over the owner's
+    # (upsert_primary_branch_location): that is no news about the place.
+    if {"address", "city"} & payload.keys():
+        tell_pickups_moved(db, producer, spots, background_tasks)
 
     commit_still_saying_how(db, producer, says_how)  # MEH-4467
     # MEH-3258: a category write can move competitor conflicts (no-op on None).
