@@ -43,7 +43,6 @@ describe("MEH-2748 — chip registries carry no words", () => {
       expect(msgs.filter_axes[key].label, key).toBeTruthy();
       // subtext exists exactly where the axis says it does
       expect(Boolean(msgs.filter_axes[key].subtext), `${key}.subtext`).toBe(FILTER_AXES[key].hasSubtext && !FILTER_AXES[key].subtextKey);
-      if (FILTER_AXES[key].subtextKey) expect(at(msgs, FILTER_AXES[key].subtextKey), `${key}.subtextKey`).toBeTruthy();
     }
   });
 
@@ -78,6 +77,11 @@ describe("MEH-2748 — the resolver", () => {
 
   it("the price line says which price is read (MEH-4467)", () => {
     expect(he.filter_axes.price_30.subtext).toBe("לפי המחיר ליחידה או לקילו");
+  });
+
+  it.each([["he", he], ["en", en]])("every subtextKey has its words in %s", (_name, msgs) => {
+    const keys = AXIS_KEYS.map((key) => FILTER_AXES[key].subtextKey).filter(Boolean);
+    expect(keys.filter((key) => !at(msgs, key))).toEqual([]);
   });
 
   it("an axis with labelKey reads that key (MEH-3824)", () => {
