@@ -257,8 +257,8 @@
       "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
     },
     "nav.footer.newsletter_benefit": {
-      "text": "לפני החגים: בתי עסק מקומיים להזמין מהם",
-      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+      "text": "לפני החגים נשלח לכם מייל עם בתי עסק מקומיים שאפשר להזמין מהם",
+      "approved": "approved by Sapir in chat, 28/12/2026: «כן, הראשון», on the question that quoted this sentence"
     },
     "nav.footer.newsletter_label": {
       "text": "כתובת מייל",
@@ -448,7 +448,7 @@
     },
     {
       "item": "nav.footer.newsletter_benefit",
-      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+      "approved": "approved by Sapir in chat, 28/12/2026: «כן, הראשון», on the question that quoted this sentence"
     },
     {
       "item": "nav.footer.newsletter_label",
