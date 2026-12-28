@@ -103,7 +103,7 @@ const RECIPE_FAN_OUT_LIMIT = 10;
 // after another, so a slow API added up past the ~54 s Next gives a "use cache"
 // function, and the whole build failed on /sitemap.xml (28/12/2026). Past the
 // budget the reads left fail, and each block leaves its pages out as it does
-// when the API is down. The list of businesses is one of the first reads.
+// when the API is down. A business page already read stays listed.
 const READS_BUDGET_MS = 40_000;
 
 /**
@@ -193,9 +193,9 @@ async function buildSitemap() {
   staticDefs.push(...storySitemapPages());
   // MEH-4619: one /join page per food type (lib/join-types.js). MEH-4735: only
   // the types whose page is indexable now; a noindex URL here is a GSC error.
-  const joinTypeOffered = await Promise.all(JOIN_TYPES.map((t) => isJoinTypeIndexable(t)));
+  const joinTypeOffered = await Promise.all(JOIN_TYPES.map((t) => isJoinTypeIndexable(t, { signal: deadline })));
   staticDefs.push(...JOIN_TYPES.filter((_t, i) => joinTypeOffered[i]).map((t) => ({ path: joinTypePath(t.slug), priority: 0.5, changeFrequency: /** @type {const} */ ("monthly") })));
-  const hubCounts = await getAllHubCounts();
+  const hubCounts = await getAllHubCounts({ signal: deadline });
   for (const [key, hub] of Object.entries(HUBS)) {
     if (hubBelongsInSitemap(hubCounts[key])) {
       staticDefs.push({ path: hub.path, priority: 0.8, changeFrequency: "daily" });
@@ -213,7 +213,7 @@ async function buildSitemap() {
   // MEH-1062 (SEO-03): recipe detail pages (published+approved), slug-based.
   let recipePages = [];
   try {
-    const producers = await fetchAllProducers();
+    const producers = await fetchAllProducers({ signal: deadline });
     if (producers !== null) {
       producerPages = producers.flatMap((p) => {
         const path = producerPath(p);

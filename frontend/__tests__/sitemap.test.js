@@ -11,6 +11,7 @@ vi.mock("@/lib/env", () => ({
 }));
 
 import sitemap from "@/app/sitemap";
+import { getAllHubCounts, resetSupplyPauses } from "@/lib/listing-supply";
 
 const BASE = "https://mehamakor.co.il";
 const NOINDEX_PATHS = ["/register", "/login", "/contact"];
@@ -490,30 +491,61 @@ describe("MEH-4735 — a /join/for/<type> page that is noindex is not in the sit
 // 28/12/2026: the reads run one after another, each with its own 8 s limit. A slow
 // API added up past what Next allows a cached function, and the build failed.
 describe("a slow API: all the reads share one clock", () => {
-  it("past the budget the reads left stop, and the businesses already read are listed", async () => {
+  // Answers every read until the first one `isSlow` picks; that one hangs until
+  // the shared clock runs out. A read that ignores the clock hangs the test.
+  async function sitemapWhenSlow(isSlow) {
+    resetSupplyPauses(); // an earlier case may have paused the feed that hangs here
     const budget = new AbortController();
     const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(budget.signal);
     global.fetch = vi.fn((url, init) => {
-      if (/\/producers\?sort=/.test(String(url))) {
-        return Promise.resolve({ ok: true, status: 200, json: async () => [{ id: "b1", slug: "meshek" }] });
+      if (init.signal.aborted) return Promise.reject(init.signal.reason);
+      const u = String(url);
+      if (isSlow(u)) {
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () => reject(init.signal.reason));
+          budget.abort();
+        });
       }
-      if (!String(url).includes("/recipes")) {
-        return init.signal.aborted
-          ? Promise.reject(init.signal.reason)
-          : Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: async () => [] });
-      }
-      // The first slow read: it hangs until the budget runs out.
-      return new Promise((_resolve, reject) => {
-        init.signal.addEventListener("abort", () => reject(init.signal.reason));
-        budget.abort();
-      });
+      const rows = u.includes("/producers?sort=")
+        ? Array.from({ length: 100 }, (_, i) => ({ id: `b${i}`, slug: `meshek-${i}` }))
+        : [];
+      return Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: async () => rows });
     });
-    const urls = (await sitemap()).map((entry) => entry.url);
-    expect(timeout.mock.calls[0][0]).toBeLessThan(50_000);
-    expect(urls).toContain(`${BASE}/meshek`);
+    try {
+      const urls = (await sitemap()).map((entry) => entry.url);
+      expect(timeout.mock.calls[0][0]).toBeLessThan(50_000);
+      expect(budget.signal.aborted, "the slow read was never reached").toBe(true);
+      return urls;
+    } finally {
+      timeout.mockRestore();
+    }
+  }
+  const listing = (offset) => (u) => u.includes("/producers?sort=") && u.endsWith(`offset=${offset}`);
+
+  it.each([
+    ["the /join food types", (u) => u.endsWith("/categories")],
+    ["the hub counts", (u) => u.endsWith("/experiences/count")],
+    ["the first page of businesses", listing(0)],
+  ])("stuck on %s: the fixed pages are listed, and no business", async (_name, isSlow) => {
+    const urls = await sitemapWhenSlow(isSlow);
     expect(urls).toContain(BASE);
-    const afterBudget = global.fetch.mock.calls.filter(([url]) => String(url).endsWith("/events"));
-    expect(afterBudget[0][1].signal.aborted).toBe(true);
-    timeout.mockRestore();
+    expect(urls).toContain(`${BASE}/map`);
+    expect(urls.some((u) => /meshek-\d/.test(u))).toBe(false);
+  });
+
+  it.each([
+    ["the second page of businesses", listing(100)],
+    ["the first recipes", (u) => u.endsWith("/recipes")],
+  ])("stuck on %s: the businesses already read are listed", async (_name, isSlow) => {
+    const urls = await sitemapWhenSlow(isSlow);
+    expect(urls).toContain(BASE);
+    expect(urls).toContain(`${BASE}/meshek-0`);
+    expect(urls).toContain(`${BASE}/meshek-99`);
+  });
+
+  it("running out of time does not pause the hub feeds for the pages that read them next", async () => {
+    await sitemapWhenSlow((u) => u.endsWith("/experiences/count"));
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ count: 3 }) });
+    expect((await getAllHubCounts()).experiences).toBe(3);
   });
 });
