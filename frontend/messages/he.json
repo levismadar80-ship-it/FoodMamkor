@@ -3967,7 +3967,7 @@
         "not_configured": "✗ לא מוגדר",
         "testing": "בבדיקה…",
         "connected": "✓ מחובר",
-        "test_btn": "בדיקה"
+        "test_btn": "בדיקת חיבור"
       },
       "save": {
         "confirm_prefix": "האם לשמור את השינויים הבאים?",

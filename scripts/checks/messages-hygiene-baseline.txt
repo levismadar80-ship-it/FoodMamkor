@@ -58,7 +58,6 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
-duplicate	2	בדקי
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -378,7 +377,6 @@ duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
 duplicate	2	שם העסק
 duplicate	2	שמירת הסיסמה
-duplicate	2	שמרו הגדרות
 duplicate	2	שמרו שינויים
 duplicate	2	שעות
 duplicate	2	שעות פעילות
