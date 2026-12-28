@@ -17,6 +17,7 @@ from app.models.admin_ops import InboundMessage, OutboundMessage
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.models.engagement import ContactMessage, DeliveryWaitlistEntry, SearchQuery
 from app.models.events import GroupBuy, GroupBuyWaitlist
+from app.models.models import Event, Registration
 from app.models.product_orders import ProductOrderPhoneCode
 from app.services import product_order_device as device
 from app.services.email_link_token import sign_link
@@ -257,3 +258,86 @@ def test_a_spent_code_stays_while_it_proves_the_guests_device(db):
     proven = {d: device.proves(db, cookie, CHATTY) for d, cookie in cookies.items()}
     assert proven == {2: True, 29: True, 31: False}
     assert db.query(ProductOrderPhoneCode).count() == 2
+
+
+def _contacts(db, *, old: int, new: int) -> None:
+    for i in range(old + new):
+        db.add(
+            ContactMessage(
+                name="דנה",
+                email=f"d{i}@example.com",
+                message="שלום",
+                created_at=_ago(400 if i < old else 5),
+            )
+        )
+    db.commit()
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "released", "left"),
+    [
+        pytest.param(100, 50, False, 150, id="most of the table: held"),
+        pytest.param(99, 1, False, 1, id="a small night, however large its share"),
+        pytest.param(100, 200, False, 200, id="exactly a third: runs"),
+        pytest.param(100, 50, True, 50, id="released by a person: runs"),
+    ],
+)
+def test_a_night_that_passes_the_ceiling_deletes_nothing_and_says_so(  # noqa: PLR0913
+    db, monkeypatch, old, new, released, left
+):
+    alerts = []
+    monkeypatch.setattr(
+        retention_messages, "report_ops_alert", lambda *a: alerts.append(a)
+    )
+    if released:
+        monkeypatch.setattr(
+            retention_messages, "CEILING_RELEASED", frozenset({"contact_messages"})
+        )
+    _contacts(db, old=old, new=new)
+
+    run_purge(db, today=NOW.date(), now=NOW)
+
+    assert db.query(ContactMessage).count() == left
+    held = left == old + new
+    assert [(a[0], a[1], a[3]) for a in alerts] == (
+        [("purge-held", "contact_messages", {"rows_due": old, "rows_total": old + new})]
+        if held
+        else []
+    )
+
+
+def test_a_wrong_clock_does_not_empty_the_signups(db, monkeypatch):
+    """The clock a year ahead makes every sign-up look finished: the kind of
+    fault the ceiling is for. The other tables of the run still go on."""
+    alerts = []
+    monkeypatch.setattr(
+        retention_messages, "report_ops_alert", lambda *a: alerts.append(a[1])
+    )
+    producer = make_producer(db)
+    event = Event(
+        producer_id=producer.id,
+        title="סיור",
+        category="tour",
+        event_date=(NOW + timedelta(days=7)).date(),
+    )
+    db.add(event)
+    db.flush()
+    for i in range(120):
+        db.add(
+            Registration(
+                name="דנה",
+                phone="0527654321",
+                email=f"d{i}@example.com",
+                cancel_token=f"t{i}",
+                event_id=event.id,
+            )
+        )
+    db.add(SearchQuery(query="לחם", results_count=1, searched_at=_ago(1)))
+    db.commit()
+    later = NOW + timedelta(days=365)
+
+    run_purge(db, today=later.date(), now=later)
+
+    assert db.query(Registration).count() == 120
+    assert alerts == ["registrations"]
+    assert db.query(SearchQuery).count() == 0
