@@ -576,6 +576,7 @@ duplicate	6	סיסמה
 duplicate	6	קטגוריות
 duplicate	6	שומרים…
 duplicate	6	תאריך
+duplicate	7	אישור
 duplicate	7	חיפוש
 duplicate	7	מאומת
 duplicate	7	שם מלא
@@ -587,7 +588,6 @@ duplicate	8	עריכה
 duplicate	8	קטגוריה
 duplicate	8	שמרו
 duplicate	9	איסוף עצמי
-duplicate	9	אישור
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct
