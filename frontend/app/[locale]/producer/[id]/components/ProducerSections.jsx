@@ -135,14 +135,16 @@ function ProductDietPills({ product, t }) {
   );
 }
 
-const productsGap = (namedByTab) => (namedByTab ? "mt-5 lg:mt-6" : "mt-6 lg:mt-12");
+// Right under its tab, 12px of the gap are inside the section (ProductsHeading),
+// so «להזמנה» does not scroll the first card up against the tab line.
+const productsGap = (namedByTab) => (namedByTab ? "mt-2 lg:mt-3" : "mt-6 lg:mt-12");
 
 // Sapir 28/12: the tab right above already says «מוצרים», so the heading is
 // for screen readers only.
 function ProductsHeading({ namedByTab, producerId }) {
   const t = useTranslations();
   return (
-    <div className={`flex items-center gap-2 ${namedByTab ? "" : "mb-4"}`}>
+    <div className={`flex items-center gap-2 ${namedByTab ? "pt-3" : "mb-4"}`}>
       <SectionHeading size="content" className={namedByTab ? "sr-only" : ""}>{t("producer.detail.sections.products.heading")}</SectionHeading>
       <OwnerSectionEditLink producerId={producerId} anchor="products" sectionKey="products" />
     </div>

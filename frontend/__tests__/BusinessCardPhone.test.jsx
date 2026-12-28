@@ -45,7 +45,7 @@ const channels = () => screen.queryAllByTestId(/^contact-channel-/);
 
 beforeEach(() => tracked.mockClear());
 
-describe("site orders: the clock line and every channel, no inline «להזמנה»", () => {
+describe("site orders: the clock line and every channel; «להזמנה» from md, a pill on a phone", () => {
   it("two channels: bare circles beside the clock, the main one last", () => {
     card(two);
     const row = screen.getByTestId("next-handover-row");
@@ -53,7 +53,11 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     const links = within(row).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("data-testid"))).toEqual(["contact-channel-phone", "site-order-contact"]);
     for (const a of links) expect(a).toHaveAttribute("aria-label");
-    expect(screen.queryByTestId("site-order-cta")).toBeNull();
+    // The phone has the floating pill; from md the button opens the card.
+    const cta = screen.getByTestId("site-order-cta");
+    expect(cta).toHaveTextContent("להזמנה");
+    expect(cta.parentElement.className).toBe("hidden md:block");
+    expect(cta.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("primary-contact-button")).toBeNull();
   });
 
@@ -95,13 +99,14 @@ describe("site orders: the clock line and every channel, no inline «להזמנ�
     expect(channels()[0]).toHaveTextContent("");
   });
 
-  it("no channel: the clock line alone; no channel and no slot: nothing at all", () => {
+  it("no channel: the clock line alone; no channel and no slot: nothing on a phone, «להזמנה» from md", () => {
     const { unmount } = card(base);
     expect(screen.getByTestId("next-handover")).toBeInTheDocument();
     expect(within(screen.getByTestId("contact-card")).queryByRole("link")).toBeNull();
     unmount();
     card(base, { pending: false, text: null });
-    expect(screen.queryByTestId("contact-card")).toBeNull();
+    expect(screen.getByTestId("contact-card").className).toContain("hidden md:block");
+    expect(screen.getByTestId("site-order-cta")).toBeInTheDocument();
   });
 
   it("the menu on its way holds the line's height, without words", () => {

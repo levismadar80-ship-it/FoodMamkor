@@ -1267,7 +1267,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
     bare 48px circles beside it; from 3 they are the icon row below.
-    «להזמנה» is the floating pill alone, on screen from the start.
+    On a phone «להזמנה» is the floating pill alone, on screen from the start.
     The clock line has the look and the start edge of the facts above it, with
     no divider between them (Sapir 28/12).
   - Does not: the contact button, and the icon row under it.
@@ -1284,8 +1284,10 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   and the name stand on it, over a black shade that is part of the text block, so
   the name stays at 4.1:1 or more even on a plain white photo (large text needs
   3:1). All other text is in the strip under it: on the photo it hid the picture
-  (Sapir 28/12). No «להזמנה» here:
-  the products are on the first screen. Heart, share and bell are circles on the
+  (Sapir 28/12). A business that takes orders on the site has «להזמנה» as the
+  one filled button of the contact column, with its channels as circles or icons
+  under it («אני מעדיפה שהפעולה הראשית תהיה להזמין באתר שלי», Sapir 28/12; it
+  replaces the same day's «no button from tablet up»). Heart, share and bell are circles on the
   photo at every width.
   - The text under the name, by importance, at every width (Sapir 28/12), 12px
     before the third group: (1) one row of tags, the badges and then the kosher

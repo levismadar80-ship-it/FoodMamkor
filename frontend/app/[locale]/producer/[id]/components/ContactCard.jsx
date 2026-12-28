@@ -229,6 +229,8 @@ const BARE_CIRCLES_MAX = 2;
 const KNOWN_ICONS = new Set(["whatsapp", "phone", "instagram", "website", "email", "facebook", "tiktok"]);
 
 const CHANNEL_LINK = "group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary";
+// Under «להזמנה» (from md) one or two channels look like the icon row of three.
+const NO_RING_FROM_MD = "md:border-transparent md:bg-transparent md:hover:bg-green-50";
 const channelIconBox = (plain) =>
   `flex aspect-square w-11 max-w-full items-center justify-center rounded-full transition group-hover:bg-green-50 group-hover:text-primary ${plain ? "text-action-primary" : "bg-background text-primary-dark"}`;
 
@@ -280,37 +282,48 @@ export function HandoverLine({ next, className = "", ...rest }) {
   );
 }
 
+/** «להזמנה», to the products. @param {{ className: string }} props */
+function SiteOrderButton({ className }) {
+  const t = useTranslations();
+  return (
+    <Button
+      variant="primary"
+      size="lg"
+      className={className}
+      onClick={scrollToProducts}
+      data-testid="site-order-cta"
+      data-inline-cta=""
+    >
+      {t("producer.detail.order_cart.cta")}
+    </Button>
+  );
+}
+
 /**
  * What the contact opens with: the clock line and the bare circles (a phone,
  * site orders), «להזמנה» with the contact beside it (the organizer page), or
  * the one contact button.
  */
 function ContactLead({ producer, listPrimary, next, children }) {
-  const t = useTranslations();
   if (listPrimary) {
     return (
-      <div className="flex items-center gap-2 empty:hidden" data-testid="next-handover-row">
-        <HandoverLine next={next} className="min-w-0 flex-1 md:hidden" data-testid="next-handover" />
-        {/* No «להזמנה»: on a phone it is the floating pill, from md the
-            products are right below (Sapir 28/12). */}
-        {children}
-      </div>
+      <>
+        {/* From md only: on a phone «להזמנה» is the floating pill (Sapir 28/12). */}
+        <div className="hidden md:block">
+          <SiteOrderButton className="w-full mb-2.5" />
+        </div>
+        <div className="flex items-center gap-2 empty:hidden" data-testid="next-handover-row">
+          <HandoverLine next={next} className="min-w-0 flex-1 md:hidden" data-testid="next-handover" />
+          {children}
+        </div>
+      </>
     );
   }
   if (!takesSiteOrdersFirst(producer)) return <PrimaryContactButton producer={producer} askHandover />;
   return (
     <div className="flex flex-wrap items-center gap-3 mb-2.5" data-testid="site-order-row">
       <ContactCircle producer={producer} testId="site-order-contact" />
-      <Button
-        variant="primary"
-        size="lg"
-        className="flex-1 min-w-[min(10rem,100%)]"
-        onClick={scrollToProducts}
-        data-testid="site-order-cta"
-        data-inline-cta=""
-      >
-        {t("producer.detail.order_cart.cta")}
-      </Button>
+      <SiteOrderButton className="flex-1 min-w-[min(10rem,100%)]" />
     </div>
   );
 }
@@ -333,10 +346,10 @@ export default function ContactCard({ producer, isVacation, inCard = false, next
   }
   const listPrimary = takesSiteOrdersFirst(producer);
   const empty = !hasContact(producer, t, next);
-  // Nothing to show: no gap under the name.
-  if (empty) return null;
+  // Nothing to show: no gap under the name. From md «להזמנה» is always here.
+  if (empty && !listPrimary) return null;
   return (
-    <div className={`${listPrimary ? "mt-1.5" : "mt-4"} md:mt-0`} data-testid="contact-card">
+    <div className={`${empty ? "hidden md:block" : ""} ${listPrimary ? "mt-1.5" : "mt-4"} md:mt-0`} data-testid="contact-card">
       <ContactBody producer={producer} isVacation={isVacation} inCard listPrimary={listPrimary} next={next} />
     </div>
   );
@@ -442,7 +455,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
         data-testid={`contact-channel-${channel.key}`}
         aria-label={t(`producer.detail.contact_card.aria.${channel.labelKey?.(producer) ?? channel.key}`)}
         onClick={(e) => onChannelClick(e, channel)}
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-action-primary bg-surface-card text-action-primary focus-ring"
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-action-primary bg-surface-card text-action-primary focus-ring ${NO_RING_FROM_MD}`}
       >
         <Icon size={20} aria-hidden="true" />
       </ExternalLink>
@@ -540,9 +553,9 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
         <ContactLead producer={producer} listPrimary={listPrimary} next={next}>
           {bareCircles && available.length > 0 && (
             // Beside the clock the main channel closes the row, at the thumb.
-            <span className="ms-auto flex shrink-0 gap-2">
+            <span className="ms-auto flex shrink-0 gap-2 md:mx-auto md:gap-6 md:-mb-2">
               {channels.filter((c) => c.key !== primaryMethod).map(renderBareCircle)}
-              <ContactCircle producer={producer} testId="site-order-contact" />
+              <ContactCircle producer={producer} testId="site-order-contact" className={NO_RING_FROM_MD} />
             </span>
           )}
         </ContactLead>
