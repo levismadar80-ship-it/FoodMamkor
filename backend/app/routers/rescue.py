@@ -153,6 +153,7 @@ from app.services.rescue_payment import (  # MEH-3897
     queue_paid_refunds,
     set_paid,
 )
+from app.services.booking_cancellations import tell_bag_allergens_changed  # MEH-4467
 from app.services.rescue_writes import (  # MEH-3554
     active_no_shows,
     add_review,
@@ -911,11 +912,15 @@ def set_typical_items(
         "rescue_items",
         bool(current_user.is_test or (producer is not None and producer.is_test)),
     )
-    return save_typical_items(
+    saved = save_typical_items(
         db,
         producer_id=current_user.producer_id,  # type: ignore[arg-type]
         body=body,
     )
+    # MEH-4467: safety, as on a group buy: she reserved on the old list.
+    if producer and (stored["allergens"] or None) != (saved["allergens"] or None):
+        tell_bag_allergens_changed(db, producer, background_tasks)
+    return saved
 
 
 # ── MEH-3703: the weekly routine ────────────────────────────────────────────

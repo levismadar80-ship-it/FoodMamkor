@@ -91,7 +91,7 @@ def changed_lines(old: PriceList, new: PriceList) -> list[str]:
             _price_text(old.min_charge_agorot),
         ),
         (
-            "ימים לכתוב לנו על הזמנה שלא התקיימה, מקבלת הסיכום החודשי",
+            "עד כמה ימים מהסיכום החודשי אפשר לדווח לנו על הזמנה שלא התקיימה",
             str(new.dispute_days),
             str(old.dispute_days),
         ),

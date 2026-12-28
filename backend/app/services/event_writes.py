@@ -418,7 +418,6 @@ def update_event_row(  # noqa: PLR0913 — as create_event_for
         was_date=event.event_date,
     )
     before = item_state(event)
-    outside_before = int(event.participants_count or 0)
     for field, value in changes.items():
         if field == "category" and value not in EVENT_CATEGORY_KEYS:
             raise HTTPException(status_code=400, detail="קטגוריה לא תקינה")
@@ -431,10 +430,10 @@ def update_event_row(  # noqa: PLR0913 — as create_event_for
         return _serialize(event)
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
     after_item_edit(db, event, before, background_tasks, is_test_item(event))
-    registration_waitlist.offer_after_outside_drop(  # MEH-4800
-        db, event, background_tasks, before=outside_before
-    )
+    # MEH-4800, MEH-4467 (25): a lower off-site number, a higher cap or none.
+    offers = registration_waitlist.offer_open_places(db, event)
     db.commit()
+    registration_waitlist.queue_offers(background_tasks, offers)
     db.refresh(event)
     event = cast(  # re-read of the row just committed
         Event,

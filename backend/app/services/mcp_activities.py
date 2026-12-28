@@ -354,7 +354,7 @@ def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
 def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Experiences hosted by businesses (workshops, food tours, tastings):
     upcoming or recurring ones, dated first."""
-    from app.models import Experience, User
+    from app.models import Experience
     from app.services.experience_views import _serialize_list
     from app.services.registrations import registered_counts
 
@@ -385,7 +385,6 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
             Experience.city,
             Experience.description,
             Producer.name,
-            User.name,  # the host, as on the page
         ]
         query = query.filter(*word_conditions("experience", text, columns))
     city = _optional_text(arguments, "city")

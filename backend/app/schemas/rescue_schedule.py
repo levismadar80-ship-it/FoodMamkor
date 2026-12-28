@@ -97,10 +97,10 @@ class RescueScheduleIn(BaseModel):
             and self.value_max_agorot is not None
             and self.value_min_agorot > self.value_max_agorot
         ):
-            raise ValueError("הערך המינימלי גדול מהערך המקסימלי")
+            raise ValueError("השווי הנמוך של הסל לא יכול להיות גדול מהשווי הגבוה")
         bits = [d.weekday for d in self.day_hours]
         if len(bits) != len(set(bits)):
-            raise ValueError("כל יום מופיע פעם אחת בשעות השונות")
+            raise ValueError("הוספתם את אותו יום פעמיים. השאירו אותו פעם אחת")
         self.day_hours = sorted(
             (d for d in self.day_hours if self.weekdays & d.weekday),
             key=lambda d: d.weekday,

@@ -288,6 +288,19 @@ def public_reviewer_name(full_name: str | None) -> str | None:
     return parts[0]
 
 
+def _reviewer_name(user: User | None) -> str | None:
+    """The name a review shows. A Google or Apple sign-up that gave no name got
+    the start of her email address as one (auth.py): that is not hers to
+    publish, so the review stays unnamed (MEH-4467)."""
+    if user is None:
+        return None
+    name, email = str(user.name or ""), str(user.email or "")
+    filled_in = (user.google_id or user.apple_id) and (
+        name.strip().lower() == email.split("@")[0].lower()
+    )
+    return None if filled_in else public_reviewer_name(name)
+
+
 def _serialize(
     review: ProducerReview,
     viewer: User | None = None,
@@ -300,7 +313,7 @@ def _serialize(
         id=review.id,
         producer_id=review.producer_id,
         is_mine=viewer is not None and str(review.user_id) == str(viewer.id),
-        user_name=public_reviewer_name(review.user.name if review.user else None),
+        user_name=_reviewer_name(review.user),
         stars=review.stars,
         body=review.body,
         created_at=review.created_at.isoformat() if review.created_at else "",

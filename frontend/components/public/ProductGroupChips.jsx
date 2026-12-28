@@ -17,6 +17,8 @@
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import GroupIcon from "@/components/icons/GroupIcon";
+import { groupIcon } from "@/lib/product-group-icons";
 
 /** Sentinel for «עוד מוצרים» — never a real group id (those are UUIDs). */
 export const UNGROUPED = "__ungrouped";
@@ -28,7 +30,7 @@ const PILL =
 
 /**
  * @param {{
- *   groups: { id: string, name: string }[],
+ *   groups: { id: string, name: string, icon?: string | null }[],
  *   withUngrouped: boolean,
  *   withPopular?: boolean,
  *   active: string | null,
@@ -37,11 +39,11 @@ const PILL =
  */
 export default function ProductGroupChips({ groups, withUngrouped, withPopular = false, active, onChange }) {
   const t = useTranslations("producer.detail.sections.products");
-  /** @type {{ id: string | null, label: string }[]} */
+  /** @type {{ id: string | null, label: import("react").ReactNode }[]} */
   const chips = [
     { id: null, label: t("groups_all") },
     ...(withPopular ? [{ id: POPULAR, label: t("groups_popular") }] : []),
-    ...groups.map((g) => ({ id: g.id, label: g.name })),
+    ...groups.map((g) => ({ id: g.id, label: <GroupLabel group={g} /> })),
     ...(withUngrouped ? [{ id: UNGROUPED, label: t("groups_other") }] : []),
   ];
   const startRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -91,6 +93,17 @@ export default function ProductGroupChips({ groups, withUngrouped, withPopular =
           })}
         </div>
       </div>
+    </>
+  );
+}
+
+/** The group's icon, when it has one, and its name. @param {{ group: { name: string, icon?: string | null } }} props */
+function GroupLabel({ group }) {
+  const icon = groupIcon(group);
+  return (
+    <>
+      {icon && <GroupIcon id={icon} className="me-1.5" />}
+      {group.name}
     </>
   );
 }
