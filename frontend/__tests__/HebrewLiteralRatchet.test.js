@@ -27,8 +27,7 @@
  *     headers (admin-producers-export, Hebrew-only per ADR-037),
  *     global-error.js (outside the i18n provider), constants.js (approved
  *     brand sentences and founder names read by server metadata),
- *     LanguageToggle («עברית / English» is bilingual by design), a nav-registry
- *     guard message that quotes he.json.
+ *     a nav-registry guard message that quotes he.json.
  *   - Formatters that already branch on the locale but still build the
  *     Hebrew form in code: distance («כ-N ק״מ»), utils formatPrice («מ-»),
  *     ui/Button's loading aria-label. Moving these means passing a

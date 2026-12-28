@@ -63,6 +63,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { isDefaultLocale } from "@/i18n/languages";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
@@ -280,7 +281,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const nav = !hasCoords && ex.location_type === "public" ? addressNavLinks(ex.address, ex.city) : null;
   const day = formatEventDate(shownDate, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(shownDate, locale, { month: locale === "he" ? "long" : "short" });
+  const month = formatEventDate(shownDate, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
   // A full experience swaps the sign-up CTA for a WhatsApp waitlist message.
   const isFull = ex.max_participants != null && ex.spots_left === 0;
   // MEH-4467: only while someone can still sign up (the event page's rule).

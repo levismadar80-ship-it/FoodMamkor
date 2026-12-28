@@ -18,6 +18,7 @@ import { nextDeliveryDate } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 import { useCityLabel } from "@/lib/place-names-context";
+import { isDefaultLocale } from "@/i18n/languages";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
@@ -53,7 +54,7 @@ export function useNextDateText() {
   return (/** @type {{ date: string, dayIndex: number }} */ next) => {
     // «24.11» in Hebrew; English spells the month («November 24»), since en-US
     // «11/24» reads the other way round to most of the world.
-    const style = locale === "en" ? "dayMonth" : "dayMonthShort";
+    const style = isDefaultLocale(locale) ? "dayMonthShort" : "dayMonth";
     return `${dayName(next.dayIndex)} ${formatDate(next.date, locale, style)}`;
   };
 }

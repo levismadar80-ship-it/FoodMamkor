@@ -40,10 +40,8 @@ import { availabilityLine } from "./product-weekdays.js";
 import { hasDeliverySection } from "./quick-answers.js";
 import { formatPrice, formatPriceRange, priceLabelText } from "./utils.js";
 import { rangesText, weekHoursText, weekWindowText } from "./week-hours-text.js";
-import he from "../messages/he.json";
-import en from "../messages/en.json";
+import { MESSAGES } from "../i18n/messages.js";
 
-const MESSAGES = { he, en };
 const HOURS = "producer.detail.hours";
 const WINDOW = "producer.detail.order_window";
 const DELIVERY = "group_buys.delivery";

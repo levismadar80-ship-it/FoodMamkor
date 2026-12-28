@@ -55,6 +55,7 @@ import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // server only as client references).
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { splitLocale } from "@/i18n/languages";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
 const PAGE_SIZE = HOME_FIRST_PAGE;
@@ -516,7 +517,7 @@ export function useHomePage({
     const stashOnLink = (e) => {
       if (!isListDepartureClick(e)) return;
       const link = e.target instanceof Element ? e.target.closest('[data-testid="home-minimap"] a[href]') : null;
-      const opensMap = link instanceof HTMLAnchorElement && /^\/(?:en\/)?map\/?$/.test(link.pathname);
+      const opensMap = link instanceof HTMLAnchorElement && /^\/map\/?$/.test(splitLocale(link.pathname).bare);
       stashHomeReturnPosition(opensMap ? "map" : null);
     };
     document.addEventListener("click", stashOnLink, true);

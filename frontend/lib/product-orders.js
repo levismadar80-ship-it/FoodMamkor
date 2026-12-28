@@ -37,6 +37,7 @@ import { addDays } from "@/lib/order-date";
 import { israelDay, isWeighedUnit, weighedAmount } from "@/lib/order-basics";
 import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
+import { languageOf } from "@/i18n/languages";
 
 export { israelDay, weighedAmount };
 
@@ -237,7 +238,7 @@ export const hasNoHour = (order) => order.fulfilment === "shipping" || handoverO
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
+  const weekday = dateTimeFormat(languageOf(locale).digitsTag, {
     weekday: "long",
     timeZone: TZ,
   }).format(d);
@@ -257,7 +258,7 @@ export function dayTile(iso, { locale = "he", today = israelDay(new Date().toISO
   const key = israelDay(iso);
   if (!key) return { weekday: "", date: "", rel: null };
   // "short" in Hebrew is «יום ג׳»: the tile keeps «ג׳» (and «שבת»).
-  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, { weekday: "short", timeZone: TZ })
+  const weekday = dateTimeFormat(languageOf(locale).digitsTag, { weekday: "short", timeZone: TZ })
     .format(new Date(iso))
     .replace(/^יום\s+/, "");
   const [, month, date] = key.split("-");

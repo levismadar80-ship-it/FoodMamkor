@@ -54,6 +54,7 @@ import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
 import Pressable from "@/components/ui/Pressable";
+import { localePrefix } from "@/i18n/languages";
 import DashboardSearch from "@/components/producer/DashboardSearch";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
@@ -265,7 +266,7 @@ export default function ProducerDashboardLayout({ children }) {
     // The query and #anchor ride along too: a guide links to a card of the
     // edit page (#products), and she should land on that card, not the hub.
     const { search, hash } = window.location;
-    router.push(loginLinkFor(pathname + search + hash, locale === "en" ? "/en" : ""));
+    router.push(loginLinkFor(pathname + search + hash, localePrefix(locale)));
   }, [isUnauthenticated, pathname, router, locale]);
   useEffect(() => {
     if (staffElsewhere) router.replace(ORDERS_TAB.href);

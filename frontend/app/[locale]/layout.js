@@ -45,7 +45,7 @@ import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
 import { env, SITE_URL } from "@/lib/env";
 import { rootClientMessages } from "@/lib/client-messages";
-import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION, brandNameFor } from "@/lib/constants";
+import { BRAND_NAME, CANONICAL_SENTENCE, SITE_DESCRIPTION, brandNameFor } from "@/lib/constants";
 import { routing } from "@/i18n/routing";
 import {
   OG_LOCALE,
@@ -57,6 +57,8 @@ import { RenderTimeProvider } from "@/lib/use-israel-today";
 import { placeNamesFor } from "@/lib/city-label-server";
 import { getNavSupply } from "@/lib/listing-supply";
 import { NavSupplyProvider } from "@/lib/nav-supply-context";
+import { siteOgImageUrl } from "@/lib/og-site-image";
+import { DEFAULT_LOCALE, languageOf } from "@/i18n/languages";
 
 // MEH-1831 / MEH-2029: the four brand typefaces are self-hosted from .woff2
 // files committed in this repo, and the build makes no network request for
@@ -72,13 +74,7 @@ import { NavSupplyProvider } from "@/lib/nav-supply-context";
 // MEH-2192: SITE_DESCRIPTION moved to lib/constants.js so the Organization
 // JSON-LD node and this <meta name="description"> cannot drift apart. Same
 // string, one owner.
-// MEH-2827 PR 6: JPEG, not the 1.26 MB PNG — WhatsApp often drops a preview
-// image that heavy. Same artwork (the PNG is fully opaque), ~50 KB. The PNGs
-// stay in public/ so links already shared keep their image.
-const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
-// MEH-1060 (SEO-11): og-image-en exists but was unreferenced — /en/* pages
-// shared the Hebrew-text og-image. Select the EN artwork for the en locale.
-const OG_IMAGE_EN = `${SITE_URL}/og-image-en.jpg`;
+const OG_IMAGE = `${SITE_URL}${siteOgImageUrl(DEFAULT_LOCALE)}`;
 
 // MEH-476 PR 3b1: ACTIVE for all locale-stable routes (no headers() reads).
 // PR 3b2: every public route has per-page generateMetadata; this layout-level
@@ -165,7 +161,7 @@ export async function generateMetadata({ params }) {
   const title = t("title");
   const description = t("description");
   // MEH-1060 (SEO-11): locale-conditional OG/Twitter artwork.
-  const ogImageUrl = locale === "en" ? OG_IMAGE_EN : OG_IMAGE;
+  const ogImageUrl = `${SITE_URL}${siteOgImageUrl(locale)}`;
 
   // Self-referencing canonical per locale. Linear MEH-476 <spec> says
   // "canonical = he_url (canonical to default locale)" but that's incorrect
@@ -190,7 +186,7 @@ export async function generateMetadata({ params }) {
     title: {
       default: title,
       // MEH-2780: /en pages end in the Latin brand, as seo.site.title does.
-      template: `%s | ${locale === "en" ? BRAND_NAME_LATIN : BRAND_NAME}`,
+      template: `%s | ${brandNameFor(locale)}`,
     },
     description,
     keywords: [...t.raw("keywords"), BRAND_NAME],
@@ -237,7 +233,7 @@ export async function generateMetadata({ params }) {
     // MEH-4380: the home-screen app name on /en is the Latin brand, and an
     // /en install reads the English manifest.
     appleWebApp: { ...BASE_METADATA.appleWebApp, title: brandNameFor(locale) },
-    ...(locale === "en" ? { manifest: "/manifest-en.json" } : {}),
+    manifest: languageOf(locale).manifest,
   };
 }
 
@@ -286,7 +282,7 @@ export default async function LocaleLayout({ children, params }) {
   // their own per-page hreflang via generateMetadata.alternates. The
   // layout's own generateMetadata.alternates above provides the root-URL
   // fallback signal for any route that doesn't override (auth chrome).
-  const dir = locale === "he" ? "rtl" : "ltr";
+  const dir = languageOf(locale).dir;
 
   return (
     // suppressHydrationWarning: PREHYDRATION_FLAGS_SCRIPT adds data-* flags to

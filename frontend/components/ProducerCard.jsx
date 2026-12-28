@@ -56,6 +56,7 @@ import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/Bu
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import { isDefaultLocale } from "@/i18n/languages";
 
 /**
  * @param {object} props
@@ -758,7 +759,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           >
             {/* me-auto here, not ms-auto on the rating: a rating that drops
                 to its own line then starts at the line's start. */}
-            <span className={`me-auto flex min-w-0 max-w-full items-baseline ${locale === "en" ? "flex-wrap" : ""} ${producer.city || distanceLabel ? "" : "max-sm:hidden"}`}>
+            <span className={`me-auto flex min-w-0 max-w-full items-baseline ${isDefaultLocale(locale) ? "" : "flex-wrap"} ${producer.city || distanceLabel ? "" : "max-sm:hidden"}`}>
             {leadText && category && (
               <span className="flex min-w-0 max-w-full items-baseline">
                 <span className="min-w-0 truncate max-sm:hidden" data-testid="location-line">{category}</span>
@@ -773,7 +774,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               // No percentage cap: the line shrink-wraps the town, so a cap of
               // its own width cut «ירושלים» to «ירו…» on a wide card (VRT 27/12).
               // «…» only when the town is wider than the whole line.
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate"}`}>
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${isDefaultLocale(locale) ? "sm:truncate" : ""}`}>
                 {/* From sm the category opens the line, so the pin would stand mid-line. */}
                 <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />
                 <bdi>{cityLabel(producer.city)}</bdi>

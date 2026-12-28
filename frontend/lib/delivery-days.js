@@ -17,6 +17,7 @@
 // same bare form (no "יום" prefix; composes with "יוצאים בימי {day}").
 import SHARED from "@/lib/server-constants.json";
 import { dateTimeFormat, listFormat } from "@/lib/intl-cache";
+import { isDefaultLocale } from "../i18n/languages.js";
 
 export const DELIVERY_DAYS = SHARED.delivery_days;
 
@@ -33,7 +34,7 @@ const DAY_MS = 86_400_000;
  */
 export function deliveryDayText(day, locale) {
   const index = DELIVERY_DAYS.indexOf(day);
-  if (locale === "he" || index === -1) return day;
+  if (isDefaultLocale(locale) || index === -1) return day;
   return dateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(A_SUNDAY + index * DAY_MS);
 }
 

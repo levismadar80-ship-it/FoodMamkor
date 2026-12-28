@@ -17,7 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
-import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
 import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
@@ -98,7 +98,7 @@ export default function Footer({ year }) {
   const t = useTranslations();
   // MEH-4380: the brand column's name follows the site language, like the
   // header lockup («Mehamakor» on /en).
-  const brandName = useLocale() === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+  const brandName = brandNameFor(useLocale());
   // MEH-4420 (small delight 15): five quick taps on the logo → seed rain.
   const seedRain = useSeedRainTaps();
   // MEH-3059: prefetch on intent (the footer was first; /producers renders per

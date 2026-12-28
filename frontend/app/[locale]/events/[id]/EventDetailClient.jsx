@@ -55,6 +55,7 @@ import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
 import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { isDefaultLocale } from "@/i18n/languages";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
@@ -187,7 +188,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
   const day = formatEventDate(event.event_date, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(event.event_date, locale, { month: locale === "he" ? "long" : "short" });
+  const month = formatEventDate(event.event_date, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
 
   // MEH-2768: the CTA follows the owner's «איך נרשמים?» choice. The old
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now

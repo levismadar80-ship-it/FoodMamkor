@@ -33,6 +33,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { typedDir } from "@/lib/typed-dir";
+import { splitLocale } from "@/i18n/languages";
 import RequiredNote from "@/components/ui/RequiredNote";
 
 /**
@@ -97,7 +98,7 @@ function RegisterPageBody() {
   // and someone claiming a business is not offered to open a second one.
   const passedRedirect = safeInternalRedirect(params.get("redirect"), null);
   const loginHref = passedRedirect ? `/login?redirect=${encodeURIComponent(passedRedirect)}` : "/login";
-  const fromClaim = /^\/(?:en\/)?claim(?:[/?#]|$)/.test(passedRedirect || "");
+  const fromClaim = /^\/claim(?:[/?#]|$)/.test(splitLocale(passedRedirect || "").bare);
   const [form, setForm] = useState({ email: "", name: "", password: "" });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState("");

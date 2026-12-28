@@ -42,6 +42,7 @@ import { runSignOutCleanups } from "./sign-out-cleanup";
 import { endOrderPushHere, settleOrderPushHere } from "./order-push-sign-out";
 import { setViewer } from "./viewer"; // MEH-4467
 import { forgetPageUse, pageInUse, pausePage, watchPageUse } from "./page-in-use"; // MEH-4467
+import { splitLocale } from "@/i18n/languages";
 
 const AuthContext = createContext(null);
 
@@ -469,8 +470,7 @@ export function AuthProvider({ children }) {
     resetSavedCache();
     resetRestockRequests();
     await api.post("/auth/logout").catch(() => {});
-    const onEnglish = /^\/en(\/|$)/.test(window.location.pathname);
-    window.location.replace(`${onEnglish ? "/en" : ""}/account-deleted`);
+    window.location.replace(`${splitLocale(window.location.pathname).prefix}/account-deleted`);
   };
 
   const logout = () => {

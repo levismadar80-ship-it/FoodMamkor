@@ -52,6 +52,7 @@ import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { localePrefix } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
@@ -738,7 +739,7 @@ export default function Header() {
                   <LoginAccount
                     label={t("nav.login")}
                     // MEH-3026 (F2): signing in from a page returns her to it.
-                    href={loginLinkFor(pathname, locale === "en" ? "/en" : "")}
+                    href={loginLinkFor(pathname, localePrefix(locale))}
                   />
                 )}
               </span>
