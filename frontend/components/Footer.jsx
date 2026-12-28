@@ -442,7 +442,7 @@ export default function Footer({ year }) {
                   ref={revealOnMount}
                   role="status"
                   aria-live="polite"
-                  className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
+                  className={`text-sm mt-3 text-balance ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
                 >
                   {message}
                 </p>
