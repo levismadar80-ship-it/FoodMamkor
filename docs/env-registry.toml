@@ -150,6 +150,14 @@ status = "active"
 set_in = []
 purpose = "Set to true by Claude Code in its cloud sessions; scripts/code_map.py installs its tool only there."
 
+[vars.CLAUDE_PROJECT_DIR]
+owner = "platform"
+integration = "claude-code"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set by Claude Code itself when it runs a hook: the checkout folder. scripts/hooks/picture_guard.py reads it to find the repo; nobody sets it by hand (MEH-4467)."
+
 [vars.CLOUDINARY_API_KEY]
 owner = "api"
 integration = "cloudinary"
