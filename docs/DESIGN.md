@@ -1856,12 +1856,10 @@ cue is `hover:underline` reads as plain text there — Sapir found «ירקות�
 business page that way (iPhone, 08/11), sitting beside «3 ביקורות», which was
 underlined: two links on one line, two languages.
 
-**The treatment** (reference: `ProducerHeader.jsx`, the category link):
+**The treatment:**
 `underline decoration-[1.5px] underline-offset-[5px]` + the decoration in the
 link's own ink at ~35% (`decoration-primary/35`, `decoration-muted/35`, …), and
-on hover the full colour of that ink (`hover:decoration-current`). The
-reference link's ink is `text-text` and it turns primary on hover/focus, so
-its underline follows to primary (`group-hover:decoration-primary`). When the
+on hover the full colour of that ink (`hover:decoration-current`). When the
 link wraps an icon, put the underline on the text span, not on the icon.
 
 **Exempt** — these already carry an always-visible cue, so they keep their
@@ -1872,6 +1870,8 @@ hover-only underline (or none):
   no border, e.g. «נסו שוב», «לשלוח שוב את מייל האימות» — is a link for this rule and gets the
   underline;
 - icon buttons;
+- the facts row under a business's name (category, city, reviews; Sapir 28/12:
+  «לא אהבתי את הקו»): each has its icon, and darker ink than the plain facts;
 - links with an always-visible arrow or icon inside them (ArrowLeft, CaretLeft,
   MapPin, Phone, ArrowSquareOut …), including an arrow that is part of the copy
   («לכל האירועים ←»).

@@ -95,6 +95,24 @@ function heroLook(hasImages, overPhoto) {
   };
 }
 
+/** Room under the last row for the bar that floats there. @param {number} cartCount @param {boolean} siteOrders @param {number | null | undefined} minimum */
+function roomForBar(cartCount, siteOrders, minimum) {
+  if (cartCount > 0) return minimum ? "pb-36" : "pb-24";
+  return siteOrders ? "pb-24 lg:pb-6" : "pb-6";
+}
+
+const columns = (/** @type {boolean} */ side) => (side ? "lg:grid-cols-[1fr_320px]" : "");
+
+/** @param {boolean} siteOrders @param {{ pending: boolean, text: string | null } | null} next */
+const hasClockLine = (siteOrders, next) => siteOrders && Boolean(next?.pending || next?.text);
+
+/** When it is handed over, or how when no order is taken on the site. On a phone the clock line is in ContactCard.
+ *  @param {{ producer: any, siteOrders: boolean, next: any }} props */
+function WhenLine({ producer, siteOrders, next }) {
+  if (!siteOrders) return <HowToGetLine producer={producer} />;
+  return <HandoverLine next={next} className="hidden md:flex" data-testid="next-handover-wide" />;
+}
+
 /**
  * Producer detail page (docs/archive/ALL_PAGES_DESIGN.md עמוד 2).
  *
@@ -280,7 +298,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`${look.page} ${cartCount === 0 ? (siteOrders ? "pb-24 lg:pb-6" : "pb-6") : orderCart.menu?.min_order_agorot ? "pb-36" : "pb-24"}`}
+      className={`${look.page} ${roomForBar(cartCount, siteOrders, orderCart.menu?.min_order_agorot)}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
@@ -386,13 +404,9 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           alertsOpen={alertsOpen}
           onCloseAlerts={closeAlerts}
           panelKey={panelKey}
-          clockLine={siteOrders && Boolean(nextHandover?.pending || nextHandover?.text)}
+          clockLine={hasClockLine(siteOrders, nextHandover)}
         >
-          {siteOrders ? (
-            <HandoverLine next={nextHandover} className="hidden md:flex" data-testid="next-handover-wide" />
-          ) : (
-            <HowToGetLine producer={producer} />
-          )}
+          <WhenLine producer={producer} siteOrders={siteOrders} next={nextHandover} />
         </ProducerHeader>
         </div>
         </div>
@@ -425,7 +439,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         </Card>
         </div>
       </div>
-      <div className={`${PAGE_WIDTH} grid grid-cols-1 ${sideColumn ? "lg:grid-cols-[1fr_320px]" : ""} gap-8 [overflow-wrap:anywhere]`} data-testid="producer-columns">
+      <div className={`${PAGE_WIDTH} grid grid-cols-1 ${columns(sideColumn)} gap-8 [overflow-wrap:anywhere]`} data-testid="producer-columns">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
           {/* MEH-1207: the section tabs. Pills are `<a href="#id">` landing via

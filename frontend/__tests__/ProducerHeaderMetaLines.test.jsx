@@ -142,7 +142,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     expect(glyph).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("MEH-2831: the category name is underlined WITHOUT hover (phones have none); the glyph is not; the rating keeps its own", () => {
+  it("no line under the category or the rating (Sapir 28/12): the icon beside each is the cue, and the category's line comes on hover", () => {
     render(
       <ProducerHeader
         producer={{ ...baseProducer, avg_rating: 4.8, reviews_count: 12 }}
@@ -153,14 +153,12 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     const link = screen.getByTestId("producer-header-category-link");
     const name = within(link).getByTestId("producer-header-category-name");
     const cls = (el) => (el.getAttribute("class") || "").split(/\s+/);
-    // The permanent cue is the bare `underline`, not a hover:/group-hover: variant.
-    expect(cls(name)).toContain("underline");
-    expect(cls(name)).toEqual(expect.arrayContaining(["decoration-text/35", "underline-offset-[5px]", "group-hover:decoration-primary"]));
+    expect(cls(name)).not.toContain("underline");
+    expect(cls(name)).toContain("group-hover:underline");
+    expect(within(link).getByTestId("producer-header-category-glyph")).toBeInTheDocument();
     expect(name).toHaveTextContent("לחמים ואפייה");
-    expect(cls(link)).not.toContain("hover:underline");
-    expect(cls(within(link).getByTestId("producer-header-category-glyph"))).not.toContain("underline");
     const ratingCount = within(screen.getByTestId("trust-strip-rating")).getByText(/ביקורות|review_count/);
-    expect(cls(ratingCount)).toEqual(expect.arrayContaining(["underline", "underline-offset-4"]));
+    expect(cls(ratingCount)).not.toContain("underline");
   });
 
   it("an unknown category gets a link but no glyph (no fallback Leaf)", () => {

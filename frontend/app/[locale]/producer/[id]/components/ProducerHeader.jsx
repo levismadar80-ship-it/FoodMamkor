@@ -293,7 +293,7 @@ export default function ProducerHeader({
         <span className="numeric font-headline-md text-lg font-bold" dir="ltr">
           {Number(producer.avg_rating).toFixed(1)}
         </span>
-        <span className="text-sm text-muted underline underline-offset-4">
+        <span className="text-sm text-muted">
           {t("producer.detail.header.review_count", { count: producer.reviews_count })}
         </span>
         {/* MEH-1048 a11y: sr-only nav hint so AT users hear the link scrolls to reviews */}
@@ -311,12 +311,11 @@ export default function ProducerHeader({
         data-testid="producer-header-category-link"
       >
         <CategoryGlyph category={primaryCategory} />
-        {/* MEH-2831: a phone has no hover, so the name carries a permanent
-            subtle underline (the «3 ביקורות» cue beside it); hover/focus
-            strengthens it to primary. The glyph stays un-underlined. */}
+        {/* No line under the links of this row (Sapir 28/12, replaces
+            MEH-2831 here): the icon and the dark ink are the cue. */}
         <span
           data-testid="producer-header-category-name"
-          className="underline decoration-text/35 decoration-[1.5px] underline-offset-[5px] group-hover:decoration-primary group-focus-visible:decoration-primary"
+          className="underline-offset-[5px] group-hover:underline group-focus-visible:underline"
         >
           {categoryLabel(t, primaryCategory)}
         </span>
@@ -327,7 +326,7 @@ export default function ProducerHeader({
   // as on Google's place card — it links to «הגעה ומיקום», where the Waze /
   // Google buttons live (MiniMap). Only when that section renders (the same
   // gate ProducerSections + section-nav read), else it would point at nothing.
-  // Same quiet underline as the category beside it (MEH-2831). No new copy:
+  // Its pin is the cue, as the category's glyph is. No new copy:
   // the accessible name is the city + the section's existing title.
   if (producer.city) {
     facts.push(
@@ -341,7 +340,7 @@ export default function ProducerHeader({
           className="group tap-area inline-flex min-h-[24px] items-center gap-1 text-text hover:text-primary focus-visible:text-primary transition"
         >
           <MapPin size={14} aria-hidden="true" className="shrink-0" />
-          <span className="underline decoration-text/35 decoration-[1.5px] underline-offset-[5px] group-hover:decoration-primary group-focus-visible:decoration-primary">
+          <span className="underline-offset-[5px] group-hover:underline group-focus-visible:underline">
             {cityLabel(producer.city)}
           </span>
         </a>
