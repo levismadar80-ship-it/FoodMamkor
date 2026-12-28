@@ -69,7 +69,6 @@ frontend/app/[locale]/owner-invite/useFreshGoogleCredential.js
 frontend/app/[locale]/producer/[id]/ProducerDetail.jsx
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx
 frontend/app/[locale]/producer/[id]/components/ContactCard.jsx
-frontend/app/[locale]/producer/[id]/components/ContactSidebar.jsx
 frontend/app/[locale]/producer/[id]/components/OtherBusinesses.jsx
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx
 frontend/app/[locale]/producer/[id]/components/ProducerActivities.jsx

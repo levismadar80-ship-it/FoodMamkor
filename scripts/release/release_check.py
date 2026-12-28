@@ -12,6 +12,9 @@ limits in reliability.py.
 ROLL BACK opens one GitHub issue assigned to the repo owner. WATCH does so only
 when it still holds two hours after the release: the first hour is few samples.
 KEEP within the targets closes it, also after the first day or a roll-back.
+Slow answers have a second suspect besides the code: Railway may have put the
+release on a slower machine. The readiness check does the same small work in
+every release, so when it slowed down too, the issue says to redeploy first.
 One release is reported once per verdict, however often its rates cross a limit.
 No answer (Sentry refused the token, sent nothing, or stopped receiving
 requests) opens its own issue and exits 2; it never reads as «fine».
@@ -36,6 +39,10 @@ from typing import Any, NamedTuple
 from reliability import BASE, FIELDS, MAX_ERROR_RATE, MAX_SLOW_RATE, MIN_REQUESTS, Counts, after_release
 
 EVENTS_URL = "https://us.sentry.io/api/0/organizations/df7d71a2ad7a/events/"
+READINESS = "is_transaction:true environment:production project:mehamakor-backend transaction:/health/readiness"
+READINESS_MS = "p50(span.duration)"
+MIN_READINESS = 50  # Sentry's estimate, about 5 recorded; monitors ask every minute
+SLOW_MACHINE = 1.5  # 28/12: 49 ms against 30. Normal releases on like machines: 28 to 34
 COUNT_FIELDS: list[str] = json.loads(FIELDS)
 FIRST, LAST = "min(timestamp)", "max(timestamp)"
 
@@ -66,6 +73,9 @@ class Result(NamedTuple):
     line: str
     sha: str = ""
     verdict: str = ""
+    old_sha: str = ""
+    slow_only: bool = False  # the verdict is about speed, not failures
+    machine: str = ""  # why the machine is the first suspect, or empty
 
 
 def on_target(c: Counts) -> bool:
@@ -108,12 +118,36 @@ def decide(releases: list[Release], now: float) -> Result:
         action = "close"
     elif age <= MAX_AGE and (verdict == "ROLL BACK" or (verdict == "WATCH" and age >= WATCH_AGE)):
         action = "open"
-    return Result(action, line, new.sha, verdict)
+    slow_only = why.startswith("slow answers") and new.counts.error_rate <= MAX_ERROR_RATE
+    return Result(action, line, new.sha, verdict, old.sha, slow_only)
 
 
-def fetch(token: str) -> list[dict[str, Any]]:
-    params = [("field", f) for f in ["release", *COUNT_FIELDS, FIRST, LAST]]
-    params += [("dataset", "spans"), ("statsPeriod", "30d"), ("per_page", "100"), ("sort", f"-{LAST}"), ("query", BASE)]
+def slow_machine(rows: list[dict[str, Any]], new: str, old: str) -> str:
+    """The readiness times when the new release's are much longer, else empty."""
+    try:
+        ms = {r["release"]: float(r[READINESS_MS]) for r in rows if int(r["count()"]) >= MIN_READINESS}
+    except (KeyError, TypeError, ValueError) as exc:
+        raise CheckError(f"Sentry's readiness answer changed shape ({exc!r})") from exc
+    if new not in ms or old not in ms or ms[new] < SLOW_MACHINE * ms[old]:
+        return ""
+    return f"/health/readiness {ms[old]:.0f} ms -> {ms[new]:.0f} ms"
+
+
+def with_machine(result: Result, token: str) -> Result:
+    """Adds the machine to a finding about speed. No answer here never hides the finding."""
+    if result.action != "open" or not result.slow_only:
+        return result
+    try:
+        rows = fetch(token, ["release", "count()", READINESS_MS, LAST], READINESS)
+        return result._replace(machine=slow_machine(rows, result.sha, result.old_sha))
+    except CheckError as exc:
+        print(f"::warning::the machine's speed was not checked: {exc}")
+        return result
+
+
+def fetch(token: str, fields: list[str], query: str) -> list[dict[str, Any]]:
+    params = [("field", f) for f in fields]
+    params += [("dataset", "spans"), ("statsPeriod", "30d"), ("per_page", "100"), ("sort", f"-{LAST}"), ("query", query)]
     req = urllib.request.Request(
         f"{EVENTS_URL}?{urllib.parse.urlencode(params)}", headers={"Authorization": f"Bearer {token}"}
     )
@@ -173,7 +207,11 @@ def report(result: Result) -> str:
         gh("issue", "reopen", str(same["number"]))
         return f"reopened #{same['number']}"
     todo = (
-        "ההמלצה היא לחזור לגרסה הקודמת. שיחה בפרויקט מכינה את החזרה לפי `docs/release/ROLLBACK.md`, וספיר מחליטה."
+        "גם בדיקת התקינות של השרת נהיתה איטית, ולכן החשוד הראשון הוא המחשב של Railway ולא הקוד. "
+        f"ההמלצה היא להפעיל מחדש את אותה גרסה ולמדוד שוב אחרי שעה (`{result.machine}`). "
+        "אם היא עדיין איטית, חוזרים לגרסה הקודמת לפי `docs/release/ROLLBACK.md`. ספיר מחליטה."
+        if result.machine
+        else "ההמלצה היא לחזור לגרסה הקודמת. שיחה בפרויקט מכינה את החזרה לפי `docs/release/ROLLBACK.md`, וספיר מחליטה."
         if result.verdict == "ROLL BACK"
         else "עוד לא סיבה לחזור אחורה. שיחה בפרויקט בודקת אילו דפים איטיים או נכשלים."
     )
@@ -215,13 +253,16 @@ def main() -> int:
     try:
         if not token:
             raise CheckError("SENTRY_RELEASE_READ_TOKEN is not set (docs/ACCESS.md)")
-        result = decide(rows_to_releases(fetch(token)), time.time())
+        rows = fetch(token, ["release", *COUNT_FIELDS, FIRST, LAST], BASE)
+        result = with_machine(decide(rows_to_releases(rows), time.time()), token)
     except CheckError as exc:
         print(f"::error::release check has no answer: {exc}")
         if not dry_run:
             print(report_no_answer(str(exc)))
         return 2
     print(result.line)
+    if result.machine:
+        print(f"the machine is the first suspect: {result.machine}")
     if dry_run:
         print(f"dry run, would do: {result.action}")
     else:

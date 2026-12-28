@@ -331,29 +331,29 @@ test.describe("MEH-2189 — archetype x channel primary-CTA matrix", () => {
   test("breakpoints :: exactly one primary CTA per viewport", async ({ page }) => {
     const slug = "machlevet-ramat-yotam";
 
-    // Desktop — the sidebar mount is the visible one; the sticky bar is
-    // suppressed outright (StickyContactBar.jsx:79 `lg:hidden`).
+    // The contact is mounted once, in the business card (Sapir 28/12/2026).
+    // Desktop — the sticky bar is suppressed outright (`lg:hidden`).
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(url(slug), { waitUntil: "domcontentloaded" });
     await expect(
       page.locator("[data-testid=primary-contact-button]"),
-      "both mounts are always in the DOM — the split, not the total, is the signal"
-    ).toHaveCount(2);
+      "one mount for every width"
+    ).toHaveCount(1);
     await expect(
       visibleCta(page),
-      "1440px: exactly one primary CTA visible (the sidebar mount)"
+      "1440px: exactly one primary CTA visible"
     ).toHaveCount(1);
     await expect(
       page.locator("[data-testid=sticky-primary-cta]:visible"),
       "1440px: the sticky bar is lg:hidden"
     ).toHaveCount(0);
 
-    // Mobile — the inline mount is the visible one.
+    // Mobile — the same mount.
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(url(slug), { waitUntil: "domcontentloaded" });
     await expect(
       visibleCta(page),
-      "375px: exactly one primary CTA visible (the inline mount)"
+      "375px: exactly one primary CTA visible"
     ).toHaveCount(1);
   });
 

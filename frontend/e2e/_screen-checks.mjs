@@ -354,7 +354,12 @@ export async function runLayoutChecks(page, viewportName) {
     });
 
     // MEH-3816: measured while a loading message was still on screen.
-    const loadingText = Array.from(document.querySelectorAll("body *"))
+    // 28/12: with a modal window open, only the window counts. The page under it
+    // is covered and does not scroll, so its scroll-loaded parts (the home
+    // page's small map) say «טעינה» until the window closes.
+    const windows = Array.from(document.querySelectorAll('[aria-modal="true"]')).filter(isVisible);
+    const loadingText = (windows.length ? windows : [document.body])
+      .flatMap((root) => [root, ...Array.from(root.querySelectorAll("*"))])
       .filter((el) => el.children.length === 0 && isVisible(el) && !isScreenReaderOnly(el))
       .map((el) => (el.textContent || "").trim())
       .find((t) => LOADING_RE.test(t));
@@ -548,6 +553,28 @@ export async function discoveryChecks(page) {
         severity: "WARN",
         checkName: "Same heading twice",
         detail: dupHeads.slice(0, 5).map(([t, n]) => `"${t.slice(0, 40)}" ×${n}`).join(" | "),
+      });
+    }
+
+    // 3b — a tab and the heading right under its row say the same words
+    // («מוצרים» twice on a business page, 28/12): neither of the two checks
+    // above compares a control with a heading.
+    const NEAR_TAB = 140;
+    const tabRows = [...main.querySelectorAll('nav,[role="tablist"]')].filter(isVisible);
+    const tabHeads = [...main.querySelectorAll("h1,h2,h3")].filter((h) => isVisible(h) && h.getBoundingClientRect().width > 1);
+    const echoed = tabRows.flatMap((row) => {
+      const names = new Set([...row.querySelectorAll('a,button,[role="tab"]')].map((el) => norm(el.innerText)).filter(Boolean));
+      const bottom = row.getBoundingClientRect().bottom;
+      return tabHeads.filter((h) => {
+        const gap = h.getBoundingClientRect().top - bottom;
+        return names.has(norm(h.innerText)) && gap >= 0 && gap < NEAR_TAB;
+      });
+    });
+    if (echoed.length) {
+      out.push({
+        severity: "WARN",
+        checkName: "Tab name repeated as heading",
+        detail: echoed.slice(0, 5).map((h) => `"${norm(h.innerText).slice(0, 40)}" at y=${Math.round(pageY(h))}`).join(" | "),
       });
     }
 
