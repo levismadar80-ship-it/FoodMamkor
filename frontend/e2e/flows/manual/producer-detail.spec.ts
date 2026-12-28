@@ -70,16 +70,16 @@ import he from "../../../messages/he.json";
  *
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `contact-card`, `primary-contact-button`, `sticky-primary-cta`,
- *           `gallery-empty-state`, `gallery-grid-hero`,
+ *           `gallery-empty-state`,
  *           `signature-product-trigger`, `owner-card`, `status-open` /
  *           `status-closed` / `status-orders-closed` / `status-vacation`
  *           (`status-preorder` since MEH-3961).
  *           Added under this chunk (attribute-only — no copy, structure or
  *           logic changed): `producer-detail-root`, `producer-breadcrumb-block`,
  *           `producer-main-column` (ProducerDetail.jsx); `producer-header`,
- *           `producer-header-meta`, `producer-actions-row`,
- *           `trust-strip-rating` (ProducerHeader.jsx); `contact-sidebar`
- *           (ContactSidebar.jsx); `sticky-contact-bar` (StickyContactBar.jsx);
+ *           `producer-header-meta`,
+ *           `trust-strip-rating` (ProducerHeader.jsx); `assistant-sidebar`
+ *           (AssistantSidebar.jsx); `sticky-contact-bar` (StickyContactBar.jsx);
  *           `gallery-carousel` (ImageGallery.jsx); `review-date`
  *           (ReviewsSection.jsx).
  *
@@ -162,7 +162,6 @@ const SHARE_HE = he.share;
 
 /** ShareButton.jsx aria-label + visible label on the header quiet variant. */
 const SHARE_ARIA = SHARE_HE.modal_title;
-const SHARE_QUIET_LABEL = SHARE_HE.quiet_label;
 
 /**
  * lib/order-status.js resolveHeaderStatus — the four branches it can return.
@@ -494,28 +493,21 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /producer/[id] — one primary action per screen", () => {
-  // MT:MEH-1146A:1 (desktop half) + MT:PDP:8 — כרטיס דביק בדסקטופ;
-  //   אין PrimaryContactButton כפול — ה-CTA רק ב-sidebar.
-  test("desktop: exactly one primary CTA, and it is the sticky sidebar card", async ({
+  // MT:MEH-1146A:1 (desktop half) + MT:PDP:8 — אין PrimaryContactButton כפול.
+  //   Since 28/12/2026 (Sapir) the contact is mounted once, in the business
+  //   card under the photo, and the side column holds the assistant alone.
+  test("desktop: exactly one primary CTA, in the business card", async ({
     page,
   }, info) => {
     test.skip(!isDesktop(info), "desktop-only layout assertion (project identity, not a DOM read)");
     const list = await catalog(page);
     const root = await openWithPrimaryCta(page, list);
 
-    const sidebar = root.getByTestId("contact-sidebar");
-    await expect(sidebar).toBeVisible(FIRST_PAINT);
-    // The card is mounted twice (inline for mobile + sidebar for desktop);
-    // exactly one of them is visible per viewport.
-    await expect(root.getByTestId("contact-card")).toHaveCount(2);
-    await expect(sidebar.getByTestId("contact-card")).toHaveCount(1);
-
-    // "אין PrimaryContactButton כפול" — the page mounts the CTA twice (one per
-    // breakpoint) and exactly one of them is reachable. A third mount, or the
-    // main column's copy becoming visible on desktop, reds this.
-    await expect(primaryCta(root)).toHaveCount(2);
-    await expect(primaryCta(sidebar)).toBeVisible();
-    await expect(primaryCta(root.getByTestId("producer-main-column"))).toBeHidden();
+    const card = root.getByTestId("contact-card");
+    await expect(card).toHaveCount(1);
+    await expect(card).toBeVisible(FIRST_PAINT);
+    await expect(primaryCta(root)).toHaveCount(1);
+    await expect(primaryCta(card)).toBeVisible();
 
     // The sticky bar is mobile-only (`lg:hidden`), so on desktop it must not be
     // on screen at all. Deliberately NOT asserted through the `inert` attribute
@@ -609,9 +601,7 @@ test.describe("manual › /producer/[id] — one primary action per screen", () 
 
   // MT:MEH-1146A:6 + MT:TASK14:copy-link:1 + MT:TASK14:whatsapp:1 —
   //   אין כפתורי מפה/שיתוף כפולים בעמודה הראשית; כפתור שיתוף אחד לכל מסך.
-  test("exactly one share control is visible per viewport, and the main column carries no second share or map control", async ({
-    page,
-  }, info) => {
+  test("exactly one share control is visible per viewport, and the main column carries no second share or map control", async ({ page }) => {
     const list = await catalog(page);
     const target = pick(
       list,
@@ -620,39 +610,14 @@ test.describe("manual › /producer/[id] — one primary action per screen", () 
     );
     const root = await openProducer(page, target.id);
 
-    // Two mounts by construction: the header quiet row (`hidden lg:flex`) and
-    // the gallery overlay circle (`lg:hidden`). Exactly one is ever reachable.
-    await expect(
-      shareControls(root, true),
-      "the page mounts one share control per breakpoint",
-    ).toHaveCount(2);
-    await expect(
-      shareControls(root),
-      "exactly one share control may be reachable per viewport",
-    ).toHaveCount(1);
-
-    const actionsRow = root.getByTestId("producer-actions-row");
-    if (isDesktop(info)) {
-      // Desktop home: the actions row. Since the 15/12 mobile preview its
-      // share is the round icon beside the heart (Airbnb's listing actions),
-      // so «שיתוף» is the start of its accessible name, not visible text.
-      await expect(shareControls(actionsRow)).toHaveCount(1);
-      await expect(shareControls(actionsRow)).toBeVisible();
-      await expect(shareControls(actionsRow)).toHaveAccessibleName(new RegExp(`^${SHARE_QUIET_LABEL}`));
-    } else {
-      // Mobile home: the hero overlay circle — outside the actions row, and
-      // above the header block.
-      await expect(actionsRow).toBeHidden();
-      const overlay = shareControls(root);
-      const overlayBox = await overlay.boundingBox();
-      const headerBox = await root.getByTestId("producer-header").boundingBox();
-      expect(overlayBox, "the overlay share circle must be laid out").not.toBeNull();
-      expect(headerBox, "the header must be laid out").not.toBeNull();
-      expect(
-        overlayBox!.y,
-        "the mobile share circle lives on the hero, above the header block",
-      ).toBeLessThan(headerBox!.y);
-    }
+    // One mount at every width: the circle on the photo (Sapir 28/12/2026).
+    await expect(shareControls(root, true)).toHaveCount(1);
+    await expect(shareControls(root)).toHaveCount(1);
+    const shareBox = await shareControls(root).boundingBox();
+    const cardBox = await root.getByTestId("contact-card").boundingBox();
+    expect(shareBox, "the share circle must be laid out").not.toBeNull();
+    expect(cardBox, "the contact must be laid out").not.toBeNull();
+    expect(shareBox!.y, "the share circle is on the photo, above the business card").toBeLessThan(cardBox!.y);
 
     // The removed "הצג במפה" control was a link into /map. The main column
     // carries none; the only /map link the page may hold is the ?from=map
@@ -797,7 +762,7 @@ test.describe("manual › /producer/[id] — mobile above-the-fold and geometry"
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /producer/[id] — loading behaviour", () => {
   // MT:PDP:7 — With images: first image loads eagerly (priority preload).
-  test("the gallery's first image is eager and every later cell is lazy", async ({ page }, info) => {
+  test("the gallery's first image is asked for first, and no other", async ({ page }) => {
     const list = await catalog(page);
     const target = pick(
       list,
@@ -806,11 +771,8 @@ test.describe("manual › /producer/[id] — loading behaviour", () => {
     );
     const root = await openProducer(page, target.id);
 
-    // Desktop renders the editorial grid; mobile renders the carousel. Both
-    // mark their first cell `priority` (ImageGallery.jsx:261-272, :331).
-    const hero = isDesktop(info)
-      ? root.getByTestId("gallery-grid-hero").locator("img").first()
-      : root.getByTestId("gallery-carousel").locator("img").first();
+    // One carousel at every width; its first photo is `priority`.
+    const hero = root.getByTestId("gallery-carousel").locator("img").first();
     await expect(hero).toBeVisible(FIRST_PAINT);
     await expect(hero, "the LCP image must not be lazy").not.toHaveAttribute("loading", "lazy");
 
@@ -821,24 +783,12 @@ test.describe("manual › /producer/[id] — loading behaviour", () => {
     // correct code.
     await expect(hero, "the first photo is asked for first").toHaveAttribute("fetchpriority", "high");
 
-    // The discriminating half: a later cell must NOT be eager, or "eager on the
-    // first" would be satisfied by a page that marks everything eager. Not
-    // guarded on a count — the fixture is picked with >= 2 images, so with 2
-    // images `images.slice(1, 3)` renders exactly one secondary cell and with
-    // 3+ it renders one secondary plus the pill cell; either way at least one
-    // `gallery-grid-cell` exists, and a zero here is a real failure, not a
-    // reason to skip past the check.
-    if (isDesktop(info)) {
-      const secondary = root.getByTestId("gallery-grid-cell");
-      await expect(
-        secondary,
-        "a business with >= 2 images must render at least one secondary grid cell",
-      ).not.toHaveCount(0);
-      expect(
-        (await secondary.locator("img").first().getAttribute("fetchpriority"))?.toLowerCase(),
-        "secondary grid cells must stay lazy",
-      ).not.toBe("high");
-    }
+    // The discriminating half: a later photo must NOT be asked for first, or
+    // «first» would be satisfied by a page that marks every photo so.
+    await expect(
+      root.getByTestId("gallery-carousel").locator('img[fetchpriority="high"]'),
+      "one photo only is asked for first",
+    ).toHaveCount(1);
   });
 
   // MT:PDP:9 — Reviews: not fetched until the section scrolls into view.
@@ -1109,7 +1059,7 @@ test.describe("manual › /producer/[id] — share", () => {
     });
 
     const root = await openProducer(page, target.id);
-    const share = shareControls(root.getByTestId("producer-actions-row"));
+    const share = shareControls(root);
     await expect(share).toHaveCount(1, FIRST_PAINT);
     // A sentinel first: the clipboard must CHANGE on the tap, so a page that
     // copies nothing cannot pass on a value left there by an earlier step.

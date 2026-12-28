@@ -37,6 +37,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import SellerDetails from "@/components/public/SellerDetails";
+import { loadOrderSeller } from "@/lib/seller-details";
 
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
@@ -68,7 +69,7 @@ import { addressLine } from "@/lib/address-line";
 import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliveryAddress, readSavedDeliveryAddressText, saveDeliveryAddress } from "@/lib/saved-delivery-address";
 import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
-import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
+import { useManualOrder, useOwnerOrderMenu, usePreviewMode } from "@/lib/preview-mode";
 import { answerLost, sendOnce } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
@@ -622,6 +623,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.
   const terms = [payment, until].filter(Boolean).join(" ");
+  const loadSeller = useOwnerOrderMenu() ? null : () => loadOrderSeller(menu.producer_id);
   // The sign-up screens already own these words.
   const tp = useTranslations("auth.register.consumer.terms");
   return (
@@ -637,9 +639,10 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
       {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
-          «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches
-          only the owner's preview (a buyer's menu always has one). */}
-      <SellerDetails name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} />
+          «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
+          number, so a buyer's page asks for it only on that tap. The owner's own screens
+          have it in the menu, empty until she types one (MEH-3763). */}
+      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} load={loadSeller} />
     </div>
   );
 }

@@ -606,6 +606,7 @@ function EditPageInner() {
     deliveryQuestion: tChips("delivery_to_my_area"),
     orderingQuestion: tChips("ordering_q"),
     paymentQuestion: tChips("payment_q"),
+    cancelQuestion: tChips("cancel_q"),
   }).items.length;
 
   // MEH-1408: hub-tile props per group — completion "{done}/{total}", the

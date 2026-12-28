@@ -115,7 +115,6 @@ def menu_body(
         "time_mode": row.time_mode,  # MEH-4012
         # Told to the buyer before she sends: the business confirms by itself.
         "auto_confirm": auto_confirms(row),
-        "business_id_number": row.business_id_number,
         "products": [menu_product(product, hours) for product in products],
         # Daily stock: units left per offered day of each limited line.
         "stock": product_daily_stock.menu_stock(db, producer.id, products, days),

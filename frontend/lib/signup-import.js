@@ -20,6 +20,7 @@
 
 import { useMemo } from "react";
 import { hash } from "@/lib/brand-seeds";
+import SHARED from "@/lib/server-constants.json";
 import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
 
 export const PENDING_KEY = "mehamakor.signup_import";
@@ -29,6 +30,7 @@ const MAX_ROWS = 100;
 // backend ProducerRegister.website max_length: a longer link (tracking
 // parameters) would refuse the whole signup over a field no step shows.
 const MAX_WEBSITE = 200;
+const MAX_NAME = SHARED.field_max.ProducerRegister.producer_name;
 
 /** @param {any} v  stored by an older or tampered page: only booleans and a count pass */
 const readInfoFrom = (v) =>
@@ -156,9 +158,12 @@ export function formFromScan(prev, scan) {
     typeof value === "string" && value.trim() ? value.trim() : current;
   const city = pick(scan.city, prev.city);
   const url = pick(scan.url, prev.website ?? "");
+  // A site's title («name | what we sell | where») can be longer than a name may
+  // be. Cutting it would invent a name, so the field waits for her.
+  const name = pick(scan.name, prev.producer_name);
   return {
     ...prev,
-    producer_name: pick(scan.name, prev.producer_name),
+    producer_name: Array.from(name ?? "").length > MAX_NAME ? prev.producer_name : name,
     phone: pick(scan.phone, prev.phone),
     city,
     // CitySearch re-checks a town it did not pick itself.

@@ -352,9 +352,7 @@ directory.seller.law 159ce3cd2965
 directory.seller.law_source fb25fe02bd42
 directory.seller.link 78480cbfc5a3
 directory.seller.name 0a7da5a9a344
-directory.seller.no_number_yet b4894bd18252
 directory.seller.not_a_party 5d2399da0cd8
-directory.seller.number a6e9511c4e99
 group_buys.faq.items.cancel.a eef7f5a6dfde
 group_buys.faq.items.mine.a d35b0f9e0755
 group_buys.faq.items.miss.a 018f87c86c23
