@@ -28,7 +28,7 @@ export const CLAIM_NAMESPACES = [
   "about", "about_badges", "about_business", "about_why_local", "accessibility",
   "badges", "business_features", "categories_page", "category_pages", "diet_pages",
   "directory", "group_buys_guide", "guides", "help", "holiday_pages", "home", "join",
-  "join_types", "kashrut", "long_wait", "mcp_docs", "orders_guide", "presence_check", "pricing",
+  "join_types", "kashrut", "listing_questions", "long_wait", "mcp_docs", "orders_guide", "presence_check", "pricing",
   "process", "recommend", "region_only_pages", "region_pages", "rescue_guide",
   "season_page", "seo", "shopper_faq", "whats_this",
 ];

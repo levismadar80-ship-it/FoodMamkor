@@ -868,23 +868,17 @@ test("group-buy navigation restores the listing header and usable help on Back",
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/group-buys", { waitUntil: "domcontentloaded" });
-  const help = page.getByTestId("group-buys-info");
-  const summary = help.locator("summary");
+  const help = page.getByTestId("hub-faq-link-list").filter({ visible: true });
   const search = page.getByTestId("header-search-mobile");
-  await expect(summary).toHaveText("איך עובדת קבוצת רכישה?");
-  await summary.click();
-  await expect(help).toHaveAttribute("open", "");
-  await expect(page.getByTestId("group-buys-status-hint")).toBeVisible();
-  await summary.click();
-  await expect(help).not.toHaveAttribute("open", "");
+  await expect(help).toHaveText("איך זה עובד?");
   await expect(search).toBeVisible();
   const width = (await search.boundingBox())!.width;
   await page.locator("[data-chrome-track] nav a").filter({ visible: true }).first().click();
   await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
   await page.goBack({ waitUntil: "commit" });
   await expect(page.locator('[data-discovery-chrome-route="/group-buys"]')).toBeAttached();
-  await expect(summary).toBeVisible();
-  await expect(help).not.toHaveAttribute("open", "");
+  await expect(help).toBeVisible();
+  await expect(help).toHaveAttribute("href", /\/group-buys#/);
   expect((await search.boundingBox())!.width).toBeCloseTo(width, 0);
 });
 

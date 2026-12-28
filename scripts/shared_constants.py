@@ -136,6 +136,10 @@ def build() -> dict[str, object]:
             page: {name: list(values) for name, values in filters.items()}
             for page, filters in listing_filters.LISTING_FILTERS.items()
         },
+        "rescue_pickup_hours": {
+            key: list(hours)
+            for key, hours in listing_filters.RESCUE_PICKUP_HOURS.items()
+        },
         "rescue_bag_type_by_category": listing_filters.RESCUE_BAG_TYPE_BY_CATEGORY,
         # Pages the chat assistants may link to: path → label key.
         "site_pages": {

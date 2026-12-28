@@ -5,7 +5,7 @@
  *           each with groups of questions the site already answers elsewhere,
  *           and, for businesses, the guides.
  * Does NOT: hold copy. A question's text stays in the FAQ it came from
- *           (shopper_faq, group_buys.faq, rescue.faq, about_business.faq,
+ *           (shopper_faq, listing_questions.faq.events, listing_questions.faq.experiences, group_buys.faq, rescue.faq, about_business.faq,
  *           join.faq), so an answer is corrected once. `help.words.<id>` adds
  *           the words people search that the answer itself does not use.
  * Related:  app/[locale]/help/page.js (reads the text) ·
@@ -54,6 +54,8 @@ const FROM_JOIN = { control: ["leave"], time_effort: ["integrations", "orders"] 
 export function customerHelp() {
   return [
     hubGroup("shoppers", "help.general"),
+    hubGroup("events", "nav.footer.events"),
+    hubGroup("experiences", "nav.footer.experiences"),
     hubGroup("groupBuys", "nav.footer.group_buys"),
     // MEH-3004: /rescue answers 404 while the pilot is off.
     ...(rescueGuideLive() ? [hubGroup("rescue", "nav.footer.rescue")] : []),

@@ -52,6 +52,8 @@ describe("approved copy (MEH-3117 table)", () => {
 
 describe("/rescue list", () => {
   beforeEach(() => {
+    // Each bag row has a heart, which asks for the saved businesses.
+    api.get.mockResolvedValue({ data: [] });
     fetchOffers.mockReset();
   });
 

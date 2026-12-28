@@ -130,7 +130,7 @@ const ROUTES = {
   "/[slug]/recipes/[recipe_id]": { kind: "family", sitemap: "/recipes/${recipe.id}", linkedFrom: ["components/public/RecipeCard.jsx", "/recipes/${recipe.id}"] },
   "/events/[id]": { kind: "family", sitemap: "`/events/${e.id}`", linkedFrom: ["lib/event-entry.js", "`/events/${row.id}`"] },
   "/experiences/[id]": { kind: "family", sitemap: "`/experiences/${x.id}`", linkedFrom: ["lib/event-entry.js", "`/experiences/${row.id}`"] },
-  "/group-buys/[id]": { kind: "family", sitemap: "`/group-buys/${g.id}`", linkedFrom: ["app/[locale]/group-buys/GroupBuysClient.jsx", "`/group-buys/${gb.id}`"] },
+  "/group-buys/[id]": { kind: "family", sitemap: "`/group-buys/${g.id}`", linkedFrom: ["components/group-buy/GroupBuyListRow.jsx", "`/group-buys/${gb.id}`"] },
   // MEH-3994: published stories only; the home card links to each.
   "/stories/[slug]": { kind: "family", sitemap: "storySitemapPages()", linkedFrom: ["app/[locale]/home/HomeHolidayStory.jsx", "storyPath(story)"] },
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },

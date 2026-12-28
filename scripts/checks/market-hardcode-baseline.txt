@@ -69,7 +69,6 @@
 1	site-domain	frontend/app/[locale]/contact/ContactClient.jsx
 1	currency-sign	frontend/app/[locale]/events/[id]/EventDetailClient.jsx
 1	currency-sign	frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx
-2	currency-sign	frontend/app/[locale]/group-buys/GroupBuysClient.jsx
 1	currency-sign	frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx
 1	tz	frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx
 6	currency-sign	frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx
