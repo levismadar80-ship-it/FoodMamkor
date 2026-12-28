@@ -62,7 +62,6 @@ export function GroupIconSet({ group, onPick, t }) {
         aria-label={t("group_icon_search")}
         placeholder={t("group_icon_search")}
         value={query}
-        maxLength={40}
         autoComplete="off"
         onChange={(/** @type {any} */ e) => setQuery(e.target.value)}
         startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
@@ -70,7 +69,7 @@ export function GroupIconSet({ group, onPick, t }) {
         data-testid="product-group-icon-search"
       />
       {/* Mounted before the first search, so a screen reader hears each change. */}
-      <p role="status" className={searching && found.length === 0 ? "text-sm text-fg-muted mt-3" : "sr-only"} data-testid="product-group-icon-status">
+      <p role="status" className={searching && found.length === 0 ? "text-sm text-fg-muted mt-3 break-words" : "sr-only"} data-testid="product-group-icon-status">
         {searching ? (found.length ? t("group_icon_found", { count: found.length }) : t("group_icon_not_found", { query: query.trim() })) : ""}
       </p>
       {found.length > 0 && (
