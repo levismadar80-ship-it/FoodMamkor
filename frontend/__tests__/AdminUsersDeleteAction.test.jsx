@@ -173,7 +173,10 @@ describe("admin users — delete action (MEH-2585)", () => {
     fireEvent.click(screen.getByRole("button", { name: "מחיקה" }));
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent(DELETE_PROMPT);
+    // The question is the title; the sentences after it are the body.
+    const [question, after] = DELETE_PROMPT.split("? ");
+    expect(dialog).toHaveTextContent(`${question}?`);
+    expect(dialog).toHaveTextContent(after);
     expect(apiMock.delete).not.toHaveBeenCalled();
 
     // The dialog's own confirm button carries the same label as the item.

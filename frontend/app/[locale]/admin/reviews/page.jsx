@@ -473,29 +473,27 @@ export default function AdminReviewsPage() {
       {confirmDelete && (
         <Dialog
           labelledBy="review-delete-title"
+          title={t("reviews.confirm_delete", {
+            user: confirmDelete.user_name || t("reviews.default_user"),
+            producer: confirmDelete.producer_name || t("reviews.default_producer"),
+          })}
           size="sm"
           dismissible={!deleting}
           onClose={() => setConfirmDelete(null)}
           className="space-y-4"
         >
-            <p id="review-delete-title" className="font-medium text-base">
-              {t("reviews.confirm_delete", {
-                user: confirmDelete.user_name || t("reviews.default_user"),
-                producer: confirmDelete.producer_name || t("reviews.default_producer"),
-              })}
-            </p>
             <ActionRow>
               <Button
                 disabled={deleting}
                 onClick={confirmRemove}
-                variant="danger" size="sm"
+                variant="danger"
               >
                 {deleting ? t("reviews.deleting") : t("reviews.delete")}
               </Button>
               <Button data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                variant="outlined" size="sm"
+                variant="outlined"
               >
                 {t("common.cancel")}
               </Button>

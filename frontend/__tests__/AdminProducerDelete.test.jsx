@@ -122,9 +122,8 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
 
   it("menu delete opens the modal with the producer name and fires no DELETE yet", async () => {
     const dialog = await openDialog();
-    expect(
-      within(dialog).getByText('למחוק את "שוק הירקות"? פעולה זו אינה הפיכה.')
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText('למחוק את "שוק הירקות"?')).toBeInTheDocument();
+    expect(within(dialog).getByText("פעולה זו אינה הפיכה.")).toBeInTheDocument();
     expect(apiMock.delete).not.toHaveBeenCalled();
   });
 

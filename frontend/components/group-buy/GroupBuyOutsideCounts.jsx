@@ -49,19 +49,18 @@ function GoalDialog({ kind, emails, onAnswer }) {
   const t = useTranslations("group_buys.dashboard");
   return (
     <Dialog
-      labelledBy="group-buy-outside-title"
+      labelledBy="group-buy-outside-title" title={t(`outside.${kind}_title`)}
       size="sm"
       onClose={() => onAnswer(false)}
       testId="group-buy-outside-dialog"
       className="space-y-3"
     >
-      <p id="group-buy-outside-title" className="font-medium text-base text-text">{t(`outside.${kind}_title`)}</p>
       <p className="text-sm text-fg-muted">{t(`outside.${kind}_body`)}{emails && ` ${t("outside.email_note")}`}</p>
       <ActionRow className="pt-1">
-        <Button size="sm" onClick={() => onAnswer(true)} data-testid="group-buy-outside-confirm">
+        <Button onClick={() => onAnswer(true)} data-testid="group-buy-outside-confirm">
           {t("outside.confirm")}
         </Button>
-        <Button size="sm" variant="outlined" data-autofocus onClick={() => onAnswer(false)}>
+        <Button variant="outlined" data-autofocus onClick={() => onAnswer(false)}>
           {t("actions.back")}
         </Button>
       </ActionRow>

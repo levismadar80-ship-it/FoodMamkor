@@ -1093,9 +1093,14 @@ one screen (`mt-[13px]`). A look that is being replaced goes into
 `frontend/eslint-rules/retired-looks.mjs` with what takes its place, and cannot
 be used again. ESLint counts these (`no-look-on-shared`,
 `no-hand-drawn-button`, `no-raw-spacing`, `no-retired-look`,
-`no-line-beside-icon`), and each count may only go down. `SharedLookUsersGuard.test.js` fails on a look
+`no-line-beside-icon`, `dialog-one-look`), and each count may only go down. `SharedLookUsersGuard.test.js` fails on a look
 in `components/ui` that one screen uses, and on tabs drawn by hand. Once a month `scripts/qa/most-overridden.mjs` lists the parts the
 screens change the most: such a part is missing an option.
+
+**One window (Sapir 28/12/2026).** `ui/Dialog` draws the heading from `title`
+(one size, 12px to the next line), and a button in its action row has no
+`size`. A screen sets the window's place and width. ESLint:
+`dialog-one-look`.
 
 - **Buttons:** `button-primary` is forest green (`primary`) with white
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**

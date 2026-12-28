@@ -4,12 +4,12 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
@@ -88,7 +88,14 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       </Pressable>
 
       {showModal && (
-        <Dialog labelledBy="report-dialog-title" mobileSheet onClose={close}>
+        <Dialog
+          // Once sent, the «sent» message has its own heading.
+          labelledBy={submitted ? undefined : "report-dialog-title"}
+          title={submitted ? undefined : kind ? label : t("form_heading")}
+          label={submitted ? t("success_title") : undefined}
+          mobileSheet
+          onClose={close}
+        >
             {submitted ? (
               <DoneMessage
                 heading="panel"
@@ -98,7 +105,6 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
               />
             ) : (
               <form onSubmit={handleSubmit}>
-                <Heading level={3} size={3} id="report-dialog-title" className="mb-4">{kind ? label : t("form_heading")}</Heading>
                 <Textarea inline size="sm" rows={2}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
@@ -109,18 +115,14 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   required
                 />
                 {error && <InlineMessage className="mb-3">{error}</InlineMessage>}
-                <div className="flex flex-wrap gap-3">
-                  <Button variant="danger" size="md" type="submit" loading={sending}>
+                <ActionRow>
+                  <Button variant="danger" type="submit" loading={sending}>
                     {t("submit")}
                   </Button>
-                  <Pressable
-                    type="button"
-                    onClick={close}
-                    className="text-muted hover:text-text"
-                  >
+                  <Button type="button" variant="outlined" onClick={close}>
                     {t("cancel")}
-                  </Pressable>
-                </div>
+                  </Button>
+                </ActionRow>
               </form>
             )}
         </Dialog>

@@ -49,6 +49,7 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarBlank } from "@phosphor-icons/react";
 
+import ActionRow from "./ActionRow";
 import Button from "./Button";
 import Dialog from "./Dialog";
 import { FieldShell, fieldClasses } from "./field";
@@ -248,16 +249,16 @@ export default function DateField({
         <Dialog open onClose={() => setOpen(false)} label={typeof label === "string" ? label : ariaLabel || t("choose")} size="sm" testId={testId ? `${testId}-calendar` : undefined}>
           <div className="flex flex-col items-center gap-3">
             <Calendar selected={selected} onSelect={pick} minDate={minDate} maxDate={maxDate} />
-            <div className="flex w-full justify-end gap-2">
+            <ActionRow className="w-full">
               {canClear && value && (
-                <Button variant="ghost" size="sm" onClick={() => pick(undefined)} data-testid={testId ? `${testId}-clear` : undefined}>
+                <Button variant="ghost" onClick={() => pick(undefined)} data-testid={testId ? `${testId}-clear` : undefined}>
                   {t("clear")}
                 </Button>
               )}
-              <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
+              <Button variant="outlined" onClick={() => setOpen(false)}>
                 {t("cancel")}
               </Button>
-            </div>
+            </ActionRow>
           </div>
         </Dialog>
       )}

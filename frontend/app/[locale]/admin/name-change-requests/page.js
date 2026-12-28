@@ -31,7 +31,6 @@ import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Card from "@/components/ui/Card";
-import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
@@ -225,10 +224,7 @@ export default function AdminNameChangeRequestsPage() {
       </div>
       {/* Outside the stack: `space-y` would push the overlay down 24px. */}
       {rejecting && (
-        <Dialog mobileSheet onClose={closeReject} closeOnBackdrop={false} fallbackFocus={() => document.querySelector("h1")} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
-          <Heading level={2} size={3} id="name-reject-title" className="mb-2">
-            {t("reject_title", { name: rejecting.requested_name })}
-          </Heading>
+        <Dialog mobileSheet onClose={closeReject} closeOnBackdrop={false} fallbackFocus={() => document.querySelector("h1")} size="sm" labelledBy="name-reject-title" title={t("reject_title", { name: rejecting.requested_name })} testId="name-change-reject-dialog">
           <p className="text-sm text-fg-muted mb-3">{t("reject_body", { name: rejecting.current_name })}</p>
           <Textarea
             label={t("reject_reason_label")}
@@ -240,16 +236,14 @@ export default function AdminNameChangeRequestsPage() {
           <ActionRow className="mt-4">
             <Button
               type="button"
-              variant="primary"
-              size="sm"
+              variant="danger"
               busy={actionLoading === rejecting.id}
-              className="min-h-touch md:min-h-8"
               onClick={() => review(rejecting.id, "rejected", reason.trim())}
               data-testid="name-change-reject-confirm"
             >
               {t("reject_confirm")}
             </Button>
-            <Button type="button" variant="outlined" size="sm" className="min-h-touch md:min-h-8" onClick={closeReject}>
+            <Button type="button" variant="outlined" onClick={closeReject}>
               {tc("common.cancel")}
             </Button>
           </ActionRow>

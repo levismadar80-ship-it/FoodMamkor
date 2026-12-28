@@ -47,18 +47,14 @@ const OWN_LAYOUT = {
   "components/admin/OwnerInvitePanel.jsx": MIXED,
   "components/CookieBanner.jsx": "kept as low as it can be on a phone (Sapir 24/12)",
   "components/dashboard/AvailabilityStatusCard.jsx": MIXED,
-  "components/dashboard/PhotoCoachDialog.jsx": FOOTER,
   "components/dashboard/RescuePublishForm.jsx": "both take the form's full width",
   "components/dashboard/staff/StaffCard.jsx": TOOLS,
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
   "components/dashboard/RescueOrderRow.jsx": TOOLS,
-  "components/PersonalMatchSheet.jsx": FOOTER,
   "components/producer/HolidayHoursRow.jsx": MIXED,
   "components/ProductOrganizer.jsx": MIXED,
-  "components/public/CustomRequestSheet.jsx": FOOTER,
   "components/public/OrderSheet.jsx": FOOTER,
   "components/SubmitCancelRow.jsx": "the long owner forms end side by side on a phone too (#7526)",
-  "components/ui/DateField.jsx": "the date picker's own footer",
 };
 /** Rows whose order or colour is different on purpose: `file «label»`. */
 const ON_PURPOSE = {

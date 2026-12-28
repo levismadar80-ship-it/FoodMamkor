@@ -3073,7 +3073,7 @@
           "google_place_id": "מזהה Google Place",
           "google_place_id_placeholder": "ChIJ… (place_id בלבד)",
           "google_place_id_hint": "מדביקים place_id בלבד, לא כתובת URL. הדירוג מוצג רק כשיש לפחות 10 ביקורות ב-Google.",
-          "google_place_search": "חיפוש בגוגל",
+          "google_place_search": "איתור בגוגל",
           "google_place_searching": "מחפשת…",
           "google_place_search_hint": "חיפוש לפי שם ועיר. בחרי מועמדת כדי למלא את ה-place_id.",
           "google_place_no_results": "לא נמצאו תוצאות בגוגל",
@@ -3310,7 +3310,7 @@
           "replace": "החלפה",
           "not_linked": "לא מקושר. בלי קישור, הדירוג מגוגל לא יופיע בדף העסק.",
           "searching": "מחפשת…",
-          "search_google": "חיפוש בגוגל",
+          "search_google": "איתור בגוגל",
           "no_results": "לא נמצאו תוצאות בגוגל",
           "search_error": "החיפוש נכשל, נסי שוב",
           "manual_label": "השם בגוגל או place_id",
@@ -3868,8 +3868,8 @@
       "no_reports": "אין דיווחים פתוחים",
       "report_count": "{count, plural, one {דיווח אחד} two {שני דיווחים} other {# דיווחים}}",
       "actions": {
-        "suspend": "השהה עסק",
-        "ignore": "התעלם",
+        "suspend": "השהיית העסק",
+        "ignore": "התעלמות",
         "dismiss_confirm": "להתעלם מכל הדיווחים על {name}?",
         "dismissing": "מתעלמת…"
       },
@@ -4016,7 +4016,7 @@
         "add": "+ הוספה",
         "empty": "אין נתונים עדיין",
         "save": "שמרו",
-        "confirm_delete": "מחיקת ''{name}'': {count, plural, one {בית עסק אחד משויך} two {שני בתי עסק משויכים} other {# בתי עסק משויכים}} לקטגוריה הזאת",
+        "confirm_delete": "מחיקת \"{name}\": {count, plural, one {בית עסק אחד משויך} two {שני בתי עסק משויכים} other {# בתי עסק משויכים}} לקטגוריה הזאת",
         "producer_count": "{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}",
         "deleting": "מוחקים…",
         "delete_error": "מחיקת הקטגוריה נכשלה. נסו שוב.",
@@ -4649,7 +4649,7 @@
           "steps": [
             "כל כרטיס הוא בית עסק עם הדיווחים עליו. עסק עם 3 דיווחים ומעלה מסומן באדום.",
             "קוראים את הדיווחים.",
-            "בעיה אמיתית: «השהה עסק». לא מבוסס: «התעלם», שסוגר את כל הדיווחים עליו."
+            "בעיה אמיתית: «השהיית העסק». לא מבוסס: «התעלמות», שסוגרת את כל הדיווחים עליו."
           ]
         },
         "kashrut": {
@@ -8393,7 +8393,6 @@
           "support_cta": "דברו איתנו"
         },
         "support": {
-          "section_aria": "צרו קשר עם התמיכה",
           "heading": "צרו קשר",
           "body": "נשמח לעזור. בחרו את הדרך הנוחה לכם:",
           "whatsapp_label": "וואטסאפ",
@@ -8478,7 +8477,6 @@
         }
       },
       "pulse": {
-        "section_aria": "פעילות אחרונה",
         "window_7d": "7 הימים האחרונים",
         "hero": "היו קליקים חדשים על כפתור הוואטסאפ. כדאי לבדוק אם הגיעו הודעות.",
         "rows": {

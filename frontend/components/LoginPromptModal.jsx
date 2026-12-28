@@ -92,7 +92,7 @@ export default function LoginPromptModal({
   const loginHref = `${landingPath("/login")}?redirect=${encodeURIComponent(nextPath)}`;
 
   return (
-    <Dialog open={open} onClose={onClose} labelledBy="login-prompt-title" size="sm" interrupt>
+    <Dialog open={open} onClose={onClose} labelledBy="login-prompt-title" label={title ?? t("title")} size="sm" interrupt>
       <div className="relative text-center">
         <CloseButton
           onClick={onClose}

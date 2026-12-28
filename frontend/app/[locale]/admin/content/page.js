@@ -234,29 +234,24 @@ function CategoriesEditor() {
       {confirmDelete && (
         <Dialog
           labelledBy="category-delete-title"
+          title={t("content.categories.confirm_delete", { name: confirmDelete.name, count: confirmDelete.producer_count })}
           size="sm"
           dismissible={!deleting}
           onClose={() => setConfirmDelete(null)}
           className="space-y-4"
         >
-            <p id="category-delete-title" className="font-medium text-base">
-              {t("content.categories.confirm_delete", {
-                name: confirmDelete.name,
-                count: confirmDelete.producer_count,
-              })}
-            </p>
             <ActionRow>
               <Button
                 disabled={deleting}
                 onClick={confirmRemove}
-                variant="danger" size="sm"
+                variant="danger"
               >
                 {deleting ? t("content.categories.deleting") : t("users.actions.delete")}
               </Button>
               <Button type="submit" data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                variant="outlined" size="sm"
+                variant="outlined"
               >
                 {t("common.cancel")}
               </Button>

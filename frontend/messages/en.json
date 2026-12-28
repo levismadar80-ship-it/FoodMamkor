@@ -8399,7 +8399,6 @@
           "support_cta": "Talk to us"
         },
         "support": {
-          "section_aria": "Contact support",
           "heading": "Contact us",
           "body": "We're happy to help. Pick the channel that suits you:",
           "whatsapp_label": "WhatsApp",
@@ -8484,7 +8483,6 @@
         }
       },
       "pulse": {
-        "section_aria": "Recent activity",
         "window_7d": "Last 7 days",
         "hero": "There were new clicks on the WhatsApp button. Worth checking for messages.",
         "rows": {

@@ -7,8 +7,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { Linter, ESLint } from "eslint";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import plugin from "../eslint-rules/design-system.mjs";
+import { WAITING } from "../eslint-rules/dialog-one-look.mjs";
 import { RETIRED, retiredRule } from "../eslint-rules/retired-looks.mjs";
 import { CONFIG, render, tally } from "../../scripts/qa/most-overridden.mjs";
 
@@ -250,6 +252,31 @@ tester.run("no-line-beside-icon", rule("no-line-beside-icon"), {
     bad(`${ICON}<Link href="/a"><span className="underline">לכל העסקים</span><ArrowLeft /></Link>;`, "line"),
     bad(`${ICON}<Link href="/a"><b><span className={"p-1 underline"}>עוד <ArrowLeft /></span></b></Link>;`, "line"),
   ],
+});
+
+/** The rule looks only at the shared window, so each case imports it. */
+const windowOf = (/** @type {string} */ jsx) => `import Dialog from "@/components/ui/Dialog"; const a = ${jsx};`;
+tester.run("dialog-one-look", rule("dialog-one-look"), {
+  valid: [
+    windowOf("<Dialog title='מחיקה'><ActionRow><Button variant='danger'>מחיקה</Button></ActionRow></Dialog>"),
+    windowOf("<Dialog label='תפריט'><Button size='sm'>העתקה</Button></Dialog>"),
+    windowOf("<Dialog {...props} />"),
+    windowOf("<ActionRow><Button size='sm'>הוספה</Button></ActionRow>"),
+    "const a = <Dialog order={order} />;",
+  ],
+  invalid: [
+    bad(windowOf("<Dialog labelledBy='x'><h2 id='x'>כותרת</h2></Dialog>"), "name"),
+    bad(windowOf("<Dialog title='א'><ActionRow><Button size='sm'>שמירה</Button></ActionRow></Dialog>"), "size"),
+    bad(windowOf("<Dialog title='א'><DialogFooter><div><Button size='md'>שמירה</Button></div></DialogFooter></Dialog>"), "size"),
+  ],
+});
+it("a window that waits for another PR still needs the move", () => {
+  const done = WAITING.filter((file) => {
+    const code = readFileSync(path.join(import.meta.dirname, "..", file), "utf8");
+    const found = linter.verify(code, [{ languageOptions: LANG, linterOptions: { reportUnusedDisableDirectives: "off" }, plugins: { ds: { rules: { r: rule("dialog-one-look") } } }, rules: { "ds/r": "error" } }]);
+    return !found.some((m) => m.ruleId === "ds/r" && m.messageId);
+  });
+  expect(done).toEqual([]);
 });
 
 tester.run("no-raw-spacing", rule("no-raw-spacing"), {

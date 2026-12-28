@@ -15,13 +15,13 @@
  */
 
 import CloseButton from "@/components/ui/CloseButton";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import Dialog from "@/components/ui/Dialog";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
 import PillChoice from "@/components/ui/PillChoice";
 import Checkbox from "@/components/ui/Checkbox";
 import CitySearch from "@/components/CitySearch";
@@ -84,7 +84,6 @@ function AllergenChoice({ allergens, onChange, label }) {
 export default function PersonalMatchSheet({ open, profile, onApply, onClose, onClear }) {
   const t = useTranslations("producers.personal_match");
   const tr = useTranslations();
-  const titleId = useId();
   // The caller mounts the sheet on each opening, so it starts from what is
   // saved, never from an abandoned draft.
   const [draft, setDraft] = useState(() => profile ?? emptyProfile());
@@ -105,7 +104,10 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
     <Dialog mobileSheet
       open
       onClose={onClose}
-      labelledBy={titleId}
+      title={t("title")}
+      titleEnd={
+        <CloseButton label={tr("producer.detail.order_sheet.close")} onClick={onClose} data-testid="personal-match-close" />
+      }
       as="form"
       onSubmit={(e) => {
         e.preventDefault();
@@ -114,16 +116,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
       testId="personal-match-sheet"
       closeOnBackdrop={false}
     >
-      <div className="relative pe-10">
-        <Heading level={2} size={3} id={titleId}>{t("title")}</Heading>
-        <CloseButton
-          label={tr("producer.detail.order_sheet.close")}
-          onClick={onClose}
-          className="absolute top-0 end-0"
-          data-testid="personal-match-close"
-        />
-      </div>
-      <p className="text-sm text-fg-muted mt-2 mb-5">{t("intro")}</p>
+      <p className="text-sm text-fg-muted mb-5">{t("intro")}</p>
       <div className="space-y-6">
         <PillChoice
           label={t("q_diet")}
@@ -158,12 +151,12 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
           testId="personal-match-receive"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3 mt-6">
+      <ActionRow className="mt-6">
         <Button type="submit" data-testid="personal-match-apply">{t("show")}</Button>
         {profile && (
-          <Button variant="ghost" onClick={onClear} data-testid="personal-match-clear">{t("clear")}</Button>
+          <Button variant="outlined" onClick={onClear} data-testid="personal-match-clear">{t("clear")}</Button>
         )}
-      </div>
+      </ActionRow>
     </Dialog>,
     document.body,
   );

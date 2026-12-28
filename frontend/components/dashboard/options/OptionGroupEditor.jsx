@@ -16,13 +16,12 @@
  * History:  MEH-4572 (creation)
  */
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
-import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
@@ -63,7 +62,6 @@ const RULES = /** @type {const} */ (["one_required", "one_optional", "any", "cus
 export default function OptionGroupEditor({ groupId, opened = null, initial, products, onClose, onStored, onSaved, onDeleted }) {
   const t = useTranslations("option_groups");
   const tp = useTranslations("settings.products");
-  const titleId = useId();
   const seen = useSeen(opened);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -142,9 +140,8 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
   });
 
   return (
-    <Dialog mobileSheet open onClose={onClose} labelledBy={titleId} size="lg" as="form" onSubmit={submit} testId="option-group-editor">
-      <div className="space-y-5 p-5">
-        <Heading level={2} size={3} variant="sans" id={titleId}>{storedId ? t("editor_edit") : t("editor_new")}</Heading>
+    <Dialog mobileSheet open onClose={onClose} title={storedId ? t("editor_edit") : t("editor_new")} size="lg" as="form" onSubmit={submit} testId="option-group-editor">
+      <div className="space-y-5">
         <Input label={t("name_label")} value={draft.name} maxLength={NAME_MAX} placeholder={t("name_placeholder")}
           onChange={(e) => patch({ name: e.target.value })} data-testid="option-group-name" />
 
@@ -222,8 +219,8 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
             <div className="space-y-2" data-testid="option-group-delete-confirm">
               <p className="text-sm text-text">{t("delete_confirm")}</p>
               <ActionRow>
-                <Button type="button" variant="danger" size="sm" busy={busy} onClick={remove} data-testid="option-group-delete-yes">{t("delete_yes")}</Button>
-                <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(false)}>{tp("delete_confirm.cancel")}</Button>
+                <Button type="button" variant="danger" busy={busy} onClick={remove} data-testid="option-group-delete-yes">{t("delete_yes")}</Button>
+                <Button type="button" variant="outlined" onClick={() => setConfirming(false)}>{tp("delete_confirm.cancel")}</Button>
               </ActionRow>
             </div>
           ) : (

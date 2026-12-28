@@ -17,7 +17,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
+import ActionRow from "@/components/ui/ActionRow";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
 
@@ -122,7 +122,6 @@ function PhotoRow({ photo, number, useImproved, onPick, onDrop }) {
 export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
   const t = useTranslations("dashboard.producer.images.coach");
   const tDashboard = useTranslations("dashboard.producer");
-  const titleId = useId();
   const [keepOriginal, setKeepOriginal] = useState(/** @type {Set<number>} */ (new Set()));
 
   const [dropped, setDropped] = useState(/** @type {Set<number>} */ (new Set()));
@@ -140,10 +139,7 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
     );
 
   return (
-    <Dialog onClose={onClose} labelledBy={titleId} mobileSheet closeOnBackdrop={false} testId="photo-coach">
-      <Heading level={2} size={3} id={titleId}>
-        {t("title", { count })}
-      </Heading>
+    <Dialog onClose={onClose} title={t("title", { count })} mobileSheet closeOnBackdrop={false} testId="photo-coach">
       {photos.some((p, i) => p.improved && !dropped.has(i)) && <p className="mt-1 text-sm text-fg-muted">{t("subtitle")}</p>}
       <ul className="mt-4">
         {photos.map((photo, i) =>
@@ -161,16 +157,16 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
       </ul>
       {others > 0 && <p className="border-t border-border-subtle py-4 text-sm text-fg-muted">{t("others", { count: others })}</p>}
       <DialogFooter>
-        <div className="flex flex-wrap gap-3">
+        <ActionRow>
           {/* Focus starts here, not on the first radio: a focus ring round the
               original read as «this one is picked». */}
-          <Button onClick={upload} variant="primary" size="md" className="flex-1" data-autofocus>
+          <Button onClick={upload} variant="primary" data-autofocus>
             {t("upload", { count })}
           </Button>
-          <Button onClick={onClose} variant="secondary" size="md">
+          <Button onClick={onClose} variant="outlined">
             {tDashboard("manage_events.action_cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </DialogFooter>
     </Dialog>
   );

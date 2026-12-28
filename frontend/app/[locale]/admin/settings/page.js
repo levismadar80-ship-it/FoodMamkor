@@ -152,8 +152,18 @@ export default function AdminSettingsPage() {
 
   const askToSave = () => {
     if (!isDirty) return;
+    // The words the screen shows, not the stored keys and values.
+    const onOff = (value) => t(value === "true" || value === true ? "billing.csv.yes" : "billing.csv.no");
+    const shown = {
+      holiday_override_enabled: ["settings.sections.holiday_active", onOff],
+      holiday_override_key: ["settings.fields.holiday_key_label", (value) => t(value ? `settings.fields.holiday_${value}` : "settings.fields.holiday_none")],
+      friday_mode_override: ["settings.sections.friday_active", onOff],
+    };
     const summary = changedKeys
-      .map((key) => `• ${key}: ${originalSettings[key] || "∅"} → ${settings[key] || "∅"}`)
+      .map((key) => {
+        const [label, words] = shown[key] ?? [null, (value) => value || "∅"];
+        return `• ${label ? t(label) : key}: ${words(originalSettings[key])} → ${words(settings[key])}`;
+      })
       .join("\n");
     ask({ title: t("settings.save.confirm_prefix"), body: summary, confirm: t("settings.save.submit"), danger: false, run: save });
   };

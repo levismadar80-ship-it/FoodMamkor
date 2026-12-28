@@ -21,14 +21,12 @@ import { getWhatsAppChatHref } from "@/lib/utils";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
 import { GUIDES_INDEX_PATH } from "@/lib/owner-guides";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Heading from "@/components/ui/Heading";
 import HoursText from "@/components/HoursText";
 import EmailAddress from "@/components/ui/EmailAddress";
+import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import { choiceRowLook as ROW } from "@/components/ui/choice-row-look";
 import Pressable from "@/components/ui/Pressable";
-
-const ROW =
-  "flex min-h-16 items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
 
 /** `canAsk`: the dashboard assistant is on this page (an owner with a business).
  * @param {{ onClose: () => void, canAsk?: boolean }} props */
@@ -37,8 +35,7 @@ export default function SupportContactSheet({ onClose, canAsk = false }) {
   const tAssistant = useTranslations("owner_assistant");
   const tGuides = useTranslations("dashboard.producer.guides");
   return (
-    <Dialog onClose={onClose} label={t("section_aria")} size="sm" mobileSheet className="space-y-4" testId="support-contact-sheet">
-      <Heading level={2} size={3}>{t("heading")}</Heading>
+    <Dialog onClose={onClose} title={t("heading")} size="sm" mobileSheet className="space-y-4" testId="support-contact-sheet">
       <p className="text-sm text-fg-muted">{t("body")}</p>
       {canAsk && (
         <Pressable
@@ -87,13 +84,9 @@ export default function SupportContactSheet({ onClose, canAsk = false }) {
         <ChatText size={24} className="text-primary shrink-0" aria-hidden="true" />
         <p className="text-sm font-medium">{t("form_label")}</p>
       </LocaleLink>
-      <Pressable
-        type="button"
-        onClick={onClose}
-        className="min-h-touch md:min-h-0 w-full py-2.5 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
-      >
+      <Button variant="outlined" onClick={onClose} className="w-full">
         {t("close_cta")}
-      </Pressable>
+      </Button>
     </Dialog>
   );
 }

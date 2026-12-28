@@ -8,7 +8,8 @@
  *  3. live in a file that closes on Escape.
  * 13/11: 13 dialogs let Tab walk out to the page behind, 5 ignored Escape.
  * MEH-3096: a <Dialog> from components/ui carries 2 and 3 itself, so a use of
- * it only has to name the dialog (labelledBy or label).
+ * it only has to name the dialog (title, labelledBy or label); with `title` the
+ * shell draws the heading and points aria-labelledby at it.
  * MEH-4467: a <Dialog> someone types in opens from the bottom on a phone
  * (mobileSheet), next to the keyboard and the thumb; a yes/no question stays in
  * the middle. Blind spot: a field inside a component this list does not name.
@@ -34,7 +35,7 @@ export function dialogIssues(src) {
     JSXOpeningElement(p) {
       const attrs = p.node.attributes.filter((a) => a.type === "JSXAttribute");
       if (p.node.name.type === "JSXIdentifier" && p.node.name.name === "Dialog") {
-        if (!attrs.some((a) => a.name.name === "labelledBy" || a.name.name === "label")) hits.push(`name@${p.node.loc.start.line}`);
+        if (!attrs.some((a) => ["labelledBy", "label", "title"].includes(a.name.name))) hits.push(`name@${p.node.loc.start.line}`);
         return;
       }
       const modal = attrs.find((a) => a.name.name === "aria-modal");
@@ -91,12 +92,13 @@ describe("MEH-3093 — modal dialog contract", () => {
     // a shared <Dialog> needs only its name
     expect(dialogIssues("const a = <Dialog onClose={c}>x</Dialog>;")).toEqual(["name@1"]);
     expect(dialogIssues('const a = <Dialog labelledBy="t" onClose={c}>x</Dialog>;')).toEqual([]);
+    expect(dialogIssues('const a = <Dialog title="t" onClose={c}>x</Dialog>;')).toEqual([]);
     // real files, read from disk: ReportButton.jsx (a <Dialog> user) and the
     // shell itself keep the contract
     const user = fs.readFileSync(path.join(ROOT, "components/ReportButton.jsx"), "utf8");
     expect(user).toContain("<Dialog");
     expect(dialogIssues(user)).toEqual([]);
-    expect(dialogIssues(user.replace('labelledBy="report-dialog-title"', ""))[0]).toMatch(/^name@/);
+    expect(dialogIssues(user.split("\n").filter((line) => !/^(?:labelledBy|title|label)=/.test(line.trim())).join("\n"))[0]).toMatch(/^name@/);
     const real = fs.readFileSync(path.join(ROOT, "components/ui/Dialog.jsx"), "utf8");
     expect(dialogIssues(real)).toEqual([]);
     // ...and stripped of its hooks it reds exactly on the two missing halves

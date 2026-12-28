@@ -27,9 +27,10 @@
  *           Date pickers unified (15/12): `no-html-date`.
  *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
  *           MEH-4480: `dashboard-page-template`.
- *           27/12: rules of their own files: shared-look, raw-spacing, retired-looks. 28/12: link-line.
+ *           27/12: rules of their own files: shared-look, raw-spacing, retired-looks. 28/12: link-line, dialog-one-look.
  */
 
+import { dialogOneLook } from "./dialog-one-look.mjs";
 import { noLineBesideIcon } from "./link-line.mjs";
 import { noRawSpacing } from "./raw-spacing.mjs";
 import { RETIRED, retiredRule } from "./retired-looks.mjs";
@@ -409,6 +410,7 @@ const plugin = {
     "no-hand-drawn-button": noHandDrawnButton,
     "no-raw-spacing": noRawSpacing,
     "no-line-beside-icon": noLineBesideIcon,
+    "dialog-one-look": dialogOneLook,
     "no-retired-look": retiredRule(RETIRED),
   },
 };

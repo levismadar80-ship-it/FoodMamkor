@@ -50,6 +50,7 @@ duplicate	2	אירוע חדש
 duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
+duplicate	2	איתור בגוגל
 duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
@@ -148,6 +149,7 @@ duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומי
 duplicate	2	חזרה לאתר
 duplicate	2	חזרה להתחברות
 duplicate	2	חיוב
+duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
 duplicate	2	חלב וגבינות
 duplicate	2	חלה קלועה לשבת
@@ -322,7 +324,6 @@ duplicate	2	פירות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות
-duplicate	2	פעילות אחרונה
 duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטי קשר
@@ -515,7 +516,6 @@ duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
 duplicate	4	חינם
-duplicate	4	חיפוש בגוגל
 duplicate	4	טבעוני
 duplicate	4	טופס הזמנות
 duplicate	4	טעימות

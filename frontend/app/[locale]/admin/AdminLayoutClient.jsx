@@ -383,15 +383,15 @@ function AdminShell({ children }) {
         headerSlot
       )}
       {menuOpen && (
-        <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
-          <div className="flex items-center justify-between gap-3 pb-2">
-            <p className="text-base font-semibold text-text">{t("layout.menu")}</p>
-            <CloseButton
-              data-testid="admin-menu-close"
-              onClick={() => setMenuOpenOn(null)}
-              label={t("common.close")}
-            />
-          </div>
+        <Dialog
+          onClose={() => setMenuOpenOn(null)}
+          mobileSheet
+          title={t("layout.menu")}
+          titleEnd={
+            <CloseButton data-testid="admin-menu-close" onClick={() => setMenuOpenOn(null)} label={t("common.close")} />
+          }
+          testId="admin-menu"
+        >
           <nav aria-label={t("layout.menu")}>
             {NAV_SECTIONS.map((section) => (
               <div key={section.key} className="space-y-1 pt-4 first:pt-0">

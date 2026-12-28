@@ -63,15 +63,15 @@ describe("an admin action says what it did", () => {
 
   it("closing reports", async () => {
     show(<AdminReportsPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /התעלם/ }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /התעלם/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /התעלמות/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /התעלמות/ }));
     await expectSaid("הדיווחים נסגרו");
   });
 
   it("suspending a business", async () => {
     apiMock.post.mockResolvedValue({ data: { status: "inactive" } });
     show(<AdminReportsPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /השהה עסק/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /השהיית העסק/ }));
     await expectSaid("בית העסק הושהה והדיווחים נסגרו");
   });
 

@@ -272,11 +272,10 @@ export default function AdminKashrutPage() {
       {/* MEH-2518: approve modal — the expiry printed on the certificate. */}
       {approveModal && (
         <Dialog mobileSheet closeOnBackdrop={false}
-          labelledBy="kashrut-approve-title"
+          labelledBy="kashrut-approve-title" title={t("kashrut.approve_modal.title")}
           dismissible={!busy}
           onClose={() => setApproveModal(null)}
         >
-            <Heading level={2} size={3} id="kashrut-approve-title" className="mb-3">{t("kashrut.approve_modal.title")}</Heading>
             {/* MEH-4238: the AI reads the certificate and fills the date she would type. */}
             {approveRow && (
               <KashrutCertReading
@@ -318,13 +317,13 @@ export default function AdminKashrutPage() {
               <Button
                 onClick={() => approve(approveModal)}
                 disabled={busy || !approveDate}
-                variant="primary" size="sm"
+                variant="primary"
               >
                 {busy ? t("kashrut.approve_modal.submitting") : t("kashrut.approve_modal.submit")}
               </Button>
               <Button
                 onClick={() => setApproveModal(null)}
-                variant="outlined" size="sm"
+                variant="outlined"
               >
                 {t("common.cancel")}
               </Button>
@@ -335,11 +334,10 @@ export default function AdminKashrutPage() {
       {/* MEH-2518: revoke modal — takes an approved badge down. */}
       {revokeModal && (
         <Dialog mobileSheet closeOnBackdrop={false}
-          labelledBy="kashrut-revoke-title"
+          labelledBy="kashrut-revoke-title" title={t("kashrut.revoke_modal.title")}
           dismissible={!busy}
           onClose={() => setRevokeModal(null)}
         >
-            <Heading level={2} size={3} id="kashrut-revoke-title" className="mb-3">{t("kashrut.revoke_modal.title")}</Heading>
             <p className="text-sm text-fg-muted mb-3">{t("kashrut.revoke_modal.body")}</p>
             <Textarea inline size="sm" rows={2}
               value={revokeNotes}
@@ -349,7 +347,7 @@ export default function AdminKashrutPage() {
               className="w-full resize-none h-24"
             />
             <ActionRow className="mt-4">
-              <Button variant="danger" size="sm"
+              <Button variant="danger"
                 onClick={() => revoke(revokeModal)}
                 disabled={busy}
               >
@@ -357,7 +355,7 @@ export default function AdminKashrutPage() {
               </Button>
               <Button
                 onClick={() => setRevokeModal(null)}
-                variant="outlined" size="sm"
+                variant="outlined"
               >
                 {t("common.cancel")}
               </Button>
@@ -368,11 +366,10 @@ export default function AdminKashrutPage() {
       {/* Reject modal */}
       {rejectModal && (
         <Dialog mobileSheet closeOnBackdrop={false}
-          labelledBy="kashrut-reject-title"
+          labelledBy="kashrut-reject-title" title={t("kashrut.reject_modal.title")}
           dismissible={!busy}
           onClose={() => setRejectModal(null)}
         >
-            <Heading level={2} size={3} id="kashrut-reject-title" className="mb-3">{t("kashrut.reject_modal.title")}</Heading>
             <Textarea inline size="sm" rows={2}
               value={rejectNotes}
               onChange={(e) => setRejectNotes(e.target.value)}
@@ -381,7 +378,7 @@ export default function AdminKashrutPage() {
               className="w-full resize-none h-24"
             />
             <ActionRow className="mt-4">
-              <Button variant="danger" size="sm"
+              <Button variant="danger"
                 onClick={() => reject(rejectModal)}
                 disabled={busy}
               >
@@ -389,7 +386,7 @@ export default function AdminKashrutPage() {
               </Button>
               <Button
                 onClick={() => setRejectModal(null)}
-                variant="outlined" size="sm"
+                variant="outlined"
               >
                 {t("common.cancel")}
               </Button>

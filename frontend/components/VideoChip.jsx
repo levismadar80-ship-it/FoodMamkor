@@ -18,7 +18,7 @@
 
 import Pressable from "./ui/Pressable";
 import CloseButton from "@/components/ui/CloseButton";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Play } from "@phosphor-icons/react";
 import Dialog from "./ui/Dialog";
@@ -48,7 +48,6 @@ export function youtubeEmbedSrc(id, { autoplay = true } = {}) {
 export default function VideoChip({ video, producerName = "", className = "" }) {
   const t = useTranslations("gallery");
   const [open, setOpen] = useState(false);
-  const titleId = useId();
   if (!video) return null;
   const provider = t(`video_provider_${video.provider}`);
   const track = () => trackEvent("video_click", { provider: video.provider });
@@ -87,9 +86,9 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
         {t("video_chip")}
       </Pressable>
       {open && (
-        <Dialog onClose={() => setOpen(false)} labelledBy={titleId} size="lg" className="!p-0 !max-w-3xl overflow-hidden" testId="video-dialog">
-          <div className="flex items-center justify-between gap-3 p-3">
-            <Heading level={2} variant="sans" size={4} id={titleId}>
+        <Dialog onClose={() => setOpen(false)} label={t("video_dialog_title", { name: producerName })} size="lg" className="!p-0 !max-w-3xl overflow-hidden" testId="video-dialog">
+          <div className="flex items-center justify-between gap-3 py-3 px-[min(1.5rem,7.5vw)]">
+            <Heading level={2} variant="sans" size={4}>
               {t("video_dialog_title", { name: producerName })}
             </Heading>
             <CloseButton
