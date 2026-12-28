@@ -584,6 +584,9 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // none. Declared because z.object strips undeclared keys: without it the
   // «לבקשת הזמנה אישית» row never shows.
   custom_request_lead_days: z.number().int().nullable().optional(),
+  // MEH-4467: «עד מתי אפשר לבטל הזמנה?» on the business page; null = takes no orders
+  // on the site, 0 = until the handover starts. Declared because z.object strips.
+  order_cancel_cutoff_hours: z.number().int().nullable().optional(),
   // MEH-4145: «מזמינים לפחות X ימים מראש» in the page header. null = not stated.
   order_lead_days: z.number().int().nullable().optional(),
   // MEH-4572: «הכי מוזמנים» — product ids, most ordered first (business page
@@ -600,6 +603,8 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
         // MEH-4572 chunk D: {start, end} HH:MM on the Israel clock; null =
         // served whenever the business takes orders.
         hours: z.object({ start: z.string(), end: z.string() }).nullable().optional(),
+        // lib/product-group-icons.js: null = matched by name, "none" = no icon.
+        icon: z.string().nullable().optional(),
       }),
     )
     .nullable()

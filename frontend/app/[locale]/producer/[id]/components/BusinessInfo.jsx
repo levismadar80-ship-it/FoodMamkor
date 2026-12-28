@@ -162,8 +162,8 @@ function rowDetails({ rowKey, producer, holdMap }) {
   return null;
 }
 
-/** @param {{ producer: any }} props */
-export default function BusinessInfo({ producer }) {
+/** @param {{ producer: any, underTabs?: boolean }} props `underTabs`: at most the assistant's box stands between the tabs and this section */
+export default function BusinessInfo({ producer, underTabs = false }) {
   const t = useTranslations();
   const locale = useLocale();
   const cityLabel = useCityLabel();
@@ -173,6 +173,11 @@ export default function BusinessInfo({ producer }) {
   const rows = infoRowsOf(producer, israelToday(now));
   if (rows.length === 0) return null;
   const single = rows.length === 1;
+
+  // From lg the assistant's box is in the side column, so this heading would sit
+  // right under the tab of the same name: it stays for screen readers only.
+  const named = underTabs ? "lg:[.assistant-only+section_&]:sr-only" : "";
+  const gap = underTabs ? "lg:[.assistant-only+&]:mt-6" : "";
 
   const drawn = rows.map(({ key, id }) => {
     const context = { t, now, cityLabel };
@@ -192,12 +197,12 @@ export default function BusinessInfo({ producer }) {
   });
 
   return (
-    <section id={INFO_SECTION_ID} className={`mt-12 ${SCROLL_MT}`} data-testid="business-info">
+    <section id={INFO_SECTION_ID} className={`mt-12 ${gap} ${SCROLL_MT}`} data-testid="business-info">
       {single ? (
         drawn.map((row) => (
           <div key={row.key} id={row.id} className={SCROLL_MT} data-testid={`info-${row.key}`}>
             <div className="mb-3 flex items-center gap-2">
-              <SectionHeading size="content">{row.title}</SectionHeading>
+              <SectionHeading size="content" className={named}>{row.title}</SectionHeading>
               {row.action}
             </div>
             {row.summary && (
@@ -208,7 +213,7 @@ export default function BusinessInfo({ producer }) {
         ))
       ) : (
         <>
-          <SectionHeading size="content" className="mb-4">
+          <SectionHeading size="content" className={`mb-4 ${named}`}>
             {infoGroupLabel(rows.map((r) => r.key), t, { locale })}
           </SectionHeading>
           <div className="divide-y divide-border border-y border-border">

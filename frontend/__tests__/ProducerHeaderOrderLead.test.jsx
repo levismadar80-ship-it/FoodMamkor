@@ -55,10 +55,10 @@ const producer = {
   city: "יקנעם עילית",
 };
 
-const show = (order_lead_days) =>
+const show = (order_lead_days, extra = {}) =>
   render(
     <NextIntlClientProvider locale="he" messages={he}>
-      <ProducerHeader producer={{ ...producer, order_lead_days }} />
+      <ProducerHeader producer={{ ...producer, order_lead_days }} {...extra} />
     </NextIntlClientProvider>,
   );
 const line = () => screen.queryByTestId("producer-header-order-lead");
@@ -80,5 +80,11 @@ describe("ProducerHeader order lead days (MEH-4145)", () => {
   ])("%i days reads «%s»", (days, text) => {
     show(days);
     expect(line()).toHaveTextContent(text);
+  });
+
+  // The first free slot is already that many days ahead (Sapir 28/12: too many lines).
+  it("with the clock line on the card: no second line about time", () => {
+    show(3, { clockLine: true });
+    expect(line()).toBeNull();
   });
 });

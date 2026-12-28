@@ -3,7 +3,7 @@ import path from "path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
-import { repeatedFactChecks } from "../_screen-checks.mjs";
+import { discoveryChecks, repeatedFactChecks } from "../_screen-checks.mjs";
 
 /**
  * MEH-4451 — a sentence of ours is said once on a page, not on every row.
@@ -34,6 +34,9 @@ import { repeatedFactChecks } from "../_screen-checks.mjs";
  * the other half, at the end of this file: repeatedFactChecks, on a phone and
  * on a desktop, since the desktop is where a closed row's summary meets its
  * open details (MEH-4467, Sapir 26/12).
+ *
+ * A TAB'S NAME AGAIN AS THE HEADING UNDER IT («מוצרים», 28/12): discoveryChecks
+ * finds it; the last test here blocks on it, at the three widths of a page.
  *
  * NOT COVERED: a repeat shorter than MIN_CHARS and with no number in it, a
  * sentence said twice (not three times), pages
@@ -267,6 +270,21 @@ for (const [device, width, height] of [["phone", 390, 844], ["desktop", 1280, 90
         const r = await repeatedFactChecks(page);
         expect(r.metrics.blocks, "no text was read").toBeGreaterThan(0);
         expect(r.out.map((f) => f.detail), `the same number twice on ${route}`).toEqual([]);
+      });
+    }
+  });
+}
+
+for (const [device, width, height] of [["phone", 390, 844], ["tablet", 768, 1024], ["desktop", 1280, 900]] as const) {
+  test.describe(`a tab's name is not the heading under it — ${device} (MEH-4467)`, () => {
+    test.use({ viewport: { width, height } });
+    for (const route of ["/ruach-hasadeh", "/demo-delivery-pickup"]) {
+      test(route, async ({ page }) => {
+        await open(page, route);
+        // The tab row is what the check reads: without it a green says nothing.
+        await expect(page.getByTestId("section-nav-row"), `no tab row on ${route}`).toBeVisible();
+        const said = (await discoveryChecks(page)).out.filter((f) => f.checkName === "Tab name repeated as heading");
+        expect(said.map((f) => f.detail), `a tab's name twice on ${route}`).toEqual([]);
       });
     }
   });
