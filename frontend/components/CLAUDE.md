@@ -135,7 +135,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
 | City, search and «סינון» in one box in the header of every list page and the map; its parts | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
-| The soft shadow and the press of the phone's floating shapes in the top row (search, assistant, cart), as the bottom bar's | `ui/FloatingShadow.jsx` (compared by e2e spec 102) | — |
+| Shadow and press of the phone's floating top-row shapes, as the bottom bar's (e2e spec 102) | `ui/FloatingShadow.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
 | One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |

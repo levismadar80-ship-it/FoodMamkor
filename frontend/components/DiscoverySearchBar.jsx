@@ -5,7 +5,7 @@
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
-import FloatingShadow, { FLOATING_PRESS } from "@/components/ui/FloatingShadow";
+import FloatingShadow, { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -45,7 +45,7 @@ import Pressable from "@/components/ui/Pressable";
  * it says «בחרו עיר», and that city comes first in the window it opens.
  */
 const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center gap-[6px] min-h-11 rounded-full " +
+  "group min-w-0 items-center gap-[6px] min-h-11 rounded-full " +
   "ps-[12px] pe-[10px] focus-ring text-fg-muted [container:search-pill/inline-size]";
 const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4.2rem)]:hidden";
 const ICON_ALONE = "[@container_search-pill_(max-width:4.2rem)]:mx-auto";
@@ -151,7 +151,7 @@ function WordsThatFit({ long, short }) {
  * leading-tight fit the 44px pill); a scope line under them keeps them to one. */
 export function SearchPillContent({ label, shortLabel = "", labelClassName = "", iconEnd = false, quiet = false, context = "", twoLines = false }) {
   if (quiet) return <>
-    <MagnifyingGlass size={20} className={`shrink-0 ${ICON_ALONE}`} aria-hidden="true" />
+    <MagnifyingGlass size={20} className={`shrink-0 ${FLOATING_ICON} ${ICON_ALONE}`} aria-hidden="true" />
     <span className={`min-w-0 text-start leading-tight ${WORDS_IF_ROOM}`}>
       <span className={`block ${twoLines ? "" : "truncate "}text-sm font-medium`}>{label}</span>
       {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
