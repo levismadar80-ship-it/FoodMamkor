@@ -29,7 +29,7 @@ import { isHubPath, opportunitiesHref } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useOpportunitiesTab } from "@/lib/use-opportunities-tab";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
-import { noteLeftListForMap, useListMap } from "@/lib/card-view";
+import { useListMap } from "@/lib/card-view";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
@@ -371,7 +371,7 @@ export default function BottomNav() {
           {/* The tabs are one group; the cart stands apart after them. */}
           <div data-bottom-nav-pill="" className="group/pill pointer-events-auto relative min-w-0 flex-1 rounded-full bg-surface p-[5px] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-quart motion-safe:has-[:active]:scale-x-[1.032] motion-safe:has-[:active]:scale-y-[1.04]">
           {/* Under both shapes, so neither one shades the other. */}
-          <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
+          <span className="absolute inset-0 -z-10 rounded-full shadow-lg" aria-hidden="true" />
           <div className="relative flex h-full items-stretch justify-between">
           {/* One moving background, not one fading background per icon. The
               absolute track shares the links' padding. Logical start follows
@@ -410,7 +410,6 @@ export default function BottomNav() {
                   // MEH-3628: load the page from the first touch (Sapir 21/11);
                   // not the tab already open.
                   {...(active ? {} : intent(tab.href))}
-                  onClick={tab.id === "map" && listMap ? noteLeftListForMap : undefined}
                   className={tabCls(selected)}
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}

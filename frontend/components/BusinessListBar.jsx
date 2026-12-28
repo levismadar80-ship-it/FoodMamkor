@@ -16,11 +16,11 @@
 import { useEffect } from "react";
 import { MapTrifold, Rows, SquaresFour } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import Pressable from "@/components/ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
-import { LARGE, TWO, listIsOneBack, noteLeftListForMap, noteMapOpened, offerListMap, setCardView, useCardView } from "@/lib/card-view";
+import { LARGE, TWO, offerListMap, setCardView, useCardView } from "@/lib/card-view";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 const OPTIONS = /** @type {const} */ ([
@@ -44,12 +44,8 @@ const OptionGlyph = ({ Icon }) => (
 function ListViewSwitch({ mapHref, listHref }) {
   const t = useTranslations();
   const view = useCardView();
-  const router = useRouter();
   const intent = useIntentPrefetch();
   const onMap = listHref !== undefined;
-  useEffect(() => {
-    if (onMap) noteMapOpened();
-  }, [onMap]);
 
   /** @param {import("@/lib/card-view").CardView} next */
   const choose = (next) => {
@@ -64,14 +60,7 @@ function ListViewSwitch({ mapHref, listHref }) {
         onMap ? (
           <Link key={option} href={listHref} prefetch={false} aria-label={t(label)} data-view-option={option}
             className={OPTION_LOOK}
-            onClick={(event) => {
-              choose(option);
-              // Opened from a list and still with its filters: the way back is
-              // Back, to the same place in that list.
-              if (!listIsOneBack()) return;
-              event.preventDefault();
-              router.back();
-            }}>
+            onClick={() => choose(option)}>
             <OptionGlyph Icon={Icon} />
           </Link>
         ) : (
@@ -88,7 +77,7 @@ function ListViewSwitch({ mapHref, listHref }) {
           {t("nav.map")}
         </span>
       ) : (
-        <Link href={mapHref ?? "/map"} prefetch={false} {...intent(mapHref ?? "/map")} onClick={noteLeftListForMap}
+        <Link href={mapHref ?? "/map"} prefetch={false} {...intent(mapHref ?? "/map")}
           data-testid="list-view-map" className={MAP_LOOK}>
           <MapTrifold size={20} aria-hidden="true" />
           {t("nav.map")}

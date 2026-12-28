@@ -56,7 +56,7 @@ export default function BottomNavCart({ current, open = current }) {
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
       className={`group pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-[color,background-color,transform] duration-200 ease-quart motion-safe:active:scale-[1.04] motion-reduce:transition-none focus-ring ${open ? "text-text" : "text-fg-muted"}`}
     >
-      <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
+      <span className="absolute inset-0 -z-10 rounded-full shadow-lg" aria-hidden="true" />
       {open && <span className="nav-open-fill absolute inset-[5px] rounded-full" aria-hidden="true" />}
       <span
         data-nav-cart-bag=""
