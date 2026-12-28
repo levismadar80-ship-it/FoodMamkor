@@ -53,14 +53,16 @@ export async function generateMetadata({ params }) {
   };
 }
 
-// A business can close or be hidden after its photo went up here, and staging
-// and CI don't list the same businesses as production. Only a clear «no such
-// business» drops the link: a slow or failed answer keeps it.
+const PUBLIC_LISTING_OK = 200;
+
+// A photo credit can remain even when the business is no longer listed.
+// Only a confirmed public listing gets a link. A missing listing, rate limit
+// or timeout is not proof that its destination exists (link crawl, 28/12/2026).
 /** @param {string} slug @returns {Promise<boolean>} */
-async function isUnlisted(slug) {
+async function hasVerifiedListing(slug) {
   try {
     const res = await serverFetch(`${API_URL}/producers/by-slug/${slug}`, PRODUCER_CACHE, { timeoutMs: 2500, retries: 0 });
-    return res.status === 404 || res.status === 410;
+    return res.status === PUBLIC_LISTING_OK;
   } catch {
     return false;
   }
@@ -69,7 +71,7 @@ async function isUnlisted(slug) {
 export default async function AboutPage({ params }) {
   const { locale } = await params;
   const duo = [DUO_REAR.slug, DUO_FRONT.slug];
-  const gone = await Promise.all(duo.map(isUnlisted));
+  const verified = await Promise.all(duo.map((slug) => hasVerifiedListing(slug)));
   return (
     <>
       {/* MEH-2192: /about is the page answer engines open for "who runs this
@@ -90,7 +92,7 @@ export default async function AboutPage({ params }) {
           component needs no useLocale (its tests mock next-intl without it). */}
       {/* MEH-4406: the shopper FAQ is a server component (FAQPage JSON-LD in
           the first HTML), handed to the client page as a slot. */}
-      <AboutClient unlisted={duo.filter((_, i) => gone[i])} updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} openFirst><LogoStory locale={locale} /></HubFaq>} />
+      <AboutClient verifiedLinks={duo.filter((_, i) => verified.at(i))} updated={pageUpdated("about", locale)} faq={<HubFaq faq={SHOPPER_FAQ} locale={locale} openFirst><LogoStory locale={locale} /></HubFaq>} />
     </>
   );
 }

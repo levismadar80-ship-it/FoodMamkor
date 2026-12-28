@@ -642,6 +642,9 @@ def submit_for_review(
     see submission_gate.py's "Does NOT" header.
     """
     producer = get_producer_or_404(db, user.producer_id)
+    # MEH-4467: two presses at once ran the check below together, and the admin
+    # and the owner were told twice. The second now waits and reads «pending».
+    db.refresh(producer, with_for_update=True)
 
     if producer.status != "draft":
         raise HTTPException(

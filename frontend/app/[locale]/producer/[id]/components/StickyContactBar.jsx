@@ -101,7 +101,10 @@ export default function StickyContactBar({
         // While the cookie banner is up the bar stands on it from md, so it has
         // the banner's height left to travel too.
         transform: isBarVisible ? "translateY(0)" : "translateY(calc(100% + var(--cookie-banner-h, 0px)))",
-        transition: isBarVisible ? "transform 200ms ease-out" : "transform 150ms ease-out",
+        // Parked is also not drawn, once the slide out ends: a full-page picture
+        // or a print has no bottom edge to hide the bar behind.
+        visibility: isBarVisible ? "visible" : "hidden",
+        transition: isBarVisible ? "transform 200ms ease-out" : "transform 150ms ease-out, visibility 0s linear 150ms",
         // MEH-2148: this was always here and was always inert -- the bar sat
         // above the home indicator, so there was nothing to inset for. Flush to
         // the edge it starts doing its job: it keeps the CTA off the indicator.

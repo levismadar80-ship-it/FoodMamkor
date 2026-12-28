@@ -85,7 +85,7 @@ describe("OrderDestinationsCard", () => {
     const resend = within(rows[0]).getByTestId("destinations-resend");
     // A voice command says the words on the button, so its name starts with them.
     for (const button of [resend, ...within(rows[0]).queryAllByTestId("destinations-sample")]) {
-      expect(button.getAttribute("aria-label")).toBe(`${button.textContent}: דנה`);
+      expect(button).toHaveAccessibleName(`${button.textContent}: דנה`);
     }
   });
 
@@ -403,7 +403,7 @@ describe("OrderDestinationsCard", () => {
     expect(screen.getAllByTestId("destinations-row")).toHaveLength(2);
     expect(screen.getByTestId("destinations-form")).toBeTruthy();
     expect(screen.getAllByTestId("destinations-row")[0].textContent).toContain("דנה");
-    expect(screen.getAllByTestId("destinations-remove")[0].getAttribute("aria-label")).toBe(D.remove_aria.replace("{who}", "דנה"));
+    expect(screen.getAllByTestId("destinations-remove")[0]).toHaveAccessibleName(D.remove_aria.replace("{who}", "דנה"));
     fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.orders.staff_leave_cancel }));
     expect(screen.queryByTestId("destinations-form")).toBeNull();
   });

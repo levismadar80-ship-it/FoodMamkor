@@ -17,7 +17,7 @@ History:  MEH-3333 (creation); MEH-4423 (the last market stand guard).
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -82,15 +82,16 @@ def admin_list_locations(
     status_code=201,
 )
 @limiter.limit("120/hour")
-def admin_create_location(
+def admin_create_location(  # noqa: PLR0913 — as admin_update_location
     request: Request,
     producer_id: UUID,
     data: ProducerLocationCreate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProducerLocation:
     get_producer_or_404(db, producer_id)
-    return add_location(db, producer_id, data)
+    return add_location(db, producer_id, data, background_tasks)
 
 
 @router.put(
@@ -98,16 +99,18 @@ def admin_create_location(
     response_model=ProducerLocationOwnerOut,
 )
 @limiter.limit("120/hour")
-def admin_update_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, two path ids, body, auth dep, db dep)
+def admin_update_location(  # noqa: PLR0913 — all args are FastAPI-injected (slowapi request, two path ids, body, background tasks, auth dep, db dep)
     # REUSES: backend/app/routers/producer_me_locations.py:440 — same waiver, same reason.
     request: Request,
     producer_id: UUID,
     location_id: UUID,
     data: ProducerLocationUpdate,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProducerLocation:
-    return edit_location(db, _get_location_of(db, producer_id, location_id), data)
+    loc = _get_location_of(db, producer_id, location_id)
+    return edit_location(db, loc, data, background_tasks)
 
 
 @router.delete("/{producer_id}/locations/{location_id}", status_code=204)
