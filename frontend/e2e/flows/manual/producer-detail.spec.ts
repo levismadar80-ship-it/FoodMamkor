@@ -785,10 +785,10 @@ test.describe("manual › /producer/[id] — loading behaviour", () => {
 
     // The discriminating half: a later photo must NOT be asked for first, or
     // «first» would be satisfied by a page that marks every photo so.
-    expect(
-      await root.getByTestId("gallery-carousel").locator('img[fetchpriority="high"]').count(),
+    await expect(
+      root.getByTestId("gallery-carousel").locator('img[fetchpriority="high"]'),
       "one photo only is asked for first",
-    ).toBe(1);
+    ).toHaveCount(1);
   });
 
   // MT:PDP:9 — Reviews: not fetched until the section scrolls into view.

@@ -270,6 +270,7 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
 
   // 28/12: «מוצרים» in the tab row of a business page and again right under it.
   const tabs = '<nav aria-label="חלקי העמוד"><a href="#p" style="display:inline-block;height:48px">מוצרים</a> <a href="#a" style="display:inline-block;height:48px">אודות</a></nav>';
+
   test("a heading that repeats the tab right above it is flagged", async ({ page }) => {
     await load(page, doc(`${CLEAN}${tabs}<h2>מוצרים</h2>`));
     const r = await screenChecks(page, "tab-heading");
