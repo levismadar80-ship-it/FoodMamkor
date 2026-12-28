@@ -2310,7 +2310,7 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
 }
 /* The phone's floating bar: the tab pill and the cart circle (BottomNav.jsx). */
 .shadow-floating-bar {
-  box-shadow: 0 1px 2px rgb(45 38 22 / 0.08), 0 10px 28px -6px rgb(45 38 22 / 0.24);
+  box-shadow: 0 0 1px rgb(45 38 22 / 0.12), 0 8px 28px rgb(45 38 22 / 0.13);
 }
 :root[data-theme="dark"] .shadow-floating-bar {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -6px rgb(0 0 0 / 0.7);

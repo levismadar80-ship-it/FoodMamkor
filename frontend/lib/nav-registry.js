@@ -165,7 +165,7 @@ export const NAV_ITEMS = Object.freeze([
     // lib/use-opportunities-tab.js), and stays from then on.
     id: "opportunities",
     kind: "link",
-    href: "/group-buys",
+    href: "/experiences",
     surfaces: {
       bottomNav: { labelKey: "nav.opportunities", audience: "all" },
     },

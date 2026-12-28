@@ -535,7 +535,7 @@ describe("MEH-1703 — BottomNav matches the registry", () => {
     expect(rendered).toEqual(
       sortLinks(expectedLinks("bottomNav", STATES.guest, { "opportunities-tab": joined })),
     );
-    expect(rendered.map((l) => l.href).filter((h) => HUB_HREFS.includes(h))).toEqual(joined ? ["/group-buys"] : []);
+    expect(rendered.map((l) => l.href).filter((h) => HUB_HREFS.includes(h))).toEqual(joined ? ["/experiences"] : []);
   });
 
   it("renders the account control the registry declares", () => {

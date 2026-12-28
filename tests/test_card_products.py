@@ -60,6 +60,23 @@ def test_a_product_priced_by_size_brings_its_sizes(client, db):
     assert prices == {2500, 6000}
 
 
+def test_a_size_that_is_sold_out_does_not_lend_its_price(client, db):
+    shop = make_producer(db, name="משק")
+    honey = _product(db, shop, "דבש", price_min=None)
+    sizes = [
+        ProductVariant(
+            product_id=honey.id, name="קטן", price_agorot=2500, in_stock=False
+        ),
+        ProductVariant(product_id=honey.id, name="גדול"),
+    ]
+    db.add_all(sizes)
+    db.commit()
+    assert _names(client) == {}
+    sizes[0].in_stock = True
+    db.commit()
+    assert _names(client) == {str(shop.id): ["דבש"]}
+
+
 def test_queries_do_not_grow_with_products(client, db):
     shop = make_producer(db, name="משק")
     _product(db, shop, "אחד")

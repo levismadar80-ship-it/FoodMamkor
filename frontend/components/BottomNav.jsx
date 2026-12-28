@@ -28,6 +28,7 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { isHubPath, opportunitiesHref } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useOpportunitiesTab } from "@/lib/use-opportunities-tab";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { noteLeftListForMap, useListMap } from "@/lib/card-view";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
@@ -37,12 +38,12 @@ import Pressable from "@/components/ui/Pressable";
 // MEH-2490: what the routes with a nav of their own (lib/bottom-nav-routes.js) publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
 // The floating bar's own height: the pill (h-15), the gap under it and the safe
-// area, sent with the server HTML on phones. The consumers' 4.5rem fallback is
-// a little less; without this rule the map, the cookie banner and every other
+// area, sent with the server HTML on phones. The consumers' 4.5rem fallback adds
+// the gap and the safe area instead of taking the larger; without this rule the map, the cookie banner and every other
 // reserve moved by that gutter when the effect below published the real height
 // after hydration (map-banner-controls «does not move when the page hydrates»).
 // md:hidden bar → the rule stops at md, where the var stays absent as before.
-const BAR_CLEARANCE = "calc(4.5rem + env(safe-area-inset-bottom, 0px))";
+const BAR_CLEARANCE = "calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0px)))";
 // MEH-2927 (pilot B3c): the registration flow. Same shape as the two above —
 // a surface whose own primary action sits where this pill floats. Imported
 // rather than redeclared: InstallPrompt gates on the same fact, and two
@@ -51,11 +52,16 @@ const BAR_CLEARANCE = "calc(4.5rem + env(safe-area-inset-bottom, 0px))";
 
 /**
  * Floating mobile tab bar: the tabs in one pill, the cart in a circle of its own
- * beside it (Sapir 28/12/2026; solid, without glass or blur). Site destinations and icons are independent of the
+ * beside it (Sapir 28/12/2026; solid, without glass or blur). Its
+ * measures and movement follow a recording of the bar Sapir likes: 60px high, a
+ * 50px grey fill under the open tab that glides over from the last one,
+ * and a bar that swells a little under the finger. Site destinations and icons are independent of the
  * presentation. One local tint capsule marks the selected tab, with no scroll-
- * driven changes. Every tab shows its label under the icon, at every scroll
- * position: Sapir read a tab bar without labels as a fault (MEH-4059, 06/12),
- * and Apple's HIG and Material both label tab bar items. The account button
+ * driven changes. A house, a map, a person and a cart say what they are, so they
+ * stand without words, each with its name for a screen reader. «הזדמנויות» has no
+ * drawing of its own that people know: once it joins, every tab shows its word
+ * under the icon, at every scroll position (Sapir 28/12; before it MEH-4059,
+ * 06/12). The cart never has a word. The account button
  * is still a dialog toggle, not a route.
  */
 const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none font-medium";
@@ -72,7 +78,7 @@ const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none f
 // group buys, surprise bags) joins once, after the map, and stays
 // (lib/use-opportunities-tab.js); with it the bar holds five, the Material cap.
 const BOTTOM_NAV_ORDER = ["home", "map", "opportunities"];
-// Icons stay shell-local for the same reason: the pill's 22px Phosphor set is
+// Icons stay shell-local for the same reason: the pill's Phosphor set is
 // a rendering decision, not an identity one, and the Header uses none of them.
 const BOTTOM_NAV_ICONS = {
   // A house, with the word «גלו»: the drawing says it is the home page, the
@@ -81,16 +87,18 @@ const BOTTOM_NAV_ICONS = {
   map: MapTrifold,
   opportunities: Tag,
 };
-// Both glyphs use the same 24px box. Blend outline and fill instead of
+// Both glyphs use the same 26px box, the outline with a line of 2px. Blend outline and fill instead of
 // replacing the SVG or animating the icon's position, size, or rotation.
 function NavGlyph({ Icon, selected, route = false }) {
   const layer = "pointer-events-none absolute inset-0 motion-safe:transition-opacity motion-safe:duration-[120ms] motion-safe:ease-out";
   return (
-    <span className="relative z-10 block h-6 w-6 shrink-0" aria-hidden="true"
+    <span className="relative z-10 block size-[26px] shrink-0 transition-opacity duration-[120ms] group-active:opacity-60" aria-hidden="true"
       data-bottom-nav-route-icon={route ? "" : undefined}>
-      <Icon size={24} weight="regular" data-nav-outline=""
+      {/* icon-ok: 26, as large as the icons of the bar Sapir picked from a recording */}
+      <Icon size={26} weight="regular" stroke="currentColor" strokeWidth={4} data-nav-outline=""
         className={`${layer} ${selected ? "opacity-0" : "opacity-100"}`} />
-      <Icon size={24} weight="fill" data-nav-fill=""
+      {/* icon-ok: 26, the same box as the outline */}
+      <Icon size={26} weight="fill" data-nav-fill=""
         className={`${layer} ${selected ? "opacity-100" : "opacity-0"}`} />
     </span>
   );
@@ -279,11 +287,34 @@ export default function BottomNav() {
     [
       "group relative w-full min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-touch rounded-full focus-ring",
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
-      active ? "text-primary" : "text-fg-muted",
+      active ? "text-text" : "text-fg-muted",
     ].join(" ");
   const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(isActive);
   const slotCount = destinations.length + 1;
-  const slotWidth = `calc((100% - ${slotCount - 1} * var(--bottom-tab-gap)) / ${slotCount})`;
+  // The fill glides over from the last tab and appears on the way, while the bar
+  // settles from its swell. `translate` adds to the `transform` that holds the
+  // fill's place, and none of this is a layout shift.
+  const fillRef = useRef(/** @type {HTMLSpanElement | null} */ (null));
+  const lastIndex = useRef(selectedIndex);
+  useEffect(() => {
+    const from = lastIndex.current;
+    lastIndex.current = selectedIndex;
+    const fill = fillRef.current;
+    if (!fill?.animate || from < 0 || from === selectedIndex) return;
+    if (prefersReducedMotion()) return;
+    const side = Math.sign(from - selectedIndex) * (getComputedStyle(fill).direction === "rtl" ? -1 : 1);
+    fill.animate([{ translate: `${side * 100}%` }, { translate: "0px" }], {
+      duration: 420,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+    fill.animate([{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1 }], { duration: 420 });
+    fill.closest("[data-bottom-nav-pill]")?.animate([{ transform: "scale(1.032, 1.04)" }, { transform: "none" }], {
+      duration: 200,
+      easing: "ease-out",
+    });
+  }, [selectedIndex]);
+  const labelCls = tabJoined ? TAB_LABEL_CLS : "sr-only";
+  const slotWidth = `calc(100% / ${slotCount})`;
 
   // MEH-1202: on /producer/[id] the StickyContactBar ("שליחת הודעה", z-[598],
   // bottom-16) is the single bottom chrome layer — BottomNav stacked a SECOND
@@ -331,31 +362,37 @@ export default function BottomNav() {
           scrolls behind the gap under the pill quiet. */}
       <div
         ref={shellRef}
-        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav pointer-events-none bg-gradient-to-t from-background via-background/80 to-transparent px-3.5"
+        className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav pointer-events-none bg-gradient-to-t from-background via-background/80 to-transparent px-3.5 min-[360px]:px-6"
         data-parse-whole=""
-        style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}
+        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
       >
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
-          className="relative mx-auto flex h-[3.75rem] w-full max-w-screen-sm items-stretch gap-2.5">
+          className="relative mx-auto flex h-[3.75rem] w-full max-w-screen-sm items-stretch gap-2">
           {/* The tabs are one group; the cart stands apart after them. */}
-          <div className="pointer-events-auto min-w-0 flex-1 rounded-full border border-border/60 bg-surface p-1 shadow-floating-bar">
-          <div className="relative flex h-full items-stretch justify-between gap-[var(--bottom-tab-gap)] [--bottom-tab-gap:0.125rem]">
+          <div data-bottom-nav-pill="" className="group/pill pointer-events-auto relative min-w-0 flex-1 rounded-full bg-surface p-[5px] motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-quart motion-safe:has-[:active]:scale-x-[1.032] motion-safe:has-[:active]:scale-y-[1.04]">
+          {/* Under both shapes, so neither one shades the other. */}
+          <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
+          <div className="relative flex h-full items-stretch justify-between">
           {/* One moving background, not one fading background per icon. The
-              absolute track shares the links' padding and gap. Logical start
-              follows RTL automatically; a changed set of tabs snaps to fit. */}
+              absolute track shares the links' padding. Logical start follows
+              RTL automatically. */}
           {selectedIndex >= 0 && (
             <span key={slotCount} className="pointer-events-none absolute inset-0" aria-hidden="true">
               <span
+                ref={fillRef}
                 data-bottom-nav-indicator=""
                 data-selected-index={selectedIndex}
                 // By transform, not inset: each inset frame was a layout shift (spec 74).
-                className="absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1] motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-quart motion-reduce:transition-none"
+                className="absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1]"
                 style={{
                   inlineSize: slotWidth,
-                  transform: `translateX(calc(var(--bottom-nav-dir) * ${selectedIndex} * (100% + var(--bottom-tab-gap))))`,
+                  transform: `translateX(calc(var(--bottom-nav-dir) * ${selectedIndex} * 100%))`,
                 }}
               >
-                <span className="absolute inset-0 rounded-full bg-primary/[0.12]" />
+                {/* Under a finger the fill leaves at once and waits a moment before
+                    it comes back, so a page that opens at once shows it only
+                    at the new tab. */}
+                <span className="absolute inset-0 rounded-full bg-text/[0.05] transition-opacity delay-150 duration-200 group-has-[:active]/pill:opacity-0 group-has-[:active]/pill:delay-0 group-has-[:active]/pill:duration-[70ms]" />
               </span>
             </span>
           )}
@@ -379,7 +416,7 @@ export default function BottomNav() {
                   aria-current={active ? "page" : undefined}
                 >
                   <NavGlyph Icon={Icon} selected={selected} route />
-                  <span className={TAB_LABEL_CLS}><span>{tab.label}</span></span>
+                  <span className={labelCls}><span>{tab.label}</span></span>
                 </Link>
               </div>
             );
@@ -414,12 +451,12 @@ export default function BottomNav() {
               ) : (
                 <NavGlyph Icon={User} selected={sheetOpen} />
               )}
-              <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
+              <span className={labelCls}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
             </Pressable>
           </div>
           </div>
           </div>
-          <BottomNavCart current={pathname === "/cart"} labelClassName={TAB_LABEL_CLS} />
+          <BottomNavCart current={pathname === "/cart"} />
           <span data-parse-end="" hidden />
         </nav>
       </div>

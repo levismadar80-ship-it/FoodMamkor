@@ -17,8 +17,8 @@ describe("opportunitiesHref", () => {
     [{ events: true, experiences: true, rescue: true }, "/rescue"],
     [{ events: true, experiences: true }, "/events"],
     // Loading, the backend unreachable, or nothing open today: the tab stays.
-    [{}, "/group-buys"],
-    [{ events: false, experiences: false, groupBuys: false, rescue: false }, "/group-buys"],
+    [{}, "/experiences"],
+    [{ events: false, experiences: false, groupBuys: false, rescue: false }, "/experiences"],
   ])("%j → %s", (supply, href) => {
     expect(opportunitiesHref(supply)).toBe(href);
   });

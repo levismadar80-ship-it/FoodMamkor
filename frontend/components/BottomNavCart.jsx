@@ -31,8 +31,8 @@ import { useHydrated } from "@/lib/use-client-store";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
-/** @param {{ current: boolean, labelClassName: string }} props */
-export default function BottomNavCart({ current, labelClassName }) {
+/** @param {{ current: boolean }} props */
+export default function BottomNavCart({ current }) {
   const t = useTranslations();
   const count = useSavedItemCount();
   const hydrated = useHydrated();
@@ -52,13 +52,15 @@ export default function BottomNavCart({ current, labelClassName }) {
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
-      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 flex-col items-center justify-center gap-px rounded-full border border-border/60 bg-surface shadow-floating-bar transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${current ? "text-primary ring-2 ring-primary ring-offset-2 ring-offset-background" : "text-fg-muted"}`}
+      className={`pointer-events-auto relative flex size-[3.75rem] shrink-0 items-center justify-center rounded-full bg-surface transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring ${current ? "text-primary ring-2 ring-primary ring-offset-2 ring-offset-background" : "text-fg-muted"}`}
     >
+      <span className="absolute inset-0 -z-10 rounded-full shadow-floating-bar" aria-hidden="true" />
       <span
         data-nav-cart-bag=""
         className="flex size-[26px] shrink-0 items-center justify-center"
       >
-        <ShoppingCartSimple size={24} aria-hidden="true" />
+        {/* icon-ok: 26, as the tabs beside it */}
+        <ShoppingCartSimple size={26} stroke="currentColor" strokeWidth={4} aria-hidden="true" />
       </span>
       {count > 0 && (
         <span
@@ -69,8 +71,8 @@ export default function BottomNavCart({ current, labelClassName }) {
           {count > CART_BADGE_MAX ? `${CART_BADGE_MAX}+` : count}
         </span>
       )}
-      {/* The name starts with the visible word (WCAG 2.5.3). */}
-      <span className={`shrink-0 ${labelClassName} ${current ? "font-semibold" : ""}`}>{t("nav.cart")}</span>
+      {/* No visible word: the drawing of a cart says it (Sapir 28/12). */}
+      <span className="sr-only">{t("nav.cart")}</span>
       {count > 0 && <span className="sr-only">{t("nav.cart_items", { count })}</span>}
     </Link>
   );

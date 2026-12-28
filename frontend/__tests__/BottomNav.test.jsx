@@ -128,9 +128,9 @@ describe("BottomNav", () => {
   });
 
   // One tab for all four pages: it opens the first that has something, and it
-  // stays, on group buys, on a day with nothing open.
+  // stays on a day with nothing open.
   it.each([
-    [[], "/group-buys"],
+    [[], "/experiences"],
     [["groupBuys", "rescue"], "/group-buys"],
     [["events", "rescue"], "/rescue"],
     [["events", "experiences"], "/events"],
@@ -164,11 +164,21 @@ describe("BottomNav", () => {
     expect(current).toEqual([]);
   });
 
+  it("without «הזדמנויות» the tabs are icons only, each still named (Sapir 28/12)", () => {
+    render(<BottomNav />);
+    for (const word of ["גלו", "מפה"]) {
+      expect(screen.getByText(word).parentElement).toHaveClass("sr-only");
+      expect(screen.getByRole("link", { name: word })).toBeInTheDocument();
+    }
+    expect(screen.getByText("חשבון")).toHaveClass("sr-only");
+  });
+
   // MEH-4059 (Sapir 06/12): the pill is one size with its labels shown at
   // every scroll position. MEH-1014 minimized it on a scroll down (h-12, the
   // labels collapsed), which on her iPhone read as the tab bar losing its
   // labels. Frames run from a queue, as in a browser.
-  it("keeps its size and its labels after a long scroll down (MEH-4059)", () => {
+  it("once «הזדמנויות» joined, keeps its size and its labels after a long scroll down (MEH-4059)", () => {
+    tabRef.joined = true;
     const frames = new Map();
     let id = 0;
     const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
@@ -305,10 +315,10 @@ describe("BottomNav", () => {
     expect(screen.getByTestId("account-sheet")).toBeInTheDocument();
   });
 
-  it("marks the active tab with aria-current and the brand green", () => {
+  it("marks the active tab with aria-current and the full text colour", () => {
     render(<BottomNav />);
     const active = screen.getByRole("link", { name: /גלו/ });
-    expect(active).toHaveClass("text-primary");
+    expect(active).toHaveClass("text-text");
     expect(active).toHaveAttribute("aria-current", "page");
   });
 
@@ -325,7 +335,6 @@ describe("BottomNav", () => {
     const nav = screen.getByTestId("bottom-nav");
     const indicator = nav.querySelector("[data-bottom-nav-indicator]");
     expect(nav.querySelectorAll("[data-bottom-nav-indicator]")).toHaveLength(1);
-    expect(indicator).toHaveClass("motion-safe:transition-transform");
     expect(indicator.style.insetInlineStart).toBe("");
     expect(indicator).toHaveAttribute("data-selected-index", "1");
     expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
@@ -450,7 +459,7 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
     pathnameRef.current = "/";
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString gives a string, not a render result
     const html = renderToString(<BottomNav />);
-    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(4.5rem + env(safe-area-inset-bottom, 0px))}");
+    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0px)))}");
     // …and the bar is 3.75rem of it.
     expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-\[3\.75rem\]/);
   });

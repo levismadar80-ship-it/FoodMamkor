@@ -230,7 +230,7 @@ left in v1" vs "what's planned for v2".
 | ✅ | v1 | Homepage hero (Ken Burns background); its search pill moved to the header sheet in MEH-3080 | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Category grid with hand-drawn line-art icons (6 categories) | `frontend/components/CategoryIcons.jsx` |
 | ✅ | v1 | Marquee strip between sections (paused on hover, reduced-motion safe) | `frontend/app/[locale]/page.js` |
-| ✅ | v1 | Large card on a phone: swiped photos are products with name and price; the delivery minimum shows in the delivery line on every card | `frontend/components/CardPhotoSwipe.jsx`, `CardFulfillmentLine.jsx`, `GET /search/card-products` |
+| ✅ | v1 | Large card on a phone: swiped photos are products with name and price; the delivery minimum shows in the delivery line, on a card whose business has one minimum everywhere it delivers | `frontend/components/CardPhotoSwipe.jsx`, `CardFulfillmentLine.jsx`, `GET /search/card-products` |
 | ✅ | v1 | Producers grid with skeleton loaders | `frontend/components/ProducerCard.jsx`, `Skeleton.jsx` |
 | ✅ | v1 | Map (`/map`) — Leaflet + clustering + category-colored markers | `frontend/app/[locale]/map/MapClient.jsx`, `MapComponent.jsx` |
 | ✅ | v1 | "חפשי באזור זה" (search-this-area) — Airbnb pattern, committed bounds | `MapClient.jsx` |

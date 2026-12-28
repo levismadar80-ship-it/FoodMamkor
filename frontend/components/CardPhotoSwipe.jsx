@@ -44,7 +44,11 @@ function slidesOf(images, products) {
 /** @param {{ producerId: string | number, images: string[], name: string, aboveBadges?: boolean }} props
  *  `aboveBadges`: the card's badges stand at the start of the photo's bottom edge. */
 export default function CardPhotoSwipe({ producerId, images, name, aboveBadges = false }) {
-  const { data } = useApi("/search/card-products", { transform: byBusiness, view: "by-business" });
+  const { data } = useApi("/search/card-products", {
+    transform: byBusiness,
+    view: "by-business",
+    revalidateIfStale: false, // one answer for the whole site: cards that mount later reuse it
+  });
   // The photos stay as they were at the first touch: an answer that comes later
   // must not change them under the finger.
   const [taken, setTaken] = useState(/** @type {Slide[] | null} */ (null));

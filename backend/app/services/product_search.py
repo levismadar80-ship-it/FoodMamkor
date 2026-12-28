@@ -217,6 +217,13 @@ def product_cards(
     return cards
 
 
+def _has_price_to_show(product: Product) -> bool:
+    """Its own price, or that of a size that can still be bought."""
+    return bool(product.price_min) or any(
+        v.in_stock and v.price_agorot is not None for v in product.variants
+    )
+
+
 def card_products(db: Session) -> list[dict[str, Any]]:
     """Up to CARD_PRODUCTS products of every live business, in the order the
     owner put them: only ones with a photo, a price and stock.
@@ -257,7 +264,11 @@ def card_products(db: Session) -> list[dict[str, Any]]:
     chosen: dict[Any, list[Product]] = {}
     for row in rows:
         picked = chosen.setdefault(row.producer_id, [])
-        if len(picked) < CARD_PRODUCTS and product_variants.has_stock(row):
+        if (
+            len(picked) < CARD_PRODUCTS
+            and product_variants.has_stock(row)
+            and _has_price_to_show(row)
+        ):
             picked.append(row)
     return [
         {"producer_id": producer_id, "products": products}

@@ -88,7 +88,7 @@ test("a finger on the large card brings in a product with its name and price", a
   expect(pill.x + pill.width).toBeLessThanOrEqual(photo.x + photo.width);
   expect(asked, "one answer serves every card").toBe(1);
   await strip.click();
-  await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/producer\//);
+  await expect.poll(() => new URL(page.url()).pathname).not.toBe("/producers"); // /producer/<id>, or the business's own address
 });
 
 test("a map with nothing to show still leads to the list", async ({ page }) => {

@@ -30,9 +30,9 @@ export const HUB_LANDING_ORDER = Object.freeze([
 
 /**
  * The first page that has something to show: group buys and surprise bags
- * before events and experiences, as the tab's own word says. With nothing known
- * (loading, or the backend unreachable) or nothing open, /group-buys, whose
- * empty page says how to hear about the next one.
+ * before events and experiences, as the tab's own word says. When no gate is
+ * open it is /experiences: that gate alone waits for three
+ * (EXPERIENCES_NAV_THRESHOLD), so one or two can still be there.
  *
  * @param {{events?: boolean, experiences?: boolean, groupBuys?: boolean, rescue?: boolean}} supply
  * @returns {string}
@@ -40,7 +40,7 @@ export const HUB_LANDING_ORDER = Object.freeze([
 export function opportunitiesHref(supply) {
   const own = HUB_LANDING_ORDER.filter(({ group }) => group === HUB_GROUPS.opportunities);
   const others = HUB_LANDING_ORDER.filter(({ group }) => group !== HUB_GROUPS.opportunities);
-  return ([...own, ...others].find(({ gate }) => supply[/** @type {keyof typeof supply} */ (gate)]) ?? own[0]).href;
+  return ([...own, ...others].find(({ gate }) => supply[/** @type {keyof typeof supply} */ (gate)]) ?? HUB_LANDING_ORDER[1]).href;
 }
 
 /** The group a hub tab value belongs to, or null for a value outside the hub. */
