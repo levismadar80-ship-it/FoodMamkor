@@ -11429,7 +11429,8 @@
       "group_offers": "What's on at the businesses",
       "group_supervisor": "Supervised by a badatz or a rabbi",
       "group_kashrut": "Kashrut",
-      "group_allergens": "Allergens"
+      "group_allergens": "Allergens",
+      "allergen_note": "At least one product without what you ticked, not a business that is free of it. Allergen details come from the business. Check with them before you order."
     }
   },
   "whats_this": {
