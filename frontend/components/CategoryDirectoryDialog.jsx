@@ -4,12 +4,11 @@
 /**
  * Purpose: The «all categories» directory: a bottom sheet on the phone, a dialog on desktop.
  */
+import CloseButton from "@/components/ui/CloseButton";
 import { useId } from "react";
-import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Dialog from "@/components/ui/Dialog";
-import Pressable from "@/components/ui/Pressable";
-import SectionHeading from "@/components/ui/SectionHeading";
+import Heading from "@/components/ui/Heading";
 
 /**
  * «כל הקטגוריות» directory: a bottom sheet on the phone, a centred dialog on
@@ -24,11 +23,8 @@ export default function CategoryDirectoryDialog({ open, onClose, title, children
     <Dialog open={open} onClose={onClose} mobileSheet size="lg" labelledBy={titleId}
       testId="home-category-directory">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <SectionHeading id={titleId} size="content">{title}</SectionHeading>
-        <Pressable data-autofocus type="button" onClick={onClose} aria-label={t("common.aria.close")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text hover:bg-background-alt focus-ring">
-          <X size={20} aria-hidden="true" />
-        </Pressable>
+        <Heading level={2} size={3} id={titleId}>{title}</Heading>
+        <CloseButton data-autofocus onClick={onClose} label={t("common.aria.close")} className="-me-3" />
       </div>
       {children}
     </Dialog>

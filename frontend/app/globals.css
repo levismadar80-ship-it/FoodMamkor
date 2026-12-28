@@ -20,6 +20,15 @@
   /* A browser never lets a fieldset be narrower than its fields, so one long
      field pushed the page off a phone with enlarged text (MEH-4467). */
   fieldset { min-width: 0; }
+  /* One keyboard ring for everything (MEH-4467, 28/12/2026): the same look as
+     .focus-ring, also for a plain link, which showed the browser's own black
+     line. Zero specificity: a control that draws its own ring keeps it. */
+  :where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid theme("ringColor.primary");
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px theme("colors.surface");
+  }
+  :where([class*="focus-visible:ring-"]):focus-visible { outline: none; }
 }
 
 /* MEH-4467 (Sapir 24/12/2026) — `text-xs`, the small step of the type scale:
@@ -1326,10 +1335,21 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     background: white !important;
     color: black !important;
   }
-  a[href]::after {
+  /* What floats over the page (the order bar, the map button, a message) would
+     be printed on top of the text of every sheet of paper. */
+  .fixed {
+    display: none !important;
+  }
+  .sticky {
+    position: static !important;
+  }
+  /* The address, only after a link inside a sentence that leads to another
+     site. After every link it pushed cards and buttons out of shape (MEH-4467). */
+  p a[href^="http"]::after {
     content: " (" attr(href) ")";
     font-size: 0.8em;
     color: #555;
+    overflow-wrap: anywhere;
   }
 }
 

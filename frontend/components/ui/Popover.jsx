@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import CloseButton from "./CloseButton";
 import {
   cloneElement,
   useCallback,
@@ -11,7 +12,6 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { X } from "@phosphor-icons/react";
 import { boundaryRect, clamp } from "@/lib/panel-position";
 import { keepTabInside } from "@/lib/tab-stops";
 import useBackCloses from "@/lib/use-back-closes";
@@ -371,9 +371,8 @@ export default function Popover({
         // MEH-3271 (Sapir 18/11): a row of its own above the content, so the
         // ✕ never covers a caller's first line whatever it renders.
         <span className="flex justify-end -mt-2 -me-2 mb-1">
-          <button
-            type="button"
-            aria-label={closeLabel}
+          <CloseButton
+            label={closeLabel}
             // Prefix, not suffix: E2E counts panels with
             // [data-testid^="badge-tooltip-"], which a suffix would match.
             data-testid={contentTestId ? `close-${contentTestId}` : undefined}
@@ -381,10 +380,7 @@ export default function Popover({
               setOpen(false);
               triggerRef.current?.focus();
             }}
-            className="w-11 h-11 inline-flex items-center justify-center rounded-full text-text hover:bg-green-50 transition-colors"
-          >
-            <X size={18} weight="regular" aria-hidden="true" />
-          </button>
+          />
         </span>
       ) : null}
       {children}

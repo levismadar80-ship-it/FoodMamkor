@@ -1,8 +1,9 @@
 // @ts-check
 "use client";
 
+import Pressable from "@/components/ui/Pressable";
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect } from "react";
-import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
 import { landingPath } from "@/lib/safe-redirect";
@@ -10,9 +11,7 @@ import LoginPromptGoogle from "@/components/LoginPromptGoogle";
 import { preloadGsiWhenIdle } from "@/lib/use-google-sign-in";
 import { env } from "@/lib/env";
 import Dialog from "@/components/ui/Dialog";
-import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
 import { buttonLook } from "@/components/ui/button-look";
 
 /**
@@ -95,14 +94,11 @@ export default function LoginPromptModal({
   return (
     <Dialog open={open} onClose={onClose} labelledBy="login-prompt-title" size="sm" interrupt>
       <div className="relative text-center">
-        <IconButton
-          type="button"
+        <CloseButton
           onClick={onClose}
           label={t("close_aria")}
-          className="absolute -top-3 -end-3 w-11 h-11 flex items-center justify-center text-fg-muted hover:text-text transition rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <X size={20} weight="bold" aria-hidden="true" />
-        </IconButton>
+          className="absolute -top-3 -end-3"
+        />
 
         {/* MEH-2038: the button spans 12→56px in from the card edge (end-3 +
             w-11) and the p-6 content box starts at 24px, so 32px needs

@@ -23,15 +23,14 @@
  *           cold-read test).
  */
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
 import { handoverOptions } from "@/lib/handover-options";
 // eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; the rows and their count do not read it (handoverOptions.test.js)
 import { useUserCityInRender } from "@/lib/use-user-city";
@@ -163,9 +162,7 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
     <Dialog onClose={onClose} labelledBy={titleId} size="sm" testId="handover-dialog">
       <div className="flex items-start justify-between gap-3 mb-1">
         <Heading level={2} size={3} variant="sans" id={titleId}>{t(titleKey(options))}</Heading>
-        <IconButton label={tSheet("close")} onClick={onClose} className="text-fg-muted">
-          <X size={20} aria-hidden="true" />
-        </IconButton>
+        <CloseButton label={tSheet("close")} onClick={onClose} />
       </div>
       <p className="text-sm text-fg-muted mb-3">{t("sub")}</p>
       <ul className="space-y-2 max-h-[55vh] overflow-y-auto">

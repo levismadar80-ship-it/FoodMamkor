@@ -1,8 +1,10 @@
 // @ts-check
 "use client";
 
+import Pressable from "@/components/ui/Pressable";
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect, useRef, useState } from "react";
-import { BellRinging, X } from "@phosphor-icons/react";
+import { BellRinging } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
@@ -12,12 +14,10 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse as WaitlistOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
-import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/button-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
-import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -194,8 +194,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
         >
           {t("email_label")}
         </label>
-        <IconButton
-          type="button"
+        <CloseButton
           onClick={() => {
             setError("");
             refocusRef.current = true;
@@ -204,10 +203,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           disabled={phase === "busy"}
           label={tCommon("close")}
           data-testid="delivery-waitlist-close"
-          className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <X size={18} aria-hidden="true" />
-        </IconButton>
+        />
       </div>
       {/* MEH-3123: the typo hint sits under the FIELD. */}
       <div className="flex flex-col gap-1">

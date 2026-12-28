@@ -16,14 +16,14 @@
  * History:  MEH-339 (creation, 04/12/2026).
  */
 
+import Pressable from "./ui/Pressable";
+import CloseButton from "@/components/ui/CloseButton";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowSquareOut, Play, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, Play } from "@phosphor-icons/react";
 import Dialog from "./ui/Dialog";
-import IconButton from "./ui/IconButton";
 import Heading from "./ui/Heading";
 import ExternalLink from "./ui/ExternalLink";
-import Pressable from "./ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
 
 const CHIP =
@@ -92,14 +92,11 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
             <Heading level={2} variant="sans" size={4} id={titleId}>
               {t("video_dialog_title", { name: producerName })}
             </Heading>
-            <IconButton
+            <CloseButton
               label={t("video_close")}
               onClick={() => setOpen(false)}
-              className="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-background-alt"
               data-autofocus
-            >
-              <X size={20} aria-hidden="true" />
-            </IconButton>
+            />
           </div>
           <div className="aspect-video w-full bg-black">
             <iframe

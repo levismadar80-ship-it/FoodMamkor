@@ -8,6 +8,7 @@
  *   1. a class constant exported from components/ui has two user files or more;
  *   2. a row of tabs is drawn by ui/PillTabs or ListingHubTabs;
  *   3. «did not load» with «נסו שוב» is ui/ListLoadError (28/12: six looks).
+ *   4. the «×» that closes a window is ui/CloseButton (28/12: five sizes).
  * What was there on 28/12 is frozen below: remove a name once it is fixed,
  * never add one. A name whose constant was deleted does not fail, so a PR that
  * removes it need not touch this file.
@@ -41,6 +42,15 @@ const drawsLoadError = (src) => {
     && !lines.slice(Math.max(0, i - 4), i + 7).some((near) => near.includes("LoadError") && near.includes("<")));
 };
 
+/** A close button with an «×» of its own. @param {string} src */
+const drawsClose = (src) =>
+  src.split("<X size=").slice(0, -1).some((before) => {
+    const start = Math.max(...["<IconButton", "<Pressable", "<button"].map((tag) => before.lastIndexOf(tag)));
+    if (start < 0) return false;
+    const button = before.slice(start).toLowerCase();
+    return !button.includes("</") && (button.includes("close") || button.includes("dismiss"));
+  });
+
 const ONE_USER = new Set([
   "SECTION_HEADING_CLASSES", "HEADING_TONE", "TEMPLATE_WIDTH",
   "TABLE_HEAD", "TABLE_HEAD_CELL", "TABLE_ROW", "SHOW_MORE_COMPACT_CLASSES",
@@ -67,6 +77,25 @@ const LOAD_ERRORS = new Set([
   "components/dashboard/orders/OrderMonthCard.jsx",
   "components/dashboard/orders/OrderPrepList.jsx",
   "components/dashboard/orders/OrdersCalendar.jsx",
+]);
+
+const CLOSE_BUTTONS = new Set([
+  "components/HeaderSearchSheet.jsx", // a word on a phone, the «×» on a computer
+  "components/ChatWidget.jsx", // on the green bar of the assistant, in white
+  "components/owner-assistant/OwnerAssistantPanel.jsx", // the same bar
+  "components/Lightbox.jsx", // over a photo that fills the screen
+  "components/MiniMap.jsx", // over a map that fills the screen
+  "components/public/ProductSheet.jsx", // over the product's photo
+  "components/ui/CloseButton.jsx",
+  // Held by other open PRs on 28/12; they move once those land.
+  "app/[locale]/map/components/MapPickedCardPanel.jsx",
+  "app/[locale]/map/components/VisitRoute.jsx",
+  "app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx",
+  "components/FilterSheet.jsx",
+  "components/HostAddCta.jsx",
+  "components/RegistrationCta.jsx",
+  "components/public/CustomRequestSheet.jsx",
+  "components/public/OrderSheet.jsx",
 ]);
 
 function readTree() {
@@ -124,6 +153,17 @@ describe("a look in components/ui is really shared (MEH-4467)", () => {
   it("catches a hand-drawn «did not load», and leaves the shared one alone", () => {
     expect(drawsLoadError('<InlineMessage>{t("load_error")}</InlineMessage>\n<Button onClick={retry}>')).toBe(true);
     expect(drawsLoadError('<ListLoadError message={t("load_error")} onRetry={retry} />\n<Button>')).toBe(false);
+  });
+
+  it("has no new hand-drawn close «×»", () => {
+    const fresh = Object.keys(files).filter((file) => drawsClose(files[file]) && !CLOSE_BUTTONS.has(file));
+    expect(fresh, "use components/ui/CloseButton").toEqual([]);
+  });
+
+  it("catches a hand-drawn close, and leaves «remove» and the shared one alone", () => {
+    expect(drawsClose('<IconButton label={t("close")} onClick={onClose}>\n<X size={18} />')).toBe(true);
+    expect(drawsClose('<IconButton label={t("remove")} onClick={remove}><X size={14} />')).toBe(false);
+    expect(drawsClose('<CloseButton label={t("close")} onClick={onClose} />')).toBe(false);
   });
 
   it("catches both when planted, and leaves shared ones alone", () => {

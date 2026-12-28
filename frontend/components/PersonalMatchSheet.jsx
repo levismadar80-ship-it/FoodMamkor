@@ -14,17 +14,16 @@
  * History:  MEH-4360 (creation).
  */
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 
 import Dialog from "@/components/ui/Dialog";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import PillChoice from "@/components/ui/PillChoice";
 import Checkbox from "@/components/ui/Checkbox";
-import IconButton from "@/components/ui/IconButton";
 import CitySearch from "@/components/CitySearch";
 import {
   ALLERGEN_OPTIONS,
@@ -117,14 +116,12 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
     >
       <div className="relative pe-10">
         <Heading level={2} size={3} id={titleId}>{t("title")}</Heading>
-        <IconButton
+        <CloseButton
           label={tr("producer.detail.order_sheet.close")}
           onClick={onClose}
           className="absolute top-0 end-0"
           data-testid="personal-match-close"
-        >
-          <X size={20} aria-hidden="true" />
-        </IconButton>
+        />
       </div>
       <p className="text-sm text-fg-muted mt-2 mb-5">{t("intro")}</p>
       <div className="space-y-6">

@@ -21,7 +21,7 @@
  * History:  MEH-3832 (creation, codemod moved the raw icon buttons onto it).
  *
  * label     : the accessible name; required.
- * look      : outline | floating | solid | overlay | remove (ui/icon-look.js).
+ * look      : outline | beside | floating | solid | close | overlay | remove (ui/icon-look.js).
  * type      : defaults to "button" (a native button defaults to "submit").
  * busy      : as on ui/Pressable, which draws it: greys, and spins if pressed.
  * Every other prop (onClick, disabled, aria-*, data-testid, ref) goes to the

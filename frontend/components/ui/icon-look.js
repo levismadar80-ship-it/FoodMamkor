@@ -23,6 +23,8 @@ const LOOKS = {
   solid: "h-8 w-8 border border-transparent bg-primary text-white hover:bg-primary-dark",
   // Over a photo that fills the screen.
   overlay: "h-11 w-11 bg-white/40 text-white ring-1 ring-white/70 hover:bg-white/60",
+  // The «×» of a window, a panel or a notice: ui/CloseButton draws it.
+  close: "h-11 w-11 text-fg-muted hover:bg-primary/5",
   // The «×» in the corner of a small photo.
   remove: "h-6 w-6 bg-error text-white",
 };

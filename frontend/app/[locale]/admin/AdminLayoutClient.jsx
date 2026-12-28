@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import Pressable from "@/components/ui/Pressable";
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 // MEH-731: locale-stripping usePathname so isActive() matches the
@@ -30,7 +32,6 @@ import {
   Lock,
   SignOut,
   List,
-  X,
 } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
@@ -43,7 +44,6 @@ import { QUEUES, queueCount, visibleQueues } from "./queues";
 import BrandLoader from "@/components/BrandLoader";
 import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import BackLink from "@/components/ui/BackLink";
-import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
 import { useStoredValue } from "@/lib/use-client-store";
 import Button from "@/components/ui/Button";
@@ -386,15 +386,11 @@ function AdminShell({ children }) {
         <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
           <div className="flex items-center justify-between gap-3 pb-2">
             <p className="text-base font-semibold text-text">{t("layout.menu")}</p>
-            <Pressable
-              type="button"
+            <CloseButton
               data-testid="admin-menu-close"
               onClick={() => setMenuOpenOn(null)}
-              aria-label={t("common.close")}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring"
-            >
-              <X size={20} aria-hidden="true" />
-            </Pressable>
+              label={t("common.close")}
+            />
           </div>
           <nav aria-label={t("layout.menu")}>
             {NAV_SECTIONS.map((section) => (

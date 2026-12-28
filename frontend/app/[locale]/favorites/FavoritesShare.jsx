@@ -13,15 +13,15 @@
  * History:  MEH-4783 (creation, 23/12/2026)
  */
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ShareNetwork, X } from "@phosphor-icons/react";
+import { ShareNetwork } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { routing } from "@/i18n/routing";
 import api from "@/lib/api";
@@ -205,13 +205,11 @@ export default function FavoritesShare({ count }) {
       </Button>
       <Dialog open={open} onClose={close} labelledBy={TITLE_ID} fallbackFocus={mainContent} mobileSheet testId="favorites-share-panel">
         <div className="relative space-y-4">
-          <IconButton
+          <CloseButton
             label={tCommon("close")}
             onClick={close}
-            className="absolute -top-2 -end-2 flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:bg-primary/5"
-          >
-            <X size={20} aria-hidden="true" />
-          </IconButton>
+            className="absolute -top-2 -end-2"
+          />
           <Heading level={2} size={3} id={TITLE_ID} className="pe-10">{t("title")}</Heading>
           {token === undefined ? (
             error && !isValidating ? (

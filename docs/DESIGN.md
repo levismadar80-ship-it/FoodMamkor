@@ -937,7 +937,11 @@ the sections of a page: tabs with a line under the current one. Switching the
 view inside one page: pill tabs (`ui/PillTabs`). Filtering a list, or answering a
 question in a form: pills (`chipLook` in `ui/chip-look.js`). A status is
 `ui/StatePill`, pale, never a solid pill that reads as a button. A window is
-`rounded-xl`, like `ui/Dialog`.
+`rounded-xl`, like `ui/Dialog`; its title is `Heading` size 3 (18px) and its «×»
+is `ui/CloseButton`. Keyboard focus is one ring for everything, links too: the
+base layer of `globals.css` draws it, a part adds a ring only on a dark or a
+coloured ground. On paper nothing floats, and an address is printed only after a
+link in a sentence that leads to another site.
 
 **What stands on the row and what is in «סינון» (Sapir, 26/12/2026).** The row
 under the header answers one question, «which kind?»: the category of a business or

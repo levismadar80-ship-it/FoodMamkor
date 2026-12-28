@@ -1,16 +1,16 @@
 // @ts-check
 "use client";
 
+import Pressable from "@/components/ui/Pressable";
+import CloseButton from "@/components/ui/CloseButton";
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations, useFormatter } from "next-intl";
-import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
+import { Certificate, StarOfDavid } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
-import Pressable from "@/components/ui/Pressable";
 import { SupervisedBy } from "@/components/KashrutSupervision";
-import IconButton from "@/components/ui/IconButton";
 import { linkLook } from "@/components/ui/link-look";
 
 // Display-only metadata = none. Labels + tooltips resolve via
@@ -55,16 +55,13 @@ function CertModal({ src, expiryText, onClose, t }) {
   // per open, which is what MEH-2129's mount-only effect protected.
   return (
     <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal" className="relative">
-        <IconButton
+        <CloseButton
           data-autofocus
-          type="button"
           onClick={onClose}
           label={t("cert.close")}
           data-testid="kashrut-cert-close"
-          className="absolute top-3 end-3 w-11 h-11 rounded-full hover:bg-green-50 flex items-center justify-center text-fg-muted"
-        >
-          <X size={16} weight="bold" aria-hidden="true" />
-        </IconButton>
+          className="absolute top-3 end-3"
+        />
         {/* raw img: src is our own /kashrut-cert proxy route, not a Cloudinary
             URL — lib/cloudinary.js has nothing to transform, and the host is
             not in next.config.js images.remotePatterns (frozen this ticket). */}
