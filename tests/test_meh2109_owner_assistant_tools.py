@@ -433,6 +433,54 @@ def test_a_guide_tag_becomes_its_link_and_never_reaches_her(db, monkeypatch):
     )
 
 
+_GUIDES = "/about/for-businesses/guides/"
+
+
+@pytest.mark.parametrize(
+    ("locale", "question"),
+    [
+        ("he", "איפה מורידים ברקוד לדוכן?"),
+        ("he", "איך מדפיסים קוד QR?"),
+        ("he", "איפה השלט לסריקה? צריכה שלט לסריקה ליד הקופה"),
+        ("en", "Where do I download the QR code for my stall?"),
+        ("en", "How do I print a barcode?"),
+    ],
+)
+def test_a_qr_question_never_gets_the_self_check_guide(
+    db, monkeypatch, locale, question
+):
+    """Staging 28/12 (ead73857): a right answer on the QR card, wrong guide."""
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("בכלים, תחת שיתוף.\n[מדריך: self_check]")]])
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply.endswith(f"{_GUIDES}getting-found")
+    assert "self-check" not in reply
+
+
+@pytest.mark.parametrize(
+    ("question", "tag", "link"),
+    [
+        ("איפה העסק שלי מופיע?", "self_check", f"{_GUIDES}self-check"),
+        ("אפשר לשלם לי עם קוד QR של ביט?", "getting_paid", f"{_GUIDES}getting-paid"),
+        ("איך מדפיסים קוד QR?", "none", "תשובה."),
+    ],
+)
+def test_the_qr_correction_touches_nothing_else(db, monkeypatch, question, tag, link):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n[מדריך: {tag}]")]])
+    assert _ask(db, user, question).reply.endswith(link)
+
+
+def test_the_prompt_says_which_guide_covers_the_qr_card():
+    block = owner_guides.prompt_block(False)
+    heading = next(x for x in block.splitlines() if x.startswith("### getting_found"))
+    assert "QR" in heading
+    assert "ברקוד" in heading
+    guides = owner_guides._guides()
+    assert "QR" in guides["getting_found"]["text"]
+    assert "QR" not in guides["self_check"]["text"]
+
+
 def test_a_tag_in_a_block_of_its_own_still_gives_the_link(db, monkeypatch):
     user, _ = _owner(db)
     _scripted(

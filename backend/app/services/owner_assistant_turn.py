@@ -132,7 +132,11 @@ def run_turn(  # noqa: PLR0913 — the label is her language's, from the router
     elif not guide_paths:
         guide_paths = _ask_for_tag(client, request, convo, response, rescue_on)
     _end_with_guide(
-        response, guide_paths, owner_guides.LINK_LABEL[answer_lang], rescue_on
+        response,
+        guide_paths,
+        owner_guides.LINK_LABEL[answer_lang],
+        rescue_on,
+        asked=str(messages[-1]["content"]),
     )
     return response, change
 
@@ -187,7 +191,7 @@ def _ask_for_tag(
 
 
 def _end_with_guide(
-    response: Any, paths: list[str], label: str, rescue_on: bool
+    response: Any, paths: list[str], label: str, rescue_on: bool, *, asked: str
 ) -> None:
     """An answer written from a guide ends with its link (owner_guides): the
     guides the model named with a tag, or read with the tool. The tags never
@@ -197,6 +201,7 @@ def _end_with_guide(
     for block in texts:
         block.text, named = owner_guides.take_tags(block.text, rescue_on)
         found += named
+    found = owner_guides.right_paths(found, asked)
     # The tag can come as a block of its own, empty once it is taken: the link
     # goes on the last block that has words. No words at all, no link.
     worded = [b for b in texts if b.text.strip()]

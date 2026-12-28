@@ -23,6 +23,9 @@ History:  26/12 — Sapir: does the assistant know what the guides say? It knew
           28/12 — two answers of 21 still came without a tag: the tag is now
           asked for on every answer («none» included), and one that has no tag
           at all is asked for it once (owner_assistant_turn).
+          28/12 — a question on the QR card got the self-check guide, whose
+          title («איפה העסק שלכם מופיע») sounds closer: the prompt says which
+          guide covers it, and `right_paths` corrects that one mix-up.
 """
 
 from __future__ import annotations
@@ -110,10 +113,20 @@ def _tabs_with_paths(text: str) -> str:
     return _TAB.sub(add, text)
 
 
+# What a guide covers and its title does not say.
+_ALSO = {"getting_found": "גם: כרטיס QR (ברקוד) להדפסה לדוכן, לאריזה ולמשלוח"}
+
+
+def _heading(guide: dict[str, str]) -> str:
+    also = _ALSO.get(guide["key"])
+    line = f"### {guide['key']} · {guide['title']} · {guide['path']}"
+    return f"{line} · {also}" if also else line
+
+
 def prompt_block(rescue_on: bool) -> str:
     """Every guide offered today, whole, for the cached part of the prompt."""
     parts = [
-        f"### {g['key']} · {g['title']} · {g['path']}\n{_tabs_with_paths(g['text'])}"
+        f"{_heading(g)}\n{_tabs_with_paths(g['text'])}"
         for g in _offered_guides(rescue_on)
     ]
     return "**המדריכים לבעלי עסקים (מקור הכללים)**\n\n" + "\n\n".join(parts)
@@ -134,6 +147,19 @@ def take_tags(text: str, rescue_on: bool) -> tuple[str, list[str]]:
         if (g := _offered_guide(key, rescue_on)) is not None
     ]
     return _TAG_LIKE.sub("", text).rstrip(), paths
+
+
+_QR = re.compile(r"\bQR\b|ברקוד|bar\s?code|שלט לסריקה", re.IGNORECASE)
+
+
+def right_paths(paths: list[str], asked: str) -> list[str]:
+    """The guides the model named, with one known mix-up corrected: the
+    self-check guide says nothing of the QR card, the getting-found one does.
+    Any other guide, and no guide, stay as the model said."""
+    if not _QR.search(asked):
+        return paths
+    wrong, right = (_guides()[k]["path"] for k in ("self_check", "getting_found"))
+    return list(dict.fromkeys(right if p == wrong else p for p in paths))
 
 
 def guide_path(arguments: Any, rescue_on: bool) -> str | None:
