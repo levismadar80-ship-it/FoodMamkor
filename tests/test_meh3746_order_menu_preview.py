@@ -108,7 +108,9 @@ def test_the_body_is_the_buyer_body_once_ordering_is_on(client, db, flag_on):
     public = client.get(f"/producers/{producer.id}/order-menu")
     preview = client.get(PREVIEW, headers=auth_header(owner))
     assert public.status_code == preview.status_code == 200
-    assert preview.json() == public.json()
+    # MEH-4467: only her own preview carries the number (it can be her ID number).
+    assert preview.json() == {**public.json(), "business_id_number": "512345678"}
+    assert public.json()["business_id_number"] == ""
 
 
 def test_a_guest_gets_401(client, db, flag_on):

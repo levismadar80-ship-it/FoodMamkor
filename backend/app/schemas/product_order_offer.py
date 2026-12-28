@@ -359,11 +359,11 @@ class OrderMenuOut(BaseModel):
     # weighed line still waits for her). The order sheet and the AI ordering
     # tools say so before the buyer sends.
     auto_confirm: bool = False
-    # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
-    # line (distance-selling disclosure). Always set for a buyer:
-    # takes_orders() needs it. MEH-3746: the owner's preview, readable before
-    # that, sends "" while she has not filled it in.
-    business_id_number: str
+    # MEH-4467: the owner's own number, in her preview only. A buyer's menu
+    # always sends "": the number can be the owner's ID number, so a buyer gets
+    # it from `/producers/{id}/seller` when she opens «פרטי המוכר». The field
+    # stays because a page opened before this change does not load without it.
+    business_id_number: str = ""
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
     # MEH-3216 follow-up: slots the business's cap per slot has filled; the

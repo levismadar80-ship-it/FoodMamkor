@@ -6384,8 +6384,8 @@
       "not_a_party": "Mehamakor is not the seller and not a party to the sale.",
       "link": "Seller details",
       "name": "Seller: {name}",
-      "number": "Business / ID no. {number}",
-      "no_number_yet": "Business / ID no.: not entered yet",
+      "number": "Business no. {number}",
+      "no_number_yet": "Business no.: not entered yet",
       "law": "Under the Consumer Protection Law, a remote seller shows before the order, among other things, their name and dealer number.",
       "law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)",
       "failed": "The seller details didn't load."

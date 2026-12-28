@@ -17,7 +17,8 @@ History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3263 (the two
           shared reads moved to services/product_order_menu.py); MEH-3216
           gaps (GET of the owner's products with their ordering fields);
           MEH-4344 (PATCH: one change to many products, «בחירת כמה»);
-          MEH-3746 (the owner's preview of her own order menu); daily stock
+          MEH-3746 (the owner's preview of her own order menu); MEH-4467 (who
+          sells, on its own request and no longer in the menu); daily stock
           (27/11: a product's and its variants' day limits, units left per
           offered day in the menu, the prep list «מה להכין»)
 
@@ -74,6 +75,8 @@ from app.services.product_order_menu import (
     windows,
 )
 from app.services.producer_queries import get_producer_or_404
+from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
+from app.services.seller_details import SellerDetails, seller_details  # MEH-4467
 from app.utils.clock import israel_today, utc_now
 
 me_router = APIRouter(tags=["product-orders"])
@@ -409,6 +412,28 @@ def get_order_menu(
     return _menu_body(db, producer, row, utc_now())
 
 
+@public_router.get(
+    "/producers/{producer_id}/seller",
+    response_model=SellerDetailsOut,
+    dependencies=[Depends(require_product_orders_enabled)],
+)
+@limiter.limit("20/minute")
+def get_order_seller(
+    request: Request,
+    producer_id: UUID,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> SellerDetails:
+    """Who sells (MEH-4467): asked for when «פרטי המוכר» is opened in the order
+    form, and only while the business takes orders. Never part of the menu."""
+    producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    if not takes_orders(producer, order_settings(db, producer_id), user):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        )
+    return seller_details(db, producer)
+
+
 @me_router.get(
     "/producers/me/order-menu/preview",
     response_model=OrderMenuOut,
@@ -433,9 +458,9 @@ def get_my_order_menu_preview(
         # Transient, never added to the session: nothing is written.
         row = ProducerOrderSettings(**default_order_settings(db, producer_id))
     body = _menu_body(db, producer, row, utc_now())
-    # The buyer's shape requires a business number; before she typed one the
-    # preview shows the seller line without it, which is what is missing.
-    body["business_id_number"] = body["business_id_number"] or ""
+    # Her own number. Before she typed one the preview shows the seller line
+    # without it, which is what is missing.
+    body["business_id_number"] = row.business_id_number or ""
     return body
 
 

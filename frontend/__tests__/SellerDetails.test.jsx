@@ -49,7 +49,7 @@ describe("SellerDetails", () => {
     const details = screen.getByTestId("order-sheet-seller-details");
     expect(details).toBeVisible();
     expect(screen.getByTestId("order-sheet-seller-toggle").getAttribute("aria-expanded")).toBe("true");
-    expect(details.textContent).toBe(`המוכר: המאפייה של רותימס׳ עוסק / ת״ז ${NUMBER}רחובות${LAW}${he.directory.seller.law_source} (${he.a11y.new_window})`);
+    expect(details.textContent).toBe(`המוכר: המאפייה של רותימס׳ עוסק ${NUMBER}רחובות${LAW}${he.directory.seller.law_source} (${he.a11y.new_window})`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     expect(details).not.toBeVisible();
   });
@@ -58,7 +58,7 @@ describe("SellerDetails", () => {
     wrap(<SellerDetails name="המאפייה של רותי" number={NUMBER} city=" " />);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     expect(screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent).toBe(
-      `המוכר: המאפייה של רותימס׳ עוסק / ת״ז ${NUMBER}`,
+      `המוכר: המאפייה של רותימס׳ עוסק ${NUMBER}`,
     );
   });
 
@@ -67,7 +67,7 @@ describe("SellerDetails", () => {
     expect(screen.getByTestId("order-sheet-seller-toggle").textContent).toBe("פרטי המוכר");
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     expect(screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent).toBe(
-      "המוכר: מאפייהמס׳ עוסק / ת״ז: עוד לא הוזןחיפה",
+      "המוכר: מאפייהמס׳ עוסק: עוד לא הוזןחיפה",
     );
   });
 });
@@ -92,7 +92,7 @@ describe("the buyer's order page", () => {
     const box = screen.getByTestId("order-seller");
     expect(visibleText(box)).not.toContain(NUMBER);
     fireEvent.click(screen.getByTestId("order-seller-toggle"));
-    expect(screen.getByTestId("order-seller-details").textContent).toContain(`המוכר: המאפייהמס׳ עוסק / ת״ז ${NUMBER}`);
+    expect(screen.getByTestId("order-seller-details").textContent).toContain(`המוכר: המאפייהמס׳ עוסק ${NUMBER}`);
   });
 
   it("an order with no number on file shows no seller block", () => {
@@ -125,7 +125,7 @@ describe("SellerDetails that load on opening", () => {
     expect(visibleText(screen.getByTestId("line"))).toBe(`את העסקה עושים ישירות מול מאפיית שקד. ${NOT_A_PARTY}פרטי המוכר`);
     expect(get).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("line-toggle"));
-    await waitFor(() => expect(details().textContent).toContain(`המוכר: מאפיית שקדמס׳ עוסק / ת״ז ${NUMBER}רחובות${LAW}`));
+    await waitFor(() => expect(details().textContent).toContain(`המוכר: מאפיית שקדמס׳ עוסק ${NUMBER}רחובות${LAW}`));
     fireEvent.click(screen.getByTestId("line-toggle"));
     fireEvent.click(screen.getByTestId("line-toggle"));
     expect(get.mock.calls).toEqual([["/rescue/offers/b1/seller"]]);

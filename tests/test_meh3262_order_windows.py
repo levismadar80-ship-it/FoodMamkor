@@ -713,6 +713,8 @@ def test_the_menu_is_404_whenever_ordering_is_not_open(client, db, flag_on, case
         target = uuid.uuid4()
     db.commit()
     assert client.get(f"/producers/{target}/order-menu").status_code == 404
+    # MEH-4467: nor does it say who sells.
+    assert client.get(f"/producers/{target}/seller").status_code == 404
 
 
 # --- a business with an open order is not deleted -------------------------------
@@ -769,3 +771,22 @@ def test_closed_orders_do_not_block_a_delete_and_go_with_the_business(client, db
     db.expire_all()
     assert db.query(Producer).filter(Producer.id == producer_id).count() == 0
     assert db.query(ProductOrder).count() == 0
+
+
+# MEH-4467: the number can be the owner's ID number, so the menu, read by every
+# visitor of the page, does not carry it. `/seller` does, on its own request.
+def test_the_sellers_number_leaves_only_when_asked_for(client, db, flag_on):
+    _, producer = _owner(db)
+    _enable(db, producer)
+    menu = client.get(f"/producers/{producer.id}/order-menu")
+    assert menu.status_code == 200, menu.text
+    assert "512345678" not in menu.text
+    # A page opened before the change still parses the menu.
+    assert menu.json()["business_id_number"] == ""
+    seller = client.get(f"/producers/{producer.id}/seller")
+    assert seller.status_code == 200, seller.text
+    assert seller.json() == {
+        "name": producer.name,
+        "number": "512345678",
+        "city": producer.city,
+    }

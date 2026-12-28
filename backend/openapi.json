@@ -16473,6 +16473,7 @@
             "type": "boolean"
           },
           "business_id_number": {
+            "default": "",
             "title": "Business Id Number",
             "type": "string"
           },
@@ -16564,7 +16565,6 @@
           "min_order_agorot",
           "cancel_cutoff_hours",
           "lead_time_hours",
-          "business_id_number",
           "products",
           "slots"
         ],
@@ -63475,6 +63475,55 @@
         "summary": "Create Review Nested",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/producers/{producer_id}/seller": {
+      "get": {
+        "description": "Who sells (MEH-4467): asked for when «פרטי המוכר» is opened in the order\nform, and only while the business takes orders. Never part of the menu.",
+        "operationId": "get_order_seller_producers__producer_id__seller_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDetailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Order Seller",
+        "tags": [
+          "product-orders"
         ]
       }
     },

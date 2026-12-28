@@ -122,11 +122,11 @@ def test_the_revision_checks_the_same_pattern_as_the_model():
     assert f"business_id_number ~ '{BUSINESS_ID_PATTERN}'" in revision
 
 
-def test_the_order_menu_carries_the_business_number(client, db, flag_on):
+def test_the_buyer_reads_the_business_number_on_asking(client, db, flag_on):
     from tests.test_meh3262_order_windows import _menu_fixture
 
     producer = _menu_fixture(db)
-    res = client.get(f"/producers/{producer.id}/order-menu")
+    res = client.get(f"/producers/{producer.id}/seller")
     assert res.status_code == 200, res.text
     assert res.json()["business_id_number"] == "512345678"
 
