@@ -3,7 +3,7 @@
  * Module:   CardFulfillmentLine
  * Purpose:  The list card's two fact lines (MEH-4222, Sapir 03/12 «הכל צריך
  *           להיות סיבה»): «איך מקבלים» — the same facts as the map card
- *           (lib/fulfillment-tags.js), a sign before each — and, when the
+ *           (lib/fulfillment-tags.js), one sign first — and, when the
  *           business takes orders on the site, «הזמנה במהמקור» in green and
  *           bold (Sapir 03/12: «אני רוצה שיזמינו באתר»).
  * Does NOT: decide which services a business offers (fulfillmentTags does)
@@ -13,10 +13,10 @@
  *           components/ProducerCard.jsx (the only caller).
  * History:  MEH-1678 fee row; MEH-2676/2744 free-above threshold; MEH-3508
  *           «משלוחים בלבד» as the fact line; MEH-4222 one shared line;
- *           28/12/2026 the delivery minimum (Sapir).
+ *           28/12/2026 the delivery minimum; one line for each (Sapir).
  */
 import { Fragment } from "react";
-import { CalendarBlank, Storefront } from "@phosphor-icons/react";
+import { CalendarBlank, Globe, Storefront } from "@phosphor-icons/react";
 import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 import { fulfillmentTags } from "@/lib/fulfillment-tags";
 import { resolveDeliveryMinimum } from "@/lib/delivery-fee";
@@ -99,7 +99,7 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
 }
 
 // The map card shows these two tags with no glyph (lib/fulfillment-tags.js); here
-// every fact has one, so the list reads as one column of signs.
+// the line always opens with a sign.
 /** @type {Record<string, import("@phosphor-icons/react").Icon>} */
 const NEUTRAL_ICON = { arranged: CalendarBlank, partner_stores: Storefront };
 
@@ -125,57 +125,63 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
     tMap,
   );
   if (!tags.length && !p.takes_site_orders && !externalOrderLabel) return null;
+  const hasTerms = Boolean(minimum || freeAbove || typeof fee.fee === "number");
+  const FirstIcon = tags.length > 0 ? tags[0].Icon || NEUTRAL_ICON[tags[0].key] : null;
+  // Two lines, always both (Sapir 28/12): a card with only one of them keeps the
+  // other blank, so ordering stands at one height on every card.
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      {/* A sign before each fact (Sapir 26/12, «אין סימנים מהירים»), in the grey
-          of the words: green stays for «הזמנה במהמקור» and for «פתוח». Facts share a line
-          when they fit and wrap whole. The sign stands in the line of words, so
-          enlarged text goes under it, not past the card. */}
-      {tags.length > 0 && <p className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs text-fg-muted" data-testid="card-fulfillment">
-        {tags.map((tag, i) => {
-          const Icon = tag.Icon || NEUTRAL_ICON[tag.key];
-          return (
+    <>
+      {tags.length > 0 ? (
+        <p className="truncate text-xs leading-5 text-text" data-testid="card-fulfillment">
+          {/* One sign opens the line; the facts follow with a dot between them. */}
+          {FirstIcon && <FirstIcon size={14} weight="bold" aria-hidden="true" className="me-1 inline-block align-text-bottom" />}
+          {tags.map((tag, i) => (
             <Fragment key={tag.key}>
-            {i > 0 && " "}
-            <span data-testid={`card-fulfillment-${tag.key}`} className="max-w-full [overflow-wrap:anywhere]">
-              {Icon && <Icon size={14} weight="bold" aria-hidden="true" className="me-1 inline-block align-text-bottom" />}
-              {!tag.key.startsWith("delivery") ? (
-                tag.label
-              ) : (
-                <>
-                  <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
-                  {/* A comma and not a dot: it may end a line. */}
-                  {minimum && (
-                    <>
-                      {", "}
-                      <span className="whitespace-nowrap" data-testid="card-delivery-minimum">
-                        {t("producer.offer.card_minimum", { amount: formatPrice(minimum) })}
-                      </span>
-                    </>
-                  )}
-                </>
-              )}
-            </span>
+              {i > 0 && " · "}
+              <span data-testid={`card-fulfillment-${tag.key}`}>
+                {!(hasTerms && tag.key.startsWith("delivery")) ? (
+                  tag.label
+                ) : (
+                  <>
+                    {/* The price and the minimum need a wide card. A narrow one
+                        (two in a row on a phone) says only the service. */}
+                    <span className="[@container_(min-width:12rem)]:hidden" data-testid="card-delivery-short">{tag.label}</span>
+                    <span className="hidden [@container_(min-width:12rem)]:inline" data-testid="card-delivery-terms">
+                      <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
+                      {minimum && (
+                        <>
+                          {", "}
+                          <span data-testid="card-delivery-minimum">
+                            {t("producer.offer.card_minimum", { amount: formatPrice(minimum) })}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </>
+                )}
+              </span>
             </Fragment>
-          );
-        })}
-      </p>}
+          ))}
+        </p>
+      ) : (
+        <span aria-hidden="true" className="block text-xs leading-5">{"\u00a0"}</span>
+      )}
       {externalOrderLabel && (
-        <p className="text-xs text-fg-muted" data-testid="card-external-orders">
+        <p
+          // Both order lines are one size down on a narrow card, or the last word is cut.
+          className="truncate text-2xs leading-5 [@container_(min-width:10rem)]:text-xs text-text"
+          data-testid="card-external-orders"
+        >
+          <Globe size={14} weight="bold" aria-hidden="true" className="me-1 inline-block align-text-bottom" />
           {t(externalOrderLabel)}
         </p>
       )}
       {p.takes_site_orders && (
-        <p
-          // The icon stands in the line of words: they stay level with the facts
-          // beside them, and enlarged text goes under it, not past the card.
-          className="min-w-0 text-xs font-semibold text-primary [overflow-wrap:anywhere]"
-          data-testid="card-site-orders"
-        >
+        <p className="truncate text-2xs font-semibold leading-5 [@container_(min-width:10rem)]:text-xs text-primary" data-testid="card-site-orders">
           <BrandSeedGlyph size={14} aria-hidden="true" className="me-1 inline-block align-text-bottom" />
           {t("filter_axes.site_orders.label")}
         </p>
       )}
-    </div>
+    </>
   );
 }

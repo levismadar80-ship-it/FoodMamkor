@@ -1868,6 +1868,7 @@
       }
     },
     "card": {
+      "open_until": "פתוח עד {time}",
       "contact": {
         "website": "אתר",
         "facebook": "פייסבוק",

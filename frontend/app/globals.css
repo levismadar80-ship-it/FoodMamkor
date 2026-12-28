@@ -2269,6 +2269,48 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   min-inline-size: 0;
 }
 
+/* Six text lines (Sapir 28/12): every business card on a page has one height,
+   whatever its name, description or services. The name and the description share
+   three lines; the heights hold two lines of the name and one of the
+   description, and are in rem, so they grow with the text. CardWords.jsx,
+   CardFulfillmentLine.jsx; the loading card uses the same two. */
+[data-card-words] {
+  block-size: 4.25rem;
+}
+[data-card-details] {
+  min-block-size: 2.9375rem;
+}
+@media (min-width: 640px) {
+  [data-card-words] {
+    block-size: 4.9375rem;
+  }
+}
+[data-card-words-room] {
+  flex: 1 1 0%;
+  min-block-size: 0;
+  overflow: hidden;
+  container: card-words-room / size;
+}
+[data-card-words-short] {
+  display: none;
+}
+@container card-words-room (max-height: 2.6em) {
+  [data-card-words-room] > p {
+    -webkit-line-clamp: 1;
+  }
+}
+/* On a phone the place line has no category, so it takes the short place whole. */
+@media (max-width: 639.98px) {
+  @container card-words-room (max-height: 2.6em) {
+    [data-card-words-room] > [data-gives-way] {
+      display: none;
+    }
+    [data-card-words-short] {
+      display: block;
+    }
+  }
+}
+
 /* Align within each row only. Older browsers get the same card without the
    alignment. Three shared rows: the photo, the words, the details (order,
    price, time). A business card has four: its words are the name, then the
@@ -2303,9 +2345,15 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   html[data-card-view="large"] [data-card-grid] :is([data-testid="producer-card-media"], [data-card-skeleton-photo]) {
     aspect-ratio: 4 / 3;
   }
+  /* The one large card has room: the description is whole. */
+  html[data-card-view="large"] [data-card-grid] [data-card-words] {
+    block-size: auto;
+  }
+  html[data-card-view="large"] [data-card-grid] [data-card-words-room] {
+    container-type: normal;
+  }
   html[data-card-view="large"] [data-card-grid] [data-testid="card-description"] {
     -webkit-line-clamp: none;
-    min-height: 0;
   }
 }
 /* The phone's floating bar: the tab pill and the cart circle (BottomNav.jsx). */

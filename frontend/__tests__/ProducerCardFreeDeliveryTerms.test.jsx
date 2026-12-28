@@ -83,11 +83,19 @@ describe("ProducerCard — the delivery minimum", () => {
   };
 
   it("stands after the fee", () => {
-    expect(line({ delivery_fee: 20, delivery_min_order: 150 })).toHaveTextContent(/^משלוח: 20 ₪, מינימום 150 ₪$/);
+    line({ delivery_fee: 20, delivery_min_order: 150 });
+    expect(screen.getByTestId("card-delivery-terms")).toHaveTextContent(/^משלוח: 20 ₪, מינימום 150 ₪$/);
   });
 
   it("stands after free delivery from a total", () => {
-    expect(line({ delivery_fee: 35, free_delivery_above: 500, delivery_min_order: 150 })).toHaveTextContent(/^משלוח חינם מעל 500 ₪, מינימום 150 ₪$/);
+    line({ delivery_fee: 35, free_delivery_above: 500, delivery_min_order: 150 });
+    expect(screen.getByTestId("card-delivery-terms")).toHaveTextContent(/^משלוח חינם מעל 500 ₪, מינימום 150 ₪$/);
+  });
+
+  // Sapir 28/12: two cards in a row on a phone have no room for it.
+  it("leaves the service alone on a narrow card", () => {
+    line({ delivery_fee: 20, delivery_min_order: 150 });
+    expect(screen.getByTestId("card-delivery-short")).toHaveTextContent(/^משלוח$/);
   });
 
   it("belongs to delivery: a business without it states no minimum", () => {

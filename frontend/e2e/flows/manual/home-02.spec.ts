@@ -644,10 +644,9 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long.locator("img").first()).toHaveCSS("object-fit", "cover");
     const line = long.getByTestId("card-context");
     await expect(line.getByTestId("card-place")).toContainText(String(P5.city));
-    // On a phone a long city wraps, so it can be read whole (MEH-4467). From
-    // 640px it ends in «…» inside its own box, on one line.
-    const wide = (page.viewportSize()?.width ?? 0) >= 640;
-    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", wide ? "ellipsis" : "clip");
+    // One line at every width, so every card is one size (Sapir 28/12): a city
+    // longer than the line ends in «…», and the business page shows it whole.
+    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", "ellipsis");
     const [scrollW, clientW] = await line.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
     expect(scrollW, "the long city line does not spill sideways").toBeLessThanOrEqual(clientW + 1);
     const [lineBox, cardBox] = [await box(line), await box(long)];
@@ -656,6 +655,7 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
   });
 
   // MEH-2487 — the description under the card is at most two lines, on a phone too (23/12).
+  //   After a name of two lines it has one, and on a phone the category stands there (Sapir 28/12).
   //   `sm:block` used to replace line-clamp's display:-webkit-box, so the clamp
   //   never applied and the text wrapped without limit.
   test("the card description is clamped to two lines", async ({ page }) => {
@@ -665,7 +665,12 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long).toHaveCount(1);
     const desc = long.getByTestId("card-description");
     await expect(desc).toHaveCount(1);
-    await desc.scrollIntoViewIfNeeded();
+    await long.scrollIntoViewIfNeeded();
+    if ((page.viewportSize()?.width ?? 0) < 640) {
+      await expect(desc).toBeHidden();
+      await expect(long.getByTestId("card-category-short")).toBeVisible();
+      return;
+    }
     const m = await desc.evaluate((el) => {
       const cs = getComputedStyle(el);
       return {
@@ -678,8 +683,8 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     // An active clamp reads "-webkit-box", or "flow-root" in newer Chromium
     // (measured on 153); the bug read "block", where the clamp does nothing.
     expect(["-webkit-box", "flow-root"], "line-clamp needs display:-webkit-box").toContain(m.display);
-    expect(m.clamp).toBe("2");
-    expect(m.height, `at most two lines (${m.lineHeight}px each)`).toBeLessThanOrEqual(m.lineHeight * 2 + 1);
+    expect(m.clamp, "this name takes two of the three lines").toBe("1");
+    expect(m.height, `one line of ${m.lineHeight}px`).toBeLessThanOrEqual(m.lineHeight + 1);
   });
 });
 

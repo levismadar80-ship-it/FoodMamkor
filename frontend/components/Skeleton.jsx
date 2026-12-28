@@ -49,7 +49,7 @@ export function SkeletonBlock({ as: Tag = "span", tone = "neutral", className = 
 /**
  * ProducerCard-shaped skeleton. Matches the flat white card (Sapir 15/12)
  * so we don't regress CLS: the card's tall photo, body of name +
- * two lines of description + location + pills + footer rows, no icon grid.
+ * description + place + two lines of details, no icon grid.
  */
 export function SkeletonProducerCard() {
   return (
@@ -59,18 +59,21 @@ export function SkeletonProducerCard() {
       aria-hidden="true"
     >
       <div data-card-skeleton-photo="" className="bg-background w-full aspect-[25/27] sm:aspect-square" />
-      <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1.5">
-        <div className="skeleton-box rounded-lg h-[20px] w-[80%]" />
-        <div className="skeleton-box rounded-lg h-[14px] w-[90%]" />
-        <div className="skeleton-box rounded-lg h-[14px] w-[65%]" />
-        <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
-        <div className="flex gap-1.5 mt-1">
-          <div className="skeleton-box rounded-full h-[20px] w-[54px]" />
-          <div className="skeleton-box rounded-full h-[20px] w-[48px]" />
+      {/* The card's own slots (globals.css «Six text lines»), so it arrives at the same height. */}
+      <div className="px-2.5 py-3 sm:p-4 flex-1 flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2" data-card-words="">
+            <div className="skeleton-box rounded-lg h-5 w-[80%]" />
+            <div className="skeleton-box rounded-lg h-3.5 w-[90%]" />
+            <div className="skeleton-box rounded-lg h-3.5 w-[65%]" />
+          </div>
+          <div className="flex h-[1lh] items-center text-xs leading-snug">
+            <div className="skeleton-box rounded-lg h-3 w-[55%]" />
+          </div>
         </div>
-        <div className="mt-auto pt-3 flex items-center justify-between">
-          <div className="skeleton-box rounded-lg h-[16px] w-[60px]" />
-          <div className="skeleton-box rounded-full h-[18px] w-[18px]" />
+        <div className="flex flex-col gap-2 border-t border-transparent pt-1.5" data-card-details="">
+          <div className="skeleton-box rounded-lg h-3 w-[70%]" />
+          <div className="skeleton-box rounded-lg h-3 w-[45%]" />
         </div>
       </div>
     </div>
