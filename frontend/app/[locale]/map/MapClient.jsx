@@ -12,7 +12,7 @@ import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalLazy";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";

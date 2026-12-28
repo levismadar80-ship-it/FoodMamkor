@@ -160,7 +160,7 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   };
 
   return (
-    <Dialog mobileSheet labelledBy="order-edit-title" size="sm" as="form" onSubmit={save} onClose={onClose} testId="order-edit-dialog">
+    <Dialog mobileSheet labelledBy="order-edit-title" size="sm" as="form" noValidate onSubmit={save} onClose={onClose} testId="order-edit-dialog">
       <div className="space-y-4">
         <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
         <DraftLines order={order} draft={draft} setDraft={setDraft} />

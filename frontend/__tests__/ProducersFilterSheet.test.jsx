@@ -195,6 +195,7 @@ const TRIGGER = () => screen.getByTestId("header-filters-button");
 const openSheet = async () => {
   const btn = TRIGGER();
   if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
+  await screen.findByTestId("filter-sheet-body"); // downloaded on the press
   await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
 };
 

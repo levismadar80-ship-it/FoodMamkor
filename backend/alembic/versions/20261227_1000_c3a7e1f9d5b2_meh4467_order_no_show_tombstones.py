@@ -42,7 +42,7 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
             nullable=True,
         ),
-        sa.PrimaryKeyConstraint("id"),
+        sa.PrimaryKeyConstraint("id", name=f"pk_{TABLE}"),
     )
     op.create_index(f"ix_{TABLE}_phone_hash", TABLE, ["phone_hash"])
     op.create_index(f"ix_{TABLE}_closed_at", TABLE, ["closed_at"])

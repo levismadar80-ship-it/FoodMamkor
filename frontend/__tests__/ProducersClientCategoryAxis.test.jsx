@@ -323,6 +323,7 @@ describe("/producers category axis (MEH-1081)", () => {
     // that a category and an attribute COMPOSE into one URL and one fetch — is
     // unchanged; only the path to the control is.
     fireEvent.click(screen.getByTestId("header-filters-button"));
+    await screen.findByTestId("filter-sheet-body");
     await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     const url = lastReplaceUrl();
@@ -348,6 +349,7 @@ describe("/producers category axis (MEH-1081)", () => {
     // Selecting only a category already has a reset in its category row.
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("header-filters-button"));
+    await screen.findByTestId("filter-sheet-body");
     await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     // With two different refinements, the combined reset is useful.
@@ -457,7 +459,7 @@ describe("/producers — removing city/search preserves the category selection (
     fireEvent.click(within(row).getByText(PANTRY)); // id 18
     // remove the city through its one control, the header's (MEH-2428)
     fireEvent.click(screen.getByTestId("header-bar-location"));
-    fireEvent.click(screen.getByText("clear the city"));
+    fireEvent.click(await screen.findByText("clear the city"));
     // the two categories survive — URL keeps repeated ?category=, city is gone
     expect(catParams(lastReplaceUrl())).toEqual(["1", "18"]);
     expect(lastReplaceUrl()).not.toContain("city=");

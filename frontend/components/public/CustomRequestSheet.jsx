@@ -16,7 +16,7 @@
  *           device proved the phone in the last 30 days.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -104,6 +104,11 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
+  // Auth can resolve after the sheet opened (as in OrderSheet): fill what is still empty.
+  useEffect(() => {
+    if (!me) return;
+    setForm((old) => ({ ...old, name: old.name || (me.name ?? ""), phone: old.phone || (me.phone_verified ? (me.phone ?? "") : "") }));
+  }, [me, setForm]);
   const now = useNow();
   const [bounds] = useState(() => customDayBounds(leadDays, now));
   /** @param {Partial<ReturnType<typeof blankForm>>} change */

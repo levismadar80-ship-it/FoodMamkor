@@ -893,7 +893,7 @@ export default function ProducerSections({
           <DirectoryDisclaimer />
         </div>
         <div
-          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted"
+          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 text-xs text-fg-muted"
           data-testid="producer-fine-print-meta"
         >
           {/* MEH-1291: last-updated freshness signal. Renders ONLY when a real
@@ -913,9 +913,9 @@ export default function ProducerSections({
           <Pressable
             type="button"
             onClick={() => setReportOpen(true)}
-            // MEH-3195: the text link was 16px tall; the hit area is now 44px
-            // without moving the line (negative block margin absorbs it).
-            className="inline-flex items-center min-h-11 -my-3.5 underline hover:text-text transition"
+            // MEH-3195: 44px to press on a 16px line. tap-area stays 44px at 200%
+            // text; min-h-11 grew to 88 and reached into the line below it.
+            className="tap-area underline hover:text-text transition"
           >
             {t("producer.detail.contact_card.report_info_link")}
           </Pressable>

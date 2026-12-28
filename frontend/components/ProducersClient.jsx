@@ -18,7 +18,7 @@ import ChipScrollRow from "@/components/ChipScrollRow";
 import ProducersServiceRail from "@/components/ProducersServiceRail";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalLazy";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
@@ -45,7 +45,6 @@ import {
 // workflow rules name — /map and /producers are both discovery surfaces and
 // their filter IA should not diverge again.
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
-import FilterSheet from "@/components/FilterSheet";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
@@ -97,6 +96,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
 const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
+const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -1270,8 +1270,8 @@ export default function ProducersClient({
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* City and «סינון» are in the header's bar at every width (Sapir 26/12);
             the panel mounts there from lg up and on <body> below it. */}
-          <FilterSheet
-            open={sheetOpen}
+          {sheetOpen && <FilterSheet
+            open
             onClose={closeSheet}
             data-chip-gate="visibleAxisChips"
             chips={sheetChips}
@@ -1293,7 +1293,7 @@ export default function ProducersClient({
                 onClearCity={cityFilter ? () => handleChipClick("city") : undefined}
               />}
             align="start"
-          />
+          />}
         {/* MEH-3075 (Sapir 13/11): the categories ride the SAME rail as «סינון»
             and the service chips — «סינון», categories, a hairline, then
             משלוח/איסוף/city/day: /map's phone order (MEH-3062). This is the DOM

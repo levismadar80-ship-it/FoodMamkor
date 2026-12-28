@@ -340,7 +340,7 @@ export const FEATURE_CLAIMS = {
     ],
   },
   "business_features.items.product_discounts.tip": {
-    sha: "af8a8fb8f54d",
+    sha: "27021604b2bb",
     claims: [
       { says: "a lower price next to the regular one, such as 22 instead of 28", check: "vitest:__tests__/ProductSaleField.test.jsx::shows the sale price and the regular one struck, with «במקום»" },
       { says: "a set price for several, such as 3 for 100", check: "pytest:tests/test_product_multi_buy.py::test_the_menu_the_quote_and_the_order_charge_the_deal" },
