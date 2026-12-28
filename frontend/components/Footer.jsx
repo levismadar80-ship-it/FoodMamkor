@@ -408,7 +408,7 @@ export default function Footer({ year }) {
               </h3>
               {/* MEH-4467 (Sapir 26/12): what a subscriber gets, before the field.
                   True to holiday_campaign_auto.py, a week before a holiday. */}
-              <p className="text-sm text-green-50">{t("nav.footer.newsletter_benefit")}</p>
+              <p className="text-sm text-green-50 text-balance">{t("nav.footer.newsletter_benefit")}</p>
             </div>
             <div>
               <form onSubmit={handleSubscribe}>
