@@ -355,7 +355,7 @@ export default function ProducerHeader({
           until MEH-2562 added the third action, «קבלת עדכונים»). */}
       <div className="flex items-center flex-wrap gap-2 lg:pe-72">
         {hasImages && (
-          <PageTitle kind="page" className="me-3" lang={hebrewLang(producer.name)}>
+          <PageTitle kind="card" className="me-3" lang={hebrewLang(producer.name)}>
             {producer.name}
           </PageTitle>
         )}
@@ -368,7 +368,7 @@ export default function ProducerHeader({
           adversarial-review fix (imageless-desktop overlap). */}
       {producer.short_description && (
         // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`box-content max-w-read text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
+        <p className={`box-content max-w-read text-base lg:text-lg leading-relaxed text-fg-muted mt-1.5 lg:mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
           <bdi>{producer.short_description}</bdi>
         </p>
       )}
@@ -418,7 +418,7 @@ export default function ProducerHeader({
           // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
           // when the Google chip arrives and leads; with min-h-7 the line
           // keeps its height, so nothing under it moves (measured: 4px).
-          className={`-ms-5 flex items-center flex-wrap gap-y-1 text-sm text-muted mt-3${
+          className={`-ms-5 flex items-center flex-wrap gap-y-1 text-sm text-muted mt-1.5 lg:mt-3${
             producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
           }`}
           data-testid="producer-header-meta"
