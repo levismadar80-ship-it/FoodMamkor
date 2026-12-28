@@ -26,6 +26,7 @@
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useState } from "react";
 import { createTranslator, useLocale } from "next-intl";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import SourceLink from "@/components/ui/SourceLink";
 import { EXEMPT_DEALER_URL } from "@/lib/outside-sources";
@@ -171,7 +172,7 @@ export default function PricingCalculator({ copy }) {
   };
 
   return (
-    <section aria-labelledby="pricing-calculator-title" data-testid="pricing-calculator" className="my-6 rounded-lg border border-border bg-surface-card p-4 sm:p-6">
+    <Card as="section" padding="wide" aria-labelledby="pricing-calculator-title" data-testid="pricing-calculator" className="my-6">
       <Heading level={2} size={3} variant="editorial" tone="primary" className="scroll-mt-24" id="pricing-calculator-title">{t("title")}</Heading>
       <p className="mt-1 mb-4 max-w-read text-base text-text/90">{t("intro")}</p>
       <PillChoice
@@ -222,6 +223,6 @@ export default function PricingCalculator({ copy }) {
       </div>
       {result && <PricingSummary result={result} vat={vat} onReset={reset} t={t} />}
       <PricingResultBar result={result} emptyText={t(emptyKey)} t={t} />
-    </section>
+    </Card>
   );
 }

@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import he from "../messages/he.json";
@@ -5,7 +6,7 @@ import en from "../messages/en.json";
 import ArrowLink from "@/components/ui/ArrowLink";
 
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+  Link: (props) => createElement("a", props),
 }));
 
 /** Every text of a messages file that opens or closes with an arrow, also inside a plural. */
@@ -13,7 +14,8 @@ function typedArrows(messages) {
   const found = [];
   const walk = (value, path) => {
     if (typeof value === "string") {
-      if (/^\s*[←→]|[←→]\s*(\}\s*)*$|[←→]\s*\}/.test(value)) found.push(path);
+      const text = value.trim();
+      if (/^[←→]|[←→]$|[←→]\s*\}/.test(text)) found.push(path);
     } else if (value && typeof value === "object") {
       for (const [key, inner] of Object.entries(value)) walk(inner, path ? `${path}.${key}` : key);
     }
@@ -34,7 +36,7 @@ describe("ui/ArrowLink: one look for «go on to another page» (MEH-4467)", () =
   });
 
   it("takes another link element and keeps the look", () => {
-    const Own = ({ children, ...rest }) => <a data-own="yes" {...rest}>{children}</a>;
+    const Own = (props) => createElement("a", { "data-own": "yes", ...props });
     render(<ArrowLink as={Own} href="/join" data-testid="own">הצטרפות</ArrowLink>);
     expect(screen.getByTestId("own").dataset.own).toBe("yes");
     expect(screen.getByTestId("own").querySelector("svg")).not.toBeNull();
