@@ -1434,7 +1434,9 @@ describe("Hebrew mobile producer-card edge cases", () => {
     const name = "מחלבהמקומית".repeat(9);
     render(<div lang="he" dir="rtl"><ProducerCard producer={{ ...minimalProducer, name }} /></div>);
     const title = screen.getByRole("heading", { name });
-    expect(title).toHaveAttribute("dir", "auto");
+    // The page picks the side (BlockDirAutoGuard); the <bdi> keeps the name's own order.
+    expect(title).not.toHaveAttribute("dir");
+    expect(within(title).getByText(name).tagName).toBe("BDI");
     expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
     expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();

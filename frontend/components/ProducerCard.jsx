@@ -715,10 +715,14 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {/* The name alone in its shared row, up to two lines, never cut. */}
         <Link prefetch={false} {...intent} href={producerHref} className="block min-w-0 focus-ring">
           {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
-          <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-fast ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
-            {highlightQuery
-              ? highlightMatch(producer.name, highlightQuery)
-              : producer.name}
+          <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-fast ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]">
+            {/* bdi, not dir on the h3: a name that starts in English keeps its
+                own order and still starts at the page's side. */}
+            <bdi>
+              {highlightQuery
+                ? highlightMatch(producer.name, highlightQuery)
+                : producer.name}
+            </bdi>
           </h3>
         </Link>
 
