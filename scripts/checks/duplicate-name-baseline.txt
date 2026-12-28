@@ -66,7 +66,6 @@ py:_build_email 2
 py:_build_prompt 3
 py:_candidates 2
 py:_claim 3
-py:_clean 2
 py:_conflict 2
 py:_due 2
 py:_finish 2
