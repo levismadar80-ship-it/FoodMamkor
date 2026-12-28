@@ -91,7 +91,7 @@ function claimKeys(messages) {
 const valueAt = (key) => key.split(".").reduce((o, k) => o?.[k], he);
 const sha12 = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 12);
 
-const UNBACKED_MAX = 1494;
+const UNBACKED_MAX = 1478;
 
 function readUnbacked() {
   const file = path.join(__dirname, "site-claims", "unbacked.txt");
