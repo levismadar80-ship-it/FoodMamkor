@@ -1,9 +1,10 @@
 """
 Module:   test_picture_guard (MEH-4467)
 Purpose:  Runs the real scripts/hooks/picture_guard.py as a subprocess with
-          hook-shaped JSON: a page picture taken by the session's own script is
-          refused until the session asked screens.mjs what already exists.
-Touches:  a tmp AGENT_GUARD_DIR and tmp scripts only.
+          hook-shaped JSON and the real screens.mjs over a small picture store:
+          the first page capture of a session is stopped once and told which
+          pictures exist; with none to reuse, nothing is stopped.
+Touches:  a tmp AGENT_GUARD_DIR, a tmp SCREENS_DIR and tmp scripts only.
 Related:  scripts/hooks/picture_guard.py · scripts/qa/screens.mjs
 """
 
@@ -13,19 +14,65 @@ import json
 import os
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 GUARD = Path(os.environ.get("PICTURE_GUARD", REPO / "scripts/hooks/picture_guard.py"))
-SHOT = "await page.goto('https://example.test/join'); await page.screenshot({ path: 'a.png' });"
-CHECK = "node scripts/qa/screens.mjs check --routes /join"
+SHOT = (
+    "import { chromium } from 'playwright';\n"
+    "await page.goto('https://example.test/join'); await page.screenshot({ path: 'a.png' });"
+)
+PY_SHOT = (
+    "from playwright.sync_api import sync_playwright\n"
+    "page.goto('https://example.test')\npage.screenshot(path='a.png')"
+)
+DRAWING = (
+    "import { chromium } from 'playwright';\n"
+    "await page.setContent('<svg xmlns=\"http://www.w3.org/2000/svg\">'); await page.screenshot({});"
+)
+
+
+def _save_picture(store: Path) -> None:
+    """One current picture of the contact page on a phone, as `screens.mjs save` leaves it."""
+    head = subprocess.run(
+        ["git", "-C", str(REPO), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    row = {
+        "route": "/contact",
+        "width": "390",
+        "viewer": "guest",
+        "data": "local demo",
+        "commit": head,
+        "taken": datetime.now(timezone.utc).isoformat(),
+        "file": "contact.jpg",
+    }
+    folder = store / "2026-12-28-x"
+    folder.mkdir(parents=True)
+    (folder / "contact.jpg").write_bytes(b"x")
+    (folder / "index.tsv").write_text(
+        "\t".join(row) + "\n" + "\t".join(row.values()) + "\n"
+    )
 
 
 @pytest.fixture
 def run(tmp_path):
-    def _run(command, session="s1", raw=None):
+    for name, code in {
+        "shoot.mjs": SHOT,
+        "shoot.py": PY_SHOT,
+        "mock.mjs": DRAWING,
+        "sums.mjs": "console.log(1 + 1)",
+    }.items():
+        (tmp_path / name).write_text(code)
+    _save_picture(tmp_path / "screens")
+
+    def _run(command, session="s1", raw=None, **env):
         payload = {
             "session_id": session,
             "hook_event_name": "PreToolUse",
@@ -38,15 +85,16 @@ def run(tmp_path):
             input=json.dumps(payload) if raw is None else raw,
             text=True,
             capture_output=True,
-            env={**os.environ, "AGENT_GUARD_DIR": str(tmp_path / "guard")},
+            env={
+                **os.environ,
+                "AGENT_GUARD_DIR": str(tmp_path / "guard"),
+                "SCREENS_DIR": str(tmp_path / "screens"),
+                "CLAUDE_PROJECT_DIR": str(REPO),
+                **env,
+            },
             check=False,
         )
 
-    (tmp_path / "shoot.mjs").write_text(SHOT)
-    (tmp_path / "sums.mjs").write_text("console.log(1 + 1)")
-    (tmp_path / "mock.mjs").write_text(
-        "await page.setContent(html); await page.screenshot({ path: 'm.png' });"
-    )
     return _run
 
 
@@ -55,31 +103,57 @@ def run(tmp_path):
     [
         "node shoot.mjs",
         "cd . && BASE=x timeout 90 node shoot.mjs --wide",
+        "S=.; node $S/shoot.mjs",
+        'export D=.\nnode "${D}/shoot.mjs" | tail -3',
+        "./shoot.mjs",
+        'node "$PWD/shoot.mjs"',
+        "uv run shoot.py",
+        'out="$(node shoot.mjs)"',
+        "uv run python shoot.py",
         f'node -e "{SHOT}"',
-        f"node --input-type=module <<'EOF'\n{SHOT}\nEOF",
         f"cat > new.mjs <<'EOF'\n{SHOT}\nEOF\nnode new.mjs",
-        "python3 - <<'EOF'\npage.goto('https://example.test')\npage.screenshot(path='a.png')\nEOF",
+        f"python3 - <<'EOF'\n{PY_SHOT}\nEOF",
         "npx playwright screenshot https://example.test a.png",
+        "npx playwright@1.50 screenshot https://example.test a.png",
+        "python -m playwright screenshot https://example.test a.png",
     ],
 )
-def test_own_capture_waits_for_the_check(run, command):
-    refused = run(command)
-    assert refused.returncode == 2
-    assert "screens.mjs check" in refused.stderr
-    assert run(CHECK).returncode == 0
+def test_the_first_capture_is_stopped_once_with_the_pictures_there_are(
+    run, tmp_path, command
+):
+    stopped = run(command)
+    assert stopped.returncode == 2
+    assert str(tmp_path / "screens/2026-12-28-x/contact.jpg") in stopped.stderr
     assert run(command).returncode == 0
+    assert run("node shoot.mjs", session="other").returncode == 2
 
 
-def test_a_check_counts_for_its_own_session_only(run):
-    run(CHECK, session="other")
-    assert run("node shoot.mjs").returncode == 2
+def test_nothing_is_stopped_when_there_is_no_picture_to_reuse(run, tmp_path):
+    assert run("node shoot.mjs", SCREENS_DIR=str(tmp_path / "none")).returncode == 0
+    assert run("node shoot.mjs").returncode == 2, (
+        "an empty store must not use up the one stop"
+    )
 
 
-def test_an_old_check_does_not_count(run, tmp_path):
-    stamp = tmp_path / "guard/sessions/s1.picture-check"
-    stamp.parent.mkdir(parents=True)
-    stamp.write_text("1000")
-    assert run("node shoot.mjs").returncode == 2
+def test_an_absolute_path_is_a_capture_too(run, tmp_path):
+    assert run(f"{tmp_path}/shoot.mjs").returncode == 2
+
+
+@pytest.mark.parametrize(
+    ("check", "code"),
+    [
+        ("console.log('CURRENT  /contact 390  a.jpg'); process.exit(1)", 0),
+        ("setTimeout(() => {}, 60000)", 2),
+    ],
+    ids=["fails", "never answers"],
+)
+def test_a_check_with_no_answer(run, tmp_path, check, code):
+    tool = tmp_path / "repo/scripts/qa/screens.mjs"
+    tool.parent.mkdir(parents=True)
+    tool.write_text(check)
+    fake = {"CLAUDE_PROJECT_DIR": str(tmp_path / "repo")}
+    assert run("node shoot.mjs", **fake).returncode == code
+    assert run("node shoot.mjs", **fake).returncode == 0
 
 
 @pytest.mark.parametrize(
@@ -89,18 +163,59 @@ def test_an_old_check_does_not_count(run, tmp_path):
         "node mock.mjs",
         "cat shoot.mjs",
         "grep -rn '.screenshot(' .",
-        f"cat > new.mjs <<'EOF'\n{SHOT}\nEOF",
+        "git commit -m 'page.screenshot(x) with playwright'",
+        "npx playwright test",
+        "echo 'unbalanced",
         f"node {REPO}/scripts/qa/discovery-sweep.mjs --routes /join",
-        "git commit -m 'page.screenshot(x) in node'",
     ],
 )
 def test_other_commands_run(run, command):
     assert run(command).returncode == 0
 
 
+def test_the_list_is_shown_again_after_the_window(run, tmp_path):
+    stamp = tmp_path / "guard/sessions/s1.picture-check"
+    stamp.parent.mkdir(parents=True)
+    stamp.write_text("1000")
+    assert run("node shoot.mjs").returncode == 2
+    assert run("node shoot.mjs").returncode == 0
+
+
+def test_a_stop_that_cannot_be_written_down_never_happens(run, tmp_path):
+    (tmp_path / "guard").write_text("a file")
+    assert run("node shoot.mjs").returncode == 0
+
+
 @pytest.mark.parametrize("raw", ["", "not json", "[]", '{"tool_input": null}'])
 def test_unreadable_payload_never_blocks(run, raw):
     assert run("", raw=raw).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "node " + "A" * 190_000,
+        "node " + "a=$a$a;" * 27_000,
+        "node; a=" + "x" * 300 + ";" + "$a" * 90_000,
+        "node " + "cd x;" * 38_000,
+        "node " + "a/" * 95_000,
+        "node shoot.mjs;" * 12_000,
+        "playwright " * 17_000,
+    ],
+    ids=[
+        "long word",
+        "variables",
+        "long value",
+        "folders",
+        "path",
+        "same script",
+        "library name",
+    ],
+)
+def test_a_long_command_is_read_fast(run, tmp_path, command):
+    started = time.monotonic()
+    run(command, SCREENS_DIR=str(tmp_path / "none"))
+    assert time.monotonic() - started < 5
 
 
 def test_the_hook_is_wired():
