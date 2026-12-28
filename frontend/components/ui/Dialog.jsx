@@ -115,6 +115,7 @@ export default function Dialog({
         aria-label={labelledBy ? undefined : label}
         id={id}
         data-testid={testId}
+        data-clarity-mask="true" // a form or an order; see PrivateScreen.jsx
         onSubmit={onSubmit}
         className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl [--dialog-end:max(1.5rem,env(safe-area-inset-bottom))] pb-[var(--dialog-end)]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
       >

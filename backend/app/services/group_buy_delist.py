@@ -159,3 +159,36 @@ def withdraw_user_commits(
             move(gb, "open")
             if gb.producer_id != user.producer_id:  # her own business goes too
                 notify_below_goal(db, gb, background_tasks, user.id)
+
+
+def offer_places_she_leaves(
+    db: Session, user: User, background_tasks: BackgroundTasks
+) -> None:
+    """MEH-4467 (31): when an account is deleted, its places in live group
+    buys go to whoever waits, as after a leave (routers/group_buys.py) and
+    an admin's block (blocked_customer_orders._leave_group_buys). Her rows
+    go now, not with the cascade, so the count of free places no longer
+    holds them. After withdraw_user_commits, which locked the funded ones;
+    the groups are locked here in id order, as the leave locks them."""
+    groups = (
+        db.query(GroupBuy)
+        .join(GroupBuyCommit, GroupBuyCommit.group_buy_id == GroupBuy.id)
+        .filter(
+            GroupBuyCommit.user_id == user.id,
+            GroupBuy.status.in_(("open", "funded")),
+        )
+        .order_by(GroupBuy.id)
+        .with_for_update(of=GroupBuy)
+        .all()
+    )
+    if not groups:
+        return
+    db.query(GroupBuyCommit).filter(
+        GroupBuyCommit.user_id == user.id,
+        GroupBuyCommit.group_buy_id.in_([gb.id for gb in groups]),
+    ).delete(synchronize_session="fetch")
+    db.flush()
+    for gb in groups:
+        db.refresh(gb, ["commits"])
+        if gb.producer_id != user.producer_id:  # her own business goes too
+            capacity.offer_freed_place(db, gb, background_tasks)
