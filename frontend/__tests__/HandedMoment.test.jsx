@@ -18,6 +18,7 @@ vi.mock("@/lib/save-bloom", () => ({ playSaveBloom: bloom }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }) => children }));
 
+import Pressable from "@/components/ui/Pressable";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 
 const NOW = new Date("2026-12-28T08:00:00Z");
@@ -52,6 +53,9 @@ const open = (first, tools = { today: [], done: [] }) => render(<Page first={fir
 const card = (name) => screen.getAllByTestId("order-card").find((el) => el.textContent.includes(name));
 const tab = (key) => fireEvent.click(screen.getByTestId(`orders-tab-${key}`));
 
+/** The dialog's own send button: the one that is not «חזרה» or the «×». */
+const send = (dialog) => fireEvent.click(within(dialog).getAllByRole("button").find((el) => el.type === "submit"));
+
 async function close(name, first, status = "handed") {
   const key = status === "handed" ? "handed" : "cancel";
   apiMock.post.mockResolvedValueOnce({ data: { ...first.find((o) => o.customer_name === name), status } });
@@ -60,7 +64,7 @@ async function close(name, first, status = "handed") {
   if (key === "cancel" && more) fireEvent.click(more);
   fireEvent.click(within(card(name)).getByTestId(`order-action-${key}`));
   const dialog = await vi.waitFor(() => screen.getByTestId(`order-${key}-dialog`));
-  fireEvent.submit(dialog.closest("form") ?? dialog.querySelector("form"));
+  send(dialog);
   await pass(0);
 }
 const pass = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -78,7 +82,9 @@ describe("an order handed over on the board", () => {
     await close("יואב", first);
     const line = screen.getByTestId("order-handed-line");
     expect(line.textContent).toBe("יואבנמסרה");
-    expect([...line.parentElement.children].indexOf(line)).toBe(1);
+    const [above, below] = screen.getAllByTestId("order-card");
+    expect(above.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(below.compareDocumentPosition(line)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
     expect(screen.getByTestId("orders-handed-status").textContent).toBe("יואב: נמסרה");
     expect(screen.getByTestId("orders-tab-confirmed").textContent).toContain("(2)");
     await pass(HOLD);
@@ -169,10 +175,9 @@ describe("an order handed over on the board", () => {
     await close("דנה", first);
     expect(screen.getByTestId("orders-past-filter").textContent).toContain("1");
     expect(screen.getByTestId("orders-past-list")).toBeTruthy();
-    document.activeElement?.blur();
     await pass(HOLD);
     expect(screen.queryByTestId("orders-past-list")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByTestId("orders-tab-confirmed"));
+    expect(screen.getByTestId("orders-tab-confirmed")).toHaveFocus();
   });
 
   it("«לא שולמו» keeps the order, so the toast says it", async () => {
@@ -200,7 +205,7 @@ describe("an order handed over on the board", () => {
       apiMock.post.mockImplementationOnce(() => new Promise((resolve) => answers.push(() => resolve({ data: { ...row, status: "handed" } }))));
       fireEvent.click(within(card(row.customer_name)).getByTestId("order-action-handed"));
       const dialog = screen.getByTestId("order-handed-dialog");
-      fireEvent.submit(dialog.closest("form") ?? dialog.querySelector("form"));
+      send(dialog);
       await pass(0);
       fireEvent.click(within(dialog).getByText(he.common.back));
       await pass(500);
@@ -211,5 +216,16 @@ describe("an order handed over on the board", () => {
     expect(answers).toHaveLength(2);
     expect(screen.getByTestId("orders-handed-end").textContent).toBe("שתי הזמנות נמסרו היום");
     expect(bloom).toHaveBeenCalledTimes(1);
+  });
+
+  it("one of two «עבר המועד»: the focus goes to the filter, not to a pressed button outside the board", async () => {
+    const late = { slot_start: "2026-12-27T05:00:00Z", slot_end: "2026-12-27T06:00:00Z" };
+    const first = [order("a", "דנה", late), order("b", "יואב", late)];
+    render(<Pressable data-testid="orders-prep-day" aria-pressed="true">יום</Pressable>);
+    open(first);
+    fireEvent.click(screen.getByTestId("orders-past-filter"));
+    await close("דנה", first);
+    await pass(HOLD);
+    expect(screen.getByTestId("orders-past-filter")).toHaveFocus();
   });
 });

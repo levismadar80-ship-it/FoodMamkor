@@ -226,7 +226,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
     onChanged,
     onLeft: () => {
       if (document.activeElement !== document.body) return;
-      const place = document.getElementById(tabId(current)) ?? document.querySelector('[data-testid^="orders-"][aria-pressed="true"]');
+      const place = document.getElementById(tabId(current)) ?? document.querySelector(`[data-testid="orders-${picked}-filter"]`);
       /** @type {HTMLElement | null} */ (place)?.focus({ preventScroll: true });
     },
   });
