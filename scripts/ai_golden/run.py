@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -143,13 +144,19 @@ class NoAnswer(Exception):
     """Staging gave no answer to check (setup, login, HTTP): exit 2."""
 
 
+def _claims(words: str, reply: str) -> bool:
+    """Whether the answer says the words as a claim. «לא שאנחנו מפקחים» denies
+    them: a right answer was marked wrong on 28/12/2026 (issue 8200)."""
+    return re.search(r"(?<!\bלא ש)" + re.escape(words), reply) is not None
+
+
 def chat_problems(case: dict[str, Any], reply: str) -> list[str]:
     """What is missing from an answer, and what must not be in it."""
     return [
         f"does not say {' / '.join(words)}"
         for words in case["says"]
         if not any(w in reply for w in words)
-    ] + [f"says «{w}»" for w in case["never"] if w in reply]
+    ] + [f"says «{w}»" for w in case["never"] if _claims(w, reply)]
 
 
 def ask_chat(
