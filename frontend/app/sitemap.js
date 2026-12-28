@@ -99,6 +99,13 @@ function localizeEntry(path, meta) {
 // keeps a full 2,000-business walk comfortably under it.
 const RECIPE_FAN_OUT_LIMIT = 10;
 
+// One clock for all the reads below. Each has its own 8 s limit, but they run one
+// after another, so a slow API added up past the ~54 s Next gives a "use cache"
+// function, and the whole build failed on /sitemap.xml (28/12/2026). Past the
+// budget the reads left fail, and each block leaves its pages out as it does
+// when the API is down. The list of businesses is one of the first reads.
+const READS_BUDGET_MS = 40_000;
+
 /**
  * Run `task` over `items` with at most `limit` promises in flight, preserving
  * input order in the result.
@@ -130,9 +137,9 @@ async function mapWithConcurrency(items, { limit, task }) {
  * come from the same /categories + /producers?category= reads the page uses.
  * Fails OPEN (pages omitted) on any error, like the diet block.
  */
-async function holidaySitemapPages() {
+async function holidaySitemapPages(readInTime) {
   try {
-    const catRes = await serverFetch(`${API_URL}/categories`);
+    const catRes = await readInTime(`${API_URL}/categories`);
     if (!catRes.ok) return [];
     const cats = await catRes.json();
     const idBySlug = new Map((Array.isArray(cats) ? cats : []).map((c) => [c?.slug, c?.id]));
@@ -141,7 +148,7 @@ async function holidaySitemapPages() {
       pages.map((p) => {
         const id = idBySlug.get(p.categorySlug);
         if (!id) return 0;
-        return serverFetch(`${API_URL}/producers?category=${encodeURIComponent(id)}&limit=1&offset=0`)
+        return readInTime(`${API_URL}/producers?category=${encodeURIComponent(id)}&limit=1&offset=0`)
           .then((r) => (r.ok ? Number(r.headers.get("x-total-count") || 0) : 0))
           .catch(() => 0);
       }),
@@ -171,6 +178,8 @@ async function buildSitemap() {
   // omitted lastmod is honest, a fake one trains Google to distrust the field.
   // `now` is still the clock for isGroupBuyLive below.
   const now = new Date();
+  const deadline = AbortSignal.timeout(READS_BUDGET_MS);
+  const readInTime = (url) => serverFetch(url, { signal: deadline });
 
   // MEH-3265: the fixed list lives in lib/sitemap-static.js so the
   // reachability guard reads the same array this file emits.
@@ -253,7 +262,7 @@ async function buildSitemap() {
       const recipeLists = await mapWithConcurrency(slugged, {
         limit: RECIPE_FAN_OUT_LIMIT,
         task: (producer) =>
-          serverFetch(`${API_URL}/producers/${encodeURIComponent(producer.slug)}/recipes`)
+          readInTime(`${API_URL}/producers/${encodeURIComponent(producer.slug)}/recipes`)
             .then((response) => (response.ok ? response.json() : []))
             .catch(() => []),
       });
@@ -282,7 +291,7 @@ async function buildSitemap() {
   try {
     const counts = await Promise.all(
       BACKED_DIET_PAGES.map((p) =>
-        serverFetch(`${API_URL}/producers?${p.filterParam}=true&limit=1&offset=0`)
+        readInTime(`${API_URL}/producers?${p.filterParam}=true&limit=1&offset=0`)
           .then((r) => (r.ok ? Number(r.headers.get("x-total-count") || 0) : 0))
           .catch(() => 0),
       ),
@@ -336,14 +345,14 @@ async function buildSitemap() {
       ]
         .filter(Boolean)
         .join("&");
-      const res = await serverFetch(`${API_URL}/producers?${query}`);
+      const res = await readInTime(`${API_URL}/producers?${query}`);
       if (!res.ok) return 0;
       const raw = res.headers.get("x-total-count");
       const total = Number(raw);
       return raw !== null && Number.isFinite(total) ? total : 0;
     };
 
-    const catRes = await serverFetch(`${API_URL}/categories`);
+    const catRes = await readInTime(`${API_URL}/categories`);
     const categories = catRes.ok ? await catRes.json() : [];
     if (Array.isArray(categories) && categories.length > 0) {
       const [regionTotals, categoryTotals] = await Promise.all([
@@ -397,7 +406,7 @@ async function buildSitemap() {
   // Event detail pages — only future events
   let eventPages = [];
   try {
-    const res = await serverFetch(`${API_URL}/events`);
+    const res = await readInTime(`${API_URL}/events`);
     if (res.ok) {
       const events = await res.json();
       eventPages = events.flatMap((e) =>
@@ -415,7 +424,7 @@ async function buildSitemap() {
   // GET /organizers) — listed under /organizers, never under /producers.
   let organizerPages = [];
   try {
-    const res = await serverFetch(`${API_URL}/organizers`);
+    const res = await readInTime(`${API_URL}/organizers`);
     if (res.ok) {
       const organizers = await res.json();
       organizerPages = organizers.flatMap((o) =>
@@ -435,7 +444,7 @@ async function buildSitemap() {
   // it returns is listable — pending/hidden/past never reach this list.
   let experiencePages = [];
   try {
-    const res = await serverFetch(`${API_URL}/experiences`);
+    const res = await readInTime(`${API_URL}/experiences`);
     if (res.ok) {
       const experiences = await res.json();
       experiencePages = (Array.isArray(experiences) ? experiences : [])
@@ -457,7 +466,7 @@ async function buildSitemap() {
   // the page's Offer availability uses.
   let groupBuyPages = [];
   try {
-    const res = await serverFetch(`${API_URL}/group-buys`);
+    const res = await readInTime(`${API_URL}/group-buys`);
     if (res.ok) {
       const groupBuys = await res.json();
       groupBuyPages = (Array.isArray(groupBuys) ? groupBuys : [])
@@ -473,7 +482,7 @@ async function buildSitemap() {
     // API unavailable during build — skip group-buy pages.
   }
 
-  const holidayUrls = await holidaySitemapPages();
+  const holidayUrls = await holidaySitemapPages(readInTime);
 
   return [
     ...staticPages,

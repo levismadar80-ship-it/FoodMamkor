@@ -486,3 +486,34 @@ describe("MEH-4735 — a /join/for/<type> page that is noindex is not in the sit
     expect(urls.filter((u) => u.startsWith(`${BASE}/join/for/`))).toHaveLength(7);
   });
 });
+
+// 28/12/2026: the reads run one after another, each with its own 8 s limit. A slow
+// API added up past what Next allows a cached function, and the build failed.
+describe("a slow API: all the reads share one clock", () => {
+  it("past the budget the reads left stop, and the businesses already read are listed", async () => {
+    const budget = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(budget.signal);
+    global.fetch = vi.fn((url, init) => {
+      if (/\/producers\?sort=/.test(String(url))) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => [{ id: "b1", slug: "meshek" }] });
+      }
+      if (!String(url).includes("/recipes")) {
+        return init.signal.aborted
+          ? Promise.reject(init.signal.reason)
+          : Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: async () => [] });
+      }
+      // The first slow read: it hangs until the budget runs out.
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(init.signal.reason));
+        budget.abort();
+      });
+    });
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(timeout.mock.calls[0][0]).toBeLessThan(50_000);
+    expect(urls).toContain(`${BASE}/meshek`);
+    expect(urls).toContain(BASE);
+    const afterBudget = global.fetch.mock.calls.filter(([url]) => String(url).endsWith("/events"));
+    expect(afterBudget[0][1].signal.aborted).toBe(true);
+    timeout.mockRestore();
+  });
+});
