@@ -164,21 +164,11 @@ describe("BottomNav", () => {
     expect(current).toEqual([]);
   });
 
-  it("without «הזדמנויות» the tabs are icons only, each still named (Sapir 28/12)", () => {
-    render(<BottomNav />);
-    for (const word of ["גלו", "מפה"]) {
-      expect(screen.getByText(word).parentElement).toHaveClass("sr-only");
-      expect(screen.getByRole("link", { name: word })).toBeInTheDocument();
-    }
-    expect(screen.getByText("חשבון")).toHaveClass("sr-only");
-  });
-
   // MEH-4059 (Sapir 06/12): the pill is one size with its labels shown at
   // every scroll position. MEH-1014 minimized it on a scroll down (h-12, the
   // labels collapsed), which on her iPhone read as the tab bar losing its
   // labels. Frames run from a queue, as in a browser.
-  it("once «הזדמנויות» joined, keeps its size and its labels after a long scroll down (MEH-4059)", () => {
-    tabRef.joined = true;
+  it("keeps its size and its labels after a long scroll down (MEH-4059)", () => {
     const frames = new Map();
     let id = 0;
     const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {

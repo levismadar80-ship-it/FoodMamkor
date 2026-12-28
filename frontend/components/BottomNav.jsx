@@ -57,11 +57,10 @@ const BAR_CLEARANCE = "calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0
  * 50px grey fill under the open tab that glides in from the side of the last one,
  * and a bar that swells a little under the finger. Site destinations and icons are independent of the
  * presentation. One local tint capsule marks the selected tab, with no scroll-
- * driven changes. A house, a map, a person and a cart say what they are, so they
- * stand without words, each with its name for a screen reader. «הזדמנויות» has no
- * drawing of its own that people know: once it joins, every tab shows its word
- * under the icon, at every scroll position (Sapir 28/12; before it MEH-4059,
- * 06/12). The cart never has a word. The account button
+ * driven changes. Every tab shows its word under the icon, at every scroll
+ * position: Sapir read a tab bar without words as a fault (MEH-4059, 06/12), and
+ * asked for them again after Nielsen Norman's advice to name every navigation
+ * icon (28/12). The cart beside them has only its icon, named for a screen reader. The account button
  * is still a dialog toggle, not a route.
  */
 const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none font-medium";
@@ -315,7 +314,6 @@ export default function BottomNav() {
       easing: "ease-out",
     });
   }, [selectedIndex, slotCount]);
-  const labelCls = tabJoined ? TAB_LABEL_CLS : "sr-only";
   const slotWidth = `calc(100% / ${slotCount})`;
 
   // MEH-1202: on /producer/[id] the StickyContactBar ("שליחת הודעה", z-[598],
@@ -418,7 +416,7 @@ export default function BottomNav() {
                   aria-current={active ? "page" : undefined}
                 >
                   <NavGlyph Icon={Icon} selected={selected} route />
-                  <span className={labelCls}><span>{tab.label}</span></span>
+                  <span className={TAB_LABEL_CLS}><span>{tab.label}</span></span>
                 </Link>
               </div>
             );
@@ -453,7 +451,7 @@ export default function BottomNav() {
               ) : (
                 <NavGlyph Icon={User} selected={sheetOpen} />
               )}
-              <span className={labelCls}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
+              <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
             </Pressable>
           </div>
           </div>
