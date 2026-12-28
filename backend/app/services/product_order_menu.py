@@ -426,7 +426,7 @@ def attach_takes_site_orders(
     Left at its default while the site flag is off.
 
     With it, the hours before the handover an agreed order can still be
-    cancelled, for the page's «אפשר לבטל הזמנה?»; None when no orders are taken."""
+    cancelled, for the page's «עד מתי אפשר לבטל הזמנה?»; None when no orders are taken."""
     if not product_orders_enabled():
         return
     result.takes_site_orders = takes_site_orders(db, producer, viewer)

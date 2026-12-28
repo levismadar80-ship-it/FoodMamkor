@@ -6338,8 +6338,8 @@
     },
     "question_chips": {
       "payment_q": "How do I pay?",
-      "cancel_q": "Can I cancel an order?",
-      "cancel_a": "Yes, on the order page, {hours, plural, =0 {until} =72 {up to 3 days before} =96 {up to 4 days before} =120 {up to 5 days before} =168 {up to a week before} one {up to 1 hour before} other {up to {hours} hours before}} its time, as long as it is not ready yet.",
+      "cancel_q": "How late can I cancel an order?",
+      "cancel_a": "{hours, plural, =0 {Until} =72 {Up to 3 days before} =96 {Up to 4 days before} =120 {Up to 5 days before} =168 {Up to a week before} one {Up to 1 hour before} other {Up to {hours} hours before}} pickup or delivery, as long as the order is not ready yet.",
       "payment_methods": {
         "bit": "Bit",
         "paybox": "PayBox",

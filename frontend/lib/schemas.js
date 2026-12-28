@@ -584,7 +584,7 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // none. Declared because z.object strips undeclared keys: without it the
   // «לבקשת הזמנה אישית» row never shows.
   custom_request_lead_days: z.number().int().nullable().optional(),
-  // MEH-4467: «אפשר לבטל הזמנה?» on the business page; null = takes no orders
+  // MEH-4467: «עד מתי אפשר לבטל הזמנה?» on the business page; null = takes no orders
   // on the site, 0 = until the handover starts. Declared because z.object strips.
   order_cancel_cutoff_hours: z.number().int().nullable().optional(),
   // MEH-4145: «מזמינים לפחות X ימים מראש» in the page header. null = not stated.

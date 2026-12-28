@@ -216,7 +216,7 @@ export function resolveProducerQuestions(producer, labels) {
     });
   }
 
-  // MEH-4467: «אפשר לבטל הזמנה?», from her order settings; 0 hours is an answer.
+  // MEH-4467: «עד מתי אפשר לבטל הזמנה?», from her order settings; 0 hours is an answer.
   if (producer?.order_cancel_cutoff_hours != null && !answered(labels.cancelQuestion ?? "")) {
     items.push({
       id: "cancel",

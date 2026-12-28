@@ -1,5 +1,5 @@
 /**
- * MEH-4467: «אפשר לבטל הזמנה?» on the business page, with the real texts of
+ * MEH-4467: «עד מתי אפשר לבטל הזמנה?» on the business page, with the real texts of
  * both languages: every number of hours a business can choose reads as a
  * sentence, and the server's 0 is an answer, not a missing one.
  */
@@ -25,19 +25,19 @@ const show = (hours, locale = "he") =>
     </NextIntlClientProvider>,
   );
 
-const REST = " המועד, כל עוד היא לא מוכנה.";
+const REST = " האיסוף או המשלוח, כל עוד ההזמנה לא מוכנה.";
 
-describe("«אפשר לבטל הזמנה?»", () => {
+describe("«עד מתי אפשר לבטל הזמנה?»", () => {
   it.each([
-    [0, "כן, בעמוד ההזמנה, עד תחילת"],
-    [1, "כן, בעמוד ההזמנה, עד שעה לפני"],
-    [2, "כן, בעמוד ההזמנה, עד שעתיים לפני"],
-    [24, "כן, בעמוד ההזמנה, עד 24 שעות לפני"],
-    [48, "כן, בעמוד ההזמנה, עד 48 שעות לפני"],
-    [72, "כן, בעמוד ההזמנה, עד 3 ימים לפני"],
-    [96, "כן, בעמוד ההזמנה, עד 4 ימים לפני"],
-    [120, "כן, בעמוד ההזמנה, עד 5 ימים לפני"],
-    [168, "כן, בעמוד ההזמנה, עד שבוע לפני"],
+    [0, "עד מועד"],
+    [1, "עד שעה לפני"],
+    [2, "עד שעתיים לפני"],
+    [24, "עד 24 שעות לפני"],
+    [48, "עד 48 שעות לפני"],
+    [72, "עד 3 ימים לפני"],
+    [96, "עד 4 ימים לפני"],
+    [120, "עד 5 ימים לפני"],
+    [168, "עד שבוע לפני"],
   ])("%i hours", (hours, start) => {
     show(hours);
     expect(screen.getByTestId("cancel-answer").textContent).toBe(start + REST);
@@ -46,7 +46,7 @@ describe("«אפשר לבטל הזמנה?»", () => {
   it("English", () => {
     show(24, "en");
     expect(screen.getByTestId("cancel-answer").textContent).toBe(
-      "Yes, on the order page, up to 24 hours before its time, as long as it is not ready yet.",
+      "Up to 24 hours before pickup or delivery, as long as the order is not ready yet.",
     );
   });
 

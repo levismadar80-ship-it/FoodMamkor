@@ -321,7 +321,7 @@ export default function WhatsAppQuestionChips({ producer, lastRow = null, whenEm
     );
   }
 
-  // MEH-4467 (Sapir 28/12): «אפשר לבטל הזמנה?», from the business's own setting,
+  // MEH-4467 (Sapir 28/12): «עד מתי אפשר לבטל הזמנה?», from the business's own setting,
   // only where orders are sent on the site. It does not say «לשנות»: after the
   // business confirms, a buyer can cancel but not change (canChangeOrder).
   const cancelHours = producer?.order_cancel_cutoff_hours;
