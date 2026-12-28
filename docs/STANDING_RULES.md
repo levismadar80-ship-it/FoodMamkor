@@ -128,19 +128,21 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   automatic in the same change. Only her approvals (core.md 7) stay hers. No check.
 - **Look for an existing skill or checklist before building one (16/12)**, and
   recommend it unasked: code-change.md rule 45.
-- **Check every state, not only the page load (15/12).** A page check covers
-  the states after an action too (a filter open, after scroll, after Back).
-  Never write «we have what big sites have» without listing what is not
-  covered. «No example on the test site» is no reason to skip a page or a state:
-  make the example, on a local copy when needed (docs/SEED_COVERAGE.md).
+- **What was checked comes from a list the code gives, never from memory
+  (28/12).** Before a sweep: `check_tracker.py report`, a row per page, shared
+  part, window and state (docs/checks/README.md). Tell her how many of how many
+  and name what was not covered, also for «we have what big sites have».
+  `checks-tracker-guard.sh`.
+- **Check every state, not only the page load (15/12):** after an action too (a
+  filter open, a scroll, Back). No example on the test site is no reason to skip
+  one: make it, on a local copy when needed (docs/SEED_COVERAGE.md).
   Sapir checks nothing by hand.
-- **Every screenshot is reviewed whole (15/12).** The whole screen, not only
-  the changed part, including anything shown twice (the same action, words or
-  component), by a reviewer who did not write the code.
+- **Every screenshot is reviewed whole (15/12),** not only the changed part,
+  anything shown twice too, by a reviewer who did not write the code.
 - **A page is not photographed twice (24/12).** `scripts/qa/discovery-sweep.mjs` does not shoot a page
   whose picture in `/mnt/project-files/screens/` is current. In a PR use the CI
-  pictures; others need an `Own pictures:` line (`whole-screen-guard.sh`). Open only those that look
-  different. What was checked stays in the checks tracker, not there.
+  pictures; others need an `Own pictures:` line (`whole-screen-guard.sh`).
+  Open only pictures that look different.
 - **One search per screen, the one that fits the page (23/12).** A page with a search of its own is listed in
   `frontend/lib/page-search.js` and the header leaves the site search out;
   a list or business page keeps the header's field and
