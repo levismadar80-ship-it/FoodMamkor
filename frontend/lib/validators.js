@@ -79,9 +79,12 @@ export function passwordValid(password) {
 }
 
 /**
- * Email — basic shape check. Backend re-validates with EmailStr.
+ * Email — basic shape check: one @, and a dot inside the part after it. Backend
+ * re-validates with EmailStr. The dot is looked for apart from the pattern: one
+ * pattern for both took 14 seconds on a long pasted text («a@....@»).
  */
 export function validateEmail(email) {
   if (!email) return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const typed = email.trim();
+  return /^[^\s@]+@[^\s@]+$/.test(typed) && typed.slice(typed.indexOf("@") + 2, -1).includes(".");
 }
