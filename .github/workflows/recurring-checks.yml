@@ -337,7 +337,7 @@ jobs:
             > "$RUNNER_TEMP/looks.md" 2> "$RUNNER_TEMP/looks.err" || cat "$RUNNER_TEMP/looks.err"
       # MEH-4467: a look several screens write by hand is a part nobody made.
       - name: Looks with no shared part
-        run: node scripts/qa/repeated-looks.mjs > "$RUNNER_TEMP/repeated.md" 2> "$RUNNER_TEMP/repeated.err" || cat "$RUNNER_TEMP/repeated.err"
+        run: node scripts/qa/repeated-looks.mjs --min-files 6 > "$RUNNER_TEMP/repeated.md" 2> "$RUNNER_TEMP/repeated.err" || cat "$RUNNER_TEMP/repeated.err"
       # MEH-4407: links from our pages to other sites (scripts/link-check.mjs
       # crawls only our own).
       - name: Links to other sites
@@ -379,7 +379,9 @@ jobs:
               '',
               '## מראה שחוזר במסכים ואין לו רכיב',
               '',
-              read('repeated.md') || `הטבלה לא נוצרה: ${read('repeated.err').slice(-500) || 'בלי הודעת שגיאה'}`,
+              '```',
+              (read('repeated.md') || `הרשימה לא נוצרה: ${read('repeated.err').slice(-500) || 'בלי הודעת שגיאה'}`).slice(0, 8000),
+              '```',
               '',
               '## איכות הקוד',
               '',

@@ -1,33 +1,31 @@
-/** MEH-4467: the monthly list of looks that several screens write by hand. */
-import { describe, expect, it } from "vitest";
-import { render, repeatedLooks, screenSources } from "../../scripts/qa/repeated-looks.mjs";
+import { describe, it, expect } from "vitest";
+import { lookOf, repeatedLooks, writtenAgain } from "../../scripts/qa/repeated-looks.mjs";
 
-const box = (cls) => `<p className="${cls}">x</p>`;
-const LABEL = "text-sm font-medium text-text";
-const four = (make) => Object.fromEntries(["a", "b", "c", "d"].map((n, i) => [`app/${n}.jsx`, make(i)]));
-
-describe("repeated looks", () => {
-  it("sees one look in four files, whatever its place classes and order", () => {
-    const orders = [LABEL, `mt-2 ${LABEL}`, "font-medium text-text text-sm mb-1", `text-start ${LABEL}`];
-    expect(repeatedLooks(four((i) => box(orders[i])))).toEqual([
-      { tag: "p", look: "font-medium text-sm text-text", files: ["app/a.jsx", "app/b.jsx", "app/c.jsx", "app/d.jsx"] },
+describe("repeated-looks", () => {
+  it("counts one look across files whatever the class order and layout", () => {
+    const looks = repeatedLooks([
+      ["a.jsx", 'export default () => <div className="mb-4 rounded-lg border bg-surface">א</div>;'],
+      ["b.jsx", "export default ({ x }) => <p className={`bg-surface border flex rounded-lg ${x}`}>ב</p>;"],
     ]);
+    const row = looks.get("bg-surface border rounded-lg");
+    expect(row.count).toBe(2);
+    expect([...row.files]).toEqual(["a.jsx", "b.jsx"]);
   });
-  it("three files are not enough, nor is one file four times", () => {
-    const three = four((i) => (i < 3 ? box(LABEL) : ""));
-    expect(repeatedLooks(three)).toEqual([]);
-    expect(repeatedLooks({ "app/a.jsx": box(LABEL).repeat(4) })).toEqual([]);
+  it("ignores layout alone and a look of one or two classes", () => {
+    expect(lookOf("flex gap-2 mt-4 text-center w-full")).toBe("");
+    expect(lookOf("text-sm font-bold mt-2")).toBe("");
   });
-  it("two classes are a colour, not a look", () => expect(repeatedLooks(four(() => box("text-sm text-text")))).toEqual([]));
-  it("another element is another row", () => {
-    const rows = repeatedLooks(four((i) => (i < 2 ? box(LABEL) : box(LABEL).replaceAll("p", "span"))), 2);
-    expect(rows).toHaveLength(2);
+  it("reports a box that a changed file adds to the many that already have it", () => {
+    const box = '<div className="rounded-lg border bg-surface" />';
+    const rest = ["b", "c"].map((f) => [`${f}.jsx`, box]);
+    const report = (/** @type {string} */ now, /** @type {string} */ was, min = 3) => writtenAgain([["a.jsx", now], ...rest], [["a.jsx", was]], min);
+    expect(report(box, "")).toEqual([{ look: "bg-surface border rounded-lg", added: ["a.jsx"], files: ["a.jsx", "b.jsx", "c.jsx"] }]);
+    expect(report(box, box)).toEqual([]); // it was there before
+    expect(report(box, "", 4)).toEqual([]); // not in enough files yet
+    expect(writtenAgain([["a.jsx", box], ...rest], [["b.jsx", box]], 3)).toEqual([]); // another file changed
   });
-  it("names a route by its folder", () =>
-    expect(render([{ tag: "p", look: "x", files: ["app/help/page.js"] }], 1)).toContain("help/page.js"));
-  it("reads the real screens and leaves the shared parts out", () => {
-    const names = Object.keys(screenSources());
-    expect(names.length).toBeGreaterThan(900);
-    expect(names.some((n) => n.startsWith("components/ui/"))).toBe(false);
+  it("does not report a text style", () => {
+    const text = '<p className="text-sm font-medium text-text" />';
+    expect(writtenAgain([["a.jsx", text], ["b.jsx", text]], [["a.jsx", ""]], 2)).toEqual([]);
   });
 });
