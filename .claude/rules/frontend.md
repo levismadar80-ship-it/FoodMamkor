@@ -300,7 +300,7 @@ A Client Component page cannot export it: put it in a `layout.js` beside it.
 ## Launch tier (/join tool list) — MEH-2830
 `frontend/lib/business-features.js` feeds the tool list on /join (MEH-2791).
 Its test catches a tool that was removed, or an owner route not in
-`owner-surface-tools.tsv`, not a browser-only one — so every PR that adds or
+`owner-surface-tools.tsv` — so every PR that adds or
 changes something a **business** can use states its tier in the PR body:
 
 - **א׳ new tool** → add an entry to `frontend/lib/business-features.js`, with
