@@ -28,17 +28,31 @@ from pathlib import Path
 CODE = {".js", ".jsx", ".ts", ".tsx"}
 IMPORT = re.compile(r"""(?:from|import)\s*\(?\s*["']((?:@/|\.)[^"']+)["']""")
 MAX_PAGES = 3
-# A window draws the shared Dialog or is a dialog itself; a mention in a comment is neither.
-WINDOW = re.compile(r"""<Dialog\b|(?<!\[)role="(?:alert)?dialog\"""")
+# A window draws the shared Dialog, a sheet on a phone (Popover), the shared
+# «are you sure?» question, or is a dialog itself. Not a mention in a comment.
+WINDOW = re.compile(
+    r"""<[Dd]ialog\b|(?<!\[)role=\{?["'](?:alert)?dialog["']|\bsheetOnMobile\b|\buseAskFirst\("""
+)
 # «I checked everything», as a PR body writes it, and the line that backs it with numbers.
-_DONE = r"(?:checked|reviewed|opened|photographed|looked at|נבדקו|בדקתי|צילמתי)"
+_DONE = r"(?:\b(?:checked|reviewed|opened|photographed|looked at)\b|נבדקו|נבדק|בדקתי|צילמתי)"
 _WHOLE = (
-    r"(?:(?:all|every)(?: the| \d+)? (?:page|screen|component|part|window|button)s?\b"
-    r"|the whole site|כל (?:העמודים|המסכים|הרכיבים|החלונות|הכפתורים|האתר))"
+    r"(?:\b(?:all|every)(?: of)?(?: the)?(?: \d+)?(?: shared)? (?:page|screen|component|part|window|button)s?\b"
+    r"|\beverything\b|\bthe whole site\b"
+    r"|(?<!\w)(?:הכל|הכול)(?!\w)|כל (?:\d+ )?(?:העמודים|הדפים|המסכים|הרכיבים|החלונות|הכפתורים|האתר))"
 )
 CLAIM = re.compile(rf"(?i){_DONE}[^.\n]{{0,40}}{_WHOLE}|{_WHOLE}[^.\n]{{0,40}}{_DONE}")
-COUNTED = re.compile(r"(?im)^[>*\s-]*checked:\W*\d+ of \d+, not checked:\W*\w")
-COMMENT = re.compile(r"/\*.*?\*/|(?m:^\s*//[^\n]*$)", re.DOTALL)
+# «not all pages were checked», or a rule about checking: no claim that it was done.
+NO_CLAIM = re.compile(
+    r"(?i)\b(?:not|never|must|should|need|needs|will|when|if|before|unless|whether|that)\b|n't\b|(?<!\w)(?:לא|צריך|צריכים|חייב|אם|לפני|כש\w+)(?!\w)"
+)
+COUNTED = re.compile(
+    r"(?im)^[>\s\-\[\]x]*checked:\W*(?:\d+ ?(?:of|/|מתוך) ?\d+\b.*\bnot checked:[ \t]*\S|n/a\W+\w.{9,})"
+)
+# A quoted text is kept whole, so accept="image/*" opens no comment.
+COMMENT = re.compile(
+    r"""("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|/\*.*?\*/|(?<![:\w])//[^\n]*""",
+    re.DOTALL,
+)
 UI = "frontend/components/ui"
 AUDITS = Path("/mnt/project-files/audits")
 # A review that was done, as the PR bodies here write it: a heading or a line.
@@ -101,19 +115,24 @@ def page_files(base: Path) -> dict[str, set[str]]:
 
 def parts_on_disk(base: Path) -> dict[str, str]:
     """Each shared part (components/ui) and the file it lives in."""
-    return {f"ui/{f.stem}": f"{UI}/{f.name}" for f in sorted((base / UI).glob("*.jsx"))}
+    return {
+        f"ui/{f.stem}": f"{UI}/{f.name}" for f in sorted((base / UI).glob("*.[jt]sx"))
+    }
 
 
 def windows_on_disk(base: Path) -> dict[str, str]:
-    """Each file that opens a window over the page. The shared Dialog and the
-    other files of components/ui are parts, not windows."""
+    """Each file that opens a window over the page: one row per file, whatever
+    the number of windows in it. The files of components/ui are parts, not windows."""
     out = {}
     front = base / "frontend"
-    for f in sorted([*front.glob("app/**/*.js*"), *front.glob("components/**/*.js*")]):
+    found = (
+        f for top in ("app", "components", "lib") for f in (front / top).rglob("*")
+    )
+    for f in sorted(found):
         path = str(f.relative_to(base))
         if f.suffix not in CODE or path.startswith(UI):
             continue
-        if WINDOW.search(COMMENT.sub("", f.read_text(encoding="utf-8"))):
+        if WINDOW.search(COMMENT.sub(r"\1", f.read_text(encoding="utf-8"))):
             out[path.removeprefix("frontend/").rsplit(".", 1)[0]] = path
     return out
 
@@ -189,9 +208,17 @@ def pr_notes(base: Path, rows: list[dict], body: str, changed: set[str]) -> list
 
 def claim(body: str) -> str:
     """The sentence that says everything was checked, when no
-    `Checked: N of M, not checked: …` line backs it; empty otherwise."""
-    said = CLAIM.search(body)
-    return said.group(0) if said and not COUNTED.search(body) else ""
+    `Checked: N of M, not checked: …` (or `Checked: n/a, <why>`) line backs it;
+    empty otherwise."""
+    plain = re.sub(r"[*_`]", "", body)
+    if COUNTED.search(plain):
+        return ""
+    # A sentence wrapped over two lines is one sentence; a list item starts a new one.
+    joined = re.sub(r"(?<=[^\n.])\n(?=[^\n#>|\-\s])", " ", plain)
+    for sentence in re.split(r"\n|\.(?=\s|$)", joined):
+        if CLAIM.search(sentence) and not NO_CLAIM.search(sentence):
+            return sentence.strip()[:120]
+    return ""
 
 
 def unrecorded(

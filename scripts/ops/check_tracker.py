@@ -25,9 +25,11 @@ add, 4 when --runs could not read a workflow.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import datetime as dt
 import hashlib
+import io
 import json
 import re
 import subprocess
@@ -607,15 +609,37 @@ def self_test() -> int:
     expect("new shared part", base_rows, page="ui/Button has no row", parts=("Button",))
     drawn = {
         "components/Buy.jsx": "// a note\n<Dialog open />",
-        "components/No.jsx": "// <Dialog",
+        "components/No.jsx": "// <Dialog\nlet a; // <Dialog\nq('[role=\"dialog\"]')",
+        "components/ui/Dialog.jsx": '<div role="dialog" />',
     }
-    expect("new window", base_rows, page="components/Buy has no row", files=drawn)
+    ui = line("ui/Dialog", kind="part")
+    expect(
+        "new window", [*base_rows, ui], page="components/Buy has no row", files=drawn
+    )
+    for how in (
+        '<div role="dialog" />',
+        "<Popover sheetOnMobile />",
+        "const ask = useAskFirst();",
+        '<input accept="image/*" />\n<Dialog open />\n{/* x */}',
+    ):
+        one = {"lib/ask.jsx": how}
+        expect(f"window: {how}", base_rows, page="lib/ask has no row", files=one)
     window = line("components/Buy", kind="window")
-    expect("a window with its row", [*base_rows, window], files=drawn)
+    expect("a window with its row", [*base_rows, ui, window], files=drawn)
     for body, wanted in (
         ("All pages were checked.", True),
         ("בדקתי את כל העמודים", True),
         ("All 160 pages checked.\nChecked: 158 of 160, not checked: /dev/x", False),
+        ("Everything was checked.", True),
+        ("I checked all of the\npages on a phone.", True),
+        ("All shared parts checked", True),
+        ("צילמתי את כל 160 העמודים", True),
+        ("Not all pages were checked.", False),
+        ("Every page must be reviewed before release.", False),
+        ("Checked that every button has a label.", False),
+        ("All pages checked.\n- **Checked:** 158/160, **not checked:** —", False),
+        ("All pages checked.\nChecked: 158 of 160", True),
+        ("All pages checked.\nChecked: n/a, a quote from the card", False),
         ("Every page has a row.", False),
         ("Checked the login page.", False),
     ):
@@ -790,6 +814,33 @@ def changes_self_test(tree: Callable, line: Callable, ok: dict) -> list[str]:
     commit()
     want("squashed, changed since", ["/a"], stale())
 
+    # A shared part and a window go stale with their own file.
+    (parts / "ui").mkdir()
+    (parts / "ui/Pill.jsx").write_text("1\n")
+    (parts / "Ask.jsx").write_text("<Dialog />\n")
+    seen = commit()
+    more = [("part", "ui/Pill"), ("window", "components/Ask")]
+    marked = [line(i, "passed", kind=k, **(ok | {"commit": seen})) for k, i in more]
+    table.write_text("\n".join(["\t".join(FIELDS), *marked]) + "\n")
+    commit()
+    want("part and window, nothing changed", [], stale())
+    (parts / "ui/Pill.jsx").write_text("2\n")
+    (parts / "Ask.jsx").write_text("<Dialog open />\n")
+    commit()
+    want("part and window changed", ["ui/Pill", "components/Ask"], stale())
+    mark_all("0123abc")
+
+    said, none = base / "body.md", base / "changed.txt"
+    none.write_text("")
+    for text, day, code in (
+        ("All pages were checked.", PR_BLOCK_FROM, 1),
+        ("All pages were checked.", "2026-12-28", 0),
+        ("One button changed.", PR_BLOCK_FROM, 0),
+    ):
+        said.write_text(text)
+        with contextlib.redirect_stdout(io.StringIO()):
+            want(f"exit code: {text} {day}", code, pr_check(base, said, none, day))
+
     rows, own = load(base), {"frontend/components/Deep.jsx"}
     reviewed = "## Screenshot review\n- 390 · /a"
     for name, body, files, expected in (
@@ -830,8 +881,8 @@ def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
     if said:
         print(
             f"{'FAIL' if blocking else 'WARNING (blocks from ' + PR_BLOCK_FROM + ')'} the PR body says «{said}» with no count. "
-            "Take the list from the code (check_tracker.py report) and add the line: "
-            "Checked: N of M, not checked: <names, or none>"
+            "Take the list from the code (check_tracker.py view) and add the line: "
+            "Checked: N of M, not checked: <names, or none>. Not a claim? Checked: n/a, <why>"
         )
     return 1 if (names or said) and blocking else 0
 

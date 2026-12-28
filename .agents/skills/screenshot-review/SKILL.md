@@ -21,13 +21,13 @@ the `design-review` agent and `critique` / `polish` (workflow rule 43).
 ## 0. Take the list from the code, not from memory
 
 A pass over more than one page or part starts from the checks tracker:
-`python scripts/ops/check_tracker.py report` (pages, shared parts, states;
+`python scripts/ops/check_tracker.py view` (pages, shared parts, windows, states;
 [docs/checks/README.md](../../../docs/checks/README.md)). A page or part that
 has no row gets one first. Mark each row after you looked, and end the report
-with «N of M checked» and the names of what was not. A list you wrote yourself
+with the line `Checked: N of M, not checked: <names, or none>`. A list you wrote yourself
 does not count (Sapir 28/12/2026: a sweep missed 82 of 160 pages that way).
 
-###  Is there already a picture?
+### Is there already a picture?
 
 Before you capture a page of the site as it is on staging, run
 `node scripts/qa/screens.mjs check --routes /a,/b`. A `CURRENT` line names a
