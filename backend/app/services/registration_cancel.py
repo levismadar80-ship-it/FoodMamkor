@@ -8,7 +8,8 @@ Purpose:  One sign-up to an event or a workshop is cancelled: the row, the
 Touches:  registrations, billable_events. Does not commit.
 Does NOT: check who may cancel. The visitor's link (routers/registrations.py,
           the token) and an admin's block (services/blocked_customer_orders.py)
-          each decide that first, and hold the row lock.
+          each decide that first, and hold the row lock. Takes the item's
+          lock itself (the one a sign-up takes).
 Related:  app/services/booking_cancellations.py (a whole item or business off)
 History:  MEH-4467 (moved out of routers/registrations.py cancel_registration,
           whose rules are MEH-3179, MEH-3250, MEH-3314)
@@ -29,6 +30,7 @@ from app.services.business_owner import owner_email
 from app.services.date_rules import has_started, is_over
 from app.services.experience_notifications import host_test_cause
 from app.services.registration_emails import OwnerCancelEmail
+from app.services.registrations import lock_item
 from app.utils.clock import utc_now
 
 
@@ -90,7 +92,12 @@ def _owner_mail(
 def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     """Cancel a locked sign-up. One already cancelled is left as it is."""
     item = signup_item(reg)
+    # MEH-4467 (46): the item's lock, which a sign-up takes too. Without it a
+    # sign-up counted this place as taken while the cancel was not yet
+    # committed, and joined the waitlist after the cancel found nobody there.
+    lock_item(db, item)
     was_active = reg.status == "registered"
+    was_waiting = reg.status == "waitlisted"
     # MEH-3314: a waitlisted visitor leaves the list with the same link.
     # MEH-4019: an interested one too («הסרה» in the date-opened email).
     if was_active or reg.status in ("waitlisted", "interested"):
@@ -109,7 +116,12 @@ def cancel_signup(db: Session, reg: Registration) -> CancelMails:
     # so without it the count below still sees the cancelled party.
     db.flush()
     if not was_active:
-        return CancelMails(None, [])
+        # MEH-4467: she was offered a place and says no. The next one waiting
+        # hears of it now, not after some later cancel.
+        declined = was_waiting and reg.waitlist_offered_at is not None
+        return CancelMails(
+            None, waitlist.offer_open_places(db, item) if declined else []
+        )
     offers = waitlist.offer_places(
         db,
         item,

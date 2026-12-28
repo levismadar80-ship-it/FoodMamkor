@@ -41,6 +41,7 @@ TRUE_FOR_MINUTES = frozenset(
         "group_buy_pickup_changed",
         "group_buy_waitlist_place",
         "page_hidden",
+        "pickup_updated",
         "prepay_refund",
         "registration_moved",
         "registration_updated",
