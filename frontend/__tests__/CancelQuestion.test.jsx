@@ -25,19 +25,19 @@ const show = (hours, locale = "he") =>
     </NextIntlClientProvider>,
   );
 
-const REST = " האיסוף או המשלוח, כל עוד ההזמנה לא מוכנה. מבטלים בעמוד ההזמנה.";
+const REST = " המועד, כל עוד היא לא מוכנה.";
 
 describe("«אפשר לבטל הזמנה?»", () => {
   it.each([
-    [0, "כן, עד שעת"],
-    [1, "כן, עד שעה לפני"],
-    [2, "כן, עד שעתיים לפני"],
-    [24, "כן, עד 24 שעות לפני"],
-    [48, "כן, עד 48 שעות לפני"],
-    [72, "כן, עד 3 ימים לפני"],
-    [96, "כן, עד 4 ימים לפני"],
-    [120, "כן, עד 5 ימים לפני"],
-    [168, "כן, עד שבוע לפני"],
+    [0, "כן, בעמוד ההזמנה, עד תחילת"],
+    [1, "כן, בעמוד ההזמנה, עד שעה לפני"],
+    [2, "כן, בעמוד ההזמנה, עד שעתיים לפני"],
+    [24, "כן, בעמוד ההזמנה, עד 24 שעות לפני"],
+    [48, "כן, בעמוד ההזמנה, עד 48 שעות לפני"],
+    [72, "כן, בעמוד ההזמנה, עד 3 ימים לפני"],
+    [96, "כן, בעמוד ההזמנה, עד 4 ימים לפני"],
+    [120, "כן, בעמוד ההזמנה, עד 5 ימים לפני"],
+    [168, "כן, בעמוד ההזמנה, עד שבוע לפני"],
   ])("%i hours", (hours, start) => {
     show(hours);
     expect(screen.getByTestId("cancel-answer").textContent).toBe(start + REST);
@@ -46,7 +46,7 @@ describe("«אפשר לבטל הזמנה?»", () => {
   it("English", () => {
     show(24, "en");
     expect(screen.getByTestId("cancel-answer").textContent).toBe(
-      "Yes, up to 24 hours before pickup or delivery, as long as the order is not ready yet. You cancel on the order page.",
+      "Yes, on the order page, up to 24 hours before its time, as long as it is not ready yet.",
     );
   });
 
