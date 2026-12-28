@@ -1261,7 +1261,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   התמונה»):** below `lg` the logo (60px), name, facts, next pickup and contact
   are ONE white card that covers the photo's last 44px (`-mt-11`, phones only).
   It does not cover the photo on the owner's own page (her pencil is there) or
-  with no photo (the masthead has the logo and name).
+  with no photo (the masthead has the logo and name, never a badge: with a
+  photo or without, all the badges are one row under it, Sapir 28/12).
   - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
     bare 48px circles beside it; from 3 they are the named grid with «עוד».

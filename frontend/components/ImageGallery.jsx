@@ -4,8 +4,7 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, ViewTransition } from "react";
 import { useTranslations } from "next-intl";
-import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
-import { Link as LocaleLink } from "@/i18n/navigation";
+import { Images } from "@phosphor-icons/react";
 import ImageWithFallback from "./ImageWithFallback";
 import BusinessLogo from "./BusinessLogo";
 import FavoriteButton from "./FavoriteButton";
@@ -13,10 +12,6 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
 import VideoChip from "./VideoChip"; // MEH-339
 import Lightbox from "./LazyLightbox"; // MEH-4467: opens only after a tap, so its code loads then
-import Popover from "./ui/Popover";
-// MEH-1843: one owner for the verified-popover body so the masthead seal and
-// BadgeRow's hero chip cannot drift apart on the same page.
-import { getVerifiedPopoverBody } from "./BadgeRow";
 import { previewPhotoUrl } from "@/lib/cloudinary";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import PageTitle, { LONG_NAME } from "@/components/ui/PageTitle";
@@ -99,17 +94,11 @@ function useAbsentUnderHeader() {
 // every width (MEH-1693 on a phone; Sapir 28/12 from md too).
 // `onFavorited` is forwarded to the heart so
 // the page — not this component — owns the post-save AlertPrefsPanel.
-// MEH-1843: verificationDocType / verifiedAt feed the masthead popover body,
-// which must match BadgeRow's hero popover word-for-word (both render on the
-// same producer page). Passed as narrow scalars rather than the producer object
-// to match this component's existing prop style (producerId / producerName /
-// verified are all scalars). Absent → getVerifiedPopoverBody falls back to the
-// generic dateless sentence, which is still true, just less specific.
 // `backButton` (Sapir 22/12): the page's way back (a round arrow, or nothing on
 // a direct arrival) on the start corner of the photo or the masthead, opposite
 // the heart / share / bell. It replaced the «חזרה למפה» row above the
 // gallery. The photo counter is not beside it (bottom end).
-export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
+export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, shareUrl = "", onFavorited, updatesButton = null, video = null, backButton = null }) {
   const setHeroActions = useAbsentUnderHeader();
   const setBackCorner = useAbsentUnderHeader();
 
@@ -119,12 +108,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // and screen readers know whose photo it is; no name → the numbered alt.
   const imageAlt = (n) =>
     producerName ? t("image_alt_named", { name: producerName, current: n }) : t("image_alt", { current: n });
-  // MEH-1168 P2: the verified "מאומת" seal anchors to the name. For imageless
-  // producers the name lives here in the Tinted Masthead (ProducerHeader omits
-  // its h1), so the seal is rendered beside it here rather than floating alone
-  // in the header badge row below. Label reuses the badge namespace.
-  const tBadge = useTranslations("producer.badge");
-  const tCommon = useTranslations("common.aria"); // MEH-3271: sheet ✕
   const [current, setCurrent] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [landing] = useState(() => photoLanding(producerId));
@@ -208,9 +191,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
               its own name h1 when imageless, so the masthead must always supply
               the page's single h1 (guarantees exactly-one-h1 even for the
               backend-impossible empty-name case).
-              MEH-1168 P2: the verified seal sits inline after the name (anchored
-              to it, not floating in the header badge row). Masthead is otherwise
-              unchanged (MEH-815 LOCK). */}
+              No badge here: with a photo or without, all of them are in one row
+              under the name (ProducerHeader; Sapir 28/12). */}
           {/* MEH-2833: the name block stops short of the bloom + a 12px gap,
               so the h1 never sits on a seed at any width. MEH-2844: the bloom
               shows 130px on a phone (→ 9rem), 185px from md (→ 12.5rem).
@@ -227,73 +209,6 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             <PageTitle kind={producerName.length > LONG_NAME ? "card" : "hero"} className="[overflow-wrap:anywhere]" lang={hebrewLang(producerName)}>
               {producerName}
             </PageTitle>
-            {/* MEH-1358: the masthead seal opens the SAME verification popover
-                as the header seal (BadgeRow hero branch) — imageless verified
-                producers previously had a static span and no way to open the
-                verification story. Content/copy keys and a11y (sheetOnMobile,
-                Esc, focus-return) are byte-identical to BadgeRow.jsx; gating
-                is unchanged (`verified` = verification_tier === "verified",
-                ProducerDetail.jsx). Pill visuals unchanged from MEH-1168. */}
-            {verified && (
-              <Popover
-                role="dialog"
-                sheetOnMobile
-                closeLabel={tCommon("close")} // MEH-3271: sheet ✕
-                // MEH-1593 (surface 5): the masthead's own wrapper is
-                // `relative … overflow-hidden`, and it IS this panel's
-                // containing block — measured 27/07, 86.75px of the panel was
-                // cut off at 1440px (panel bottom 395px vs ancestor bottom
-                // 308px). `overlay` portals it out; no avoidRef needed, the
-                // panel already had 0 sibling intersections.
-                overlay
-                contentTestId="badge-tooltip-verified"
-                contentClassName="w-64 flex flex-col gap-1.5"
-                sheetContentClassName="flex flex-col gap-2"
-                trigger={
-                  <Pressable
-                    type="button"
-                    aria-label={tBadge("aria_verified_plain")}
-                    data-testid="masthead-verified"
-                    data-badge="verified"
-                    className="group inline-flex items-center justify-center focus:outline-none"
-                  >
-                    {/* MEH-2025: bg-accent/10 -> bg-surface-card. Over the masthead's
-                        6%-tint-on-cream the accent/10 fill composites to #dfdbcb and
-                        text-accent measures 3.77:1 (axe serious, AA needs 4.5). On the
-                        solid surface-card fill it measures 5.19:1. Same idiom as the
-                        icon-only chip branch in BadgeRow.jsx (bg-surface-card +
-                        border-accent/40 + text-accent). */}
-                    <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-surface-card text-accent text-sm px-2.5 py-0.5 font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition">
-                      <SealCheck size={16} aria-hidden="true" />
-                      {tBadge("verified_label")}
-                    </span>
-                  </Pressable>
-                }
-              >
-                <span className="flex items-center gap-1.5 font-bold text-sm text-text">
-                  <SealCheck size={18} className="text-primary" weight="fill" aria-hidden="true" />
-                  {tBadge("verified_popover_title")}
-                </span>
-                <span className="block text-sm leading-relaxed">
-                  {getVerifiedPopoverBody(
-                    { verification_doc_type: verificationDocType, verified_at: verifiedAt },
-                    tBadge
-                  )}
-                </span>
-                {/* MEH-1840: retargeted /about#verification → /about/process, in
-                    lockstep with the identical popover in BadgeRow.jsx. Both render
-                    on the producer page, so a split target would send the same copy
-                    to two destinations. The /about#verification anchor stays live. */}
-                <LocaleLink
-                  href="/about/process"
-                  className="inline-flex items-center gap-1 font-semibold text-primary hover:text-primary-dark"
-                >
-                  {tBadge("verified_popover_link")}
-                  {/* Forward chevron points LEFT in RTL (MEH-1334 revision-1 #11) */}
-                  <CaretLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
-                </LocaleLink>
-              </Popover>
-            )}
             {/* MEH-339: no photo → the chip sits beside the name. */}
             <VideoChip video={video} producerName={producerName} />
           </div>

@@ -118,11 +118,11 @@ describe("ProducerHeader reservist badge beside the name (MEH-4339)", () => {
       expect(shown(container)).toEqual(["reservist_owned"]);
     });
 
-    it(`${tag}: declared beside many badges → only the seal (photos) and the reservist pill`, () => {
+    it(`${tag}: declared beside many badges → only the seal and the reservist pill, in one row`, () => {
       const { container } = render(
         <ProducerHeader producer={{ ...base, ...many }} primaryCategory={null} hasImages={hasImages} />,
       );
-      expect(shown(container)).toEqual(hasImages ? ["verified", "reservist_owned"] : ["reservist_owned"]);
+      expect(shown(container)).toEqual(["verified", "reservist_owned"]);
     });
   }
 
