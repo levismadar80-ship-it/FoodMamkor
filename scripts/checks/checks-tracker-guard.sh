@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Module:   checks-tracker-guard.sh
-# Purpose:  Every page has a row in the record of what was checked
+# Purpose:  Every page, shared part (components/ui) and window has a row in the record of what was checked
 #           (docs/checks/rows/), and a row says «passed» only with a date, a
 #           commit and evidence. Sapir 24/12/2026: «שלא נפספס כלום».
 #           A PR that changed a checked page and whose body says its screens

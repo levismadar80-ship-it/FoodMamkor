@@ -1,11 +1,13 @@
 """check_tracker_changes.py: which checked rows went stale, and what was checked but never recorded.
 
-Purpose:  Three questions the rows cannot answer about themselves (Sapir
+Purpose:  Four questions the rows cannot answer about themselves (Sapir
           25/12/2026: «האם שרשורים אחרים מתעדים»):
-          1. changed_since: a page was marked as checked and its own code changed after.
+          1. changed_since: a page, a shared part or a window was marked as checked and its own code changed after.
           2. pr_notes: a PR changed a checked page, says its screens were
              reviewed, and did not renew the page's row.
-          3. unrecorded: a report folder in the project files that no row names.
+          3. claim: a PR says everything was checked and gives no count
+             (Sapir 28/12/2026: never from memory).
+          4. unrecorded: a report folder in the project files that no row names.
 Touches:  nothing; reads the tree, git history and one listing of the audits folder.
 Does NOT: see a page change that comes from a part shared by more than
           MAX_PAGES pages, from the text files or from the server: counting
@@ -26,6 +28,18 @@ from pathlib import Path
 CODE = {".js", ".jsx", ".ts", ".tsx"}
 IMPORT = re.compile(r"""(?:from|import)\s*\(?\s*["']((?:@/|\.)[^"']+)["']""")
 MAX_PAGES = 3
+# A window draws the shared Dialog or is a dialog itself; a mention in a comment is neither.
+WINDOW = re.compile(r"""<Dialog\b|(?<!\[)role="(?:alert)?dialog\"""")
+# «I checked everything», as a PR body writes it, and the line that backs it with numbers.
+_DONE = r"(?:checked|reviewed|opened|photographed|looked at|נבדקו|בדקתי|צילמתי)"
+_WHOLE = (
+    r"(?:(?:all|every)(?: the| \d+)? (?:page|screen|component|part|window|button)s?\b"
+    r"|the whole site|כל (?:העמודים|המסכים|הרכיבים|החלונות|הכפתורים|האתר))"
+)
+CLAIM = re.compile(rf"(?i){_DONE}[^.\n]{{0,40}}{_WHOLE}|{_WHOLE}[^.\n]{{0,40}}{_DONE}")
+COUNTED = re.compile(r"(?im)^[>*\s-]*checked:\W*\d+ of \d+, not checked:\W*\w")
+COMMENT = re.compile(r"/\*.*?\*/|(?m:^\s*//[^\n]*$)", re.DOTALL)
+UI = "frontend/components/ui"
 AUDITS = Path("/mnt/project-files/audits")
 # A review that was done, as the PR bodies here write it: a heading or a line.
 REVIEWED = re.compile(r"(?im)^[#>*\s-]*screenshot review\b(?!\W*(?:n/a|none|not ))")
@@ -85,6 +99,25 @@ def page_files(base: Path) -> dict[str, set[str]]:
     }
 
 
+def parts_on_disk(base: Path) -> dict[str, str]:
+    """Each shared part (components/ui) and the file it lives in."""
+    return {f"ui/{f.stem}": f"{UI}/{f.name}" for f in sorted((base / UI).glob("*.jsx"))}
+
+
+def windows_on_disk(base: Path) -> dict[str, str]:
+    """Each file that opens a window over the page. The shared Dialog and the
+    other files of components/ui are parts, not windows."""
+    out = {}
+    front = base / "frontend"
+    for f in sorted([*front.glob("app/**/*.js*"), *front.glob("components/**/*.js*")]):
+        path = str(f.relative_to(base))
+        if f.suffix not in CODE or path.startswith(UI):
+            continue
+        if WINDOW.search(COMMENT.sub("", f.read_text(encoding="utf-8"))):
+            out[path.removeprefix("frontend/").rsplit(".", 1)[0]] = path
+    return out
+
+
 def git(base: Path, *args: str) -> str | None:
     got = subprocess.run(
         ["git", "-c", "core.quotepath=off", *args],
@@ -110,13 +143,18 @@ def seen_at(base: Path, row: dict) -> str | None:
 
 
 def changed_since(base: Path, rows: list[dict]) -> tuple[list[dict], int]:
-    """(checked page rows whose own code changed after the check, how many rows
+    """(checked page, part and window rows whose own code changed after the check, how many rows
     this clone could not compare: «not measured» is not «unchanged»)."""
     files = page_files(base)
+    for named in (parts_on_disk(base), windows_on_disk(base)):
+        files |= {item: {path} for item, path in named.items()}
     diffs: dict[str, set[str]] = {}
     out, unread = [], 0
     for row in rows:
-        if row["kind"] != "page" or row["result"] not in {"passed", "found"}:
+        if row["kind"] not in {"page", "part", "window"} or row["result"] not in {
+            "passed",
+            "found",
+        }:
             continue
         sha = seen_at(base, row)
         if sha is None:
@@ -147,6 +185,13 @@ def pr_notes(base: Path, rows: list[dict], body: str, changed: set[str]) -> list
         and r["result"] in {"passed", "found"}
         and files.get(r["item"], set()) & changed
     )
+
+
+def claim(body: str) -> str:
+    """The sentence that says everything was checked, when no
+    `Checked: N of M, not checked: …` line backs it; empty otherwise."""
+    said = CLAIM.search(body)
+    return said.group(0) if said and not COUNTED.search(body) else ""
 
 
 def unrecorded(

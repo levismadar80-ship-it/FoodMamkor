@@ -4,7 +4,7 @@
     python scripts/ops/check_tracker.py report [--runs] [--next 10]
     python scripts/ops/check_tracker.py view [--area orders]
     python scripts/ops/check_tracker.py mark "<item>" <check> passed|found --evidence <url> --commit sha [--note t] [--skills arrange,critique]
-    python scripts/ops/check_tracker.py add <area> page|state|site "<item>" <check> [--value table.column=value] [--prio 2]
+    python scripts/ops/check_tracker.py add <area> page|part|window|state|site "<item>" <check> [--value table.column=value] [--prio 2]
     python scripts/ops/check_tracker.py validate
     python scripts/ops/check_tracker.py --self-test
 
@@ -52,12 +52,12 @@ FIELDS = [
     "value",
     "note",
 ]
-KINDS = {"page", "state", "site"}
+KINDS = {"page", "part", "window", "state", "site"}
 RESULTS = {"unchecked", "passed", "found", "na"}
 EVIDENCE = re.compile(r"^(https://\S+|project-files:\S+|docs/\S+)$")
 # The repo is public: these rows say that the check was done, never what it found.
 NAME_ONLY = {"security", "legal"}
-# Until this date a page with no row warns; from it on, the guard blocks.
+# Until this date a page, a shared part or a window with no row warns; from it on, the guard blocks.
 BLOCK_FROM = "2027-01-03"
 # The same for a PR that reviewed a page and did not renew its row.
 PR_BLOCK_FROM = "2027-01-10"
@@ -190,7 +190,7 @@ def _is_date(text: str) -> bool:
 
 
 def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
-    """(faults in the files, pages whose row is missing or whose page is gone)."""
+    """(faults in the files, pages, shared parts and windows with no row, and rows whose file is gone)."""
     checks, faults, pages = set(valid_days(base)), [], []
     seen: dict[tuple, str] = {}
     tables = sorted((base / "docs/checks/rows").glob("*.tsv"))
@@ -230,14 +230,22 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
     listed = {r["item"] for r in rows if r["kind"] == "page"}
     if not disk or not listed:
         return [*faults, "read no pages or no rows: the check itself is broken"], pages
-    for route in disk:
-        if route not in listed:
-            pages.append(
-                f'{route} has no row. Add it: python scripts/ops/check_tracker.py add <area> page "{route}" look'
-            )
-    pages += [
-        f"{r} has a row but no page: remove the row" for r in sorted(listed - set(disk))
-    ]
+    for kind, area, there in (
+        ("page", "<area>", disk),
+        ("part", "parts", changes.parts_on_disk(base)),
+        ("window", "windows", changes.windows_on_disk(base)),
+    ):
+        have = {r["item"] for r in rows if r["kind"] == kind}
+        pages += [
+            f"{item} has no row. Add it: python scripts/ops/check_tracker.py"
+            f' add {area} {kind} "{item}" look'
+            for item in there
+            if item not in have
+        ]
+        pages += [
+            f"{item} has a row but no {kind}: remove the row"
+            for item in sorted(have - set(there))
+        ]
     return faults, pages
 
 
@@ -498,8 +506,20 @@ def self_test() -> int:
     """Each fault is shown to be caught on a small copy, and a clean copy passes."""
     today, fails = "2026-12-24", []
 
-    def tree(rows: list[str], pages: tuple[str, ...] = ("", "a", "(group)/b")) -> Path:
+    def tree(
+        rows: list[str],
+        pages: tuple[str, ...] = ("", "a", "(group)/b"),
+        parts: tuple[str, ...] = (),
+        files: dict[str, str] | None = None,
+    ) -> Path:
         base = Path(tempfile.mkdtemp())
+        for name, text in (files or {}).items():
+            (base / "frontend" / name).parent.mkdir(parents=True, exist_ok=True)
+            (base / "frontend" / name).write_text(text)
+        ui = base / "frontend/components/ui"
+        for name in parts:
+            ui.mkdir(parents=True, exist_ok=True)
+            (ui / f"{name}.jsx").write_text("")
         (base / "docs/checks/rows").mkdir(parents=True)
         for p in pages:
             (base / "frontend/app/[locale]" / p).mkdir(parents=True, exist_ok=True)
@@ -581,6 +601,27 @@ def self_test() -> int:
         [*base_rows[:2], line("/b") + "\textra"],
         "tab-separated fields",
     )
+
+    part = line("ui/Button", kind="part")
+    expect("a part with its row", [*base_rows, part], parts=("Button",))
+    expect("new shared part", base_rows, page="ui/Button has no row", parts=("Button",))
+    drawn = {
+        "components/Buy.jsx": "// a note\n<Dialog open />",
+        "components/No.jsx": "// <Dialog",
+    }
+    expect("new window", base_rows, page="components/Buy has no row", files=drawn)
+    window = line("components/Buy", kind="window")
+    expect("a window with its row", [*base_rows, window], files=drawn)
+    for body, wanted in (
+        ("All pages were checked.", True),
+        ("בדקתי את כל העמודים", True),
+        ("All 160 pages checked.\nChecked: 158 of 160, not checked: /dev/x", False),
+        ("Every page has a row.", False),
+        ("Checked the login page.", False),
+    ):
+        if bool(changes.claim(body)) != wanted:
+            fails.append(f"claim «{body}»: wanted {wanted}")
+    expect("part removed", [*base_rows, part], page="ui/Button has a row but no part")
 
     expect("blank line", [base_rows[0], "", *base_rows[1:]], "blank line")
     gap = load(tree([base_rows[0], "", *base_rows[1:]]))
@@ -785,7 +826,14 @@ def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
             f'"{name}" look passed|found --evidence <link> --commit <sha>. Not a check of the whole page? '
             "Add to the PR body: Tracked: n/a, <why>"
         )
-    return 1 if names and blocking else 0
+    said = changes.claim(body.read_text(encoding="utf-8"))
+    if said:
+        print(
+            f"{'FAIL' if blocking else 'WARNING (blocks from ' + PR_BLOCK_FROM + ')'} the PR body says «{said}» with no count. "
+            "Take the list from the code (check_tracker.py report) and add the line: "
+            "Checked: N of M, not checked: <names, or none>"
+        )
+    return 1 if (names or said) and blocking else 0
 
 
 def main(argv: list[str]) -> int:
