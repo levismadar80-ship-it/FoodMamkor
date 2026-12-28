@@ -11,7 +11,7 @@
  */
 
 /** Words before the amount that only name the container. */
-const CONTAINER = "(?:פח|בקבוק|צנצנת|כד|שקית|שק|קופסה|קופסת|מארז|חבילה|אריזה|זכוכית|מהודר|קטן|קטנה|גדול|גדולה|bottle|jar|bag|box|pack|tin|can)";
+const CONTAINERS = new Set("פח|בקבוק|צנצנת|כד|שקית|שק|קופסה|קופסת|מארז|חבילה|אריזה|זכוכית|מהודר|קטן|קטנה|גדול|גדולה|bottle|jar|bag|box|pack|tin|can".split("|"));
 /** «שלישית פח 1 ליטר» is three of them. */
 const MULTIPLE = /** @type {Record<string, number>} */ ({ זוג: 2, שלישית: 3, רביעית: 4, שישייה: 6, שישיית: 6 });
 const AMOUNT = String.raw`\d{1,3}(?:,\d{3})+|\d+(?:[.,]\d+)?|\d+/\d+|חצי|רבע`;
@@ -23,10 +23,19 @@ const UNITS = /** @type {[RegExp, "g" | "ml" | "piece", number][]} */ ([
   [/^(?:מ[״"']?ל|מיליליטר|ml)$/i, "ml", 1],
   [/^(?:יחידות|יח['׳]?|כדורים|pieces|units|pcs)$/i, "piece", 1],
 ]);
-const NAME = new RegExp(
-  String.raw`^(?:(${Object.keys(MULTIPLE).join("|")})\s+)?(?:${CONTAINER}\s+)*(?:של\s+)?(${AMOUNT})\s*([^\s\d]+)(?:\s+במבצע)?$`,
-  "i",
-);
+const HELD = new RegExp(String.raw`^(${AMOUNT}) ?([^\s\d]+)(?: במבצע)?$`, "i");
+
+/**
+ * The name with its first words taken off: how many, the containers, «של».
+ * @param {string} text  words with one space between them
+ */
+function heldIn(text) {
+  const words = text.split(" ");
+  const times = MULTIPLE[words[0]] ? words.shift() : undefined;
+  while (words.length > 1 && CONTAINERS.has(words[0].toLowerCase())) words.shift();
+  if (words[0] === "של") words.shift();
+  return { times, match: HELD.exec(words.join(" ")) };
+}
 
 /** @param {string} text */
 function numberIn(text) {
@@ -45,9 +54,9 @@ function numberIn(text) {
  */
 export function sizeAmount(name) {
   const text = String(name ?? "").replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
-  const match = NAME.exec(text);
+  const { times: multiple, match } = heldIn(text);
   if (!match) return null;
-  const [, multiple, amount, word] = match;
+  const [, amount, word] = match;
   const unit = UNITS.find(([re]) => re.test(word));
   // «זוג 2 יחידות» says two twice.
   if (!unit || (multiple && unit[1] === "piece")) return null;
