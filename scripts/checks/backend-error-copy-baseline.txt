@@ -18,7 +18,7 @@
 1 backend/app/routers/page_fill.py
 1 backend/app/routers/page_freshness.py
 14 backend/app/routers/producer_claim.py
-6 backend/app/routers/producer_draft_preview.py
+5 backend/app/routers/producer_draft_preview.py
 6 backend/app/routers/producer_google_profile.py
 2 backend/app/routers/producer_me_locations.py
 6 backend/app/routers/producer_me_review.py
@@ -43,7 +43,7 @@
 2 backend/app/routers/review_reply_suggest.py
 12 backend/app/routers/reviews.py
 2 backend/app/routers/saved_items.py
-10 backend/app/routers/upload.py
+8 backend/app/routers/upload.py
 7 backend/app/routers/users_me.py
 1 backend/app/services/approved_edit_moderation.py
 1 backend/app/services/capabilities.py

@@ -71,7 +71,7 @@ def _first_nights(client: Any, keys: set[str]) -> dict[str, str]:
     return dict(json.loads(got["Body"].read()))
 
 
-def _due(client: Any, keys: set[str], unused: set[str]) -> list[str]:
+def _waited_long_enough(client: Any, keys: set[str], unused: set[str]) -> list[str]:
     """The unused photos whose wait is over. Writes tonight's notes first: a
     photo that is in use again drops out and starts over next time."""
     now = datetime.now(UTC)
@@ -119,7 +119,7 @@ def delete_unused_people_photos() -> int:
         client = image_mirror._client()
         keys = _keys_in_bucket(client)
         stored = {pid for key in keys if (pid := people_photos.id_of_key(key))}
-        unused = _due(client, keys, stored - _used())
+        unused = _waited_long_enough(client, keys, stored - _used())
     except Exception as exc:
         image_mirror._report_sweep(f"people photos cleanup: {type(exc).__name__}")
         return 0
