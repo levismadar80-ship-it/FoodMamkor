@@ -357,6 +357,12 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
   }
 });
 
+/** The phone map's way to its list: the view switch, or the link in the message
+ *  the sheet shows when nothing matches (which of them depends on the data). */
+const mapToList = (page: Page) =>
+  page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]')
+    .or(page.getByTestId("map-matching-list").filter({ visible: true })).first();
+
 test("home results stay painted and in place when scrolling back toward the categories", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -575,8 +581,10 @@ test("directory keeps the selected category rail pinned as results scroll, sort 
     expect(categories.y).toBeLessThanOrEqual(header.y + header.height + 24);
     await expect(category).toBeInViewport();
   }
-  // The line with the count and «מפה» has scrolled away, so the button floats.
-  await expect(mapLink).toBeInViewport();
+  // The line with the count and «מפה» has scrolled away: the bottom bar has the
+  // map, and the floating button is the wide screens'.
+  await expect(page.getByTestId("bottom-nav").getByRole("link", { name: "מפה" })).toBeInViewport();
+  await expect(mapLink).toBeHidden();
   await expect(sort).toBeHidden();
   await expect(counter).not.toHaveText("");
   await expect(page.getByTestId("header-discovery-filters")).toBeInViewport();
@@ -1123,7 +1131,7 @@ test("typing a search in the directory keeps it through category and map changes
   await page.goForward({ waitUntil: "commit" });
   await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
   await expect(header).toContainText(mapKeyword);
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await mapToList(page).click();
   // No business matches both, so once the list answers the empty state takes the
   // strip's place and carries the same removable tag. The strip's own test id is
   // on screen only until then: waiting for it failed 2 runs of 20.
@@ -1274,7 +1282,7 @@ test("the mobile Area dialog asks only for the city on the list and map, with ca
   await expect(filter).toBeVisible();
   await expect(filter.locator("input#map-city-search-mobile, [data-testid='chip-pickup_points']")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByTestId("map-bottom-sheet").locator('[data-view-option="two"]').click();
+  await mapToList(page).click();
   await expect.poll(() => params().getAll("category")).toEqual(categories);
   await expect.poll(() => params().get("pickup_points")).toBe("1");
 });
