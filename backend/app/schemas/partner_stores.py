@@ -27,7 +27,7 @@ MIN_PARTNER_STORE_NAME = 2
 # 422 in services/delivery_validation.ensure_location_mode.
 # MEH-4423: a market stand (sells_at_markets) is the fourth way.
 LOCATION_MODE_MESSAGE = (
-    "חייב לפחות אחד: מקום שהלקוחות מגיעים אליו, משלוחים, "
+    "בחרו לפחות דרך אחת לקנות מכם: מקום שהלקוחות מגיעים אליו, משלוחים, "
     "חנויות אחרות שמוכרות את המוצרים, או דוכן בשוק"
 )
 # MEH-4467: the ways customers can reach a business, one of which it must have.

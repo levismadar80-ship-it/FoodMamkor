@@ -472,7 +472,7 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
     // Control: a full page load would empty the form on its own.
     await page.evaluate(() => document.documentElement.setAttribute("data-same-load", ""));
 
-    await page.locator('button[aria-label^="תפריט"]:visible').click();
+    await page.getByRole("button", { name: /^תפריט של / }).click();
     await page.getByText("התנתקות", { exact: true }).filter({ visible: true }).click();
     await expect
       .poll(() => page.evaluate(() => window.localStorage.getItem("token")))

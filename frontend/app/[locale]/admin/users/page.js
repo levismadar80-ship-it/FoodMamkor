@@ -10,6 +10,7 @@ import api from "@/lib/api";
 import { useAdminList } from "@/lib/use-admin-list";
 import { useAuth } from "@/lib/auth-context";
 import { useAdminAction } from "@/lib/use-admin-action";
+import { PrivateName } from "@/components/PrivateScreen";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import BlockUserConfirm from "@/components/admin/BlockUserConfirm";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -340,11 +341,12 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex items-center gap-2">
                         {/* Routine action stays inline */}
+                        {canToggleBlock(u) && <PrivateName id={`block-${u.id}`}>{`${u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}: ${u.name || u.email}`}</PrivateName>}
                         {canToggleBlock(u) && <Button
                           // MEH-3375: unblocking stays one click; blocking asks first.
                           onClick={() => (u.is_blocked ? toggleBlock(u.id) : setBlockTarget(u))}
                           busy={isBusy(`block:${u.id}`)}
-                          aria-label={`${u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}: ${u.name || u.email}`}
+                          aria-labelledby={`block-${u.id}`}
                           variant={u.is_blocked ? "outlined" : "ghost"} size="sm"
                         >
                           {u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}

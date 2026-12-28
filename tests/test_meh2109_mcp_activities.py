@@ -359,13 +359,16 @@ def test_search_experiences_shows_a_recurring_workshops_next_date(client, db):
     assert found[1]["start_time"] == "09:00:00"
 
 
-def test_search_experiences_finds_the_hosts_own_name(client, db):
+def test_search_experiences_finds_the_business_not_the_account_name(client, db):
+    """MEH-4467: the name on the host's account is on no screen, so a search for
+    it must not answer «this is her workshop»."""
     host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
     host.name = "רותם"
     db.commit()
     _experience(db, host, "סדנת פסטה")
 
-    assert _ok(client, "search_experiences", {"query": "רותם"})["total"] == 1
+    assert _ok(client, "search_experiences", {"query": "רותם"})["total"] == 0
+    assert _ok(client, "search_experiences", {"query": "הגליל"})["total"] == 1
 
 
 # ---------- rescue bags ----------

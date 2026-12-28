@@ -170,6 +170,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
       aria-labelledby="registration-sheet-title"
       className="fixed inset-0 z-modal bg-surface flex flex-col"
       data-testid="registration-sheet"
+      data-clarity-mask="true"
     >
       <div className="relative border-b border-border px-4 py-2 shrink-0" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
         {/* × at the inline END + the heading reserves its width (rtl.md, MEH-2038). */}

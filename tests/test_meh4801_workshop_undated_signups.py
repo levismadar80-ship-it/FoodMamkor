@@ -80,6 +80,8 @@ class TestOneOffGetsDates:
         assert _join(client, ex, "w@example.com", waitlist=True).status_code == 201
         assert _add_dates(client, host, ex, _s(D1), _s(D2)).status_code == 200
         assert _on(db, "w@example.com")[0] == D1
+        ex.status = "approved"  # new dates went back to review (an offer
+        db.commit()  # waits for the page: test_meh4467_waitlist_offer_gates)
         reg = db.query(Registration).filter_by(email="a@example.com").one()
         assert (
             client.post(f"/registrations/{reg.cancel_token}/cancel").status_code == 200

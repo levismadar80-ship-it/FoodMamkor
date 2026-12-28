@@ -17,8 +17,9 @@
  *           MEH-4467 (one branch, or deliveries only, 26/12/2026).
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { PrivateName } from "@/components/PrivateScreen";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
@@ -45,6 +46,7 @@ function StaffRow({ row, groups, onScope, onRemove, onResend, busy }) {
   const statusKey = row.status === "active" ? "status_active" : row.expired ? "status_expired" : "status_pending";
   const [scope, setScope] = useState(scopeValue(row));
   const [saved, setSaved] = useState(false);
+  const removeId = useId();
   /** Shown at once; a refused save puts the saved choice back. @param {string} next */
   const changeScope = async (next) => {
     setScope(next);
@@ -59,6 +61,7 @@ function StaffRow({ row, groups, onScope, onRemove, onResend, busy }) {
         <p className="text-sm font-medium text-text [overflow-wrap:anywhere]" dir="ltr">{row.email}</p>
         <p data-testid="staff-row-status" className="text-xs text-fg-muted">{t(statusKey)}</p>
       </div>
+      <PrivateName id={removeId}>{t("remove_aria", { email: row.email })}</PrivateName>
       <div className="flex gap-2">
         {row.expired && (
           <Button variant="outlined" size="sm" busy={busy} onClick={() => onResend(row.email)} data-testid="staff-resend">
@@ -70,7 +73,7 @@ function StaffRow({ row, groups, onScope, onRemove, onResend, busy }) {
           size="sm"
           busy={busy}
           onClick={onRemove}
-          aria-label={t("remove_aria", { email: row.email })}
+          aria-labelledby={removeId}
           data-testid="staff-remove"
         >
           {t("remove")}

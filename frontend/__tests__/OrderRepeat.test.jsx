@@ -225,7 +225,7 @@ describe("the buyer's status page", () => {
     const onChange = vi.fn();
     show(order({ repeat: "active" }), onChange);
     expect(screen.getByTestId("order-repeat").textContent).toContain(
-      "הזמנה קבועה: כל יום שישי בשעה 09:00. ההזמנה של השבוע הבא נשלחת לבית העסק אחרי המועד של השבוע.",
+      "הזמנה קבועה: כל יום שישי בשעה 09:00. ההזמנה הבאה תישלח לבית העסק אחרי האיסוף או המשלוח של השבוע.",
     );
     fireEvent.click(screen.getByTestId("order-repeat-stop"));
     expect(api.post).not.toHaveBeenCalled();

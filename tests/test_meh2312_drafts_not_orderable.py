@@ -55,3 +55,14 @@ def test_the_owner_cannot_set_ordering_fields_on_a_draft(client, db, flag_on):
         headers=shop.headers,
     )
     assert res.status_code == 404, res.text
+
+
+def test_a_draft_is_not_on_the_owners_ordering_list(client, db, flag_on):
+    """MEH-4467: the list showed it, and saving it answered 404."""
+    shop = Shop(db)
+    draft = _draft(db, shop)
+    res = client.get("/producers/me/products/ordering", headers=shop.headers)
+    assert res.status_code == 200, res.text
+    ids = {p["id"] for p in res.json()["products"]}
+    assert str(shop.bread.id) in ids
+    assert str(draft.id) not in ids
