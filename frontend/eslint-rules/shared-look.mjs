@@ -23,6 +23,8 @@ const OWNERS = new Set([
   "Button", "ShowMore", "GoogleButton", "CopyButton", "Input", "Textarea", "Select", "SortSelect", "Checkbox", "Switch",
   "Card", "InlineMessage", "StatePill", "Badge", "Heading", "SectionHeading", "PageTitle", "PillTabs", "PillChoice",
   "ToggleChips", "EmptyState", "DisclosureRow", "FactLine", "StruckPrice", "SourceLink", "Avatar", "ProductThumb", "Timeline",
+  "SearchField", "PhoneField", "FieldLabel", "SmallTitle", "TextAction", "RowList", "Divided", "FactList", "StatNumber", "CountDot",
+  "ProgressBar", "PhotoCount", "FilePick", "ReadyMessage", "SelectionBar", "ResendCode", "CloseButton", "ArrowLink",
 ]);
 const UNDRAWN = new Set(["Pressable", "IconButton", "Link", "LocaleLink", "ExternalLink", "a", "button"]);
 

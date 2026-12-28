@@ -11,6 +11,26 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import DateField from "@/components/ui/DateField";
+import CountDot from "@/components/ui/CountDot";
+import Divided from "@/components/ui/Divided";
+import FactList from "@/components/ui/FactList";
+import FieldLabel from "@/components/ui/FieldLabel";
+import FilePick from "@/components/ui/FilePick";
+import HelpMark from "@/components/ui/HelpMark";
+import PhoneField from "@/components/ui/PhoneField";
+import PhotoCount from "@/components/ui/PhotoCount";
+import ProgressBar from "@/components/ui/ProgressBar";
+import ReadyMessage from "@/components/ui/ReadyMessage";
+import ResendCode from "@/components/ui/ResendCode";
+import RowList from "@/components/ui/RowList";
+import SearchField from "@/components/ui/SearchField";
+import SelectionBar from "@/components/ui/SelectionBar";
+import SmallTitle from "@/components/ui/SmallTitle";
+import StatNumber from "@/components/ui/StatNumber";
+import TextAction from "@/components/ui/TextAction";
+import PhotoField from "@/components/ui/PhotoField";
+import CloseButton from "@/components/ui/CloseButton";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -71,6 +91,45 @@ function DevSave() {
   );
 }
 
+const FACTS = [
+  { key: "goods", term: "מוצרים", value: `120 ${MARKET.currencySymbol}` },
+  { key: "sum", term: "סך הכל", value: `140 ${MARKET.currencySymbol}`, total: true },
+];
+
+/** The parts of MEH-4467 (28/12/2026), in the states a screen shows. */
+function DevSmallParts() {
+  const [search, setSearch] = useState("חלה");
+  const nothing = () => {};
+  return (
+    <div className="grid gap-8 sm:grid-cols-2" data-testid="dev-small-parts">
+      <Swatch label="SearchField md / sm"><SearchField aria-label="חיפוש" value={search} onValueChange={setSearch} /><SearchField size="sm" aria-label="חיפוש קטן" value="" placeholder="חיפוש" onValueChange={nothing} /></Swatch>
+      <Swatch label="PhoneField"><PhoneField label="טלפון" defaultValue="050-0000000" /></Swatch>
+      <Swatch label="FieldLabel · SmallTitle · TextAction">
+        <FieldLabel>תווית</FieldLabel><SmallTitle as="h3">כותרת קטנה</SmallTitle>
+        <div className="flex gap-3">{["primary", "muted", "danger"].map((tone) => <TextAction key={tone} tone={tone} onClick={nothing}>{tone}</TextAction>)}</div>
+      </Swatch>
+      <Swatch label="RowList box / lines">{["box", "lines"].map((edge) => <RowList key={edge} edge={edge} className="w-full"><li className="p-3">אחת</li><li className="p-3">שתיים</li></RowList>)}</Swatch>
+      <Swatch label="Divided · FactList ends / above"><FactList className="w-full" rows={FACTS} /><Divided className="w-full"><FactList layout="above" rows={FACTS} /></Divided></Swatch>
+      <Swatch label="StatNumber · CountDot · ProgressBar">
+        <StatNumber label="הזמנות" value="12" note="השבוע" />
+        <div className="flex gap-2"><CountDot count={3} /><CountDot count={120} /></div>
+        {["primary", "accent", "quiet"].map((tone) => <ProgressBar key={tone} className="w-full" value={40} tone={tone} />)}
+      </Swatch>
+      <Swatch label="HelpMark inline / float">
+        <p className="flex flex-wrap items-center">רדיוס<HelpMark label="רדיוס">עד כמה רחוק מגיע המשלוח.</HelpMark></p>
+        <p className="flex items-center">מינימום<HelpMark panel="float" label="מינימום">הסכום הקטן ביותר להזמנה.</HelpMark></p>
+      </Swatch>
+      <Swatch label="ResendCode: send / wait / again">
+        {[[0, false], [30, true], [0, true]].map(([seconds, sent]) => <ResendCode key={`${seconds}${sent}`} seconds={seconds} sent={sent} sending={false} onSend={nothing} sendText="שליחת קוד" againText="שליחה חוזרת" waitText="שליחה חוזרת בעוד 30 שניות" sendingText="שולחת" />)}
+      </Swatch>
+      <Swatch label="ReadyMessage"><ReadyMessage text={"שלום,\nההזמנה מוכנה לאיסוף."} actions={<Button size="sm">העתקה</Button>} /></Swatch>
+      <Swatch label="SelectionBar"><SelectionBar className="w-full" text="נבחרו 2" toggleText="ניקוי" onToggleAll={nothing}><Button size="sm">סימון</Button></SelectionBar></Swatch>
+      <Swatch label="PhotoCount · CloseButton · ArrowLink"><div className="relative h-24 w-40 rounded-md bg-primary/40"><PhotoCount current={2} total={5} className="absolute bottom-2 start-2" /></div><CloseButton label="סגירה" onClick={nothing} /><ArrowLink href="/">לכל בתי העסק</ArrowLink></Swatch>
+      <Swatch label="FilePick · PhotoField"><FilePick onPick={nothing}>בחירת קובץ</FilePick><PhotoField label="תמונה" hint="תמונה אחת" uploadingText="עולה" removeText="הסרת תמונה" onPick={nothing} onRemove={nothing} /></Swatch>
+    </div>
+  );
+}
+
 export default function DevComponentsPage() {
   const t = useTranslations();
   if (process.env.NODE_ENV === "production") notFound();
@@ -124,6 +183,10 @@ export default function DevComponentsPage() {
             <DevSave />
           </Swatch>
         </div>
+      </Section>
+
+      <Section title="Small shared parts">
+        <DevSmallParts />
       </Section>
 
       {/* MEH-3052: the one "show more" control — compact ends a list, inline sits in a box. */}
