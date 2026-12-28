@@ -2313,8 +2313,8 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
 
 /* Align within each row only. Older browsers get the same card without the
    alignment. Three shared rows: the photo, the words, the details (order,
-   price, time). A business card has four: its words are the name, then the
-   description down to the place line (`data-row-card-words`). It holds for
+   price, time). A business card has four: its words are the name with
+   the description, then the place line (`data-row-card-words`). It holds for
    every `grid` of cards, so a new list needs nothing (Sapir 26/12: ten of
    twelve business lists had been left out). A card says `data-row-card`, the
    box under its photo `data-row-card-body` with two children. The card is the
