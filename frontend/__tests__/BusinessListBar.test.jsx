@@ -4,7 +4,7 @@
  * and the way back from the map is Back only while nothing changed there.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -16,18 +16,15 @@ import { CARD_VIEW_KEY, noteLeftListForMap, noteMapOpened, setCardView, useIsLar
 import { runFlagsScript } from "./helpers/run-flags-script";
 
 const back = vi.hoisted(() => vi.fn());
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, prefetch: _prefetch, ...rest }) => (
-    <a href={href} {...rest} onClick={(event) => { rest.onClick?.(event); event.preventDefault(); }}>{children}</a>
-  ),
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ({ back, push: vi.fn(), prefetch: vi.fn() }),
 }));
-vi.mock("next/image", () => ({ default: ({ fill: _fill, ...props }) => <img {...props} /> }));
 
 /** @type {{ callback: Function, element?: Element }[]} */
 let observers = [];
 const show = (ui, messages = he) => render(<NextIntlClientProvider locale="he" messages={messages}>{ui}</NextIntlClientProvider>);
-const option = (view) => document.querySelector(`[data-view-option="${view}"]`);
+const option = (view) => screen.getByLabelText(he.list_view[view]);
 const root = document.documentElement;
 
 beforeEach(() => {
@@ -40,13 +37,11 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", (query) => ({ matches: query.includes("max-width"), addEventListener() {}, removeEventListener() {} }));
 });
 afterEach(() => {
-  cleanup();
   act(() => setCardView("two"));
   noteMapOpened(); // forgets the test before
   back.mockReset();
   localStorage.clear();
   vi.unstubAllGlobals();
-  document.querySelectorAll("footer").forEach((el) => el.remove());
 });
 
 describe("the choice of view", () => {
@@ -93,9 +88,7 @@ describe("the floating map button on a phone", () => {
   const pill = () => screen.getByTestId("pill");
 
   it("shows only while the line is above the screen and the footer is not on it", () => {
-    document.body.append(Object.assign(document.createElement("footer"), { id: "f" }));
-    document.querySelector("#f").setAttribute("data-site-footer", "");
-    show(<BusinessListBar mapHref="/map?category=bread" mapTestId="pill" />);
+    show(<><footer data-site-footer="" /><BusinessListBar mapHref="/map?category=bread" mapTestId="pill" /></>);
     expect(pill()).toHaveClass("hidden");
     scrolled(900); // still below the screen
     expect(pill()).toHaveClass("hidden");
@@ -120,7 +113,7 @@ describe("on the map", () => {
     show(<BusinessListBar listHref="/producers?category=bread" />);
     expect(screen.getByText(he.nav.map)).toHaveAttribute("aria-current", "page");
     expect(option("two")).toHaveAttribute("href", "/producers?category=bread");
-    expect(document.querySelector("[data-floating-map]")).toBeNull();
+    expect(screen.queryByRole("link", { name: he.nav.map })).toBeNull();
     fireEvent.click(option("large"));
     expect(back).not.toHaveBeenCalled(); // opened directly: a link to the list
     expect(root).toHaveAttribute("data-card-view", "large");
@@ -128,10 +121,10 @@ describe("on the map", () => {
 
   it("goes Back to a list whose button opened it, unless the search changed there", () => {
     noteLeftListForMap();
-    show(<BusinessListBar listHref="/producers" />);
+    const { unmount } = show(<BusinessListBar listHref="/producers" />);
     fireEvent.click(option("two"));
     expect(back).toHaveBeenCalledTimes(1);
-    cleanup();
+    unmount();
     noteLeftListForMap();
     show(<BusinessListBar listHref="/producers" />);
     window.history.pushState(null, "", "?category=bread");
@@ -145,13 +138,13 @@ describe("on the map", () => {
     Object.assign(window, { navigation });
     window.history.replaceState(null, "", "?a=1&b=1");
     noteLeftListForMap();
-    show(<BusinessListBar listHref="/producers" />);
-    cleanup();
+    const { unmount } = show(<BusinessListBar listHref="/producers" />);
+    unmount();
     window.history.replaceState(null, "", "?b=1&a=1");
-    show(<BusinessListBar listHref="/producers" />);
+    const again = show(<BusinessListBar listHref="/producers" />);
     fireEvent.click(option("two"));
     expect(back).toHaveBeenCalledTimes(1);
-    cleanup();
+    again.unmount();
     navigation.currentEntry = { key: "another visit" };
     show(<BusinessListBar listHref="/producers" />);
     fireEvent.click(option("two"));
@@ -164,8 +157,7 @@ describe("on the map", () => {
 describe("the count", () => {
   it.each([[1, "בית עסק אחד"], [2, "2 בתי עסק"], [34, "34 בתי עסק"]])("says %i once when all are shown", (total, text) => {
     const { container } = show(<ListCount loaded={total} total={total} />);
-    expect(container.querySelector("span")).toBeNull();
-    expect(container.textContent).toBe(text);
+    expect(container.innerHTML).toBe(text); // the words alone, no phone and wide pair
   });
   it("is short on a phone and says how many are shown from md up", () => {
     show(<ListCount loaded={24} total={34} />);
