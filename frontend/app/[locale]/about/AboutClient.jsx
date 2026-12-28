@@ -114,20 +114,20 @@ function CloseLink({ href, testId, children }) {
 }
 
 /**
- * @param {{ updated?: string, faq?: import("react").ReactNode, unlisted?: string[] }} props
+ * @param {{ updated?: string, faq?: import("react").ReactNode, verifiedLinks?: string[] }} props
  *   updated: the «עודכן» month, from lib/page-dates (MEH-4459).
  *   faq: the shopper FAQ (server HubFaq, MEH-4406), shown before the close.
- *   unlisted: slugs of duo businesses with no page now; their credit is plain
- *   text, never a link to a 404.
+ *   verifiedLinks: slugs with a verified public listing; all other credits
+ *   remain plain text, including when a lookup could not finish.
  */
-export default function AboutPage({ updated, faq, unlisted = [] }) {
+export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
   /** @param {string} slug @param {any} name */
   const creditName = (slug, name) =>
-    unlisted.includes(slug) ? name : (
+    verifiedLinks.includes(slug) ? (
       <Link href={`/${slug}`} className="tap-area underline underline-offset-2 hover:text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
         {name}
       </Link>
-    );
+    ) : name;
   const t = useTranslations("about.consumer");
   // MEH-534: cross-link label to the /about/process page (process namespace).
   const tProcess = useTranslations("process");
