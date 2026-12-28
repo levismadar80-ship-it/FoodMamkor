@@ -77,9 +77,9 @@ function PriceOnRequestLabel() {
   return t("varies");
 }
 
-/** On a phone the places take the line above the category and the price, which
- * have no room for a third text beside them; from 768 up they stand in one row. */
-const placesLine = "text-xs font-bold text-text max-md:order-first max-md:basis-full";
+/** The places come before the category and the price. On a phone they fill a line
+ * of their own (no room for a third text); from 768 up all stand in one row. */
+const placesLine = "text-xs font-bold text-text max-md:basis-full";
 
 /** «אין יותר מקומות», else «נשארו 3 מקומות» in the words of the event's own page.
  * @param {{ full?: boolean, few?: number | null }} props */
@@ -279,14 +279,14 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}
             data-testid={compact ? "event-row-footer" : undefined}
           >
+            {/* MEH-4467: said on the row, before she opens the page to sign up. */}
+            <PlacesLabel full={entry.noPlaces} few={entry.fewPlaces} />
             {entry.category && (
               <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full ${catChip}`}>
                 <Icon size={12} weight="bold" aria-hidden="true" />
                 {eventCategoryLabel(tEvents, entry.category, isExp ? "experience" : "event", locale)}
               </span>
             )}
-            {/* MEH-4467: said on the row, before she opens the page to sign up. */}
-            <PlacesLabel full={entry.noPlaces} few={entry.fewPlaces} />
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
