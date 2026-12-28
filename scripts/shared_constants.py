@@ -43,6 +43,7 @@ def build() -> dict[str, object]:
         cuisine_styles,
         kashrut_supervisors,
         limits,
+        listing_filters,
         pricing,
         site_pages,
     )
@@ -123,6 +124,13 @@ def build() -> dict[str, object]:
         "experience_categories": [
             [value, key] for key, value in experiences._EXPERIENCE_CATEGORY_KEYS.items()
         ],
+        # The filters of the events / experiences / group buys / surprise bag
+        # pages; the assistants' tools are held to the same list.
+        "listing_filters": {
+            page: {name: list(values) for name, values in filters.items()}
+            for page, filters in listing_filters.LISTING_FILTERS.items()
+        },
+        "rescue_bag_type_by_category": listing_filters.RESCUE_BAG_TYPE_BY_CATEGORY,
         # Pages the chat assistants may link to: path → label key.
         "site_pages": {
             path: key
@@ -327,7 +335,11 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "price_range",
             "recommended_note",
         ),
-        "ProducerAdminCreate": ("producer_license_number", "secondary_phone_label"),
+        "ProducerAdminCreate": (
+            "name",
+            "producer_license_number",
+            "secondary_phone_label",
+        ),
     },
     "app.schemas.producer_video": {"VideoRejectIn": ("reason",)},
     "app.schemas.social_posts": {"SocialPostOutcomeIn": ("error",)},
@@ -335,7 +347,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.admin_review": {"AdminChecklistItemIn": ("label", "hint")},
     "app.schemas.market_stands": {"MarketStandIn": ("label", "opening_hours")},
     "app.schemas.registration": {
-        "ProducerRegister": ("referral_source_other",),
+        "ProducerRegister": ("producer_name", "referral_source_other"),
         "DraftConsentPublishIn": ("consent_note",),
     },
     "app.schemas.group_buys_requests": {
@@ -371,6 +383,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
     "app.schemas.rescue": {
         "RescueOfferCreate": ("item_name", "item_description"),
+        "RescueReviewCreate": ("comment",),
     },
     "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
     "app.schemas.catalog": {

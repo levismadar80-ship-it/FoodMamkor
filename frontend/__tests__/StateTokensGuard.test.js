@@ -110,5 +110,7 @@ describe("MEH-3067 — disabled, focus and elevation each have one look", () => 
     }
     expect(offenders).toEqual([]);
     expect(scanned).toBeGreaterThan(200);
+    const stale = Object.keys(EXEMPT).filter((rel) => offScaleInSource(fs.readFileSync(path.join(ROOT, rel), "utf8")).length === 0);
+    expect(stale, "EXEMPT files with nothing left to exempt: delete the entry").toEqual([]);
   }, 60_000);
 });

@@ -19,7 +19,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { firstHitLine, isScanned } from "../../scripts/checks/lib/one_owner_per_job.mjs";
+import { appliesTo, firstHitLine, isScanned } from "../../scripts/checks/lib/one_owner_per_job.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const REGISTRY = resolve(REPO_ROOT, "scripts/checks/one-owner-per-job.json");
@@ -57,7 +57,7 @@ const noSecondOwner = {
       "Program:exit"() {
         const text = context.sourceCode.getText();
         for (const job of jobs()) {
-          if (job.owner === rel || (job.known || []).some((k) => k.file === rel)) continue;
+          if (!appliesTo(job, rel) || job.owner === rel || (job.known || []).some((k) => k.file === rel)) continue;
           const line = firstHitLine(text, job.signal);
           if (!line) continue;
           context.report({

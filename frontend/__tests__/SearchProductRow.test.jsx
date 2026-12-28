@@ -183,7 +183,7 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     fireEvent.click(await screen.findByTestId("order-add"));
     expect(storedCart(FARM).picks).toEqual(picks);
-    expect(showToast.info).toHaveBeenCalledWith(`אפשר להזמין עד ${MAX_LINES} מוצרים שונים מחוות הגדי בהזמנה אחת. כדי להוסיף מוצר חדש, הסירו מוצר אחר בעמוד העסק.`, {
+    expect(showToast.info).toHaveBeenCalledWith(`אפשר להזמין עד ${MAX_LINES} מוצרים שונים מחוות הגדי בהזמנה אחת. כדי להוסיף מוצר, הסירו אחר בעמוד בית העסק.`, {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
     expect(screen.getByTestId("order-add")).toBeTruthy();

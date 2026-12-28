@@ -27,19 +27,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UpdatedAt, UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
 
 # DO NOT edit these without the matching literals in the MEH-3535 revision —
 # tests/test_meh3535_email_outbox.py compares the two.
 EMAIL_OUTBOX_OUTCOMES = ("pending", "sent", "failed", "skipped")
-
-
-def _check_in(column: str, values: tuple[str, ...]) -> str:
-    # REUSES: app/models/product_orders.py `_check_in` (three lines, repeated
-    # so this module imports nothing from models.py).
-    return f"{column} IN ({', '.join(repr(v) for v in values)})"
 
 
 class EmailOutbox(UpdatedAt, Base):
@@ -55,7 +49,7 @@ class EmailOutbox(UpdatedAt, Base):
     __tablename__ = "email_outbox"
     __table_args__ = (
         CheckConstraint(
-            _check_in("outcome", EMAIL_OUTBOX_OUTCOMES),
+            check_in("outcome", EMAIL_OUTBOX_OUTCOMES),
             name="email_outbox_outcome_check",
         ),
         Index(

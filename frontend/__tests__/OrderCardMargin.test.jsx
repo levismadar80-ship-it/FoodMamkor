@@ -37,7 +37,7 @@ function show(over) {
 describe("order card: what is left after the cost", () => {
   it("shows the amount left", () => {
     show({ margin: { materials_agorot: 2000, labour_agorot: 1000, left_agorot: 2600 } });
-    expect(screen.getByTestId("order-margin").textContent).toBe("נשאר לכם אחרי העלות: 26\u00A0₪");
+    expect(screen.getByTestId("order-margin").textContent).toBe("הרווח מההזמנה אחרי עלות המוצרים: 26\u00A0₪");
   });
 
   it("says by how much the cost is over the price", () => {

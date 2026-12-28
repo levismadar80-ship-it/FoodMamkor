@@ -6,12 +6,12 @@
  * the real he.json, so a missing key or a broken plural is read, not mocked.
  *
  * Discrimination: show the tag from 1 order → the «לקוח חוזר» case goes red;
- * render the card on a failed read → the failure case goes red; drop the
+ * hide the card on a failed read → the failure case goes red; drop the
  * formula guard in csvCell → the injection case goes red; drop the BOM → the
  * CSV case goes red.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -101,16 +101,15 @@ describe("OrderCustomersCard", () => {
     expect(rows[1].querySelector('[data-testid="orders-customers-total"]')).toBeNull();
   });
 
-  it("a failed read shows nothing, not «no customers»", async () => {
+  it("a failed read says so, never «no customers», and «נסו שוב» brings the list", async () => {
     api.get.mockRejectedValueOnce(new Error("500"));
-    render(
-      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderCustomersCard />
-      </NextIntlClientProvider>,
-    );
-    await waitFor(() => expect(api.get).toHaveBeenCalled());
-    await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByTestId("orders-customers")).toBeNull();
+    renderCard([customer(1)]); // the answer of the second read
+    expect(await screen.findByTestId("orders-customers-load-error")).toBeTruthy();
+    expect(screen.queryByTestId("orders-customers-empty")).toBeNull();
+    expect(screen.queryByTestId("orders-customers-csv")).toBeNull();
+    fireEvent.click(screen.getByTestId("orders-customers-load-error-retry"));
+    expect(await screen.findAllByTestId("orders-customers-row")).toHaveLength(1);
+    expect(screen.queryByTestId("orders-customers-load-error")).toBeNull();
   });
 });
 
@@ -130,7 +129,7 @@ describe("customers CSV", () => {
     ]);
   });
 
-  it.each(["=HYPERLINK(\"x\")", "+972", "-1", "@SUM(A1)", "\tx"])(
+  it.each(["=HYPERLINK(\"x\")", "+972", "-1", "@SUM(A1)", "\tx", " =1", "\u200B=1"])(
     "a name that starts a formula (%s) is written as text",
     (name) => {
       expect(csvCell(name).startsWith(`"'`)).toBe(true);

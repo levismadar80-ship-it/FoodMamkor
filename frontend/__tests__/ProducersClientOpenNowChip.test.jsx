@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { withTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 import {
   buildChipParams,
@@ -31,6 +32,8 @@ let params = {};
 // its mount on /producers is pinned in ProducersClientSearch.test.jsx.
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
+
+const show = withTopBar("/producers");
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/lib/use-chip-copy", async () => (await import("./helpers/he-chip-copy")).chipCopyMock);
@@ -54,7 +57,7 @@ vi.mock("@phosphor-icons/react", () => ({
   UsersThree: () => null,
   PersonSimpleWalk: () => null, // 15/12: pickup (lib/fulfillment-icons.js)
   Ticket: () => null, // 15/12: experiences
-  ChalkboardTeacher: () => null,
+  ChefHat: () => null,
   Crosshair: () => null,
   CookingPot: () => null,
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
@@ -223,12 +226,15 @@ const propsBase = (initialItems) => ({
 // CHIP() twice in one test (truthy, then textContent). A blind click would shut
 // the sheet on the second call and the assertion would fail for a reason that
 // has nothing to do with the gate.
-const openSheet = () => {
-  const btn = screen.getByTestId("producers-filters-button");
+// Awaited: the panel holds its choices until their numbers come
+// (lib/use-facet-counts.js useHoldChoices).
+const openSheet = async () => {
+  const btn = screen.getByTestId("header-filters-button");
   if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
+  await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
 };
-const CHIP = () => {
-  openSheet();
+const CHIP = async () => {
+  await openSheet();
   return screen.queryByTestId("chip-open_for_orders_now");
 };
 
@@ -259,34 +265,34 @@ describe("MEH-1881 — open-now chip data gate", () => {
     expect(OPEN_NOW_CHIP_MIN).toBeGreaterThan(0);
   });
 
-  it("renders the chip once coverage reaches the threshold", () => {
-    render(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
-    expect(CHIP()).toBeTruthy();
+  it("renders the chip once coverage reaches the threshold", async () => {
+    show(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
+    expect(await CHIP()).toBeTruthy();
     // MEH-2131: the Sapir-LOCKED plural copy (was MEH-1881's singular).
-    expect(CHIP().textContent).toContain("פתוחים להזמנות עכשיו");
+    expect((await CHIP()).textContent).toContain("פתוחים להזמנות עכשיו");
   });
 
-  it("keeps the chip OUT of the DOM one below the threshold — the discriminating case", () => {
-    render(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN - 1, 20))} />);
-    expect(CHIP()).toBeNull();
+  it("keeps the chip OUT of the DOM one below the threshold — the discriminating case", async () => {
+    show(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN - 1, 20))} />);
+    expect(await CHIP()).toBeNull();
     // The rest of the row is untouched: this is a gate on one chip, not a
     // collapse of the filter row.
     expect(screen.getByTestId("chip-kosher")).toBeTruthy();
   });
 
-  it("counts only producers that actually declared a window", () => {
+  it("counts only producers that actually declared a window", async () => {
     // Plenty of businesses loaded, almost none with a window — the count must
     // follow the field, not the list length.
-    render(<ProducersClient {...props(items(1, 50))} />);
-    expect(CHIP()).toBeNull();
+    show(<ProducersClient {...props(items(1, 50))} />);
+    expect(await CHIP()).toBeNull();
   });
 
-  it("shows the chip below the threshold when the filter is active via the URL", () => {
+  it("shows the chip below the threshold when the filter is active via the URL", async () => {
     // Otherwise a deep-linked ?open_for_orders_now=1 strands the visitor with a
     // filter whose effect she can see and whose control she cannot reach.
     params = { open_for_orders_now: "1" };
-    render(<ProducersClient {...props(items(1))} />);
-    expect(CHIP()).toBeTruthy();
+    show(<ProducersClient {...props(items(1))} />);
+    expect(await CHIP()).toBeTruthy();
   });
 
   // ── MEH-2131: the zero-result half of the gate, at component level ──
@@ -294,38 +300,38 @@ describe("MEH-1881 — open-now chip data gate", () => {
   // The unit-level proof with injected clocks is OpenNowChipGate.test.js; this
   // pair exists because the guard has to be WIRED for any of that to matter,
   // and a helper nobody calls is the classic way a green suite covers nothing.
-  it("MEH-2131: hides the chip when coverage passes but nothing is open", () => {
+  it("MEH-2131: hides the chip when coverage passes but nothing is open", async () => {
     // Well past the coverage threshold, every one of them declaring a window —
     // so MEH-1881's gate would show the chip here, and only the zero-result
     // condition can hide it.
-    render(
+    show(
       <ProducersClient
         {...props(items(OPEN_NOW_CHIP_MIN + 5, 0, NEVER_OPEN_WINDOW))}
       />,
     );
-    expect(CHIP()).toBeNull();
+    expect(await CHIP()).toBeNull();
     // Still a gate on ONE chip, not a collapse of the row.
     expect(screen.getByTestId("chip-kosher")).toBeTruthy();
   });
 
-  it("MEH-2131: a URL-active filter keeps its chip even with nothing open", () => {
+  it("MEH-2131: a URL-active filter keeps its chip even with nothing open", async () => {
     // Without this carve-out a deep-linked ?open_for_orders_now=1 strands the
     // visitor with a filter she can see the effect of and cannot switch off.
     // This suite mocks useSearchParams over the `params` object (reset in
     // beforeEach), so a deep link is expressed by seeding it — the same way
     // ProducersClient.initChipsFromParams reads it: `get(key) === "1"`.
     params.open_for_orders_now = "1";
-    render(
+    show(
       <ProducersClient
         {...props(items(OPEN_NOW_CHIP_MIN + 5, 0, NEVER_OPEN_WINDOW))}
       />,
     );
-    expect(CHIP()).toBeTruthy();
+    expect(await CHIP()).toBeTruthy();
   });
 
-  it("writes the param to the URL when toggled on", () => {
-    render(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
-    fireEvent.click(CHIP());
+  it("writes the param to the URL when toggled on", async () => {
+    show(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
+    fireEvent.click(await CHIP());
     expect(
       new URLSearchParams(window.location.search).get("open_for_orders_now"),
     ).toBe("1");

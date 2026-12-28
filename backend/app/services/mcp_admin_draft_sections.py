@@ -39,7 +39,7 @@ from app.constants import EVENT_CATEGORY_KEYS
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Event, Product
 from app.models.share_links import ShareLink
-from app.routers.events import (
+from app.services.event_writes import (
     _producer_phone,
     create_event_for,
     delete_event_row,

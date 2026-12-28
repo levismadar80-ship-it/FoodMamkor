@@ -115,6 +115,7 @@ export function CustomQuestionsCard({
     deliveryQuestion: tChips("delivery_to_my_area"),
     orderingQuestion: tChips("ordering_q"),
     paymentQuestion: tChips("payment_q"),
+    cancelQuestion: tChips("cancel_q"),
   });
 
   // Nothing to save when every input is blank AND nothing is stored — the save

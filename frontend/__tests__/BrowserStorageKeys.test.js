@@ -23,6 +23,8 @@ const KEYS_FROM_THE_CALLER = {
   "lib/contact-history.js": ["contact_history", "review_nudge_done"],
   "lib/owner-assistant-store.js": ["mehamakor:owner-assistant:ID"],
   "lib/presence-saved.js": ["mehamakor.presence_check", "mehamakor.presence_score"],
+  // Its callers' writeGateCache(KEY, …) are read below as writes of their own.
+  "lib/nav-gate-cache.js": [],
   "lib/use-hub-nav-gate.js": ["meh_group_buys_any", "meh_rescue_offers_any"],
 };
 
@@ -57,7 +59,7 @@ function constant(name, text) {
 }
 
 const writes = sources.flatMap(({ name, text }) =>
-  [...text.matchAll(/(?:[sS]torage|store)\s*\??\.setItem\(([^,]+),/g)].flatMap(([, expression]) =>
+  [...text.matchAll(/(?:(?:[sS]torage|store)\s*\??\.setItem|\bwriteGateCache)\(([^,]+),/g)].flatMap(([, expression]) =>
     (KEYS_FROM_THE_CALLER[name] ?? [keyOf(expression.trim(), text)]).map((key) => ({
       where: `${name}: ${expression.trim()}`,
       key,
@@ -84,8 +86,10 @@ describe("the list of what the site keeps in the browser", () => {
     const unused = [...GOES_ON_SIGN_OUT, ...STAYS_ON_THE_DEVICE].filter(
       (name) => !written.some((key) => keyIsIn(key, [name])),
     );
-    // Written by releases before this one; still removed from old browsers.
-    expect(unused).toEqual(["user"]);
+    // Written by releases before this one: «user» is still removed from old
+    // browsers; «favorite_hint_shown» is still read by lib/use-home-page.js
+    // (its write left with the first-save hint, MEH-3135).
+    expect(unused).toEqual(["user", "favorite_hint_shown"]);
   });
 });
 

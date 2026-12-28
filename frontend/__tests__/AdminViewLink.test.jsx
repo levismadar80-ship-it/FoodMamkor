@@ -6,7 +6,7 @@ import he from "@/messages/he.json";
 
 /** «צפייה» never opens a 404 (MEH-4467). */
 
-const apiMock = vi.hoisted(() => ({ post: vi.fn() }));
+const apiMock = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...rest }) => createElement("a", { href, ...rest }, children) }));
 
@@ -21,11 +21,39 @@ const show = (producer) =>
   );
 
 describe("admin view link", () => {
-  beforeEach(() => apiMock.post.mockReset());
+  beforeEach(() => {
+    apiMock.post.mockReset();
+    apiMock.get.mockResolvedValue({ data: { producer_ids: ["11111111-2222-4333-8444-555555555555"] } });
+  });
 
-  it("links an approved business to its public page", () => {
+  it("opens a hidden test business by its id: its public address is a 404", async () => {
+    show({ id: "11111111-2222-4333-8444-555555555555", status: "approved" });
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: he.admin.common.view })).toHaveAttribute(
+        "href", "/producer/11111111-2222-4333-8444-555555555555?preview=1",
+      ),
+    );
+  });
+
+  it("links an approved business to its public page", async () => {
     show({ status: "approved" });
-    expect(screen.getByRole("link", { name: he.admin.common.view })).toHaveAttribute("href", "/meshek");
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: he.admin.common.view })).toHaveAttribute("href", "/meshek"),
+    );
+  });
+
+  it("opens by id when the list of hidden businesses did not load", async () => {
+    vi.resetModules(); // the list is read once and kept
+    apiMock.get.mockClear().mockRejectedValue(new Error("offline"));
+    const { default: Fresh } = await import("@/app/[locale]/admin/producers/AdminViewLink");
+    const intl = await import("next-intl");
+    render(
+      <intl.NextIntlClientProvider locale="he" messages={he}>
+        <Fresh producer={{ id: "p1", slug: "meshek", status: "approved" }} />
+      </intl.NextIntlClientProvider>,
+    );
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
+    expect(screen.getByRole("link", { name: he.admin.common.view })).toHaveAttribute("href", "/producer/p1?preview=1");
   });
 
   it.each(["pending", "rejected", "changes_requested"])("offers nothing for a %s business", (status) => {

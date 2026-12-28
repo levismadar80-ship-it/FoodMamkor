@@ -26,7 +26,8 @@ describe("lib/seo stays server-only", () => {
   it("the scan sees the known server importers (probe is alive)", () => {
     const rel = importers.map((f) => path.relative(ROOT, f));
     expect(rel).toContain(path.join("app", "[locale]", "producer", "[id]", "page.js"));
-    expect(rel).toContain(path.join("app", "sitemap.js"));
+    // app/sitemap.js no longer imports it (isGroupBuyLive moved to lib/group-buy-join.js).
+    expect(rel).toContain(path.join("app", "[locale]", "group-buys", "[id]", "page.js"));
   });
 
   it("no 'use client' file imports lib/seo", () => {

@@ -13,6 +13,7 @@ import {
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
+import { readList } from "./_list-read";
 
 /**
  * Spec:  94-every-page-big-text (MEH-4467)
@@ -39,6 +40,8 @@ const WIDTH = 375;
 const SETTLE_MS = 8_000;
 /** One page load each: the most businesses one test opens. */
 const MOST_BUSINESSES = 5;
+/** TABS of app/[locale]/admin/producers/[id]/edit/page.js; a control below compares it with the page. */
+const FORM_SECTIONS = ["details", "products", "delivery", "events", "owner", "badges", "orders", "tools"] as const;
 /** The heading of app/[locale]/error.js. */
 const CRASH_HEADING = he.errors.boundary.heading;
 
@@ -233,7 +236,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
   test.use({ storageState: async ({}, use) => use(sessionOf("admin")) });
 
   test("delivery fields, zones and opening hours stay on the screen", async ({ page }) => {
-    const res = await page.request.get("/api/producers?limit=100");
+    const res = await readList(page.request, "/api/producers?limit=100");
     const rows = (await res.json()) as Array<{ id: string; name: string; offers_delivery?: boolean }>;
     // Not stableCatalog: the business it leaves out, «delivery-days-demo», has the zones.
     const delivering = rows
@@ -247,14 +250,30 @@ test.describe("200% text on the edit form of every business that delivers", () =
     }
   });
 
-  test("every section of the form, one business", async ({ page }) => {
-    const res = await page.request.get("/api/producers?limit=100");
+  // One section a test: all eight in one took 37-47 s on WebKit, of the 45 s a
+  // test has, and the last section was cut off (MEH-4888, run 52038596414).
+  const firstForm = async (page: Page): Promise<string> => {
+    const res = await readList(page.request, "/api/producers?limit=100");
     const [row] = stableCatalog((await res.json()) as Array<{ id: string }>);
-    await open(page, { route: `/admin/producers/${row.id}/edit` });
+    return `/admin/producers/${row.id}/edit`;
+  };
+
+  test("control: FORM_SECTIONS is every section the form has", async ({ page }) => {
+    await open(page, { route: await firstForm(page) });
     const tabs = await page.getByTestId("admin-content").getByRole("tab").evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.tabValue));
-    expect(tabs.length, "the form has its sections").toBeGreaterThan(1);
-    for (const tab of tabs) await expectFits(page, { route: `/admin/producers/${row.id}/edit?tab=${tab}` });
+    expect(tabs).toEqual([...FORM_SECTIONS]);
+    await keepRefreshedSession(page, "admin");
   });
+
+  for (const section of FORM_SECTIONS) {
+    test(`section «${section}» of the form, one business`, async ({ page }) => {
+      await expectFits(page, { route: `${await firstForm(page)}?tab=${section}` });
+      // An address the page does not know opens «details», which would fit too.
+      const opened = page.getByTestId("admin-content").getByRole("tab", { selected: true });
+      await expect(opened, `the section «${section}» is the one measured`).toHaveAttribute("data-tab-value", section);
+      await keepRefreshedSession(page, "admin");
+    });
+  }
 });
 
 /**
@@ -263,7 +282,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
  * seeded businesses; the first by id has a photo on some seeds only).
  */
 test("200% text on the page of a business with no photo keeps the words of its name", async ({ page }) => {
-  const res = await page.request.get("/api/producers?limit=100");
+  const res = await readList(page.request, "/api/producers?limit=100");
   const rows = stableCatalog((await res.json()) as Array<{ id: string; images?: unknown[] }>);
   const bare = rows.filter((row) => !row.images?.length).slice(0, MOST_BUSINESSES);
   expect(bare.length, "a seeded business has no photo").toBeGreaterThan(0);

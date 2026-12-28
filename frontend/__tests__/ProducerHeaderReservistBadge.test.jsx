@@ -6,7 +6,7 @@
  * with and without photos.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
@@ -118,20 +118,21 @@ describe("ProducerHeader reservist badge beside the name (MEH-4339)", () => {
       expect(shown(container)).toEqual(["reservist_owned"]);
     });
 
-    it(`${tag}: declared beside many badges → only the seal (photos) and the reservist pill`, () => {
+    it(`${tag}: declared beside many badges → only the seal and the reservist pill, in one row`, () => {
       const { container } = render(
         <ProducerHeader producer={{ ...base, ...many }} primaryCategory={null} hasImages={hasImages} />,
       );
-      expect(shown(container)).toEqual(hasImages ? ["verified", "reservist_owned"] : ["reservist_owned"]);
+      expect(shown(container)).toEqual(["verified", "reservist_owned"]);
     });
   }
 
-  it("the pill sits in the same row as the h1", () => {
+  it("the pill is on the line under the name, off the photo (Sapir 28/12)", () => {
     const { container } = render(
       <ProducerHeader producer={{ ...base, reservist_owned: true }} primaryCategory={null} hasImages />,
     );
     const h1 = container.querySelector("h1");
     const pill = container.querySelector('[data-badge="reservist_owned"]');
-    expect(h1.parentElement).toContainElement(pill);
+    expect(screen.getByTestId("producer-title")).not.toContainElement(pill);
+    expect(h1.compareDocumentPosition(pill) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

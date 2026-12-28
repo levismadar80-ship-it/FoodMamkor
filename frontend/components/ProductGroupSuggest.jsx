@@ -93,7 +93,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
           <div key={g.key} data-testid="group-suggestion-group" className="space-y-1">
             <div className="flex items-center gap-2">
               {g.id ? (
-                <span className="flex-1 min-w-0 text-sm font-medium text-text truncate" title={g.name}>{g.name}</span>
+                <span className="flex-1 min-w-0 text-sm font-medium text-text truncate own-direction" title={g.name}>{g.name}</span>
               ) : (
                 <Input inline size="xs"
                   value={g.name}

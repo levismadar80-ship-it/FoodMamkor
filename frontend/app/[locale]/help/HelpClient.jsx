@@ -18,7 +18,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
-import FaqRow, { FaqList } from "@/components/FaqRow";
+import FaqRow from "@/components/FaqRow";
 import DisclosureRow from "@/components/ui/DisclosureRow";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";

@@ -12,7 +12,9 @@
  * Does NOT: check that a focus ring is drawn, or the order of the controls;
  *           open windows (91-keyboard-in-windows), or walk past WALK stops.
  * Control:  the self-tests: a control under a bar is found, a free one is not;
- *           every page must have been walked in its own content.
+ *           every page must have been walked in its own content, or have
+ *           none because what it links to is missing (NO_CONTROLS_WITHOUT);
+ *           such a page must still show its text.
  * History:  MEH-4467 (creation; 25/12/2026 every page).
  */
 import type { Page } from "@playwright/test";
@@ -92,6 +94,15 @@ for (const route of ROUTES) {
 }
 
 const WALK = 60;
+
+/** Pages that may hold nothing to stop at while the address beside them is a 404, and why. Otherwise they are held like any other. */
+const NO_CONTROLS_WITHOUT: Record<string, string> = {
+  // Its one link leads to the business; where that is not in the example data, the page leaves the link out (MEH-4300).
+  // The page is kept for a minute, so the link can outlive the business: the count is then 0 or more.
+  "/stories/[slug]": "/api/producers/by-slug/gindi-farm",
+};
+const leastStops = async (page: Page, route: string) =>
+  route in NO_CONTROLS_WITHOUT && (await page.request.get(NO_CONTROLS_WITHOUT[route])).status() === 404 ? 0 : 1;
 const pageTurn = pageTurns();
 
 /** Down the page and back up; the count of stops is kept with the test. */
@@ -105,12 +116,21 @@ async function walkBothWays(page: Page, path: string): Promise<{ stops: number; 
   return { stops: stops.filter((stop) => stop.inMain).length, hidden: hiddenNames(stops) };
 }
 
+// The control for a walk that may rightly find nothing: the page itself came.
+for (const entry of GUEST_PAGES.filter(({ route }) => route in NO_CONTROLS_WITHOUT)) {
+  test(`${entry.route}: shows its text, with or without the business it links to`, async ({ page }) => {
+    await page.goto(await resolvePath(page, entry));
+    await expect(page.getByRole("main").getByRole("heading", { level: 2 }).last()).toBeVisible();
+  });
+}
+
 for (const { bar, hidden } of [
   { bar: "top:0", hidden: 1 },
   { bar: "bottom:0", hidden: 1 },
   { bar: "top:0;display:none", hidden: 0 },
 ]) {
   test(`self-test: a bar at ${bar} hides ${hidden ? "a control and it is found" : "nothing"}`, async ({ page }) => {
+    // eslint-disable-next-line playwright/no-conditional-in-test -- `bar` is this self-test's parameter, not page state
     const ends = bar.startsWith("top") ? "margin-top:0" : "margin-top:calc(100vh - 40px)";
     await page.route("https://walk.test/", (r) => r.fulfill({ contentType: "text/html", body: `<body style="margin:0"><div style="position:fixed;${bar};inset-inline:0;height:60px;background:#fff"></div><main style="${ends};height:40px"><button style="height:20px">pay</button></main></body>` }));
     await page.goto("https://walk.test/");
@@ -129,7 +149,7 @@ test.describe("every page: the focused control is on the screen, as a guest", ()
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
       const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
-      expect(stops, "control: the walk reached the page's own content").toBeGreaterThan(0);
+      expect(stops, "control: the walk reached the page's own content").toBeGreaterThanOrEqual(await leastStops(page, entry.route));
       expect(hidden, "focused controls that cannot be seen").toEqual([]);
     });
   }

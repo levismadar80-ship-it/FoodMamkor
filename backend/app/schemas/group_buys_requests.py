@@ -17,6 +17,7 @@ from app.limits import MAX_TAG_LIST
 from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 from app.schemas.schemas import (
+    BUSINESS_NAME_MAX,
     SanitizedLabelField,
     SanitizedTitleField,
     _LETTER_REGEX,
@@ -169,7 +170,7 @@ class GroupBuyCreate(BaseModel):
     # letter floor — while sibling Create schemas (HomeProduct/Experience/Recipe)
     # all carry both. group_buys.py:202-203 persists both fields verbatim.
     title: SanitizedTitleField = Field(..., min_length=2, max_length=200)
-    description: str | None = None
+    description: str | None = Field(None, max_length=10000)
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair
     # looked symmetric and was invisible to a comparison-based check.
@@ -488,7 +489,7 @@ NAME_CHANGE_NOTE_MAX = 1000
 class ProducerNameChangeRequestCreate(BaseModel):
     # Same bounds as ProducerAdminCreate.name, so a request can never encode a name
     # the producers table would reject on approval.
-    requested_name: str = Field(..., min_length=2, max_length=200)  # MEH-4443
+    requested_name: str = Field(..., min_length=2, max_length=BUSINESS_NAME_MAX)
     reason: str | None = Field(None, max_length=500)
 
     @field_validator("requested_name")

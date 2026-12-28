@@ -26,6 +26,8 @@ from app.schemas.schemas import (
     ProducerRegister,
     UserRegister,
 )
+from app.schemas.group_buys_requests import ProducerNameChangeRequestCreate
+from app.schemas.producer import ProducerAdminCreate, ProducerUpdate
 from app.utils.clock import israel_today, utc_now
 from pydantic import ValidationError
 
@@ -259,6 +261,35 @@ def test_business_name_keeps_three_letter_floor():
             declaration_accepted=True,
             terms_accepted=True,  # MEH-2080: mandatory on the schema
         )
+
+
+@pytest.mark.parametrize("length,ok", [(50, True), (51, False)])
+def test_new_business_name_stops_at_fifty(length, ok):
+    """MEH-4467 (Sapir, 28/12): sign-up, an admin's new business and an owner's
+    name request share one limit; an admin's edit keeps a longer old name."""
+    name = "א" * length
+
+    def signup():
+        return ProducerRegister(
+            producer_name=name,
+            city="תל אביב",
+            category_ids=[1],
+            declaration_accepted=True,
+            terms_accepted=True,
+        )
+
+    for build in (
+        signup,
+        lambda: ProducerAdminCreate(name=name),
+        lambda: ProducerNameChangeRequestCreate(requested_name=name),
+    ):
+        if ok:
+            build()
+        else:
+            with pytest.raises(ValidationError) as err:
+                build()
+            assert err.value.errors()[0]["type"] == "string_too_long"
+    assert ProducerUpdate(name=name).name == name
 
 
 def test_business_name_hebrew_accepted():

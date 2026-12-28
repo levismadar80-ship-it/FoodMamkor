@@ -268,8 +268,10 @@ def test_the_approved_email_says_only_what_holds(  # noqa: PLR0913
     _price(db, shop.bread, 30)
     made = _next_week(db, shop)
     apply_transition(db, made, "confirmed", Actor("business"))
+    # The hours she saw when the order was sent, and still the business's own:
+    # a later, stricter setting alone takes nothing from her (MEH-4900).
     db.get(ProducerOrderSettings, shop.producer.id).cancel_cutoff_hours = hours
-    _changed(db, made, **over)
+    _changed(db, made, cancel_cutoff_hours=hours, **over)
     body = _one(_mails(db, monkeypatch, made), "ההזמנה אושרה")
     assert ("השתנה מ-56 ₪ ל-60 ₪." in body) is told
     assert ("אפשר לבטל בעמוד ההזמנה" in body) is offered

@@ -18,6 +18,10 @@ History:  MEH-3523 (creation, 2026-11-20). Found MEH-3182 marked Done with its
           owner screen never built, MEH-3524 (no way to grant «מאומת»),
           MEH-3525 (no «ההזמנות שלי»).
 
+A row that says there is no screen (pending-ui, admin-no-ui, unused) fails once
+a frontend file spells its path (MEH-4467): six option-group rows stayed
+«pending-ui» after their screen shipped, and were quoted to Sapir as a gap.
+
 BASELINE FORMAT (tab-separated, one route per line, `#` comments):
 
     METHOD <TAB> PATH <TAB> REASON [<TAB> DETAIL]
@@ -67,14 +71,83 @@ def _load_scanner():
     return mod
 
 
-def orphans() -> dict[tuple[str, str], tuple[str, int]]:
-    """(METHOD, PATH) → (backend file, line), straight from the scanner."""
-    result = _load_scanner().run_static()
-    out: dict[tuple[str, str], tuple[str, int]] = {}
-    for path, methods, file, line in result["orphan_backend"]:
-        for method in methods:
-            out[(method, path)] = (str(file), int(line))
+def normalise(path: str) -> str:
+    return str(_load_scanner().normalise(path))
+
+
+def callers() -> dict[tuple[str, str], set[str]]:
+    """(METHOD, PATH) → the frontend files that call it, the baseline's
+    `scanner-miss` files included."""
+    scanner = _load_scanner()
+    out: dict[tuple[str, str], set[str]] = {}
+    for method, path, file, _line in scanner.extract_frontend_calls():
+        key = (method, path)
+        for k in {key, *scanner.KNOWN_DYNAMIC_EXPANSIONS.get(key, [])}:
+            out.setdefault(k, set()).add(Path(file).as_posix())
+    rows, _ = parse_baseline(BASELINE.read_text(encoding="utf-8"))
+    for key, (reason, detail, _n) in rows.items():
+        if reason == "scanner-miss":
+            out.setdefault(key, set()).add(detail)
     return out
+
+
+def orphans() -> dict[tuple[str, str], tuple[str, int]]:
+    """(METHOD, PATH) → (backend file, line) of every route the scanner finds
+    no caller for. Compared by method AND path (MEH-4467): the scanner's own
+    `orphan_backend` drops a path once any method of it has a caller, so a PUT
+    with no button hid behind a GET."""
+    scanner = _load_scanner()
+    called: set[tuple[str, str]] = set()
+    for method, path, *_ in scanner.extract_frontend_calls():
+        called.add((method, path))
+        called.update(scanner.KNOWN_DYNAMIC_EXPANSIONS.get((method, path), []))
+    out: dict[tuple[str, str], tuple[str, int]] = {}
+    for method, path, file, line in scanner.extract_backend_routes():
+        if path != "/" and (method, path) not in called:
+            out.setdefault((method, path), (str(file), int(line)))
+    return out
+
+
+SOURCE_EXTS = {".js", ".jsx", ".ts", ".tsx"}
+
+
+def source_files(root: Path, skip: set[str]) -> list[Path]:
+    """Source files under `root`; a folder named in `skip` is never entered."""
+    out: list[Path] = []
+    todo = [root]
+    while todo:
+        for entry in sorted(todo.pop().iterdir()):
+            if entry.is_dir():
+                if entry.name not in skip and not entry.is_symlink():
+                    todo.append(entry)
+            elif entry.suffix in SOURCE_EXTS:
+                out.append(entry)
+    return out
+
+
+def path_in_source(path: str) -> re.Pattern[str]:
+    """The path as a caller spells it: whole, or with its start in a variable
+    (`${BASE}/{id}/products`). The part after the variable keeps at least one
+    specific literal segment, or anything would match."""
+    segs = [s for s in path.split("/") if s]
+    pieces = [r"\$\{[^}]*\}" if s.startswith("{") else re.escape(s) for s in segs]
+    forms = ["/" + "/".join(pieces)]
+    for i in range(1, len(segs)):
+        if any(not s.startswith("{") and s not in GENERIC for s in segs[i:]):
+            forms.append(r"\$\{[^}]*\}/" + "/".join(pieces[i:]))
+    return re.compile(r"[\"'`](?:" + "|".join(forms) + r")(?=[\"'`?])")
+
+
+def stale_no_screen(
+    path: str, sources: dict[str, str], other_method: frozenset[str] | set[str] = frozenset()
+) -> str | None:
+    """The frontend file that already spells a path listed as having no screen.
+    A file the scanner already sees calling the path by another method explains
+    the spelling (POST /auth/verify-email beside its old GET), so it is left out."""
+    wanted = path_in_source(path)
+    return next(
+        (f for f, text in sources.items() if f not in other_method and wanted.search(text)), None
+    )
 
 
 # Segments that half the routes share; requiring them proves nothing.
@@ -151,7 +224,12 @@ def check_ops_manual(path: str, detail: str, where: str) -> str | None:
     return None
 
 
-def evaluate(found: dict[tuple[str, str], tuple[str, int]], text: str) -> list[str]:
+def evaluate(
+    found: dict[tuple[str, str], tuple[str, int]],
+    text: str,
+    sources: dict[str, str] | None = None,
+    calls: dict[tuple[str, str], set[str]] | None = None,
+) -> list[str]:
     rows, errors = parse_baseline(text)
     for key, (file, line) in sorted(found.items()):
         if key not in rows:
@@ -177,6 +255,14 @@ def evaluate(found: dict[tuple[str, str], tuple[str, int]], text: str) -> list[s
             err = check_ops_manual(key[1], detail, where)
             if err:
                 errors.append(err)
+        elif reason in NEEDS_CARD:
+            other = {f for (_, p), files in (calls or {}).items() if p == key[1] for f in files}
+            caller = stale_no_screen(key[1], sources or {}, other)
+            if caller:
+                errors.append(
+                    f"{where}: «{reason}», but {caller} already spells {key[1]}. If it is "
+                    f"the screen, write «scanner-miss» and that file."
+                )
     return errors
 
 
@@ -231,6 +317,19 @@ def self_test() -> int:
         verdict = (got == 0) if want == 0 else (got >= want)
         print(f"{'ok  ' if verdict else 'FAIL'} {name} (errors={got})")
         failed += 0 if verdict else 1
+    # MEH-4467: a «no screen» row whose path a screen already spells.
+    row = "PUT\t/me/option-groups/{_}/products\tpending-ui\tMEH-1\n"
+    gap = {("PUT", "/me/option-groups/{_}/products"): ("r.py", 1)}
+    for name, src, want in [
+        ("pending-ui, path built from a variable → red", "api.put(`${BASE}/${id}/products`, b)", 1),
+        ("pending-ui, path spelled whole → red", "api.put(`/me/option-groups/${id}/products`)", 1),
+        ("pending-ui, a longer path is another route → clean", "api.put(`${BASE}/${id}/products/x`)", 0),
+        ("pending-ui, nobody spells it → clean", "api.get('/products')", 0),
+    ]:
+        verdict = len(evaluate(gap, row, {"frontend/a.js": src})) == want
+        print(f"{'ok  ' if verdict else 'FAIL'} {name}")
+        failed += 0 if verdict else 1
+        cases.append((name, None, None, None))
     print(f"self-test: {len(cases) - failed}/{len(cases)} passed")
     return 1 if failed else 0
 
@@ -246,7 +345,16 @@ def main(argv: list[str]) -> int:
     if not BASELINE.is_file():
         print(f"{BASELINE.relative_to(REPO)}:1: baseline missing")
         return 1
-    errors = evaluate(found, BASELINE.read_text(encoding="utf-8"))
+    sources = {
+        f.relative_to(REPO).as_posix(): strip_comments(
+            f.read_text(encoding="utf-8", errors="replace")
+        )
+        for f in source_files(
+            REPO / "frontend",
+            {"node_modules", ".next", "out", "__tests__", "e2e", "generated", "scripts"},
+        )
+    }
+    errors = evaluate(found, BASELINE.read_text(encoding="utf-8"), sources, callers())
     for e in errors:
         print(e)
     print(f"unwired-route-guard: {len(found)} unwired routes, {len(errors)} problems")

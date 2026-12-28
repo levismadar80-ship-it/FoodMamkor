@@ -176,6 +176,7 @@ describe("Hebrew-matching consumers accept the code", () => {
   it("reserveErrorKey reads the max-two code and the legacy sentence", () => {
     const err = (detail) => ({ response: { status: 409, data: { detail } } });
     expect(reserveErrorKey(err({ code: "rescue_max_two_bags", message: "x" }))).toBe("errors.max_two");
+    expect(reserveErrorKey(err({ code: "rescue_too_many_reservations", message: "x" }))).toBe("errors.too_many");
     expect(reserveErrorKey(err("אפשר לשריין עד שני סלים"))).toBe("errors.max_two");
     expect(reserveErrorKey(err({ code: "other", message: "x" }))).toBe("errors.sold_out");
   });

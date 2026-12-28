@@ -1,16 +1,15 @@
 """MEH-52: Group buy endpoints — commit counter + price unlock."""
 
-from datetime import datetime
-from typing import Any, cast
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import selectinload, Session
 
-from app.limits import enforce_cap
 from app.auth import (
     get_current_user,
     get_current_user_optional,
+    require_verified_email,
     require_admin,
     require_producer,
     require_verified_producer,
@@ -18,8 +17,6 @@ from app.auth import (
 from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.rate_limit import limiter, public_read_key
-from app.services import approved_edit_moderation  # MEH-4184
-from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
 from app.schemas.schemas import (
     GroupBuyCommitRequest,
@@ -31,23 +28,11 @@ from app.schemas.schemas import (
 )
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
-from app.services.business_owner import owner_email
-from app.services import group_buy_pricing as pricing  # MEH-4416
 from app.services.prepay_refunds import (  # MEH-3897
-    Mail,
-    group_buy_cancel_mails,
     group_buy_leave_mails,
-    group_payers,
-    member_may_have_paid,
     queue_mails,
 )
-from app.services.group_buy_goal_flap import notify_back_at_goal, notify_below_goal
-from app.services.group_buy_notifications import (
-    notify_participant_joined,
-    send_cancelled_notifications,
-    send_funded_notifications,
-)
-from app.services import indexnow  # MEH-2852
+from app.services.group_buy_goal_flap import notify_below_goal
 from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services import group_buy_capacity as capacity  # MEH-3592
 from app.services import group_buy_no_show as no_show  # MEH-3735
@@ -56,25 +41,27 @@ from app.services.offer_supply import (
     is_group_buy_public,
     public_group_buys_query,
 )
-from app.services.group_buy_pickup_text import (
-    is_delivery_only,
-)  # MEH-3597
-from app.services.group_buy_pickup_place import (  # MEH-3610
-    location_out,
-    own_location,
-    pickup_text,
-)
-from app.services.producer_images import first_image  # MEH-3894
 from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.services.seller_details import (  # MEH-4467
     SellerDetails,
     group_buy_on_sale,
     seller_details,
-    seller_line,
 )
+from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
-from app.utils.money import format_price
+from app.listing_filters import PUBLIC_STATUS_TABS
 from app.api_errors import api_error_detail
+from app.services.group_buy_views import _enrich
+from app.services.group_buy_join_mails import (
+    _maybe_notify_funded,
+    _notify_late_joiner,
+    _confirm_join,
+)
+from app.services.group_buy_state import move
+from app.services.group_buy_writes import (
+    create_group_buy_for,
+    change_group_buy_status,
+)
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
@@ -83,87 +70,22 @@ admin_router = APIRouter(prefix="/admin/group-buys", tags=["admin-group-buys"])
 me_router = APIRouter(tags=["group-buys"])
 
 
-def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
-    commits_count = len(gb.commits)
-    base = {
-        "id": gb.id,
-        "producer_id": gb.producer_id,
-        "producer_name": gb.producer.name if gb.producer else None,
-        # MEH-2544: the card / page photo — the business's first image, the
-        # same pick as ProducerCard (images[0]). Read-only; a group buy has
-        # no image of its own.
-        # MEH-3894: the shared pick skips a blank first entry.
-        "producer_image_url": first_image(gb.producer.images) if gb.producer else None,
-        "title": gb.title,
-        "description": gb.description,
-        "product_name": gb.product_name,
-        "unit": gb.unit,
-        "price_per_unit_regular": gb.price_per_unit_regular,
-        "price_per_unit_group": gb.price_per_unit_group,
-        "min_participants": gb.min_participants,
-        "max_participants": gb.max_participants,
-        "deadline": gb.deadline,
-        "city": gb.city,
-        "fulfillment_note": gb.fulfillment_note,
-        "pickup_note": gb.pickup_note,
-        "delivery_note": gb.delivery_note,
-        "pickup_starts_at": gb.pickup_starts_at,  # MEH-3597
-        "pickup_ends_at": gb.pickup_ends_at,
-        "allergens": gb.allergens,  # MEH-3610
-        # A delivery-only group has no pickup place, even if one was saved.
-        "pickup_location": None
-        if _delivery_only(gb)
-        else location_out(gb.pickup_location),
-        "status": gb.status,
-        "commits_count": commits_count,
-        "outside_participants": gb.outside_participants or 0,  # MEH-4802
-        # MEH-3592: caps beyond people. units_left is a number, never a roster.
-        "max_units": gb.max_units,
-        "joins_closed": gb.joins_closed_at is not None,
-        "units_left": capacity.units_left(gb, sum(c.quantity or 0 for c in gb.commits)),
-        "created_at": gb.created_at,
-    }
-    # slk item 2 (MEH-4416): tiers, the price now, the next tier, and whether
-    # the payment link may show (server-side, so a stale client cannot open it).
-    units = pricing.committed_units(gb.commits)
-    tiers = pricing.tiers_of(gb)
-    base["price_tiers"] = [{"min_units": u, "price": p} for u, p in tiers] or None
-    base["final_price_per_unit"] = gb.final_price_per_unit
-    bulk = pricing.reachable_bulk(gb)
-    base["bulk_min_units"] = bulk[0] if bulk else None
-    base["bulk_price_per_unit"] = bulk[1] if bulk else None
-    base["current_unit_price"] = pricing.group_buy_unit_price(gb, units)
-    base["next_tier"] = pricing.next_tier(gb, units)
-    base["payment_open"] = pricing.payment_open(gb)
-    if current_user:
-        commit = next((c for c in gb.commits if c.user_id == current_user.id), None)
-        base["user_committed"] = commit is not None
-        base["user_commit"] = commit
-        base["user_waitlisted"] = capacity.is_waitlisted(gb, current_user.id)
-        base["refund_note"] = bool(
-            commit and gb.status == "cancelled" and member_may_have_paid(gb, commit)
-        )
-    else:
-        base["user_committed"] = False
-        base["user_commit"] = None
-        base["user_waitlisted"] = False
-    return base
-
+PUBLIC_LIST_LIMIT = 200
 
 # MEH-3128: the three tabs /group-buys shows (GroupBuysClient.jsx chips).
-PUBLIC_STATUS_TABS = ("open", "funded", "fulfilled")
 
 
 @router.get("", response_model=list[GroupBuyOut])
 @limiter.limit("120/minute", key_func=public_read_key)
 def list_group_buys(
     request: Request,
-    city: str | None = Query(None),
-    status: str = Query("open"),
+    city: str | None = Query(None, max_length=100),
+    status: str = Query("open", max_length=20),
     # MEH-2602: the business page lists that business's own open group buys.
     producer_id: UUID | None = Query(None),
     db: Session = Depends(get_db),
 ) -> list[GroupBuyOut] | list[dict[str, Any]]:
+    is_open = status == "open"
     q = group_buy_tab_query(db, status, city)
     if producer_id:
         q = q.filter(GroupBuy.producer_id == producer_id)
@@ -185,10 +107,12 @@ def list_group_buys(
             selectinload(GroupBuy.producer),
             selectinload(GroupBuy.pickup_location),  # MEH-3610: _enrich reads it
         )
-        .order_by(GroupBuy.deadline.asc())
+        # MEH-4900: past tabs only grow, so a page of them is the latest ones.
+        .order_by(GroupBuy.deadline.asc() if is_open else GroupBuy.deadline.desc())
+        .limit(PUBLIC_LIST_LIMIT)
         .all()
     )
-    return [_enrich(gb) for gb in items]
+    return [_enrich(gb) for gb in (items if is_open else reversed(items))]
 
 
 # DO NOT move this below `/{group_buy_id}` — FastAPI matches in declaration
@@ -242,6 +166,7 @@ def list_my_group_buys(
             "outside_units": gb.outside_units or 0,  # MEH-4802
         }
         for gb in items
+        if access.scope.covers_pickup_at(gb.pickup_location_id)
     ]
 
 
@@ -253,12 +178,7 @@ def get_group_buy(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_current_user_optional),
 ) -> GroupBuyDetail | dict[str, Any]:
-    gb = db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).first()
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
+    gb = group_or_404(db, group_buy_id)
     # MEH-2484: a stranger gets the SAME 404 when the business is not public,
     # so the row's existence does not leak. Owner and admin still see it.
     is_owner = bool(
@@ -296,131 +216,6 @@ def group_buy_seller(
     return seller_details(db, gb.producer)
 
 
-def _maybe_notify_funded(
-    gb: GroupBuy, db: Session, background_tasks: BackgroundTasks
-) -> None:
-    """MEH-1651: latch + queue the open->funded notification pair.
-
-    Guarded by `funded_notified_at IS NULL` — a one-way latch, so the
-    funded -> open -> funded flap around `min_participants` notifies exactly
-    once. Caller holds the `gb` row lock (MEH-773) and owns the commit; this
-    only stamps the marker in the same transaction, so the stamp and the
-    threshold crossing can never diverge.
-
-    Recipients are resolved HERE, while the request-scoped Session is open, and
-    handed to the background task as plain strings — a background task must
-    never touch `db`, which is closed once the response is sent.
-    """
-    if gb.funded_notified_at is not None:
-        # MEH-3311: back at the goal after a drop → participants hear it once,
-        # the business every time (MEH-4467).
-        notify_back_at_goal(db, gb, background_tasks)
-        return
-
-    # Requires the caller to have flushed the new commit, or the participant
-    # who triggered the funding is missing from their own notification.
-    participant_emails = [
-        email
-        for (email,) in db.query(User.email)
-        .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-        .filter(GroupBuyCommit.group_buy_id == gb.id)
-        .all()
-    ]
-    if not participant_emails:
-        # MEH-4802: the business's own off-site number opened the price and
-        # nobody joined here yet. No one to tell, and the one-time email must
-        # wait for them (the number may also be a typo).
-        return
-    owner_address = owner_email(db, gb.producer_id)
-
-    # MEH-1454: naive datetime. sa.DateTime() is naive and this module uses
-    # utc_now() throughout — an aware value here breaks comparisons.
-    gb.funded_notified_at = utc_now()
-
-    background_tasks.add_task(
-        send_funded_notifications,
-        owner_address,
-        participant_emails,
-        gb.title,
-        gb.producer.name if gb.producer else "",
-        str(gb.id),
-        str(gb.producer_id),
-        # MEH-2952: a test business's group buy mails nobody.
-        test_cause=bool(gb.producer and gb.producer.is_test),
-        pickup=pickup_text(gb),  # MEH-3597
-        joined=capacity.all_people(gb, len(participant_emails)),  # MEH-4802
-        seller=_group_seller_line(db, gb),
-    )
-
-
-def _delivery_only(gb: GroupBuy) -> bool:
-    return is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
-
-
-def _group_seller_line(db: Session, gb: GroupBuy) -> str:
-    # MEH-4467: read while the Session is open, handed on as text.
-    return seller_line(db, gb.producer) if gb.producer else ""
-
-
-def _notify_late_joiner(
-    db: Session, gb: GroupBuy, user: User, background_tasks: BackgroundTasks
-) -> None:
-    """MEH-3289: a join to an already-funded group gets the existing funded
-    email, to her alone. The group-wide send is latched (funded_notified_at,
-    MEH-1651) and never fires again, so without this she would never get the
-    «how to arrange your order» email the others got."""
-    if not user.email:
-        return
-    background_tasks.add_task(
-        send_funded_notifications,
-        None,
-        [str(user.email)],
-        str(gb.title),
-        gb.producer.name if gb.producer else "",
-        str(gb.id),
-        str(gb.producer_id),
-        test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
-        pickup=pickup_text(gb),  # MEH-3597
-        late_joiner=True,
-        seller=_group_seller_line(db, gb),
-    )
-
-
-def _confirm_join(  # noqa: PLR0913 — +db, for the seller's line
-    db: Session,
-    gb: GroupBuy,
-    user: User,
-    commit: GroupBuyCommit,
-    joined: int,
-    background_tasks: BackgroundTasks,
-) -> None:
-    """MEH-3591: a join that left the group below its goal gets a confirmation.
-
-    The other two branches above already email her (the funded email), so
-    this one never doubles it. Queued before the commit like the funded mail;
-    a failed commit raises and the task never runs.
-    """
-    # Unverified address: no mail. Otherwise join/leave in a loop on a
-    # registered-but-unverified victim address would mail it from our domain
-    # (fresh reviewer, MEH-3591).
-    if not user.email or not user.email_verified:
-        return
-    background_tasks.add_task(
-        notify_participant_joined,
-        str(user.email),
-        str(gb.title),
-        int(commit.quantity),
-        joined,
-        int(gb.min_participants),
-        cast(datetime, gb.deadline),
-        str(gb.id),
-        # MEH-2952: a test joiner sends nothing. A test business's group is
-        # not public (404 above), so no real join reaches here for one.
-        test_cause=bool(user.is_test),
-        seller=_group_seller_line(db, gb),
-    )
-
-
 @router.post("/{group_buy_id}/commit", status_code=201, response_model=None)
 @limiter.limit("20/minute")  # MEH-3022
 def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3022 added the slowapi request
@@ -428,7 +223,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     group_buy_id: UUID,
     data: GroupBuyCommitRequest,
     background_tasks: BackgroundTasks,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_verified_email),  # MEH-4900
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     # MEH-773: lock the group_buy row so concurrent commits serialize.
@@ -490,6 +285,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
             ),
         )
     capacity.refuse_unless_room(gb, current_count, current_units, 1, data.quantity)
+    capacity.refuse_many_changes(gb, current_user)  # MEH-4900
     # MEH-3592: a waitlisted visitor who joins leaves the waitlist.
     capacity.drop_from_waitlist(db, group_buy_id, current_user.id)
 
@@ -528,7 +324,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         # MEH-4467: a flap back over the goal is the business's mail too (its
         # own wording, group_buy_goal_flap). Its late-join mail (MEH-3592) is
         # for a group that stayed funded.
-        gb.status = "funded"  # type: ignore[assignment]
+        move(gb, "funded")
         _maybe_notify_funded(gb, db, background_tasks)
     else:
         joined = capacity.all_people(gb, new_count)
@@ -551,14 +347,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     # MEH-2436: lock the row like /commit and the owner's status change do.
     # Unlocked, a leave that read "funded" could write "open" over an owner's
     # cancel or fulfil committed in between, reopening a closed group buy.
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
-    )
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
+    gb = group_or_404(db, group_buy_id, lock=True)
     # MEH-2436: the owner can now close a group buy before its deadline; after
     # that, the list of who took part is a record, not something to edit.
     if gb.status not in ("open", "funded"):
@@ -599,7 +388,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     # Revert to open if we drop below min_participants
     remaining = len(gb.commits) - 1
     if gb.status == "funded" and not capacity.at_goal(gb, remaining):
-        gb.status = "open"  # type: ignore[assignment]
+        move(gb, "open")
         # DO NOT clear gb.funded_notified_at here (MEH-1651) — the status is
         #        allowed to flap, the notification is not. Clearing it re-arms
         #        the send, so re-crossing the threshold would re-spam every
@@ -612,139 +401,6 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     db.commit()
     queue_mails(background_tasks, refund)
     return {"detail": "ההצטרפות בוטלה"}
-
-
-def create_group_buy_for(
-    db: Session,
-    producer: Producer,
-    data: GroupBuyCreate,
-    *,
-    actor: User,
-    background_tasks: BackgroundTasks,
-) -> GroupBuy:
-    """Open a group buy for `producer`. MEH-2109: the ONE create path, for the
-    owner's POST /group-buys and her MCP tool (services/mcp_owner_group_buys.py),
-    so every rule below holds for both. `actor` is who pressed save; the caller
-    has already decided she may write for `producer`."""
-    if producer.status != "approved":
-        raise HTTPException(
-            status_code=403,
-            detail=api_error_detail(
-                "group_buy_approved_business_only",
-                "רק בעלי עסק מאושרים יכולים לפתוח קבוצת רכישה",
-            ),
-        )
-    # MEH-2459: a group buy is selling, and an organizer sells nothing
-    # (ADR-036). Same 403 shape as the status gate above; the public
-    # GET /group-buys serializes producer_name, so this is the one place an
-    # organizer could otherwise surface as a seller.
-    if producer.kind != "producer":
-        raise HTTPException(
-            status_code=403,
-            detail=api_error_detail(
-                "group_buy_organizer_not_allowed",
-                "מארגן שווקים ואירועים לא יכול לפתוח קבוצת רכישה",
-            ),
-        )
-    # MEH-3180: a paid tool. Open to everyone while billing is off.
-    capabilities.require_paid_tool(db, producer.id, "group_buy")
-
-    # MEH-3022: cap on group buys still running (open or funded).
-    enforce_cap(
-        db.query(GroupBuy)
-        .filter(
-            GroupBuy.producer_id == producer.id,
-            GroupBuy.status.in_(("open", "funded")),
-        )
-        .count(),
-        "group_buys",
-    )
-
-    if data.price_per_unit_group >= data.price_per_unit_regular:
-        raise HTTPException(
-            status_code=400,
-            detail=api_error_detail(
-                "group_buy_price_not_below_regular",
-                "מחיר קבוצתי חייב להיות נמוך מהמחיר הרגיל",
-            ),
-        )
-    if data.deadline <= utc_now():
-        raise HTTPException(
-            status_code=400,
-            detail=api_error_detail(
-                "group_buy_deadline_must_be_future", "המועד האחרון חייב להיות בעתיד"
-            ),
-        )
-    # MEH-4184: the AI text check, same as a product (422 on REJECTED).
-    approved_edit_moderation.check_item(
-        background_tasks,
-        producer,
-        None,
-        data.model_dump(),
-        "group_buy",
-        bool(producer.is_test or getattr(actor, "is_test", False)),
-    )
-
-    gb = GroupBuy(
-        producer_id=producer.id,
-        title=data.title,
-        description=data.description,
-        product_name=data.product_name,
-        unit=data.unit,
-        price_per_unit_regular=data.price_per_unit_regular,
-        price_per_unit_group=data.price_per_unit_group,
-        min_participants=data.min_participants,
-        max_participants=data.max_participants,
-        max_units=data.max_units,  # MEH-3592
-        deadline=data.deadline,
-        city=data.city or producer.city,
-        fulfillment_note=data.fulfillment_note,
-        pickup_note=data.pickup_note,
-        delivery_note=data.delivery_note,
-        pickup_starts_at=data.pickup_starts_at,  # MEH-3597
-        pickup_ends_at=data.pickup_ends_at,
-        allergens=data.allergens,  # MEH-3610
-        pickup_location_id=own_location(db, producer.id, data.pickup_location_id),
-        # slk item 2 (MEH-4416): validated in GroupBuyCreate; price as a
-        # string so JSONB keeps the two decimal places exactly.
-        price_tiers=[
-            {"min_units": t.min_units, "price": str(t.price)} for t in data.price_tiers
-        ]
-        if data.price_tiers
-        else None,
-        # MEH-4439: validated in GroupBuyCreate._bulk_price_whole.
-        bulk_min_units=data.bulk_min_units,
-        bulk_price_per_unit=data.bulk_price_per_unit,
-        status="open",
-    )
-    db.add(gb)
-    db.commit()
-    db.refresh(gb)
-
-    # MEH-2828: tell the people who saved this business (and kept the new
-    # toggle on) that it opened a group buy. Fired here only — on create, with
-    # the row committed and open — never on edit, funded or cancel. Same
-    # fan-out, channels and 24h cap as the other four alert types.
-    from app.routers.alerts import AlertContent, fire_alerts
-
-    background_tasks.add_task(
-        fire_alerts,
-        db,
-        producer.id,  # type: ignore[arg-type]
-        "new_group_buy",
-        AlertContent(
-            title=f"קבוצת רכישה חדשה: {gb.title}",
-            body=(
-                f"{producer.name}: {format_price(gb.price_per_unit_group)} "  # type: ignore[arg-type]
-                f"במקום {format_price(gb.price_per_unit_regular)}"  # type: ignore[arg-type]
-            ),
-            url=f"/group-buys/{gb.id}",
-        ),
-    )
-    # MEH-2852: a new public page — only from a live business (is_business).
-    if indexnow.is_public_business(producer):
-        indexnow.schedule(background_tasks, indexnow.group_buy_urls(gb.id))
-    return gb
 
 
 @router.post("", status_code=201, response_model=None)
@@ -770,124 +426,6 @@ def create_group_buy(
     return {"id": str(gb.id), "detail": "קבוצת הרכישה נוצרה בהצלחה"}
 
 
-# MEH-2436: what the business may do to its own group buy. Anything not listed
-# is a 409 — cancelled and fulfilled are final. Since MEH-2866 they are final
-# for an admin too: PATCH /admin/group-buys/{id}/status uses this same table.
-# "open → cancelled" covers both "cancel" before the deadline and "close" after
-# it: the row looks the same either way. An open group buy past its deadline
-# is closed by the daily job in services/group_buy_expiry.py (MEH-3287).
-OWNER_TRANSITIONS = frozenset(
-    {
-        ("open", "cancelled"),
-        ("funded", "fulfilled"),
-        ("funded", "cancelled"),
-    }
-)
-# MEH-2866 (Sapir 10/11, state-machine audit B): an admin moves a group buy by
-# exactly the same table. The admin route used to accept any of the four
-# statuses with no lock and no email, so a cancelled group could be reopened
-# after its participants were told it was cancelled. One table, two names.
-ADMIN_TRANSITIONS = OWNER_TRANSITIONS
-_REFUSED_TRANSITION = "אי אפשר לשנות את קבוצת הרכישה למצב הזה"
-
-
-def _refuse_unless_allowed(
-    gb: GroupBuy, new_status: str, expected_status: str | None, table: Any
-) -> None:
-    """Under the row lock: the state the caller saw, then the transition table.
-
-    Same 409 and wording for both (MEH-2489): either way the screen reloads
-    and shows the state the server holds.
-    """
-    if expected_status is not None and gb.status != expected_status:
-        raise HTTPException(
-            status_code=409,
-            detail=api_error_detail(
-                "group_buy_status_change_refused", _REFUSED_TRANSITION
-            ),
-        )
-    if (gb.status, new_status) not in table:
-        raise HTTPException(
-            status_code=409,
-            detail=api_error_detail(
-                "group_buy_status_change_refused", _REFUSED_TRANSITION
-            ),
-        )
-
-
-def _cancel_recipients(db: Session, gb: GroupBuy, actor_id: UUID) -> list[str]:
-    """Every participant's email, resolved while the session is open.
-
-    The actor is left out: she cancelled it, so she is not told that the
-    business cancelled it (an owner who joined her own group; an admin who
-    joined one).
-    """
-    return [
-        email
-        for (email,) in db.query(User.email)
-        .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-        .filter(GroupBuyCommit.group_buy_id == gb.id)
-        .filter(User.id != actor_id)
-        .all()
-    ]
-
-
-def change_group_buy_status(
-    db: Session,
-    gb: GroupBuy,
-    data: GroupBuyStatusUpdate,
-    *,
-    actor_id: UUID,
-    background_tasks: BackgroundTasks,
-) -> None:
-    """Move an owner's group buy by OWNER_TRANSITIONS, with its emails.
-    MEH-2109: the ONE owner path, for PATCH /group-buys/{id}/status and her
-    MCP tool. The caller holds the row lock and has checked ownership."""
-    _refuse_unless_allowed(gb, data.status, data.expected_status, OWNER_TRANSITIONS)
-
-    # MEH-2435 chunk 4: tell every participant the group was cancelled.
-    # Recipients are resolved here, while the session is open; the background
-    # task gets plain strings (as in _maybe_notify_funded). Sent once by
-    # construction: cancelled is final in OWNER_TRANSITIONS and this check ran
-    # under the row lock, so a repeat cancel is a 409 above and never gets here.
-    # An admin's cancel (admin route) sends the same email since MEH-2866.
-    participant_emails: list[str] = []
-    refund: list[Mail] = []
-    payers: list[str] = []
-    if data.status == "cancelled":
-        participant_emails = _cancel_recipients(db, gb, actor_id)
-        refund = group_buy_cancel_mails(db, gb, "owner")  # MEH-3897
-        payers = group_payers(db, gb)
-
-    title = gb.title
-    producer_name = gb.producer.name if gb.producer else ""
-    producer_is_test = bool(gb.producer and gb.producer.is_test)  # MEH-2952
-    is_public = indexnow.is_public_business(gb.producer)  # MEH-2852
-
-    gb.status = data.status  # type: ignore[assignment]
-    if data.status == "fulfilled":  # MEH-3179: each participant's order counts
-        billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
-    else:  # MEH-3180: it may have been counted while nobody had marked it
-        billing_ledger.take_back_group_buy(db, gb.commits)
-    db.commit()
-    # MEH-2852: cancelled / fulfilled — the public page changed.
-    if is_public:
-        indexnow.schedule(background_tasks, indexnow.group_buy_urls(gb.id))
-
-    queue_mails(background_tasks, refund)
-    if participant_emails:
-        background_tasks.add_task(
-            send_cancelled_notifications,
-            participant_emails,
-            title,  # type: ignore[arg-type]
-            producer_name,
-            str(gb.id),
-            test_cause=producer_is_test,
-            payers=payers,
-            producer_id=str(gb.producer_id),
-        )
-
-
 @router.patch("/{group_buy_id}/status", response_model=GroupBuyStatusOut)
 @limiter.limit("30/minute")
 def update_group_buy_status(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2449 added the cancel-email hop
@@ -907,14 +445,7 @@ def update_group_buy_status(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
 
     # Lock the row: a participant joining in the same instant can flip
     # open → funded, and the transition check must see the status it writes over.
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
-    )
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
+    gb = group_or_404(db, group_buy_id, lock=True)
     # IDOR (security.md): the group buy must belong to the caller's business.
     # A producer user with no business owns nothing.
     if current_user.producer_id is None or gb.producer_id != current_user.producer_id:
@@ -933,7 +464,9 @@ def update_group_buy_status(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     change_group_buy_status(
         db,
         gb,
-        data,
+        data.status,
+        data.expected_status,
+        by="owner",
         actor_id=current_user.id,  # type: ignore[arg-type]
         background_tasks=background_tasks,
     )
@@ -982,46 +515,14 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
                 "params": {"allowed": sorted(allowed)},
             },
         )
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
+    gb = group_or_404(db, group_buy_id, lock=True)
+    change_group_buy_status(
+        db,
+        gb,
+        status,
+        expected_status,
+        by="admin",
+        actor_id=admin.id,  # type: ignore[arg-type]
+        background_tasks=background_tasks,
     )
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
-    _refuse_unless_allowed(gb, status, expected_status, ADMIN_TRANSITIONS)
-
-    participant_emails: list[str] = []
-    refund: list[Mail] = []
-    payers: list[str] = []
-    if status == "cancelled":
-        participant_emails = _cancel_recipients(db, gb, admin.id)  # type: ignore[arg-type]
-        refund = group_buy_cancel_mails(db, gb, "admin")  # MEH-3897
-        payers = group_payers(db, gb)
-    title = gb.title
-    producer_name = gb.producer.name if gb.producer else ""
-    producer_is_test = bool(gb.producer and gb.producer.is_test)  # MEH-2952
-    is_public = indexnow.is_public_business(gb.producer)  # MEH-2852
-
-    gb.status = status  # type: ignore[assignment]
-    if status == "fulfilled":  # MEH-3179
-        billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
-    else:  # MEH-3180: it may have been counted while nobody had marked it
-        billing_ledger.take_back_group_buy(db, gb.commits)
-    db.commit()
-    if is_public:
-        indexnow.schedule(background_tasks, indexnow.group_buy_urls(gb.id))
-    queue_mails(background_tasks, refund)
-    if participant_emails:
-        background_tasks.add_task(
-            send_cancelled_notifications,
-            participant_emails,
-            title,  # type: ignore[arg-type]
-            producer_name,
-            str(group_buy_id),
-            test_cause=producer_is_test,
-            payers=payers,
-            producer_id=str(gb.producer_id),
-        )
     return {"detail": "סטטוס עודכן", "status": gb.status}

@@ -119,7 +119,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     // ends with «כל הקטגוריות» instead of a row of two pills.
     expect(screen.queryByTestId("home-map-link-inline")).toBeNull();
     expect(screen.queryByTestId("home-category-actions")).toBeNull();
-    expect(screen.getByTestId("home-filter-bar")).toHaveClass("max-lg:sticky");
+    expect(screen.getByTestId("home-filter-bar")).toHaveClass("sticky");
     expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
   });
 
@@ -138,7 +138,9 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
     const originalBar = screen.getByTestId("home-category-row");
     const stickyHost = screen.getByTestId("home-category-sticky");
-    expect(stickyHost).toHaveClass("max-lg:sticky", "h-0", "lg:hidden");
+    expect(stickyHost).toHaveClass("sticky", "h-0");
+    // Pinned on a computer too (Sapir 26/12), so no width may switch it off.
+    expect(stickyHost.className).not.toMatch(/lg:hidden|max-lg:sticky/);
     // The rail takes over while the photo captions still fill its height, in
     // the same place: no scroll with no categories, no pop over the first card.
     // The tiles' watcher and the end-of-results watcher clear the same rail.

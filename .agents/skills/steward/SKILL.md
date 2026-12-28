@@ -16,7 +16,7 @@ disable-model-invocation: true
 - **Red staging is not this PR's to fix.** Nothing merges into a red staging except the PR that fixes that red (rule 41); check whether a failure is also red on staging before changing code for it.
 - **Review comments:** answer or fix every reviewer and bot comment newer than the last push (rule 38). Hebrew in Python comments and Hebrew `detail=` strings stay; decline that comment, don't re-litigate (MEH-1823).
 - **Don't change user-facing Hebrew copy to satisfy a review** unless it is generic UI copy or in the card's approved table (rules 22, 38). Otherwise ask.
-- **After CI is green: a fresh reviewer subagent (rule 5a, testing.md)** on the diff, with `.claude/commands/adversarial-review.md` and the variants that fit as its checklist (narrow Sonnet passes on a RED-tier PR); fix or answer every finding in the PR.
-- **Few pushes and few PR edits.** Batch fixes into one push (each spends a Vercel deployment, rule 9); label and body edits on a ready PR each start a CI run, so batch them (rule 46). A PR touching `frontend/` or `backend/app` carries `run-e2e`.
+- **After CI is green, where rule 5a owes a review: a fresh reviewer subagent (testing.md)** on the diff, with `.claude/commands/adversarial-review.md` and the variants that fit as its checklist (narrow Sonnet passes on a RED-tier PR); fix or answer every finding in the PR.
+- **Few pushes and few PR edits.** Batch fixes into one push (each spends a Vercel deployment, rule 9); label and body edits on a ready PR each start a CI run, so batch them (rule 46). The merge queue runs E2E; `run-e2e` is only an early run (rule 40).
 - **Append-only logs never ride in a code PR:** `docs/CHANGELOG.md` and `HANDOFF.md` go in a docs-only PR (rule 31).
-- **A VRT baseline is a candidate:** open the PNG before accepting it. The vrt-update bot's push fires no workflows; push a follow-up commit yourself (CLAUDE.md).
+- **A VRT baseline is a candidate:** open the PNG before accepting it. If `vrt-update.yml` fell back to `GITHUB_TOKEN`, push a follow-up commit (CLAUDE.md).

@@ -211,6 +211,14 @@
 :is([role="dialog"], [aria-modal="true"]) :is(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
   overscroll-behavior: contain;
 }
+/* A box that scrolls inside the page (a filter panel, a product window, a long
+   list) gets a thin bar in the page's own line colour, not the wide grey one
+   Windows draws by default (Sapir 26/12). Zero specificity, so a row that hides
+   its bar still hides it. The page's own bar is left to the browser. */
+:where(.overflow-y-auto, .overflow-auto, .overflow-y-scroll, textarea) {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--color-fg-muted) / 0.45) transparent;
+}
 /* :where() keeps this at zero specificity, so a utility such as
    `touch-none` (ProductOrganizer's drag handle) still wins. */
 :where(a, button, input, select, textarea, label, summary, [role="button"]) {
@@ -226,9 +234,11 @@
    specificity, so such a utility on a control still wins.
    `[id]`: a link to a place on a page (`#order-products`, `#business`) had the
    same fault wherever nobody wrote a `scroll-mt-*` on its target: the heading
-   landed under the header. Any element with an id can be such a target. */
+   landed under the header. Any element with an id can be such a target.
+   --list-bar-h: a section whose own row of chips sticks under the tabs
+   (products by group) sets it to that row's height. */
 :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
-  scroll-margin-top: calc(var(--chrome-top, 82px) + max(4.5rem, var(--admin-strip-h, 0px) + var(--section-nav-h, 68px) + 4px));
+  scroll-margin-top: calc(var(--chrome-top, 82px) + max(4.5rem, var(--admin-strip-h, 0px) + var(--section-nav-h, 68px) + var(--list-bar-h, 0px) + 4px));
 }
 /* A field's name stands above it: with the room above alone, a form that jumped
    to its first wrong field showed the field and hid half its name. */
@@ -242,8 +252,15 @@
   :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: 0;
 }
-@media (max-width: 1023.98px) {
-  :where([data-top-bar="below-lg"])
+@media (min-width: 768px) {
+  :where([data-top-bar="from-md"])
+    :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
+    scroll-margin-top: 0;
+  }
+}
+
+@media (max-width: 767.98px) {
+  :where([data-top-bar="to-md"])
     :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
     scroll-margin-top: 0;
   }
@@ -292,6 +309,18 @@ html[dir="rtl"] {
    lines (line-clamp) is left out: the browser draws its «…» past the end of
    the last line, which for Hebrew set on the left is outside the box. */
 :where(html[dir="ltr"] [lang="he"]:not([dir], [class*="line-clamp-"])) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
+/* A name or a note cut to one line starts from its own first letter. Without
+   this a Latin name on the Hebrew site, and a Hebrew one on /en, loses its
+   beginning («…with walnuts and raisins»). Only for a line that is one name:
+   in a sentence of ours the page's direction is the right one. No isolate()
+   around the text: the direction is read from outside it.
+   Guard: frontend/__tests__/CutNameKeepsItsStart.test.js */
+.own-direction {
   unicode-bidi: plaintext;
   text-align: -webkit-match-parent;
   text-align: match-parent;
@@ -1059,7 +1088,13 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 /* MEH-4482: Leaflet draws its zoom buttons 30×30 on touch screens
    (leaflet.css `.leaflet-touch .leaflet-bar a`); a phone gets the 44px
    floor. One class more specific than Leaflet's rule, so no !important;
-   Leaflet writes no inline size on these links. Desktop keeps 30px. */
+   Leaflet writes no inline size on these links. From md up they get the
+   32px floor (docs/DESIGN.md «Interactive sizing minimums»). */
+.leaflet-container.leaflet-touch .leaflet-bar a {
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+}
 @media (max-width: 767.98px) {
   .leaflet-container.leaflet-touch .leaflet-bar a {
     width: 44px;
@@ -1939,7 +1974,10 @@ body:has([aria-modal="true"]:not(
   .enter-sheet { animation: enter-sheet 280ms cubic-bezier(0.32, 0.72, 0, 1); }
   .enter-dialog { animation: enter-dialog 200ms cubic-bezier(0.25, 1, 0.5, 1); }
   .enter-popover { animation: enter-popover 150ms cubic-bezier(0.25, 1, 0.5, 1); }
+  /* A wait shorter than this shows nothing, so a fast window does not flash. */
+  .enter-late { animation: enter-late 200ms ease-out 350ms backwards; }
 }
+@keyframes enter-late { from { opacity: 0; } }
 @keyframes enter-scrim { from { background-color: transparent; } }
 @keyframes enter-sheet { from { transform: translateY(100%); } }
 @keyframes enter-dialog { from { opacity: 0; scale: 0.96; } }
@@ -2047,14 +2085,16 @@ body:has([aria-modal="true"]:not(
 }
 
 /* Keep keyboard targets in the home results clear of the fixed chrome. */
+[data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
+  scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
+}
+/* The sticky rows themselves are already in view (see data-top-bar above). */
+[data-home-discovery] [data-top-bar] :is(a, button, input, [tabindex]):focus-visible {
+  scroll-margin-block-start: 0;
+}
 @media (max-width: 1023.98px) {
   [data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
-    scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
     scroll-margin-block-end: var(--bottom-inset, 5rem);
-  }
-  /* The sticky rows themselves are already in view (see data-top-bar above). */
-  [data-home-discovery] [data-top-bar] :is(a, button, input, [tabindex]):focus-visible {
-    scroll-margin-block-start: 0;
   }
 }
 
@@ -2083,9 +2123,6 @@ body:has([aria-modal="true"]:not(
   background: linear-gradient(rgb(0 0 0 / .7), rgb(0 0 0 / .64) 32px, rgb(0 0 0 / .45) 55px, transparent);
   pointer-events: none;
   z-index: var(--z-decor);
-}
-@media (width >= 1024px) {
-  [data-business-photo="gallery"]::after { content: none; }
 }
 [data-business-actions="photo"] .business-action:focus-visible,
 [data-card-action-surface][data-card-photo] > [data-card-heart]:focus-visible {
@@ -2123,12 +2160,7 @@ body:has([aria-modal="true"]:not(
   /* On the home route the hero/compact header already owns mobile filters.
      Decide on first paint, not after the client toolbar registers: the
      duplicate row otherwise disappears during hydration, moving the grid. */
-  body:has([data-home-search-header]) [data-home-filter-fallback],
-  body:has([data-discovery-chrome-route="/producers"]) [data-discovery-fallback="producers"],
-  body:has([data-discovery-chrome-route="/events"], [data-discovery-chrome-route="/experiences"]) [data-discovery-fallback="whats-on"],
-  body:has([data-discovery-chrome-route="/group-buys"]) [data-discovery-fallback="group-buys"],
-  body:has([data-discovery-chrome-route="/rescue"]) [data-discovery-fallback="rescue"],
-  body:has([data-discovery-chrome-route="/map"]) [data-discovery-fallback="map"] {
+  body:has([data-home-search-header]) [data-home-filter-fallback] {
     display: none;
   }
   /* On home the search bar lives in the page (HomeHero, sticky) and docks
@@ -2195,8 +2227,9 @@ body:has([aria-modal="true"]:not(
 }
 
 /* The directory's duplicate search is owned by the global Header at every
-   breakpoint. Keep native GET search when Javascript never starts. */
-html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
+   breakpoint. Keep native GET search when Javascript never starts; while it is
+   only slow, nothing is added above the filter row (lib/reveal-gate-inline.js). */
+html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
   display: none;
 }
 
@@ -2234,28 +2267,76 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
 }
 
 /* Align within each row only. Older browsers get the same card without the
-   alignment. The title and context flow as one block; only the photo
-   and the logistics row align with adjacent cards. */
-@supports (grid-template-rows: subgrid) {
-  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
-    :is([data-testid="producer-card"], [data-producer-card-cell]) {
+   alignment. Three shared rows: the photo, the words, the details (order,
+   price, time). A business card has four: its words are the name, then the
+   description down to the place line (`data-row-card-words`). It holds for
+   every `grid` of cards, so a new list needs nothing (Sapir 26/12: ten of
+   twelve business lists had been left out). A card says `data-row-card`, the
+   box under its photo `data-row-card-body` with two children. The card is the
+   grid's child, or its one wrapper's child. `data-row-card` may give the number
+   of rows: "4" a business, "2" a card with no photo. `data-card-caption` on the wrapper:
+   a line under the card. */
+/* Enlarged text on a phone: two business cards in a row hold about one word a
+   line, and names are cut to it. Below 8.25rem a card, the row holds one. At the
+   normal text size it stays two, down to a 320px screen. A side-scrolling row
+   (CardRail) keeps the widths it sets. */
+@media (max-width: 767px) {
+  .grid:not([data-card-rail]):has(
+      > [data-row-card="4"],
+      > :where(:not(.grid, .flex)) > [data-row-card="4"],
+      > [data-producer-card-skeleton]
+    ) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, 50% - 0.5rem)), 1fr));
+  }
+}
+[data-card-caption] {
+  display: flex;
+  flex-direction: column;
+}
+@supports (grid-template-rows: subgrid) and selector(:has(*)) {
+  .grid > [data-row-card],
+  .grid > :where(:not(.grid, .flex)):has(> [data-row-card]),
+  .grid > :where(:not(.grid, .flex)) > [data-row-card] {
     display: grid;
     grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
     row-gap: 0;
     height: auto;
   }
-  [data-testid="producers-grid"] > [data-producer-card-cell] > [data-testid="producer-card"] {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-    height: auto;
+  .grid > [data-row-card="2"] {
+    grid-row: span 2;
+    row-gap: 0.75rem;
   }
-  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-body"] {
+  .grid > [data-row-card="4"],
+  .grid > :where(:not(.grid, .flex)):has(> [data-row-card="4"]),
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] {
+    grid-row: span 4;
+  }
+  .grid > [data-card-caption]:has(> [data-row-card]) {
+    grid-row: span 5;
+  }
+  .grid > [data-row-card] > [data-row-card-body],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card] > [data-row-card-body] {
     display: grid;
     grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
+  }
+  .grid > [data-row-card="4"] > [data-row-card-body],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] > [data-row-card-body] {
+    grid-row: span 3;
+  }
+  .grid > [data-row-card="4"] > [data-row-card-body] > [data-row-card-words],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] > [data-row-card-body] > [data-row-card-words] {
+    display: grid;
+    grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+  /* A loading card beside loaded ones takes the same four rows. */
+  .grid > [data-producer-card-skeleton] {
+    grid-row: span 4;
   }
 }
 

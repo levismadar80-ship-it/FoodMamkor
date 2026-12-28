@@ -39,7 +39,7 @@
 Read .claude/rules/. Read HANDOFF.md. Read docs/DATA.md.
 
 <role>
-Engineer building MEH-XX on mehamakor.online.
+Engineer building MEH-XX on mehamakor.co.il.
 Stack: Next.js + FastAPI + Postgres. RTL Hebrew, feminine voice.
 </role>
 
@@ -136,7 +136,7 @@ works, and the edge cases (missing field, network error, race condition).
 Read .claude/rules/. Read HANDOFF.md. Read docs/DATA.md.
 
 <role>
-Engineer building MEH-103 (Reviews system) on mehamakor.online.
+Engineer building MEH-103 (Reviews system) on mehamakor.co.il.
 Stack: Next.js + FastAPI + Postgres. RTL Hebrew, feminine.
 </role>
 

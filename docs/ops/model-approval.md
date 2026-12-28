@@ -1,5 +1,8 @@
 # A model approves basic PRs
 
+Sapir, 25/12/2026: no more checks with Fable; Opus checks, with judgment. Fable
+only when she asks for it by name.
+
 Sapir, 24/12/2026: basic things should be checked and approved by a stronger
 model, by fixed rules, without asking her. She approved the split below. She
 first chose a trial week, and the same evening replaced it: «אני מעדיפה
@@ -10,7 +13,7 @@ OK is her approval. The right column still waits for her, and so does going live
 
 | A model decides | Stays with Sapir |
 |---|---|
-| Every design, new pages and new looks too (Fable only) | A new term, marketing text, a page she did not ask for |
+| Every design, new pages and new looks too (Opus) | A new term, marketing text, a page she did not ask for |
 | Layout fixes, a missing error or empty state | Money, terms, privacy |
 | Generic copy in buttons, errors and empty screens: labels, not a sentence already on the site, and nothing on a page that presents the site (home, about, join, pricing) | Changing or deleting data that exists, sign-in, security |
 | Tests and internal docs | Messages to businesses or customers; order totals; claims about a business (kosher, licence, allergens, reviews); admin screens |
@@ -34,8 +37,8 @@ is there. A hold with one more reason does not get that line.
 
 1. The thread that owns the PR runs `python scripts/pr/model-approval.py check <pr>`.
    SAPIR: ask her as usual.
-2. MODEL: start one fresh subagent on a stronger model than the author's
-   (`model: fable`), with the text of `… brief <pr>`, the diff and the before
+2. MODEL: start one fresh subagent on Opus
+   (`model: opus`), with the text of `… brief <pr>`, the diff and the before
    and after screenshots as image files, every changed screen at both widths. A
    claude.ai link is not enough: the judge cannot open it and must then answer
    ASK HER (tried 24/12). Never the author, never the author's opinion.
@@ -54,10 +57,10 @@ from that account cancels the OK, because it may be an objection. Any later push
 a merge from staging too, needs a new verdict. GitHub does not check this after
 the label is gone, so a thread that pushes puts the label back first.
 
-## Designs: Fable decides
+## Designs: Opus decides
 
 Sapir, 24/12/2026: «פייבל מאשר לבד יכול להיות עוד עיצובים שאישרתי ולא בדקתי». So
-Fable approves every design without her, and a design she approved earlier goes
+a model approves every design without her (Opus since 25/12), and a design she approved earlier goes
 through the same round and is not passed on that approval. All designs go through the thread
 "Improve site design by Emil's skill", which runs the round:
 
@@ -66,8 +69,9 @@ through the same round and is not passed on that approval. All designs go throug
 3. Pictures as image files: the phone screen by screen (390x844), the desktop,
    every changed state, next to a good page of ours. Not one long picture: PR
    7643 was approved from one on 24/12 and withdrawn minutes later.
-4. A PR on the model's side: the steps above. A PR that `check` calls SAPIR:
-   one fresh Fable subagent gets the text of `… look <pr>`, and its three lines
+4. A PR on the model's side: the steps above. A PR that `check` calls SAPIR: the design
+   thread looks itself (Opus); where it built the screen, or a second look is
+   needed, one fresh Opus subagent gets the text of `… look <pr>`, and its three lines
    go on the PR as a comment. FIX goes back to the thread that built it.
 5. A look OK answers the look and nothing else; `… answer <pr>` says whether it
    stands on the newest commit. If `check` named something that
@@ -119,4 +123,4 @@ Read 24/12/2026 in the owner's Chrome, as notes: Cursor's approval-agent docs
   on its history. Of 8 PRs where a person had raised something real, the model
   fully raised 1, partly 4, and missed 3, two of them in migrations or sign-in.
 - None of them says a model approves design, so the design rows here are ours, and
-  the weekly report shows Sapir what Fable approved and what it sent back.
+  the weekly report shows Sapir what the model approved and what it sent back.

@@ -100,6 +100,11 @@ describe("delivery and pickup", () => {
     );
   });
   it("a delivery-time range is plain text, with no invisible direction marks", () => {
+    const daily = md({ offers_delivery: true, delivery_areas: [{ ...area("חיפה"), delivery_days: [], delivery_day: "כל יום" }] });
+    expect(daily).toContain("המשלוחים יוצאים כל יום");
+    expect(daily).not.toContain("ביום כל יום");
+    const short = md({ offers_delivery: true, delivery_areas: [{ ...area("חיפה"), delivery_days: [], delivery_day: "א׳" }] });
+    expect(short).toContain("ביום א׳");
     const body = md({ offers_delivery: true, delivery_areas: [area("חיפה")], delivery_days_min: 3, delivery_days_max: 5 });
     expect(body).toContain("3–5");
     expect(body).not.toMatch(/[\u2066\u2069]/);
@@ -259,4 +264,15 @@ describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
     const products = Array.from({ length: 40 }, (_, i) => product({ name: `מוצר ${i}` }));
     expect(facts({ products })[0].lines).toHaveLength(40);
   });
+});
+
+it("names the delivery and pickup days in English on the English page", () => {
+  const body = md({
+    offers_delivery: true,
+    delivery_areas: [{ city: "חיפה", delivery_days: ["שני", "חמישי"] }],
+    locations: [{ kind: "pickup", label: "Market", pickup_days: ["שלישי"] }],
+  }, "en");
+  expect(body).toContain("Monday, Thursday");
+  expect(body).toContain("Pickup on Tuesday");
+  expect(body).not.toMatch(/שני|שלישי|חמישי/);
 });

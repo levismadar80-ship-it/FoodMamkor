@@ -20,6 +20,9 @@ describe("safeInternalRedirect (MEH-810)", () => {
       "javascript:alert(1)", // scheme, no leading slash
       "evil.com", // no leading slash
       "", // empty
+      "/x/..//evil.com", // resolves to //evil.com
+      "/.//evil.com",
+      "/%2e//evil.com",
     ]) {
       expect(safeInternalRedirect(hostile)).toBe("/");
     }

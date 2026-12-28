@@ -52,6 +52,7 @@ def participant_emails(
         db.query(User.email)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
+        .filter(User.email_verified.is_(True))  # MEH-4900: an address she proved
     )
     if leaving_user_id is not None:
         query = query.filter(User.id != leaving_user_id)
@@ -108,8 +109,8 @@ def send_below_goal_emails(  # noqa: PLR0913 — keyword facts of one email
     url = f"{settings.frontend_url}/group-buys/{group_buy_id}"
     body = (
         "שלום,\n\n"
-        f"{what}, ועכשיו יש בה פחות "
-        "משתתפים מהמינימום. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
+        f"{what}, ועכשיו חסרים "
+        "בה מצטרפים. המחיר הקבוצתי ייפתח שוב כשהקבוצה תחזור ליעד, "
         "ונעדכן אתכם כשזה יקרה.\n\n"
         f"ההצטרפות שלכם נשארת בתוקף.\n\nלדף הקבוצה: {url}\n\n"
         "בברכה,\nצוות מהמקור"
