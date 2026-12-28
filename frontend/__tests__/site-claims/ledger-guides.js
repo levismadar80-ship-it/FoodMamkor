@@ -115,7 +115,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.reviews.a": {
-    sha: "796ab182afdf",
+    sha: "510d8e02a1a0",
     claims: [
       { says: "a review needs a signed-in account", check: "pytest:tests/test_reviews.py::test_post_review_requires_auth" },
       { says: "only someone who contacted the business can write one", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
@@ -612,7 +612,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.delivery_days.body.s5": {
-    sha: "f27d3ce8ff54",
+    sha: "74c8ffbed17c",
     claims: [
       { says: "the public page payload carries no street address", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
       { says: "the field is «דיוק» with the value «משוער»", check: () => he.settings.locations.form.precision_label === "דיוק" && he.settings.locations.form.precision_approximate === "משוער" },
@@ -793,7 +793,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_body": {
-    sha: "2b70a0f08729",
+    sha: "5255dbca76fe",
     claims: [
       { says: "the ready message is headed «מה יש השבוע»", check: () => he.dashboard.producer.orders.share.message.title.startsWith("מה יש השבוע") },
       { says: "it names products, days and the link", check: "vitest:__tests__/WeeklyMenuShare.test.jsx::names the business, each product with its price, the days and the link" },
@@ -1140,4 +1140,63 @@ export const GUIDE_CLAIMS = {
       { says: "at the goal the business and every participant are told, with a link to the business", check: "pytest:tests/_test_group_buys_api__p02.py::TestFundedNotificationDispatch::test_funded_notifies_both_sides_with_matching_count" },
     ],
   },
+  "about_badges.groups.admin-verified.intro": {
+    sha: "b689babef51c",
+    claims: [
+      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "group_buys_guide.answer_too_many_a": {
+    sha: "71109ee88187",
+    claims: [
+      { says: "a full group takes names for a waiting list, and only then", check: "pytest:tests/test_meh3592_group_buy_capacity.py::test_waitlist_only_when_full_and_a_leave_offers_the_first_in_line" },
+    ],
+  },
+  "mcp_docs.sections.business.limits": {
+    sha: "59761e0a456f",
+    claims: [
+      { says: "every page field is decided, writable or not, for the assistant", check: "pytest:tests/test_meh2109_owner_mcp_write_parity.py::test_every_page_field_the_dashboard_saves_is_decided_for_the_assistant" },
+      { says: "the connection can be ended from the account", check: "pytest:tests/test_meh2109_connected_apps.py::test_disconnect_ends_the_token" },
+    ],
+  },
+  "orders_guide.setup_4_body": {
+    sha: "c4a7f770ba82",
+    claims: [
+      { says: "ordering is on once the switch is saved", check: "pytest:tests/test_owner_mcp_order_settings.py::test_ordering_switches_on_only_after_the_confirm" },
+    ],
+  },
+  "diet_pages.pages.gluten_free.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.lactose_free.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.no_added_sugar.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.vegan.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.vegetarian.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "guides.business_story.body.s6.i2": { sha: "d18b7be54130", noClaim: "writing advice; it says nothing about the site" },
+  "guides.product_pricing.body.s0.i2": { sha: "5a5f0024e846", noClaim: "arithmetic for the owner's own price (hourly wage / 60 x minutes); it says nothing about the site" },
+  "help.cancel.other_body": { sha: "6020a1cf962a", noClaim: "what to write and to whom; a person here passes the request on, no code does" },
+  "kashrut.badges.mehadrin.tooltip": { sha: "979813bed4dc", noClaim: "what the word means; it says nothing about the site" },
 };
