@@ -3972,7 +3972,7 @@
       "save": {
         "confirm_prefix": "האם לשמור את השינויים הבאים?",
         "saving": "בשמירה…",
-        "submit": "שמירת הגדרות",
+        "submit": "שמירת חג ושישי",
         "nothing_to_save_title": "אין שינויים לשמירה",
         "unsaved_count": "{count, plural, one {שינוי אחד לא שמור} two {שני שינויים לא שמורים} other {{count} שינויים לא שמורים}}"
       },
