@@ -423,10 +423,15 @@ def attach_takes_site_orders(
     db: Session, result: Any, producer: Producer, viewer: User | None = None
 ) -> None:
     """Set `takes_site_orders` on a business page payload (takes_site_orders).
-    Left at its default while the site flag is off."""
+    Left at its default while the site flag is off.
+
+    With it, the hours before the handover an agreed order can still be
+    cancelled, for the page's «עד מתי אפשר לבטל הזמנה?»; None when no orders are taken."""
     if not product_orders_enabled():
         return
     result.takes_site_orders = takes_site_orders(db, producer, viewer)
+    row = order_settings(db, producer.id) if result.takes_site_orders else None
+    result.order_cancel_cutoff_hours = row.cancel_cutoff_hours if row else None
 
 
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
