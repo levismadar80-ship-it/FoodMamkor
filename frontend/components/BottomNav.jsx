@@ -28,8 +28,8 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { isHubPath, opportunitiesHref } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useOpportunitiesTab } from "@/lib/use-opportunities-tab";
-import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { useListMap } from "@/lib/card-view";
+import { useFill, useTappedPlace } from "@/lib/use-bar-mark";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
@@ -55,9 +55,10 @@ const BAR_CLEARANCE = "calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0
  * Floating mobile tab bar: the tabs in one pill, the cart in a circle of its own
  * beside it (Sapir 28/12/2026; solid, without glass or blur). Its
  * measures and movement follow a recording of the bar Sapir likes: 60px high, a
- * 50px grey fill under the open tab that glides in from the side of the last one,
- * and a bar that swells a little under the finger. Site destinations and icons are independent of the
- * presentation. One local tint capsule marks the selected tab, with no scroll-
+ * 50px grey fill under the open tab, and a bar that swells a little under the
+ * finger. The fill glides from the last tab to the new one at the tap, without
+ * waiting for the page (lib/use-bar-mark.js). Site destinations and icons are
+ * independent of the presentation. One local tint capsule marks the selected tab, with no scroll-
  * driven changes. Every tab shows its word under the icon, at every scroll
  * position: Sapir read a tab bar without words as a fault (MEH-4059, 06/12), and
  * asked for them again after Nielsen Norman's advice to name every navigation
@@ -139,6 +140,7 @@ export default function BottomNav() {
     rescue: useHubNavGate("rescue"),
   };
 
+  const [tapped, tap] = useTappedPlace(pathname);
   const listMap = useListMap();
   /** @param {{ id: string, href: string }} tab */
   const isActive = ({ id, href }) => {
@@ -290,32 +292,12 @@ export default function BottomNav() {
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
       active ? "text-text" : "text-fg-muted",
     ].join(" ");
-  const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(isActive);
+  /** @param {{ id: string, href: string }} tab */
+  const isMarked = (tab) => !sheetOpen && (tapped ? tapped === tab.id : isActive(tab));
+  const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(isMarked);
   const slotCount = destinations.length + 1;
-  // The fill glides in from the side of the last tab and appears on the way,
-  // while the bar settles from its swell; before paint, so it never flashes at the
-  // new place first. A tab that joins the bar moves the fill without a glide. `translate` adds to the `transform` that holds the
-  // fill's place, and none of this is a layout shift.
-  const fillRef = useRef(/** @type {HTMLSpanElement | null} */ (null));
-  const last = useRef({ index: selectedIndex, slots: slotCount });
-  useLayoutEffect(() => {
-    const { index: from, slots } = last.current;
-    last.current = { index: selectedIndex, slots: slotCount };
-    if (slots !== slotCount) return;
-    const fill = fillRef.current;
-    if (!fill?.animate || from < 0 || from === selectedIndex) return;
-    if (prefersReducedMotion()) return;
-    const side = Math.sign(from - selectedIndex) * (getComputedStyle(fill).direction === "rtl" ? -1 : 1);
-    fill.animate([{ translate: `${side * 100}%` }, { translate: "0px" }], {
-      duration: 420,
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-    });
-    fill.animate([{ opacity: 0 }, { opacity: 0, offset: 0.2 }, { opacity: 1 }], { duration: 420 });
-    fill.closest("[data-bottom-nav-pill]")?.animate([{ transform: "scale(1.032, 1.04)" }, { transform: "none" }], {
-      duration: 200,
-      easing: "ease-out",
-    });
-  }, [selectedIndex, slotCount]);
+  const fill = useFill(selectedIndex);
+  const onCart = pathname === "/cart";
   const slotWidth = `calc(100% / ${slotCount})`;
 
   // MEH-1202: on /producer/[id] the StickyContactBar ("שליחת הודעה", z-[598],
@@ -376,30 +358,26 @@ export default function BottomNav() {
           {/* One moving background, not one fading background per icon. The
               absolute track shares the links' padding. Logical start follows
               RTL automatically. */}
-          {selectedIndex >= 0 && (
-            <span key={slotCount} className="pointer-events-none absolute inset-0" aria-hidden="true">
+          {fill.index >= 0 && (
+            <span key={`${slotCount}-${fill.run}`} className="pointer-events-none absolute inset-0" aria-hidden="true">
               <span
-                ref={fillRef}
                 data-bottom-nav-indicator=""
-                data-selected-index={selectedIndex}
+                data-selected-index={fill.shown ? fill.index : undefined}
                 // By transform, not inset: each inset frame was a layout shift (spec 74).
-                className="absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1]"
+                className={`absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1] motion-safe:transition motion-safe:duration-300 motion-safe:ease-quart ${fill.shown ? "" : "opacity-0"}`}
                 style={{
                   inlineSize: slotWidth,
-                  transform: `translateX(calc(var(--bottom-nav-dir) * ${selectedIndex} * 100%))`,
+                  transform: `translateX(calc(var(--bottom-nav-dir) * ${fill.index} * 100%))`,
                 }}
               >
-                {/* Under a finger the fill leaves at once and waits a moment before
-                    it comes back, so a page that opens at once shows it only
-                    at the new tab. */}
-                <span className="absolute inset-0 nav-open-fill rounded-full transition-opacity delay-150 duration-200 group-has-[:active]/pill:opacity-0 group-has-[:active]/pill:delay-0 group-has-[:active]/pill:duration-[70ms]" />
+                <span className={`absolute inset-0 nav-open-fill rounded-full ${fill.run ? "motion-safe:animate-[enter-late_300ms_ease-out]" : ""}`} />
               </span>
             </span>
           )}
           {destinations.map((tab) => {
             const active = isActive(tab);
             const Icon = tab.Icon;
-            const selected = active && !sheetOpen;
+            const selected = isMarked(tab);
             return (
               <div
                 key={tab.id}
@@ -411,6 +389,7 @@ export default function BottomNav() {
                   // MEH-3628: load the page from the first touch (Sapir 21/11);
                   // not the tab already open.
                   {...(active ? {} : intent(tab.href))}
+                  onNavigate={() => tap(tab.id, active)}
                   className={tabCls(selected)}
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}
@@ -457,7 +436,7 @@ export default function BottomNav() {
           </div>
           </div>
           </FloatingShape>
-          <BottomNavCart current={pathname === "/cart"} open={pathname === "/cart" && !sheetOpen} />
+          <BottomNavCart current={onCart} open={!sheetOpen && (tapped ? tapped === "cart" : onCart)} onNavigate={() => tap("cart", onCart)} />
           <span data-parse-end="" hidden />
         </nav>
       </div>
