@@ -495,10 +495,10 @@ def request_producer_review(
 ) -> dict[str, Any]:
     """Producer-initiated "I'm done — please re-check" ping (MEH-1236).
 
-    Notification-only: NO schema change. The `requested_changes` /
-    `changes_requested_at` columns are deliberately left untouched (they are
-    admin-owned; only approve/reject/request-changes in admin.py write them) —
-    this closes the resubmit loop without inventing a "resubmitted" DB state.
+    The `requested_changes` / `changes_requested_at` columns are deliberately
+    left untouched (they are admin-owned; only approve/reject/request-changes
+    in admin.py write them). MEH-4467: `changes_done_at` records that she
+    answered them, which stops the reminders (services/changes_reminder.py).
 
     Pending-only: mirrors admin.request_producer_changes:599 — a re-review
     request only makes sense while the producer is still in the approval queue,
@@ -609,6 +609,10 @@ def request_producer_review(
             "resubmission_count": new_count,
         }
 
+    if producer.requested_changes:
+        # MEH-4467: it is the admin's turn again; the reminders stop here.
+        producer.changes_done_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        db.commit()
     background_tasks.add_task(
         notify_admin_producer_resubmit,
         producer.name,  # type: ignore[arg-type]

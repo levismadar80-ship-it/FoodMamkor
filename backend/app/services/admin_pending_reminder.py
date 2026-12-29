@@ -26,6 +26,7 @@ from sqlalchemy import exists
 from sqlalchemy.orm import Session
 
 from app.models.models import Producer, User
+from app.services.changes_reminder import owner_owes_changes
 from app.utils.clock import business_days_waiting
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ class WaitingBusiness:
     name: str
     city: str | None
     days: int
+    owners_turn: bool = False  # MEH-4467: we asked for changes, she has not answered
 
 
 def find_overdue(db: Session, *, now: datetime | None = None) -> list[WaitingBusiness]:
@@ -47,7 +49,8 @@ def find_overdue(db: Session, *, now: datetime | None = None) -> list[WaitingBus
 
     Oldest first. The anchor is `resubmitted_at or submitted_for_review_at or
     created_at`, exactly as `admin_producer_reads.attach_aging` computes the admin badge, so the
-    email and the queue never disagree about a number.
+    email and the queue never disagree about a number. A business that owes us
+    changes is counted from the day we asked (MEH-4467).
     """
     test_owner = exists().where(User.producer_id == Producer.id, User.is_test.is_(True))
     rows = (
@@ -66,10 +69,14 @@ def find_overdue(db: Session, *, now: datetime | None = None) -> list[WaitingBus
             days=business_days_waiting(
                 cast(
                     "datetime | None",
-                    p.resubmitted_at or p.submitted_for_review_at or p.created_at,
+                    (owner_owes_changes(p) and p.changes_requested_at)
+                    or p.resubmitted_at
+                    or p.submitted_for_review_at
+                    or p.created_at,
                 ),
                 now=now,
             ),
+            owners_turn=owner_owes_changes(p),
         )
         for p in rows
     ]

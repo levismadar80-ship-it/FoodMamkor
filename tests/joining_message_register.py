@@ -117,24 +117,13 @@ class Silence:
 
 
 SILENCE = {
-    "draft": Silence(
-        {1: "submit_nudge", 3: "submit_nudge", 7: "submit_nudge"},
-        admin_asked=False,
-        gap=Gap("owner", "after day 7 a draft stays a draft and nobody hears"),
-    ),
+    "draft": Silence({day: "submit_nudge" for day in (1, 3, 7, 30)}, admin_asked=False),
     "pending": Silence({1: "pending_nudge"}, admin_asked=True),
     "changes": Silence(
-        {1: "pending_nudge"},
+        {1: "pending_nudge", 3: "changes_reminder", 10: "changes_reminder"},
         admin_asked=True,
-        gap=Gap(
-            "admin",
-            "the digest says it waits for an approval while it waits for the owner, "
-            "who gets no reminder",
-        ),
     ),
-    "rejected": Silence(
-        {}, admin_asked=False, gap=Gap("owner", "one email, no reminder she can fix it")
-    ),
+    "rejected": Silence({}, admin_asked=False),
     "inactive": Silence({}, admin_asked=False),
     "approved": Silence(
         {2: "onboarding_2", 5: "onboarding_3", 10: "onboarding_4", 30: "onboarding_5"},
@@ -303,7 +292,9 @@ ELSEWHERE: dict[str, Says | No | Gap] = {
 JOB_STEPS: dict[str, str | No | Gap] = {
     # the 12:00 job (startup._run_followup_job)
     "send_due_followups": "the four emails after an approval (SILENCE: approved)",
+    "send_changes_reminders": "a business that owes us changes (SILENCE: changes)",
     "send_pending_nudges": "the reminders of a draft (SILENCE: draft)",
+    "send_holiday_hours_emails": No("a page that is live"),
     "send_freshness_emails": No("a page that is live and was not touched"),
     "send_stale_digest": No("the same pages, to the admin"),
     "check_signup_fill": No("sign-ups to events"),

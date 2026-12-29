@@ -26,8 +26,11 @@ from app.main import app
 from app.models.models import Producer
 from app.rate_limit import limiter
 from app.services import admin_digest, email_outbox
+from app.services import owner_email_prefs as prefs
 from app.services.email_log import EMAIL_KINDS
 from app.services.onboarding_followup import send_due_followups
+from app.services.admin_digest import _overdue_lines
+from app.services.changes_reminder import send_changes_reminders
 from app.services.pending_nudge import send_pending_nudges
 from app.utils.clock import utc_now
 from conftest import auth_header, make_submit_ready_producer, make_user
@@ -113,6 +116,7 @@ def _business(db, state):
         producer.submitted_for_review_at = utc_now()
     if state == "changes":
         producer.requested_changes = "יש להעלות לפחות תמונה אחת"
+        producer.changes_requested_at = utc_now()
     if state == "rejected":
         producer.rejection_reason = REASON
     db.commit()
@@ -205,6 +209,7 @@ def test_sixty_days_in_which_nobody_answers(state, db, sent):
         sent.clear()
         send_due_followups(db)
         send_pending_nudges(db)
+        send_changes_reminders(db)
         admin_digest.send_morning_digest(db)
         for to, kind, _ in sent:
             if to == address:
@@ -240,13 +245,19 @@ def test_every_route_a_business_joins_through_says_who_hears():
 
 
 def _imported_by(path, function):
+    """What a job imports, itself or through a `_run_…` step of its own file."""
     tree = ast.parse((BACKEND / path).read_text(encoding="utf-8"))
-    body = next(
-        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function
-    )
+    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    called = {
+        node.func.id
+        for node in ast.walk(functions[function])
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    steps = {name for name in called & set(functions) if name.startswith("_run_")}
     return {
         alias.name
-        for node in ast.walk(body)
+        for name in {function} | steps
+        for node in ast.walk(functions[name])
         if isinstance(node, ast.ImportFrom)
         for alias in node.names
     }
@@ -328,3 +339,71 @@ def test_a_gap_and_a_no_say_why():
     print(f"\n{len(everything) - len(gaps)} of {len(everything)} answered; missing:")
     for where, gap in gaps:
         print(f"  {where} -> {gap.who}: {gap.why}")
+
+
+# --- a request for changes, until the owner answers it ------------------------
+
+
+def _asked_for_changes(db, days_ago):
+    producer, owner = _business(db, "changes")
+    producer.changes_requested_at = utc_now() - timedelta(days=days_ago)
+    db.commit()
+    return producer, owner
+
+
+@pytest.mark.parametrize(
+    "days_ago, sends",
+    [(2.9, 0), (3.1, 1), (9.9, 1), (10.1, 1), (16.9, 1), (17.1, 0), (90, 0)],
+)
+def test_the_reminder_of_changes_has_a_window(days_ago, sends, db, sent):
+    """A request older than the feature is never reminded out of nowhere."""
+    _asked_for_changes(db, days_ago)
+    assert (send_changes_reminders(db), len(sent)) == (sends, sends)
+    assert (send_changes_reminders(db), len(sent)) == (0, sends), "twice in a day"
+
+
+def test_the_reminder_of_changes_says_what_and_where(db, sent):
+    producer, owner = _asked_for_changes(db, 4)
+    send_changes_reminders(db)
+    [(to, kind, words)] = sent
+    assert (to, kind) == (owner.email, "changes_reminder")
+    subject, body = words.split("\n", 1)
+    assert subject == f'הבקשה של "{producer.name}" מחכה לכמה פרטים'
+    for part in (producer.requested_changes, "/producer/dashboard", "«שליחה לבדיקה»"):
+        assert part in body
+
+
+def test_done_moves_the_turn_and_a_new_request_moves_it_back(client, db, sent):
+    producer, owner = _asked_for_changes(db, 11)
+    producer_id = producer.id
+
+    def lines():
+        return [line.split(":")[0] for line in _overdue_lines(db, None)]
+
+    waits_for_us = "בתי עסק שמחכים לאישור יותר מיומיים"
+    waits_for_her = "בתי עסק שביקשנו מהם תיקונים ועוד לא חזרו"
+    producer.submitted_for_review_at = utc_now() - timedelta(days=20)
+    db.commit()
+    assert lines() == [waits_for_her]
+
+    done = client.post("/producers/me/request-review", headers=auth_header(owner))
+    assert done.is_success
+    db.expire_all()
+    sent.clear()
+    assert (send_changes_reminders(db), sent) == (0, [])
+    assert lines() == [waits_for_us]
+
+    asked = _call(client, db, ROUTE_OF["the admin asks for changes"], producer, owner)
+    assert asked.is_success
+    for _ in range(4):
+        _a_day_passes(db, producer_id)
+    sent.clear()
+    assert send_changes_reminders(db) == 1
+    assert lines() == [waits_for_her]
+
+
+def test_an_owner_who_stopped_the_tips_gets_no_reminder(db, sent):
+    producer, _ = _asked_for_changes(db, 4)
+    prefs.opt_out(producer, prefs.TIPS)
+    db.commit()
+    assert (send_changes_reminders(db), sent) == (0, [])

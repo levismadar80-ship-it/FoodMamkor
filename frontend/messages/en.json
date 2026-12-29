@@ -4355,6 +4355,7 @@
         "page_freshness": "Request to check the page is up to date",
         "pending_nudge": "Reminder to finish signing up",
         "submit_nudge": "Reminder to send the shop for review",
+        "changes_reminder": "Reminder to finish the changes",
         "weekly_summary": "Weekly business summary",
         "onboarding_2": "New business tips, email 2",
         "onboarding_3": "New business tips, email 3",

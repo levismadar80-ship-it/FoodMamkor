@@ -722,6 +722,8 @@ producers.availability_confirmed_at	business	a business page
 producers.availability_state	business	a business page
 producers.availability_status	business	a business page
 producers.avg_rating	business	a business page
+producers.changes_done_at	business	a business page
+producers.changes_reminder_sent_at	business	a business page
 producers.changes_requested_at	business	a business page
 producers.city	business	a business page
 producers.claim_link_sent_at	business	a business page

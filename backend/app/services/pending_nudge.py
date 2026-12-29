@@ -2,7 +2,7 @@
 Module:   pending_nudge
 Purpose:  Daily-scheduler entry point for the nudge emails sent to a business
           that registered but has not reached the review queue. A DRAFT gets a
-          behavioural sequence at day 1 / 3 / 7; every other nudgeable status
+          behavioural sequence at day 1 / 3 / 7 / 30; every other nudgeable status
           keeps a single day-1 send. Each email names exactly what that
           business is missing and links to the dashboard; a draft that misses
           nothing is told that only the submit button is left (MEH-4467).
@@ -11,7 +11,7 @@ Touches:  reads producers + users via SQLAlchemy Session; writes
           app.services.email.send_email (Resend, fail-open).
 Does NOT: hold the scheduler instance (that lives in app.startup); decide what
           is missing (that is submission_gate — this module owns only the
-          COPY); nudge past day 7; touch app.services.onboarding_followup,
+          COPY); nudge past day 30; touch app.services.onboarding_followup,
           which is frozen under MEH-1587 and stays approved-only.
 Related:  backend/app/services/submission_gate.py (what is missing),
           backend/app/services/onboarding_followup.py (the module this
@@ -111,7 +111,11 @@ _NUDGE_AFTER = timedelta(hours=24)
 # times would be chasing someone for work she has already done.
 #
 # Ordered ascending; `_due_mark` reads it highest-first.
-_DRAFT_MARK_DAYS: tuple[int, ...] = (1, 3, 7)
+# MEH-4467: and once more at day 30, the last (Sapir, 30/12/2026). Only within a
+# week of the mark: the words say «a month ago».
+_LAST_MARK = 30
+_LAST_MARK_LATE_BY = timedelta(days=7)
+_DRAFT_MARK_DAYS: tuple[int, ...] = (1, 3, 7, _LAST_MARK)
 _LEGACY_MARK_DAYS: tuple[int, ...] = (1,)
 
 
@@ -170,6 +174,25 @@ _BODY = """\
 
 צריך עזרה או משהו לא ברור? אפשר פשוט לענות למייל הזה, וכל מייל נקרא.
 
+צוות מהמקור
+"""
+
+# LOCKED: approved word for word by Sapir, 30/12/2026 (MEH-4467).
+_SUBJECT_LAST = '"{name}" עוד לא באתר'
+_BODY_LAST = """\
+{greeting}
+
+לפני חודש התחלתם להצטרף למהמקור. הפרטים שמילאתם שמורים.
+
+כדי לשלוח לבדיקה נשאר:
+
+{missing_items}
+
+להמשך: {frontend_url}/producer/dashboard
+
+זו התזכורת האחרונה שלנו על זה.
+
+בברכה,
 צוות מהמקור
 """
 
@@ -391,6 +414,10 @@ def _due_mark(producer: Producer, now: datetime) -> int | None:
     for days in reversed(marks):
         if now - created < timedelta(days=days):
             continue
+        if days == _LAST_MARK and now - created >= (
+            timedelta(days=days) + _LAST_MARK_LATE_BY
+        ):
+            continue
         if sent is None or sent < created + timedelta(days=days):
             return days
         # Reached this mark and already sent at or after it. Lower marks are
@@ -434,6 +461,15 @@ def _build_email(
     )
 
 
+def _build_last_email(first_name: str, name: str, items: list[str]) -> tuple[str, str]:
+    """(subject, body) of day 30."""
+    return _SUBJECT_LAST.format(name=" ".join(name.split())), _BODY_LAST.format(
+        greeting=f"שלום {first_name}," if first_name else "שלום,",
+        missing_items="\n".join(items),
+        frontend_url=settings.frontend_url,
+    )
+
+
 def _build_submit_email(
     first_name: str, name: str, *, host_page: bool = False
 ) -> tuple[str, str]:
@@ -456,7 +492,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
     email it exactly what is missing, and stamp `email_pending_nudge_sent_at`.
     Returns {"sent": n, "stamped_nothing_missing": n}.
 
-    MEH-2111 — the send is now a SEQUENCE for drafts (day 1 / 3 / 7) and stays
+    MEH-2111 — the send is now a SEQUENCE for drafts (day 1 / 3 / 7 / 30) and stays
     a single day-1 send for every other nudgeable status. `_due_mark` owns that
     decision and the exactly-once-per-mark argument; read it first, because the
     rest of this function is unchanged mechanics.
@@ -510,7 +546,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
     # interval arithmetic for each of three marks; keeping the decision in one
     # readable Python function is worth re-scanning a bounded set of drafts.
     #
-    # The cost is that a fully-nudged draft (past day 7) is re-fetched daily and
+    # The cost is that a fully-nudged draft (past day 30) is re-fetched daily and
     # rejected. That is a comparison against two columns already on the row —
     # `_due_mark` runs BEFORE anything touches relations or queries for the
     # User, so a not-due producer costs no additional I/O. Stated rather than
@@ -571,6 +607,8 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                     str(p.name),
                     host_page=host_page,
                 )
+            elif mark == _LAST_MARK:
+                subject, body = _build_last_email(first_name, str(p.name), items)
             else:
                 subject, body = _build_email(
                     first_name,

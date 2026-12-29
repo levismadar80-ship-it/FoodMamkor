@@ -809,6 +809,9 @@ class Producer(ProducerNotificationColumns, Base):
     # exposure via ProducerAdminOut. Paired migration: a1b2c3d4e5f6.
     requested_changes = Column(Text, nullable=True)
     changes_requested_at = Column(DateTime(timezone=True), nullable=True)
+    # MEH-4467: she said «done» / was reminded; an older stamp is of an older request
+    changes_done_at = Column(DateTime(timezone=True), nullable=True)
+    changes_reminder_sent_at = Column(DateTime(timezone=True), nullable=True)
     # MEH-539: timestamps for the 4 onboarding follow-up emails (Day 2 / 5 /
     # 10 / 30). NULL = not yet sent — non-null is the durable "delivered to
     # Resend" record. Scheduler (APScheduler, daily) reads created_at +

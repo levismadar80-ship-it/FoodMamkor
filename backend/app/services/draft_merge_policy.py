@@ -109,6 +109,8 @@ OWNER_WINS = (
     # neither re-nudged nor reset to a first submission.
     "requested_changes",
     "changes_requested_at",
+    "changes_done_at",
+    "changes_reminder_sent_at",
     "resubmission_count",
     "resubmitted_at",
     "rejection_reason",

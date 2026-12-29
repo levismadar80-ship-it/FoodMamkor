@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1477 columns.
+113 tables, 1479 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -98,7 +98,7 @@
 | `producer_staff` | 15 | producer_locations, producers, users |
 | `producer_unanswered_topics_monthly` | 6 | producers |
 | `producer_whatsapp_clicks` | 7 | producers, users |
-| `producers` | 153 | products, users |
+| `producers` | 155 | products, users |
 | `product_option_groups` | 10 | producers |
 | `product_option_links` | 5 | product_option_groups, products |
 | `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
@@ -2174,6 +2174,8 @@
 | `owner_invite_code_attempts` | `INTEGER` | yes |  |  | business |
 | `requested_changes` | `TEXT` | yes |  |  | business |
 | `changes_requested_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_done_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `changes_reminder_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_2_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_3_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `email_followup_4_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |

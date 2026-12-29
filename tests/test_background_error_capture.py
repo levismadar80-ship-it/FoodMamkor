@@ -204,6 +204,9 @@ def test_scheduler_job_failures_are_captured(
         "app.services.pending_nudge.send_pending_nudges",
         lambda _db: {"sent": 0, "stamped_nothing_missing": 0},
     )
+    monkeypatch.setattr(
+        "app.services.changes_reminder.send_changes_reminders", lambda _db: 0
+    )
     # MEH-3699: the Sunday signup fill-rate check queries the DB on Sundays
     # only; stubbed for the same reason as the nudge pass above, or this test
     # picks up a second capture from the _FakeSession one day a week.

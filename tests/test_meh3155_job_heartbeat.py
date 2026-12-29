@@ -63,6 +63,7 @@ def _stub_services(monkeypatch):
         analytics_rollup,
         auto_reply_watchdog,
         billing_start_signal,
+        changes_reminder,
         group_buy_expiry,
         group_buy_pickup_reminder,
         onboarding_followup,
@@ -86,6 +87,7 @@ def _stub_services(monkeypatch):
         billing_start_signal, "send_billing_start_signal", lambda db: False
     )
     monkeypatch.setattr(pending_nudge, "send_pending_nudges", lambda db: {})
+    monkeypatch.setattr(changes_reminder, "send_changes_reminders", lambda db: 0)
     monkeypatch.setattr(auto_reply_watchdog, "run_watchdog", lambda db: {})
     monkeypatch.setattr(analytics_rollup, "run_rollup", lambda db: {})
     monkeypatch.setattr(retention_purge, "run_purge", lambda db: {})
