@@ -9,7 +9,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
@@ -58,10 +58,9 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
-import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
+import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821: the ⋮ holds every move but the next step
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
-import Pressable from "@/components/ui/Pressable";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
@@ -134,6 +133,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
+  const tWorkshopForm = useTranslations("experiences.new"); // «min above max», one key
   // MEH-3751 follow-up (04/12): a pasted post fills the fields as a draft;
   // nothing is saved until she presses create. A drafted note answers «איך
   // מקבלים», so its required-message goes, as a typed one would.
@@ -149,7 +149,15 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
     form.price_per_unit_regular !== "" &&
     form.price_per_unit_group !== "" &&
     Number(form.price_per_unit_group) >= Number(form.price_per_unit_regular);
-  const missing = useMissingFields([{ id: "group-buy-price-group", problem: priceInvalid && t("price_helper") }]);
+  // The server's rule (GroupBuyCreate._goal_within_the_caps): a cap below the
+  // goal is a group that can only fail. Each participant takes a unit at least.
+  const belowGoal = (cap) => cap !== "" && form.min_participants !== "" && Number(cap) < Number(form.min_participants);
+  const capProblem = (cap) => belowGoal(cap) && tWorkshopForm("error_min_above_max");
+  const missing = useMissingFields([
+    { id: "group-buy-price-group", problem: priceInvalid && t("price_helper") },
+    { id: "group-buy-max-participants", problem: capProblem(form.max_participants) },
+    { id: "group-buy-max-units", problem: capProblem(form.max_units) },
+  ]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -325,6 +333,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("max_participants")}
           placeholder={t("max_placeholder")}
           dir="ltr"
+          id="group-buy-max-participants"
+          error={missing.of("group-buy-max-participants")}
         />
         {/* MEH-3592: a units cap — one buyer could otherwise take all 100. */}
         <Input
@@ -335,6 +345,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           onChange={set("max_units")}
           placeholder={t("max_units_placeholder")}
           dir="ltr"
+          id="group-buy-max-units"
+          error={missing.of("group-buy-max-units")}
         />
         <GroupBuyPriceTiersFields rows={tierRows} onChange={setExtra("tierRows")} open={tiersOpen} onOpen={() => setExtra("tiersOpen")(true)} />
         <GroupBuyBulkPriceFields value={bulk} onChange={setExtra("bulk")} />
@@ -538,6 +550,7 @@ export default function ProducerGroupBuysPage() {
   const tWhat = useTranslations("whats_this");
   const tJoin = useTranslations("join");
   const locale = useLocale();
+  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -700,14 +713,24 @@ export default function ProducerGroupBuysPage() {
     const actions = ownerActions(gb, deadlinePassed);
     const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
     const pct = Math.min(100, Math.round((joined / gb.min_participants) * 100));
+    const publicHref = `/group-buys/${gb.id}?preview=1`;
     const viewLink = (
       <Link
-        href={`/group-buys/${gb.id}?preview=1`}
+        href={publicHref}
         className={buttonLook("outlined", "sm")}
       >
         {t("view_public")}
       </Link>
     );
+    // One button per card: the next step when there is one, else the public
+    // page. Everything else is in the ⋮ (Sapir 26/12/2026, MEH-4821).
+    const nextStep = actions.find((a) => a !== "cancel");
+    const rowMenu = [
+      ...(nextStep ? [{ key: "view", label: t("view_public"), onSelect: () => router.push(publicHref) }] : []),
+      ...actions
+        .filter((a) => a !== nextStep)
+        .map((a) => ({ key: a, label: tActions(a), onSelect: () => openAction(gb, a), tone: /** @type {"danger"} */ ("danger"), testId: `group-buy-action-${a}` })),
+    ];
     const showSettings = (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= new Date();
     const showPickups =
       (gb.status === "funded" || gb.status === "fulfilled") &&
@@ -731,31 +754,16 @@ export default function ProducerGroupBuysPage() {
               <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
             )}
           </div>
-          <div className="flex shrink-0 max-w-[60%] items-start gap-1">
+          <div className="flex shrink-0 max-w-full flex-wrap items-start justify-end gap-1">
             <StatePill tone={deadlinePassed ? "neutral" : STATUS_TONE[gb.status]}>
               {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
             </StatePill>
-            {actions.includes("deliver") && actions.length > 1 && (
+            {rowMenu.length > 0 && (
               <span className="-mt-3 -me-3">
               <AdminRowMenu
                 touch
                 ariaLabel={tQ("menu_aria", { item: gb.title })}
-                items={actions
-                  .filter((a) => a !== "deliver")
-                  .map((a) => ({
-                    key: a,
-                    label: tActions(a),
-                    // The item unmounts with the menu, so the dialog
-                    // would record <body> as its opener; put focus
-                    // back on this card's ⋮ first so «חזרה» returns there.
-                    onSelect: () => {
-                      /** @type {HTMLElement | null} */ (
-                        document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
-                      )?.focus();
-                      openAction(gb, a);
-                    },
-                    tone: /** @type {"danger"} */ ("danger"),
-                  }))}
+                items={rowMenu}
               />
               </span>
             )}
@@ -811,33 +819,17 @@ export default function ProducerGroupBuysPage() {
         {/* MEH-3735: codes and «נמסר» / «לא הגיע» once the goal was reached. */}
         {showPickups && <GroupBuyPickupList gb={gb} />}
         {actions.length > 0 && (
-          // MEH-4467: the moves share their row with the public-page link, so a
-          // lone «סגירת הקבוצה» no longer sits by itself under a divider.
           <div
             data-testid="group-buy-actions"
             className={`mt-2 ${showSettings || showPickups ? "pt-4 border-t border-border" : ""}`}
           >
-            {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
-                («ביטול הקבוצה») sit in a ⋮ at the end of the title
-                row, so both buttons fill the card; a lone cancel/close stays a visible button, after
-                the public page and as wide as it. */}
             <ActionRow>
-              {actions.includes("deliver") && (
-                <Button size="sm" data-testid="group-buy-action-deliver" onClick={() => openAction(gb, "deliver")}>
-                  {tActions("deliver")}
+              {nextStep ? (
+                // «סגירת הקבוצה» ends it with nothing sold: the only button, but not a green one.
+                <Button size="sm" variant={nextStep === "close" ? "outlined" : "primary"} data-testid={`group-buy-action-${nextStep}`} onClick={() => openAction(gb, nextStep)}>
+                  {tActions(nextStep)}
                 </Button>
-              )}
-              {viewLink}
-              {!actions.includes("deliver") && actions.map((action) => (
-                <Pressable
-                  key={action}
-                  data-testid={`group-buy-action-${action}`}
-                  onClick={() => openAction(gb, action)}
-                  className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
-                >
-                  {tActions(action)}
-                </Pressable>
-              ))}
+              ) : viewLink}
             </ActionRow>
           </div>
         )}
@@ -848,32 +840,36 @@ export default function ProducerGroupBuysPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       {/* MEH-4467: the heading gets its own full-width row (at 390 it
-          wrapped beside the button); the create button and the guide link
-          share the row under it. */}
+          wrapped beside the button). MEH-4821: the two explanations share one
+          row under it, and the create button has its own row. */}
       <div className="mb-2">
         {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
         <BackLink href="/producer/dashboard/tools" label={t("back")} />
         <PageTitle kind="tool" className="mt-1">{t("heading")}</PageTitle>
-        {/* MEH-1115: what a group buy is, under the page heading. */}
-        <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+        {/* MEH-1115: what a group buy is, under the page heading. Beside it,
+            MEH-4316: how to open one, in plain words (/join/group-buys). */}
+        <WhatsThis
+          content={tWhat("group_buy")}
+          testId="whats-this-group-buy"
+          beside={<ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />}
+        />
       </div>
-      {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
-          when the button unmounts. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-touch">
-        {/* MEH-1420: hide the header toggle in the approved empty state so the
-            EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
-            in recipes/page.js:85). The button returns once a group exists, or
-            while the form is open (rendering as "close"). MEH-1655: also hidden
-            while loading (items === null) — it used to render then jump to the
-            EmptyState CTA on an empty result.
-            MEH-1709: notApproved is no longer the exception that kept a
-            *disabled* button + a separate aria-describedby hint (MEH-1350 /
-            MEH-1165). A muted control that does nothing is the only thing that
-            looks pressable on that screen (NN/g). The button is now absent
-            while unapproved, and the why-locked string moved into the
-            EmptyState description below — so the explanation still has a
-            home and nothing on screen invites a dead press. */}
-        {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
+      {/* MEH-1420: hide the header toggle in the approved empty state so the
+          EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
+          in recipes/page.js:85). The button returns once a group exists, or
+          while the form is open (rendering as "close"). MEH-1655: also hidden
+          while loading (items === null) — it used to render then jump to the
+          EmptyState CTA on an empty result.
+          MEH-1709: notApproved is no longer the exception that kept a
+          *disabled* button + a separate aria-describedby hint (MEH-1350 /
+          MEH-1165). A muted control that does nothing is the only thing that
+          looks pressable on that screen (NN/g). The button is now absent
+          while unapproved, and the why-locked string moved into the
+          EmptyState description below — so the explanation still has a
+          home and nothing on screen invites a dead press.
+          MEH-4821: no button, no row, so nothing leaves a blank gap. */}
+      {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
+        <div className="mb-6">
           <Button
             onClick={() => setShowForm((v) => !v)}
             variant="primary" size="sm" className="w-full sm:w-auto"
@@ -881,11 +877,8 @@ export default function ProducerGroupBuysPage() {
           >
             {showForm ? t("btn_close_form") : t("form.heading")}
           </Button>
-        )}
-        {/* MEH-4316: how group buys work, in plain words (/join/group-buys).
-            MEH-4467: a plain link after the main button, not a second button. */}
-        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
-      </div>
+        </div>
+      )}
 
       {/* MEH-1165: why-locked hint (availability-card idiom,
           dashboard/page.js:457-461).
@@ -898,7 +891,7 @@ export default function ProducerGroupBuysPage() {
       {notApproved && items !== null && items.length > 0 && (
         <p
           data-testid="group-buy-approval-hint"
-          className="text-xs text-fg-muted -mt-3 mb-6"
+          className="text-xs text-fg-muted mb-6"
         >
           {t("approval_required_hint")}
         </p>

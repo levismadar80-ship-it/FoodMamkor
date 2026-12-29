@@ -304,7 +304,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const requests: import("@playwright/test").Request[] = [];
     page.on("request", (r) => requests.push(r));
     await page.goto("/group-buys");
-    await settledField(page, "group-buys-info");
+    await settledField(page, "hub-faq-link-list");
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
     /* eslint-disable playwright/no-conditional-in-test -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
     // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city

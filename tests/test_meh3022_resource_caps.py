@@ -57,7 +57,7 @@ _SPEC.loader.exec_module(am)
 
 from app import limits  # noqa: E402
 from app.database import Base  # noqa: E402
-from app.models.models import Event, Product  # noqa: E402
+from app.models.models import Event, Experience, Product  # noqa: E402
 from app.rate_limit import limiter  # noqa: E402
 from app.utils.clock import israel_today  # noqa: E402
 from conftest import auth_header, make_producer, make_user  # noqa: E402
@@ -544,3 +544,58 @@ def test_delivery_cities_over_cap_is_refused_in_hebrew(client, db):
     )
     assert r.status_code == 422
     assert limits.DELIVERY_CITIES_DETAIL in r.text
+
+
+def test_a_past_workshop_moved_to_a_new_date_meets_the_cap(client, db):
+    """MEH-4467: 30 upcoming and one past; giving the past one a new date, or
+    making it regular, would have made 31."""
+    user, _producer = _owner(db)
+    today = israel_today()
+
+    def workshop(title, day):
+        ex = Experience(
+            title=title,
+            description="לשים בצק יחד",
+            category="workshop",
+            host_user_id=user.id,
+            status="approved",
+            event_date=day,
+        )
+        db.add(ex)
+        return ex
+
+    past = workshop("סדנה שהייתה", today - timedelta(days=20))
+    rejected = workshop("סדנה שנדחתה", today + timedelta(days=9))
+    rejected.status = "rejected"
+    cap = limits.CAPS["experiences"]
+    rows = [workshop(f"סדנה {i}", today + timedelta(days=i + 2)) for i in range(cap)]
+    db.commit()
+    day = (today + timedelta(days=5)).isoformat()
+    for change in ({"event_date": day}, {"is_recurring": True}):
+        r = client.put(f"/experiences/{past.id}", json=change, headers=auth_header(user))
+        assert r.status_code == 409, r.text
+    # A rejected one holds no slot, and an edit sends it back to review.
+    r = client.put(
+        f"/experiences/{rejected.id}",
+        json={"title": "סדנה בשם חדש"},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 409, r.text
+    # Cancelling it leaves it rejected, so the cap has nothing to say.
+    r = client.put(
+        f"/experiences/{rejected.id}",
+        json={"is_active": False},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 200, r.text
+    # One that already holds a slot moves freely, and a free slot is usable.
+    ok = client.put(
+        f"/experiences/{rows[0].id}", json={"event_date": day}, headers=auth_header(user)
+    )
+    assert ok.status_code == 200, ok.text
+    db.delete(db.get(Experience, rows[1].id))
+    db.commit()
+    ok = client.put(
+        f"/experiences/{past.id}", json={"event_date": day}, headers=auth_header(user)
+    )
+    assert ok.status_code == 200, ok.text

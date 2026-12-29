@@ -31,7 +31,6 @@
 12 backend/app/routers/producer_staff.py
 1 backend/app/routers/producers.py
 1 backend/app/routers/product_describe.py
-1 backend/app/routers/product_order_buyer.py
 1 backend/app/routers/product_order_notes.py
 4 backend/app/routers/product_order_offer.py
 3 backend/app/routers/product_restock.py
@@ -67,7 +66,7 @@
 4 backend/app/services/producer_me_writes.py
 1 backend/app/services/product_import.py
 7 backend/app/services/product_order_actions.py
-3 backend/app/services/product_order_create.py
+2 backend/app/services/product_order_create.py
 2 backend/app/services/product_order_guards.py
 3 backend/app/services/product_order_phone.py
 5 backend/app/services/product_order_repeat.py

@@ -39,8 +39,9 @@ from app.services.rescue_emails import (
     render_reservation_email,
 )
 from app.services.rescue_reads import order_timing
-from app.utils.clock import ISRAEL_TZ
+from app.utils.clock import ISRAEL_TZ, israel_day_start
 from app.services.address_line import address_line  # MEH-3959
+from app.sentry import one_row
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +64,6 @@ def _israel_utc(day: date, at: time) -> datetime:
     """`at` on `day` on the Israel clock, as the naive UTC the columns store."""
     start = datetime.combine(day, at, tzinfo=ISRAEL_TZ)
     return start.astimezone(timezone.utc)
-
-
-def _day_start_utc(today: date) -> datetime:
-    """00:00 on the Israel clock, as the naive UTC the columns store."""
-    return _israel_utc(today, time.min)
 
 
 def _orders_query(db: Session, day: date, now: datetime) -> Query[RescueOrder]:
@@ -96,7 +92,7 @@ def _due_orders(db: Session, today: date, now: datetime) -> list[RescueOrder]:
         _orders_query(db, today, now)
         .filter(
             RescueOffer.pickup_end > _israel_utc(today, MORNING_RUN_AT),
-            RescueOrder.created_at < _day_start_utc(today),
+            RescueOrder.created_at < israel_day_start(today),
         )
         .all()
     )
@@ -152,7 +148,7 @@ def _already_ran(db: Session, kind: str, today: date) -> bool:
     return (
         db.query(EmailOutbox.id)
         .filter(
-            EmailOutbox.kind == kind, EmailOutbox.created_at >= _day_start_utc(today)
+            EmailOutbox.kind == kind, EmailOutbox.created_at >= israel_day_start(today)
         )
         .first()
         is not None
@@ -164,26 +160,28 @@ def _queue(
 ) -> int:
     queued = 0
     for order in due:
-        user = order.user
-        location = order.offer.location
-        if (
-            user is None
-            or not user.email
-            or location is None
-            or location.producer is None
-        ):
-            continue
-        card = _reminder_card(order, now)
-        name = " ".join(card.producer_name.split())
-        subject, body, html = render_reservation_email(
-            card, subject=f"{subject_start}{name}"
-        )
-        # MEH-2952: a test business or a test buyer queues nothing.
-        test_cause = bool(location.producer.is_test or user.is_test)
-        enqueue_email(
-            db, kind, user.email, subject, body, html=html, test_cause=test_cause
-        )
-        queued += 0 if test_cause else 1
+        with one_row(db, kind, str(order.id)):
+            user = order.user
+            location = order.offer.location
+            if (
+                user is None
+                or not user.email
+                or location is None
+                or location.producer is None
+            ):
+                continue
+            card = _reminder_card(order, now)
+            name = " ".join(card.producer_name.split())
+            subject, body, html = render_reservation_email(
+                card, subject=f"{subject_start}{name}"
+            )
+            # MEH-2952: a test business or a test buyer queues nothing.
+            test_cause = bool(location.producer.is_test or user.is_test)
+            enqueue_email(
+                db, kind, user.email, subject, body, html=html, test_cause=test_cause
+            )
+            db.flush()
+            queued += 0 if test_cause else 1
     return queued
 
 

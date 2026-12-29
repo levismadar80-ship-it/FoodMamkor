@@ -15,6 +15,7 @@ import { factsToConfirm } from "@/lib/business-twin-facts";
 import { producerPath } from "@/lib/producer-path";
 import { ProducerDetailSchema } from "@/lib/schemas";
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
+import { knownLocale } from "@/i18n/languages";
 
 /** Null when the shop is not public, has nothing to show, or the read failed:
  * the question then stands alone, as before.
@@ -29,6 +30,6 @@ export async function readShopFacts(id, locale) {
   }
   const href = shop && producerPath(shop);
   if (!href) return null;
-  const facts = factsToConfirm(shop, locale === "en" ? "en" : "he", new Date());
+  const facts = factsToConfirm(shop, knownLocale(locale), new Date());
   return facts.length > 0 ? { facts, href } : null;
 }

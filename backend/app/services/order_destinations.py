@@ -1,14 +1,14 @@
 """
 Module:   order_destinations
-Purpose:  The one way a business's order destination is added or removed,
-          for the admin routes (verified at once, the admin attests) and the
-          owner's routes (waits for the person on it to confirm, ADR-045 §2).
+Purpose:  The one way a business's order destination is added or removed. A
+          new one waits for the person on it to confirm (ADR-045 §2).
 Touches:  producer_order_destinations.
 Does NOT: send anything (order_destination_outbox.py), or run the person's
           confirmation (order_destination_verify.py). Does NOT check who is
           calling: each router does that first.
-Related:  routers/admin_order_destinations.py · routers/producer_me_order_destinations.py
-History:  MEH-4432 (moved out of the admin router so both callers share it).
+Related:  routers/producer_me_order_destinations.py
+History:  MEH-4432 (moved out of the admin router so both callers share it) · MEH-4856
+          (the admin routes are gone; the owner is the only caller).
 """
 
 import re
@@ -129,10 +129,9 @@ def create(
     db: Session,
     producer: Producer,
     data: OrderDestinationCreate,
-    verified_at: datetime | None,
 ) -> ProducerOrderDestination:
-    """Add a destination after every check; commits. `verified_at` is now for
-    an admin's add (the attestation) and None for an owner's (ADR-045 §2)."""
+    """Add a destination after every check; commits. It receives no order
+    until the person on it confirms (`verified_at` stays None, ADR-045 §2)."""
     producer_id = cast(UUID, producer.id)
     address = canonical_address(data.channel, data.address)
     if address in _owner_addresses(db, producer):
@@ -155,7 +154,6 @@ def create(
         address=address,
         label=(data.label or "").strip() or None,
         step=data.step,
-        verified_at=verified_at,
     )
     set_scope(db, producer_id, dest, data)
     db.add(dest)

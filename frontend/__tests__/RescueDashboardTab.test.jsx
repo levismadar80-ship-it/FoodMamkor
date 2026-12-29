@@ -89,6 +89,9 @@ async function openItems() {
 }
 const openMore = () => fireEvent.click(screen.getByTestId("rescue-publish-more"));
 
+// MEH-4821: «לא הגיע» sits in the row's ⋮.
+const openRowMenu = async () => fireEvent.click(await screen.findByRole("button", { name: /^אפשרויות/ }));
+
 // MEH-3180: the reminder about an unmarked bag sends the business here.
 describe("a past bag nobody marked", () => {
   it("shows its date and can be marked «לא הגיע»", async () => {
@@ -98,6 +101,7 @@ describe("a past bag nobody marked", () => {
     ]);
     render(<RescueTab />);
     expect((await screen.findByTestId("rescue-today-line")).textContent).toContain("05.01.2026 · ");
+    await openRowMenu();
     fireEvent.click(screen.getByTestId("rescue-order-noshow"));
     confirmAsked(post);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/old/no-show"));
@@ -158,20 +162,21 @@ describe("«לא הגיע» and the pickup window", () => {
     mockOrders([order()]);
     render(<RescueTab />);
     await screen.findByTestId("rescue-order-hand");
-    expect(screen.queryByTestId("rescue-order-noshow")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^אפשרויות/ })).toBeNull();
   });
 
   it("is offered once the window has closed", async () => {
     mockOrders([order({ pickup_end: new Date(Date.now() - 60_000).toISOString() })]);
     render(<RescueTab />);
-    const btn = await screen.findByTestId("rescue-order-noshow");
-    expect(btn.disabled).toBe(false);
+    await openRowMenu();
+    expect(screen.getByTestId("rescue-order-noshow")).not.toHaveAttribute("aria-disabled");
   });
 
   it("marking a no-show posts to the no_show route", async () => {
     mockOrders([order({ pickup_end: new Date(Date.now() - 60_000).toISOString() })]);
     render(<RescueTab />);
-    fireEvent.click(await screen.findByTestId("rescue-order-noshow"));
+    await openRowMenu();
+    fireEvent.click(screen.getByTestId("rescue-order-noshow"));
     confirmAsked(post);
     await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/o1/no-show"));
   });
@@ -223,7 +228,7 @@ describe("handing a bag over", () => {
     const handed = await screen.findByTestId("rescue-order-handed");
     expect(handed.textContent).toContain("✓");
     expect(screen.queryByTestId("rescue-order-hand")).toBeNull();
-    expect(screen.queryByTestId("rescue-order-noshow")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^אפשרויות/ })).toBeNull();
   });
 });
 
@@ -388,6 +393,31 @@ describe("publishing", () => {
     expect(post.mock.calls[0][1].price_agorot).toBe(1800);
   });
 
+  // 19.9 * 100 is 1989.9999999999998 in JavaScript, and the server takes whole agorot only.
+  it.each([["19.90", 1990], ["17.90", 1790], ["69.90", 6990], ["0", 0]])("sends a price of %s as %i agorot", async (typed, agorot) => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    fireEvent.change(screen.getByTestId("rescue-publish-price"), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].price_agorot).toBe(agorot);
+  });
+
+  it.each(["", "19.905"])("asks for a price instead of publishing when the field holds «%s»", async (typed) => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    fireEvent.change(screen.getByTestId("rescue-publish-price"), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
+    expect(await screen.findByText(/error_price|צריך לכתוב מחיר/)).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("offers a keyboard with a decimal point for the price", async () => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    expect(screen.getByTestId("rescue-publish-price")).toHaveAttribute("inputmode", "decimal");
+  });
+
   it("the tomorrow button publishes for the NEXT day", async () => {
     render(<RescueTab />);
     await pointsLoaded();
@@ -423,6 +453,17 @@ describe("the «בדרך כלל» editor", () => {
         seen: { items: ["לחם"] },
       }),
     );
+  });
+
+  it("MEH-4467: a second press while it is saving does not save again", async () => {
+    await openItems();
+    let answer;
+    put.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(screen.getByTestId("rescue-items-save"));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByTestId("rescue-items-save"));
+    expect(put).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ data: {} }));
   });
 
   it("MEH-2752: ticking an allergen sends it, in canonical order", async () => {

@@ -69,7 +69,9 @@ def wire(monkeypatch):
     resend = pytest.importorskip("resend", reason="resend client not installed")
     captured: list[dict] = []
     monkeypatch.setattr(
-        resend.Emails, "send", staticmethod(lambda params: captured.append(params))
+        resend.Emails,
+        "send",
+        staticmethod(lambda params, options=None: captured.append(params)),
     )
     monkeypatch.setattr(email_module.settings, "resend_api_key", "test-key-not-real")
     return captured
@@ -121,7 +123,9 @@ def test_both_parts_reach_the_transport_not_just_the_builder(wire):
 
 @pytest.mark.parametrize("part", ["text", "html"])
 @pytest.mark.parametrize("char, label", [(CANARY, "Hebrew letter")])
-def test_the_locked_punctuation_reaches_the_transport_utf8_encodable(wire, part, char, label):
+def test_the_locked_punctuation_reaches_the_transport_utf8_encodable(
+    wire, part, char, label
+):
     """The character is present, and the string it sits in can actually be encoded.
 
     WHAT THIS DELIBERATELY NO LONGER DOES, AND WHY (CI reviewer, #3180)

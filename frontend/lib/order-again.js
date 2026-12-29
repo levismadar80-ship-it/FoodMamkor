@@ -20,7 +20,7 @@
  */
 
 import { MAX_LINES, MAX_QTY_PER_ITEM, pickedLine } from "@/lib/order-cart";
-import { forgetRepeat, noteRepeat } from "@/lib/repeat-mark";
+import { forgetGift, forgetRepeat, noteGift, noteRepeat } from "@/lib/repeat-mark";
 import { lineKey, orderLineName, splitKey } from "@/lib/product-variants";
 import { groupsOf } from "@/lib/dish-choice"; // MEH-4572
 
@@ -120,13 +120,14 @@ export function canChangeOrder(order) {
  * @param {OrderLine[]} items
  * @param {StashReason} [reason]
  * @param {boolean} [repeat]  the new order opens with the weekly repeat ticked
+ * @param {boolean} [gift]  MEH-4876: the new order opens as a gift
  * @returns {boolean} false when storage is unavailable (private mode). «להזמין
  *   שוב» then opens an empty cart, as any other link would; «לשנות את ההזמנה»
  *   does not cancel, since the lines would be lost (MEH-4125 review).
  */
-export function stashOrderAgain(producerId, items, reason = "again", repeat = false) {
+export function stashOrderAgain(producerId, items, reason = "again", repeat = false, gift = false) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now(), reason, ...(repeat ? { repeat } : {}) }));
+    sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now(), reason, ...(repeat ? { repeat } : {}), ...(gift ? { gift } : {}) }));
     return true;
   } catch {
     return false;
@@ -159,6 +160,8 @@ export function takeOrderAgain(producerId) {
     if (!Array.isArray(stash.lines)) return null;
     if (stash.repeat === true) noteRepeat(producerId);
     else forgetRepeat(); // this order replaces no weekly one
+    if (stash.gift === true) noteGift(producerId);
+    else forgetGift();
     return { producerId, lines: stash.lines, at: stash.at, reason: stash.reason === "change" ? "change" : "again" };
   } catch {
     return null;

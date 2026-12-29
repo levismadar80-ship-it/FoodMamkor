@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from app.config import settings
+from app.services import outbound_guard
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -266,8 +267,8 @@ def destroy_image(
     """Best-effort destroy of the Cloudinary asset behind `url`. Never raises.
 
     Returns True when there is nothing to do (non-Cloudinary URL, one of
-    SITE_PICTURES, reserved namespace under default behavior, Cloudinary not
-    configured) or when
+    SITE_PICTURES, reserved namespace under default behavior, any environment
+    but production, Cloudinary not configured) or when
     Cloudinary acknowledges the destroy as `ok` or `not found` (idempotent
     — the asset is already gone). Returns False only on a real Cloudinary
     error, which is logged at error level via the `app.upload` logger so
@@ -294,8 +295,14 @@ def destroy_image(
         verdict = _reference_verdict(db, public_id, context)
         if verdict is not None:
             return verdict
-    if not settings.cloudinary_cloud_name:
-        # Dev fallback: Cloudinary unwired, nothing remote to destroy.
+    # Cloudinary unwired (dev): nothing remote to destroy. MEH-4878: and outside
+    # production nothing is ever destroyed. Staging and production share one
+    # Cloudinary cloud and one R2 bucket (image_mirror.py
+    # `register_image_mirror_sweep`), and the check above reads only this
+    # environment's database, so a photo removed on staging could be the one
+    # the live site shows.
+    if not settings.cloudinary_cloud_name or not outbound_guard.is_production():
+        log.info("Cloudinary destroy skipped [%s], unwired or not production", context)
         return True
 
     try:

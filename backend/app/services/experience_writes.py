@@ -44,7 +44,12 @@ from app.services.experience_views import _serialize_detail
 from app.services.image_ownership import assert_own_new_images
 from app.services.moderation_common import auto_publishable
 from app.services.registration_waitlist import offer_open_places, queue_offers
-from app.services.registrations import lock_item, method_problem, refuse_too_few_places
+from app.services.registrations import (
+    lock_item,
+    method_problem,
+    refuse_too_few_places,
+    registered_counts,
+)
 from app.utils.clock import israel_today
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session, joinedload
@@ -67,13 +72,13 @@ def _is_public(ex: Experience) -> bool:
     )
 
 
-def _refuse_past_cap(db: Session, host: User) -> None:
+def _enforce_workshop_cap(db: Session, host_id: Any) -> None:
     """MEH-3022: cap on upcoming (or recurring) experiences this host holds;
     rejected ones never reach the page and do not count."""
     enforce_cap(
         db.query(Experience)
         .filter(
-            Experience.host_user_id == host.id,
+            Experience.host_user_id == host_id,
             Experience.status != "rejected",
             (Experience.event_date >= israel_today())
             | Experience.is_recurring.is_(True),
@@ -138,7 +143,7 @@ def submit_experience_for(
     )
 
     # Before the model reads the text, so a host at her cap spends no reading.
-    _refuse_past_cap(db, host)
+    _enforce_workshop_cap(db, host.id)
     verdict = validate_experience(data.model_dump(mode="json"))
     if verdict["status"] == "REJECTED":
         raise HTTPException(
@@ -152,7 +157,7 @@ def submit_experience_for(
     # Two sends at once are counted in turn: the host's row is held for the
     # count and the insert, never while the model reads (MEH-4900).
     db.query(User.id).filter(User.id == host.id).with_for_update(key_share=True).first()
-    _refuse_past_cap(db, host)
+    _enforce_workshop_cap(db, host.id)
 
     # MEH-3898: a course signs up once, against its first meeting.
     meetings = course_svc.normalise_meetings(
@@ -415,15 +420,40 @@ def _refuse_inverted_range(ex: Experience, payload: dict[str, Any]) -> None:
         raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
 
 
-def _clamp_tally(ex: Experience, payload: dict[str, Any]) -> None:
+def _places_taken(db: Session, ex: Experience, payload: dict[str, Any]) -> int:
+    """MEH-4467: the places a lower cap is refused for: the site's sign-ups and
+    the owner's off-site number together, per date when there are dates. 0 while
+    her list does not show her that number, as on an event (event_writes
+    _outside_in_new_cap): the cap then trims it (_clamp_tally)."""
+    shown = (
+        payload.get("max_participants", ex.max_participants) != ex.max_participants
+        and ex.max_participants is not None
+        and ex.status == "approved"
+        and payload.get("is_active", ex.is_active)
+    )
+    if not shown:
+        return 0
+    sessions = payload.get("sessions", ex.sessions)
+    recurring = payload.get("is_recurring", ex.is_recurring)
+    # A date sent with no number keeps the one it has.
+    if recurring and "sessions" in payload:
+        sessions = sessions_svc.normalise(sessions or [], ex.sessions, None)  # type: ignore[arg-type]
+    dated = sessions_svc.fullest_date(db, ex, payload, sessions)
+    if dated is not None:
+        method = payload.get("registration_method", ex.registration_method)
+        return dated if method == "site_form" else 0
+    signed: int = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+    return signed + int(payload.get("participants_count", ex.participants_count) or 0)
+
+
+def _clamp_tally(db: Session, ex: Experience, payload: dict[str, Any]) -> None:
     # MEH-2663: the sign-up tally is a counter, never NULL, and never above
     # the cap — the dashboard clamps, and a direct PUT is clamped the same way.
     if "participants_count" not in payload and "max_participants" not in payload:
         return
     if ex.participants_count is None:
         ex.participants_count = 0
-    if ex.max_participants is not None and ex.participants_count > ex.max_participants:
-        ex.participants_count = ex.max_participants
+    sessions_svc.trim_outside_to_cap(db, ex)  # MEH-4467
 
 
 def _moderate_again(ex: Experience) -> bool:
@@ -460,6 +490,30 @@ def _moderate_again(ex: Experience) -> bool:
     ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
     ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
     return was_approved and auto_publishable(verdict)  # MEH-4150
+
+
+def _cap_returning_to_upcoming(
+    db: Session, ex: Experience, payload: dict[str, Any], scheduling: set[str]
+) -> None:
+    """MEH-4467: an edit that brings a past or a rejected workshop back into the
+    upcoming set takes a slot, so it meets the cap of a new one (REUSES: event_writes.py
+    _cap_event_returning_to_upcoming)."""
+
+    def counted(day: Any, recurring: Any) -> bool:
+        return bool(recurring) or (day is not None and day >= israel_today())
+
+    # A rejected one holds no slot (_enforce_workshop_cap), whatever its date,
+    # and takes one only by an edit that sends it back to review (_needs_review).
+    rejected = ex.status == "rejected"
+    if rejected and not set(payload) - _NON_CONTENT_FIELDS - scheduling:
+        return
+    holds_slot = not rejected and counted(ex.event_date, ex.is_recurring)
+    if holds_slot or not counted(
+        payload.get("event_date", ex.event_date),
+        payload.get("is_recurring", ex.is_recurring),
+    ):
+        return
+    _enforce_workshop_cap(db, ex.host_user_id)
 
 
 def update_experience_row(
@@ -508,8 +562,10 @@ def update_experience_row(
         payload,
         experience_id=ex.id,  # type: ignore[arg-type]
         stored_max=ex.max_participants,
+        fullest=_places_taken(db, ex, payload),
     )
     _check_method_edit(db, ex, payload)
+    _cap_returning_to_upcoming(db, ex, payload, set(scheduling))
     # MEH-3180: only an edit that MAKES it a paid site sign-up asks.
     capabilities.require_paid_signup(
         db,
@@ -564,7 +620,7 @@ def update_experience_row(
         had_dates=had_dates,
     )
 
-    _clamp_tally(ex, payload)
+    _clamp_tally(db, ex, payload)
 
     # MEH-1419: a pure cancel/reactivate toggle (is_active only) must NOT
     # re-trigger moderation or reset the experience to `pending` —

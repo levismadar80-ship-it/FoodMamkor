@@ -154,8 +154,9 @@ describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
     trigger.focus();
     expect(trigger).toHaveFocus();
 
-    await act(async () => { fireEvent.click(trigger); });
-    await act(async () => { fireEvent.click(screen.getByText("ביטול")); });
+    fireEvent.click(trigger);
+    const cancel = await screen.findByText("ביטול");
+    await act(async () => { fireEvent.click(cancel); });
 
     expect(trigger).toHaveFocus();
   });
@@ -165,7 +166,7 @@ describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
     await act(async () => {
       fireEvent.click(screen.getByText("דיווח על בית עסק"));
     });
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveAttribute("aria-labelledby", "report-dialog-title");

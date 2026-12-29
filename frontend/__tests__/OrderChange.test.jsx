@@ -106,14 +106,13 @@ describe("the «לשנות את ההזמנה» button", () => {
 });
 
 describe("the dialog", () => {
-  it("closed until asked; open it names the business and what happens; «חזרה» closes with no request", () => {
+  it("closed until asked; open it says what happens; «חזרה» closes with no request", () => {
     show({});
     expect(screen.queryByTestId("order-change-dialog")).toBeNull();
     fireEvent.click(screen.getByTestId("order-change"));
     const dialog = screen.getByTestId("order-change-dialog");
     expect(dialog.textContent).toContain(T.change_confirm);
-    expect(dialog.textContent).toContain(T.change_body.split("{business_name}")[0].trim());
-    expect(dialog.textContent).toContain("המאפייה של רותי");
+    expect(dialog.textContent).toContain(T.change_body);
     fireEvent.click(screen.getByText(T.back));
     expect(screen.queryByTestId("order-change-dialog")).toBeNull();
     expect(cancel).not.toHaveBeenCalled();

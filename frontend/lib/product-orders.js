@@ -34,11 +34,12 @@ import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { addDays } from "@/lib/order-date";
-import { israelDay, isWeighedUnit } from "@/lib/order-basics";
+import { israelDay, isWeighedUnit, weighedAmount } from "@/lib/order-basics";
 import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
+import { languageOf } from "@/i18n/languages";
 
-export { israelDay };
+export { israelDay, weighedAmount };
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -129,23 +130,6 @@ export function shekelsPlain(agorot) {
 
 /** «12.50» and the currency sign: shekelsText with the market's sign, for a sum outside a message. */
 export const orderSumText = (/** @type {number} */ agorot) => `${shekelsText(agorot)}\u00A0${MARKET.currencySymbol}`;
-
-const GRAMS_PER_STEP = 100;
-const GRAMS_PER_KG = 1000;
-
-/**
- * MEH-3962 (persona day, 15/12): what a weighed line's count means — 3 of a
- * «ל-100 גרם» product is 300 g, 2 of a «לק״ג» product is 2 kg. null for a
- * counted unit. Same rule as item_line_text (backend product_order_outbox.py).
- * @param {string | null | undefined} unit @param {number} qty
- * @returns {{ kg: number } | { grams: number } | null}
- */
-export function weighedAmount(unit, qty) {
-  if (unit === "kg") return { kg: qty };
-  if (unit !== "100g") return null;
-  const grams = qty * GRAMS_PER_STEP;
-  return grams < GRAMS_PER_KG ? { grams } : { kg: grams / GRAMS_PER_KG };
-}
 
 /**
  * MEH-4572 chunk E: what a decline for «אזל המלאי» can mark sold out on the
@@ -254,7 +238,7 @@ export const hasNoHour = (order) => order.fulfilment === "shipping" || handoverO
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
+  const weekday = dateTimeFormat(languageOf(locale).digitsTag, {
     weekday: "long",
     timeZone: TZ,
   }).format(d);
@@ -274,7 +258,7 @@ export function dayTile(iso, { locale = "he", today = israelDay(new Date().toISO
   const key = israelDay(iso);
   if (!key) return { weekday: "", date: "", rel: null };
   // "short" in Hebrew is «יום ג׳»: the tile keeps «ג׳» (and «שבת»).
-  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, { weekday: "short", timeZone: TZ })
+  const weekday = dateTimeFormat(languageOf(locale).digitsTag, { weekday: "short", timeZone: TZ })
     .format(new Date(iso))
     .replace(/^יום\s+/, "");
   const [, month, date] = key.split("-");
@@ -467,11 +451,12 @@ export async function markSeen(orderIds) {
 
 /**
  * MEH-4296: «נגמר» — the product off every open order of `day` (YYYY-MM-DD).
- * Answers { changed, closed, skipped, marked } (schemas/product_order_sold_out.py).
- * @param {string} productId @param {string} day
+ * Answers { changed, closed, skipped, asked, marked } (schemas/product_order_sold_out.py).
+ * With `orderId`, only that order: she has spoken to its buyer (MEH-4875).
+ * @param {string} productId @param {string} day @param {string} [orderId]
  */
-export async function soldOutForDay(productId, day) {
-  const { data } = await api.post("/producers/me/product-orders/sold-out", { product_id: productId, day });
+export async function soldOutForDay(productId, day, orderId) {
+  const { data } = await api.post("/producers/me/product-orders/sold-out", { product_id: productId, day, ...(orderId ? { order_id: orderId } : {}) });
   return data;
 }
 
@@ -490,10 +475,15 @@ export async function loadOrderHistory(orderId) {
  * owner, so a refused read asks the owner's own preview (the same slots).
  */
 export async function offeredSlots(producerId) {
+  return (await loadMenuForOwner(producerId)).slots ?? [];
+}
+
+/** The business's order menu, or its own preview when the public one is refused. @param {string} producerId */
+export async function loadMenuForOwner(producerId) {
   const { data } = await api
     .get(`/producers/${producerId}/order-menu`)
     .catch(() => api.get("/producers/me/order-menu/preview"));
-  return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data).slots ?? [];
+  return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data);
 }
 
 /**

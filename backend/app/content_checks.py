@@ -69,6 +69,7 @@ PRODUCER_CHECK = f"{_APPROVED_EDIT}.check_producer"
 PRODUCT_CHECK = f"{_APPROVED_EDIT}.check_product"
 ITEM_CHECK = f"{_APPROVED_EDIT}.check_item"
 LIST_CHECK = f"{_APPROVED_EDIT}.check_list"
+PUNCH_CHECK = "app.services.product_order_punch.save_card"
 RECIPE_CHECK = "app.services.producer_recipe_moderation.validate_producer_recipe"
 EXPERIENCE_CHECK = "app.services.experience_moderation.validate_experience"
 REVIEW_CHECK = "app.routers.reviews._moderate_review_body"
@@ -319,6 +320,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "prices keyed by the dish's own size names",
         ),
     ),
+    "PUT /producers/me/punch-card": (
+        d(
+            "ai_text",
+            "reward",
+            "the gift of the customers' card, public on the business page",
+            PUNCH_CHECK,
+        ),
+    ),
     "PUT /producers/me/product-groups": (
         d("ai_text", "groups.name", "a public chip on the business page", LIST_CHECK),
         d("not_content", "groups.id", "the id of an existing group"),
@@ -567,7 +576,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /rescue/orders/{order_id}/review": (
         d(
             "private",
-            "comment contents_tags highlight_tags",
+            "comment contents_tags",
             "pilot metrics only: no page prints a bag review (rescue_writes.py)",
         ),
         d("gap", "photo_url", IMAGES_GAP),
@@ -621,10 +630,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producer-access-request": (
         d("admin_review", "name", "an access request reaches only the admin"),
     ),
-    "PATCH /users/me": (
-        d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
-        d("gap", "avatar_url", IMAGES_GAP),
+    "POST /auth/logout-all-devices": (
+        d(
+            "not_content",
+            "keep_endpoint",
+            "this browser's push address, compared and never stored or shown",
+        ),
     ),
+    "PATCH /users/me": (d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),),
     "POST /events/{event_id}/registrations": (
         d("private", "name", "a sign-up, seen only by the organiser"),
     ),
@@ -636,6 +649,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "customer_name delivery_address delivery_city delivery_zone_name "
+            "gift.message gift.recipient_name gift.recipient_phone "
             "items.note note",
             ORDER_NOTE,
         ),
@@ -664,7 +678,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "customer_name delivery_address delivery_city delivery_zone_name "
-            "free_items.name items.note note",
+            "free_items.name gift.message gift.recipient_name "
+            "gift.recipient_phone items.note note",
             ORDER_NOTE,
         ),
         # MEH-4575: inherited from the buyer's body; an owner-added order
@@ -677,6 +692,28 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/me/product-orders/manual/quote": (
         d("private", "delivery_city free_items.name items.note", ORDER_NOTE),
+    ),
+    "PUT /producers/me/product-orders/{order_id}/lines": (
+        d("private", "free_items.name items.note", ORDER_NOTE),
+    ),
+    # MEH-4882: a practice order is read back to its own sender and never kept.
+    "POST /producers/me/product-orders/practice": (
+        d(
+            "private",
+            "order.customer_name order.delivery_address order.delivery_city "
+            "order.delivery_zone_name order.gift.message "
+            "order.gift.recipient_name order.gift.recipient_phone "
+            "order.items.note order.note steps.note",
+            ORDER_NOTE,
+        ),
+        d(
+            "not_content",
+            "order.channel",
+            "a fixed set of values, and the order is never kept",
+        ),
+    ),
+    "POST /producers/me/product-orders/practice/quote": (
+        d("private", "delivery_city items.note", ORDER_NOTE),
     ),
     "POST /producers/me/product-orders/{order_id}/cancel": (
         d("private", "note", ORDER_NOTE),
@@ -795,4 +832,4 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
 }
 
 # Known gaps, counted as Declared entries with check "gap". Only goes down.
-GAP_CEILING = 5
+GAP_CEILING = 4

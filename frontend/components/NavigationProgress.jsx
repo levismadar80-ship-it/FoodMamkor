@@ -22,6 +22,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useSlowLoading } from "@/lib/slow-loading"; // MEH-4316
 import { focusNewPage } from "@/lib/focus-new-page";
 import { navigationSettled, pendingTarget, serverPendingTarget, subscribeNavProgress } from "@/lib/nav-progress";
 
@@ -34,6 +35,7 @@ export default function NavigationProgress() {
   const pathname = usePathname();
   const target = useSyncExternalStore(subscribeNavProgress, pendingTarget, serverPendingTarget);
   const active = target !== null && target !== pathname;
+  const ref = useSlowLoading(active);
 
   // Arrived (or the router ended up elsewhere and the page changed anyway):
   // forget the target, so Back to the old page does not show the bar again.
@@ -53,6 +55,7 @@ export default function NavigationProgress() {
   if (!active) return null;
   return (
     <div
+      ref={ref}
       className="nav-progress fixed top-0 start-0 h-[3px] bg-primary z-nav-progress pointer-events-none"
       role="progressbar"
       aria-label={t("loading")}

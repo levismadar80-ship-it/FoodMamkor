@@ -27,8 +27,9 @@
  */
 
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { CaretDown, Clock, PencilSimple, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -40,20 +41,28 @@ import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, nothingOwed, totalKey, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
-import { orderLineName } from "@/lib/product-variants";  // MEH-3617
-import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
+import { canEditLines } from "@/lib/order-edit";  // Refs MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import OrderActions from "./OrderActions";
+import OrderEditDialog from "./OrderEditDialog";
+import OrderEditResult from "./OrderEditResult";
+import OrderLate from "./OrderLate";  // MEH-4035
+import useLineText from "./use-line-text";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
+import { useInPractice } from "@/lib/practice-order";  // MEH-4882
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
-import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
+import OrderPaidControl, { hasPayment } from "./OrderPaidControl";  // MEH-3962
+import OrderPunchGift from "./OrderPunchGift";
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
+import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
+import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
 import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
 
 const HTTPS = /^https:\/\//;
@@ -87,11 +96,31 @@ function CustomRequestLines({ order }) {
   );
 }
 
-/** @param {{ order: any }} props */
-function OrderLines({ order }) {
+/**
+ * What was ordered, and on an order that was taken on the way to change it,
+ * with what the last change did under it.
+ * @param {{ order: any, onChanged: (order: any) => void }} props
+ */
+function OrderLines({ order, onChanged }) {
+  const [editing, setEditing] = useState(false);
+  const [before, setBefore] = useState(/** @type {any} */ (null));
   if (order.is_custom) return <CustomRequestLines order={order} />;
-  return <ItemLines order={order} />;
+  const done = (/** @type {any} */ updated) => {
+    setEditing(false);
+    setBefore(order);
+    onChanged(updated);
+  };
+  return (
+    <>
+      <ItemLines order={order} onEdit={canEditLines(order) ? () => setEditing(true) : undefined} />
+      {before && <OrderEditResult before={before} order={order} onClose={() => setBefore(null)} />}
+      {editing && <OrderEditDialog order={order} onClose={() => setEditing(false)} onDone={done} />}
+    </>
+  );
 }
+
+/** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
+const historyKey = (order) => [order.status, order.handover_start, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
 
 /**
  * MEH-4518: the photo of the first line whose product has one (https only).
@@ -104,23 +133,19 @@ export function firstLinePhoto(items) {
   return line ? line.image_url : null;
 }
 
-/** One line as text: a weight for a weighed product, «2 × name» for a counted one. */
-export function useLineText() {
-  const t = useTranslations("dashboard.producer.orders.card");
-  const weighed = useWeighedLine();
-  return (/** @type {any} */ line) => {
-    const name = isolate(orderLineName(line));
-    return weighed({ ...line, name }) ?? t("line", { qty: line.qty, name });
-  };
-}
-
-/** @param {{ order: any }} props */
-function ItemLines({ order }) {
+/**
+ * `onEdit`: «לשנות» in the block's corner, on the thing it changes.
+ * @param {{ order: any, onEdit?: () => void }} props
+ */
+function ItemLines({ order, onEdit }) {
+  const tEdit = useTranslations("dashboard.producer.orders.edit");
+  const tCommon = useTranslations("common");
   const lineText = useLineText();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photo = firstLinePhoto(order.items);
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3">
+    // Wraps, so with enlarged text «לשנות» goes under the list instead of squeezing it.
+    <div className="flex flex-wrap items-start gap-3 rounded-lg bg-background-alt p-3">
       {photo && (
         <ImageWithFallback
           src={photo}
@@ -132,7 +157,7 @@ function ItemLines({ order }) {
           data-testid="order-line-photo"
         />
       )}
-      <ul className="min-w-0 flex-1 text-sm text-text space-y-0.5" data-testid="order-lines">
+      <ul className="min-w-0 flex-1 basis-24 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`}>
             {lineText(line)}
@@ -140,6 +165,12 @@ function ItemLines({ order }) {
           </li>
         ))}
       </ul>
+      {onEdit && (
+        <Button variant="text" size="sm" className="-me-2 -mt-2 ms-auto shrink-0 self-start !px-2" onClick={onEdit}
+          aria-label={tEdit("button_label")} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
+          {tCommon("change")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -183,6 +214,8 @@ function OrderFacts({ order }) {
       )}
       {/* MEH-3971: the city too — she may deliver to several. */}
       {order.delivery_address && <p data-testid="order-address">{t("address", { address: isolate(addressLine(order.delivery_address, order.delivery_city)) })}</p>}
+      <GiftFacts order={order} />
+      <RunsOutLine order={order} />
       {order.note && !order.is_custom && <p>{t("note", { note: isolate(order.note) })}</p>}
       {order.age_declared && <p>{t("age")}</p>}
     </div>
@@ -277,8 +310,9 @@ function Proposed({ order }) {
   return <p className="text-sm font-medium text-text" data-testid="order-proposed">{t("proposed", { offered })}</p>;
 }
 
-/** @param {{ order: any, hideStatus: boolean }} props */
-function OrderHead({ order, hideStatus }) {
+/** @param {{ order: any, hideStatus: boolean, onChanged: (order: any) => void }} props */
+function OrderHead({ order, hideStatus, onChanged }) {
+  const practice = useInPractice();
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
   const locale = useLocale();
@@ -288,26 +322,30 @@ function OrderHead({ order, hideStatus }) {
         <p className="min-w-0 flex-1 basis-32 break-words text-lg font-bold leading-tight text-text">{order.customer_name}</p>
         <OrderTotal order={order} />
       </div>
-      <p className="flex items-center gap-1.5 text-sm font-medium text-text" data-testid="order-slot">
-        <Clock size={16} className="shrink-0 text-primary" aria-hidden="true" />
-        <span>
-          {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
-          {/* MEH-4293: a parcel has a day to send it, no hour. */}
-          {order.fulfilment === "shipping"
-            ? t("card.slot_shipping", { day: dayLabel(order.slot_start, locale) })
-            : handoverOf(order).open
-            ? t("card.slot_day", { kind: tWindows(order.fulfilment), day: dayLabel(order.slot_start, locale) })
-            : t("card.slot", {
-                kind: tWindows(order.fulfilment),
-                day: dayLabel(order.slot_start, locale),
-                ...rangeEnds(handoverOf(order).start, handoverOf(order).end),
-              })}
-        </span>
-      </p>
+      {/* MEH-4035: «מתעכבים?» on the hour it changes, as «לשנות» is on the products. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-text" data-testid="order-slot">
+          <Clock size={16} className="shrink-0 text-primary" aria-hidden="true" />
+          <span>
+            {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
+            {/* MEH-4293: a parcel has a day to send it, no hour. */}
+            {order.fulfilment === "shipping"
+              ? t("card.slot_shipping", { day: dayLabel(order.slot_start, locale) })
+              : handoverOf(order).open
+              ? t("card.slot_day", { kind: tWindows(order.fulfilment), day: dayLabel(order.slot_start, locale) })
+              : t("card.slot", {
+                  kind: tWindows(order.fulfilment),
+                  day: dayLabel(order.slot_start, locale),
+                  ...rangeEnds(handoverOf(order).start, handoverOf(order).end),
+                })}
+          </span>
+        </p>
+        {!practice && <OrderLate order={order} onChanged={onChanged} />}
+      </div>
       {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
       {order.place_label && (
         <p className="text-sm text-fg-muted" data-testid="order-place">
-          {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
+          {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(placeOnce(order.place_label)) })}
         </p>
       )}
       {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own
@@ -317,11 +355,15 @@ function OrderHead({ order, hideStatus }) {
       {order.buyer_says_came && (
         <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t("buyer_says_came")}</p>
       )}
+      {/* MEH-4867: the buyer's private thank-you. */}
+      {order.thanked_at && (
+        <p className="text-sm font-semibold text-primary" data-testid="order-thanked">{t("thanked")}</p>
+      )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 empty:hidden">
         {!hideStatus && <StatusPill status={order.status} />}
         {/* MEH-3962: taken on and not marked paid. A quiet pill: red is for
             what deletes or cancels. */}
-        {isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
+        {!practice && isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
         <OrderMeta order={order} />
       </div>
     </div>
@@ -331,12 +373,11 @@ function OrderHead({ order, hideStatus }) {
 const ROUND_ICON =
   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring";
 
-/** MEH-4518: phone and WhatsApp as two round icons, then the number. @param {{ order: any }} props */
-function ContactRow({ order }) {
+/** Phone and WhatsApp as two round icons, beside the next step. @param {{ order: any }} props */
+function ContactIcons({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
-  if (!order.customer_phone) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <span className="flex gap-2">
       <ExternalLink href={telHref(`+${order.customer_phone}`) || undefined} className={ROUND_ICON} aria-label={t("phone")} data-testid="order-phone">
         <Phone size={20} aria-hidden="true" />
       </ExternalLink>
@@ -349,8 +390,7 @@ function ContactRow({ order }) {
         <WhatsappLogo size={20} aria-hidden="true" />
         <span className="sr-only">{t("whatsapp")}</span>
       </ExternalLink>
-      <span dir="ltr" className="text-sm text-fg-muted">{localPhone(order.customer_phone)}</span>
-    </div>
+    </span>
   );
 }
 
@@ -361,28 +401,80 @@ function ContactRow({ order }) {
 const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center font-semibold aria-expanded:bg-background-alt";
 
 /**
- * MEH-4518: the three things she opens now and then, as one bar at the foot
- * of the card; one panel open at a time, under the bar.
- * @param {{ order: any, onChanged: (order: any) => void }} props
+ * One cell of the footer bar: what it opens is under the bar.
+ * @param {{ open: boolean, panelId: string, onToggle: () => void, testId: string, children: import("react").ReactNode }} props
  */
-function CardFooter({ order, onChanged }) {
-  const tReplies = useTranslations("dashboard.producer.orders.quick_replies");
+function FootCell({ open, panelId, onToggle, testId, children }) {
+  return (
+    <div className="flex flex-1">
+      <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={open} aria-controls={panelId} onClick={onToggle} data-testid={testId}>
+        {children}
+        <CaretDown size={14} className={open ? "rotate-180" : ""} aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * «עוד»: the other ways an order can go, the internal note, the weekly
+ * repeat and the history; cancelling last.
+ * @param {{ order: any, onChanged: (order: any) => void, onNote: () => void, noteId: string, noteOpen: boolean }} props
+ */
+function MorePanel({ order, onChanged, onNote, noteId, noteOpen }) {
   const tNote = useTranslations("dashboard.producer.orders.owner_note");
   const tHistory = useTranslations("dashboard.producer.orders.history");
+  const historyId = useId();
+  const [history, setHistory] = useState(false);
+  return (
+    <div className="flex flex-col items-start [&>*]:max-w-full">
+      <OrderActions part="rest" order={order} onChanged={onChanged} />
+      {!order.owner_note && (
+        <Button variant="text" size="sm" aria-expanded={noteOpen} aria-controls={noteId} onClick={onNote} data-testid="owner-note-add">{tNote("order_title")}</Button>
+      )}
+      <Button variant="text" size="sm" aria-expanded={history} aria-controls={historyId} onClick={() => setHistory(!history)} data-testid="order-history">
+        {tHistory("title")}
+      </Button>
+      <div className="w-full px-3"><OrderHistory key={historyKey(order)} orderId={order.id} open={history} panelId={historyId} /></div>
+      <OrderRepeatControl order={order} onChanged={onChanged} />
+      <OrderActions part="cancel" order={order} onChanged={onChanged} />
+    </div>
+  );
+}
+
+/**
+ * MEH-4518, regrouped 26/12 (Sapir: too many buttons at once): everything but
+ * the next step, under three words; one panel open at a time.
+ * @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null }} props
+ */
+function CardFooter({ order, onChanged, payLink }) {
+  const t = useTranslations("dashboard.producer.orders.card");
   const base = useId();
-  const [panel, setPanel] = useState(/** @type {"replies" | "note" | "history" | null} */ (null));
-  const toggle = (/** @type {"replies" | "note" | "history"} */ key) => setPanel(panel === key ? null : key);
-  const hasNote = Boolean(order.owner_note);
-  const ids = { replies: `${base}-replies`, note: `${base}-note`, history: `${base}-history` };
+  const [panel, setPanel] = useState(/** @type {"pay" | "messages" | "more" | null} */ (null));
+  const [noteOpen, setNoteOpen] = useState(false);
+  // The note opens above the bar, away from the tap: the cursor goes to it,
+  // and back to the bar when it closes (its own button may be gone by then).
+  const noteBox = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const toggleNote = (/** @type {boolean} */ next) => {
+    flushSync(() => setNoteOpen(next));
+    if (next) noteBox.current?.querySelector("textarea")?.focus();
+    else bar.current?.lastElementChild?.querySelector("button")?.focus();
+  };
+  const ids = { pay: `${base}-pay`, messages: `${base}-messages`, more: `${base}-more`, note: `${base}-note` };
+  const cell = (/** @type {"pay" | "messages" | "more"} */ key) => ({
+    open: panel === key,
+    panelId: ids[key],
+    onToggle: () => setPanel(panel === key ? null : key),
+  });
   return (
     <>
-      {/* MEH-4038: a saved note stays in view; the bar opens it for editing. */}
-      <div id={ids.note} className="empty:hidden">
+      {/* MEH-4038: a saved note stays in view, with its own «עריכה». */}
+      <div ref={noteBox} id={ids.note} className="empty:hidden">
         <OwnerNoteField
           kind="order"
           note={order.owner_note ?? null}
-          open={panel === "note"}
-          onOpenChange={(open) => setPanel(open ? "note" : null)}
+          open={noteOpen}
+          onOpenChange={toggleNote}
           onSave={async (text) => {
             const updated = await saveOrderNote(order.id, text);
             onChanged(updated);
@@ -390,33 +482,22 @@ function CardFooter({ order, onChanged }) {
           }}
         />
       </div>
-      <div className="-mx-4 -mb-4 border-t border-border">
-        <div className="flex flex-wrap [&>*+*]:border-s [&>*+*]:border-border" data-testid="order-card-footer">
-          {order.customer_phone && (
-            <div className="flex flex-1">
-              <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "replies"} aria-controls={ids.replies}
-                onClick={() => toggle("replies")} data-testid="order-quick-replies-toggle">
-                {tReplies("title")}
-              </Button>
-            </div>
-          )}
-          <div className="flex flex-1">
-            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "note"} aria-controls={ids.note}
-              onClick={() => toggle("note")} data-testid={hasNote ? "order-note-toggle" : "owner-note-add"}>
-              {tNote("order_title")}
-            </Button>
-          </div>
-          <div className="flex flex-1" data-testid="order-history">
-            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "history"} aria-controls={ids.history}
-              onClick={() => toggle("history")}>
-              {tHistory("short")}
-            </Button>
-          </div>
+      {/* !: the card's space-y sets this margin to 0 otherwise, and a gap shows under the bar. */}
+      <div className="-mx-4 !-mb-4 border-t border-border">
+        <div className="flex flex-wrap [&>*+*]:border-s [&>*+*]:border-border" ref={bar} data-testid="order-card-footer">
+          {hasPayment(order) && <FootCell {...cell("pay")} testId="order-pay-toggle">{t("foot_pay")}</FootCell>}
+          {order.customer_phone && <FootCell {...cell("messages")} testId="order-quick-replies-toggle">{t("foot_messages")}</FootCell>}
+          <FootCell {...cell("more")} testId="order-more-toggle">{t("foot_more")}</FootCell>
         </div>
-        {/* MEH-4035 / MEH-4033: the panels, under the bar that opens them. */}
-        <div className={`px-4 ${panel === "replies" || panel === "history" ? "pb-3" : ""}`}>
-          <OrderQuickReplies order={order} open={panel === "replies"} panelId={ids.replies} />
-          <OrderHistory orderId={order.id} open={panel === "history"} panelId={ids.history} />
+        <div id={ids.pay} hidden={panel !== "pay"} className="px-4 py-3">
+          <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
+        </div>
+        <div className={panel === "messages" ? "px-4 pb-3" : ""}>
+          <OrderQuickReplies order={order} open={panel === "messages"} panelId={ids.messages} />
+          {panel === "messages" && <p dir="ltr" className="text-end text-sm text-fg-muted">{localPhone(order.customer_phone)}</p>}
+        </div>
+        <div id={ids.more} hidden={panel !== "more"} className="px-1 py-2">
+          <MorePanel order={order} onChanged={onChanged} noteId={ids.note} noteOpen={noteOpen} onNote={() => toggleNote(!noteOpen)} />
         </div>
       </div>
     </>
@@ -432,8 +513,11 @@ function CardFooter({ order, onChanged }) {
 export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
+  // MEH-4882: a practice order has no payment, no customer to call and no
+  // history of its own; what is left is the order and its next step.
+  const practice = useInPractice();
   const cardRef = useRef(null);
-  useOrderSeen(cardRef, order); // MEH-4858: «בית העסק ראה את הבקשה» on her page
+  useOrderSeen(cardRef, order, !practice); // MEH-4858: «בית העסק ראה את הבקשה» on her page
   return (
     <Card as="li" ref={cardRef}
       className="space-y-3 overflow-hidden focus-ring"
@@ -441,8 +525,8 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       data-status={order.status}
       {...(inWaiting ? { tabIndex: -1, "data-open": "" } : {})}
     >
-      <OrderHead order={order} hideStatus={inWaiting} />
-      <OrderLines order={order} />
+      <OrderHead order={order} hideStatus={inWaiting} onChanged={onChanged} />
+      <OrderLines order={order} onChanged={onChanged} />
       <OrderFacts order={order} />
       {order.status === "change_proposed" && (
         <Proposed order={order} />
@@ -452,18 +536,13 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
           {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)}, ${hhmm(order.expires_at)}` })}
         </p>
       )}
-      {/* Design pass 10/12 (arrange): what the order is, above; what she does
-          with it, below a hairline, in tighter steps, so the card reads as
-          two groups and not ten equal rows. An order with nothing to do
-          (ended, no phone) renders no hairline. */}
-      <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
-        {/* The next step first, the money after it. */}
-        <OrderActions order={order} onChanged={onChanged} inWaiting={inWaiting} />
-        <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
-        <OrderRepeatControl order={order} onChanged={onChanged} />
-        <ContactRow order={order} />
-      </div>
-      <CardFooter order={order} onChanged={onChanged} />
+      {/* The one next step and the way to reach the customer, in one row. An
+          order with nothing to do and no phone has no row. */}
+      <OrderActions part="next" order={order} onChanged={onChanged} inWaiting={inWaiting}>
+        {order.customer_phone && !practice ? <ContactIcons order={order} /> : null}
+      </OrderActions>
+      {!practice && <OrderPunchGift order={order} onChanged={onChanged} />}
+      {!practice && <CardFooter order={order} onChanged={onChanged} payLink={payLink} />}
     </Card>
   );
 }

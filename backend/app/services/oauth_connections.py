@@ -3,10 +3,11 @@ Module:   oauth_connections
 Purpose:  The AI apps connected to a person's account, for her settings page,
           and disconnecting one there (deletes the grant, so its tokens stop
           on the next call, the same end as POST /oauth/revoke). A grant
-          the token check already refuses is left out of the list.
-Touches:  oauth_grants (read; delete one row), producers (read: the name).
+          the token check already refuses is left out of the list. An owner
+          also switches there whether an app sees customer details.
+Touches:  oauth_grants (read; delete one row; customer_details_since), producers (read: the name).
 Does NOT: issue, refresh or check tokens (services/oauth_server.py).
-Related:  routers/oauth.py (GET/DELETE /oauth/connections) ·
+Related:  routers/oauth.py (GET/PATCH/DELETE /oauth/connections) ·
           services/oauth_server.py revoke (RFC 7009, by token)
 History:  MEH-2109 (08/12: Sapir — a customer can disconnect on Mehamakor,
           not only inside the app).
@@ -27,7 +28,8 @@ from app.schemas.oauth import ConnectionOut
 # A grant that oauth_server already refuses (signed out everywhere, password
 # changed, no longer the owner, customer server switched off) is not shown:
 # her security screen must not call it connected (rule-5a review, 08/12).
-from app.services.oauth_server import _grant_problem
+from app.services.oauth_server import OWNER, _grant_problem
+from app.utils.clock import utc_now
 
 
 def _live(user_id: Any) -> list[ColumnElement[bool]]:
@@ -58,10 +60,39 @@ def list_for_user(db: Session, user: User) -> list[ConnectionOut]:
             business_name=name,
             created_at=grant.created_at,
             last_used_at=grant.last_used_at,
+            customer_details=_customer_details(grant),
         )
         for grant, name in rows
         if _grant_problem(db, grant) is None
     ]
+
+
+def _customer_details(grant: OAuthGrant) -> bool | None:
+    return grant.customer_details_since is not None if grant.audience == OWNER else None
+
+
+def set_customer_details(
+    db: Session, user: User, grant_id: uuid.UUID, allowed: bool
+) -> bool:
+    """Let one connected app see customer details, or stop it; the next call of
+    the app follows. Hers alone, with no admin override: this is the business's
+    consent. False when it is not her live owner connection (the route: 404)."""
+    grant = (
+        db.query(OAuthGrant)
+        .filter(
+            OAuthGrant.id == grant_id,
+            OAuthGrant.audience == OWNER,
+            *_live(user.id),
+        )
+        .with_for_update()
+        .first()
+    )
+    if grant is None or _grant_problem(db, grant) is not None:
+        return False
+    if allowed != (grant.customer_details_since is not None):
+        grant.customer_details_since = utc_now() if allowed else None
+    db.commit()
+    return True
 
 
 def revoke_for_user(db: Session, user: User, grant_id: uuid.UUID) -> bool:

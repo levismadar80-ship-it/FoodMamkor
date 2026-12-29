@@ -99,6 +99,7 @@ vi.mock("next/image", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   MapPin: (props) => <svg {...props} />,
   Faders: (props) => <span {...props} />,
+  MapTrifold: (props) => <span {...props} />, // HeaderMapLink
   Sparkle: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
@@ -405,16 +406,17 @@ describe("Header", () => {
 
   describe("navigation (MEH-789/MEH-907 chrome)", () => {
     // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header is
-    // logo, search in the middle, and the account — no page links. «גלו»,
-    // «מפה» and «אודות» are on BottomNav (phone) and the Footer (desktop).
+    // logo, search in the middle, and the account — no page links. The phone
+    // has one, the map (HeaderMapLink, hidden from md up).
     it("renders no page links, only the logo, the search and the account (MEH-3080)", () => {
       render(<Header />);
-      for (const name of ["גלו", "מפה", "אודות"]) {
+      for (const name of ["גלו", "אודות"]) {
         expect(screen.queryAllByRole("link", { name })).toHaveLength(0);
       }
       const hrefs = screen.queryAllByRole("link").map((a) => a.getAttribute("href"));
       expect(hrefs).toContain("/");
-      expect(hrefs).not.toContain("/map");
+      expect(hrefs.filter((href) => href === "/map")).toHaveLength(1);
+      expect(screen.getByTestId("header-map")).toHaveClass("md:hidden");
       expect(hrefs).not.toContain("/about");
       expect(screen.getByTestId("header-search")).toBeInTheDocument();
     });

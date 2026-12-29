@@ -57,7 +57,7 @@ test.describe("Homepage", () => {
     await expect(page.getByTestId("home-trust-band")).toHaveCount(0);
     await expect(page.getByTestId("trust-lead")).toHaveCount(0);
     const tops = await page.evaluate(() => {
-      const y = (id) => {
+      const y = (id: string) => {
         const el = document.querySelector(`[data-testid="${id}"]`);
         return el ? el.getBoundingClientRect().top + window.scrollY : NaN;
       };

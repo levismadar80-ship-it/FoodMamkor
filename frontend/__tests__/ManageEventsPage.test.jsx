@@ -77,6 +77,23 @@ describe("MEH-1405 — ManageEventsPage", () => {
     expect(screen.getAllByText(L.badge_inactive).length).toBeGreaterThanOrEqual(1);
   });
 
+  // MEH-4316: 0 / 1 / many rows, and never on a cancelled or a past event.
+  it("each running event leads to its customer view; a cancelled or past one does not", async () => {
+    api.get.mockResolvedValue({ data: [...EVENTS, { ...EVENTS[0], id: "e3", title: "עוד אירוע" }, { ...EVENTS[0], id: "e4", title: "היה", event_date: "2020-01-01" }] });
+    await renderPage();
+    await screen.findByText("עוד אירוע");
+    expect(screen.getAllByTestId("item-preview-link").map((a) => a.getAttribute("href")).sort()).toEqual(["/events/e1?preview=1", "/events/e3?preview=1"]);
+    expect(screen.getByRole("link", { name: `${he.dashboard.producer.orders.preview_link}: אירוע פעיל` })).toBeInTheDocument();
+  });
+
+  it("no events: no customer view link, and the guide link is there", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    await renderPage();
+    expect(await screen.findByText(L.empty_title)).toBeInTheDocument();
+    expect(screen.queryByTestId("item-preview-link")).toBeNull();
+    expect(screen.getByTestId("events-guide-link")).toHaveAttribute("href", "/about/for-businesses/guides/events-workshops");
+  });
+
   it("cancel toggle PUTs is_active:false for an active event", async () => {
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
@@ -143,11 +160,15 @@ describe("MEH-1405 — ManageEventsPage", () => {
   });
 
   // MEH-3438: «שכפול» opens the create form seeded from this row.
-  it("each row links «שכפול» to the create form with ?from=<id>", async () => {
+  it("each row's ⋮ opens the create form with ?from=<id> from «שכפול»", async () => {
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
-    expect(screen.getByTestId("duplicate-e1")).toHaveAttribute("href", "/producer/dashboard/events/new?from=e1");
-    expect(screen.getByTestId("duplicate-e2")).toHaveTextContent(L.action_duplicate);
+    expect(screen.queryByTestId("duplicate-e1")).toBeNull();
+    openMenu("אירוע פעיל");
+    const item = screen.getByTestId("duplicate-e1");
+    expect(item).toHaveTextContent(L.action_duplicate);
+    fireEvent.click(item);
+    expect(ROUTER.push).toHaveBeenCalledWith("/producer/dashboard/events/new?from=e1");
   });
 
   // MEH-3753: the note «האירועים יופיעו באתר אחרי שהעסק יאושר» is for a

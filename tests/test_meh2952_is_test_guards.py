@@ -207,6 +207,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
         "re-checks is_business(), so a test row sends nothing; not a public read",
     ),
+    "backend/app/services/mcp_owner_page_content.py": (
+        1,
+        "MEH-2109: whether the owner's own MCP preview says her update may "
+        "alert followers; not a public read",
+    ),
     "backend/app/services/rescue_writes.py": (
         1,
         "the owner's publish gate (moved from routers/rescue.py, MEH-3554)",
@@ -280,6 +285,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "kashrut certs: a resource of the page itself, reopened in chunk 3 "
         "(moved from routers/producers.py, MEH-3559)",
+    ),
+    "backend/app/routers/reports.py": (
+        1,
+        "MEH-1266: a guest reports the business from its own page (a write that "
+        "shows nothing), like POST review",
     ),
     "backend/app/routers/reviews.py": (
         1,

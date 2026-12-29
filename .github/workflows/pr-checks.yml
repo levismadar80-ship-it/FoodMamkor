@@ -99,27 +99,6 @@ concurrency:
 # Test: tests/test_meh4440_batch_body_edit.py.
 
 jobs:
-  branch-name-gate:
-    name: Branch name gate
-    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    # MEH-4838: a stuck job holds a runner for GitHub's default 6 h. Normal run: 2 s.
-    timeout-minutes: 5
-    # Skip for staging → main release PRs (MEH-1105): the head branch is always
-    # `staging`, which cannot match the feature/meh-* convention by design.
-    # Feature-branch enforcement (the grep below) is untouched.
-    if: ${{ github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
-    steps:
-      - name: Assert branch name matches the locked convention (MEH-1141)
-        env:
-          BRANCH: ${{ github.head_ref }}
-        run: |
-          if ! grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*|^mergify/merge-queue/.*' <<<"$BRANCH"; then
-            echo "::error::Branch '$BRANCH' violates the locked naming convention (workflow rule 3, MEH-1141)."
-            echo "Allowed: feature/meh-{N}-{slug} | levismadar80/meh-{N}-{slug} | dependabot/*"
-            exit 1
-          fi
-          echo "Branch '$BRANCH' OK."
-
   do-not-merge-gate:
     name: DO-NOT-MERGE marker gate
     if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
@@ -209,49 +188,45 @@ jobs:
         with:
           persist-credentials: true  # the guards fetch the base branch (they would pass blind in a private repo)
           fetch-depth: 2
-      - name: Run every guard in scripts/checks/ (MEH-999)
-        run: bash scripts/checks/run-all.sh
-
-  qa-artifacts-size:
-    name: qa-artifacts size cap
-    if: ${{ !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
-    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Cap qa-artifacts growth (MEH-1156)
+      # MEH-4885: the next three were jobs of their own. Together they held a
+      # runner for about a minute per run, 51 s of it a full-history checkout, and
+      # each waited in the runner queue. As steps here they share this checkout,
+      # and `Repo guards` carries their verdict into CI gate and the merge queue.
+      # `!cancelled()`: one that fails does not hide the ones after it.
+      - name: Branch name matches the locked convention (MEH-1141)
+        # Not on staging → main release PRs (MEH-1105): the head branch is always
+        # `staging`, which cannot match the feature/meh-* convention by design. Nor
+        # on this repo's own main → staging back-merge (scripts/release/release.py
+        # `finish`): this step blocks, and the old job was only a red mark there.
+        if: ${{ !cancelled() && github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') && !(github.base_ref == 'staging' && github.head_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if ! grep -Eq '^(feature|levismadar80)/meh-[0-9]+(-[a-z0-9]+)*$|^dependabot/.*|^mergify/merge-queue/.*' <<<"$BRANCH"; then
+            echo "::error::Branch '$BRANCH' violates the locked naming convention (workflow rule 3, MEH-1141)."
+            echo "Allowed: feature/meh-{N}-{slug} | levismadar80/meh-{N}-{slug} | dependabot/*"
+            exit 1
+          fi
+          echo "Branch '$BRANCH' OK."
+      - name: Cap qa-artifacts growth (MEH-1156)
+        # A staging → main release PR is a rollup of hundreds of merged per-PR
+        # diffs, so the 2 MB per-PR cap does not apply to it (MEH-1105).
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && !(github.base_ref == 'main' && github.head_ref == 'staging') }}
+        env:
           MAX_BYTES: "2097152"
         run: |
           set -euo pipefail
-          # Release-PR exemption (MEH-1105): a staging → main release PR is a
-          # rollup of hundreds of already-merged per-PR diffs, so the 2 MB
-          # *per-PR* cap (MEH-1156) does not apply to it. Exempt exactly that
-          # one base/head combination; every other PR is enforced unchanged.
-          if [ "$BASE_REF" = "main" ] && [ "$HEAD_REF" = "staging" ]; then
-            echo "::notice::Release PR (staging → main) — the per-PR 2 MB qa-artifacts cap does not apply to a release rollup; skipping the cap. (MEH-1105)"
-            echo "qa-artifacts size cap OK (release-PR exemption)."
-            exit 0
-          fi
+          # The checkout is the PR's merge commit, so its first parent is the base
+          # and this diff is what the PR adds; depth 2 holds both.
+          # MEH-2184: `:(glob)**/` matches at any depth, frontend/qa-artifacts/ too.
+          # Assigned first, so a git error is red and not an empty list.
+          files="$(git -c core.quotePath=false diff --name-only --diff-filter=AM HEAD^1 HEAD -- ':(glob)**/qa-artifacts/**')"
           total=0
           while read -r f; do
             [ -n "$f" ] || continue
-            sz=$(git cat-file -s "$HEAD_SHA:$f" 2>/dev/null || echo 0)
+            sz=$(git cat-file -s "HEAD:$f")
             total=$((total + sz))
-          # MEH-2184: a bare `qa-artifacts/` pathspec is anchored at the repo root, so
-          # it never matched frontend/qa-artifacts/ — which is where Playwright writes,
-          # because e2e.yml runs it with working-directory: frontend. Measured on
-          # staging: 495 tracked files / 14.8 MB were invisible to a 2 MB cap.
-          # `:(glob)` makes the leading `**/` match at any depth, root included.
-          done < <(git diff --name-only --diff-filter=AM "$BASE_SHA" "$HEAD_SHA" \
-                     -- ':(glob)**/qa-artifacts/**')
+          done <<<"$files"
           mb=$(awk -v t="$total" 'BEGIN{printf "%.2f", t/1048576}')
           echo "qa-artifacts added/modified in this PR: ${total} bytes (${mb} MB)"
           if [ "$total" -gt "$MAX_BYTES" ]; then
@@ -259,6 +234,26 @@ jobs:
             exit 1
           fi
           echo "qa-artifacts size cap OK."
+      - name: Linear mentions in the title and body (rule 29, warn-only)
+        # Findings are ::warning:: lines; this step never fails the job. The third
+        # argument is the branch: its `meh-<N>` links the PR to the card by itself,
+        # so the script checks the body closes that card (MEH-1949, MEH-2244).
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          # Via env, never `${{ }}` inside `run:`: the title, body and branch name
+          # are attacker-controlled on a fork PR.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          printf '%s' "$PR_TITLE" > "$RUNNER_TEMP/pr_title.txt"
+          printf '%s' "$PR_BODY"  > "$RUNNER_TEMP/pr_body.txt"
+          bash .claude/scripts/check-linear-mentions.sh "$RUNNER_TEMP/pr_title.txt" "$RUNNER_TEMP/pr_body.txt" "$PR_HEAD_REF" || true
+      - name: Run every guard in scripts/checks/ (MEH-999)
+        if: ${{ !cancelled() }}
+        run: bash scripts/checks/run-all.sh
 
   # ─────────────────────────────────────────────
   # JOB 0: paths-filter (MEH-485)
@@ -542,7 +537,8 @@ jobs:
                 R_FRONTEND_TSC: leg("Frontend tsc strict (ratchet)"),
                 R_FRONTEND_VITEST: leg("Frontend unit tests (vitest)"),
                 R_PIP_AUDIT: leg("Backend dependency audit (pip-audit)"),
-                R_NPM_AUDIT: leg("Frontend dependency audit (npm audit)") }' <<<"$jobs"
+                R_NPM_AUDIT: leg("Frontend dependency audit (npm audit)"),
+                R_DEP_REVIEW: leg("New libraries: licence and CVE (dependency review)") }' <<<"$jobs"
           }
           need=()
           # MEH-4782: on a light run the heavy legs skip by tier, so reuse
@@ -554,6 +550,7 @@ jobs:
           if [ "$FE" = "true" ] && [ "$BE" != "true" ] && [ "$WF" != "true" ]; then need+=(R_PYTEST_FE_READERS); fi
           if [ "$DEPS" = "true" ]; then need+=(R_PIP_AUDIT); fi
           if [ "$NPM_DEPS" = "true" ]; then need+=(R_NPM_AUDIT); fi
+          if [ "${{ !github.event.repository.private }}" = "true" ] && { [ "$DEPS" = "true" ] || [ "$NPM_DEPS" = "true" ]; }; then need+=(R_DEP_REVIEW); fi
           first_missing() {
             for k in "${need[@]}"; do
               [ "$(jq -r --arg k "$k" '.[$k]' <<<"$prior")" = "missing" ] && { echo "$k"; return; }
@@ -1608,58 +1605,6 @@ jobs:
           node ../scripts/ci/flaky-to-linear.mjs --entries "${files[@]}"
 
   # ─────────────────────────────────────────────
-  # JOB: linear-mentions — workflow.md rule 29 (Linear auto-reopen guard)
-  # Warn-only ratchet (mirrors backend-mypy):
-  #   1. `|| true` on the script → step exits 0 even on a finding
-  #   2. `continue-on-error: true` at the job → belt-and-braces
-  # Docs-only scope (rule 29 only bans mentions in docs/HANDOFF PRs):
-  # runs when neither frontend nor backend nor workflows changed.
-  # Findings surface as ::warning:: annotations. NOT added to the
-  # required-checks ruleset at this stage.
-  # ─────────────────────────────────────────────
-  linear-mentions:
-    name: Linear mention guard (rule 29, warn-only)
-    needs: changes
-    # MEH-1949: the docs-only gate was correct for rule 29's TEXT ban and is
-    # wrong for the branch-name consistency check, whose whole population is
-    # code PRs (a `feature/meh-<N>-*` branch is what the Branch name gate
-    # requires of them). Measured 02/09: the job reported `skipped` on #3292
-    # (frontend) and #3294 (backend) — the two shapes it needs to see.
-    # Removed rather than inverted: one job with both scopes beats two jobs
-    # sharing one script. The cost is stated below and it is warnings only.
-    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 5
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Write PR title and body to files
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: |
-          printf '%s' "$PR_TITLE" > "$RUNNER_TEMP/pr_title.txt"
-          printf '%s' "$PR_BODY"  > "$RUNNER_TEMP/pr_body.txt"
-      - name: Check for bare Linear identifiers (warn-only)
-        # MEH-1949: third argument = the head branch name. A `meh-<N>` in a
-        # branch name is an auto-link with no closing keyword available, so the
-        # script checks CONSISTENCY (is it declared as `Closes` in the body?)
-        # rather than banning the identifier — banning it would collide with
-        # the Branch name gate, which REQUIRES it.
-        env:
-          # Via env, never interpolated into the `run:` string. A branch name
-          # is attacker-controlled on a fork PR, and `${{ }}` inside `run:`
-          # is substituted before the shell sees it — the standard Actions
-          # script-injection sink. The step above already does this for the
-          # title and body; this is the same discipline for the same reason.
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          # MEH-2244: the PR author, for the dependabot exemption on the
-          # closing-line check. Via env for the same reason as the branch name.
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: bash .claude/scripts/check-linear-mentions.sh "$RUNNER_TEMP/pr_title.txt" "$RUNNER_TEMP/pr_body.txt" "$PR_HEAD_REF" || true
-
-  # ─────────────────────────────────────────────
   # MEH-1585: backend CVE gate, as a ci-gate LEG.
   # Lives here and not in dependency-audit.yml because `needs:` cannot cross
   # workflows, and that workflow's paths filter means it does not run at all
@@ -1714,6 +1659,26 @@ jobs:
         run: npm audit --package-lock-only --audit-level=high
         working-directory: frontend
 
+  # What this PR adds or updates, site and server: the licence of each library
+  # and its known holes, as a table on the PR (MEH-4467, Sapir 26/12). GitHub's
+  # own action; the allowed licences are in .github/dependency-review-config.yml.
+  dependency-review:
+    name: "New libraries: licence and CVE (dependency review)"
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && !github.event.repository.private && (needs.changes.outputs.deps == 'true' || needs.changes.outputs.npm_deps == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # the table it comments on the PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          config-file: ./.github/dependency-review-config.yml
+
   ci-gate:
     name: CI gate (required)${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
     # MEH-4440 (25/12/2026): not plain always(). GitHub re-reads `if` when a run
@@ -1731,7 +1696,6 @@ jobs:
     needs:
       - changes
       - do-not-merge-gate
-      - qa-artifacts-size
       - repo-guards
       - build
       - ai-artifact-scan
@@ -1746,6 +1710,7 @@ jobs:
       - frontend-vitest
       - pip-audit
       - npm-audit
+      - dependency-review
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
@@ -1826,7 +1791,6 @@ jobs:
           WORKFLOWS_TOUCHED: ${{ needs.changes.outputs.workflows }}
           R_CHANGES: ${{ needs.changes.result }}
           R_DNM: ${{ needs.do-not-merge-gate.result }}
-          R_QA_SIZE: ${{ needs.qa-artifacts-size.result }}
           R_REPO_GUARDS: ${{ needs.repo-guards.result }}
           R_BUILD: ${{ needs.build.result }}
           R_AI_SCAN: ${{ needs.ai-artifact-scan.result }}
@@ -1842,6 +1806,7 @@ jobs:
           R_PIP_AUDIT: ${{ needs.pip-audit.result }}
           DEPS_TOUCHED: ${{ needs.changes.outputs.deps }}
           R_NPM_AUDIT: ${{ needs.npm-audit.result }}
+          R_DEP_REVIEW: ${{ needs.dependency-review.result }}
           NPM_DEPS_TOUCHED: ${{ needs.changes.outputs.npm_deps }}
           # MEH-4173: set by the Paths filter job on a label / body event whose
           # commit and base were already measured by an earlier run.
@@ -1937,14 +1902,13 @@ jobs:
           # Only success / failure was carried over; `missing` fails check_ran.
           if [ "$REUSE" = "true" ]; then
             echo "Label / body event — heavy legs read from the earlier run of this commit: $PRIOR"
-            for v in R_BUILD R_AI_SCAN R_PYTEST R_PYTEST_FE_READERS R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT R_NPM_AUDIT; do
+            for v in R_BUILD R_AI_SCAN R_PYTEST R_PYTEST_FE_READERS R_LINT_BACKEND R_SEED_COVERAGE R_BACKEND_MYPY R_FRONTEND_KNIP R_FRONTEND_TSC R_FRONTEND_VITEST R_PIP_AUDIT R_NPM_AUDIT R_DEP_REVIEW; do
               printf -v "$v" '%s' "$(jq -r --arg k "$v" '.[$k] // "missing"' <<<"$PRIOR")"
             done
           fi
 
           echo "Always required (stack-independent):"
           check_ran "DO-NOT-MERGE marker gate" "$R_DNM"
-          check_ran "qa-artifacts size cap" "$R_QA_SIZE"
           check_ran "Repo guards" "$R_REPO_GUARDS"
           check_ran "Env drift (.env.example)" "$R_ENV_DRIFT"
 
@@ -1982,6 +1946,12 @@ jobs:
             check_ran "Frontend dependency audit (npm audit)" "$R_NPM_AUDIT"
           else
             echo "No frontend manifest touched — npm audit not enforced."
+          fi
+
+          # A private repo needs a paid GitHub plan for it (Sapir 26/12: no paid
+          # tools), so there the job is skipped and not enforced.
+          if [ "${{ github.event_name == 'pull_request' && !github.event.repository.private }}" = "true" ] && { [ "$DEPS_TOUCHED" = "true" ] || [ "$NPM_DEPS_TOUCHED" = "true" ]; }; then
+            check_ran "New libraries: licence and CVE (dependency review)" "$R_DEP_REVIEW"
           fi
 
           if [ "$FRONTEND_TOUCHED" = "true" ] || [ "$WORKFLOWS_TOUCHED" = "true" ]; then

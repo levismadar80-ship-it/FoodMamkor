@@ -59,6 +59,11 @@ function ReminderButton({ order, payLink = null }) {
   );
 }
 
+/** Whether an order has anything to say or do about its payment. @param {any} order */
+export function hasPayment(order) {
+  return Boolean(order.paid_at) || canMarkPaid(order) || (order.payments ?? []).length > 0;
+}
+
 /** @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null }} props */
 export default function OrderPaidControl({ order, onChanged, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders.paid");
@@ -67,7 +72,7 @@ export default function OrderPaidControl({ order, onChanged, payLink = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const logged = (order.payments ?? []).length > 0;
-  if (!order.paid_at && !canMarkPaid(order) && !logged) return null;
+  if (!hasPayment(order)) return null;
 
   const press = async (/** @type {boolean} */ paid) => {
     setBusy(true);

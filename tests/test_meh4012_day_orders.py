@@ -21,6 +21,7 @@ Unit cases pass `now` in explicitly. Israel is UTC+2 in December.
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
+from fastapi import HTTPException
 
 from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.services import product_order_handover as handover_service
@@ -360,6 +361,12 @@ def test_a_day_order_can_be_agreed_until_its_span_ends(monkeypatch):
     # 10:00 Israel: after the 08:00 span start, before its 20:00 end.
     monkeypatch.setattr(actions, "utc_now", lambda: datetime(2026, 12, 15, 8, 0, tzinfo=UTC))
     actions._check_confirmable(order, False, None)  # noqa: SLF001
+    # 21:00 Israel: the span ended, so the day order is late too.
+    with monkeypatch.context() as later:
+        later.setattr(actions, "utc_now", lambda: datetime(2026, 12, 15, 19, 0, tzinfo=UTC))
+        with pytest.raises(HTTPException) as over:
+            actions._check_confirmable(order, False, None)  # noqa: SLF001
+        assert over.value.detail == actions.SLOT_PASSED_DETAIL
     hourly = _order(date(2026, 12, 15), time_coordinated=False)
     with pytest.raises(Exception) as late:
         actions._check_confirmable(hourly, False, None)  # noqa: SLF001
