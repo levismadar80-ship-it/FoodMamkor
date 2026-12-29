@@ -8290,7 +8290,7 @@
         "titles": {
           "v1_5_54": {
             "i0": "A punch card for returning customers",
-            "i1": "Discounts on products",
+            "i1": "Discounts on your products",
             "i2": "How much you earned this month"
           },
           "v1_5_53": {
@@ -8314,7 +8314,7 @@
           "v1_5_54": {
             "i0": "Want customers to come back? Set up a punch card under “Tools”: after how many orders a customer gets a gift, and what it is. Customers see how many are left, and the order shows you who has earned the gift.",
             "i1": "Help customers buy more of the same product: 3 for ₪100, a percentage off for buying several, or an offer for a limited time. If you filled in what the product costs you, you see how much you will earn on each unit while you set the discount. In the product editor, choose “Add a discount”.",
-            "i2": "See how much you earned this month: in the product editor, fill in what each product costs you. Then “This month”, in the “Orders” tab, shows the total of your orders, the cost, and how much you earned after the cost of the products. Other expenses, such as rent and taxes, are not included.",
+            "i2": "In the product editor, fill in what each product costs you. Then “This month”, in the “Orders” tab, shows the total of your orders, the cost, and how much you earned after the cost of the products. Other expenses, such as rent and taxes, are not included.",
             "i3": "See who comes back to you: in the “Orders” tab, under “Your customers”, you see who ordered on the site, how many times, and who has already ordered again.",
             "i4": "After you save your business description, you get suggestions for details that are written in it and missing from your shop. Add them with one tap.",
             "i5": "Manage orders without opening the dashboard: connect Claude or ChatGPT to your business account, and ask it to confirm an order or update a price. You see every change before it is made, and nothing is saved without your approval."
