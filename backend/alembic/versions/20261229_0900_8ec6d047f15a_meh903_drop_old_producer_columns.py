@@ -1,7 +1,7 @@
 """producers: the three old columns nothing reads any more leave the table
 
 Revision ID: 8ec6d047f15a
-Revises: a3e8c5d7f1b2
+Revises: c5b9e3a7f2d8
 Create Date: 2026-12-29 09:00:00.000000+00:00
 
 MEH-903, MEH-2273. Contract step (ADR-007) for `delivery_cities` (the cities
@@ -27,7 +27,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "8ec6d047f15a"
-down_revision: Union[str, None] = "a3e8c5d7f1b2"
+down_revision: Union[str, None] = "c5b9e3a7f2d8"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
