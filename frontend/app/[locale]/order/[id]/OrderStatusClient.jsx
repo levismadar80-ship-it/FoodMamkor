@@ -153,17 +153,18 @@ function Lines({ order }) {
       </div>
     );
   }
+  const photos = order.items.some((/** @type {any} */ i) => i.image_url);
   const lineText = (/** @type {any} */ line) => {
     const name = isolate(orderLineName(line));
     return weighed({ ...line, name }) ?? t("line", { qty: line.qty, name });
   };
   return (
-    <ul className="text-sm text-text space-y-2" data-testid="order-lines">
+    <ul className={`text-sm text-text ${photos ? "space-y-2" : ""}`} data-testid="order-lines">
       {order.items.map((line, index) => (
         <li key={`${line.name}-${index}`} className="relative flex min-h-touch items-center gap-3">
           {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
               photo, as in the order sheet she filled (OrderSheetLines). */}
-          {order.items.some((i) => i.image_url) && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />}
+          {photos && <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />}
           <span className="min-w-0">
             {shop && line.product_id ? (
               // The link covers the whole row, the photo too.
@@ -472,6 +473,10 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           when and where with the code, what she ordered and the sum, the business, help. */}
       {(view.when || (view.code && order.fulfilment !== "shipping")) && (
         <Card className="space-y-3" data-testid="order-handover">
+          {/* First: the time under it is the one she said she can't make. */}
+          {order.cant_come && order.fulfilment === "pickup" && ["confirmed", "ready"].includes(order.status) && (
+            <p className="font-semibold text-text" data-testid="order-cant-come">{t("cant_come")}</p>
+          )}
           {view.when && (
             <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
           )}
@@ -480,9 +485,6 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
             <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
           )}
           {view.when === "when_pickup" && <OrderNav address={order.pickup_navigation_address} />}
-          {order.cant_come && order.fulfilment === "pickup" && ["confirmed", "ready"].includes(order.status) && (
-            <p className="text-fg-muted" data-testid="order-cant-come">{t("cant_come")}</p>
-          )}
           {/* MEH-4293: nobody meets a parcel, so its hand-over code has no use. */}
           {view.code && order.fulfilment !== "shipping" && (
             <div className="border-t border-border pt-3 text-center" data-testid="order-code">
@@ -491,7 +493,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
             </div>
           )}
           {/* One pair under the code, one width (Sapir 29/12/2026). Alone on a computer, a button keeps its own width. */}
-          <ActionRow className="empty:hidden sm:[&>:only-child]:justify-self-start" data-testid="order-pickup-actions">
+          <ActionRow className="empty:hidden sm:w-full sm:[&>:only-child]:justify-self-start" data-testid="order-pickup-actions">
             {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
             {view.when && !order.cant_come && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
               <AddToCalendarButton
@@ -546,14 +548,15 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
         <OrderMyDetails order={order} />
         {/* Sapir 29/12: changing and cancelling sit with the order itself. */}
         {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
-        {/* Alone, the cancel keeps its own width: it is not the main action. */}
+        {/* Sapir 29/12: the cancel is an underlined line, not a pill: nobody
+            opens this page for it, and as a pill it was as loud as the calendar. */}
         {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
           <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
             {canChangeOrder(order) && (
               <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
             )}
             {view.cancel === "cancel" && (
-              <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
+              <Button variant="text" size="sm" className="underline underline-offset-4 only:-ms-3" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
             )}
           </ActionRow>
         )}
