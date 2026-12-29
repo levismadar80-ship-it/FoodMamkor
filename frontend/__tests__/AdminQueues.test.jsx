@@ -12,13 +12,19 @@ import { QUEUES, queueCount, visibleQueues } from "@/app/[locale]/admin/queues";
  */
 
 const byKey = (key) => QUEUES.find((q) => q.key === key);
-const ZERO = Object.fromEntries(QUEUES.map((q) => [q.stat, 0]));
+const ZERO = Object.fromEntries(QUEUES.flatMap((q) => [q.stat, q.alsoStat]).filter(Boolean).map((key) => [key, 0]));
 const keysOf = (list) => list.map((q) => q.key);
 
 describe("queueCount", () => {
   it("a number → that number (0 included)", () => {
     expect(queueCount({ pending_kashrut_requests: 3 }, byKey("kashrut"))).toBe(3);
-    expect(queueCount({ pending_kashrut_requests: 0 }, byKey("kashrut"))).toBe(0);
+    expect(queueCount({ pending_kashrut_requests: 0, pending_packaging_stamps: 0 }, byKey("kashrut"))).toBe(0);
+  });
+  it("a screen with two queues counts both, and shows the one it knows", () => {
+    const kashrut = byKey("kashrut");
+    expect(queueCount({ pending_kashrut_requests: 0, pending_packaging_stamps: 2 }, kashrut)).toBe(2);
+    expect(queueCount({ pending_kashrut_requests: 1, pending_packaging_stamps: 2 }, kashrut)).toBe(3);
+    expect(queueCount({ pending_kashrut_requests: 0 }, kashrut)).toBeNull();
   });
   it("stats null → null", () => {
     expect(queueCount(null, byKey("kashrut"))).toBeNull();
@@ -44,6 +50,9 @@ describe("visibleQueues", () => {
   });
   it("countsError with zero stats → every queue", () => {
     expect(keysOf(visibleQueues(ZERO, true))).toEqual(keysOf(QUEUES));
+  });
+  it("only a package stamp waits → reports + kashrut", () => {
+    expect(keysOf(visibleQueues({ ...ZERO, pending_packaging_stamps: 1 }))).toEqual(["reports", "kashrut"]);
   });
   it("recipes key missing, rest 0 → reports + recipes", () => {
     const { recipes_awaiting_review, ...rest } = ZERO;
