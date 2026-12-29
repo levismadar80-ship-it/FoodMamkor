@@ -2,25 +2,26 @@
 /// <reference path="../../../types/browser-globals.d.ts" />
 /**
  * Module:   landscape
- * Purpose:  What stands in the fields of the tagged story, by what the business
- *           sells (MEH-4467, Sapir 29/12): rows of lettuce, an orchard, hives,
- *           olive trees, goats, wheat for bread, cakes among strawberries, pots
- *           among pumpkins, pickle jars, hens, cows, lavender, vines; or a
- *           village with anemones for everything else.
+ * Purpose:  What the tagged story shows, by what the business sells (MEH-4467,
+ *           Sapir 29/12). Those who grow or raise their food get fields: rows of
+ *           lettuce, an orchard, hives, olive trees, goats, hens, cows, lavender.
+ *           Everyone else gets a laid table in a town (town.js).
  * Does NOT: draw the hills, the sun, the sign or the words
  *           (components/admin/tagged-story-draw.js), or print (print-kit.js).
- *           The pieces for the kitchens, animals and herbs are in pieces.js.
+ *           The animals and the lavender are in pieces.js.
  */
 
-import { PAPER, SHADED, berryBush, cake, lavender, pickleJar, pot, pumpkin, stamp, vine } from "./pieces";
+import { PAPER, SHADED, house, lavender, stamp } from "./pieces";
 import { W, blob, slab, carve, curve, cut, oneShape, leaf, nib, outline, print, tip, TAU } from "./print-kit";
+import { isTown, town } from "./town";
 
 /** @typedef {import("./print-kit").Ctx} Ctx */
 /** @typedef {import("./print-kit").Ink} Ink */
 /** @typedef {import("./print-kit").Point} Point */
 /** @typedef {import("./print-kit").Rng} Rng */
 /** @typedef {"dawn"|"noon"|"dusk"} Time */
-/** @typedef {"crops"|"orchard"|"honey"|"olives"|"goats"|"wheat"|"cakes"|"kitchen"|"pickles"|"hens"|"pasture"|"lavender"|"vineyard"|"village"} Scene */
+/** @typedef {"crops"|"orchard"|"honey"|"olives"|"goats"|"hens"|"pasture"|"lavender"} Fields */
+/** @typedef {Fields | import("./town").TownScene} Scene */
 /** @typedef {Partial<Record<Ink, number>>} Tones */
 /** One cut shape. `line`: only its outline, that wide. `over`: printed on top of
  * what is there, without clearing it. `within`: kept inside another shape.
@@ -36,18 +37,21 @@ const COLORS = {
     leaf: { green: 1, yellow: 0.5 }, light: { yellow: 1, green: 0.32 }, silver: { green: 0.5, indigo: 0.3 },
     dark: { indigo: 0.95, green: 0.7 }, warm: { orange: 1, pink: 0.35 }, sunny: { yellow: 1 }, red: { pink: 1, orange: 0.9 },
     wood: { orange: 0.75, indigo: 0.35 }, pale: { pink: 0.3 }, grape: { pink: 0.75, indigo: 0.35 },
+    crust: { orange: 0.5, yellow: 0.6 }, crumb: { yellow: 0.3, orange: 0.1 },
   },
   noon: {
     lettuce: { yellow: 1, green: 0.8 }, purpleLight: { indigo: 0.2, orange: 0.12 }, purple: { indigo: 0.55, orange: 0.3 },
     leaf: { green: 1, yellow: 0.4 }, light: { yellow: 0.9, green: 0.5 }, silver: { green: 0.6, blue: 0.35 },
     dark: { indigo: 0.95, green: 0.7 }, warm: { orange: 1 }, sunny: { yellow: 1 }, red: { orange: 1 },
     wood: { orange: 0.85, indigo: 0.4 }, pale: { yellow: 0.35 }, grape: { indigo: 0.6, blue: 0.3 },
+    crust: { orange: 0.5, yellow: 0.7 }, crumb: { yellow: 0.35, orange: 0.1 },
   },
   dusk: {
     lettuce: { pink: 0.75, yellow: 0.3, violet: 0.25 }, purpleLight: { violet: 0.4, pink: 0.25 }, purple: { violet: 0.9, pink: 0.3 },
     leaf: { indigo: 0.75, violet: 0.4 }, light: { pink: 0.55, yellow: 0.35 }, silver: { violet: 0.55, indigo: 0.25 },
     dark: { indigo: 1, violet: 0.7 }, warm: { orange: 1, pink: 0.3 }, sunny: { yellow: 1 }, red: { orange: 1, pink: 0.8 },
     wood: { orange: 0.6, indigo: 0.55 }, pale: { pink: 0.35 }, grape: { pink: 1 },
+    crust: { orange: 0.6, yellow: 0.5 }, crumb: { yellow: 0.4, orange: 0.15 },
   },
 };
 /** The first category that has a landscape decides. @type {[RegExp, Scene][]} */
@@ -57,14 +61,15 @@ const SCENE_BY_CATEGORY = [
   [/גבינ|חלב/, "goats"],
   [/ירק/, "crops"],
   [/פירות/, "orchard"],
-  [/לחם|לחמים/, "wheat"],
+  [/לחם|לחמים/, "bread"],
   [/עוג|שוקולד/, "cakes"],
   [/בישול|מוכנים/, "kitchen"],
   [/כבוש/, "pickles"],
   [/ביצים/, "hens"],
   [/בשר/, "pasture"],
-  [/יין|משקאות/, "vineyard"],
-  [/מרפא|תבלינ|סבונ|קוסמטיקה|נרות/, "lavender"],
+  [/יין|משקאות/, "drinks"],
+  [/מרפא|תבלינ/, "lavender"],
+  [/סבונ|קוסמטיקה|נרות/, "care"],
 ];
 
 const ANIMALS = new Set(["goats", "hens", "pasture"]);
@@ -76,7 +81,7 @@ export function sceneFor(categories, vegan = false) {
     const scene = SCENE_BY_CATEGORY.find(([words]) => words.test(name))?.[1];
     if (scene && !(vegan && ANIMALS.has(scene))) return scene;
   }
-  return "village";
+  return "market";
 }
 
 /** @param {number} x @param {number} y @param {number} s @param {Tools} t @param {boolean} purple @returns {Piece[]} */
@@ -212,31 +217,6 @@ function tree(x, b, h, { r, c }, fruit) {
   return [...bare, { path: oneShape(...small, ...olives), ink: c.dark }];
 }
 
-/** An ear of wheat that leans in the wind. @param {number} x @param {number} b the ground @param {number} h @param {Tools} t @returns {Piece[]} */
-function wheat(x, b, h, { r, c }) {
-  const lean = h * (0.1 + r() * 0.16);
-  const [hx, hy] = [x + lean, b - h];
-  /** @type {Path2D[]} */
-  const grains = [];
-  const hairs = [];
-  for (let i = 0; i < 5; i += 1) {
-    const [gx, gy] = [hx + lean * 0.09 * i, hy - h * 0.072 * i];
-    for (const side of [-1, 1]) {
-      grains.push(nib([[gx, gy], [gx + side * h * 0.066, gy - h * 0.045], [gx + side * h * 0.056 + lean * 0.12, gy - h * 0.13]], leaf(h * 0.042)));
-      hairs.push(nib([[gx + side * h * 0.04, gy - h * 0.09], [gx + side * h * 0.075 + lean * 0.2, gy - h * 0.24]], () => Math.max(0.8, h * 0.005)));
-    }
-  }
-  grains.push(nib([[hx + lean * 0.42, hy - h * 0.3], [hx + lean * 0.5, hy - h * 0.36], [hx + lean * 0.58, hy - h * 0.42]], leaf(h * 0.03)));
-  const ear = oneShape(...grains);
-  return [
-    { path: nib([[x, b], [x + lean * 0.3, b - h * 0.5], [hx, hy], [hx + lean * 0.4, hy - h * 0.28]], () => h * 0.011), ink: c.wood },
-    { path: nib([[x + lean * 0.2, b - h * 0.35], [x - h * 0.12, b - h * 0.55], [x - h * 0.2, b - h * 0.42]], leaf(h * 0.03)), ink: c.wood },
-    { path: oneShape(...hairs), ink: c.wood },
-    { path: ear, ink: c.sunny },
-    { path: ear, ink: c.wood, line: Math.max(1.2, h * 0.009) },
-  ];
-}
-
 /** The outline of a goat that looks right: [right, up], in goat sizes. @type {Point[]} */
 const GOAT = [
   [-0.62, 0.74], [-0.5, 0.84], [-0.2, 0.8], [0.1, 0.78], [0.34, 0.86], [0.46, 1.06], [0.52, 1.2], [0.6, 1.27], [0.72, 1.25], [0.92, 1.06], [0.95, 0.98],
@@ -270,25 +250,6 @@ function goat(x, b, s, { r, c }, d) {
   ];
 }
 
-/** @param {number} x @param {number} b the ground @param {number} s @param {Tools} t @param {{ roof: Tones, smoke?: boolean, lit: boolean }} o @returns {Piece[]} */
-function house(x, b, s, { r, c }, { roof, smoke, lit }) {
-  const top = new Path2D();
-  top.moveTo(x - s * 0.1, b - s * 0.6);
-  top.lineTo(x + s * 0.22, b - s);
-  top.lineTo(x + s * 0.86, b - s);
-  top.lineTo(x + s * 1.1, b - s * 0.6);
-  top.closePath();
-  const puffs = [[0.78, 1.34, 0.09], [0.86, 1.53, 0.12], [0.76, 1.77, 0.15], [0.94, 2.02, 0.18]];
-  return [
-    ...(smoke ? [{ path: oneShape(...puffs.map(([dx, up, k]) => blob(x + s * dx, b - s * up, s * k * 1.25, s * k, r, 2, 8))), ink: PAPER }] : []),
-    { path: slab(x + s * 0.7, b - s * 1.18, s * 0.13, s * 0.32), ink: c.wood },
-    { path: slab(x, b - s * 0.62, s, s * 0.62), ink: PAPER },
-    { path: slab(x + s * 0.72, b - s * 0.62, s * 0.28, s * 0.62), ink: SHADED },
-    { path: top, ink: roof },
-    { path: oneShape(slab(x + s * 0.18, b - s * 0.44, s * 0.16, s * 0.2), slab(x + s * 0.62, b - s * 0.4, s * 0.18, s * 0.4)), ink: lit ? c.sunny : c.dark },
-  ];
-}
-
 /** The i-th furrow, from the far edge of the field to below the frame.
  * @param {number} i @returns {Point[]} */
 export function furrow(i) {
@@ -317,12 +278,14 @@ function planted(plant, rows = ROWS) {
   );
 }
 
-/** Whether a plant would show from under what stands in the two corners.
- * @param {number} x @param {number} y */
-const inCorner = (x, y) => y > 1590 && (x < 330 || x > 750);
+/** The village on the far hill. @param {Tools} t @param {(x: number) => number} ground @param {boolean} lit @returns {Piece[]} */
+function village(t, ground, lit) {
+  const homes = [[262, 74, 26], [352, 92, 50], [470, 70, 34], [566, 84, 56], [664, 66, 30]];
+  return homes.flatMap(([x, s, d], i) => house(x, ground(x + s / 2) + d, s, t, { roof: i % 2 ? t.c.red : t.c.warm, smoke: i === 1, lit }));
+}
 
 /** Each scene but its house: on the far hill (mid), in the field, in the air.
- * @type {Record<Scene, (t: Tools, ground: (x: number) => number, lit: boolean) => Partial<Props>>} */
+ * @type {Record<Fields, (t: Tools, ground: (x: number) => number, lit: boolean) => Partial<Props>>} */
 const SCENES = {
   crops(t, ground) {
     /** @type {Piece[]} */
@@ -366,28 +329,6 @@ const SCENES = {
       ],
     };
   },
-  wheat(t, ground, lit) {
-    // Back to front, with a little of the field left between the rows.
-    const rows = [[1418, 34, 30], [1452, 44, 36], [1500, 62, 46], [1566, 86, 62], [1650, 118, 80], [1762, 158, 98], [1880, 214, 122], [2010, 262, 146], [2150, 306, 168]];
-    const near = rows.flatMap(([y, h, gap], row) =>
-      Array.from({ length: Math.ceil((W + 120) / gap) }, (_, i) =>
-        wheat(-60 + i * gap + (row % 2) * gap * 0.5 + (t.r() - 0.5) * gap * 0.4, y + (t.r() - 0.5) * 16, h * (0.88 + t.r() * 0.24), t),
-      ).flat(),
-    );
-    return { mid: SCENES.village(t, ground, lit).mid, near };
-  },
-  cakes: (t, ground, lit) => ({
-    mid: SCENES.village(t, ground, lit).mid,
-    near: [...planted((x, y, s) => (inCorner(x, y) ? [] : berryBush(x, y, s * 0.8, t))), ...cake(168, 1868, 250, t), ...cake(912, 1868, 250, t)],
-  }),
-  kitchen: (t, ground, lit) => ({
-    mid: SCENES.village(t, ground, lit).mid,
-    near: [...planted((x, y, s, k) => (k % 2 || inCorner(x, y) ? [] : pumpkin(x, y, s * 0.72, t))), ...pot(170, 1868, 250, t), ...pot(910, 1868, 250, t)],
-  }),
-  pickles: (t, ground, lit) => ({
-    mid: SCENES.crops(t, ground, lit).mid,
-    near: [...planted((x, y, s) => (inCorner(x, y) ? [] : lettuce(x, y, s, t, false))), ...pickleJar(158, 1872, 210, t), ...pickleJar(922, 1872, 210, t)],
-  }),
   hens(t, ground) {
     /** @type {[number, number, number, 1 | -1][]} */
     const flock = [[280, 48, 46, 1], [382, 70, 52, -1], [505, 54, 46, 1], [625, 72, 50, -1]];
@@ -416,23 +357,9 @@ const SCENES = {
     };
   },
   lavender: (t, ground, lit) => ({
-    mid: SCENES.village(t, ground, lit).mid,
+    mid: village(t, ground, lit),
     near: planted((x, y, s) => lavender(x, y, s * 0.95, t), [...ROWS, 1960]),
   }),
-  vineyard(t, ground, lit) {
-    const back = [[60, 1470], [196, 1460], [332, 1455], [470, 1452], [610, 1452], [748, 1455], [884, 1460], [1022, 1470]];
-    return {
-      mid: SCENES.village(t, ground, lit).mid,
-      near: [...back.flatMap(([x, b]) => vine(x, b, 92, t)), ...vine(158, 1885, 290, t), ...vine(925, 1885, 290, t)],
-    };
-  },
-  village(t, ground, lit) {
-    const homes = [[262, 74, 26], [352, 92, 50], [470, 70, 34], [566, 84, 56], [664, 66, 30]];
-    return {
-      mid: homes.flatMap(([x, s, d], i) => house(x, ground(x + s / 2) + d, s, t, { roof: i % 2 ? t.c.red : t.c.warm, smoke: i === 1, lit })),
-      near: scatter(74, t.r, (u) => u ** 1.5).flatMap(([x, y]) => anemone(x, y, 5 + (y - 1395) * 0.092, t, t.r() > 0.15 ? t.c.red : t.c.light)),
-    };
-  },
 };
 
 /** @param {Tools} t @param {(x: number) => number} ground @param {boolean} fruit @returns {Partial<Props>} */
@@ -448,12 +375,13 @@ function trees(t, ground, fruit) {
   };
 }
 
-const NO_SMOKE = new Set(["honey", "village", "wheat", "cakes", "kitchen", "lavender", "vineyard"]);
+const NO_SMOKE = new Set(["honey", "lavender"]);
 
 /** @param {Scene} scene @param {Time} time @param {Rng} r @param {(x: number) => number} ground the far hill's line @returns {Props} */
 export function landscape(scene, time, r, ground) {
   const t = { r, c: COLORS[time] };
   const lit = time === "dusk";
+  if (isTown(scene)) return { ...town(scene, t, lit), air: [] };
   const { mid = [], near = [], air = [] } = SCENES[scene](t, ground, lit);
   // The nearest house: no smoke next to the hives or over the village's own.
   const home = house(770, ground(820) + 30, 104, t, { roof: t.c.red, smoke: !NO_SMOKE.has(scene), lit });

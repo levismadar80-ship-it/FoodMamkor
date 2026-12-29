@@ -2,10 +2,10 @@
 /// <reference path="../../../types/browser-globals.d.ts" />
 /**
  * Module:   pieces
- * Purpose:  The things that stand in the tagged story's fields for the kitchens,
- *           the dairies and the growers of herbs and grapes (MEH-4467, Sapir
- *           29/12: more variety): cake stand, pot, jar, animals, lavender, vine.
- * Does NOT: decide which business gets which, or where they stand (landscape.js).
+ * Purpose:  The things that stand in the tagged story, in the fields or on the
+ *           table (MEH-4467, Sapir 29/12: more variety): a cake stand, a pot, a
+ *           jar, a bottle, animals, lavender, a house.
+ * Does NOT: decide which business gets which, or where they stand (landscape.js, town.js).
  */
 
 import { FLUENT } from "./fluent-shapes";
@@ -37,8 +37,8 @@ export function stamp(name, x, b, s, t, d = 1) {
   });
 }
 
-/** The shadow under what stands in the field. @param {number} x @param {number} b @param {number} w @param {Tools} t @returns {Piece} */
-const groundShadow = (x, b, w, { r, c }) => ({ path: blob(x, b, w, w * 0.12, r), ink: c.dark });
+/** The shadow under what stands somewhere. @param {number} x @param {number} b @param {number} w @param {Tools} t @returns {Piece} */
+export const groundShadow = (x, b, w, { r, c }) => ({ path: blob(x, b, w, w * 0.12, r), ink: c.dark });
 
 /** A cake of two layers on a stand, strawberries on top. `s`: its width.
  * @param {number} x @param {number} b @param {number} s @param {Tools} t @returns {Piece[]} */
@@ -61,30 +61,18 @@ export function cake(x, b, s, t) {
   ];
 }
 
-/** A pot on stones over a fire. `s`: its width. @param {number} x @param {number} b @param {number} s @param {Tools} t @returns {Piece[]} */
+/** A pot on a wooden trivet. `s`: its width. @param {number} x @param {number} b @param {number} s @param {Tools} t @returns {Piece[]} */
 export function pot(x, b, s, t) {
   const { r, c } = t;
   const line = Math.max(2, s * 0.012);
-  const rim = b - s * 0.78;
+  const rim = b - s * 0.6;
   /** @type {Point[]} */
   const body = [[x - s * 0.4, rim], [x + s * 0.4, rim], [x + s * 0.41, rim + s * 0.3], [x + s * 0.3, rim + s * 0.52], [x - s * 0.3, rim + s * 0.52], [x - s * 0.41, rim + s * 0.3]];
-  /** Tongues of fire, wide below and pointed above. @param {number} k its size @returns {Path2D} */
-  const fire = (k) => {
-    const tongues = [[-0.34, 0.2], [-0.25, 0.1], [-0.17, 0.32], [-0.08, 0.13], [0.01, 0.36], [0.09, 0.13], [0.18, 0.32], [0.25, 0.1], [0.35, 0.21]];
-    /** @type {Point[]} */
-    const edge = [[x - s * 0.27 * k, b], ...tongues.map(([dx, up]) => /** @type {Point} */ ([x + dx * s * k, b - up * s * k])), [x + s * 0.27 * k, b]];
-    const path = new Path2D();
-    edge.forEach(([px, py], i) => (i ? path.lineTo(px, py) : path.moveTo(px, py)));
-    path.closePath();
-    return path;
-  };
   /** @param {number} at */
   const steam = (at) => nib([[x + s * at, rim - s * 0.2], [x + s * (at + 0.07), rim - s * 0.32], [x + s * (at - 0.04), rim - s * 0.44], [x + s * (at + 0.04), rim - s * 0.58]], leaf(s * 0.028));
   return [
     groundShadow(x, b, s * 0.52, t),
-    ...lined(fire(1), c.sunny, t, line),
-    { path: fire(0.55), ink: c.red },
-    ...[-0.4, 0.4].flatMap((at) => lined(blob(x + s * at, b - s * 0.09, s * 0.11, s * 0.1, r, 2, 8), PAPER, t, line)),
+    ...lined(slab(x - s * 0.36, b - s * 0.08, s * 0.72, s * 0.07), c.wood, t, line),
     ...[-0.45, 0.45].flatMap((at) => lined(blob(x + s * at, rim + s * 0.16, s * 0.08, s * 0.05, r, 1, 8), c.dark, t, line)),
     ...lined(cut(body, r, 1.5, 7), c.red, t, line),
     { path: nib([[x - s * 0.31, rim + s * 0.09], [x - s * 0.32, rim + s * 0.24], [x - s * 0.25, rim + s * 0.4]], leaf(s * 0.03)), ink: PAPER },
@@ -123,18 +111,6 @@ export function pickleJar(x, b, s, t) {
   ];
 }
 
-/** A strawberry plant; from far away only its leaves and a dot. @param {number} x @param {number} y @param {number} s @param {Tools} t @returns {Piece[]} */
-export function berryBush(x, y, s, t) {
-  const leaves = oneShape(...[[-0.6, 0, 0.5], [0.6, 0.05, 0.5], [0, -0.35, 0.55]].map(([dx, dy, k]) => blob(x + dx * s, y + dy * s, k * s, k * s * 0.62, t.r, s * 0.05, 8)));
-  if (s < 15) return [{ path: leaves, ink: t.c.leaf }, { path: blob(x, y + s * 0.2, s * 0.3, s * 0.3, t.r, 0.5, 7), ink: t.c.red }];
-  return [
-    { path: blob(x, y + s * 0.5, s * 1.05, s * 0.24, t.r), ink: t.c.dark },
-    ...lined(leaves, t.c.light, t, Math.max(1.2, s * 0.04)),
-    ...stamp("strawberry", x - s * 0.42, y + s * 0.72, s * 0.75, t),
-    ...stamp("strawberry", x + s * 0.4, y + s * 0.62, s * 0.7, t),
-  ];
-}
-
 /** @param {number} x @param {number} y @param {number} s @param {Tools} t @returns {Piece[]} */
 export function pumpkin(x, y, s, t) {
   const { r, c } = t;
@@ -167,25 +143,38 @@ export function lavender(x, y, s, { r, c }) {
   ];
 }
 
-/** A vine on its post and wire, grapes under the leaves. @param {number} x @param {number} b @param {number} h @param {Tools} t @returns {Piece[]} */
-export function vine(x, b, h, t) {
+/** A bottle with a cork and a label. `s`: its height. @param {number} x @param {number} b @param {number} s @param {Tools} t @returns {Piece[]} */
+export function bottle(x, b, s, t) {
   const { r, c } = t;
-  const near = h > 150;
-  const line = Math.max(1.3, h * 0.009);
-  const leaves = [[-0.42, 0.66, 0.15], [-0.22, 0.78, 0.17], [0, 0.84, 0.18], [0.22, 0.78, 0.17], [0.42, 0.66, 0.15], [-0.1, 0.64, 0.14], [0.13, 0.63, 0.14]];
-  const crown = oneShape(...leaves.map(([dx, up, k]) => blob(x + dx * h, b - up * h, k * h, k * h * 0.8, r, h * 0.02, 9)));
-  /** @param {number} gx @param {number} gy */
-  const bunch = (gx, gy) => [[0, 0], [1, 0], [2, 0], [0.5, 0.85], [1.5, 0.85], [1, 1.7]].map(([i, j]) => blob(gx + (i - 1) * h * 0.075, gy + j * h * 0.078, h * 0.046, h * 0.046, r, 0.5, 8));
-  const bunches = [[-0.33, 0.52], [0.03, 0.5], [0.37, 0.52]].flatMap(([dx, up]) => bunch(x + dx * h, b - up * h));
+  const line = Math.max(2, s * 0.012);
+  /** @type {Point[]} */
+  const glass = [[x - s * 0.07, b - s * 1.02], [x + s * 0.07, b - s * 1.02], [x + s * 0.075, b - s * 0.78], [x + s * 0.17, b - s * 0.62], [x + s * 0.18, b - s * 0.06], [x + s * 0.15, b], [x - s * 0.15, b], [x - s * 0.18, b - s * 0.06], [x - s * 0.17, b - s * 0.62], [x - s * 0.075, b - s * 0.78]];
+  const label = slab(x - s * 0.175, b - s * 0.46, s * 0.35, s * 0.27);
   return [
-    groundShadow(x, b, h * 0.3, t),
-    { path: oneShape(slab(x - h * 0.022, b - h * 0.95, h * 0.044, h * 0.95), slab(x - h * 0.6, b - h * 0.6, h * 1.2, Math.max(1.5, h * 0.01))), ink: c.wood },
-    { path: nib([[x + h * 0.06, b], [x - h * 0.03, b - h * 0.25], [x + h * 0.05, b - h * 0.6]], (u) => h * 0.035 * (1.2 - u * 0.5)), ink: c.dark },
-    { path: crown, ink: c.leaf },
-    ...leaves.slice(0, near ? 7 : 0).map(([dx, up, k]) => {
-      const [lx, ly, w] = [x + dx * h, b - up * h, k * h * 0.7];
-      return { path: nib([[lx - w, ly + w * 0.3], [lx, ly - w * 0.2], [lx + w, ly - w * 0.1]], leaf(w * 0.42)), ink: c.light };
-    }),
-    ...(near ? bunches.flatMap((path) => lined(path, c.grape, t, line)) : [{ path: oneShape(...bunches), ink: c.grape }]),
+    groundShadow(x, b, s * 0.3, t),
+    ...lined(slab(x - s * 0.05, b - s * 1.1, s * 0.1, s * 0.1), c.crust, t, line),
+    ...lined(cut(glass, r, 0.8, 5), c.leaf, t, line),
+    { path: nib([[x - s * 0.11, b - s * 0.6], [x - s * 0.13, b - s * 0.34], [x - s * 0.12, b - s * 0.08]], leaf(s * 0.02)), ink: PAPER },
+    ...lined(label, PAPER, t, line),
+    { path: oneShape(...[[-0.05, 0.36], [0.05, 0.36], [0, 0.29]].map(([dx, up]) => blob(x + dx * s, b - up * s, s * 0.045, s * 0.045, r, 0.4, 8))), ink: c.grape },
+  ];
+}
+
+/** @param {number} x @param {number} b the ground @param {number} s @param {Tools} t @param {{ roof: Tones, smoke?: boolean, lit: boolean }} o @returns {Piece[]} */
+export function house(x, b, s, { r, c }, { roof, smoke, lit }) {
+  const top = new Path2D();
+  top.moveTo(x - s * 0.1, b - s * 0.6);
+  top.lineTo(x + s * 0.22, b - s);
+  top.lineTo(x + s * 0.86, b - s);
+  top.lineTo(x + s * 1.1, b - s * 0.6);
+  top.closePath();
+  const puffs = [[0.78, 1.34, 0.09], [0.86, 1.53, 0.12], [0.76, 1.77, 0.15], [0.94, 2.02, 0.18]];
+  return [
+    ...(smoke ? [{ path: oneShape(...puffs.map(([dx, up, k]) => blob(x + s * dx, b - s * up, s * k * 1.25, s * k, r, 2, 8))), ink: PAPER }] : []),
+    { path: slab(x + s * 0.7, b - s * 1.18, s * 0.13, s * 0.32), ink: c.wood },
+    { path: slab(x, b - s * 0.62, s, s * 0.62), ink: PAPER },
+    { path: slab(x + s * 0.72, b - s * 0.62, s * 0.28, s * 0.62), ink: SHADED },
+    { path: top, ink: roof },
+    { path: oneShape(slab(x + s * 0.18, b - s * 0.44, s * 0.16, s * 0.2), slab(x + s * 0.62, b - s * 0.4, s * 0.18, s * 0.4)), ink: lit ? c.sunny : c.dark },
   ];
 }

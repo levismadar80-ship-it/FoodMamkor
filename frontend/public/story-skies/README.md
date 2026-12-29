@@ -1,7 +1,7 @@
 # Skies of the tagged Instagram story (MEH-4467)
 
 Six watercolour skies, two for each time of day. `components/admin/tagged-story-draw.js`
-lays one under the printed landscape. They are pictures, so the site carries no
+lays one under the printed picture. They are pictures, so the site carries no
 painting library.
 
 Painted once, on 29/12/2026, with [p5.brush](https://github.com/acamposuribe/p5.brush)

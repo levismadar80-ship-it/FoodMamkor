@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SHARED from "@/lib/server-constants.json";
 import { STORY_DESIGNS, drawTaggedStory, storyLayout } from "@/components/admin/tagged-story-draw";
 import { sceneFor } from "@/components/admin/story-print/landscape";
+import { isTown } from "@/components/admin/story-print/town";
 import { STORY_SAFE_BOTTOM } from "@/components/StoryCardCanvas";
 
 const LETTER = 0.55; // a letter's width as a share of the font size
@@ -98,7 +99,7 @@ describe("sceneFor", () => {
     [["שמנים", "קוסמטיקה טבעית"], "olives"],
     [["ירקות", "פירות"], "crops"],
     [["פירות"], "orchard"],
-    [["לחמים ואפייה", "עוגות וקינוחים"], "wheat"],
+    [["לחמים ואפייה", "עוגות וקינוחים"], "bread"],
     [["גבינות ומוצרי חלב"], "goats"],
     [["עוגות וקינוחים", "דבש"], "cakes"],
     [["שוקולד וממתקים בוטיק"], "cakes"],
@@ -107,18 +108,25 @@ describe("sceneFor", () => {
     [["מותססים וכבושים"], "pickles"],
     [["ביצים"], "hens"],
     [["בשר"], "pasture"],
-    [["יין, בירה ומשקאות"], "vineyard"],
+    [["יין, בירה ומשקאות"], "drinks"],
     [["תבלינים וצמחי תיבול"], "lavender"],
     [["צמחי מרפא ותוספים"], "lavender"],
-    [["סבונים טבעיים"], "lavender"],
-    [["נרות וארומה"], "lavender"],
-    [["דגים"], "village"],
-    [[], "village"],
+    [["סבונים טבעיים"], "care"],
+    [["נרות וארומה"], "care"],
+    [["דגים"], "market"],
+    [[], "market"],
   ])("%j → %s", (categories, scene) => expect(sceneFor(categories)).toBe(scene));
 
+  it("keeps the fields for those who grow or raise their food", () => {
+    const inTown = (category) => isTown(sceneFor([category]));
+    expect(["ירקות", "פירות", "שמנים", "דבש", "גבינות", "ביצים", "בשר", "צמחי מרפא"].filter(inTown)).toEqual([]);
+    const makers = ["לחמים ואפייה", "עוגות", "בישול לפי הזמנה", "מוצרים מוכנים", "כבושים", "יין", "סבונים", "אחר"];
+    expect(makers.filter(inTown)).toEqual(makers);
+  });
+
   it("shows no animals for a vegan business", () => {
-    expect(sceneFor(["ביצים", "בשר"], true)).toBe("village");
-    expect(sceneFor(["גבינות ומוצרי חלב"], true)).toBe("village");
+    expect(sceneFor(["ביצים", "בשר"], true)).toBe("market");
+    expect(sceneFor(["גבינות ומוצרי חלב"], true)).toBe("market");
     expect(sceneFor(["גבינות ומוצרי חלב", "דבש"], true)).toBe("honey");
   });
 });
@@ -174,8 +182,8 @@ describe("drawTaggedStory", () => {
     expect(skies[STORY_DESIGNS]).toBe(skies[0]);
   });
 
-  it.each(["ירקות", "פירות", "שמנים", "חלב", "לחמים", "עוגות", "בישול", "כבושים", "ביצים", "בשר", "יין", "תבלינים", "אחר"])(
-    "draws the field of %s",
+  it.each(["ירקות", "פירות", "שמנים", "חלב", "לחמים", "עוגות", "בישול", "כבושים", "ביצים", "בשר", "יין", "תבלינים", "סבונים", "אחר"])(
+    "draws the field or the table of %s",
     async (category) => expect((await draw(2, { categories: [category] })).ok).toBe(true),
   );
 

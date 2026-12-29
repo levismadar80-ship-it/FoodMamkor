@@ -4,19 +4,21 @@
  * Module:   tagged-story-draw
  * Purpose:  Draws Mehamakor's own 1080×1920 Instagram story about a business
  *           whose post Sapir approves (MEH-4467, 29/12/2026). The business's
- *           photo, as it is, is the sun over the fields; the fields show what
- *           the business sells; the @handle is on a sign in the field. Printed
- *           ink by ink (story-print/print-kit.js) under a watercolour sky. The
+ *           photo, as it is, is the sun over a grower's fields, or over the
+ *           town of a business that makes food, with its table in front. They
+ *           show what it sells, and the @handle is on a sign there. Printed ink
+ *           by ink (story-print/print-kit.js) under a watercolour sky. The
  *           sky and the inks change with the design: sunrise, noon, sunset.
  * Does NOT: upload or publish (components/admin/PostStory.jsx sends it with the
  *           approval; services/social_publisher.py posts it).
  * Related:  components/StoryCardCanvas.jsx (fonts, mark, helpers);
- *           story-print/landscape.js (what stands in the fields);
+ *           story-print/landscape.js (the fields), story-print/town.js (the table);
  *           public/story-skies/ (painted once with p5.brush, see its README).
  */
 
 import { drawCover, drawMark, fitName, loadFonts, loadImage } from "@/components/StoryCardCanvas";
 import SHARED from "@/lib/server-constants.json";
+import { TABLE_Y, isTown, onBoards } from "./story-print/town";
 import { furrow, inkPieces, landscape, sceneFor } from "./story-print/landscape";
 import {
   H, W, TAU, blob, slab, carve, cut, hill, hillLine, oneShape, nib, outline, paperSheet, print, printPlate, rngFor, scratch, shade,
@@ -65,13 +67,10 @@ const PALETTES = {
   },
 };
 
-// A field of wheat is golden at any hour.
-/** @type {Record<Time, Tones>} */
-const WHEAT_FIELD = {
-  dawn: { yellow: 0.9, orange: 0.4 },
-  noon: { yellow: 1, orange: 0.42 },
-  dusk: { yellow: 0.7, orange: 0.6, pink: 0.45 },
-};
+// The table of a business that grows nothing (story-print/town.js), and the
+// hill behind the town. A checked cloth is mostly paper, boards are wood.
+const TABLE = { orange: 0.14, yellow: 0.22 };
+const CLOTH = { yellow: 0.06 };
 
 // public/logo.svg, the mark for a light ground. On the dusk sky
 // it is the site's mark for a dark ground, drawMark's own colours.
@@ -208,8 +207,9 @@ function sunRays() {
 }
 
 /** A board nailed to two posts, as wide as the handle needs.
- * @param {number} width @param {import("./story-print/print-kit").Rng} r */
-function woodSign(width, r) {
+ * On a table the posts stand on two feet; in a field they are in the ground.
+ * @param {number} width @param {import("./story-print/print-kit").Rng} r @param {boolean} table */
+function woodSign(width, r, table) {
   const [x0, x1] = [MID - width / 2, MID + width / 2];
   /** @type {Point[]} */
   const corners = [[x0, 1474], [MID, 1470], [x1, 1476], [x1 + 3, 1535], [x1 - 2, 1596], [MID, 1600], [x0, 1594], [x0 - 4, 1535]];
@@ -225,7 +225,7 @@ function woodSign(width, r) {
   );
   return {
     board: cut(edge, r, 2, 3),
-    posts: oneShape(...[-0.32, 0.32].map((at) => nib([[MID + width * at, 1580], [MID + width * at + 2, 1650], [MID + width * at - 1, 1735]], () => 9))),
+    posts: oneShape(...[-0.32, 0.32].map((at) => nib([[MID + width * at, 1580], [MID + width * at + 2, 1650], [MID + width * at - 1, 1735]], () => 9)), ...(table ? [-0.32, 0.32] : []).map((at) => blob(MID + width * at, 1738, 62, 13, r, 1.5, 12))),
     grain: oneShape(...grain),
     nails: oneShape(...[-0.44, 0.44].map((at) => blob(MID + width * at, 1535, 5.5, 5.5, r, 0.4, 8))),
   };
@@ -240,7 +240,8 @@ function cutShapes(time, layout, scene) {
     mid: hillLine(1275, { amp: 55, freq: 3, tilt: 0.06 }, r),
     field: hillLine(1375, { amp: 26, freq: 2.2, tilt: -0.05 }, r),
   };
-  const hills = { far: hill(lines.far), mid: hill(lines.mid), field: hill(lines.field) };
+  const table = () => TABLE_Y;
+  const hills = { far: hill(lines.far), mid: hill(lines.mid), field: hill(isTown(scene) ? table : lines.field) };
   const stars = Array.from({ length: 90 }, () => [r() * W, r() * 900, 1.8 + r() * 3.6]).filter(([x, y]) => y < 215 || x < 80 || x > 1000);
   /** @type {Record<Time, Path2D[]>} */
   const inSky = {
@@ -259,7 +260,7 @@ function cutShapes(time, layout, scene) {
     cypresses: [[70, 250], [128, 310], [186, 215], [905, 190], [948, 240]].map(([x, h]) => cypress(x, lines.mid(x) + 35, h, r)),
     furrows: oneShape(...Array.from({ length: 31 }, (_, i) => nib(furrow(i - 15), (u) => 1 + u * u * 11))),
     props: landscape(scene, time, r, lines.mid),
-    sign: woodSign(layout.sign, r),
+    sign: woodSign(layout.sign, r, isTown(scene)),
   };
 }
 /** @typedef {ReturnType<typeof cutShapes>} Shapes */
@@ -283,7 +284,7 @@ function inkLand(g, ink, time, { scene, hills, cypresses, props, furrows }) {
     if (tone) shade(g, path, y0, y1, [[0, tone * start], [1, tone * 1.1]]);
   };
   ground(hills.far, palette.far[ink], [1130, 1400, 0.6]);
-  ground(hills.mid, palette.mid[ink], [1130, 1400, 0.6]);
+  if (!isTown(scene)) ground(hills.mid, palette.mid[ink], [1130, 1400, 0.6]);
   for (const tree of cypresses) {
     carve(g, tree);
     if (ink === "green") print(g, tree);
@@ -293,8 +294,9 @@ function inkLand(g, ink, time, { scene, hills, cypresses, props, furrows }) {
     }
   }
   inkPieces(g, ink, props.mid);
-  ground(hills.field, (scene === "wheat" ? WHEAT_FIELD[time] : palette.field)[ink], [1360, 1900, 0.75]);
-  if (scene !== "wheat") inkFurrows(g, ink, palette.furrow, hills.field, furrows);
+  if (isTown(scene)) ground(hills.field, (onBoards(scene) ? TABLE : CLOTH)[ink], [1360, 1900, 0.9]);
+  else ground(hills.field, palette.field[ink], [1360, 1900, 0.75]);
+  if (!isTown(scene)) inkFurrows(g, ink, palette.furrow, hills.field, furrows);
   inkPieces(g, ink, props.near);
 }
 
@@ -375,7 +377,7 @@ function underTheInk(ctx, sky, photo, s) {
   inside(ctx, s.sun, () => drawCover(ctx, photo, SUN.x - SUN.r - 8, SUN.y - SUN.r - 8, SUN.r * 2 + 16, SUN.r * 2 + 16));
   const { hills, props } = s;
   const solid = [...props.mid, ...props.air].filter((piece) => !piece.line && !piece.over && !piece.within).map((piece) => piece.path);
-  for (const shape of [hills.far, hills.mid, hills.field, ...s.cypresses, ...solid]) inside(ctx, shape, lay);
+  for (const shape of [hills.far, ...(isTown(s.scene) ? [] : [hills.mid]), hills.field, ...s.cypresses, ...solid]) inside(ctx, shape, lay);
 }
 
 /**
