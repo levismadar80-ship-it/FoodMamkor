@@ -13,6 +13,7 @@ hand steps.
 | Step | Script | What it prints |
 |---|---|---|
 | Read a PR's CI | `bash scripts/ci/pr-ci-summary.sh <pr>` | counts, up to 25 log error lines per failed check, NOTEs on older failed runs; exit 0 green, 1 failed, 2 running or cancelled, 3 checks unreadable |
+| Which open PR can move now | `python3 scripts/pr/next-prs.py` | each PR's next step |
 | Before closing a PR without merging it; list a merge train's `## Members` | `python scripts/pr/landed-check.py <pr> …`; `python scripts/pr/close-train-members.py --list <pr>@<sha> …` | MATCH, CARRIED #N or REVIEW NEEDED, no leave to close |
 | Prove a bug fix: does its test fail without it, and where else does the same bug live (rule 50) | `python scripts/pr/fix-proof.py [--commit <sha>]`; `python scripts/pr/variant-hunt.py '<regex>' [--without '<regex>'] [--commit <sha>]` | `Fix proof:` line: PROVEN, NOT PROVEN or UNMEASURED + first failing test (checkout untouched); `Siblings:` line: places left with the same shape, after checking the search sees the fixed bug |
 | Check the PR body before opening the PR or editing its body | `bash scripts/pr/check-body.sh <body-file> [--title t] [--labels a,b]` | PASS / FAIL and message per body guard |
@@ -22,8 +23,8 @@ hand steps.
 | Set up a new page's paperwork | `python scripts/scaffold/new-page.py <route> "<what>" --section "<FEATURES heading>" [--feature <slug>] [--area <area>]` | route rows in `docs/FEATURES.md` and the feature doc, a «not checked» row in `docs/checks/rows/`, the PR body lines needed |
 | Example address for a page behind a link (local copy) | `cd backend && python scripts/example_links.py`; `example_admin_queue.py` | addresses |
 | Run the tests a change can affect | `python scripts/test_related.py` | the vitest / pytest run for the changed files only (testing.md) |
-| Open a PR (draft, full body and labels, then ready once; workflow rule 46) | `bash scripts/pr/open-pr.sh --title <t> --body-file <f> [--base staging] [--label <l>]… [--keep-draft]` | the PR number and URL; on a re-run «already open as #N», only the labels still missing, «already ready»; refuses if the branch on origin is not HEAD. Subscribes to nothing |
-| Run a long pytest set in chunks that survive a container reset | `bash scripts/test-chunks.sh (--related \| --list <file>) [--size N] [--out <dir>]` | a line per chunk, «already done» if it has a `.done` file; exit 1 if a test failed, 3 if the DB is not answering or a chunk printed no pytest summary |
+| Open a PR (draft, full body and labels, then ready once; workflow rule 46) | `bash scripts/pr/open-pr.sh --title <t> --body-file <f> [--base staging] [--label <l>]… [--keep-draft]` | the PR number and URL; on a re-run «already open as #N», only the labels still missing, «already ready»; refuses if the branch on origin is not HEAD. |
+| Run a long pytest set in chunks that survive a container reset | `bash scripts/test-chunks.sh (--related \| --list <file>) [--size N] [--out <dir>]` | a line per chunk; exit 1 if a test failed, 3 if the DB is not answering or a chunk printed no summary |
 | Sync the branch with staging before a push | `bash scripts/merge-staging.sh` | the merge, with message JSON and `openapi.json` conflicts settled (workflow rule 25) |
 | Check the Skills: line names the skills `.claude/required-skills.json` needs for the changed files | `bash scripts/checks/required-skills-guard.sh` (`--self-test`) | OK, or a warning naming the missing skills; warn only, the CI Visual review runs their checks |
 | Run every repo guard locally | `bash scripts/checks/run-all.sh` | verdicts, as CI's «Repo guards» |
