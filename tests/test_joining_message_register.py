@@ -446,7 +446,7 @@ def test_a_rest_day_holds_the_reminder_and_one_failure_does_not(db, sent, monkey
     assert (send_changes_reminders(db), sent) == (0, [])
 
     monkeypatch.setattr(prefs, "rest_day_today", lambda: False)
-    build, calls = changes_reminder.build_email, []
+    build, calls = changes_reminder.build_changes_email, []
 
     def first_one_fails(name, feedback):
         calls.append(name)
@@ -454,7 +454,7 @@ def test_a_rest_day_holds_the_reminder_and_one_failure_does_not(db, sent, monkey
             raise RuntimeError("boom")
         return build(name, feedback)
 
-    monkeypatch.setattr(changes_reminder, "build_email", first_one_fails)
+    monkeypatch.setattr(changes_reminder, "build_changes_email", first_one_fails)
     assert (send_changes_reminders(db), len(sent), len(calls)) == (1, 1, 2)
 
 

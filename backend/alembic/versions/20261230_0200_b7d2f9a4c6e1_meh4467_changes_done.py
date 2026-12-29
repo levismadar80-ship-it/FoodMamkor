@@ -1,8 +1,8 @@
 """a business that was asked for changes: when she said done, when she was reminded
 
 Revision ID: b7d2f9a4c6e1
-Revises: c5b9e3a7f2d8
-Create Date: 2026-12-30 01:00:00.000000+00:00
+Revises: d8f1a4c6e2b9
+Create Date: 2026-12-30 02:00:00.000000+00:00
 
 MEH-4467. `requested_changes` said what the admin asked for, and nothing said
 whether the owner had answered, so the morning digest told the admin that the
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b7d2f9a4c6e1"
-down_revision: Union[str, None] = "c5b9e3a7f2d8"
+down_revision: Union[str, None] = "d8f1a4c6e2b9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

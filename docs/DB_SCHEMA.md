@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1479 columns.
+113 tables, 1480 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -50,7 +50,7 @@
 | `delivery_waitlist` | 13 | producers, users |
 | `email_events` | 10 | users |
 | `email_log` | 12 | users |
-| `email_outbox` | 14 | — |
+| `email_outbox` | 15 | — |
 | `ended_sessions` | 4 | — |
 | `events` | 22 | producers |
 | `experiences` | 36 | users |
@@ -851,6 +851,7 @@
 | `body` | `TEXT` | yes |  |  | messages |
 | `html` | `TEXT` | yes |  |  | messages |
 | `reply_to` | `VARCHAR(320)` | yes |  |  | messages |
+| `about` | `VARCHAR(60)` | yes |  |  | messages |
 | `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | messages |
 | `send_after` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | messages |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | messages |

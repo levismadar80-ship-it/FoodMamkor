@@ -69,7 +69,7 @@ def owner_owes_changes(p: Producer) -> bool:
     return asked is not None and as_utc(done) < as_utc(asked)  # type: ignore[arg-type]
 
 
-def _due(p: Producer, now: datetime) -> bool:
+def _reminder_due(p: Producer, now: datetime) -> bool:
     if p.changes_requested_at is None or not owner_owes_changes(p):
         return False
     asked = as_utc(p.changes_requested_at)  # type: ignore[arg-type]
@@ -82,7 +82,7 @@ def _due(p: Producer, now: datetime) -> bool:
     return sent is None or as_utc(sent) < reached[-1] - _APART  # type: ignore[arg-type]
 
 
-def build_email(name: str, feedback: str) -> tuple[str, str]:
+def build_changes_email(name: str, feedback: str) -> tuple[str, str]:
     """(subject, body)."""
     name = " ".join(name.split())
     link = f"{settings.frontend_url}/producer/dashboard"
@@ -104,13 +104,13 @@ def send_changes_reminders(db: Session) -> int:
     )
     for p in rows:
         try:
-            if not _due(p, now) or prefs.send_block_reason(p, prefs.TIPS, now):
+            if not _reminder_due(p, now) or prefs.send_block_reason(p, prefs.TIPS, now):
                 continue
             owner = owner_account(db, p.id)
             # Not verified_owner: she may be asked to confirm that very address.
             if not owner or not owner.email or owner.is_blocked:
                 continue
-            subject, body = build_email(str(p.name), str(p.requested_changes))
+            subject, body = build_changes_email(str(p.name), str(p.requested_changes))
             stop_line, stop_headers = prefs.stop_footer(
                 p.id,  # type: ignore[arg-type]
                 prefs.TIPS,

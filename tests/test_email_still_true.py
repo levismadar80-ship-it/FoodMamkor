@@ -60,7 +60,8 @@ NO_CHECK = {
         owner_invite owner_invite_code order_destination_verify
         delivery_host_confirm newsletter_confirm""",
     "a mailing or a nudge; never waits in the queue": """
-        holiday_hours page_freshness pending_nudge submit_nudge weekly_summary
+        holiday_hours page_freshness pending_nudge submit_nudge changes_reminder
+        weekly_summary
         onboarding_2 onboarding_3 onboarding_4 onboarding_5 review_new
         review_request cart_reminder newsletter_welcome campaign order_sample
         name_change_approved name_change_rejected""",

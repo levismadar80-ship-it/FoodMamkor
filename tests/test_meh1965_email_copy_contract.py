@@ -215,7 +215,7 @@ _CORPUS = [
             "רות", "הלחם של רות", list(pending_nudge._ITEM_COPY.values())))),
     ("changes-reminder", changes_reminder, lambda: changes_reminder.send_email(
         "her@example.com",
-        *changes_reminder.build_email("הלחם של רות", "יש להוסיף תמונה אחת"))),
+        *changes_reminder.build_changes_email("הלחם של רות", "יש להוסיף תמונה אחת"))),
 ]
 
 
