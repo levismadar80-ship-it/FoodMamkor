@@ -39,7 +39,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..",
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const OUT = path.resolve(process.env.OUT_DIR || "pr-screenshots");
-const MAX_PAGES = 6;
+const MAX_PAGES = 120;
 const SAFE_PATH = /^\/[A-Za-z0-9/_.\-]*$/;
 
 const files = (process.env.CHANGED_FILES || "").split("\n").map((f) => f.trim()).filter(Boolean);
