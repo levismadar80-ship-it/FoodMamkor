@@ -236,39 +236,38 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   is started with an explicit `model`; moving it is her decision.
   `scripts/usage/thread_usage_report.py` prints the weekly per-thread report from
   the audit log, which is per account.
-- **The setup script of a cloud environment** (set it once per account):
+- **The setup script of a cloud environment** (each account has its own; set it
+  once per account):
   `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
-  A session that finds no
+  A session that starts and finds no
   `/etc/claude-code/managed-settings.json` proposes the line itself with
-  `update_environment` (she only taps approve), and says so in one line. Guarded
-  steps and the probe before them: security.md.
+  `update_environment` (she only taps approve), and says so in one line. The file
+  alone proves nothing: before a guarded step a thread runs the probe in
+  security.md, and guarded steps run in a thread on her PC.
 
 ## Messages to businesses
 
 The approved wordings, banned phrases, fact sheet and channels are in
 `.agents/skills/mehamakor-daily-outreach/references/messages.md` (the skill's
 `SKILL.md` holds the workflow); they win over this list.
-The cross-cutting rules:
+These are the cross-cutting rules:
 
 - **No «פרסומת» anywhere, no «פרסומת · מהמקור» header (02/12, 03/12).** The
   removal line goes only at the end of the first message, never after the
   business has replied.
-- **No emoji (01/12) and no «!» (29/11), ever**, even where a skill allows one.
-- **Messages in her name are signed ספיר (30/11).**
-- **Never state link validity** (or any expiry) (30/11), except the 30 days in
-  wording 12 (29/12).
-- **29/12, details in the skill:** the ready shop goes in the first message;
-  nothing is sent on Holocaust Day, Memorial Day or their eves; a yes by phone
-  or voice is not enough, only a written «מאשרים»; which shop fixes need no
-  question.
+- **No emoji, ever (01/12)**, even where a skill allows one.
+- **No «!» either (29/11).**
+- **Sign as ספיר (30/11).** Messages sent in her name are signed ספיר.
+- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
-  mehamakor, Facebook page «מהמקור») (02/12).
+  mehamakor (meha_makor until 18/12), Facebook page «מהמקור») (02/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.
 - **Asking consent for a post: send the post itself (09/12).** The message
-  carries the draft post (photos and caption), not only the question. Sapir approves both first.
+  that asks a business to OK a post about it carries the draft post (its
+  photos and the caption), not only the question. Sapir approves both first.
 - **Open the preview before every offer (01/12):** business name (not a
   person's), food/product main photo (no selfies), a description, no emoji,
   no «שכנות מבשלות מהבית» / «מהמטבח של השכן», no home street address, city + category set.
@@ -291,8 +290,8 @@ The cross-cutting rules:
   approves, then schedule; 1–2 posts a day, no delete/repost. When
   Metricool's monthly quota is spent (it renews on the 1st), the same
   approved post goes out through the Meta Graph API instead, still only
-  after her «כן» (09/12). The brand post about a new
-  business is the exception (16/12): she approves it on
+  after her «כן» (Sapir 09/12, MEH-3324). The brand post about a new
+  business is the exception (Sapir 16/12, MEH-3327): she approves it on
   /admin/social-posts and the site publishes it at 12:00 through the Meta
   Graph API, with no Claude in between. No
   Chrome-driven Instagram actions beyond approved DMs. Media goes in Drive folder
