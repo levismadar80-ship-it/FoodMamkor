@@ -2,11 +2,13 @@
 
 import functools
 import http.server
+import subprocess
 import threading
 from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 
 ROOT = Path("frontend/lib").resolve()
 PAGE = """<!doctype html><meta charset=utf-8><input id=f type=number step=0.01><script type=module>
@@ -45,8 +47,8 @@ class Site(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(Site, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 driver = webdriver.Safari()
-for way in ("none", "now", "stop-first", "key", "task", "micro"):
-    for text in ("12,50", "1,250"):
+for way in ("none", "now"):
+    for text in ("12,50", "1,250", "1,234,567", "0,5"):
         driver.get(f"http://127.0.0.1:8123/page?way={way}")
         field = driver.find_element(By.ID, "f")
         field.click()
@@ -55,4 +57,10 @@ for way in ("none", "now", "stop-first", "key", "task", "micro"):
         print(f"@@ {way} {text} -> {driver.execute_script('return f.value')!r} lang={driver.execute_script('return navigator.language')}")
         for line in driver.execute_script("return window.log"):
             print("     ", line)
+for text in ("1,250", "12,50"):
+    driver.get("http://127.0.0.1:8123/page?way=now")
+    subprocess.run(["pbcopy"], input=text.encode(), check=True)
+    driver.find_element(By.ID, "f").click()
+    driver.find_element(By.ID, "f").send_keys(Keys.COMMAND, "v")
+    print(f"@@ pasted {text} -> {driver.execute_script('return f.value')!r}", driver.execute_script("return window.log"))
 driver.quit()

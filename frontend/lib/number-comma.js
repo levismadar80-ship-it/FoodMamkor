@@ -2,7 +2,7 @@
 /**
  * Module:   number-comma
  * Purpose:  A comma in a number field means what the person meant. Chromium
- *           drops it without a word, so «12,50» was saved as 1250.
+ *           and Safari drop it without a word, so «12,50» was saved as 1250.
  * Does:     types a point instead of the comma; when three digits follow it
  *           («1,250», «1,234,567») it was a thousands separator and is taken
  *           out. A pasted number is read by the same two rules. In a field of
@@ -17,7 +17,7 @@
  *           field (it has no selectionStart); where it is missing the browser
  *           does what it did before.
  * Related:  components/ui/Input.jsx and Button.jsx (the callers) · e2e/flows (a real browser)
- * History:  MEH-4467 (creation, 26/12/2026)
+ * History:  MEH-4467 (creation, 26/12/2026; Safari 30/12/2026)
  */
 
 const DECIMAL = /^\d+,\d*$/;
@@ -82,21 +82,32 @@ export function listenForCommas(field) {
   let typedComma = false;
   let hadThousands = false;
 
-  const before = (/** @type {InputEvent} */ e) => {
-    const text = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
-    // A real point after a comma: the number was typed over, and it means itself.
-    if (text.includes(".")) typedComma = false;
+  const read = (/** @type {Event} */ e, /** @type {string} */ text) => {
     if (!text.includes(",")) return;
     const wanted = text === "," ? "." : readCommas(text, field.step === "any");
     // «1234.» has the value "" until its next digit, which reads as emptied.
     const had = hadThousands;
-    // The inserted text has no comma, so this listener lets it through.
+    // The inserted text has no comma, so `before` lets it through.
     if (wanted === null || !typeText(wanted)) return;
     e.preventDefault();
     if (text !== ",") return;
     typedComma = true;
     hadThousands = had;
   };
+
+  const before = (/** @type {InputEvent} */ e) => {
+    const text = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+    // A real point after a comma: the number was typed over, and it means itself.
+    if (text.includes(".")) typedComma = false;
+    read(e, text);
+  };
+  // Safari has already dropped the comma when `beforeinput` comes (its data is
+  // ""), so the key and the paste are read before it. Phones whose keyboard
+  // names no key still go through `beforeinput`.
+  const key = (/** @type {KeyboardEvent} */ e) => {
+    if (e.key === "," && !e.ctrlKey && !e.metaKey && !e.altKey) read(e, ",");
+  };
+  const paste = (/** @type {ClipboardEvent} */ e) => read(e, e.clipboardData?.getData("text/plain") ?? "");
 
   const after = () => {
     if (field.value === "") {
@@ -123,10 +134,14 @@ export function listenForCommas(field) {
   };
 
   form?.addEventListener("submit", hold);
+  field.addEventListener("keydown", key);
+  field.addEventListener("paste", paste);
   field.addEventListener("beforeinput", before);
   field.addEventListener("input", after);
   return () => {
     form?.removeEventListener("submit", hold);
+    field.removeEventListener("keydown", key);
+    field.removeEventListener("paste", paste);
     field.removeEventListener("beforeinput", before);
     field.removeEventListener("input", after);
   };
