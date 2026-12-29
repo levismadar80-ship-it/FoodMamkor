@@ -11173,6 +11173,14 @@
       }
     },
     "products": {
+      "photos": {
+        "heading": "Product photos",
+        "missing": "{count, plural, one {# product still has no photo.} other {# products still have no photo.}}",
+        "live_note": "Each photo you add goes into your shop right away.",
+        "all_done": "Every product in your shop has a photo.",
+        "open": "Add photos",
+        "replace": "Replace"
+      },
       "sale": {
         "running": "Sale: {price} instead of {regular}, until {date}",
         "running_percent": "Sale: {percent}% off every option, until {date}",

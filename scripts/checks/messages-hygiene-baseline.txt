@@ -101,6 +101,7 @@ duplicate	2	ההזמנות שלי
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הוספת מוצר
+duplicate	2	הוספת תמונות
 duplicate	2	הוסרתם מרשימת ההמתנה
 duplicate	2	הועתק ✓
 duplicate	2	הוראות איסוף: {note}
@@ -110,6 +111,7 @@ duplicate	2	הזמנת מקום (קישור)
 duplicate	2	החזון שלנו | על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
+duplicate	2	החלפה
 duplicate	2	היי, אני רוצה להירשם ל-"{title}"
 duplicate	2	הכנו לכם חנות אונליין במהמקור
 duplicate	2	הכתובת אינה תקינה. התחילו ב-https://

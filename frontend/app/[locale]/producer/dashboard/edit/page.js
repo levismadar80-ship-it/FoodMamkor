@@ -103,6 +103,7 @@ import { resolveStoreHours } from "@/lib/hours";
 // GROUP_MEMBERS stays here because it drives the hub's completion count.
 import {
   ANCHOR_TO_KEY,
+  PRODUCT_PHOTOS_HASH,
   KEY_TO_ANCHOR,
   KEY_TO_GROUP,
   OPEN_KEY_FOR,
@@ -327,6 +328,7 @@ function EditPageInner() {
   // MEH-3483: bumped after «ספרו לנו על העסק» saves, so every card reseeds.
   const [fillKey, setFillKey] = useState(0);
   const [productsKey, setProductsKey] = useState(0);
+  const [photosAsked, setPhotosAsked] = useState(false); // MEH-4467: came by #product-photos
   const reportDirty = useCallback((key, isDirty) => {
     setDirtyMap((m) =>
       Boolean(m[key]) === Boolean(isDirty) ? m : { ...m, [key]: isDirty }
@@ -417,6 +419,7 @@ function EditPageInner() {
       followedHashRef.current = window.location.hash;
       const key = ANCHOR_TO_KEY[window.location.hash.replace(/^#/, "")];
       if (!key) return;
+      if (window.location.hash === PRODUCT_PHOTOS_HASH) setPhotosAsked(true);
       const g = KEY_TO_GROUP[key];
       // MEH-2460: a deep link into a group an organizer never sees (#products,
       // #license) stays on the hub — no hidden group in the URL, no openKey on
@@ -995,6 +998,8 @@ function EditPageInner() {
             accountEmail={user.email}
             hasWorkshops={hasWorkshops(profile)}
             sharePage={discountSharePage(profile)}
+            photosAsked={photosAsked}
+            live={profile.status === "approved"}
           />
         </EditAccordionCard>
 

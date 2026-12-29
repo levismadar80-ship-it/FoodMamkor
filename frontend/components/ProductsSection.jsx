@@ -37,6 +37,7 @@ import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 import { ownPrice } from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
+import ProductPhotosPanel from "@/components/dashboard/ProductPhotosPanel";
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import { costErrors, costFormFields, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
@@ -166,6 +167,8 @@ function serverSentence(err) {
  *   accountEmail?: string | null,
  *   hasWorkshops?: boolean,
  *   sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null,
+ *   photosAsked?: boolean,
+ *   live?: boolean,
  * }} [props]
  */
 export default function ProductsSection({
@@ -188,6 +191,8 @@ export default function ProductsSection({
   accountEmail = null,
   hasWorkshops = false, // MEH-4467: she already found the other way to start
   sharePage = null, // MEH-4896: the public page a message about a discount links to
+  photosAsked = false, // MEH-4467: #product-photos led here, the photo list starts open
+  live = false, // the shop is public
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -611,6 +616,16 @@ export default function ProductsSection({
       tabIndex={-1}
       className={`focus:outline-none ${embedded ? "" : "bg-surface border border-border rounded-lg p-6"}`}
     >
+      {products && !loadError && (
+        <ProductPhotosPanel
+          products={products}
+          today={today}
+          asked={photosAsked}
+          live={live}
+          hidden={adding || editingId !== null}
+          onSaved={(saved) => setProducts((p) => p.map((x) => (x.id === saved.id ? saved : x)))}
+        />
+      )}
       <div className={embedded ? "flex items-center justify-end mb-4" : "flex items-center justify-between mb-4"}>
         {!embedded && (
           <Heading level={3} size={3}>{t("section_heading")}</Heading>

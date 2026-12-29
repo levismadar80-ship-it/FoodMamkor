@@ -11167,6 +11167,14 @@
       }
     },
     "products": {
+      "photos": {
+        "heading": "תמונות למוצרים",
+        "missing": "{count, plural, one {למוצר אחד} two {לשני מוצרים} other {ל-# מוצרים}} עוד אין תמונה.",
+        "live_note": "כל תמונה שמוסיפים נכנסת מיד לחנות.",
+        "all_done": "לכל המוצרים בחנות שלכם יש תמונה.",
+        "open": "הוספת תמונות",
+        "replace": "החלפה"
+      },
       "sale": {
         "running": "מבצע: {price} במקום {regular} עד {date}",
         "running_percent": "מבצע: {percent}% הנחה על כל האפשרויות עד {date}",
