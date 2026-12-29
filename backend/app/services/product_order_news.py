@@ -116,6 +116,9 @@ def still_relevant(
         if row.kind == "buyer_thanks":
             # MEH-4867: erased with her account before it went out
             in_state = in_state and order.thanked_at is not None
+        if row.kind == "buyer_cant_come":
+            # MEH-4467: she tapped «אני מגיע/ה» since; the latest tap wins
+            in_state = in_state and order.arrival_cant_at is not None
         until = None
         if row.kind in _SLOT_BOUND:
             until = order.handover_end or order.slot_end

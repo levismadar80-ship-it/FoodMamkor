@@ -16,7 +16,9 @@ How to add: a new route, job step, message kind or waiting status fails the test
           Gap(words it will have, why it is missing): the test fails again once
           the gap is closed, so the list cannot go stale.
 What it cannot do: name a thing that happens outside the code and that nobody
-          thought of. SHOPIFY is the outside list it was compared with.
+          thought of. SHOPIFY is the outside list it was compared with. BY_HAND
+          is read by no test: a gap closed there is taken off by whoever closes
+          it. The messages of OUTSIDE are named, not composed.
 """
 
 from dataclasses import dataclass, field
@@ -105,7 +107,7 @@ MESSAGES: dict[str, Message] = {
     "a change is proposed, by email": Message(
         "change_email", "email", "buyer", "change_proposed",
         {"why": "הציע שינוי", "money": No("the new sum is with the change, " + ON_PAGE),
-         "next": "צריך לאשר", "until": "עד", "details": LINK},
+         "next": "צריך לאשר", "until": "בלי תשובה עד אז", "details": LINK},
     ),
     "ready": Message(
         "ready", "whatsapp", "buyer", "ready",
@@ -186,7 +188,7 @@ MESSAGES: dict[str, Message] = {
     ),
     "still waiting": Message(
         "business_reminder", "whatsapp", "business", "pending",
-        {"why": "מחכה לתשובה", "money": NOT_LOST, "next": "לתשובה", "until": "אם לא תענו עד", "details": OWNER_LINK},
+        {"why": "מחכה לתשובה", "money": NOT_LOST, "next": "לתשובה: ", "until": "אם לא תענו עד", "details": OWNER_LINK},
     ),
     "still waiting, by email": Message(
         "business_reminder", "email", "business", "pending",
@@ -244,6 +246,8 @@ _OWN = No("the business's own note or mark; nothing changed for the buyer")
 _SETUP = No("a setting of the business, not of one order")
 _DEVICE = No("a link or a file for whoever carries the orders")
 
+_NO_SHOW_OFF = "the email is written and switched off (pricing.BUYER_REPORTS_OPEN)"
+
 ROUTES: dict[str, Moves | Says | No | Gap] = {
     "POST /product-orders": Moves(),
     "POST /product-orders/custom": Moves(),
@@ -268,7 +272,9 @@ ROUTES: dict[str, Moves | Says | No | Gap] = {
     "POST /producers/me/product-orders/{order_id}/ready": Moves(),
     "POST /producers/me/product-orders/{order_id}/handed": Moves(),
     "POST /producers/me/product-orders/{order_id}/cancel": Moves(),
-    "POST /producers/me/product-orders/{order_id}/no-show": Says(("no_show_email",)),
+    "POST /producers/me/product-orders/{order_id}/no-show": Gap(
+        "no_show_email_on", _NO_SHOW_OFF
+    ),
     "POST /producers/me/product-orders/bulk": Moves(),
     "POST /producers/me/product-orders/sold-out": Says(("items_removed", "closed")),
     "POST /producers/me/product-orders/{order_id}/late": Says(("late_email",)),
@@ -333,7 +339,11 @@ WAITING: dict[str, tuple[str, str | No | Gap, str | No | Gap]] = {
     ),
     "confirmed": (
         "business",
-        No("day_before and day_of remind the buyer; the business has its day list"),
+        No(
+            "day_before and day_of remind a buyer who comes to collect, and the "
+            "business has its day list. A parcel, and an order for less than a day "
+            "ahead, have no reminder: she has just heard «אושרה»"
+        ),
         Gap("handover_unmarked", "an order nobody marked stays open for ever"),
     ),
     "ready": (
@@ -351,6 +361,71 @@ JOB_STEPS: dict[str, str] = {
     "dispatch_due": "sends what is owed",
     "dispatch_copies_due": "sends the business's extra copies",
     "alert_unreached": "tells the site's team that a business did not hear of an order",
+}
+
+# Which channels each message is owed on when the thing happens. Read from every
+# `_owe` call, so this is what goes out and not what a template would allow: a
+# channel added or dropped fails. «instead»: owed only when the WhatsApp of the
+# kind it stands in for cannot go out.
+OWED_ON: dict[str, tuple[str, ...]] = {
+    "new_order": ("email", "whatsapp"),
+    "business_reminder": ("email", "whatsapp"),
+    "received": ("email",),
+    "confirmed": ("email", "whatsapp"),
+    "change_proposed": ("whatsapp",),
+    "day_before": ("whatsapp",),
+    "day_of": ("whatsapp",),
+    "ready": ("whatsapp",),
+    "closed": ("whatsapp",),
+    "ready_email": ("instead",),
+    "closed_email": ("instead",),
+    "change_email": ("instead",),
+    "late_email": ("email",),
+    "items_removed": ("email",),
+    "no_show_email": ("email",),
+    "review_request": ("email",),
+    "buyer_cancelled": ("email",),
+    "buyer_cant_come": ("email",),
+    "buyer_thanks": ("email",),
+    "change_accepted": ("email",),
+    "expired": ("email",),
+    "change_unanswered": ("email",),
+}
+
+# Every file that moves an order or owes a message about one. A new one fails:
+# it is how an order changes with no order route (an account deleted, a
+# business taken off the site, a tap in WhatsApp).
+WRITERS: dict[str, str] = {
+    "product_order_state": "the only one that sets a status",
+    "product_order_outbox": "the only one that writes a row to send",
+    "product_order_create": "a new order; auto-approval",
+    "product_order_custom": "a new custom request",
+    "product_order_actions": "the routes of the business and the buyer; and "
+    "release_unaccepted_orders, when a business leaves the site",
+    "product_order_sweeper": "nobody answered",
+    "product_order_privacy": "a buyer deletes her account",
+    "blocked_customer_orders": "the site blocks a buyer",
+    "product_order_arrival": "a tap in WhatsApp: «לא מסתדר לי»",
+    "product_order_sold_out": "a product ran out",
+    "product_order_thanks": "«תודה»",
+    "product_order_late": "a new hour",
+    "product_order_no_show_email": "«לא הגיע»",
+    "product_order_items_removed_email": "a product came off",
+}
+
+# Messages with an order in them that do not go through the order outbox, by
+# file. Read from the code: a new sender fails. None is composed by the tests
+# here; each has its own tests.
+OUTSIDE: dict[str, str] = {
+    "whatsapp_webhook": "answers «הסר» and unknown writers",
+    "billing_unmarked_orders": "asks the business to mark orders whose day passed",
+    "blocked_customer_orders": "one email about everything the block cancelled",
+    "booking_cancellations": "events and workshops; tells a business that left "
+    "the site which orders stay open",
+    "owner_tomorrow_email": "the business's list for tomorrow",
+    "product_order_arrival": "the answer to a tap",
+    "product_order_repeat": "a weekly order made, skipped or stopped",
+    "product_order_unreached_alert": "the site's team: a business did not hear",
 }
 
 # A message that asks for action today. It has to go by WhatsApp: email alone
@@ -374,7 +449,7 @@ NOT_URGENT: dict[str, str] = {
     "expired": "the order is over",
     "change_unanswered": "the order is over",
     "buyer_thanks": "nothing to do",
-    "received": "the page she is on says it; the WhatsApp is product_order_received_v1",
+    "received": "the page she is on says it; PR 8242 adds a WhatsApp",
     "review_request": "a day later",
     "ready_email": "stands in for the WhatsApp",
     "closed_email": "stands in for the WhatsApp",
@@ -438,7 +513,7 @@ SHOPIFY: dict[str, str | No | Gap] = {
         "the business drives itself; it says so with «מתעכבת» or a phone call"
     ),
     "local delivery: delivered": No("she is holding it"),
-    "local delivery: missed": "no_show_email",
+    "local delivery: missed": Gap("no_show_email_on", _NO_SHOW_OFF),
     "ready for pickup": "ready",
     "picked up": No("she is holding it; the review request comes a day later"),
 }
@@ -454,7 +529,12 @@ BY_HAND: dict[str, str | No | Gap] = {
     "somebody with no open order writes": No("the site's own watchdog answers"),
     # A message that does not arrive (second list).
     "a new order reached the business in no way": "alert_unreached",
-    "WhatsApp refuses a message to a buyer with an account": "the email instead",
+    "WhatsApp refuses «מוכנה», «נסגרה» or a change, to a buyer with an account": (
+        "the email instead"
+    ),
+    "WhatsApp refuses a reminder of the pickup to a buyer with an account": No(
+        "«אושרה» went to her email too, with the time"
+    ),
     "WhatsApp refuses a message to a guest": Gap(
         "tell the business", "nobody hears it: the business can still phone her"
     ),
@@ -484,6 +564,9 @@ BY_HAND: dict[str, str | No | Gap] = {
     ),
     "a business leaves the site with unanswered orders": "closed",
     "a buyer deletes her account with an open order": "buyer_cancelled",
+    "staff copies: a buyer deleted her account": Gap(
+        "tell the courier not to come", "only the business itself hears"
+    ),
     "a buyer deletes her account with a weekly order": Gap(
         "order_repeat_stopped_business", "the weekly order disappears in silence"
     ),

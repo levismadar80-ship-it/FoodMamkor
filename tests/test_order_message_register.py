@@ -29,7 +29,12 @@ from app.models.product_orders import (
 )
 from app.services import product_order_outbox as outbox
 from app.services.product_order_customer_messages import _render
-from app.services.product_order_news import still_relevant
+from app.services.product_order_news import (
+    _ANSWER_BOUND,
+    _SLOT_BOUND,
+    business_news,
+    still_relevant,
+)
 from app.services.product_order_state import TERMINAL_STATUSES, TRANSITIONS
 from app.utils.clock import ISRAEL_TZ, utc_now
 from tests.conftest import make_user
@@ -38,6 +43,8 @@ from tests.order_message_register import (
     JOB_STEPS,
     MESSAGES,
     NOT_URGENT,
+    OUTSIDE,
+    OWED_ON,
     QUESTIONS,
     ROUTES,
     SHOPIFY,
@@ -45,6 +52,7 @@ from tests.order_message_register import (
     TOO_LATE,
     URGENT,
     WAITING,
+    WRITERS,
     Gap,
     No,
     Says,
@@ -99,6 +107,7 @@ def test_every_step_of_the_order_job_is_on_the_list():
 
 
 def test_every_status_an_order_can_wait_in_says_what_happens_with_no_answer():
+    assert set(TRANSITIONS) == set(PRODUCT_ORDER_STATUSES)
     assert set(WAITING) == set(TRANSITIONS) - set(TERMINAL_STATUSES)
     for status, (_who, reminder, end) in WAITING.items():
         if isinstance(reminder, str):
@@ -115,39 +124,138 @@ def test_every_kind_of_message_is_read_and_has_an_urgency():
     assert not set(URGENT) & set(NOT_URGENT)
 
 
+APP = STARTUP.parent
+
+
+def _calls(tree):
+    """(name, call) of every call in a file, `module.name(...)` included."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            yield getattr(node.func, "id", getattr(node.func, "attr", "")), node
+
+
+def _strings(node):
+    return {
+        n.value
+        for n in ast.walk(node)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str)
+    }
+
+
+def _files():
+    return {p.stem: ast.parse(p.read_text(encoding="utf-8")) for p in _paths()}
+
+
+def _paths():
+    return [*(APP / "services").glob("*.py"), *(APP / "routers").glob("*.py")]
+
+
+def _channels(node, function):
+    """The channels of one `_owe` call; a variable is read where it is set."""
+    if not isinstance(node, ast.Name):
+        return _strings(node)
+    found = set()
+    for line in ast.walk(function):
+        targets = getattr(line, "targets", [getattr(line, "target", None)])
+        if isinstance(line, ast.Assign | ast.AnnAssign) and any(
+            isinstance(t, ast.Name) and t.id == node.id for t in targets
+        ):
+            found |= {c for c in _strings(line.value) if c in ("whatsapp", "email")}
+    return found
+
+
+def _insert_values():
+    """The channel owe_items_removed writes."""
+    tree = _files()["product_order_items_removed_email"]
+    (values,) = [call for name, call in _calls(tree) if name == "values"]
+    return next(k.value for k in values.keywords if k.arg == "channel")
+
+
+def _owed_on():
+    """kind -> channels, from every `_owe(db, order, kind, channels, when)`."""
+    owed: dict[str, set[str]] = {}
+    # Written with its own insert, because a second one is owed again.
+    owed["items_removed"] = _strings(_insert_values())
+    for tree in _files().values():
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef):
+                continue
+            for name, call in _calls(function):
+                if name != "_owe":
+                    continue
+                kind, channels = call.args[2], call.args[3]
+                if isinstance(kind, ast.Constant):
+                    kinds = {kind.value}
+                elif kind.id == "news":
+                    kinds = {
+                        business_news(a, b) for a, to in TRANSITIONS.items() for b in to
+                    } - {None}
+                else:  # _owe_instead: the email a WhatsApp falls back to
+                    assert kind.id == "email_kind", ast.dump(kind)
+                    kinds = {k.email_instead for k in outbox.KINDS.values()} - {None}
+                    channels = ast.Constant("instead")
+                for one in kinds:
+                    owed.setdefault(one, set()).update(_channels(channels, function))
+    return owed
+
+
+def test_the_channels_on_the_list_are_the_ones_the_code_owes():
+    assert _owed_on() == {kind: set(on) for kind, on in OWED_ON.items()}
+    assert set(OWED_ON) == set(outbox.KINDS)
+
+
+def test_every_channel_a_message_goes_out_on_is_read_too():
+    read = {(m.kind, m.channel) for m in MESSAGES.values()}
+    owed = {
+        (kind, "email" if channel == "instead" else channel)
+        for kind, on in OWED_ON.items()
+        for channel in on
+    }
+    assert read == owed
+
+
 @pytest.mark.parametrize("kind", sorted(URGENT))
 def test_an_urgent_message_goes_by_whatsapp(kind):
-    row = outbox.KINDS[kind]
-    by_whatsapp = row.buyer_whatsapp is not None or (
-        row.to_business is not None and kind not in _BUSINESS_BY_EMAIL_ALONE
-    )
+    by_whatsapp = "whatsapp" in OWED_ON[kind]
     assert by_whatsapp != isinstance(URGENT[kind], Gap), (
         f"{kind}: goes by WhatsApp is {by_whatsapp}, and the list says "
         f"{URGENT[kind]!r}. A closed gap comes off the list."
     )
 
 
-# What on_status and the rest owe the business by email alone, read from the
-# source: the channels tuple of every _owe call.
-def _owed_channels():
-    source = Path(outbox.__file__).read_text(encoding="utf-8")
-    owed: dict[str, set[str]] = {}
-    for node in ast.walk(ast.parse(source)):
-        if not (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_owe"):
-            continue
-        kind, channels = node.args[2], node.args[3]
-        if isinstance(kind, ast.Constant) and isinstance(channels, ast.Tuple):
-            names = {c.value for c in channels.elts if isinstance(c, ast.Constant)}
-            owed.setdefault(kind.value, set()).update(names)
-    return owed
+# Moves an order, owes a message, or writes the row of one with its own insert.
+_MOVES = {"apply_transition", "reopen_no_show", "record_created", "ProductOrderEvent"}
+_OWES = {"_owe", "owe_items_removed", "owe_no_show", "owe_buyer_thanks"}
+_OWES |= {"owe_buyer_cant_come", "pg_insert"}
 
 
-_OWED = _owed_channels()
-_BUSINESS_BY_EMAIL_ALONE = {
-    kind
-    for kind, row in outbox.KINDS.items()
-    if row.to_business is not None and _OWED.get(kind, {"email"}) == {"email"}
-} - {"new_order", "business_reminder"}  # their channels are a variable
+def test_every_file_that_changes_an_order_is_on_the_list():
+    found = set()
+    for name, tree in _files().items():
+        called = {call for call, _ in _calls(tree)}
+        about = "ProductOrderNotification" in ast.dump(tree)
+        if called & (_MOVES | _OWES - {"pg_insert"}) or (
+            about and "pg_insert" in called
+        ):
+            found.add(name)
+    # The extra copies and their list: `staff copies` in BY_HAND.
+    assert found - {"order_destination_outbox"} == set(WRITERS)
+
+
+def test_every_message_about_orders_outside_the_outbox_is_on_the_list():
+    found = set()
+    for name, tree in _files().items():
+        imported = {
+            word
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom)
+            for word in (node.module or "", *(a.name for a in node.names))
+        }
+        about = any("product_order" in w or "ProductOrder" in w for w in imported)
+        sends = {"enqueue_email", "send_email", "send_text", "send_template"}
+        if about and sends & {call for call, _ in _calls(tree)}:
+            found.add(name)
+    assert found == set(OUTSIDE)
 
 
 def _text(db, monkeypatch, message):
@@ -230,7 +338,8 @@ def _still_sent(kind, channel, status, **over):
         expires_at=NOW + timedelta(hours=1),
         arrival_asked_at=NOW - timedelta(days=1),
         arrival_confirmed_at=None,
-        arrival_cant_at=None,
+        # «לא מסתדר לי» is what buyer_cant_come is about; it stops day_of.
+        arrival_cant_at=NOW if kind == "buyer_cant_come" else None,
         thanked_at=NOW,
     )
     vars(order).update(over)
@@ -252,6 +361,17 @@ def test_a_message_that_names_a_time_is_dropped_once_it_passed(kind):
     passed = {TOO_LATE[kind]: NOW - timedelta(minutes=1)}
     assert _still_sent(kind, "whatsapp", status)
     assert not _still_sent(kind, "whatsapp", status, **passed)
+
+
+def test_every_message_bound_to_a_time_is_on_the_list():
+    assert set(TOO_LATE) == {*_SLOT_BOUND, *_ANSWER_BOUND, "day_before"}
+
+
+def test_the_business_does_not_hear_what_the_buyer_took_back():
+    assert _still_sent("buyer_cant_come", "email", "confirmed")
+    assert not _still_sent(
+        "buyer_cant_come", "email", "confirmed", arrival_cant_at=None
+    )
 
 
 CELLS = [(name, question) for name in MESSAGES for question in QUESTIONS]
@@ -281,6 +401,15 @@ def test_a_kind_named_on_the_list_exists():
     assert named <= set(outbox.KINDS)
 
 
+def test_a_gap_that_names_a_message_is_still_open():
+    """Words of a Gap that is a message to add: once it is there, the row says
+    so. BY_HAND has no such check (see the top of the list)."""
+    waits = [a for _who, *rest in WAITING.values() for a in rest]
+    rows = [*ROUTES.values(), *waits, *SHOPIFY.values()]
+    closed = [a.words for a in rows if isinstance(a, Gap) and a.words in outbox.KINDS]
+    assert closed == []
+
+
 def open_gaps():
     """(where, why) of everything the list says is missing."""
     cells = [
@@ -298,8 +427,13 @@ def open_gaps():
 def test_a_gap_and_a_no_say_why():
     total, gaps = open_gaps()
     assert all(why.strip() for _, why in gaps)
-    noes = [a for m in MESSAGES.values() for a in m.says.values() if isinstance(a, No)]
-    assert all(a.why.strip() for a in noes)
+    rows = [a for m in MESSAGES.values() for a in m.says.values()]
+    rows += [*ROUTES.values(), *SHOPIFY.values(), *BY_HAND.values()]
+    rows += [a for _who, *rest in WAITING.values() for a in rest]
+    assert all(a.why.strip() for a in rows if isinstance(a, No))
+    assert all(why.strip() for why in (*JOB_STEPS.values(), *OUTSIDE.values()))
+    # An empty answer would be «found» in every message.
+    assert all(a.strip() for a in rows if isinstance(a, str))
     # `pytest -s -k say_why` prints the line to report: how many of how many.
     print(f"\n{total - len(gaps)} of {total} answered; missing:")
     for where, why in gaps:
