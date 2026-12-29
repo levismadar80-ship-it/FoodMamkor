@@ -4,10 +4,10 @@
 /**
  * Module:   BillingNotices
  * Purpose:  The list on /admin/billing of every live business and its written
- *           notice of business terms §4: a button that sends it, or what was
- *           already sent.
+ *           notice of business terms §4: a button that sends it, what was
+ *           already sent, and whether the email did not arrive.
  * Touches:  GET /admin/billing/notices; sending is BillingNoticeAction's.
- * Does NOT: decide who can be told. It mounts
+ * Does NOT: decide who can be told or what counts as not arrived. It mounts
  *           only when pricing.BILLING_NOTICES_OPEN is True (the page decides).
  * Related:  backend/app/services/billing_notice_reach.py (the list and its order).
  * History:  MEH-3180 (creation: the button was only next to businesses with a
@@ -62,6 +62,7 @@ export default function BillingNotices({ days }) {
                   <Heading level={3} size={4} className="break-words">
                     <Link href={`/admin/producers/${row.producer_id}/edit`} className="tap-area underline">{row.name}</Link>
                   </Heading>
+                  {row.undelivered && <p className="mt-2 text-sm font-medium text-text">{t("undelivered")}</p>}
                   <BillingNoticeAction
                     producerId={row.producer_id}
                     name={row.name}

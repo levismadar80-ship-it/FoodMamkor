@@ -447,8 +447,14 @@ def test_kinds_built_at_runtime_are_listed():
     from app.routers.registrations import _COMPOSERS
     from app.services import (
         admin_digest,
+        billing_bills,
+        billing_month,
+        billing_notice,
+        billing_report,
+        billing_unmarked_orders,
         cart_reminder,
         document_expiry_email,
+        email_outbox,
         holiday_campaigns,
         onboarding_followup,
         owner_tomorrow_email,
@@ -471,6 +477,16 @@ def test_kinds_built_at_runtime_are_listed():
         owner_tomorrow_email.KIND,
         rescue_reminders.REMINDER_KIND,
         rescue_reminders.EVENING_REMINDER_KIND,
+        billing_notice.KIND_NOTICE,
+        billing_notice.KIND_REMINDER,
+        billing_notice.KIND_TRACK,
+        billing_notice.KIND_STOPPED,
+        billing_month.KIND_SUMMARY,
+        billing_report.KIND_ANSWER,
+        billing_bills.KIND_BILL,
+        billing_bills.KIND_REMINDER,
+        billing_unmarked_orders.KIND,
+        email_outbox.BILLING_LAST_KIND,
     }
     assert built - set(email_log.EMAIL_KINDS) == set()
 

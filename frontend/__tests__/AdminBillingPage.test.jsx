@@ -325,6 +325,13 @@ describe("the sections that open with the notices (MEH-3180)", () => {
     expect(await screen.findByTestId("admin-billing-notices")).toBeInTheDocument();
   });
 
+  it.each([true, false])("the payments section shows only once payments are open (%s)", async (open) => {
+    get.mockResolvedValue({ data: overview([], { payments_open: open }) });
+    show();
+    await screen.findByTestId("admin-billing");
+    expect(screen.queryAllByTestId("admin-billing-payments")).toHaveLength(open ? 1 : 0);
+  });
+
   it("lists the businesses to notify also in a month with no booking", async () => {
     get.mockResolvedValue({ data: overview([], { notices_open: true }) });
     show();

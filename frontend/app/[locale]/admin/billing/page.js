@@ -14,6 +14,7 @@ import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNotices from "@/components/admin/BillingNotices";
 import BillingSignals from "@/components/admin/BillingSignals";
+import BillingPayments from "@/components/admin/BillingPayments";
 import BillingStatementsAdmin from "@/components/admin/BillingStatementsAdmin";
 import { formatAgorot } from "@/lib/money";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -289,6 +290,7 @@ export default function AdminBillingPage() {
       {data.notices_open === true && earlier.length > 0 && (
         <BillingStatementsAdmin months={earlier.map((/** @type {any} */ past) => past.month)} />
       )}
+      {data.payments_open === true && <BillingPayments />}
       {/* MEH-3189: income this year against the exempt-dealer ceiling. */}
       <BillingYearCard year={data.year} charging={charging} />
       <MonthCard data={data} />

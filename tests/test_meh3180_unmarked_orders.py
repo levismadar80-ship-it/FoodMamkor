@@ -35,6 +35,7 @@ SHIPPED = pricing.UNMARKED_ORDERS_COUNT  # before the fixture turns it on
 @pytest.fixture(autouse=True)
 def switched_on(monkeypatch):
     monkeypatch.setattr(pricing, "UNMARKED_ORDERS_COUNT", True)
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
 
 
 def charged_shop(db, state="active"):
@@ -481,6 +482,8 @@ def test_the_monthly_job_follows_up_before_it_writes(db, monkeypatch):
     from app.services import billing_month
 
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
     monkeypatch.setattr(billing_month, "israel_today", lambda: date(2027, 4, 12))
     monkeypatch.setattr(database, "SessionLocal", lambda: db)
     order = []
@@ -501,6 +504,8 @@ def test_a_failing_follow_up_does_not_hold_the_summaries(db, monkeypatch):
     from app.services import billing_month
 
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
+    monkeypatch.setattr(pricing, "CHARGING_FROM", date(2020, 1, 1))
     monkeypatch.setattr(billing_month, "israel_today", lambda: date(2027, 4, 12))
     monkeypatch.setattr(database, "SessionLocal", lambda: db)
 

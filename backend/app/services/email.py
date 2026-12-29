@@ -128,6 +128,17 @@ def quota_was_reached() -> bool:
     return bool(getattr(_last_send, "quota_reached", False))
 
 
+def _resend_id(response: Any) -> str | None:
+    return response.get("id") if isinstance(response, dict) else None
+
+
+def last_email_id() -> str | None:
+    """Resend's id for this thread's last email, or None when it did not leave.
+    email_events names an email by it, so a sender that has to know later
+    whether its email arrived keeps it (services/billing_mail.py)."""
+    return getattr(_last_send, "email_id", None)
+
+
 def _is_passing(exc: BaseException) -> bool:
     """A failure that a second try minutes later may get past: too many sends
     at once (429), Resend down (5xx), the network. A refused address or key
@@ -403,6 +414,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     sender: str | None = None,
 ) -> str:
     _last_send.quota_reached = _last_send.passing = False
+    _last_send.email_id = None
     # MEH-4443: text a business or customer typed (a business name, a
     # customer's name, an event title) reaches ~20 subjects, and only some
     # callers flattened it. One place for all: a line break or tab in a
@@ -515,5 +527,6 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"
     # Outside the try: the email has left, so nothing here may read as a failure.
+    _last_send.email_id = _resend_id(response)
     record_send(meant_for, tags[0]["value"], sent_outcome, response=response)
     return "sent"

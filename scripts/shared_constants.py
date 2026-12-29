@@ -397,6 +397,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     "app.schemas.billing": {
         "AdminBillingAnswerIn": ("answer",),
         "AdminBillingLowerIn": ("reason",),
+        "AdminPaymentIn": ("reference",),
         "BillingReportIn": ("reason",),
         "BillingReceiptDetailsIn": ("payer_name", "email"),
     },

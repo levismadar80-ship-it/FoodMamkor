@@ -74,8 +74,10 @@ VALUES = {
 KEPT = dict.fromkeys(
     (
         "billable_events",
+        "billing_account_entries",
         "billing_adjustments",
         "billing_notices",
+        "billing_payment_requests",
         "billing_receipts",
         "billing_state_changes",
         "billing_statements",

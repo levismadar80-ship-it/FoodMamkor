@@ -22,6 +22,7 @@ mail service took the email (send_email_result, not the outbox: an outbox row
 says «owed», not «sent»). A crash between the two leaves a claim with no
 `sent_at`; it counts as not sent, and after CLAIM_MINUTES the admin may press
 again. The business may then get the email twice, and only the later one counts.
+A notice whose email came back counts as not sent (billing_notice_reach.py).
 
 An account notice: the owner cannot opt out of it (owner_email_prefs).
 """
@@ -49,7 +50,7 @@ from app.models.utc_datetime import as_utc
 from app.pricing import PriceList
 from app.sentry import capture_background_exception
 from app.services.business_owner import verified_owner
-from app.services import billing_track
+from app.services import billing_mail, billing_track
 from app.services.capabilities import TRACK_NOTICES, billing_state
 from app.services.document_expiry_email import (
     catch_up_since,  # the last sending day, or earlier when runs were missed
@@ -460,9 +461,16 @@ def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> Any:
         .one()
     )
     held = as_utc(row.updated_at) > now - timedelta(minutes=CLAIM_MINUTES)
+    if row.undelivered_at is not None:
+        # The admin sends `start` by hand, so it may go again at once. The daily
+        # run waits; until it arrives the business keeps the prices it has.
+        held = kind != "start" and not billing_mail.may_send(row, now)
     if row.sent_at is not None or held:
         db.rollback()
         raise AlreadySent
+    # `undelivered_at` stays until the new email leaves, and the old email's id
+    # goes now: a report about it can no longer take the new one back.
+    row.resend_email_id = None
     row.price_list_version = version
     row.updated_at = now
     db.commit()
@@ -473,6 +481,8 @@ def _send_letter(
     db: Session, producer: Any, owner: Any, letter: _Letter
 ) -> BillingNotice:
     """Claim the notice, send it, and record the day. The caller commits."""
+    if not billing_mail.bounces_are_reported():
+        raise NoticesClosed
     address = str(owner.email)
     # Always False here (the callers checked); the send layer asks every caller.
     test = bool(owner.is_test or producer.is_test)
@@ -482,11 +492,14 @@ def _send_letter(
     )
     if outcome != "sent":
         logger.error("[BILLING-NOTICE] not sent: %s", outcome)
-        db.delete(notice)
+        if notice.undelivered_at is None:
+            db.delete(notice)
+        # Else the row stays: it says that an earlier email came back, and when.
         db.commit()
         raise NotDelivered
     notice.sent_at = letter.now
     notice.ends_on = letter.ends_on
+    billing_mail.left(notice)
     return notice  # type: ignore[no-any-return]
 
 
@@ -542,7 +555,7 @@ def _months_are_over(db: Session, producer: Any) -> bool:
 
 
 def _joiner_months(producer: Any) -> int:
-    joined = as_utc(producer.created_at).astimezone(ISRAEL_TZ).date()
+    joined = billing_track.joined_on(producer)
     return pricing.price_list_on(joined).launch_joiner_months
 
 
@@ -772,15 +785,18 @@ def send_notice_reminders(db: Session) -> int:
 def run_billing_notice_job() -> None:
     """End the notices whose last day passed, remind the others, and tell the
     launch joiners whose reduced months are over, and everyone about a price
-    change (services/billing_price_change.py). Nothing on
+    change (services/billing_price_change.py). Before that, take back the
+    notices that did not arrive (services/billing_notice_reach.py). Nothing on
     Shabbat or a festival; the next day covers it."""
     from app.database import SessionLocal
+    from app.services.billing_notice_reach import keep_undelivered
     from app.services.billing_price_change import send_price_change_notices
 
     if is_rest_day(israel_today()):
         return
     db = SessionLocal()
     try:
+        keep_undelivered(db)
         ended = end_due_notices(db)
         reminded = send_notice_reminders(db)
         told = send_joiner_end_notices(db)

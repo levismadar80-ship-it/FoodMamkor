@@ -72,6 +72,7 @@ alert_log.updated_at	technical	log of the alerts a user was sent
 billable_events.base_amount_agorot	business	a business's billable activity
 billable_events.created_at	business	a business's billable activity
 billable_events.fee_agorot	business	a business's billable activity
+billable_events.held_at	business	when a counted sign-up was fixed as one that took place; a time
 billable_events.id	business	a business's billable activity
 billable_events.item_date	business	the date of the event a counted booking was for
 billable_events.kind	business	a business's billable activity
@@ -80,10 +81,22 @@ billable_events.price_list_version	business	a business's billable activity
 billable_events.producer_id	business	a business's billable activity
 billable_events.producer_ref	business	a business's billable activity
 billable_events.quantity	business	a business's billable activity
+billable_events.refunded_agorot	business	how much of a booking the business gave back; no customer details
 billable_events.source_id	business	a business's billable activity
 billable_events.status	business	a business's billable activity
 billable_events.voided_at	business	a business's billable activity
 billable_events.updated_at	business	a business's billable activity
+billing_account_entries.amount_agorot	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.created_at	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.happened_on	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.id	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.kind	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.producer_id	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.producer_ref	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.request_id	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.source	business	what the movement is about; for a payment, its reference number, never an account, a phone or a card number
+billing_account_entries.updated_at	business	a movement in what a business owes the site: a charge, a payment or a credit
+billing_account_entries.way	business	how a business paid: card, Bit, bank transfer or other
 billing_adjustments.amount_agorot	business	a correction to a business's monthly statement and its reason
 billing_adjustments.answer	messages	free text a business or an admin wrote about a charge; it may name a customer
 billing_adjustments.answered_at	business	a correction to a business's monthly statement and its reason
@@ -94,10 +107,12 @@ billing_adjustments.kind	business	a correction to a business's monthly statement
 billing_adjustments.producer_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.producer_ref	business	a correction to a business's monthly statement and its reason
 billing_adjustments.reason	messages	free text a business or an admin wrote about a charge; it may name a customer
+billing_adjustments.refunded_agorot	business	how much a business says it gave back for one booking
 billing_adjustments.statement_id	business	a correction to a business's monthly statement and its reason
 billing_adjustments.status	business	a correction to a business's monthly statement and its reason
 billing_adjustments.updated_at	business	a correction to a business's monthly statement and its reason
 billing_notices.about	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.bounces	business	how many times a billing notice came back; a number
 billing_notices.created_at	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.ends_on	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.id	business	a written billing notice sent to a business: which one and when, no address and no text
@@ -105,8 +120,29 @@ billing_notices.kind	business	a written billing notice sent to a business: which
 billing_notices.price_list_version	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.producer_id	business	a written billing notice sent to a business: which one and when, no address and no text
 billing_notices.producer_ref	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.resend_email_id	business	the mail service's id of a billing notice, to find whether it arrived; no address and no text
 billing_notices.sent_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_notices.undelivered_at	business	when the mail service said that a billing notice did not arrive; no address and no text
 billing_notices.updated_at	business	a written billing notice sent to a business: which one and when, no address and no text
+billing_payment_requests.amount_agorot	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.bounces	business	how many times a business's bill or its reminder came back; a number
+billing_payment_requests.charged_through_agorot	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.created_at	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.due_on	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.id	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.pay_url	business	the payment company's link for one bill; no card or account number
+billing_payment_requests.producer_id	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.producer_ref	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.provider	business	which payment company made the link
+billing_payment_requests.provider_ref	business	the payment company's id of the link
+billing_payment_requests.reminded_on	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.reminder_email_id	business	the mail service's id of a bill reminder, to find whether it arrived; no address and no text
+billing_payment_requests.resend_email_id	business	the mail service's id of a bill, to find whether it arrived; no address and no text
+billing_payment_requests.sent_at	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.statement_id	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.status	business	a bill a business was sent: its sum, days and state
+billing_payment_requests.undelivered_at	business	when the mail service said that a bill or its reminder did not arrive; no address and no text
+billing_payment_requests.updated_at	business	a bill a business was sent: its sum, days and state
 billing_receipt_details.consent_version	business	a business's receipt details, and its consent to receipts by email
 billing_receipt_details.consented_at	business	a business's receipt details, and its consent to receipts by email
 billing_receipt_details.consented_by_user_id	identity	the account that agreed to receipts by email
@@ -141,6 +177,7 @@ billing_state_changes.to_state	business	the history of a business's billing stat
 billing_state_changes.updated_at	business	the history of a business's billing state
 billing_statements.adjustment_agorot	business	a business's monthly statement
 billing_statements.bookings	business	a business's monthly statement
+billing_statements.bounces	business	how many times a monthly statement came back; a number
 billing_statements.commission_agorot	business	a business's monthly statement
 billing_statements.created_at	business	a business's monthly statement
 billing_statements.dispute_until	business	a business's monthly statement
@@ -149,11 +186,13 @@ billing_statements.month	business	a business's monthly statement
 billing_statements.price_list_version	business	a business's monthly statement
 billing_statements.producer_id	business	a business's monthly statement
 billing_statements.producer_ref	business	a business's monthly statement
+billing_statements.resend_email_id	business	the mail service's id of a monthly statement, to find whether it arrived; no address and no text
 billing_statements.sent_at	business	a business's monthly statement
 billing_statements.status	business	a business's monthly statement
 billing_statements.subscription_fee_agorot	business	a business's monthly statement
 billing_statements.threshold_agorot	business	a business's monthly statement
 billing_statements.total_agorot	business	a business's monthly statement
+billing_statements.undelivered_at	business	when the mail service said that a monthly statement did not arrive; no address and no text
 billing_statements.updated_at	business	a business's monthly statement
 billing_statements.uses_joiner_month	business	a business's monthly statement
 billing_statements.value_agorot	business	a business's monthly statement
@@ -741,6 +780,7 @@ producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
 producers.import_consented_at	business	when the owner confirmed the imported content is hers (MEH-3457), admin-only record
 producers.import_source_url	business	the business website the owner imported from at signup (MEH-3457), admin-only record
+producers.owner_joined_on	business	the first day the page had an owner
 producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
 producers.sells_at_markets	business	a business page (MEH-4423: sells at a market stand)
 producers.delivery_fee	business	a business page

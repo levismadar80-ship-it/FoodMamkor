@@ -22,10 +22,9 @@ Kept after the business is deleted, like the ledger (MEH-3208): `producer_id`
 goes NULL and `producer_ref` stays. These rows are the proof behind a charge,
 and bookkeeping records are kept seven years.
 
-While the business exists, look its rows up by `producer_id`: a draft merge
-(services/draft_merge_policy.py) moves them to the page that stays, and
-`producer_ref` keeps the old id. The "once" rules are on `producer_id` for the
-same reason; its NULL after a delete never collides.
+A draft merge (services/draft_merge_policy.py) moves both ids to the page that
+stays. The "once" rules are on `producer_id`; its NULL after a delete never
+collides.
 """
 
 from __future__ import annotations
@@ -70,6 +69,26 @@ def _producer_ref() -> sa.Column[Any]:
     )
 
 
+def _statement_id() -> sa.Column[Any]:
+    return sa.Column(
+        UUID(as_uuid=True),
+        sa.ForeignKey("billing_statements.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+
+def _email_id() -> sa.Column[Any]:
+    """Resend's id of an email we sent, the join to email_events."""
+    return sa.Column(sa.String(64), nullable=True)
+
+
+def _bounces() -> sa.Column[Any]:
+    """How many times this email came back: each time doubles the wait before
+    the next try (services/billing_mail.py)."""
+    return sa.Column(sa.Integer, nullable=False, default=0, server_default="0")
+
+
 def _created_at() -> sa.Column[Any]:
     return sa.Column(
         sa.DateTime(timezone=True),
@@ -107,6 +126,14 @@ class BillingNotice(Base):
     sent_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
     ends_on = sa.Column(sa.Date, nullable=True)
     price_list_version = sa.Column(sa.Integer, nullable=False)
+    # Resend's id of the email, to find what became of it in email_events.
+    # NULL = sent before the column existed.
+    resend_email_id = _email_id()
+    # When Resend reported that the email did not arrive. The notice is then
+    # taken back: `sent_at` and `ends_on` are NULL again (services/
+    # billing_notice_reach.py), unless the owner approved its terms on the site.
+    undelivered_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    bounces = _bounces()
     created_at = _created_at()
     updated_at = _updated_at()
 
@@ -206,6 +233,11 @@ class BillingStatement(Base):
     sent_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
     # The last day to report a booking that did not happen.
     dispute_until = sa.Column(sa.Date, nullable=True)
+    # The summary's email, and when it came back: a summary that did not arrive
+    # is a draft again, and its days to report start over.
+    resend_email_id = _email_id()
+    undelivered_at = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    bounces = _bounces()
     created_at = _created_at()
     updated_at = _updated_at()
 
@@ -250,12 +282,7 @@ class BillingAdjustment(Base):
     producer_id = _producer_id()
     producer_ref = _producer_ref()
     # RESTRICT: a statement someone corrected is never deleted.
-    statement_id = sa.Column(
-        UUID(as_uuid=True),
-        sa.ForeignKey("billing_statements.id", ondelete="RESTRICT"),
-        nullable=False,
-        index=True,
-    )
+    statement_id = _statement_id()
     kind = sa.Column(sa.String(10), nullable=False)
     status = sa.Column(
         sa.String(10), nullable=False, default="open", server_default="open"
@@ -265,6 +292,9 @@ class BillingAdjustment(Base):
         sa.ForeignKey("billable_events.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    # A `dispute` about money given back, not a booking that did not happen:
+    # how much the business says it returned. NULL = the booking itself.
+    refunded_agorot = sa.Column(sa.BigInteger, nullable=True)
     # Negative lowers what is owed. Once accepted it joins the statement's
     # `adjustment_agorot`, except a `refund`: that is money returned after a
     # payment, and a paid statement keeps the amount that was charged.
@@ -301,10 +331,21 @@ class BillingAdjustment(Base):
             " AND (answer IS NULL OR char_length(answer) BETWEEN 1 AND 1000)",
             name="ck_billing_adjustments_text",
         ),
-        # A booking is disputed once.
-        sa.UniqueConstraint(
-            "billable_event_id", "kind", name="uq_billing_adjustments_event_kind"
+        sa.CheckConstraint(
+            "refunded_agorot IS NULL OR (refunded_agorot > 0 AND kind = 'dispute')",
+            name="ck_billing_adjustments_refunded",
         ),
+        # A booking is taken off once. A report that was refused leaves room for
+        # another one, about something else (services/billing_report.py).
+        sa.Index(
+            "uq_billing_adjustments_event_kind_live",
+            "billable_event_id",
+            "kind",
+            unique=True,
+            postgresql_where=sa.text("status <> 'rejected'"),
+        ),
+        # Every row of a booking, also the refused ones.
+        sa.Index("ix_billing_adjustments_event", "billable_event_id"),
     )
 
 

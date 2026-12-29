@@ -249,6 +249,7 @@ def _took_place(day_now: Any, *, started: bool = False) -> Any:
     till then the business has the summary and its days to report. After that it
     stays, as an order nobody marked does (take_back)."""
     today = israel_today()
+    held = BillableEvent.held_at.isnot(None)
     month = func.date_trunc(
         "month", func.timezone(ISRAEL_TZ.key, BillableEvent.occurred_at)
     )
@@ -258,6 +259,7 @@ def _took_place(day_now: Any, *, started: bool = False) -> Any:
         BillingStatement.status.notin_(OPEN_STATEMENTS),
     )
     return or_(
+        held,
         BillableEvent.item_date < today,
         and_(BillableEvent.item_date == today, literal(started or day_now != today)),
         and_(BillableEvent.item_date.is_(None), closed),
@@ -282,6 +284,42 @@ def item_moved(db: Session, item: Any, *, kind: str, was: date) -> None:
     except Exception as exc:  # noqa: BLE001 — the ledger must never break an edit
         logger.exception("billing ledger: could not move %s %s", kind, item.id)
         capture_background_exception(exc, task="billing_ledger.item_moved")
+
+
+def item_held(db: Session, item: Any, *, kind: str) -> None:
+    """The business changed the day or the hour of an item that had started:
+    whoever signed up for it already had it, and the new time can not turn it
+    back into one that is still ahead. Sign-ups with a day of their own are
+    read by that day, and a workshop that repeats has none written."""
+    db.flush()  # see _record
+    try:
+        with db.begin_nested():
+            signups = db.query(Registration.id).filter(
+                _item_column(kind) == item.id, Registration.session_date.is_(None)
+            )
+            db.query(BillableEvent).filter(
+                BillableEvent.kind == kind,
+                BillableEvent.source_id.in_(signups),
+                BillableEvent.item_date <= israel_today(),
+                BillableEvent.held_at.is_(None),
+            ).update({"held_at": _now()}, synchronize_session=False)
+    except Exception as exc:  # noqa: BLE001 — the ledger must never break an edit
+        logger.exception("billing ledger: could not hold %s %s", kind, item.id)
+        capture_background_exception(exc, task="billing_ledger.item_held")
+
+
+def item_edited(db: Session, item: Any, old_date: Any, old_time: Any) -> None:
+    """What a new day or hour means for the bookings already counted. An item
+    under way did start: its guests came, so its bookings stay counted, though
+    the emails still tell them that it moved."""
+    kind = kind_of(item)
+    if not old_date:
+        return
+    if not has_started(old_date, old_time):
+        if item.event_date != old_date:
+            item_moved(db, item, kind=kind, was=old_date)
+    elif (item.event_date, item.event_time) != (old_date, old_time):
+        item_held(db, item, kind=kind)
 
 
 def _item_column(kind: str) -> Any:

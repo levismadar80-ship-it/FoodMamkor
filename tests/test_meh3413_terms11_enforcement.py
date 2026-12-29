@@ -137,11 +137,20 @@ TERMS11 = {
     "small": [
         (
             "test",
-            f"{_STATEMENT}::test_a_small_charge_joins_the_next_until_together_they_reach_the_minimum",
+            "test_meh3180_running_account.py::test_a_small_month_waits_and_joins_the_next",
         ),
-        ("blocker", "terms11-small-charge-joins-the-next"),
+        (
+            "test",
+            "test_meh3180_closing.py::test_a_business_that_leaves_under_the_smallest_charge_is_sent_nothing",
+        ),
     ],
-    "refunded": [("blocker", "terms11-refund-lowers-the-commission")],
+    "refunded": [
+        (
+            "test",
+            "test_meh3180_refund_report.py::test_an_accepted_refund_lowers_the_commission_by_its_own_part",
+        ),
+        ("blocker", "terms11-refund-lowers-the-commission"),
+    ],
     "threshold": [
         (
             "test",
@@ -199,7 +208,12 @@ TERMS11 = {
             "test_meh3180_billing_state.py::test_a_running_paid_event_can_still_be_cancelled",
         ),
     ],
-    "trial": [("blocker", "terms11-trial-days")],
+    "trial": [
+        (
+            "test",
+            "test_meh3180_joined_day.py::test_a_later_joiner_pays_nothing_for_its_trial_days",
+        )
+    ],
     "cancel": [("blocker", "terms11-cancel-and-refund")],
     # MEH-4467: the reminder, constants.UNPAID_SETTLE_DAYS and the good-faith
     # dispute are all unbuilt; the one blocker covers them.
@@ -252,9 +266,9 @@ PRICE_LIST_1 = {
 
 
 def _terms11_keys():
-    pricing_section = json.loads(HE.read_text(encoding="utf-8"))["terms_business"]["sections"][
-        "pricing"
-    ]
+    pricing_section = json.loads(HE.read_text(encoding="utf-8"))["terms_business"][
+        "sections"
+    ]["pricing"]
     return set(pricing_section) - {"title"}
 
 
@@ -288,7 +302,9 @@ def test_every_named_keeper_test_exists():
 
 
 def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
-    text = json.loads(HE.read_text(encoding="utf-8"))["terms_business"]["sections"]["pricing"]
+    text = json.loads(HE.read_text(encoding="utf-8"))["terms_business"]["sections"][
+        "pricing"
+    ]
     assert f"בתוך {HOURS_TO_MARK} שעות" in text["unmarked"]
 
 

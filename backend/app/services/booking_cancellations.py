@@ -960,11 +960,8 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     gets one email about the edit: a new date or time; a course's new meetings;
     MEH-3310: leaving «site_form», her sign-up stands; MEH-4467: another place,
     price or regular time. Anything else sends nothing."""
-    if before.day and not has_started(before.day, before.at):
-        if item.event_date != before.day:
-            # Before the cancel below: one edit may move the item and cancel it.
-            kind = billing_ledger.kind_of(item)
-            billing_ledger.item_moved(db, item, kind=kind, was=before.day)
+    # Before the cancel below: one edit may move the item and cancel it.
+    billing_ledger.item_edited(db, item, before.day, before.at)
     reused = _date_reused(item, before, old_meetings)
     if reused:
         _retire_past_signups(db, item)

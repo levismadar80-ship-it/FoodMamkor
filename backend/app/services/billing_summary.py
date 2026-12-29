@@ -28,6 +28,7 @@ from app import pricing
 from app.models.models import Producer
 from app.pricing import PriceList, subscriber_fee_agorot
 from app.services import billing_track
+from app.services.billing_refund import left_after_refund
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 # billing_track.every_list_told()
@@ -144,6 +145,7 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
             BillableEvent.base_amount_agorot,
             BillableEvent.fee_agorot,
             BillableEvent.price_list_version,
+            BillableEvent.refunded_agorot,
         )
         .filter(BillableEvent.producer_id == producer_id, *_in_month(month))
         .order_by(BillableEvent.occurred_at, BillableEvent.id)
@@ -153,9 +155,11 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
     per_kind = {kind: {"bookings": 0, "value_agorot": 0} for kind in BILLABLE_KINDS}
     plain: list[tuple[str, int, int, int]] = []
     reduced: list[tuple[str, int, int, int]] = []
-    for kind, quantity, base, fee, version in rows:
+    for row in rows:
+        kind = row.kind
+        quantity, base, fee = left_after_refund(row)
         # A booking keeps the rates of the list it was recorded under.
-        row_list = pricing.PRICE_LISTS[version]
+        row_list = pricing.PRICE_LISTS[row.price_list_version]
         bookings = _bookings(kind, quantity)
         per_kind[kind]["bookings"] += bookings
         per_kind[kind]["value_agorot"] += base
@@ -189,7 +193,7 @@ def _bookings_by_business(
 ) -> dict[UUID, MonthFacts]:
     """producer_id → its month, real businesses only. Both commissions are on
     the part above the threshold that applied to that business."""
-    joined_on: Any = Producer.created_at
+    joined_on: Any = (Producer.created_at, Producer.owner_joined_on)
     rows = (
         db.query(BillableEvent, Producer)
         .join(Producer, Producer.id == BillableEvent.producer_id)
@@ -199,13 +203,13 @@ def _bookings_by_business(
         .filter(Producer.is_test.is_(False), *_in_month(month))
         # Counted order: it decides which bookings are under the threshold.
         .order_by(BillableEvent.occurred_at, BillableEvent.id)
-        .options(load_only(joined_on))
+        .options(load_only(*joined_on))
     )
     plain: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
     expected: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
     for event, producer in rows:
-        booked = (event.kind, event.quantity, event.base_amount_agorot)
-        fee = event.fee_agorot
+        quantity, base, fee = left_after_refund(event)
+        booked = (event.kind, quantity, base)
         plain[producer.id].append((*booked, fee))
         if billing_track.is_launch_joiner(producer):
             fee = subscriber_fee_agorot(
@@ -322,6 +326,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
         "phase": pricing.BILLING_PHASE,
         # MEH-3180: may the admin send the written notice? Off = no button.
         "notices_open": pricing.BILLING_NOTICES_OPEN,
+        "payments_open": pricing.payments_are_open(),
         "notice_days": pricing.price_list_on(israel_today()).notice_days,
         "year": year_to_date(db, month, told, known=by_month),
         "history": history,

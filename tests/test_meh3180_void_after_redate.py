@@ -13,6 +13,7 @@ import pytest
 from app.models.billing import BillableEvent
 from app.models.billing_accounts import BillingStatement
 from app.models.models import Registration
+from app.services.date_rules import is_under_way
 from app.utils.clock import utc_now, ISRAEL_TZ, israel_today
 from conftest import auth_header
 from test_meh2763_registrations import _event, _experience, _owner, _signup
@@ -216,6 +217,32 @@ def test_cancelling_a_workshop_voids_the_signups_of_tonights_date_together(clien
     rows = db.query(BillableEvent).all()
     assert [row.status for row in rows] == ["voided", "voided"]
     assert len({row.voided_at for row in rows}) == 1
+
+
+@pytest.mark.parametrize("way", ["delete", "hide"])
+def test_an_hour_moved_after_the_start_does_not_take_off_who_already_came(item, way):
+    """Same day: it began in the morning, and in the evening the owner writes
+    23:59 and deletes it."""
+    item.move_to(0)
+    item.item.event_time = "00:01"
+    item.db.commit()
+    item.edit(event_time="23:59")
+    getattr(item, way)()
+    assert item.rows() == ["counted"]
+
+
+@pytest.mark.parametrize("way", ["delete", "hide"])
+def test_an_event_moved_while_it_is_on_keeps_who_came(client, db, way):
+    """MEH-4467 emails its guests as for an event still ahead. The bill does not:
+    it started, so its bookings took place."""
+    event = _Item(client, db, "events")
+    event.move_to(0)
+    event.item.event_time, event.item.end_time = time(0, 1), time(23, 59)
+    db.commit()
+    assert is_under_way(event.item)
+    event.move_to(14)
+    getattr(event, way)()
+    assert event.rows() == ["counted"]
 
 
 @pytest.mark.parametrize("way", ["hide", "delete"])

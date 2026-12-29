@@ -26,7 +26,7 @@ the table by clicking, and only the last choice was ever agreed to.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import or_
@@ -72,8 +72,28 @@ def is_launch_joiner(producer: Producer) -> bool:
     """business terms §4 «early»: joined before the launch period ended (Israel date)."""
     if pricing.LAUNCH_OVER_FROM is None:
         return True
-    created: Any = producer.created_at
-    return as_utc(created).astimezone(ISRAEL_TZ).date() < pricing.LAUNCH_OVER_FROM
+    return joined_on(producer) < pricing.LAUNCH_OVER_FROM
+
+
+def joined_on(producer: Any) -> date:
+    """The Israel day the business joined: the first day it had an owner. A
+    page the admin prepared joins when its owner takes it, not when it was
+    written. No such day = the owner opened the page herself."""
+    if producer.owner_joined_on is not None:
+        return cast(date, producer.owner_joined_on)
+    return as_utc(producer.created_at).astimezone(ISRAEL_TZ).date()
+
+
+def owner_linked(producer: Any) -> None:
+    """An owner took a page the admin prepared. Called by every route that
+    links one. Another owner later changes nothing: the business joined once."""
+    if producer.owner_joined_on is None:
+        producer.owner_joined_on = israel_today()
+
+
+def owner_unlinked(producer: Any) -> None:
+    """The owner is taken off the page: keep the day before the next one."""
+    producer.owner_joined_on = joined_on(producer)
 
 
 def joiner_notice(kind: str, producer: Producer) -> bool:
@@ -179,7 +199,7 @@ def chosen_for(db: Session, notice: BillingNotice) -> str | None:
     return str(row.track)
 
 
-def _approved_after(db: Session, notice: BillingNotice) -> bool:
+def approved_after(db: Session, notice: BillingNotice) -> bool:
     """Was a track approved for the days after this notice, also a late one?"""
     row: Any = running_track(db, notice.producer_id)
     return row is not None and row.starts_on >= first_day(notice)
@@ -213,7 +233,7 @@ def stopped_since(
     if notice is None or first_day(notice) > israel_today():
         return None
     state = billing_state(db, producer.id)
-    waits = state in NOTICE_CAN_STOP and not _approved_after(db, notice)
+    waits = state in NOTICE_CAN_STOP and not approved_after(db, notice)
     return first_day(notice) if waits or state == STOPPED_STATE else None
 
 
@@ -316,7 +336,7 @@ def end_notice(db: Session, notice: BillingNotice, producer: Producer) -> bool:
     She may have approved since the caller read its list: the notice is locked
     as choose_track() locks it, and the track is read after that."""
     last_notice(db, producer.id, lock=True)
-    approved = _approved_after(db, notice)
+    approved = approved_after(db, notice)
     if not approved:
         _close_track(db, producer.id, first_day(notice))
     # A business that owes stays `unpaid`, which is closed too.

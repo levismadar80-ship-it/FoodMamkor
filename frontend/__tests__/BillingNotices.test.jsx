@@ -32,6 +32,7 @@ const business = (name, extra = {}) => ({
   name,
   billing_state: "launch",
   notice_ends_on: null,
+  undelivered: false,
   no_owner: false,
   ...extra,
 });
@@ -92,14 +93,21 @@ describe("BillingNotices", () => {
 
   it("says what each business has instead of a button", async () => {
     const rows = await showRows(
-      business("א", { notice_ends_on: "2027-05-01", billing_state: "notice" }),
+      business("א", { notice_ends_on: "2027-05-01", billing_state: "notice", undelivered: true }),
       business("ב", { notice_ends_on: "2027-05-01", billing_state: "page_only" }),
       business("ג", { no_owner: true }),
     );
+    expect(within(rows[0]).getByText(words.undelivered)).toBeInTheDocument();
     expect(within(rows[0]).getByTestId("billing-notice-sent")).toBeInTheDocument();
     expect(within(rows[1]).getByText(words.state.page_only)).toBeInTheDocument();
     expect(within(rows[2]).getByText(words.no_owner)).toBeInTheDocument();
     expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  });
+
+  it("a notice that came back is said, and can be sent again", async () => {
+    const [row] = await showRows(business("מאפייה", { undelivered: true }));
+    expect(within(row).getByText(words.undelivered)).toBeInTheDocument();
+    expect(within(row).getByTestId("billing-notice-open")).toBeInTheDocument();
   });
 
   it("a failed load says so and loads again", async () => {

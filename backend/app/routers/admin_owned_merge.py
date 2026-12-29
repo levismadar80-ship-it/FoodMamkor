@@ -45,7 +45,12 @@ from app.schemas.schemas import (
     OwnedMergeOut,
     OwnedMergeRequest,
 )
-from app.services import admin_audit, admin_passkey, product_lead_days
+from app.services import (
+    admin_audit,
+    admin_passkey,
+    billing_track,
+    product_lead_days,
+)
 from app.services import owned_merge_policy as policy
 from app.services.business_identity import mask_email, matches_for_producer
 from app.services.draft_merge_emails import (
@@ -286,6 +291,12 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         moved = policy.move_owned_rows(
             db, keep, other, delivery=delivery, pickup=pickup
         )
+    if other_owners or other.owner_joined_on is not None:
+        # MEH-3180: one business, and it joined when its first page did. A page
+        # nobody ever took does not count.
+        joined: Any = min(billing_track.joined_on(keep), billing_track.joined_on(other))
+        keep.owner_joined_on = joined
+        db.flush()
     policy.repoint_sources(db, keep_id, other_id)
     # Unlink the other page's accounts HERE, before the delete: with them still
     # linked, delist_business mails each one «your business was deleted»

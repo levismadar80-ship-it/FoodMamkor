@@ -89,6 +89,7 @@ def test_every_business_the_list_offers_can_be_sent_and_no_other(
     """The list and the send agree: a row with a button gets a notice, and a
     row without one is refused."""
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
     monkeypatch.setattr(billing_notice, "send_email_result", lambda *a, **k: "sent")
     _business(db, "אפשר")
     _business(db, "מייל לא מאומת", email_verified=False)

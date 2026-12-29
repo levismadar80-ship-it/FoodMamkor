@@ -66,6 +66,7 @@ def mail(monkeypatch):
 @pytest.fixture
 def notices_open(monkeypatch, clock, mail):
     monkeypatch.setattr(pricing, "BILLING_NOTICES_OPEN", True)
+    monkeypatch.setattr("app.config.settings.resend_webhook_secret", "whsec_x")
 
 
 @pytest.fixture

@@ -1010,7 +1010,14 @@
       "order_move_not_possible": "This can't be done at the order's current stage",
       "order_move_not_allowed": "You don't have permission to do this on the order",
       "restock_in_stock": "The product is in stock, and you can order it now",
-      "restock_cap": "You already asked for updates on {max} products, which is the maximum. To add a product, cancel an update for a different one."
+      "restock_cap": "You already asked for updates on {max} products, which is the maximum. To add a product, cancel an update for a different one.",
+      "billing_report_refund_amount": "The refund can't be higher than the booking's amount.",
+      "billing_payments_closed": "Recording payments is still closed.",
+      "billing_payment_future": "The payment date can't be in the future.",
+      "billing_payment_nothing_charged": "This business hasn't been charged yet, so there is nothing to record a payment for.",
+      "billing_payment_reference_used": "This reference number is already on another payment.",
+      "billing_payment_already_written": "This payment is already recorded, so nothing was added.",
+      "billing_payment_not_found": "The payment wasn't found."
     },
     "contact": "Contact us"
   },
@@ -4351,6 +4358,16 @@
         "producer_changes_requested": "Changes requested for a business",
         "producer_rejected": "Business not approved",
         "page_merged": "Business pages merged",
+        "billing_notice": "Written notice before billing",
+        "billing_notice_reminder": "Reminder of the billing notice",
+        "billing_track": "Chosen billing track",
+        "billing_stopped": "Paid orders stopped",
+        "billing_unmarked_orders": "Reminder to mark orders",
+        "billing_month": "Monthly billing summary",
+        "billing_last_month": "Last summary after the shop was deleted",
+        "billing_report_answer": "Answer to a billing report",
+        "billing_bill": "Bill to pay",
+        "billing_bill_reminder": "Reminder to pay a bill",
         "owner_detach": "Account disconnected from a business page",
         "owner_document_expiry": "Business document about to expire",
         "holiday_hours": "Holiday hours question",
@@ -4600,6 +4617,7 @@
         "title": "Notices that billing starts",
         "empty": "There are no live businesses on the site.",
         "load_error": "We couldn't load the list of notices.",
+        "undelivered": "The last email about billing didn't reach the business.",
         "no_owner": "The business has no verified email address, so it can't be sent a notice.",
         "button": "Billing notice",
         "confirm_title": "Send {name} the notice that billing starts?",
@@ -4656,7 +4674,40 @@
           "confirm": "Lower the amount",
           "done": "Amount taken off the summary"
         },
-        "answer_sent": "Answer sent to the business"
+        "answer_sent": "Answer sent to the business",
+        "refunded": "The business wrote that it gave the customer back {amount}.",
+        "accept_refund": {
+          "title": "Take the refund off the bill?",
+          "body": "The commission will be only on what was not given back. The business gets an email. This can't be undone."
+        }
+      },
+      "payments": {
+        "title": "Payments from businesses",
+        "empty": "No business was charged yet.",
+        "load_error": "We couldn't load the payments.",
+        "owes": "Owes: {amount}",
+        "credit": "Credit for the next charges: {amount}",
+        "even": "Owes nothing",
+        "due": "To pay by {date}.",
+        "line": "{amount}, {way}, {date}. Reference: {reference}",
+        "undone": "The record was cancelled",
+        "add": {
+          "button": "Record a payment",
+          "title": "Record a payment from {name}",
+          "amount": "Amount paid",
+          "way": "How it was paid",
+          "reference": "Reference number",
+          "done": "The payment was recorded",
+          "missing": "Fill in an amount, a date and a reference number.",
+          "error": "The payment wasn't saved. Try again."
+        },
+        "undo": {
+          "button": "Cancel the record",
+          "title": "Cancel the record of {amount}?",
+          "body": "The amount goes back to what {name} owes. This doesn't give the business its money back.",
+          "error": "The record wasn't cancelled. Try again."
+        },
+        "way_other": "Other"
       }
     },
     "analytics": {

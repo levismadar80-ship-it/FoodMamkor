@@ -101,6 +101,17 @@ EMAIL_KINDS: dict[str, bool] = {
     "review_reply": True,
     "brand_post_live": True,
     "brand_post_failed": True,
+    # charging: each names a sum or a last day that may have moved since
+    "billing_notice": False,
+    "billing_notice_reminder": False,
+    "billing_track": False,
+    "billing_stopped": False,
+    "billing_unmarked_orders": False,
+    "billing_month": False,
+    "billing_last_month": False,
+    "billing_report_answer": False,
+    "billing_bill": False,
+    "billing_bill_reminder": False,
     # orders
     "order_new_order": True,
     "order_copy": False,

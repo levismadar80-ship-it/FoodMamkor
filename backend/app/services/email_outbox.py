@@ -62,6 +62,8 @@ STALE_AFTER = timedelta(days=2)
 SAME_DAY_KINDS = frozenset(
     {"owner_orders_tomorrow", "rescue_reminder", "rescue_reminder_eve"}
 )
+# services/billing_closing.py: what leaves starts days running.
+BILLING_LAST_KIND = "billing_last_month"
 BATCH = 25
 # Set by the worker's SIGTERM handler (app/worker.py): the batch ends between
 # rows instead of after up to 25 sends.
@@ -189,6 +191,14 @@ def _handle(row: EmailOutbox, now: datetime) -> str:
     return outcome
 
 
+def _start_its_days(db: Session, row: EmailOutbox) -> None:
+    """The last summary of a deleted business: its days to report begin when it
+    left. In the row's own transaction, so neither is written without the other."""
+    from app.services.billing_closing import last_summary_left
+
+    last_summary_left(db, row.id)
+
+
 def _claim(db: Session, now: datetime) -> EmailOutbox | None:
     return (
         db.query(EmailOutbox)
@@ -244,6 +254,8 @@ def dispatch_due(
                     "[EMAIL-OUTBOX] no RESEND_API_KEY in this process — rows left for another dispatcher"
                 )
                 break
+            if outcome == "sent" and row.kind == BILLING_LAST_KIND:
+                _start_its_days(db, row)
             db.commit()
         except Exception:  # noqa: BLE001 — one bad row must not stop the batch
             # A crash is about this row (or a DB blip the next claim will

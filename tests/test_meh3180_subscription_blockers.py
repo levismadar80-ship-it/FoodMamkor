@@ -34,7 +34,13 @@ def test_the_subscription_lines_hold_the_sale_and_not_the_switch():
 
 @pytest.mark.parametrize("track", ["monthly", "yearly"])
 def test_a_subscription_is_refused_and_the_commission_is_taken(
-    client, db, admin, owner, notices_open, later_joiner, track  # noqa: F811
+    client,
+    db,
+    admin,
+    owner,
+    notices_open,
+    later_joiner,
+    track,  # noqa: F811
 ):
     send(client, admin, owner)
     view = account(client, owner)
@@ -47,7 +53,13 @@ def test_a_subscription_is_refused_and_the_commission_is_taken(
 
 
 def test_a_stopped_business_is_not_sold_one_either(
-    client, db, admin, owner, notices_open, later_joiner, clock  # noqa: F811
+    client,
+    db,
+    admin,
+    owner,
+    notices_open,
+    later_joiner,
+    clock,  # noqa: F811
 ):
     send(client, admin, owner)
     clock(FIRST_DAY + timedelta(days=3))
@@ -61,9 +73,9 @@ def test_no_email_offers_one():
     bodies = [
         billing_notice.build_notice_email("א", LAST_DAY, prices, joiner=False)[1],
         billing_notice.build_joiner_end_email("א", LAST_DAY, prices, 12, prices)[1],
-        billing_notice.build_reminder_email(
-            "א", LAST_DAY, None, prices, joiner=False
-        )[1],
+        billing_notice.build_reminder_email("א", LAST_DAY, None, prices, joiner=False)[
+            1
+        ],
     ]
     for body in bodies:
         assert "בלי מנוי: עמלה של" in body

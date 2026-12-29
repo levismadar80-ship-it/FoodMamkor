@@ -274,7 +274,7 @@ def admin_billing_notices(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Every live business, with or without a booking: who was told about the
-    commission and who was not."""
+    commission, who was not, and whose email did not arrive."""
     return {"rows": billing_notice_reach.everyone(db)}
 
 
