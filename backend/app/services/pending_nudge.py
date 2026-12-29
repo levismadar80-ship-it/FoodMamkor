@@ -593,7 +593,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 continue
 
             user = owner_account(db, p.id)
-            if not user or not user.email:
+            if not user or not user.email or user.is_blocked:
                 # No addressable owner. Left UNSTAMPED on purpose: the column
                 # means "has been nudged", and this producer has not been.
                 # If a user row appears later the nudge still fires.

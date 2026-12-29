@@ -25,14 +25,14 @@ from app.constants import MAX_PRODUCER_RESUBMISSIONS
 from app.main import app
 from app.models.models import Producer
 from app.rate_limit import limiter
-from app.services import admin_digest, email_outbox
+from app.services import admin_digest, changes_reminder, email_outbox
 from app.services import owner_email_prefs as prefs
 from app.services.email_log import EMAIL_KINDS
 from app.services.onboarding_followup import send_due_followups
 from app.services.admin_digest import _overdue_lines
 from app.services.changes_reminder import send_changes_reminders
 from app.services.pending_nudge import send_pending_nudges
-from app.utils.clock import utc_now
+from app.utils.clock import business_days_waiting, utc_now
 from conftest import auth_header, make_submit_ready_producer, make_user
 from tests import joining_message_register as register
 from tests.joining_message_register import (
@@ -378,13 +378,19 @@ def test_done_moves_the_turn_and_a_new_request_moves_it_back(client, db, sent):
     producer_id = producer.id
 
     def lines():
-        return [line.split(":")[0] for line in _overdue_lines(db, None)]
+        return [line.rsplit(" ", 3)[0] for line in _overdue_lines(db, None)]
 
-    waits_for_us = "בתי עסק שמחכים לאישור יותר מיומיים"
-    waits_for_her = "בתי עסק שביקשנו מהם תיקונים ועוד לא חזרו"
+    named = f"{producer.name} ({producer.city or 'לא צוין'}),"
+
+    def days(since):
+        return business_days_waiting(utc_now() - timedelta(days=since))
+
+    waits_for_us = f"בתי עסק שמחכים לאישור יותר מיומיים: {named}"
+    waits_for_her = f"בתי עסק שביקשנו מהם תיקונים ועוד לא חזרו: {named}"
     producer.submitted_for_review_at = utc_now() - timedelta(days=20)
     db.commit()
     assert lines() == [waits_for_her]
+    assert f" {days(11)} ימי עסקים" in _overdue_lines(db, None)[0]
 
     done = client.post("/producers/me/request-review", headers=auth_header(owner))
     assert done.is_success
@@ -407,3 +413,53 @@ def test_an_owner_who_stopped_the_tips_gets_no_reminder(db, sent):
     prefs.opt_out(producer, prefs.TIPS)
     db.commit()
     assert (send_changes_reminders(db), sent) == (0, [])
+
+
+def test_the_late_first_reminder_is_not_followed_the_next_day(db, sent):
+    producer, _ = _asked_for_changes(db, 9)
+    producer_id = producer.id
+    for _ in range(12):
+        send_changes_reminders(db)
+        _a_day_passes(db, producer_id)
+    assert len(sent) == 1
+
+
+def test_a_blocked_owner_gets_no_reminder(db, sent):
+    _, owner = _asked_for_changes(db, 4)
+    owner.is_blocked = True
+    draft, draft_owner = _business(db, "draft")
+    draft.created_at = utc_now() - timedelta(days=4)
+    draft_owner.is_blocked = True
+    db.commit()
+    send_changes_reminders(db)
+    send_pending_nudges(db)
+    assert sent == []
+
+
+def test_a_rest_day_holds_the_reminder_and_one_failure_does_not(db, sent, monkeypatch):
+    _asked_for_changes(db, 4)
+    producer, owner = make_submit_ready_producer(db, status="pending", name="Farm two")
+    producer.requested_changes = "חסרה תמונה"
+    producer.changes_requested_at = utc_now() - timedelta(days=4)
+    db.commit()
+    monkeypatch.setattr(prefs, "rest_day_today", lambda: True)
+    assert (send_changes_reminders(db), sent) == (0, [])
+
+    monkeypatch.setattr(prefs, "rest_day_today", lambda: False)
+    build, calls = changes_reminder.build_email, []
+
+    def first_one_fails(name, feedback):
+        calls.append(name)
+        if len(calls) == 1:
+            raise RuntimeError("boom")
+        return build(name, feedback)
+
+    monkeypatch.setattr(changes_reminder, "build_email", first_one_fails)
+    assert (send_changes_reminders(db), len(sent), len(calls)) == (1, 1, 2)
+
+
+def test_the_reminder_counts_as_mail_of_that_day(db, sent):
+    producer, _ = _asked_for_changes(db, 4)
+    send_changes_reminders(db)
+    db.refresh(producer)
+    assert prefs.mailed_recently(producer)

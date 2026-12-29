@@ -34,6 +34,9 @@ MARK_DAYS = (3, 10)
 # A mark that a rest day or a failed run held back still goes out within a week.
 # Older than that, the request is history and a reminder would come from nowhere.
 _LATE_BY = timedelta(days=7)
+# The day-3 reminder that went out late replaces the day-10 one: two copies of
+# one email on following days are a nuisance.
+_APART = timedelta(days=3)
 
 # LOCKED: approved word for word by Sapir, 30/12/2026 (MEH-4467).
 _SUBJECT = 'הבקשה של "{name}" מחכה לכמה פרטים'
@@ -76,7 +79,7 @@ def _due(p: Producer, now: datetime) -> bool:
     if not reached or now - reached[-1] >= _LATE_BY:
         return False
     sent = p.changes_reminder_sent_at
-    return sent is None or as_utc(sent) < reached[-1]  # type: ignore[arg-type]
+    return sent is None or as_utc(sent) < reached[-1] - _APART  # type: ignore[arg-type]
 
 
 def build_email(name: str, feedback: str) -> tuple[str, str]:
@@ -104,7 +107,8 @@ def send_changes_reminders(db: Session) -> int:
             if not _due(p, now) or prefs.send_block_reason(p, prefs.TIPS, now):
                 continue
             owner = owner_account(db, p.id)
-            if not owner or not owner.email:
+            # Not verified_owner: she may be asked to confirm that very address.
+            if not owner or not owner.email or owner.is_blocked:
                 continue
             subject, body = build_email(str(p.name), str(p.requested_changes))
             stop_line, stop_headers = prefs.stop_footer(

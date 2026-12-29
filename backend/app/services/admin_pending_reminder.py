@@ -49,8 +49,9 @@ def find_overdue(db: Session, *, now: datetime | None = None) -> list[WaitingBus
 
     Oldest first. The anchor is `resubmitted_at or submitted_for_review_at or
     created_at`, exactly as `admin_producer_reads.attach_aging` computes the admin badge, so the
-    email and the queue never disagree about a number. A business that owes us
-    changes is counted from the day we asked (MEH-4467).
+    email and the queue never disagree about a number. The one exception: a
+    business that owes us changes has a line of its own here, counted from the
+    day we asked (MEH-4467); the badge still counts from the submission.
     """
     test_owner = exists().where(User.producer_id == Producer.id, User.is_test.is_(True))
     rows = (
