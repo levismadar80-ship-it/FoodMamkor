@@ -967,8 +967,6 @@ export default function MapComponent({
       });
     };
     scheduleInvalidate();
-    setTimeout(scheduleInvalidate, 150);
-    setTimeout(scheduleInvalidate, 500);
     let resizeObserver = null;
     if (typeof ResizeObserver !== "undefined" && containerRef.current) {
       resizeObserver = new ResizeObserver(scheduleInvalidate);
