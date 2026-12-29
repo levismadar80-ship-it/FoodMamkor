@@ -125,7 +125,6 @@ def build() -> dict[str, object]:
         product_order_search,
         request_photos,
         rescue_no_show,
-        review_photos,
         one_time_secret,
         share_links,
         submission_gate,
@@ -200,7 +199,7 @@ def build() -> dict[str, object]:
         "other_supervisor": kashrut_supervisors.OTHER_SUPERVISOR,
         "max_supervisor_name": kashrut_supervisors.MAX_SUPERVISOR_NAME,
         # Photos on one customer review (MEH-3034).
-        "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
+        "max_review_photos": int(limits.MAX_REVIEW_PHOTOS),
         # Photos on one sample-page request (MEH-4399).
         "max_request_photos": request_photos.MAX_REQUEST_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).

@@ -52,7 +52,10 @@ export default function NearMePill({ onClick }) {
       // which did not cover `bottom`); fallbacks make it inert (0ms) before the
       // sheet mounts and publishes the vars.
       style={{
-        bottom: "calc(var(--map-sheet-h, 14vh) + 12px)",
+        // While the cookie banner is up the button stands above it: riding the closed
+        // sheet alone put 17 of its 44px behind the banner (390x844, 29/12). With no
+        // banner --map-banner-reserve is shorter than the closed sheet and never wins.
+        bottom: "max(calc(var(--map-sheet-h, 14vh) + 12px), var(--map-banner-reserve, 0px))",
         transitionProperty: "bottom, background-color, transform",
         transitionDuration: "var(--map-sheet-anim, 0ms), 150ms, 200ms",
         transitionTimingFunction: "cubic-bezier(0.32,0.72,0,1), ease, ease",
