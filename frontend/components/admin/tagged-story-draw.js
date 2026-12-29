@@ -34,7 +34,7 @@ import {
 /** @typedef {{ kicker: Line, name: Line[], meta: Line, handle: Line, mark: { x: number, y: number }, sign: number }} Layout */
 /** @typedef {{ inks: Ink[], far: Tones, mid: Tones, field: Tones, furrow: Ink, ring: Ink, shadow: Ink }} Palette */
 
-const FACE = `"Rubik", sans-serif`;
+const FACE = `"Story Rubik", sans-serif`;
 const MID = W / 2;
 const TEXT_WIDTH = 930;
 const SUN = { x: MID, y: 1088, r: 350 };

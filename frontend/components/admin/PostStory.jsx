@@ -17,7 +17,6 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminLoadError from "@/components/admin/AdminLoadError";
-import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 
@@ -126,9 +125,6 @@ export default function PostStory({ row, story }) {
           {t("drawing")}
         </div>
       )}
-      <Button type="button" variant="outlined" size="sm" disabled={!story.image} onClick={story.next}>
-        {t("other_design")}
-      </Button>
     </figure>
   );
 }

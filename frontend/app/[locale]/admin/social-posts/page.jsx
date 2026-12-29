@@ -169,27 +169,34 @@ function ApprovePost({ row, onApproved }) {
   return (
     <>
       <PostStory row={row} story={story} />
-      <Button
-        type="button"
-        variant="primary"
-        size="sm"
-        loading={busy}
-        disabled={busy || story.status === "drawing"}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            const r = await api.post(`/admin/social-posts/${row.id}/approve`, { story_image: story.image });
-            showToast.success(t("common.saved_check"));
-            onApproved(r.data);
-          } catch (err) {
-            showToast.error(errorMessage(err, tError));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {t("social_posts.actions.approve")}
-      </Button>
+      <ActionRow>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          loading={busy}
+          disabled={busy || story.status === "drawing"}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const r = await api.post(`/admin/social-posts/${row.id}/approve`, { story_image: story.image });
+              showToast.success(t("common.saved_check"));
+              onApproved(r.data);
+            } catch (err) {
+              showToast.error(errorMessage(err, tError));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {t("social_posts.actions.approve")}
+        </Button>
+        {(story.image || story.status === "drawing") && (
+          <Button type="button" variant="outlined" size="sm" disabled={!story.image || busy} onClick={story.next}>
+            {t("social_posts.story.other_design")}
+          </Button>
+        )}
+      </ActionRow>
     </>
   );
 }

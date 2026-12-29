@@ -194,6 +194,24 @@ describe("drawTaggedStory", () => {
     expect(texts).toEqual([]);
   });
 
+  it("loads its letters under a name the page has no face for (Latin fell back to the system font)", async () => {
+    const names = [];
+    vi.stubGlobal(
+      "FontFace",
+      class {
+        constructor(name) {
+          names.push(name.toLowerCase());
+        }
+        load() {
+          return Promise.resolve();
+        }
+      },
+    );
+    await draw(0);
+    expect(names).toContain("story rubik");
+    expect(names).not.toContain("rubik"); // app/fonts.js, Hebrew only
+  });
+
   it("draws nothing with no 2D context", async () => {
     expect(await drawTaggedStory({ getContext: () => null }, story(), 0)).toBe(false);
   });

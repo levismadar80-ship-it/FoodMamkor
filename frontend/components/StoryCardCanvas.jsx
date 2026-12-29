@@ -119,8 +119,10 @@ export async function loadFonts({ rubik = false } = {}) {
     ["Frank Ruhl Libre", frankRuhlLibreLatinUrl, LATIN_RANGE],
     ["Heebo", heeboHebrewUrl, HEBREW_RANGE],
     ["Heebo", heeboLatinUrl, LATIN_RANGE],
-    // The site's face since 15/12/2026; only our own tagged story asks for it.
-    ...(rubik ? [["Rubik", rubikHebrewUrl, HEBREW_RANGE], ["Rubik", rubikLatinUrl, LATIN_RANGE]] : []),
+    // The site's face since 15/12/2026; only our own tagged story asks for it. A name of
+    // its own: the page has a Hebrew-only face called rubik, which left Latin letters
+    // (every @handle) in the system font.
+    ...(rubik ? [["Story Rubik", rubikHebrewUrl, HEBREW_RANGE], ["Story Rubik", rubikLatinUrl, LATIN_RANGE]] : []),
   ];
   for (const [name, url, unicodeRange] of faces) {
     try {
