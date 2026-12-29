@@ -88,6 +88,11 @@ def cancel_live_group_buys(
     )
 
     live: list[GroupBuy] = _live_query(db, producer).with_for_update().all()
+    # A group whose pickup was moved later may have been counted already, and
+    # now nobody gets it (MEH-3180). Read before the groups are closed.
+    ids = [gb.id for gb in live]
+    joins = _joins_ahead(db, GroupBuyCommit.group_buy_id.in_(ids)).all()
+    billing_ledger.take_back_group_buy(db, joins)
     for gb in live:
         # MEH-3897: a funded group may hold payments made to the business's
         # own link; its owners are told what to return (read before the write).
@@ -117,8 +122,8 @@ def cancel_live_group_buys(
     return len(live)
 
 
-def commits_ahead(db: Session, user: User) -> Any:
-    """Her joins to live groups she did not get yet."""
+def _joins_ahead(db: Session, *whose: Any) -> Any:
+    """Joins to live groups that were not handed over yet."""
     from app.services.billing_unmarked_orders import GROUP_DAYS_TO_HAND_OVER
 
     now = utc_now()
@@ -126,7 +131,7 @@ def commits_ahead(db: Session, user: User) -> Any:
         db.query(GroupBuyCommit)
         .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
         .filter(
-            GroupBuyCommit.user_id == user.id,
+            *whose,
             GroupBuy.status.in_(LIVE_STATUSES),
             # With no pickup time, over once the business had its days to hand it
             # over: from then on the join may have been billed (MEH-3180).
@@ -139,6 +144,11 @@ def commits_ahead(db: Session, user: User) -> Any:
             ),
         )
     )
+
+
+def commits_ahead(db: Session, user: User) -> Any:
+    """Her joins to live groups she did not get yet."""
+    return _joins_ahead(db, GroupBuyCommit.user_id == user.id)
 
 
 def withdraw_user_commits(

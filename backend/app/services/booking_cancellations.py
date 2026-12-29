@@ -57,6 +57,7 @@ from app.data.site_languages import DEFAULT_LANGUAGE
 from app.services import billing_ledger, booking_copy
 from app.services.date_rules import has_started, is_over, is_under_way
 from app.services.email import send_email
+from app.services.experience_sessions import upcoming
 from app.services.group_buy_delist import cancel_live_group_buys, count_live_commits
 from app.services.registration_emails import (
     RegistrantEmail,
@@ -819,9 +820,9 @@ class ItemState(NamedTuple):
 
 
 def _regular_time(item: Event | Experience) -> str:
-    """ "" for an item with a date, or with a list of dates. Hebrew, or as the
+    """ "" for an item with a date, or with a list of dates still ahead. Hebrew, or as the
     business wrote it; `_regular_in` says it in the reader's language."""
-    if not isinstance(item, Experience) or item.sessions:
+    if not isinstance(item, Experience) or upcoming(item):
         return ""
     if item.by_arrangement:
         return booking_copy.BY_ARRANGEMENT
@@ -925,9 +926,12 @@ def _date_reused(
 ) -> bool:
     """Last month's date, used again for a new one: whoever came to it is done.
     Not for a regular workshop, a course with a meeting ahead, or an event that
-    is still going on (its guests are told it moved)."""
+    is still going on (its guests are told it moved), and not for another hour on
+    the same day: that corrects the date, and whoever signed up is on it."""
     moved = (item.event_date, item.event_time) != (before.day, before.at)
     if not (moved and before.day and has_started(before.day, before.at)):
+        return False
+    if item.event_date == before.day:
         return False
     if before.under_way or before.when or _is_recurring(item):
         return False
@@ -961,7 +965,7 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     MEH-3310: leaving «site_form», her sign-up stands; MEH-4467: another place,
     price or regular time. Anything else sends nothing."""
     # Before the cancel below: one edit may move the item and cancel it.
-    billing_ledger.item_edited(db, item, before.day, before.at)
+    billing_ledger.item_edited(db, item, before.day, before.at, before.under_way)
     reused = _date_reused(item, before, old_meetings)
     if reused:
         _retire_past_signups(db, item)
@@ -975,8 +979,10 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     sent = 0
     moved = (item.event_date, item.event_time) != (before.day, before.at)
     # A past item moved forward: its registrants were for the old, past date.
-    was_upcoming = before.under_way or (
-        bool(before.day) and not has_started(before.day, before.at)
+    # One whose hour was corrected on the day itself is ahead by the new hour.
+    was_upcoming = before.under_way or any(
+        day and day == before.day and not has_started(day, at)  # type: ignore[arg-type]
+        for day, at in ((before.day, before.at), (item.event_date, item.event_time))
     )
     arranged = isinstance(item, Experience) and bool(item.by_arrangement)
     if was_upcoming and item.event_date and item.event_date != before.day:

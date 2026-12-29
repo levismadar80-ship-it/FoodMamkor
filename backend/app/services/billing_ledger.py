@@ -81,6 +81,8 @@ class _Booking:
     placed_at: datetime | None = None
     # The day of the event or workshop. None = not an item with a day.
     item_date: date | None = None
+    # The sign-up itself, to see that its guest is not counted already.
+    signup: Any = None
 
     def fee(self, prices: PriceList) -> int:
         if self.kind == "rescue_bag":
@@ -131,7 +133,7 @@ def _record(db: Session, booking: _Booking) -> None:
             )
             if exists and booking.kind == "product_order":
                 _count_again(db, booking)
-            if exists:
+            if exists or _counted_for_that_day(db, booking):
                 return
             # The list this business was told about, not simply today's (§4).
             prices = billing_track.price_list_for(
@@ -159,6 +161,35 @@ def _record(db: Session, booking: _Booking) -> None:
             "billing ledger: could not record %s %s", booking.kind, booking.source_id
         )
         capture_background_exception(exc, task="billing_ledger.record")
+
+
+def _counted_for_that_day(db: Session, booking: _Booking) -> bool:
+    """Is there a counted booking of the same person for the same day and hour of
+    this item? Whoever cancels after it began stays counted, and signing up
+    again for it is not a second booking: the row passes to the new sign-up, so
+    it follows what becomes of that one."""
+    signup, day = booking.signup, booking.item_date
+    if signup is None or day is None:
+        return False
+    item_id = signup.event_id or signup.experience_id
+    row: Any = (
+        db.query(BillableEvent)
+        .join(Registration, Registration.id == BillableEvent.source_id)
+        .filter(
+            BillableEvent.kind == booking.kind,
+            BillableEvent.status == "counted",
+            BillableEvent.item_date == day,
+            _item_column(booking.kind) == item_id,
+            func.lower(Registration.email) == func.lower(signup.email),
+            Registration.session_time.is_not_distinct_from(signup.session_time),
+        )
+        .first()
+    )
+    if row is None:
+        return False
+    row.source_id = booking.source_id
+    db.flush()
+    return True
 
 
 def _report_stands(db: Session, event_id: Any) -> bool:
@@ -267,20 +298,33 @@ def _took_place(day_now: Any, *, started: bool = False) -> Any:
 
 
 def item_moved(db: Session, item: Any, *, kind: str, was: date) -> None:
-    """The business moved an UPCOMING event or workshop from the day `was`: its
-    sign-ups are for the new day. Those of an earlier day took place on it and
-    keep it. Never called for an item that started."""
+    """The business moved an event or workshop that is still ahead (or on, see
+    item_edited) from the day `was`: its sign-ups are for the new day, also when
+    its hour was corrected before (item_held). Whoever cancelled while it was on
+    is not coming to the new day, so that row comes off. Those of an earlier day
+    took place on it and keep it."""
     db.flush()  # see _record: the caller's errors stay the caller's
     try:
         with db.begin_nested():
             signups = db.query(Registration.id).filter(
                 _item_column(kind) == item.id, Registration.session_date.is_(None)
             )
-            db.query(BillableEvent).filter(
+            rows = db.query(BillableEvent).filter(
                 BillableEvent.kind == kind,
-                BillableEvent.source_id.in_(signups),
                 BillableEvent.item_date == was,
-            ).update({"item_date": item.event_date}, synchronize_session=False)
+            )
+            rows.filter(
+                BillableEvent.status == "counted",
+                BillableEvent.source_id.in_(
+                    signups.filter(Registration.status == "cancelled")
+                ),
+            ).update(
+                {"status": "voided", "voided_at": _now()}, synchronize_session=False
+            )
+            rows.filter(BillableEvent.source_id.in_(signups)).update(
+                {"item_date": item.event_date, "held_at": None},
+                synchronize_session=False,
+            )
     except Exception as exc:  # noqa: BLE001 — the ledger must never break an edit
         logger.exception("billing ledger: could not move %s %s", kind, item.id)
         capture_background_exception(exc, task="billing_ledger.item_moved")
@@ -308,17 +352,20 @@ def item_held(db: Session, item: Any, *, kind: str) -> None:
         capture_background_exception(exc, task="billing_ledger.item_held")
 
 
-def item_edited(db: Session, item: Any, old_date: Any, old_time: Any) -> None:
-    """What a new day or hour means for the bookings already counted. An item
-    under way did start: its guests came, so its bookings stay counted, though
-    the emails still tell them that it moved."""
-    kind = kind_of(item)
+def item_edited(
+    db: Session, item: Any, old_date: Any, old_time: Any, under_way: bool
+) -> None:
+    """What a new day or hour means for the bookings already counted. One rule
+    with the emails: an event moved to another day while it is on is still ahead
+    for its guests, who are told of the new day, so its bookings move with it."""
     if not old_date:
         return
-    if not has_started(old_date, old_time):
-        if item.event_date != old_date:
-            item_moved(db, item, kind=kind, was=old_date)
-    elif (item.event_date, item.event_time) != (old_date, old_time):
+    kind = kind_of(item)
+    another_day = item.event_date != old_date
+    started = has_started(old_date, old_time)
+    if another_day and (under_way or not started):
+        item_moved(db, item, kind=kind, was=old_date)
+    elif started and (another_day or item.event_time != old_time):
         item_held(db, item, kind=kind)
 
 
@@ -341,6 +388,7 @@ def record_event_registration(db: Session, registration: Any, event: Any) -> Non
             quantity=1,
             base_amount_agorot=base,
             item_date=_signup_date(registration, event),
+            signup=registration,
         ),
     )
 
@@ -358,6 +406,7 @@ def record_experience_registration(
             quantity=1,
             base_amount_agorot=base,
             item_date=_signup_date(registration, experience),
+            signup=registration,
         ),
     )
 
@@ -572,7 +621,11 @@ def void_item_registrations(db: Session, item: Any, *, kind: str) -> None:
                 BillableEvent.source_id.in_(ids),
                 BillableEvent.status == "counted",
                 or_(
-                    BillableEvent.source_id.in_(dated),
+                    # Held (item_held) = it took place before the day was given.
+                    and_(
+                        BillableEvent.source_id.in_(dated),
+                        BillableEvent.held_at.is_(None),
+                    ),
                     func.coalesce(~_took_place(item.event_date), True),
                 ),
             ).update(
