@@ -36,6 +36,11 @@ describe("ActionRow", () => {
     expect(screen.getByTestId("row").hasAttribute("data-action-row")).toBe(true);
   });
 
+  it("in a table cell it holds the width of its labels, so a full table cannot cut them", () => {
+    render(<ActionRow data-testid="row">x</ActionRow>);
+    expect(screen.getByTestId("row")).toHaveClass("md:[td>&]:min-w-max");
+  });
+
   it("starts its own line, so a text button before it never touches it", () => {
     render(<ActionRow data-testid="row">x</ActionRow>);
     expect(screen.getByTestId("row").className).not.toContain("inline");

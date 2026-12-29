@@ -79,7 +79,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return Object.fromEntries(
     [
-      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
+      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank", "CalendarPlus",
       "CalendarX", "Faders", "CookingPot", "ChefHat", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MagnifyingGlass", "MapPin", "Package", "PersonSimpleWalk", "Truck", "UsersThree",
       "X",
@@ -101,7 +101,7 @@ vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 vi.mock("@/components/CalendarView", () => ({ default: () => null }));
 // MEH-3080: the desktop city is the row + LocationModal now. Stand-in: an
 // input that picks the city the way the dialog does (onSelectCity).
-vi.mock("@/components/LocationModal", () => ({
+vi.mock("@/components/LocationModalLazy", () => ({
   default: ({ open, currentCity, onSelectCity }) => (
     <input data-testid="city-input" data-open={String(open)} value={currentCity} onChange={(e) => onSelectCity(e.target.value)} />
   ),

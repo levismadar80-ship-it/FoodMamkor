@@ -65,6 +65,10 @@ class OAuthGrant(UpdatedAt, Base):
             "(audience = 'owner') = (producer_id IS NOT NULL)",
             name="oauth_grants_audience_producer_check",
         ),
+        CheckConstraint(
+            "customer_details_since IS NULL OR audience = 'owner'",
+            name="oauth_grants_customer_details_owner_check",
+        ),
     )
 
     # Typed columns (SQLAlchemy 2.0 Mapped): a new model, so mypy --strict
@@ -93,6 +97,14 @@ class OAuthGrant(UpdatedAt, Base):
     client_id: Mapped[str] = mapped_column(String(1024), nullable=False)
     client_name: Mapped[str] = mapped_column(String(200), nullable=False)
     scope: Mapped[str] = mapped_column(String(200), nullable=False)
+    # When the owner let this app see customer details (a name, what a customer
+    # wrote on an order, the customer list), NULL = never or switched off (refs
+    # MEH-2109, Sapir 27/12). Hers to switch on the consent page and in her
+    # settings, never the app's to ask for: that is why it is not a scope.
+    # Owner grants only (the CHECK above).
+    customer_details_since: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # The user's token_version when she approved: «התנתקות מכל המכשירים»
     # bumps it and so ends every connection too.
     token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -494,8 +494,51 @@ def test_out_of_stock_words_mean_out_of_stock(word):
 
 
 def test_an_unknown_stock_word_is_reported_not_guessed():
+    # The row stays, so the product is not hidden as «gone»; its stock is
+    # left as it was (None), and the owner is told which row to check.
     out = parse_csv("שם,במלאי\nלחם,אולי\n".encode())
-    assert out.items == [] and out.row_errors == [(2, "unknown_stock")]
+    assert [(i.name, i.in_stock) for i in out.items] == [("לחם", None)]
+    assert out.row_errors == [(2, "unknown_stock")]
+
+
+@pytest.mark.parametrize("price", ["לפי משקל", "25-30", "25 שקל לקילו"])
+def test_an_unreadable_price_is_reported_and_the_row_is_kept(price):
+    out = parse_csv(f"שם,מחיר\nלחם,{price}\nחלה,25 ₪\nפיתה,\n".encode())
+    # The row still carries its stock and text: dropping it would mark the
+    # synced product out of stock.
+    assert [i.name for i in out.items] == ["לחם", "חלה", "פיתה"]
+    assert out.row_errors == [(2, "unknown_price")]
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["מחיר (₪)", "מחיר ₪", 'מחיר בש"ח', 'מחיר (ש"ח)', "מחיר (בש״ח)", "Price (ILS)"],
+)
+def test_a_price_header_with_a_currency_is_read(header):
+    cell = '"' + header.replace('"', '""') + '"'
+    assert parse_csv(f"שם,{cell}\nלחם,32\n".encode()).items[0].price == "32"
+
+
+@pytest.mark.parametrize("header", ["מחיר מבצע", "מחיר (מבצע)", "מחיר ($)", "מחירון"])
+def test_another_price_column_is_not_the_price(header):
+    assert parse_csv(f"שם,{header}\nלחם,32\n".encode()).items[0].price is None
+
+
+def test_a_renamed_dash_in_the_sheet_keeps_the_same_product(client, db):
+    user, producer = _owner(db)
+
+    def upload(name):
+        return client.post(
+            "/producers/me/catalog-connections/csv",
+            files={"file": ("c.csv", f"שם,מחיר\n{name},30\n".encode(), "text/csv")},
+            data={"consent": "true"},
+            headers=auth_header(user),
+        )
+
+    assert upload("לחם - קטן").status_code == 200
+    assert upload("לחם – קטן").status_code == 200
+    rows = db.query(Product).filter(Product.producer_id == producer.id).all()
+    assert [(r.name, r.in_stock) for r in rows] == [("לחם – קטן", True)]
 
 
 def test_a_sheet_too_big_says_sheet_not_file(client, db, google, monkeypatch):
@@ -681,3 +724,152 @@ def test_a_visitor_and_a_customer_are_refused_on_every_catalog_route(client, db)
         ).status_code
         == 403
     )
+
+
+def test_a_blank_stock_cell_is_in_stock_and_no_stock_column_says_nothing():
+    # The ingest leaves stock alone for None, so a cleared «לא» must not be None.
+    with_column = parse_csv("שם,במלאי\nלחם,\nחלה,לא\n".encode()).items
+    assert [i.in_stock for i in with_column] == [True, False]
+    assert parse_csv("שם,מחיר\nלחם,30\n".encode()).items[0].in_stock is None
+
+
+def test_clearing_the_sold_out_word_puts_the_product_back(db):
+    from app.models.catalog_sync import CatalogConnection
+    from app.services.catalog_ingest import ingest_snapshot
+    from app.utils.clock import utc_now
+    from conftest import make_producer
+
+    conn = CatalogConnection(
+        producer_id=make_producer(db).id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        is_primary=True,
+        status="active",
+        consent_at=utc_now(),
+    )
+    db.add(conn)
+    db.commit()
+    seen = []
+    for word in ("כן", "לא", ""):
+        items = parse_csv(f"שם,מחיר,במלאי\nלחם,30,{word}\n".encode()).items
+        ingest_snapshot(db, conn, items, utc_now())
+        seen.append(db.query(Product).filter_by(connection_id=conn.id).one().in_stock)
+    assert seen == [True, False, True]
+
+
+# ---------- rows that could not be read (MEH-4467) ----------
+
+
+def _stock_of(db, producer):
+    db.expire_all()
+    return {
+        p.name: p.in_stock
+        for p in db.query(Product).filter_by(producer_id=producer.id).all()
+    }
+
+
+def test_a_row_that_cannot_be_read_does_not_mark_its_product_sold_out(
+    client, db, google
+):
+    user, producer = _owner(db)
+    google["body"] = (
+        "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,כן\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    )
+    cid = _connect(client, user)
+    # The owner typed a stock word the reader does not know on one row.
+    google["body"] = (
+        "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,אולי\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    )
+    r = client.post(
+        f"/producers/me/catalog-connections/{cid}/run", headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["row_errors"] == [{"row": 3, "reason": "unknown_stock"}]
+    assert _stock_of(db, producer) == {
+        "לחם": True,
+        "חלה": True,
+        "פיתה": True,
+        "באגט": True,
+    }
+
+
+def test_rows_past_the_row_limit_do_not_mark_their_products_sold_out(
+    client, db, google, monkeypatch
+):
+    user, producer = _owner(db)
+    google["body"] = "שם,מחיר\nלחם,30\nחלה,20\nפיתה,5\nבאגט,12\n".encode()
+    cid = _connect(client, user)
+    monkeypatch.setattr(catalog_sources, "MAX_ROWS", 3)
+    r = client.post(
+        f"/producers/me/catalog-connections/{cid}/run", headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert _stock_of(db, producer)["באגט"] is True
+
+
+def test_doubled_quotes_are_read_right_in_a_long_file():
+    # The dialect was guessed from the first 4,096 characters, which here end
+    # inside a quoted cell: «""» then stayed doubled in the text.
+    desc = 'עוגה ""טובה"" ' * 400
+    raw = ('שם,מחיר,תיאור\nלחם,30,"' + desc + '"\nחלה,20,רגיל\n').encode()
+    items = parse_csv(raw).items
+    assert items[0].description == ('עוגה "טובה" ' * 400).strip()
+    assert [(i.name, i.price) for i in items] == [("לחם", "30"), ("חלה", "20")]
+
+
+def test_semicolons_are_still_found_in_a_long_quoted_file():
+    desc = 'עוגה ""טובה"" ' * 400
+    raw = ('שם;מחיר;תיאור\nלחם;30;"' + desc + '"\nחלה;20;רגיל\n').encode()
+    assert [(i.name, i.price) for i in parse_csv(raw).items] == [
+        ("לחם", "30"),
+        ("חלה", "20"),
+    ]
+
+
+def test_only_a_row_with_no_name_is_unread_and_keeps_its_sku():
+    # An unknown stock word leaves the row in (its stock says nothing); a row
+    # with a SKU and no name still names a product that is in the sheet.
+    raw = "שם,מקט,במלאי\nלחם,A1,אולי\n,B2,כן\nחלה,C3,כן\n".encode()
+    got = parse_csv(raw)
+    assert [(i.external_id, i.stock_unread) for i in got.items] == [
+        ("A1", True),
+        ("C3", False),
+    ]
+    assert got.unread_ids == {"B2"}
+
+
+def test_an_unread_row_with_no_id_stops_the_gone_marking():
+    got = parse_csv("שם,מחיר,במלאי\nלחם,30,כן\n,25,אולי\n".encode())
+    assert [i.external_id for i in got.items] == ["name:לחם"]
+    assert got.unread_overflow is True
+
+
+def test_a_row_that_names_no_product_keeps_every_product_until_a_clean_sync(
+    client, db, google
+):
+    # Enough valid rows that the shrink guard lets the run through.
+    user, producer = _owner(db)
+    google["body"] = _rows(10)
+    cid = _connect(client, user)
+    path = f"/producers/me/catalog-connections/{cid}/run"
+    damaged = _rows(9).decode() + ",99\n"  # «מוצר 9» left out, a row with no name
+    google["body"] = damaged.encode()
+    assert client.post(path, headers=auth_header(user)).json()["outcome"] == "ok"
+    db.expire_all()
+    last = db.query(Product).filter_by(producer_id=producer.id, name="מוצר 9").one()
+    assert last.in_stock is True
+    google["body"] = _rows(9)
+    assert client.post(path, headers=auth_header(user)).json()["outcome"] == "ok"
+    db.expire_all()
+    db.refresh(last)
+    assert last.in_stock is False
+
+
+def test_unread_rows_past_their_own_limit_stop_the_gone_marking(monkeypatch):
+    monkeypatch.setattr(catalog_sources, "MAX_ROWS", 1)
+    monkeypatch.setattr(catalog_sources, "MAX_UNREAD_IDS", 2)
+    raw = "שם,מחיר\nלחם,30\nחלה,20\nפיתה,5\nבאגט,12\n".encode()
+    got = parse_csv(raw)
+    assert got.unread_overflow is True
+    assert got.unread_ids == set()

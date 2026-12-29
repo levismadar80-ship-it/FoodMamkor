@@ -77,7 +77,7 @@ def transport(monkeypatch):
 
     class _Emails:
         @staticmethod
-        def send(params):
+        def send(params, options=None):  # options: the SDK's Idempotency-Key
             box.emails.append(params)
 
     monkeypatch.setattr(
@@ -337,6 +337,8 @@ SEND_NAMES = frozenset(
         "send_template_result",
         "send_email_result",
         "_send_email",
+        # MEH-4467: one participant's letter, framed in her language.
+        "_tell_participant",
         "_send_notification_email",
         # MEH-3535: queueing an email is sending it, later. Same flag rule.
         "enqueue_email",
@@ -666,20 +668,26 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "send_email drops a test row's email before the quota can refuse it",
     ),
     # --- MEH-3933: weekly repeat orders, a skipped or stopped week ---
-    # Each mails the business and the buyer; both read producer.is_test.
+    # Each mails the business; the buyer's go through _tell_buyer, in her
+    # language (MEH-4467). All read producer.is_test.
+    ("services/product_order_repeat.py", "_tell_buyer", "enqueue_email"): (
+        1,
+        BUS,
+        "_is_test(db, producer)",
+    ),
     ("services/product_order_repeat.py", "_mail_skipped", "enqueue_email"): (
-        2,
+        1,
         BUS,
         "_is_test(db, producer)",
     ),
     ("services/product_order_repeat.py", "_mail_stopped", "enqueue_email"): (
-        4,
+        2,
         BUS,
         "_is_test(db, producer)",
     ),
     # MEH-4467: the block of the buyer's account, in the business and the buyer.
     ("services/product_order_repeat.py", "_mail_stopped_by_block", "enqueue_email"): (
-        2,
+        1,
         BUS,
         "_is_test(db, producer)",
     ),
@@ -830,6 +838,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         AUTH,
         "wrapper param ← user.is_test (owner_passkey.owner_register_verify, delete_owner_passkey)",
+    ),
+    # MEH-4873: a way into the admin account changed, or a recovery code was used.
+    ("services/auth_emails.py", "send_admin_access_notice", "send_email"): (
+        1,
+        AUTH,
+        "wrapper param ← user.is_test (admin_passkey._tell_her)",
     ),
     # MEH-2109 admin MCP: «עוזרת AI חוברה לחשבון המנהלת» after an approval.
     ("services/auth_emails.py", "send_admin_connection_notice", "send_email_result"): (
@@ -1197,6 +1211,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param",
     ),
+    ("services/group_buy_notifications.py", "_tell_participant", "_send_email"): (
+        1,
+        CON,
+        "wrapper param",
+    ),
     (
         "services/group_buy_notifications.py",
         "notify_producer_funded",
@@ -1210,34 +1229,34 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     (
         "services/group_buy_notifications.py",
         "notify_participant_funded",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test"),
     # MEH-3591: the join confirmation. A test business's group is 404 to the
     # public, so the joiner's own flag is the one that can be set here.
     (
         "services/group_buy_notifications.py",
         "notify_participant_joined",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← user.is_test (group_buys._confirm_join)"),
     (
         "services/group_buy_notifications.py",
         "notify_participant_cancelled",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test"),
     (
         "services/group_buy_notifications.py",
         "notify_participant_cancelled_delisted",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← producer.is_test"),
     (
         "services/group_buy_notifications.py",
         "notify_participant_expired",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3287)"),
     (
         "services/group_buy_notifications.py",
         "notify_participant_final_price",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← producer.is_test (MEH-4426)"),
     (
         "services/group_buy_notifications.py",
@@ -1247,22 +1266,22 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     (
         "services/group_buy_notifications.py",
         "notify_waitlist_place",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3592)"),
     (
         "services/group_buy_notifications.py",
         "notify_pickup_changed",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3597)"),
     (
         "services/group_buy_notifications.py",
         "notify_pickup_reminder",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3610)"),
     (
         "services/group_buy_notifications.py",
         "notify_allergens_changed",
-        "_send_email",
+        "_tell_participant",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3610)"),
     (
         "services/rescue_business_emails.py",
@@ -1284,11 +1303,6 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "send_below_goal_emails",
         "send_email",
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3311)"),
-    (
-        "services/registration_emails.py",
-        "send_registration_reminder",
-        "send_email",
-    ): (1, CON, "wrapper param ← is_test_item(item) (MEH-3312)"),
     (
         "services/registration_emails.py",
         "send_waitlist_confirmation",
@@ -1360,7 +1374,9 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "wrapper param ← producer.is_test / host_test_cause(host)",
     ),
-    ("services/registration_emails.py", "send_registrant_moved", "send_email"): (
+    # The «moved» and the reminder emails share this sender (MEH-4467); their own
+    # callers are held to the flag by wrapper_violations.
+    ("services/registration_emails.py", "_send_rows", "send_email"): (
         1,
         CON,
         "wrapper param ← producer.is_test / host_test_cause(host)",

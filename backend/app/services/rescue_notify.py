@@ -21,7 +21,7 @@ History:  MEH-3537 (moved verbatim from routers/rescue.py; the clock became a
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 import logging
 
@@ -29,6 +29,7 @@ from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session, object_session
 
 from app.models.models import Producer, RescueOffer, RescueOrder, User
+from app.services.buyer_language import CustomerEmail, user_language, words_in
 from app.services.hour_ranges import plain_range  # MEH-4467
 from app.services.prepay_copy import prepay_from_info
 from app.services.address_line import address_line  # MEH-3959
@@ -126,13 +127,8 @@ def queue_business_cancel_emails(
     producer = location.producer if location else None
     if producer is None:
         return
-    emails = sorted(
-        {
-            email
-            for (email,) in db.query(User.email).filter(User.id.in_(buyer_ids))
-            if email
-        }
-    )
+    buyers = db.query(User.email, User.locale).filter(User.id.in_(buyer_ids))
+    emails = sorted({CustomerEmail(email, at) for email, at in buyers if email})
     paid_ahead = bag_payers(db, offer, buyer_ids)
     for email in emails:
         background_tasks.add_task(
@@ -140,9 +136,9 @@ def queue_business_cancel_emails(
             email,
             producer.name or "",
             test_cause=bool(producer.is_test),  # MEH-2952
-            tomorrow=day_word(offer.date, today) == "מחר",  # type: ignore[arg-type]  # MEH-3702
+            tomorrow=bool(offer.date == today + timedelta(days=1)),  # MEH-3702
             may_have_paid=email in paid_ahead,
-            page_url=business_page(producer.id),
+            page_url=business_page(producer.id, email.locale),
         )
     # MEH-3897: a business that takes the money ahead is told what to return.
     queue_mails(background_tasks, bag_business_cancel_mails(db, offer, buyer_ids))
@@ -159,12 +155,12 @@ def pickup_note(offer: RescueOffer) -> str | None:
     return note
 
 
-def seller_text(producer: Producer) -> str:
+def seller_text(producer: Producer, locale: str) -> str:
     """MEH-4467: who sells, for the written record. Like the pickup note, a
     failed read never costs the buyer the code email."""
     try:
         db = object_session(producer)
-        return seller_line(db, producer) if db is not None else ""
+        return seller_line(db, producer, words_in(locale)) if db is not None else ""
     except Exception:  # noqa: BLE001 — the code email matters more
         logger.warning("rescue: seller line failed for producer %s", producer.id)
         return ""
@@ -188,11 +184,12 @@ def queue_reservation_email(
     producer = location.producer if location else None
     if not user.email or producer is None:
         return
-    address = address_line(location.address, location.city)
+    locale = user_language(user)
+    address = words_in(locale).town(address_line(location.address, location.city))
     today = clock.today
     background_tasks.add_task(
         send_reservation_email,
-        user.email,  # type: ignore[arg-type]
+        CustomerEmail(user.email, locale),
         ReservationEmail(
             producer_name=producer.name or "",
             producer_id=str(producer.id),
@@ -209,15 +206,16 @@ def queue_reservation_email(
                 else None
             ),
             pickup_note=pickup_note(offer),
-            seller=seller_text(producer),
+            seller=seller_text(producer, locale),
             # MEH-3702: tomorrow's bag says «מחר», and so does its cutoff.
-            pickup_day=day_word(offer.date, today) or "היום",  # type: ignore[arg-type]
+            pickup_day=day_word(offer.date, today, locale),  # type: ignore[arg-type]
             cancel_day=(
                 ""
                 if israel_date(offer.cancel_until) == today  # type: ignore[arg-type]
-                else day_word(israel_date(offer.cancel_until), today)  # type: ignore[arg-type]
+                else day_word(israel_date(offer.cancel_until), today, locale)  # type: ignore[arg-type]
             ),
             prepay=prepay_from_info(producer.payment_info),  # MEH-3897
+            locale=locale,
         ),
         # MEH-2952: a test business or a test buyer → dropped and logged.
         test_cause=bool(producer.is_test or user.is_test),
@@ -241,9 +239,9 @@ def queue_cancel_email(
         return
     background_tasks.add_task(
         send_cancel_email,
-        user.email,  # type: ignore[arg-type]
+        CustomerEmail(user.email, user.locale),
         producer.name or "",
         test_cause=bool(producer.is_test or user.is_test),  # MEH-2952
         may_have_paid=bag_may_have_paid(order, producer),
-        page_url=business_page(producer.id),
+        page_url=business_page(producer.id, user_language(user)),
     )

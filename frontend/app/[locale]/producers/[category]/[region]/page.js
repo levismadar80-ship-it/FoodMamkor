@@ -19,6 +19,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
 import BusinessListHeading from "@/components/BusinessListHeading";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { fetchLandingCategories, fetchListing, landingMetadata } from "@/lib/landing-listing";
@@ -35,13 +37,14 @@ import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import PageTitle from "@/components/ui/PageTitle";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 
 /**
  * MEH-1754 — a 404 de-indexes, so only a genuine "fewer than REGION_PAGE_MIN"
@@ -160,19 +163,21 @@ export default async function RegionLandingPage({ params }) {
   const siblings = await fetchServableSiblings(category, regionKey, categories);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
       <Breadcrumb
         className="mb-4"
         items={[{ href: "/producers", label: t("breadcrumb_producers") }, { label: heading }]}
       />
 
       <PageTitle kind="page">{heading}</PageTitle>
-      <p className="mt-3 text-base text-fg-muted" data-testid="region-count-line">
-        {t("count_line", { count: total })}
-      </p>
+      <BusinessListBar mapHref={`/map?category=${category.id}`} noFloatingMap className="mt-3">
+        <p className="text-base text-fg-muted max-md:text-sm" data-testid="region-count-line">
+          {t("count_line", { count: total })}
+        </p>
+      </BusinessListBar>
 
       <BusinessListHeading />
-      <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+      <BusinessCardGrid className="mt-2 md:mt-8">
         {items.map((producer, i) => (
           <ProducerCard
             key={producer.id}
@@ -182,7 +187,7 @@ export default async function RegionLandingPage({ params }) {
             imagePriority={cardImagePriority(i)}
           />
         ))}
-      </div>
+      </BusinessCardGrid>
 
       {siblings.sameCategory.length > 0 && (
         <nav

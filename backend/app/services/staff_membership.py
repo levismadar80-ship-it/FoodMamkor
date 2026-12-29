@@ -14,7 +14,7 @@ Related:  routers/producer_claim.py, routers/producer_owner_invite_existing.py,
           routers/auth_register_producer.py (an existing account becomes an
           owner), routers/producer_owner_invite.py (a new owner account),
           routers/auth.py verify_email (an owner proves the address later),
-          routers/producer_owner_detach.py (the business changes hands).
+          services/business_owner.py (the business changes hands).
 History:  MEH-3526 (rule-5a review finding: the reverse of the accept-time
           owner refusal); MEH-4138 (pending invites to the new owner's address
           end too).

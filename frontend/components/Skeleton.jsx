@@ -4,6 +4,8 @@
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
+import { useSlowLoading } from "@/lib/slow-loading"; // MEH-4316
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 
 /**
  * Loading placeholders: the shape of what is coming, in its own size, so
@@ -35,13 +37,16 @@ const SKELETON_TONES = {
  *   tone="neutral" (default) — every text / card bar
  *   tone="brand"   bg-green-50 — map placeholders and image slots on green UI
  *   tone="page"    bg-background — the /map pane placeholder
+ * `watch` — on one block of a screen that waits: after 6 seconds in view the
+ * site says it is still loading (MEH-4316; guard: LoadingGuard).
  *
- * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
+ * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page", watch?: boolean, className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
  */
-export function SkeletonBlock({ as: Tag = "span", tone = "neutral", className = "", children, ...rest }) {
+export function SkeletonBlock({ as: Tag = "span", tone = "neutral", watch = false, className = "", children, ...rest }) {
   return (
     <Tag className={`${SKELETON_TONES[tone]} ${className}`} {...rest}>
       {children}
+      {watch && <SlowLoadingWatch />}
     </Tag>
   );
 }
@@ -49,7 +54,7 @@ export function SkeletonBlock({ as: Tag = "span", tone = "neutral", className = 
 /**
  * ProducerCard-shaped skeleton. Matches the flat white card (Sapir 15/12)
  * so we don't regress CLS: the card's tall photo, body of name +
- * two lines of description + location + pills + footer rows, no icon grid.
+ * description + place + two lines of details, no icon grid.
  */
 export function SkeletonProducerCard() {
   return (
@@ -58,19 +63,22 @@ export function SkeletonProducerCard() {
       data-producer-card-skeleton=""
       aria-hidden="true"
     >
-      <div className="bg-background w-full aspect-[25/27] sm:aspect-square" />
-      <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1.5">
-        <div className="skeleton-box rounded-lg h-[20px] w-[80%]" />
-        <div className="skeleton-box rounded-lg h-[14px] w-[90%]" />
-        <div className="skeleton-box rounded-lg h-[14px] w-[65%]" />
-        <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
-        <div className="flex gap-1.5 mt-1">
-          <div className="skeleton-box rounded-full h-[20px] w-[54px]" />
-          <div className="skeleton-box rounded-full h-[20px] w-[48px]" />
+      <div data-card-skeleton-photo="" className="bg-background w-full aspect-[25/27] sm:aspect-square" />
+      {/* The card's own slots (globals.css «Six text lines»), so it arrives at the same height. */}
+      <div className="px-2.5 py-3 sm:p-4 flex-1 flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2" data-card-words="">
+            <div className="skeleton-box rounded-lg h-5 w-[80%]" />
+            <div className="skeleton-box rounded-lg h-3.5 w-[90%]" />
+            <div className="skeleton-box rounded-lg h-3.5 w-[65%]" />
+          </div>
+          <div className="flex h-[1lh] items-center text-xs leading-snug">
+            <div className="skeleton-box rounded-lg h-3 w-[55%]" />
+          </div>
         </div>
-        <div className="mt-auto pt-3 flex items-center justify-between">
-          <div className="skeleton-box rounded-lg h-[16px] w-[60px]" />
-          <div className="skeleton-box rounded-full h-[18px] w-[18px]" />
+        <div className="flex flex-col gap-2 border-t border-transparent pt-1.5" data-card-details="">
+          <div className="skeleton-box rounded-lg h-3 w-[70%]" />
+          <div className="skeleton-box rounded-lg h-3 w-[45%]" />
         </div>
       </div>
     </div>
@@ -80,24 +88,29 @@ export function SkeletonProducerCard() {
 /**
  * Grid of skeleton cards — matches the producer grid layout.
  *
- * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number }} props
+ * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number, followsView?: boolean }} props
  *   slot — a full-width block drawn after the first `slotAfter` cards, where
- *   the real grid draws it (the home trust band, MEH-3080), so it does not
+ *   the real grid draws it (home's «עכשיו בעונה» row), so it does not
  *   move when the cards arrive.
+ *   followsView — the list it stands for is a BusinessCardGrid, so a phone
+ *   draws it two in a row or one, as the visitor chose.
  */
-export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
+export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4, followsView = false }) {
   const t = useTranslations("common.skeleton");
+  const ref = useSlowLoading();
   const cards = Array.from({ length: count }).map((_, i) => <SkeletonProducerCard key={i} />);
   return (
     <div
+      ref={ref}
       className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4"
+      data-card-grid={followsView ? "" : undefined}
       role="status"
       aria-label={t("loading_businesses")}
     >
       {slot ? (
         <>
           {cards.slice(0, slotAfter)}
-          <div className="col-span-2 lg:col-span-4">{slot}</div>
+          <div className="col-span-full my-4 min-w-0">{slot}</div>
           {cards.slice(slotAfter)}
         </>
       ) : (
@@ -117,8 +130,9 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
 
 /** @param {{ label?: string, className?: string, testId?: string, children?: import("react").ReactNode }} props */
 function SkeletonStatus({ label, className = "", testId, children }) {
+  const ref = useSlowLoading();
   return (
-    <div className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
+    <div ref={ref} className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
       {label ? <span className="sr-only">{label}</span> : null}
       {children}
     </div>
@@ -352,8 +366,8 @@ export function SkeletonTiles({ count = 4, label, className = "", testId }) {
  * MEH-2606 — a detail page (group buy, experience): optional hero band, then
  * tag + title + meta row + content block, the geometry EventDetailClient's
  * MEH-858 skeleton draws, so the page does not jump on hydrate. `width` is the
- * loaded page's own container class (group buy max-w-6xl, experience
- * max-w-[1100px]) so the placeholder column matches the content column.
+ * loaded page's own container class (group buy max-w-7xl, experience
+ * max-w-7xl) so the placeholder column matches the content column.
  *
  * @param {{ hero?: boolean, width?: string, label?: string, className?: string, testId?: string }} props
  */
@@ -385,7 +399,7 @@ export function SkeletonDetail({ hero = true, width = "max-w-3xl", label, classN
  * MEH-858 F7 → MEH-3983: the event page's wait state, moved here from
  * EventDetailClient so the client fallback and the route's loading.js draw the
  * same frame (a second copy would drift). Full-width 360px cover, then the
- * max-w-3xl column: category pill, title, three meta lines, body block.
+ * max-w-7xl column: category pill, title, three meta lines, body block.
  *
  * @param {{ label?: string, testId?: string }} props
  */
@@ -393,16 +407,16 @@ export function SkeletonEventDetail({ label, testId }) {
   return (
     // MEH-1957: aria-label needs a role to be permitted (axe aria-prohibited-attr).
     <div role="status" aria-busy="true" aria-label={label} data-testid={testId}>
-      <SkeletonBlock as="div" className="h-[360px]" />
-      <div className="max-w-3xl mx-auto px-4 py-12">
+      <SkeletonBlock as="div" watch className="h-[360px]" />
+      <div className="max-w-7xl mx-auto px-4 py-12">
         <SkeletonBlock className="block w-24 h-6 rounded-full mb-3" />
-        <SkeletonBlock className="block w-3/4 h-10 rounded mb-4" />
+        <SkeletonBlock className="block w-3/4 max-w-xl h-10 rounded mb-4" />
         <div className="flex flex-wrap gap-4 mb-6">
           <SkeletonBlock className="w-40 h-4 rounded" />
           <SkeletonBlock className="w-28 h-4 rounded" />
           <SkeletonBlock className="w-20 h-4 rounded" />
         </div>
-        <SkeletonBlock className="block w-full h-32 rounded-lg" />
+        <SkeletonBlock className="block w-full max-w-2xl h-32 rounded-lg" />
       </div>
     </div>
   );

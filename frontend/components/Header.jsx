@@ -40,6 +40,7 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import { FLOATING_ICON, FLOATING_PRESS } from "@/components/ui/FloatingShadow";
 import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
@@ -51,6 +52,7 @@ import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { localePrefix } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
@@ -74,10 +76,6 @@ const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderS
 // in the middle, and the account. Those pages are reached from the Footer
 // (and the map from «הצגה במפה» beside the business list); the phone keeps
 // them on BottomNav. HEADER_MENU_ORDER is now the only order kept here.
-/** Until the page hands over its own (it hydrates later), the city button holds
- * both texts and globals.css shows the saved city from the first frame. */
-const SAVED_CITY_PENDING = { city: null, ready: false, onPick: () => {} };
-
 const HEADER_MENU_ORDER = [
   "producerDashboard",
   "staffOrders", // MEH-3526
@@ -101,6 +99,19 @@ const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute
 /** On a phone the cart is here only where there is no bottom bar and the
  *  screen is a shopper's (MEH-4821). */
 const cartLinkClass = (pathname) => (hasBottomNav(pathname) || isWorkArea(pathname) ? "max-md:hidden" : "");
+
+/** @type {typeof HeaderSearchSheet | null} */
+let fetchedSearchSheet = null;
+/**
+ * The search sheet, drawn inside the tap (MEH-4467): dynamic() suspends on its first render even with
+ * its chunk here, so focus came after the tap and iPhones showed no keyboard. Chosen once per opening,
+ * so a chunk that lands late never replaces a sheet someone is typing in.
+ * @param {import("react").ComponentProps<typeof HeaderSearchSheet>} props
+ */
+function SearchSheet(props) {
+  const [Sheet] = useState(() => fetchedSearchSheet ?? HeaderSearchSheet);
+  return <Sheet {...props} />;
+}
 
 /** The phone's account button in the owner dashboard and the admin (MEH-4821). */
 function WorkAreaAccount({ user, authLoading, logout }) {
@@ -384,7 +395,11 @@ export default function Header() {
   // it in the same task and iOS raises the keyboard on the focused field
   // (focus() outside the tap's task does not open it). No network then: a tap once online asks again.
   useEffect(() => {
-    const load = () => void optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet preload")();
+    const load = () => void optionalChunk(async () => {
+      const sheet = await import("@/components/HeaderSearchSheet");
+      fetchedSearchSheet = sheet.default;
+      return sheet;
+    }, "HeaderSearchSheet preload")();
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(load, { timeout: 4000 });
       return () => window.cancelIdleCallback(id);
@@ -440,7 +455,6 @@ export default function Header() {
   const listBar = {
     showLocation: hasDiscoveryArea,
     locationLabel: mobileToolbar?.locationLabel,
-    savedCity: mobileToolbar?.savedCity ?? SAVED_CITY_PENDING,
     locationAriaName: t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area"),
     onLocation: () => requestDiscoveryLocation(pathname ?? "/"),
     onSearch: (/** @type {HTMLElement} */ target) => openSearch(target),
@@ -487,7 +501,7 @@ export default function Header() {
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
         data-top-bar="always"
-        className="sticky top-0 z-header pointer-events-none bg-background"
+        className="floating-fade-top sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -498,13 +512,13 @@ export default function Header() {
         <div
           ref={headerRef}
           data-chrome-track=""
-          // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
-          // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
+          // Sapir 28/12: no hairline under the phone bar (it was drawn since
+          // 12/12), as at the bottom bar. Its 1px stays, clear: 44 + 2×8 + 1 = 61px, the
           // first-paint offset the map and --chrome-top use. None from md.
           // inline-size: the bar row below asks how many rem the bar is wide
           // (no gutter from md, so the header's width). Here and not on the
           // <header>: containment there is what MEH-4059 keeps off it.
-          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
+          className="relative flex flex-col items-center px-[16px] py-2 border-b border-transparent pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -574,7 +588,7 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "bg-background border-border md:py-3",
+            "md:bg-background border-border md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -588,14 +602,20 @@ export default function Header() {
             // Only on the narrowest phones: the full search label needs
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
-            "gap-[8px] md:gap-8 md:px-8 lg:px-12",
+            // Sapir 26/12: from md the logo and the account sit on the edges of
+            // the page column (max-w-7xl px-4), as they do on a phone. The bar
+            // stayed full width with its own px-8 / px-12, so at 1440 the logo
+            // was 48px outside the content, and further out on a wider screen.
+            // /map has no column: the map fills the screen, and so does the bar.
+            "gap-[8px] md:gap-8",
+            pathname === "/map" ? "md:px-4" : "md:px-[max(1rem,calc((100%-80rem)/2+1rem))]",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`group logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto ${FLOATING_PRESS}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -609,7 +629,7 @@ export default function Header() {
                   search. The mark is the logo (never recoloured: the light
                   set on cream, the on-dark set in dark mode); the link's
                   aria-label still names the brand. From md the full lockup. */}
-              <span className="inline-flex items-center justify-center md:hidden" data-testid="header-home-mobile-symbol">
+              <span className={`inline-flex items-center justify-center md:hidden ${FLOATING_ICON}`} data-testid="header-home-mobile-symbol">
                 <SeedMark size={32} className="theme-light-only" />
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
@@ -638,7 +658,8 @@ export default function Header() {
               searchTestId="header-search"
               searchLabel={desktopSearchLabel}
               shortSearchLabel={assistantOnDesktop ? visibleSearchLabel : undefined}
-              searchAriaLabel={searchActionLabel}
+              // With the short word in it, which a narrow bar shows instead.
+              searchAriaLabel={mobileSearchName}
               filterTestId="header-filters-button" />
             {/* Where the page's «סינון» panel opens from lg up (FilterSheet). */}
             <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
@@ -665,7 +686,7 @@ export default function Header() {
           {/* Where the assistant joins it from md up, it is wider than the
               8rem the grid reserves: the column then takes the row's real width
               and the search gives way, or the button covers the search. */}
-          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
+          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[8px] md:gap-3 max-md:isolate`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -692,8 +713,12 @@ export default function Header() {
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 searchContext={mobileSearchScope} />
             )}
+            {/* On a phone the assistant and the cart are each a shape of their own, 8px from the
+                search, as the cart beside the bottom bar's pill (Sapir 28/12). The
+                filter belongs to the search, so it is inside that bar at every width. */}
             {/* Before the cart, so the cart keeps its place on a business page. */}
-            {showAssistant && <AssistantButton askBusiness={askBusiness} className={assistantOnDesktop ? "" : "md:hidden"} />}
+            {showAssistant && <AssistantButton askBusiness={askBusiness}
+              className={assistantOnDesktop ? "" : "md:hidden"} />}
             {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
                 place and shape (OwnerAssistant portals it in). */}
             <span id="header-owner-tools" className="contents" />
@@ -726,7 +751,7 @@ export default function Header() {
                   <LoginAccount
                     label={t("nav.login")}
                     // MEH-3026 (F2): signing in from a page returns her to it.
-                    href={loginLinkFor(pathname, locale === "en" ? "/en" : "")}
+                    href={loginLinkFor(pathname, localePrefix(locale))}
                   />
                 )}
               </span>
@@ -744,7 +769,7 @@ export default function Header() {
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
+      <SearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
         initialQuery={fromHome ? homeSearchSeed ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
         onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
         scopedSearch={mobileToolbar?.scopedSearch}

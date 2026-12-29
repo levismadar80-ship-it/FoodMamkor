@@ -14,9 +14,10 @@ visitor, and ``test_a_hung_mcp_call_is_cut_off_and_frees_its_slot`` timed out.
 import asyncio
 
 import httpx
+import pytest
 
 from app import db_bulkhead
-from app.db_bulkhead import BUSY_DETAIL, DbBulkheadMiddleware
+from app.db_bulkhead import DbBulkheadMiddleware
 from app.api_errors import detail_text
 
 LIMIT = 4
@@ -64,19 +65,32 @@ def test_hung_mcp_calls_leave_room_for_visitors(monkeypatch):
     assert all(t.result().status_code == 503 for t in shed)
 
 
-def test_a_hung_mcp_call_is_cut_off_and_frees_its_slot(monkeypatch):
+@pytest.mark.parametrize(
+    ("path", "detail", "retry"),
+    [
+        # Nothing tells the app to send a write again: it may have been saved.
+        ("/mcp/admin", "CUT_OFF_DETAIL", False),
+        ("/mcp/owner", "CUT_OFF_DETAIL", False),
+        # The public directory only reads.
+        ("/mcp", "BUSY_DETAIL", True),
+    ],
+)
+def test_a_hung_mcp_call_is_cut_off_and_frees_its_slot(
+    monkeypatch, path, detail, retry
+):
     monkeypatch.setattr(db_bulkhead, "MCP_DEADLINE_SECONDS", 0.2)
 
     async def run():
         hang = asyncio.Event()
         gate = DbBulkheadMiddleware(_app(hang), limit=LIMIT, wait_seconds=0.5)
         async with _client(gate) as c:
-            r = await asyncio.wait_for(c.post("/mcp", content=b"{}"), 5)
+            r = await asyncio.wait_for(c.post(path, content=b"{}"), 5)
         return r, gate
 
     r, gate = asyncio.run(run())
     assert r.status_code == 503
-    assert detail_text(r.json()["detail"]) == BUSY_DETAIL
+    assert detail_text(r.json()["detail"]) == getattr(db_bulkhead, detail)
+    assert ("retry-after" in r.headers) is retry
     assert gate.semaphore._value == LIMIT
     assert gate.mcp.semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
 

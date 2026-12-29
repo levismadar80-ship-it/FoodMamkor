@@ -28,11 +28,11 @@ vi.mock("framer-motion", () => ({
   m: { div: ({ initial, animate, transition, ...props }) => <div {...props} /> },
   LazyMotion: ({ children }) => children,
 }));
-vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false, useEventsNavGateState: () => ({ visible: !!(false), settled: true }) }));
+vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => true, useEventsNavGateState: () => ({ visible: false, settled: true }) }));
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false, useExperiencesNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@phosphor-icons/react", () => ({
-  Compass: () => null, MapTrifold: () => null, Flower: () => null,
+  House: () => null, MapTrifold: () => null, Tag: () => null, Flower: () => null,
   CalendarBlank: () => null, ShoppingBag: () => null, ShoppingCartSimple: () => null, Basket: () => null, ShoppingBagOpen: () => null, User: () => null,
 }));
 vi.mock("@/components/AccountSheet", () => ({ default: () => null }));

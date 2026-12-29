@@ -13,13 +13,16 @@ BuyerOrderOut.business_note	what the business wrote to this buyer, to the holder
 BuyerOrderOut.buyer_answer	the buyer's own answer to a change, to the holder of the order's token
 BuyerOrderOut.customer_name	the buyer's own name, to the holder of the order's token
 BuyerOrderOut.delivery_city	what the buyer herself wrote on this order, to the holder of the order's token
+BuyerOrderOut.gift_recipient_name	the name the buyer wrote for her gift, back to the holder of the order's token; the order page shows it
 BuyerOrderOut.note	what the buyer herself wrote on this order, to the holder of the order's token
 BuyerOrderOut.phone_masked	the buyer's own phone, last digits only, to the holder of the order's token
 BuyerOrderOut.pickup_address	where the buyer collects this order; the order's own token is the key
 BuyerOrderOut.pickup_navigation_address	where the buyer collects this order; the order's own token is the key
+BuyerOrderOut.pickup_note	how to collect this order, as the business wrote it; the order's own token is the key
 BuyerOrderOut.producer_name	the business's own public name, as on its page
 BuyerOrderOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+CardProductOut.name	not a person: a product, size, option or category
 CategoryHit.name	not a person: a product, size, option or category
 CategoryOut.name	not a person: a product, size, option or category
 CategoryRequestOut.admin_notes	always empty in this answer: the request was just made; the admin reads and writes it
@@ -66,6 +69,7 @@ GET /auth/verify-email	the caller's own session; the token from the email is the
 GET /calendar/orders/{token}.ics	the owner's orders in her calendar app, with each buyer's first name and items, no phone or address; the secret address is the key, she can replace it
 GET /cart-reminders/unsubscribe/one-click	a line that says it worked; the token from the email is the key
 GET /cities	a list of town names
+GET /events/calendar.ics	the public events as on /events: name, time and place of each; no person who signed up
 GET /health	a status word for the uptime monitor; no person in it
 GET /health/ai	a status word for the uptime monitor; no person in it
 GET /health/email	a status word for the uptime monitor; no person in it
@@ -142,10 +146,12 @@ OrderCreatedOut.business_note	what the business wrote to this buyer, to the hold
 OrderCreatedOut.buyer_answer	the buyer's own answer to a change, to the holder of the order's token
 OrderCreatedOut.customer_name	the buyer's own name, to the holder of the order's token
 OrderCreatedOut.delivery_city	what the buyer herself wrote on this order, to the holder of the order's token
+OrderCreatedOut.gift_recipient_name	the name the buyer wrote for her gift, back to the holder of the order's token; the order page shows it
 OrderCreatedOut.note	what the buyer herself wrote on this order, to the holder of the order's token
 OrderCreatedOut.phone_masked	the buyer's own phone, last digits only, to the holder of the order's token
 OrderCreatedOut.pickup_address	where the buyer collects this order; the order's own token is the key
 OrderCreatedOut.pickup_navigation_address	where the buyer collects this order; the order's own token is the key
+OrderCreatedOut.pickup_note	how to collect this order, as the business wrote it; the order's own token is the key
 OrderCreatedOut.producer_name	the business's own public name, as on its page
 OrderCreatedOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 OrderCreatedOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
@@ -206,6 +212,7 @@ POST /order-destinations/unsubscribe/one-click	not personal: a fixed sentence, t
 POST /order-destinations/verify	not personal: a fixed sentence, the same for every caller; the link's own token is the key
 POST /owner-emails/unsubscribe	not personal: a fixed sentence and which kind of email stopped; the link's own token is the key
 POST /owner-emails/unsubscribe/one-click	not personal: a fixed sentence and which kind of email stopped; the link's own token is the key
+POST /producers/{producer_id}/report	not personal: that the report was received
 POST /producers/{producer_id}/whatsapp-click	a count; the answer has nothing in it
 POST /product-orders/phone-code	not personal: a fixed sentence, the same for every caller; the code itself goes only to the phone
 POST /upload/request-photo	the address of the photo the caller just uploaded
@@ -277,6 +284,8 @@ ProductOut.name	not a person: a product, size, option or category
 ProductSourceOut.name	the farm or maker the business says a product comes from
 ProductVariantOut.name	not a person: a product, size, option or category
 ProposalOut.note	part of one order, to the holder of the order's token
+RemovedItemOut.name	not a person: a product, size, option or category
+RemovedItemOut.variant_name	not a person: a product, size, option or category
 RescueOfferDetailOut.item_name	not a person: a product, size, option or category
 RescueOfferDetailOut.lat	the pin of an exact pickup place; withheld for an approximate one (MEH-829)
 RescueOfferDetailOut.lng	the pin of an exact pickup place; withheld for an approximate one (MEH-829)

@@ -13,6 +13,8 @@
  * History:  MEH-4360 (creation, Sapir approved the copy 6/12 and placement A).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 export const STORAGE_KEY = "personal_match_v1";
 
 /**
@@ -30,8 +32,8 @@ export function personalMatchOn(total) {
 
 /** Q1, one choice. The value is the /producers diet param, or "" for none. */
 export const DIET_OPTIONS = ["vegan", "vegetarian", "gluten_free", "lactose_free", "no_added_sugar", ""];
-/** Q2, several. Codes of backend/app/allergens.py. */
-export const ALLERGEN_OPTIONS = ["peanuts", "tree_nuts", "sesame", "eggs", "milk", "soy", "fish"];
+/** Q2, several: the codes the «סינון» panel offers too (backend/app/allergens.py). */
+export const ALLERGEN_OPTIONS = /** @type {string[]} */ (SHARED.filter_allergens);
 /** Q4, one choice. */
 export const RECEIVE_OPTIONS = ["delivery", "pickup", "both"];
 

@@ -72,7 +72,9 @@ export function useUnsavedSections() {
     ["extraHours", tExtra("heading")],
   ];
   const unsavedSections = titles.filter(([key]) => dirty[key]).map(([, title]) => title);
-  return { reportDirty, unsavedSections };
+  // MEH-4467: the details form itself; it saves with its own button, so it is
+  // no section the save has to wait for.
+  return { reportDirty, unsavedSections, formUnsaved: Boolean(dirty.form) };
 }
 
 /**

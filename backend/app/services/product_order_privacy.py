@@ -7,7 +7,8 @@ Purpose:  What happens to a buyer's orders when she deletes her account: the
 Touches:  DB tables product_orders (the personal columns),
           product_order_repeats and producer_customer_notes (deleted) and, through
           product_order_state, the status and the event log of open orders;
-          a count of such an order comes off billable_events (MEH-3180).
+          a count of such an order comes off billable_events (MEH-3180);
+          product_order_no_show_tombstones (insert, MEH-4467).
           Does not commit — the account deletion owns the transaction.
 Does NOT: delete an order row: the business's record that it handed
           something over (and what a commission was computed on) stays,
@@ -25,7 +26,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
           orders shown as hers are released too); MEH-4390 (the photo of a
           custom request); MEH-3684 (the codes sent to her phones, so no device
           remembers them); MEH-4841 (erase_buyer_details, shared with the
-          nightly purge)
+          nightly purge); MEH-4876 (the recipient of a gift);
+          MEH-4467 (a no-show goes on counting, hashed)
 """
 
 from typing import Any
@@ -44,16 +46,28 @@ from app.models.product_orders import (
 from app.services import billing_ledger
 from app.services.product_order_actions import clear_proposal
 from app.services.product_order_buyer_scope import own_orders_clause
+from app.services.product_order_no_show import keep_no_shows
 from app.services.product_order_outbox import ACCOUNT_DELETED_NOTE as outbox_note
 from app.services.product_order_state import (
     DELETED_BUYER_NAME,
     SYSTEM,
     apply_transition,
 )
+from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 
 # The note the outbox recognises: no message goes to a buyer who left.
 ACCOUNT_DELETED_NOTE = outbox_note
+
+
+def erase_gift_recipient(order: ProductOrder) -> None:
+    """MEH-4876: the person a gift was for, where it went, and the greeting.
+    The nightly purge calls it a month after the order closed; the buyer's own
+    details stay."""
+    order.gift_recipient_name = None  # type: ignore[assignment]
+    order.gift_recipient_phone = None  # type: ignore[assignment]
+    order.gift_message = None  # type: ignore[assignment]
+    order.delivery_address = None  # type: ignore[assignment]
 
 
 def erase_buyer_details(order: ProductOrder) -> None:
@@ -65,12 +79,14 @@ def erase_buyer_details(order: ProductOrder) -> None:
     order.customer_phone = ""  # type: ignore[assignment]
     order.delivery_address = None  # type: ignore[assignment]
     order.note = None  # type: ignore[assignment]
+    erase_gift_recipient(order)  # MEH-4876
     # MEH-4390: the photo she attached to a custom request is hers too.
     order.inspiration_image_url = None  # type: ignore[assignment]
     order.owner_note = None  # type: ignore[assignment]  # MEH-4038
     # MEH-3180: what she told us about the order is hers too.
     order.buyer_answer = None  # type: ignore[assignment]
     order.buyer_answer_at = None  # type: ignore[assignment]
+    order.thanked_at = None  # type: ignore[assignment]  # MEH-4867
     for line in order.items:  # MEH-4073: her note on each dish
         line.note = None
     # MEH-4841: what she and the business wrote on a decline, a cancel or a
@@ -95,6 +111,8 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
     orders = db.query(ProductOrder).filter(scope).with_for_update().all()
     # MEH-4038: who she was to each business, read before her phone is blanked.
     known = {(o.producer_id, o.customer_phone) for o in orders if o.customer_phone}
+    # Before the phone goes: a no-show that counts against it goes on counting.
+    keep_no_shows(db, [o.id for o in orders], utc_now())  # type: ignore[misc]
     cancelled: list[ProductOrder] = []
     for order in orders:
         if order.status in PRODUCT_ORDER_OPEN_STATUSES:

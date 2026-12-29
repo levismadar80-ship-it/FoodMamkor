@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import AboutProcessClient from "@/app/[locale]/about/process/AboutProcessClient";
 
 // MEH-2069: this VerifiedTag renders inside the bg-background-alt section
-// (#ede4d2, NOT the cream #f5f0e8 page default) — bg-accent/10 there computed
+// (#ede4d2, NOT the cream #fbf8f2 page default) — bg-accent/10 there computed
 // 3.68:1, AA fail for the 12.5px chip text (worse than the 4.07:1 cream case
 // MEH-2032/#2909 fixed in BadgeRow.jsx). Same usage-level fix: solid
 // bg-surface-card gets text-accent to 5.19:1, independent of the page

@@ -60,7 +60,7 @@ vi.mock("@/lib/api", () => ({
   default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) },
 }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
-vi.mock("@/lib/constants", () => ({ BRAND_NAME: "מהמקור" }));
+vi.mock("@/lib/constants", () => ({ brandNameFor: () => "מהמקור" }));
 
 import Footer from "@/components/Footer";
 
@@ -91,9 +91,9 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
     // asserted in EventsNavGate.test.jsx.
     // MEH-2858: «גלו עסקים» → / is gone (the logo links home), and the three
     // "who we are" links moved to their own «עלינו» group.
-    expect(discover).toEqual(["/producers", "/map", "/favorites", "/mcp#customers"]);
+    expect(discover).toEqual(["/producers", "/map", "/categories", "/producers/season", "/favorites"]);
     // «המליצו על בית עסק» sits next to «שתפו את מהמקור» (Sapir 13/11).
-    expect(about).toEqual(["/about", "/about#what-you-can-do", "/about/why-local", "/about/badges", "/about#faq", "/recommend", "/recommend#share", "/developers"]);
+    expect(about).toEqual(["/about", "/about#what-you-can-do", "/mcp#customers", "/about/why-local", "/about/badges", "/about#faq", "/recommend", "/recommend#share", "/developers"]);
     // The orders guide sits right after «הוסיפו את העסק שלכם» (Smadar 29/11):
     // a business that already joined looks for it there.
     // Sapir 22/12/2026: «כל הכלים לבתי עסק» (/join/tools) right after /join.
@@ -115,7 +115,7 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
       screen.getByRole("navigation", { name: "nav.footer.nav_aria" }).querySelectorAll("a[href]"),
     ).map((a) => a.getAttribute("href"));
     expect(navLinks.sort()).toEqual(
-      ["/about", "/about#what-you-can-do", "/about#faq", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/tools", "/join/orders", "/join/pricing", "/developers", "/favorites", "/map", "/mcp#business", "/mcp#customers", "/producers", "/recommend", "/recommend#share"].sort(),
+      ["/about", "/about#what-you-can-do", "/about#faq", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/tools", "/join/orders", "/join/pricing", "/categories", "/developers", "/favorites", "/map", "/mcp#business", "/mcp#customers", "/producers", "/producers/season", "/recommend", "/recommend#share"].sort(),
     );
   });
 

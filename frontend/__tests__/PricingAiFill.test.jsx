@@ -10,8 +10,11 @@ import he from "../messages/he.json";
 import PricingCalculator from "@/components/PricingCalculator";
 import { applyDraft } from "@/lib/pricing-draft";
 import { PRICING_EXAMPLE } from "@/lib/pricing-calculator";
+import { pricingCalculatorCopy } from "@/lib/pricing-calculator-copy";
 
-const AI = he.guides.pricing_calculator.ai_fill;
+const calculatorCopy = (messages) => pricingCalculatorCopy(messages.guides.pricing_calculator, messages.settings.products.form);
+
+const AI = calculatorCopy(he).ai_fill;
 const TEXT = "מבקשים 200-250 קינוחים לאירוע. קמח 20, חמאה 35.5, שוקולד 60, יוצא 40. שעתיים וחצי. קופסה 1.5, משלוח 80. עוסק פטור.";
 const NONE = {
   ingredients: null, units: null, waste_pct: null, minutes: null, hourly_rate: null, packaging: null,
@@ -34,7 +37,7 @@ beforeEach(() => {
 function renderCalc() {
   return render(
     <NextIntlClientProvider locale="he" messages={he}>
-      <PricingCalculator copy={he.guides.pricing_calculator} />
+      <PricingCalculator copy={calculatorCopy(he)} />
     </NextIntlClientProvider>,
   );
 }
@@ -76,8 +79,8 @@ describe("PricingAiFill on the calculator", () => {
     renderCalc();
     await fill({ ...NONE, ingredients: 60, units: 2.5 });
     await screen.findByTestId("pricing-ai-outcome");
-    expect(screen.getByRole("radio", { name: he.guides.pricing_calculator.sell.kg })).toBeChecked();
-    expect(screen.getByLabelText(he.guides.pricing_calculator.fields_kg.units.label)).toHaveValue("2.5");
+    expect(screen.getByRole("radio", { name: calculatorCopy(he).sell.kg })).toBeChecked();
+    expect(screen.getByLabelText(calculatorCopy(he).fields_kg.units.label)).toHaveValue("2.5");
   });
 
   it("says where a photo is sent above the button, since a picked photo is sent at once", () => {
@@ -106,10 +109,10 @@ describe("PricingAiFill on the calculator", () => {
     });
     expect(outcome).toHaveTextContent("מילאנו 7 פרטים מהטקסט");
     expect(within(screen.getByTestId("pricing-ai-missing")).getAllByRole("listitem").map((li) => li.textContent))
-      .toEqual([he.guides.pricing_calculator.fields.hourlyRate.label]);
+      .toEqual([calculatorCopy(he).fields.hourlyRate.label]);
     expect(screen.getByTestId("pricing-step-labour")).toHaveAttribute("open");
-    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
-    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.quantity.label })).toHaveValue("250");
+    expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.ingredients.label })).toHaveValue("115.5");
+    expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.quantity.label })).toHaveValue("250");
     expect(screen.getByTestId("pricing-total")).toBeInTheDocument();
   });
 
@@ -117,7 +120,7 @@ describe("PricingAiFill on the calculator", () => {
     renderCalc();
     await fill(DRAFT);
     await screen.findByTestId("pricing-ai-outcome");
-    fireEvent.click(screen.getByRole("button", { name: he.guides.pricing_calculator.reset }));
+    fireEvent.click(screen.getByRole("button", { name: calculatorCopy(he).reset }));
     expect(screen.queryByTestId("pricing-ai-outcome")).toBeNull();
   });
 
@@ -125,7 +128,7 @@ describe("PricingAiFill on the calculator", () => {
     renderCalc();
     await fill(NONE);
     await screen.findByText(AI.empty);
-    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue(PRICING_EXAMPLE.ingredients);
+    expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.ingredients.label })).toHaveValue(PRICING_EXAMPLE.ingredients);
   });
 
   it("the server's 503 is shown in Hebrew, nothing changes", async () => {
@@ -177,13 +180,13 @@ describe("PricingAiFill on the calculator", () => {
       text: "כמה רווח מקובל?",
       now: expect.objectContaining({ ingredients: 115.5, quantity: 250, hourly_rate: null }),
     });
-    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
+    expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.ingredients.label })).toHaveValue("115.5");
     expect(screen.queryByText(AI.empty)).toBeNull();
   });
 
   it("a number she typed over the example is sent as hers, the untouched example is not", async () => {
     renderCalc();
-    fireEvent.change(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.hourlyRate.label }), { target: { value: "70" } });
+    fireEvent.change(screen.getByRole("textbox", { name: calculatorCopy(he).fields.hourlyRate.label }), { target: { value: "70" } });
     await fill(DRAFT);
     await screen.findByTestId("pricing-ai-outcome");
     expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", {
@@ -196,7 +199,7 @@ describe("PricingAiFill on the calculator", () => {
     renderCalc();
     await fill({ ...DRAFT, pack_size: 6, packaging: null });
     const missing = await screen.findByTestId("pricing-ai-missing");
-    expect(missing).toHaveTextContent(he.guides.pricing_calculator.fields_pack.packaging.label);
+    expect(missing).toHaveTextContent(calculatorCopy(he).fields_pack.packaging.label);
   });
 
   it("a fix in the follow-up box changes only that field", async () => {
@@ -206,8 +209,8 @@ describe("PricingAiFill on the calculator", () => {
     apiMock.next = { ...NONE, delivery: 100 };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח בעצם 100" } });
     fireEvent.click(screen.getByTestId("pricing-ai-read"));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.delivery.label })).toHaveValue("100"));
-    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.delivery.label })).toHaveValue("100"));
+    expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.ingredients.label })).toHaveValue("115.5");
   });
 
   it("a question that writes a number still changes no field, even if numbers come back", async () => {
@@ -218,7 +221,7 @@ describe("PricingAiFill on the calculator", () => {
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "האם רווח של 20 אחוז מקובל?" } });
     fireEvent.click(screen.getByTestId("pricing-ai-read"));
     await screen.findByTestId("pricing-ai-answer");
-    expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.profitPct.label })).toHaveValue(PRICING_EXAMPLE.profitPct);
+    expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.profitPct.label })).toHaveValue(PRICING_EXAMPLE.profitPct);
   });
 
   it("a fix that repeats a number she has does not move it to another field", async () => {
@@ -229,7 +232,7 @@ describe("PricingAiFill on the calculator", () => {
     apiMock.next = { ...NONE, delivery: 100, packaging: 1.5 };
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "המשלוח 100 ולא 80" } });
     fireEvent.click(screen.getByTestId("pricing-ai-read"));
-    await waitFor(() => expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.delivery.label })).toHaveValue("100"));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: calculatorCopy(he).fields.delivery.label })).toHaveValue("100"));
     expect(await screen.findByTestId("pricing-ai-outcome")).toHaveTextContent(/מילאנו (פרט אחד|1)/);
   });
 });

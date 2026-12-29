@@ -3,6 +3,7 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useDialogEscape } from "@/hooks/useDialogFocus";
 import { createPortal, flushSync } from "react-dom";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
@@ -10,14 +11,14 @@ import { X } from "@phosphor-icons/react";
 
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
-import { chipIcon } from "@/lib/chip-icons";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
-import FilterOption from "@/components/FilterOption";
+import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import { facetCountFor, useHoldChoices } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
+import AllergenNote from "@/components/AllergenNote";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
@@ -73,15 +74,18 @@ import { scrollBehavior } from "@/lib/reduced-motion";
  *           strong heading per topic (FilterSheetSection).
  *           23/12 (Sapir): the explanations are behind an ⓘ again, opened in
  *           place under the option (FilterOption), not in a bubble.
+ *           28/12 (Sapir): rows with a box instead of pills in two columns, and
+ *           «השגחה של בד״ץ או רב» for «מי משגיח». Topics that rule a business out
+ *           stand open; the rest open from their heading (FOLDED_GROUPS).
  */
 
-// Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
+// History of the section order; the one that holds is GROUP_ORDER below.
 // MEH-3824: the offer switches lead (Sapir 25/11, the mock she picked). On
 // /producers these groups have no chips, so they render nothing there.
 // MEH-4222 (Sapir 3/12): «איך מקבלים» (service) then «איך מזמינים» (ordering)
 // lead the listing groups — the two questions the visitor asked, kept apart.
 // MEH-4237 (Sapir 3/12): the two questions every visitor asks lead, then diet,
-// then «מקור ואיכות»; the map-only offer switches close the sheet. Booking,
+// then source and quality; the map-only offer switches close the sheet. Booking,
 // Wolt and Airbnb all open their filter panels on the fulfilment / booking
 // questions and leave promotions to the end.
 // MEH-4368: «סגנון מטבח» follows diet: both answer «what food», and a style
@@ -90,8 +94,16 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 // options read as a long form. «מתי?» opens the panel (the date, open on
 // Saturday, open for orders now), and how to order and how to receive are one
 // topic, «איך מזמינים ומקבלים».
-// MEH-4467: «מי משגיח» is a topic of its own, never part of a kosher one.
-const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "supervisor", "offers"];
+// MEH-4467: the supervising bodies are a topic of their own, never under a kosher
+// heading: some have no rabbinate certificate (lib/filter-taxonomy.js).
+// MEH-4467 (Sapir 28/12): from what rules a business out to what only helps
+// choose. When and how to receive, then kashrut, who supervises (its sibling, not
+// under it), diet, allergens, cuisine, and price with quality last.
+const GROUP_ORDER = ["when", "service", "kashrut", "supervisor", "diet", "allergens", "cuisine", "quality", "offers"];
+// What rules a business out stands open; long lists that matter to a few, and what
+// only narrows, wait closed behind their heading (it opens when one of their
+// choices is on, and says how many are). The phone budget: e2e flow 76.
+const FOLDED_GROUPS = ["supervisor", "allergens", "cuisine", "quality", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
@@ -130,8 +142,9 @@ function chipSubtext(chip, withBadgeCopy) {
 const GROUP_CHIP_ORDER = {
   // MEH-4222: on_site left (folded into pickup_points, Sapir 03/12).
   when: ["open_for_orders_now", "open_saturday"],
-  service: ["has_delivery", "pickup_points", "free_delivery", "site_orders"],
-  quality: ["verified", "kosher"],
+  service: ["has_delivery", "pickup_points", "delivery_nationwide", "free_delivery", "site_orders", "accessible_entrance"],
+  kashrut: ["kosher", "no_kashrut_certificate"],
+  quality: ["price_30", "price_50", "well_rated", "verified", "grass_fed"],
 };
 // MEH-1862: the chip SET is now a parameter, so /producers can mount this sheet
 // with its own axes. `source` defaults to TOGGLE_CHIPS, which is what /map has
@@ -180,24 +193,8 @@ const PANEL_MIN_HEIGHT = 240;
 // The pinned bar between the header and the panel, with the gap under it.
 const PANEL_BAR_HEIGHT = 62;
 
-// Two columns; one when the text is enlarged, so a word does not break in the
-// middle. A full row is `col-span-full`: a span of 2 would bring a second column back.
-const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] items-start gap-2";
-
-/**
- * Does option `at` fill both columns? One with refinements does, and so does
- * one with no neighbour in its row: half a row stayed empty beside it while
- * its own label broke in two.
- * @template T
- * @param {T[]} options @param {number} at @param {(option: T) => boolean} isWide
- */
-function takesRow(options, at, isWide) {
-  if (isWide(options[at])) return true;
-  let before = 0;
-  while (at - before > 0 && !isWide(options[at - before - 1])) before += 1;
-  const next = options[at + 1];
-  return before % 2 === 0 && (next === undefined || isWide(next));
-}
+/** The line that explains every choice of a topic. */
+const GROUP_NOTE_ID = { supervisor: "filter-supervisor-note", allergens: "filter-allergens-note" };
 
 /** The apply button's sentence per list. */
 const APPLY_KEY = {
@@ -212,6 +209,63 @@ const APPLY_KEY = {
 // A stable default: a fresh [] per render would change on every render.
 const NO_RAIL_KEYS = [];
 
+/**
+ * `beforeGroups` waits for as long as it takes: unlike the numbers, there is
+ * no full set to fall back on, and a failed list ends the wait too. Once seen
+ * in this opening, it does not go back to waiting.
+ * @param {boolean} open @param {boolean} hold
+ */
+function useGroupsWait(open, hold) {
+  const [seen, setSeen] = useState(false);
+  if (open && !hold && !seen) setSeen(true);
+  if (!open && seen) setSeen(false);
+  return hold && !seen;
+}
+
+/**
+ * The desktop panel's height, by the room under it.
+ * @param {boolean} open
+ * @param {import("react").RefObject<HTMLDivElement | null>} panelRef
+ * @param {import("react").RefObject<HTMLDivElement | null>} bodyRef
+ */
+function usePanelFit(open, panelRef, bodyRef) {
+  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
+  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
+  // full sheet ran 10px past the window's bottom edge. Cap it by where it
+  // actually starts — the same viewport measure as ui/Popover.jsx.
+  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
+  useLayoutEffect(() => {
+    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
+    /** @param {string} name a length in px kept on <html> */
+    const rootPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+    // An unanswered cookie banner stands over the panel's buttons.
+    const roomBelow = () => window.innerHeight - rootPx("--cookie-banner-h")
+      - (panelRef.current?.getBoundingClientRect().top ?? 0) - PANEL_BOTTOM_GAP;
+    const fit = () => {
+      const el = panelRef.current;
+      if (el) el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, roomBelow()))}px`;
+    };
+    fit();
+    // A bar in the middle of the screen leaves the panel half its height. The
+    // bar sticks under the header, so the page moves up by what is missing and
+    // the panel opens whole (as Airbnb's home does); it never moves further.
+    const el = panelRef.current;
+    const body = bodyRef.current;
+    if (el && body && el.closest("[data-top-bar]")) {
+      const hidden = body.scrollHeight - body.clientHeight;
+      const whole = Math.min(PANEL_MAX_HEIGHT, el.offsetHeight + hidden);
+      const missing = Math.min(whole - roomBelow(), el.getBoundingClientRect().top - rootPx("--chrome-top") - PANEL_BAR_HEIGHT);
+      if (missing > 0) window.scrollBy({ top: missing, behavior: scrollBehavior() });
+    }
+    window.addEventListener("resize", fit);
+    window.addEventListener("scroll", fit, { passive: true });
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("scroll", fit);
+    };
+  }, [open, panelRef, bodyRef]);
+}
+
 export default function FilterSheet({
   open,
   onClose,
@@ -221,7 +275,10 @@ export default function FilterSheet({
   // What the count counts: the lists of offers name their own noun (MEH-3080).
   resultKind = "businesses",
   onClearAll,
-  beforeGroups = null,
+  beforeGroups = /** @type {import("react").ReactNode} */ (null),
+  // The choices in `beforeGroups` are not known yet: the open panel waits for
+  // them, as it waits for `optionCounts` (MEH-4239; /events, /experiences).
+  holdBeforeGroups = false,
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
@@ -237,9 +294,9 @@ export default function FilterSheet({
   areaPickerOutside = false,
   onClearAllPhone = undefined,
   // The page's date choice (OrderDateRow), the first thing under «מתי?».
-  whenExtra = null,
+  whenExtra = /** @type {import("react").ReactNode} */ (null),
   // The city of home's place panel, under its delivery option.
-  serviceExtra = null,
+  serviceExtra = /** @type {import("react").ReactNode} */ (null),
   title = undefined,
   clearLabel = undefined,
   // MEH-1862: which axes this mount offers. Defaults to the /map set so the
@@ -272,8 +329,14 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
+  // FOLDED_GROUPS the visitor opened or closed; one not here follows its choices.
+  const [folds, setFolds] = useState(() => /** @type {Record<string, boolean>} */ ({}));
+  // `gate: "facet"` choices a number once brought in, or that were on. They stay
+  // when the numbers go (a search in the map's own area, a failed ask).
+  const [seen, setSeen] = useState(() => /** @type {Set<string>} */ (new Set()));
   const choices = useHoldChoices(Boolean(open), optionCountsSettled);
-  const holdChoices = choices === "hold";
+  const groupsWait = useGroupsWait(open, holdBeforeGroups);
+  const holdChoices = choices === "hold" || groupsWait;
   // This opening began by waiting: the panel keeps the height it opened with.
   const [held, setHeld] = useState(false);
   if (holdChoices && !held) setHeld(true);
@@ -303,16 +366,18 @@ export default function FilterSheet({
     };
   }, [open]);
 
-  // Escape closes, Tab is trapped inside the panel.
+  // Heard from the first moment: this sheet loads on demand, so its passive
+  // effects run after it is on screen, and an Escape in between was lost.
+  useDialogEscape(Boolean(open), onClose);
+  // Tab is trapped inside the panel.
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape") return onClose();
       if (e.key === "Tab") keepTabInside(e, panelRef.current, focusables());
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   // MEH-2837: while the MOBILE sheet is open the page behind does not scroll
   // (the panel also has overscroll-contain, so its own scroll never chains to
@@ -357,41 +422,10 @@ export default function FilterSheet({
     };
   }, [open]);
 
-  // MEH-4237: the desktop panel's class cap (600px, or the viewport less
-  // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
-  // full sheet ran 10px past the window's bottom edge. Cap it by where it
-  // actually starts — the same viewport measure as ui/Popover.jsx.
-  // REUSES: frontend/components/ui/Popover.jsx:138 — measure, then clamp.
-  useLayoutEffect(() => {
-    if (!open || !window.matchMedia(DESKTOP_QUERY).matches) return undefined;
-    /** @param {string} name a length in px kept on <html> */
-    const rootPx = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-    // An unanswered cookie banner stands over the panel's buttons.
-    const roomBelow = () => window.innerHeight - rootPx("--cookie-banner-h")
-      - (panelRef.current?.getBoundingClientRect().top ?? 0) - PANEL_BOTTOM_GAP;
-    const fit = () => {
-      const el = panelRef.current;
-      if (el) el.style.maxHeight = `${Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, roomBelow()))}px`;
-    };
-    fit();
-    // A bar in the middle of the screen leaves the panel half its height. The
-    // bar sticks under the header, so the page moves up by what is missing and
-    // the panel opens whole (as Airbnb's home does); it never moves further.
-    const el = panelRef.current;
-    const body = bodyRef.current;
-    if (el && body && el.closest("[data-top-bar]")) {
-      const hidden = body.scrollHeight - body.clientHeight;
-      const whole = Math.min(PANEL_MAX_HEIGHT, el.offsetHeight + hidden);
-      const missing = Math.min(whole - roomBelow(), el.getBoundingClientRect().top - rootPx("--chrome-top") - PANEL_BAR_HEIGHT);
-      if (missing > 0) window.scrollBy({ top: missing, behavior: scrollBehavior() });
-    }
-    window.addEventListener("resize", fit);
-    window.addEventListener("scroll", fit, { passive: true });
-    return () => {
-      window.removeEventListener("resize", fit);
-      window.removeEventListener("scroll", fit);
-    };
-  }, [open]);
+  usePanelFit(open, panelRef, bodyRef);
+
+  const news = chips.filter(({ key }) => FILTER_AXES[key]?.gate === "facet" && !seen.has(key) && (chipState[key] || facetCountFor(shownCounts, key)));
+  if (news.length > 0) setSeen(new Set([...seen, ...news.map(({ key }) => key)]));
 
   if (!open) return null;
 
@@ -419,11 +453,15 @@ export default function FilterSheet({
 
   const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
 
-  // Every choice in the panel is the same selection button (MEH-3080, 22/12):
-  // a pill, with an ⓘ at its end when it carries an explaining line.
-  const renderOption = (chip, { note = null, describedBy = undefined } = {}) => (
-    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} icon={chipIcon(chip.key)} active={!!chipState[chip.key]}
-      onToggle={() => onToggleChip(chip.key)} testId={`chip-${chip.key}`}
+  // Every choice in the panel is the same row (MEH-3080, 22/12), with an ⓘ
+  // after its words when it carries an explaining line.
+  const renderOption = (chip, { note = null, describedBy = undefined, inset = false } = {}) => (
+    <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} inset={inset} active={!!chipState[chip.key]}
+      onToggle={() => {
+        // The topic stays open under the finger when its last choice goes off.
+        if (FOLDED_GROUPS.includes(chip.group)) setFolds((before) => ({ ...before, [chip.group]: true }));
+        onToggleChip(chip.key);
+      }} testId={`chip-${chip.key}`}
       note={note} noteId={`chip-subtext-${chip.key}`} noteLabel={t("filters.sheet.info_aria", { label: chip.label })}
       describedBy={describedBy} />
   );
@@ -435,18 +473,26 @@ export default function FilterSheet({
   };
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
-  const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(shownCounts, chip.key) !== 0;
+  // `gate: "facet"`: a number brings it in first (`seen`, lib/filter-taxonomy.js).
+  const leavesSome = (chip) => {
+    if (chipState[chip.key]) return true;
+    const count = facetCountFor(shownCounts, chip.key);
+    return count === null && FILTER_AXES[chip.key]?.gate === "facet" ? seen.has(chip.key) : count !== 0;
+  };
   const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
-          desktop (the anchored panel needs outside-click close, not dimming). */}
+          desktop (the anchored panel needs outside-click close, not dimming).
+          Its height is named from lg up: the panel sits in the header, a size
+          container, and an older Safari measures fixed children from the
+          container's box (WebKit bug 277122), so inset-0 was the bar alone. */}
       <Pressable
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bg-transparent"
+        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bottom-auto lg:h-dvh lg:bg-transparent"
       />
       <div
         ref={panelRef}
@@ -489,7 +535,9 @@ export default function FilterSheet({
         </Pressable>
 
         <Heading level={2} size={3} id="filter-sheet-title" className="m-0 shrink-0 pe-11 pb-1 lg:pe-0">
-          {title ?? t("filters.sheet.title")}
+          {leading
+            ? <><span className="lg:hidden">{t("filters.sheet.title_with_sort")}</span><span className="hidden lg:inline">{t("filters.sheet.title")}</span></>
+            : title ?? t("filters.sheet.title")}
         </Heading>
 
         <div ref={bodyRef} data-testid="filter-sheet-body" className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3">
@@ -498,7 +546,7 @@ export default function FilterSheet({
             hangs from the bottom, so growing or shrinking when the choices come
             moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
         <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
-        {!phoneHasAreaPicker && beforeGroups}
+        {!phoneHasAreaPicker && !groupsWait && beforeGroups}
 
         {holdChoices ? (
           // 26/12: the choices wait for their numbers, so the panel does not
@@ -526,52 +574,54 @@ export default function FilterSheet({
           const dietAnyProduct =
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
+          const on = groupChips.filter((chip) => chipState[chip.key]).length;
           return (
           <FilterSheetSection
             key={group}
             title={t(`filters.sheet.group_${group}`)}
-            // Up to ten bodies, so the panel stays short (spec 76): one row until tapped.
-            fold={group === "supervisor"}
-            startOpen={groupChips.some((chip) => chipState[chip.key])}
-            testId={`filter-fold-${group}`}
+            info={group === "supervisor" ? {
+              id: "filter-supervisor-note",
+              label: t("filters.sheet.info_aria", { label: t("filters.sheet.group_supervisor") }),
+              note: <SupervisorFilterNote />,
+              shown: on > 0,
+            } : dietAnyProduct.length > 0 ? {
+              // MEH-2169 / MEH-1508: said once, for the any-product choices.
+              id: "filter-diet-scope",
+              label: t("filters.sheet.info_aria", { label: t("filters.sheet.group_diet") }),
+              note: <p className="m-0 text-xs text-fg-muted">{t("filters.sheet.diet_scope")}</p>,
+              shown: false,
+            } : null}
+            fold={FOLDED_GROUPS.includes(group) ? {
+              open: folds[group] ?? on > 0,
+              onToggle: () => setFolds((before) => ({ ...before, [group]: !(before[group] ?? on > 0) })),
+              count: on,
+              testId: `filter-fold-${group}`,
+            } : null}
           >
             {extra}
-            {group === "supervisor" && <SupervisorFilterNote id="filter-supervisor-note" />}
-            {/* MEH-2169 / MEH-1508: the scope line is said once for the
-                any-product pills and stands above them only. A business-scope
-                diet pill (none ships today, MEH-2677) carries its own line. */}
-            {dietAnyProduct.length > 0 && (
-              <div className="space-y-2">
-                <p id="filter-diet-scope" className="m-0 text-xs text-fg-muted">{t("filters.sheet.diet_scope")}</p>
-                <div className={GRID} data-testid="filter-diet-any-grid">
-                  {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
-                </div>
-              </div>
-            )}
-            {rest.length > 0 && <div className={GRID} data-testid={`filter-group-${group}`}>
-              {rest.map((chip, at) => {
+            {/* Said before the choice, not behind an ⓘ: it is about safety. */}
+            {group === "allergens" && <AllergenNote id="filter-allergens-note" />}
+            {/* A business-scope diet choice (none ships today, MEH-2677) carries its own line. */}
+            {dietAnyProduct.length > 0 && <FilterOptionList data-testid="filter-diet-any-list">
+              {dietAnyProduct.map((chip) => renderOption(chip, { describedBy: "filter-diet-scope" }))}
+            </FilterOptionList>}
+            {rest.length > 0 && <FilterOptionList data-testid={`filter-group-${group}`}>
+              {rest.map((chip) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
-                const refinements = refinementsOf(chip);
-                const children = chipState[chip.key] ? refinements.map(withChipCopy) : [];
-                // An option with refinements takes the row, so its own open
-                // under it; one left alone above such a row takes its row too.
-                const fullRow = takesRow(rest, at, (c) => refinementsOf(c).length > 0);
+                const children = chipState[chip.key] ? refinementsOf(chip).map(withChipCopy) : [];
                 return (
                   <Fragment key={chip.key}>
-                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${fullRow ? "col-span-full" : ""}`}>
-                      {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined })}
-                    </div>
+                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: GROUP_NOTE_ID[group] })}
                     {children.length > 0 && (
-                      <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`}
-                        className={`col-span-full ps-4 ${GRID}`}>
-                        {children.map((c) => renderOption(c))}
+                      <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`} className="divide-y divide-border">
+                        {children.map((c) => renderOption(c, { inset: true }))}
                       </div>
                     )}
                   </Fragment>
                 );
               })}
-            </div>}
+            </FilterOptionList>}
             {group === "service" && serviceExtra}
           </FilterSheetSection>
           );

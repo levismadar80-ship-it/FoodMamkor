@@ -1,0 +1,372 @@
+# What a person can do on the site, and whether her AI agent can do it too (MEH-2109).
+# One row per API route: every route except admin-only ones and reads that anyone may make.
+# Checked by tests/test_meh2109_agent_actions.py: a new route without a row fails CI.
+#
+# <METHOD /path>\t<side>\t<decision>
+# side: owner (the business), customer, or - (neither).
+# decision, one of:
+#   tool: <tool, tool> [— note]      the agent can do it with these tools
+#   partial: <tool, tool> — <gap>    the agent can do some of it; the gap is still open
+#   todo: <what>                     nobody built it yet. Only what is in agent_actions_frozen.txt
+#   no: <why>                        decided against, with the reason
+#
+# A new feature lands with "tool:" (build it with a preview and a confirm) or "no:".
+DELETE /events/{event_id}	owner	tool: update_event — is_active=false cancels it and tells who signed up; deleting for good stays in the dashboard
+DELETE /experiences/{experience_id}	owner	tool: update_workshop — is_active=false cancels it and tells who signed up; deleting for good stays in the dashboard
+DELETE /group-buys/{group_buy_id}/commit	customer	todo: leave a group buy
+DELETE /group-buys/{group_buy_id}/waitlist	customer	todo: leave a group-buy waitlist
+DELETE /oauth/connections/{grant_id}	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+DELETE /producers/me/catalog-connections/{connection_id}	owner	todo: disconnect a product sheet
+DELETE /producers/me/faqs/{faq_id}	owner	tool: delete_faq
+DELETE /producers/me/locations/{location_id}	owner	tool: delete_location
+DELETE /producers/me/option-groups/{group_id}	owner	tool: delete_addon_group
+DELETE /producers/me/order-destinations/{destination_id}	owner	no: changes where her orders are sent, proven with a code; she does it herself
+DELETE /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
+DELETE /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
+DELETE /producers/me/posts/{post_id}	owner	tool: delete_update
+DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}	owner	todo: remove a recorded payment
+DELETE /producers/me/products/{product_id}	owner	tool: delete_product
+DELETE /producers/me/products/{product_id}/multi-buy	owner	no: a discount of hers; she sets it in the dashboard, where she sees what is left after her costs
+DELETE /producers/me/products/{product_id}/quantity-discounts	owner	no: a discount of hers; she sets it in the dashboard, where she sees what is left after her costs
+DELETE /producers/me/products/{product_id}/sale	owner	no: a discount of hers; she sets it in the dashboard, where she sees what is left after her costs
+DELETE /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
+DELETE /producers/me/recipes/{recipe_id}	owner	tool: delete_recipe
+DELETE /producers/me/rescue/locations/{location_id}/schedule	owner	todo: stop the weekly surprise-bag schedule
+DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	owner	todo: undo a skipped day
+DELETE /producers/me/staff/{staff_id}	owner	no: gives or removes access to the account or business; a security step the person does herself
+DELETE /producers/me/testimonials/{testimonial_id}	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
+DELETE /producers/me/video	owner	tool: set_page_video
+DELETE /producers/{producer_id}/slot-alert	customer	todo: stop a slot alert
+DELETE /products/{product_id}/restock-request	customer	todo: stop a back-in-stock alert
+DELETE /reviews/{review_id}	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
+DELETE /users/me/cart-reminder	customer	no: notification settings decide what reaches her; she sets them herself
+DELETE /users/me/favorites-share	customer	no: a public link to her list that she shares herself
+DELETE /users/me/favorites/{producer_id}	customer	todo: remove a favourite business
+DELETE /users/me/saved-carts/{producer_id}	customer	no: the site's own basket between visits; an agent sends the order in one step with send_order
+DELETE /users/me/saved/{item_type}/{item_id}	customer	todo: unsave an item
+DELETE /users/me/staff-membership	customer	no: gives or removes access to the account or business; a security step the person does herself
+GET /auth/me	-	no: tells the site who is signed in; an agent's connection already belongs to one person
+GET /auth/owner-passkey	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+GET /events/mine	owner	tool: list_my_events
+GET /events/{event_id}/registrations	owner	no: names, phones and emails given for the sign-up only and deleted after 30 days (/privacy); list_my_events has how many (Sapir 27/12)
+GET /experiences/mine	owner	tool: list_my_workshops
+GET /experiences/{experience_id}/registrations	owner	no: names, phones and emails given for the sign-up only and deleted after 30 days, 180 by appointment (/privacy); list_my_workshops has how many (Sapir 27/12)
+GET /oauth/connections	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+GET /producers/me	owner	tool: get_my_page
+GET /producers/me/alert-reach	owner	todo: how many people get her updates
+GET /producers/me/analytics	owner	tool: get_my_stats
+GET /producers/me/billing/account	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+GET /producers/me/billing/receipts	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+GET /producers/me/billing/statements	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+GET /producers/me/billing/statements/{statement_id}	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+GET /producers/me/billing/summary	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+GET /producers/me/catalog-connections	owner	todo: read connected product sheets
+GET /producers/me/dashboard	owner	tool: get_my_business
+GET /producers/me/google-profile	owner	todo: read the linked Google business profile
+GET /producers/me/google-profile/candidates	owner	todo: find her Google business profile
+GET /producers/me/google-profile/check	owner	todo: compare the page with her Google profile
+GET /producers/me/group-buys	owner	tool: list_my_group_buys
+GET /producers/me/group-buys/{group_buy_id}/pickups	owner	todo: codes and quantities to hand over in a group buy
+GET /producers/me/holiday-hours	owner	tool: get_my_page
+GET /producers/me/kashrut-requests	owner	todo: read where her kashrut request stands
+GET /producers/me/locations	owner	tool: list_my_locations
+GET /producers/me/name-change-requests	owner	todo: read her name-change requests
+GET /producers/me/option-groups	owner	tool: list_addon_groups
+GET /producers/me/order-destinations	owner	no: changes where her orders are sent, proven with a code; she does it herself
+GET /producers/me/order-menu/preview	owner	todo: the order menu as customers will see it, with sizes and add-ons
+GET /producers/me/order-settings	owner	tool: get_order_settings
+GET /producers/me/order-windows	owner	tool: get_order_settings
+GET /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
+GET /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
+GET /producers/me/orders/prep	owner	tool: get_prep_list
+GET /producers/me/posts	owner	tool: list_my_updates
+GET /producers/me/product-groups	owner	tool: list_my_sections
+GET /producers/me/product-orders	owner	tool: list_orders
+GET /producers/me/product-orders/board	owner	tool: list_orders — the same orders, by status
+GET /producers/me/product-orders/customer-messages	owner	no: sample texts of the messages a customer gets, a preview screen with no data of hers
+GET /producers/me/product-orders/customers	owner	partial: get_customer_numbers, list_my_customers — phones, sums and her notes on people stay in the dashboard; names only behind the switch of the connection (Sapir 27/12)
+GET /producers/me/product-orders/export	owner	todo: orders and payments of one month or year (list_orders has neither payments nor a period)
+GET /producers/me/product-orders/month	owner	tool: get_month_summary — who paid each payment stays in the dashboard
+GET /producers/me/product-orders/{order_id}/history	owner	todo: the history of one order
+GET /producers/me/products	owner	tool: list_my_products
+GET /producers/me/products/ordering	owner	tool: get_product_settings
+GET /producers/me/punch-card	owner	tool: get_punch_card
+GET /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
+GET /producers/me/recipes	owner	tool: list_my_recipes
+GET /producers/me/recipes/{recipe_id}	owner	tool: list_my_recipes
+GET /producers/me/rescue/history	owner	todo: past surprise bags
+GET /producers/me/rescue/offers	owner	tool: list_my_rescue_bags
+GET /producers/me/rescue/orders	owner	no: names of who reserved stay in the dashboard (decided in list_my_rescue_bags, which gives the counts)
+GET /producers/me/rescue/pilot-locations	owner	todo: places where surprise bags are open
+GET /producers/me/rescue/schedules	owner	todo: read the weekly surprise-bag schedule
+GET /producers/me/rescue/typical-items	owner	todo: read what a bag usually holds
+GET /producers/me/review-link	owner	todo: read the link that asks customers for a review
+GET /producers/me/social-consent	owner	no: consent to appear in Mehamakor's social posts must be her own click
+GET /producers/me/staff	owner	no: gives or removes access to the account or business; a security step the person does herself
+GET /producers/me/testimonials	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
+GET /producers/me/video	owner	tool: list_my_updates
+GET /producers/me/weekly-summary	owner	no: notification settings decide what reaches her; she sets them herself
+GET /producers/{producer_id}/restock-requests/mine	customer	todo: which back-in-stock alerts she asked for
+GET /producers/{producer_id}/slot-alerts/mine	customer	todo: which slot alerts she asked for
+GET /rescue/orders/history	customer	todo: her past surprise bags
+GET /rescue/orders/mine	customer	todo: her surprise bags for today and tomorrow
+GET /users/me/cart-reminder	customer	no: notification settings decide what reaches her; she sets them herself
+GET /users/me/email-status	customer	no: tells the dashboard to show «our emails bounce»; she fixes her address herself
+GET /users/me/favorites	customer	todo: her favourite businesses
+GET /users/me/favorites-share	customer	no: a public link to her list that she shares herself
+GET /users/me/favorites/{producer_id}/alerts	customer	no: notification settings decide what reaches her; she sets them herself
+GET /users/me/group-buys	customer	todo: her group buys
+GET /users/me/orders/any	customer	no: tells the site's menu whether to show «my orders»; list_my_orders answers it
+GET /users/me/product-orders	customer	tool: list_my_orders
+GET /users/me/saved	customer	todo: items she saved
+GET /users/me/saved/ids	customer	no: tells the site which hearts to fill; GET /users/me/saved is the data
+PATCH /group-buys/{group_buy_id}/commit	customer	todo: change her share in a group buy
+PATCH /group-buys/{group_buy_id}/settings	owner	todo: change a group buy's settings
+PATCH /group-buys/{group_buy_id}/status	owner	tool: set_group_buy_status
+PATCH /oauth/connections/{grant_id}	owner	no: her consent that an app sees customer details; an agent never gives it to itself (Sapir 27/12)
+PATCH /producers/me/order-destinations/{destination_id}	owner	no: changes where her orders are sent, proven with a code; she does it herself
+PATCH /producers/me/products/ordering	owner	tool: update_product_settings
+PATCH /producers/me/recipes/{recipe_id}	owner	tool: update_recipe
+PATCH /producers/me/staff/{staff_id}	owner	no: gives or removes access to the account or business; a security step the person does herself
+PATCH /producers/me/weekly-summary	owner	no: notification settings decide what reaches her; she sets them herself
+PATCH /registrations/{registration_id}/attendance	owner	no: marks one named person, and the names stay in the dashboard (Sapir 27/12)
+PATCH /users/me	customer	no: her account's name and sign-in email; she changes them herself
+PATCH /users/me/password	customer	no: gives or removes access to the account or business; a security step the person does herself
+POST /auth/apple	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/check-password	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/forgot-password	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/google	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/google/code	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/login	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/logout	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/logout-all-devices	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/me/delete	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-invite/accept	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-invite/accept-existing	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-invite/email-code	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-invite/email-code-existing	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-passkey/login/options	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-passkey/login/verify	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-passkey/register/options	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-passkey/register/verify	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/owner-passkey/{passkey_id}/delete	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/passkey/login/recovery	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/passkey/login/verify	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/refresh	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/register	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/register/producer	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/register/producer/oauth	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/resend-verify	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/reset-password	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/reset-password/check	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /auth/verify-email	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /business-suggestions	customer	no: a tip about a business, read by a person; low value through an agent
+POST /cart-reminders/unsubscribe	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /cart-reminders/unsubscribe/one-click	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /category-requests	owner	no: a request to Mehamakor that a person reads and answers
+POST /chat	-	no: the site's own assistant; it is an agent, not a feature for one
+POST /chat/owner	owner	no: this is the dashboard assistant itself; it uses the owner tools
+POST /chat/owner/confirm	owner	no: the owner's own confirm button for the assistant's change; never the model
+POST /chat/owner/product-photo	owner	no: this is the dashboard assistant itself; it uses the owner tools
+POST /cities/match	-	no: a helper for typing a city; the tools take city names
+POST /contact	-	no: a message to Mehamakor that a person reads and answers
+POST /delivery-waitlist/host-confirm	owner	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /delivery-waitlist/unsubscribe	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /events	owner	tool: create_event
+POST /events/{event_id}/registrations	customer	todo: sign up for an event
+POST /experiences	owner	tool: create_workshop
+POST /experiences/validate	owner	no: checks a form before saving; create_workshop checks the same rules
+POST /experiences/{experience_id}/registrations	customer	todo: book a workshop
+POST /group-buys	owner	tool: create_group_buy
+POST /group-buys/{group_buy_id}/commit	customer	todo: join a group buy
+POST /group-buys/{group_buy_id}/commits/{commit_id}/handed	owner	todo: mark a group-buy share handed over
+POST /group-buys/{group_buy_id}/commits/{commit_id}/no-show	owner	todo: mark a group-buy no-show
+POST /group-buys/{group_buy_id}/waitlist	customer	todo: wait for a full group buy
+POST /holiday-hours/confirm	owner	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /mcp	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /mcp/admin	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /mcp/customer	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /mcp/owner	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /newsletter	-	no: signing up to mail is the person's own consent
+POST /newsletter/confirm	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /newsletter/unsubscribe	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /newsletter/unsubscribe/one-click	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /oauth/authorize/approve	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /oauth/authorize/check	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /oauth/authorize/deny	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /oauth/authorize/passkey-options	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /oauth/register	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /oauth/revoke	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /oauth/token	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /order-destinations/unsubscribe	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /order-destinations/unsubscribe/one-click	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /order-destinations/verify	owner	no: changes where her orders are sent, proven with a code; she does it herself
+POST /owner-emails/unsubscribe	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /owner-emails/unsubscribe/one-click	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /page-freshness/confirm	owner	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /pricing/ai-fill	-	no: fills the public price calculator from text; nothing of a business is saved
+POST /pricing/ai-fill-image	-	no: fills the public price calculator from a photo; nothing of a business is saved
+POST /producer-access-request	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /producer-claim	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /producer-claim/new-link-request	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /producer-claim/phone-code	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /producer-claim/preview	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /producer-identity-check	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /producers/me/ai-fill-image	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /producers/me/ai-fill/{form}	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /producers/me/availability-confirm	owner	todo: confirm that today's availability is still right
+POST /producers/me/availability-state	owner	tool: set_availability
+POST /producers/me/billing/receipt-details	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+POST /producers/me/billing/statements/{statement_id}/reports	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+POST /producers/me/billing/track	owner	no: her receipts, statements and billing track with Mehamakor; she handles those herself in the dashboard
+POST /producers/me/bio/generate	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /producers/me/catalog-connections/csv	owner	todo: connect a product file
+POST /producers/me/catalog-connections/sheet	owner	todo: connect a product sheet
+POST /producers/me/catalog-connections/{connection_id}/run	owner	todo: refresh products from a connected sheet
+POST /producers/me/faqs	owner	tool: save_faq
+POST /producers/me/faqs/check	owner	no: an AI helper inside the dashboard form; an agent reads her answers itself once the FAQ tools exist
+POST /producers/me/faqs/from-site	owner	no: an AI helper inside the dashboard form; an agent reads her site itself once the FAQ tools exist
+POST /producers/me/faqs/{faq_id}/confirm	owner	tool: save_faq
+POST /producers/me/holiday-hours	owner	tool: answer_holiday_hours
+POST /producers/me/kashrut-request	owner	no: kashrut is shown only from a certificate a person checked; an agent may never claim it (fraud law, kashrut rule 27/11)
+POST /producers/me/locations	owner	tool: save_location — a street address and pin are set in the dashboard
+POST /producers/me/menu-import/publish	owner	no: publishes what the menu reader found; an agent adds the products itself with create_product
+POST /producers/me/menu-import/read	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /producers/me/name-change-requests	owner	todo: ask to change the business name (Sapir approves each one)
+POST /producers/me/option-groups	owner	tool: save_addon_group
+POST /producers/me/order-destinations	owner	no: changes where her orders are sent, proven with a code; she does it herself
+POST /producers/me/order-destinations/{destination_id}/sample	owner	no: changes where her orders are sent, proven with a code; she does it herself
+POST /producers/me/order-destinations/{destination_id}/send-code	owner	no: changes where her orders are sent, proven with a code; she does it herself
+POST /producers/me/orders-calendar	owner	no: makes a secret calendar link to her orders, shown once; she copies it herself
+POST /producers/me/orders/handover-link	owner	no: makes a secret link she hands to a helper; a person passes it on
+POST /producers/me/page-fill/read	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /producers/me/posts	owner	tool: publish_update — a photo is added in the dashboard
+POST /producers/me/product-description/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /producers/me/product-groups/suggest	owner	no: an AI helper inside the dashboard form; an agent suggests sections itself
+POST /producers/me/product-orders/bulk	owner	partial: confirm_order, update_order_status — several orders in one go; each goes one by one, with its own preview
+POST /producers/me/product-orders/manual	owner	tool: add_order — an order with alcohol stays in the dashboard
+POST /producers/me/product-orders/manual/quote	owner	tool: add_order
+POST /producers/me/product-orders/practice	owner	no: a practice order she sends herself to see what a customer and her own screen show
+POST /producers/me/product-orders/practice/quote	owner	no: a practice order she sends herself to see what a customer and her own screen show
+POST /producers/me/product-orders/seen	owner	no: the dashboard sends it when the owner's own screen showed the order; an agent reading the list is not her seeing it
+POST /producers/me/product-orders/sold-out	owner	tool: sold_out_for_day
+POST /producers/me/product-orders/{order_id}/cancel	owner	tool: update_order_status — action=cancel
+POST /producers/me/product-orders/{order_id}/confirm	owner	tool: confirm_order
+POST /producers/me/product-orders/{order_id}/decline	owner	tool: decline_order
+POST /producers/me/product-orders/{order_id}/handed	owner	tool: update_order_status — action=handed
+POST /producers/me/product-orders/{order_id}/late	owner	no: she tells a customer the order is running late, with the new hours; she sends it herself from the order
+POST /producers/me/product-orders/{order_id}/no-show	owner	tool: update_order_status — action=no_show
+POST /producers/me/product-orders/{order_id}/paid	owner	tool: update_order_status — action=paid or unpaid
+POST /producers/me/product-orders/{order_id}/payments	owner	tool: record_payment
+POST /producers/me/product-orders/{order_id}/propose-change	owner	tool: propose_order_change
+POST /producers/me/product-orders/{order_id}/punch-gift	owner	tool: mark_punch_gift
+POST /producers/me/product-orders/{order_id}/ready	owner	tool: update_order_status — action=ready
+POST /producers/me/product-orders/{order_id}/repeat/stop	owner	tool: update_order_status — action=stop_repeat
+POST /producers/me/product-orders/{order_id}/undo-no-show	owner	tool: update_order_status — action=undo_no_show
+POST /producers/me/products	owner	tool: create_product — photo and the health and kashrut claims stay in the dashboard
+POST /producers/me/push-subscription	owner	no: registers her phone or browser for alerts; only that device can do it
+POST /producers/me/push-subscription/sign-out	owner	no: registers her phone or browser for alerts; only that device can do it
+POST /producers/me/push-subscription/test	owner	no: registers her phone or browser for alerts; only that device can do it
+POST /producers/me/recipes	owner	tool: create_recipe
+POST /producers/me/request-review	owner	todo: tell Mehamakor she fixed what was asked and wants a re-check
+POST /producers/me/staff	owner	no: gives or removes access to the account or business; a security step the person does herself
+POST /producers/me/submit-for-review	owner	todo: send the business for approval once the steps are done
+POST /producers/me/testimonials	owner	no: a screenshot of what a customer wrote; photos are added in the dashboard (Sapir 13/12)
+POST /producers/me/verify-phone	owner	no: gives or removes access to the account or business; a security step the person does herself
+POST /producers/me/verify-phone/confirm	owner	no: gives or removes access to the account or business; a security step the person does herself
+POST /producers/search-impressions	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
+POST /producers/{producer_id}/contact-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
+POST /producers/{producer_id}/delivery-waitlist	customer	todo: tell me when they deliver to my city
+POST /producers/{producer_id}/item-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
+POST /producers/{producer_id}/report	-	no: a report to the site's moderators is a person's own judgment; an agent filing it invites false reports
+POST /producers/{producer_id}/reviews	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
+POST /producers/{producer_id}/view	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
+POST /producers/{producer_id}/whatsapp-click	-	no: a count the browser sends on a visit; an agent's visits are counted on their own (services/agent_usage.py)
+POST /product-orders	customer	tool: send_order
+POST /product-orders/custom	customer	todo: ask a business for a custom order
+POST /product-orders/handover-list	owner	no: the list a helper opens from the owner's secret link
+POST /product-orders/phone-code	customer	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /product-orders/phone-known	customer	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /product-orders/quote	customer	tool: quote_order
+POST /product-orders/status	customer	tool: get_my_order
+POST /product-orders/status/accept-change	customer	tool: accept_order_change
+POST /product-orders/status/cancel	customer	tool: cancel_my_order
+POST /product-orders/status/repeat/stop	customer	todo: stop her repeating order
+POST /product-orders/status/report	customer	todo: report a problem with her order to the business
+POST /product-orders/status/thank	customer	no: the customer's own thank-you to the business; an agent writing it sends thanks nobody said
+POST /register/producer/import/read	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /register/producer/import/scan	-	no: signing in, signing up or proving who she is is done by the person herself; agents connect through OAuth
+POST /registrations/{token}/cancel	customer	todo: cancel her booking
+POST /reports/producer-info	-	no: a report to the site's moderators is a person's own judgment; an agent filing it invites false reports
+POST /reports/review	-	no: a report to the site's moderators is a person's own judgment; an agent filing it invites false reports
+POST /reports/{kind}/{item_id}	-	no: a report to the site's moderators is a person's own judgment; an agent filing it invites false reports
+POST /rescue/offers	owner	tool: create_rescue_bag
+POST /rescue/offers/{offer_id}/cancel	owner	tool: cancel_rescue_bag
+POST /rescue/orders	customer	todo: reserve a surprise bag
+POST /rescue/orders/{order_id}/cancel	customer	todo: cancel her surprise bag
+POST /rescue/orders/{order_id}/handed	owner	todo: mark a surprise bag handed over
+POST /rescue/orders/{order_id}/no-show	owner	todo: mark a surprise-bag no-show
+POST /rescue/orders/{order_id}/no_show	owner	todo: mark a surprise-bag no-show (old spelling of the same route)
+POST /rescue/orders/{order_id}/paid	owner	todo: mark a surprise bag paid
+POST /rescue/orders/{order_id}/review	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
+POST /reviews/{review_id}/reply/suggest	owner	no: an AI helper inside a dashboard form; a connected agent writes the text itself and saves it with the page and product tools
+POST /staff-invites/accept	-	no: gives or removes access to the account or business; a security step the person does herself
+POST /staff-invites/preview	-	no: gives or removes access to the account or business; a security step the person does herself
+POST /upload/avatar	customer	no: her own profile photo, picked from her phone
+POST /upload/image	owner	todo: photos of the page and products (an agent needs a way to hand over an image, e.g. a URL)
+POST /upload/kashrut-cert	owner	no: kashrut is shown only from a certificate a person checked; an agent may never claim it (fraud law, kashrut rule 27/11)
+POST /upload/owner-photo	owner	todo: the owner's own photo («מאחורי העסק»)
+POST /upload/person-photo/orders	customer	no: a photo for a custom order, picked from her phone and sent with the order
+POST /upload/request-photo	customer	no: a tip about a business, read by a person; low value through an agent
+POST /upload/review-photo	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
+POST /users/me/favorites-share	customer	no: a public link to her list that she shares herself
+POST /users/me/favorites/{producer_id}	customer	todo: add a favourite business
+POST /users/me/saved/{item_type}/{item_id}	customer	todo: save an item
+POST /users/me/verify-phone	customer	no: gives or removes access to the account or business; a security step the person does herself
+POST /users/me/verify-phone/confirm	customer	no: gives or removes access to the account or business; a security step the person does herself
+POST /webhook/resend	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /webhook/whatsapp	-	no: the plumbing of the agents and webhooks themselves, not a feature of the site
+POST /weekly-summary/unsubscribe	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+POST /weekly-summary/unsubscribe/one-click	-	no: a one-tap link from an email; it changes what reaches the person, so she does it herself
+PUT /events/{event_id}	owner	tool: update_event
+PUT /experiences/{experience_id}	owner	tool: update_workshop
+PUT /producers/me	owner	partial: update_page_details, update_business_profile, update_opening_hours — the fields in PAGE_UNDECIDED, tests/test_meh2109_owner_mcp_write_parity.py (photos, delivery areas, categories)
+PUT /producers/me/dismissed-hints	owner	no: state of the dashboard screen itself (what was dismissed, how it looks), not data of the business
+PUT /producers/me/faqs/{faq_id}	owner	tool: save_faq
+PUT /producers/me/google-profile	owner	todo: link the Google business profile
+PUT /producers/me/kashrut-none	owner	todo: say the business has no kashrut certificate (a «no», never a «yes»)
+PUT /producers/me/locations/{location_id}	owner	tool: save_location, update_opening_hours — a street address and pin are set in the dashboard
+PUT /producers/me/option-groups/{group_id}	owner	tool: save_addon_group
+PUT /producers/me/option-groups/{group_id}/options/{option_id}/stock	owner	tool: set_addon_stock
+PUT /producers/me/option-groups/{group_id}/products	owner	tool: save_addon_group
+PUT /producers/me/order-settings	owner	tool: update_order_settings
+PUT /producers/me/order-windows	owner	tool: set_order_times
+PUT /producers/me/product-groups	owner	tool: save_sections
+PUT /producers/me/product-groups/assign	owner	tool: arrange_products
+PUT /producers/me/product-order	owner	tool: arrange_products
+PUT /producers/me/product-orders/customers/note	owner	no: a note about one named person, and the names stay in the dashboard (Sapir 27/12)
+PUT /producers/me/product-orders/{order_id}/lines	owner	tool: edit_order_items
+PUT /producers/me/product-orders/{order_id}/owner-note	owner	todo: her private note on an order
+PUT /producers/me/products/{product_id}	owner	tool: update_product, update_product_settings — photo and the health and kashrut claims stay in the dashboard
+PUT /producers/me/products/{product_id}/group	owner	tool: arrange_products
+PUT /producers/me/products/{product_id}/multi-buy	owner	no: a discount of hers; she sets it in the dashboard, where she sees what is left after her costs
+PUT /producers/me/products/{product_id}/ordering	owner	tool: update_product_settings
+PUT /producers/me/products/{product_id}/quantity-discounts	owner	no: a discount of hers; she sets it in the dashboard, where she sees what is left after her costs
+PUT /producers/me/products/{product_id}/sale	owner	no: a discount of hers; she sets it in the dashboard, where she sees what is left after her costs
+PUT /producers/me/punch-card	owner	tool: update_punch_card
+PUT /producers/me/rescue/locations/{location_id}/schedule	owner	todo: set the weekly surprise-bag schedule
+PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}	owner	todo: skip one day of the schedule
+PUT /producers/me/rescue/offers/{offer_id}/donated	owner	todo: mark leftovers donated
+PUT /producers/me/rescue/schedules/skip-range	owner	todo: skip several days (a vacation)
+PUT /producers/me/rescue/typical-items	owner	todo: what a bag usually holds
+PUT /producers/me/social-consent	owner	no: consent to appear in Mehamakor's social posts must be her own click
+PUT /producers/me/video	owner	tool: set_page_video
+PUT /producers/{producer_id}/slot-alert	customer	todo: tell me when an order slot opens
+PUT /products/{product_id}/option-groups	owner	tool: save_addon_group
+PUT /products/{product_id}/restock-request	customer	todo: tell me when a product is back
+PUT /products/{product_id}/variants	owner	tool: set_product_sizes
+PUT /reviews/{review_id}/reply	owner	tool: reply_to_review
+PUT /users/me/cart-reminder	customer	no: notification settings decide what reaches her; she sets them herself
+PUT /users/me/favorites/{producer_id}/alerts	customer	no: notification settings decide what reaches her; she sets them herself
+PUT /users/me/locale	customer	no: remembers the language she reads the site in; an agent already writes in hers
+PUT /users/me/saved-carts/{producer_id}	customer	no: the site's own basket between visits; an agent sends the order in one step with send_order

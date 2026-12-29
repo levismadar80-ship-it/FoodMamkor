@@ -39,7 +39,7 @@ vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 // MEH-1774: this suite pulls use-home-page transitively (HomeProducersGrid
 // imports LOAD_MORE_CAP from it), and that module now imports the locale-aware
 // router. Stub it so next-intl's ESM createNavigation never loads under vitest.
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/" }));
 
 const heroProps = {
   fridayMode: false,
@@ -100,12 +100,10 @@ describe("Home producers footer", () => {
   });
 });
 
-// MEH-3080 (11/12, first screen): the grid takes two slots from the page —
-// the one location control above the list, and the trust band after the
-// first row of cards (four: one row on desktop, two rows of two on a phone).
+// The one location control above the list (MEH-3080), and «עכשיו בעונה» as one
+// row after the first eight businesses (ADR-046, Sapir 28/12/2026).
 describe("HomeProducersGrid slots (MEH-3080)", () => {
   const list = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `עסק ${i}`, slug: `p${i}` }));
-  const band = <div data-testid="band" />;
   const control = <div data-testid="control" />;
 
   it("puts location before the filter button in the same row", () => {
@@ -118,39 +116,65 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     expect(location.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("puts the band after the 4th card and before the 5th, once, spanning the row", () => {
-    const p = list(8);
-    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} afterFirstRow={band} />);
-    expect(screen.getAllByTestId("band")).toHaveLength(1);
-    const cards = screen.getAllByTestId("card");
-    const b = screen.getByTestId("band");
-    expect(cards[3].compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(b.compareDocumentPosition(cards[4]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(b.parentElement.className).toContain("col-span-2");
-    expect(b.parentElement.className).toContain("lg:col-span-4");
+  const season = (n) => list(n).map((p) => ({ ...p, id: `s${p.id}` }));
+  const row = () => screen.getByTestId("home-seasonal-now");
+  const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  /** The list's own cards, without the row's. */
+  const cards = () => screen.getAllByTestId("card").filter((el) => !row().contains(el));
+
+  it.each([8, 12])("the whole list, %i businesses: the row stands once after the 8th, across the grid", (n) => {
+    const p = list(n);
+    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} inSeason={season(3)} />);
+    expect(screen.getAllByTestId("home-seasonal-now")).toHaveLength(1);
+    expect(cards()).toHaveLength(n);
+    expect(follows(cards()[7], row())).toBe(true);
+    expect(cards().slice(8).every((card) => follows(row(), card))).toBe(true);
+    expect(screen.getByTestId("home-producers-grid")).toContainElement(row());
+    expect(screen.getByTestId("home-season-slot")).toHaveClass("col-span-full");
   });
 
-  it("with fewer than 4 cards the band still shows once, after the list", () => {
-    const p = list(3);
-    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} afterFirstRow={band} />);
-    expect(screen.getAllByTestId("band")).toHaveLength(1);
-    const cards = screen.getAllByTestId("card");
-    expect(cards[2].compareDocumentPosition(screen.getByTestId("band")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it.each([0, 2])("%i businesses in season: no row and no empty slot in the list", (n) => {
+    const p = list(12);
+    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} inSeason={season(n)} />);
+    expect(screen.queryByTestId("home-seasonal-now")).toBeNull();
+    expect(screen.queryByTestId("home-season-slot")).toBeNull();
   });
 
-  // Review of PR #6408: the band sat after the skeleton, then jumped into the
-  // grid when the cards came. It takes the same slot in the skeleton now.
-  it("while the list loads, the band holds its slot in the skeleton: after the 4th card, spanning the row", () => {
-    render(<HomeProducersGrid {...gridProps} producersLoading visibleProducers={[]} afterFirstRow={band} />);
-    expect(screen.getAllByTestId("band")).toHaveLength(1);
-    const b = screen.getByTestId("band");
-    const skeleton = b.parentElement.parentElement;
-    const cells = Array.from(skeleton.children).filter((el) => el.tagName === "DIV");
-    expect(cells.indexOf(b.parentElement), "four skeleton cards before it").toBe(4);
+  it("fewer than 8 businesses: the row follows the list", () => {
+    const p = list(7);
+    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} inSeason={season(3)} />);
+    expect(screen.getAllByTestId("home-seasonal-now")).toHaveLength(1);
+    expect(screen.getByTestId("home-producers-grid")).not.toContainElement(row());
+    expect(follows(cards()[6], row())).toBe(true);
+  });
+
+  it("a filtered list is not cut in the middle: the row follows it, and only once its results are in", () => {
+    const p = list(12);
+    const props = { ...gridProps, producers: p, visibleProducers: p, inSeason: season(3) };
+    const { rerender } = render(<HomeProducersGrid {...props} />);
+    const inList = () => screen.getByTestId("home-producers-grid").contains(row());
+    // The old results stay on screen while the new ones load, so the row stays too.
+    rerender(<HomeProducersGrid {...props} cityActive="חיפה" producersLoading />);
+    expect(inList()).toBe(true);
+    rerender(<HomeProducersGrid {...props} cityActive="חיפה" />);
+    expect(inList()).toBe(false);
+    expect(follows(cards()[11], row())).toBe(true);
+    rerender(<HomeProducersGrid {...props} />);
+    expect(inList()).toBe(true);
+  });
+
+  // Review of PR #6408: a block that sat after the skeleton jumped into the
+  // grid when the cards came. It takes the same slot in the skeleton.
+  it("while the list loads, the row holds its slot in the skeleton: after the 8th card", () => {
+    render(<HomeProducersGrid {...gridProps} producersLoading visibleProducers={[]} inSeason={season(3)} />);
+    expect(screen.getAllByTestId("home-seasonal-now")).toHaveLength(1);
+    const slot = row().parentElement;
+    const cells = Array.from(slot.parentElement.children).filter((el) => el.tagName === "DIV");
+    expect(cells.indexOf(slot), "eight skeleton cards before it").toBe(8);
     // Train 11: the skeleton is one first page (HOME_FIRST_PAGE, #6406).
-    expect(cells.length - 5, "the rest of the first page after it").toBe(HOME_FIRST_PAGE - 4);
-    expect(b.parentElement.className).toContain("col-span-2");
-    expect(b.parentElement.className).toContain("lg:col-span-4");
-    expect(skeleton.className).toContain("grid-cols-2");
+    expect(cells.length - 9, "the rest of the first page after it").toBe(HOME_FIRST_PAGE - 8);
+    expect(slot).toHaveClass("col-span-full");
+    expect(slot.parentElement).toHaveClass("grid-cols-2");
   });
+
 });

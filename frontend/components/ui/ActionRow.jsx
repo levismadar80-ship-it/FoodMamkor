@@ -20,6 +20,10 @@
  *           0) a table cell beside a long title squeezed the buttons under
  *           their own words, which ran over each other (200% text, MEH-4883). Not `inline-grid`: that put the row on the same line
  *           as a text button before it, with no gap (special hours, MEH-4467).
+ *           In a table cell (from `md`, where the rows stop being cards) the row
+ *           also holds its own width: `auto-cols-fr` lets a column shrink to
+ *           nothing, so a table with many columns cut the labels (admin
+ *           experiences at 1024). The table's box scrolls sideways instead.
  * Related:  components/dashboard/options/OptionGroupsPanel.jsx,
  *           components/ProductOrganizer.jsx
  * History:  MEH-4606 (creation, from Sapir's 11/12 screenshot of the add-ons
@@ -39,7 +43,7 @@ export default function ActionRow({ children, className = "", ...rest }) {
   return (
     <div
       data-action-row=""
-      className={`grid grid-cols-1 gap-2 sm:w-fit sm:grid-cols-none sm:grid-flow-col sm:auto-cols-[minmax(min-content,1fr)] sm:gap-3 sm:self-start sm:justify-self-start ${className}`}
+      className={`grid grid-cols-1 gap-2 sm:w-fit sm:grid-cols-none sm:grid-flow-col sm:auto-cols-[minmax(min-content,1fr)] sm:gap-3 sm:self-start sm:justify-self-start md:[td>&]:min-w-max ${className}`}
       {...rest}
     >
       {children}

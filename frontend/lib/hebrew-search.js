@@ -9,11 +9,13 @@
  *           the rules); __tests__/fixtures/hebrew-variants.json is read by the
  *           tests of both sides, so a change to one side fails the other.
  */
+import SHARED from "@/lib/server-constants.json";
+
 const PREFIXES = "הבלמשכו";
 const FINAL = { "כ": "ך", "מ": "ם", "נ": "ן", "פ": "ף", "צ": "ץ" };
-const MIN_LEN = 4;
+const MIN_LEN = SHARED.search_stem_min_letters;
 const REGULAR = Object.fromEntries(Object.entries(FINAL).map(([regular, final]) => [final, regular]));
-const MAX_VARIANTS = 10;
+const MAX_VARIANTS = SHARED.search_max_variants;
 /** The other number is not a suffix away (_IRREGULAR_FORMS on the server). @type {Record<string, string[]>} */
 const IRREGULAR = { "סדנאות": ["סדנה", "סדנת"], "שווקים": ["שוק"], "שוק": ["שווק"], "חלות": ["חלה"], "יינות": ["יין"], "יין": ["יינות"], "עופות": ["עוף"], "עוף": ["עופות"], "שום": [] };
 

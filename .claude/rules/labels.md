@@ -131,7 +131,7 @@ before it ships, in the card and the PR body. ✱ = a machine holds it.
    must match (`tests/test_meh4354_badge_registry.py` in pytest, and
    `BadgeCodeRegistrySync.test.js` in vitest, so a frontend-only PR runs it too).
 5. **Does it tell businesses apart?** Nearly every business would hold it →
-   no badge (MEH-1846). No business would → wait until one needs it.
+   no badge (MEH-1846); in one list: DESIGN.md «Status pills». No business would → wait until one needs it.
 6. **Is any word or claim off-limits?** Nutrition, «אורגני», health claims are
    checked against the standard or the law (MEH-2047, MEH-1259); the brand's
    forbidden words apply.

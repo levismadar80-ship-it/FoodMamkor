@@ -54,7 +54,7 @@ vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNav
 vi.mock("@phosphor-icons/react", () => ({
   ShoppingBag: () => null, ShoppingCartSimple: () => null, // the cart button (MEH-4821)
   UsersThree: () => null, ShoppingBagOpen: () => null, Tag: () => null,
-  Compass: (props) => <span data-testid="icon-compass" {...props} />,
+  House: (props) => <span data-testid="icon-house" {...props} />,
   MapTrifold: (props) => <span data-testid="icon-map" {...props} />,
   Flower: (props) => <span data-testid="icon-flower" {...props} />,
   CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
@@ -87,19 +87,20 @@ describe("BottomNav pointer-events shield (MEH-1253)", () => {
     expect(wrapper.className).toMatch(/(^|\s)z-bottom-nav(\s|$)/);
   });
 
-  it("re-enables events on the <nav> pill with pointer-events-auto", () => {
+  it("re-enables events on the pill and the cart, and not on the gap between them", () => {
     const { container } = render(<BottomNav />);
     const nav = container.querySelector("nav");
     expect(nav).not.toBeNull();
-    expect(nav.className).toMatch(/\bpointer-events-auto\b/);
-    // The nav element itself is not accidentally also -none.
-    expect(nav.className).not.toMatch(/\bpointer-events-none\b/);
+    expect(nav.className).not.toMatch(/\bpointer-events-auto\b/);
+    const parts = [...nav.children].filter((el) => !el.hidden);
+    expect(parts).toHaveLength(2);
+    for (const part of parts) expect(part).toHaveClass("pointer-events-auto");
   });
 
   it("keeps interactive tabs inside the pointer-events-auto <nav> subtree", () => {
     const { container } = render(<BottomNav />);
     const nav = container.querySelector("nav");
-    // The two core route links + the account-toggle button live inside <nav>, so
+    // The route links + the account-toggle button live inside <nav>, so
     // nothing interactive is stranded in the pointer-events-none band.
     expect([...nav.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"))).toEqual(["/", "/map", "/cart"]);
     expect(nav.querySelector('button[aria-haspopup="dialog"]')).not.toBeNull();

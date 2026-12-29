@@ -26,6 +26,35 @@ const EXEMPT_PULSE = {
   "components/ChatWidget.jsx": "the three typing dots while the assistant answers",
 };
 
+// MEH-4316: a loader made of SkeletonBlocks says when it is slow (`watch`).
+// These stay quiet, each for its reason.
+const QUIET = {
+  "app/[locale]/cart/CartClient.jsx": "waits for the script, not for a request",
+  "app/[locale]/home/HomeOrderAgain.jsx": "a strip the home page can do without",
+  "components/ProducerStrip.jsx": "a strip the page can do without",
+  "components/FridayDeliveryStrip.jsx": "a strip the page can do without",
+  "app/[locale]/map/MapClient.jsx": "the list beside the map speaks",
+  "app/[locale]/map/components/MapPane.jsx": "the list beside the map speaks",
+  "components/MiniMapLazy.jsx": "a small map inside a page",
+  "components/HomepageMiniMap.jsx": "a small map inside a page",
+  "components/HomepageMiniMapSkeleton.jsx": "a small map inside a page",
+  "components/MapBottomSheet.jsx": "its list calls useSlowLoading",
+  "components/CartReminderSetting.jsx": "one switch",
+  "components/dashboard/orders/OrdersPushRow.jsx": "one switch",
+};
+
+// The same for a spinner drawn outside ui/Button and ui/Pressable.
+const QUIET_SPINNER = {
+  "app/[locale]/login/LoginClient.jsx": "says «נכנסים» beside it",
+  "app/[locale]/register/producer/steps/ConsentSubmit.jsx": "says what it does beside it",
+  "app/[locale]/home/HomeLocationControl.jsx": "waits for the location permission",
+  "components/LocationQuickActions.jsx": "waits for the location permission",
+  "components/PasskeyLoginButton.jsx": "waits for the person's finger or face",
+  "app/[locale]/map/components/MapPane.jsx": "the list beside the map speaks",
+  "components/PasswordInput.jsx": "a check beside the field, with its words",
+  "components/ReviewPhotoPicker.jsx": "says the picture is uploading beside it",
+};
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -76,6 +105,23 @@ describe("LoadingGuard (MEH-3068)", () => {
       .filter((f) => /animate-spin/.test(f.src))
       .map((f) => f.rel);
     expect(offenders).toEqual([]);
+  });
+
+  it("a loader made of SkeletonBlocks says when it is slow", () => {
+    const blocks = files.filter((f) => f.rel !== SKELETON_OWNER && /<SkeletonBlock\b/.test(f.src));
+    expect(blocks.length).toBeGreaterThan(20);
+    const silent = blocks
+      .filter((f) => !/<SkeletonBlock\b[^>]*\swatch\b|useSlowLoading\(/.test(f.src))
+      .map((f) => f.rel);
+    expect(silent.filter((rel) => !QUIET[rel])).toEqual([]);
+    for (const rel of Object.keys(QUIET)) expect(byRel[rel]).toMatch(/<SkeletonBlock\b/);
+  });
+
+  it("a spinner that says nothing beside it says when it is slow", () => {
+    const silent = files
+      .filter((f) => f.rel !== SPIN_OWNER && /<ButtonSpinner\b/.test(f.src) && !/<SlowLoadingWatch\b/.test(f.src))
+      .map((f) => f.rel);
+    expect(silent.sort()).toEqual(Object.keys(QUIET_SPINNER).sort());
   });
 
   it("ui/Button's loading state is ButtonSpinner", () => {

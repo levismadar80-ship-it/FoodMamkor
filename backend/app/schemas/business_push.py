@@ -56,6 +56,15 @@ class PushSignOut(PushEndpoint):
     account_id: UUID | None = None
 
 
+class LogoutAllIn(BaseModel):
+    """The optional body of /auth/logout-all-devices: this browser's push
+    address, so its order notifications stay on while every other device's end."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    keep_endpoint: str | None = Field(None, max_length=ENDPOINT_MAX)
+
+
 class PushSubscriptionIn(PushEndpoint):
     """The browser's subscription. `expirationTime` comes with toJSON() and
     is not kept (the push services send null, and a 410 says when it ends)."""

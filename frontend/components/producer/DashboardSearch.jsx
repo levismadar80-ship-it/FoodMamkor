@@ -192,7 +192,7 @@ function SuggestedGuides({ close }) {
             </li>
           ))
           : Array.from({ length: SUGGESTED_GUIDES }, (_, row) => (
-            <li key={row} className="flex min-h-touch items-center" aria-hidden="true"><SkeletonBlock className="h-4 w-40 rounded-sm" /></li>
+            <li key={row} className="flex min-h-touch items-center" aria-hidden="true"><SkeletonBlock watch={row === 0} className="h-4 w-40 rounded-sm" /></li>
           ))}
       </ul>
     </section>

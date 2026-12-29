@@ -29,6 +29,13 @@ function who(event, t) {
   return t(`who_${event.actor}`);
 }
 
+/** A change of the products keeps the status, so the step is named for what it is.
+ * @param {any} event @param {(key: string) => string} t @param {(key: string) => string} tStatus */
+function stepTitle(event, t, tStatus) {
+  if (event.edit_note) return t(event.late ? "late" : "edited");
+  return event.to_status === "pending" ? t("created") : tStatus(event.to_status);
+}
+
 /** @param {{ events: any[] }} props */
 function HistoryRows({ events }) {
   const t = useTranslations("dashboard.producer.orders.history");
@@ -44,8 +51,9 @@ function HistoryRows({ events }) {
       {events.map((event, index) => (
         <TimelineStep
           key={`${event.at}-${index}`}
-          title={event.to_status === "pending" ? t("created") : tStatus(event.to_status)}
+          title={stepTitle(event, t, tStatus)}
         >
+          {event.edit_note && <p data-testid="order-history-edit">{isolate(event.edit_note)}</p>}
           <p className="text-xs text-fg-muted" data-testid="order-history-meta">
             {t("meta", { who: who(event, t), when: isolate(`${dayLabel(event.at, locale)}, ${hhmm(event.at)}`) })}
           </p>

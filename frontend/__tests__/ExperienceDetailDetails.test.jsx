@@ -107,6 +107,14 @@ describe("MEH-2476 — experience details", () => {
     expect(screen.getByTestId("experience-place").textContent).toContain(he.experiences.new.location_home);
   });
 
+  it.each([
+    ["הרצל 5, חיפה", 1],
+    ["הרצל 5", 1],
+  ])("MEH-4467: with the address «%s» the city is said once", async (address, times) => {
+    await renderWith({ location_type: "public", address, city: "חיפה" });
+    expect(screen.getByTestId("experience-place").textContent.split("חיפה").length - 1).toBe(times);
+  });
+
   it("host with an approved business: her business is linked and WhatsApp reaches her", async () => {
     await renderWith({
       host: {

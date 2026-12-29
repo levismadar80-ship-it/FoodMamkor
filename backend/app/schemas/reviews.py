@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 from app.services.sanitization import sanitize_text
-from app.services.review_photos import MAX_REVIEW_PHOTOS  # MEH-3034
+from app.limits import MAX_REVIEW_PHOTOS  # MEH-3034
 from app.schemas.schemas import (
     _min_letters_validator,
 )

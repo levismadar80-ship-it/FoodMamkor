@@ -4,7 +4,7 @@
 /**
  * Module:   RescueFilterSheet
  * Purpose:  What the /rescue «סינון» panel holds, inside the FilterSheet of
- *           every list page: pickup day as one choice, kosher and vegan as
+ *           every list page: pickup day and pickup hours as one choice each, kosher and vegan as
  *           selection buttons (the kinds of bag stand on the page's row,
  *           RescueList), and on a phone the sort. The button that opens it is
  *           in the header's bar, as on every list page (Sapir 26/12).
@@ -14,6 +14,7 @@
  * Related:  components/FilterSheet.jsx (the panel) ·
  *           components/ui/PillChoice.jsx · components/FilterOption.jsx.
  * History:  rescue-filters (creation, 04/12/2026; replaced the chip row).
+ *           27/12/2026 (Sapir): pickup hours.
  */
 
 import dynamic from "next/dynamic";
@@ -24,13 +25,13 @@ import {
   Cheese,
   ForkKnife,
 } from "@phosphor-icons/react";
-import FilterOption from "@/components/FilterOption";
+import FilterOption, { FilterOptionList } from "@/components/FilterOption";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate";
 import { optionalChunk } from "@/lib/optional-chunk";
-import { RESCUE_FILTERS, setDay } from "@/lib/rescue-filters";
+import { PICKUP_HOURS, RESCUE_FILTERS, pickOne } from "@/lib/rescue-filters";
 import { toggleInSet } from "@/lib/toggle-in-set";
 
 const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
@@ -42,6 +43,7 @@ export const TYPE_ICONS = {
   produce: Carrot,
 };
 const DAY_KEYS = ["today", "tomorrow"];
+const HOUR_KEYS = PICKUP_HOURS.map((range) => range.key);
 const DIET_KEYS = ["kosher", "vegan"];
 
 /** The kinds of bag on the row under the header; the rest stays in the sheet
@@ -59,6 +61,11 @@ export function useRescueFilterLabel() {
     if (key === "tomorrow") return tDay("when_tomorrow");
     if (key === "vegan") return tAxes("vegan_all.label");
     if (key === "produce") return tChips("produce");
+    const hours = PICKUP_HOURS.find((range) => range.key === key);
+    // Isolated, so «12:00–16:00» reads from the early hour in Hebrew too
+    // (as pickupTimes in lib/rescue.js).
+    if (hours?.from && hours.until) return `\u2066${hours.from}–${hours.until}\u2069`;
+    if (hours) return hours.until ? t("hours_until", { until: hours.until }) : t("hours_from", { from: hours.from ?? "" });
     return t(key);
   };
 }
@@ -72,13 +79,18 @@ function shownKeys({ keys, counts, active }) {
   }).map((c) => c.key);
 }
 
-/** The day and diet choices that match a bag (or are picked): what the panel holds.
+/** The day, hour and diet choices that match a bag (or are picked): what the panel holds.
  * @param {Record<string, number>} counts @param {Set<string>} active */
 export function rescueSheetKeys(counts, active) {
   const dayKeys = shownKeys({ keys: DAY_KEYS, counts, active });
   // One day only (every bag is today's) is the same as «הכל»: no day group.
   const days = dayKeys.length > 1 || DAY_KEYS.some((key) => active.has(key)) ? dayKeys : [];
-  return { days, diets: shownKeys({ keys: DIET_KEYS, counts, active }) };
+  // Hours: only when picking one would leave some bag out. Two bags at the
+  // same hour have nothing to choose between.
+  const hourKeys = shownKeys({ keys: HOUR_KEYS, counts, active });
+  const narrows = hourKeys.length > 1 && hourKeys.some((key) => counts[key] < counts.any_hours);
+  const hours = narrows || HOUR_KEYS.some((key) => active.has(key)) ? hourKeys : [];
+  return { days, hours, diets: shownKeys({ keys: DIET_KEYS, counts, active }) };
 }
 
 /**
@@ -90,9 +102,10 @@ export default function RescueFilterSheet({ counts, active, resultCount, onChang
   const t = useTranslations("rescue.list.filters");
   const tList = useTranslations("rescue.list");
   const label = useRescueFilterLabel();
-  const { days, diets } = rescueSheetKeys(counts, active);
+  const { days, hours, diets } = rescueSheetKeys(counts, active);
   const toggle = (/** @type {string} */ key) => onChange(toggleInSet(active, key));
   const day = DAY_KEYS.find((key) => active.has(key)) || "all";
+  const hour = HOUR_KEYS.find((key) => active.has(key)) || "all";
 
   return (
     <FilterSheet open onClose={onClose} onClearAll={onClear} resultCount={resultCount} resultKind="bags"
@@ -110,20 +123,36 @@ export default function RescueFilterSheet({ counts, active, resultCount, onChang
                 { value: "all", label: t("all") },
                 ...days.map((key) => ({ value: key, label: label(key) })),
               ]}
-              onChange={(v) => onChange(setDay(active, /** @type {"all"|"today"|"tomorrow"} */ (v)))}
+              onChange={(v) => onChange(pickOne(active, "day", v))}
               testId="rescue-filters-day"
+            />
+          </FilterSheetSection>
+        )}
+
+        {hours.length > 0 && (
+          <FilterSheetSection title={t("group_hours")}>
+            <PillChoice
+              hideLabel
+              label={t("group_hours")}
+              value={hour}
+              options={[
+                { value: "all", label: t("all") },
+                ...hours.map((key) => ({ value: key, label: label(key) })),
+              ]}
+              onChange={(v) => onChange(pickOne(active, "hours", v))}
+              testId="rescue-filters-hours"
             />
           </FilterSheetSection>
         )}
 
         {diets.length > 0 && (
           <FilterSheetSection title={t("group_diet")}>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2">
+            <FilterOptionList>
               {diets.map((key) => (
                 <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
                   testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
               ))}
-            </div>
+            </FilterOptionList>
             {diets.includes("kosher") && (
               <p id="rescue-kosher-note" className="text-xs text-fg-muted">{t("kosher_note")}</p>
             )}

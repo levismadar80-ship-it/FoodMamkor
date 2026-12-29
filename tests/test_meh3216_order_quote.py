@@ -9,7 +9,6 @@ from app.config import settings
 from app.models.models import DeliveryArea
 from app.models.product_orders import ProductOrder
 from app.services import product_order_create as create_module
-from app.services import product_order_delivery as delivery
 from tests.test_meh3263_order_route import Shop
 
 
@@ -51,6 +50,8 @@ def test_a_pickup_quote_prices_from_the_db_and_writes_nothing(client, db, flag_o
         "total_agorot": 2 * 2800 + 13000,
         "has_estimate": True,
         "free_above_agorot": None,  # MEH-4857: nothing to waive on a pickup
+        "takes_expected_total": True,
+        "deal_saving_agorot": 0,  # no «3 ב-100» deal on these products
     }
     assert db.query(ProductOrder).count() == 0
 
@@ -80,7 +81,7 @@ def test_a_city_the_business_does_not_serve_is_refused_in_hebrew(client, db, fla
     # cities and pickup instead of a dead end.
     assert res.json()["detail"] == {
         "code": "city_not_served",
-        "message": delivery.CITY_NOT_SERVED_DETAIL,
+        "message": "בית העסק לא עושה משלוחים לעיר הזאת",
         "params": {},
     }
 

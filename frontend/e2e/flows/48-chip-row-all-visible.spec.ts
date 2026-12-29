@@ -45,9 +45,9 @@ import { israelToday } from "../../lib/israel-date";
  *  two. Counted in frames, not milliseconds (testing.md, MEH-2972). */
 const SETTLE_FRAMES = 20;
 
-/** The reset chip: «הכל» on /events and /favorites, «כל הקטגוריות» on
- *  /producers (filters.category_all). Always the row's first chip. */
-const ALL_LABEL = /^(הכו?ל|כל הקטגוריות)/;
+/** The reset chip: «הכול» on every row (one word since 28/12; on
+ *  /producers filters.category_all_short). Always the row's first chip. */
+const ALL_LABEL = /^הכו?ל/;
 
 type RowGeometry = {
   overflow: boolean;
@@ -177,7 +177,7 @@ test.describe("MEH-3153 — «הכל» is visible right after load", () => {
     await emulateRtlResnap(page);
   });
 
-  test("/producers: «כל הקטגוריות» is in view", async ({ page }) => {
+  test("/producers: «הכול» is in view", async ({ page }) => {
     await page.goto("/producers");
     const g = await settledGeometry(page);
     // Real data (no stub): the row overflows only when the feed holds enough

@@ -44,6 +44,7 @@ from app.schemas.schemas import (
     DeliveryWaitlistOut,
     DeliveryWaitlistHostConfirmIn,
     DeliveryWaitlistUnsubscribeIn,
+    HolidayOrderByOut,
     ItemClickIn,
     ProducerDetailOut,
     ProducerListOut,
@@ -63,6 +64,7 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.buyer_language import SiteLocale, known_language  # MEH-4467
 from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
@@ -70,6 +72,8 @@ from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
+from app.services.holiday_order_by import MAX_IDS as HOLIDAY_ORDER_BY_MAX_IDS
+from app.services.holiday_order_by import holiday_order_by  # MEH-4870
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     is_business,
@@ -300,6 +304,12 @@ def list_producers(
     # MEH-4360: «התאמה אישית» — repeatable ?allergen_free=peanuts&allergen_free=sesame.
     # At least one product declared free of ALL of them (allergens.py codes).
     allergen_free: list[str] | None = Query(None),
+    # MEH-4467: conditions in services/listing_extra_filters.py. Only `true`
+    # filters. price_up_to: a public product priced up to 30 or 50 shekels.
+    delivery_nationwide: bool | None = None,
+    accessible_entrance: bool | None = None,
+    well_rated: bool | None = None,
+    price_up_to: int | None = None,
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
@@ -400,6 +410,7 @@ def list_producers(
         delivery_day=delivery_day,
         delivery_days=delivery_days,
         allergen_free=allergen_free,
+        price_up_to=price_up_to,
     )
     validate_order_date(order_date)  # MEH-4074
     validate_order_date(available_on)
@@ -440,6 +451,10 @@ def list_producers(
         open_for_orders_now=open_for_orders_now,  # MEH-1881
         site_orders=site_orders,  # MEH-4000
         allergen_free=allergen_free,  # MEH-4360
+        delivery_nationwide=delivery_nationwide,  # MEH-4467
+        accessible_entrance=accessible_entrance,
+        well_rated=well_rated,
+        price_up_to=price_up_to,
         order_date=order_date,  # MEH-4074
         available_on=available_on,
         city=city,
@@ -552,6 +567,19 @@ def random_producer(
     promises a business the visitor could have found by browsing.
     """
     return random_catalog_producer(db)  # MEH-3559
+
+
+# MEH-4870: declared before /producers/{producer_id}, like the routes above.
+@router.get("/producers/holiday-order-by", response_model=dict[str, HolidayOrderByOut])
+@limiter.limit("120/minute", key_func=public_read_key)
+def get_holiday_order_by(
+    request: Request,
+    holiday: date,
+    id: list[UUID] = Query(..., max_length=HOLIDAY_ORDER_BY_MAX_IDS),
+    db: Session = Depends(get_db),
+) -> dict[str, dict[str, Any]]:
+    """When each business on a holiday page stops taking orders for it."""
+    return holiday_order_by(db, id, holiday, datetime.now(timezone.utc))
 
 
 @router.get("/producers/by-slug/{slug}", response_model=ProducerDetailOut)
@@ -849,6 +877,7 @@ def join_delivery_waitlist(
     background_tasks: BackgroundTasks,
     producer_id: UUID,
     data: DeliveryWaitlistIn,
+    locale: SiteLocale = None,
     db: Session = Depends(get_db),
     # MEH-1627: an ordinary form that can retry, so `_optional` (an expired
     # token is a 401 and the client refreshes), never `_lenient`.
@@ -869,7 +898,7 @@ def join_delivery_waitlist(
     require_human(request, "delivery_waitlist")
     # MEH-3537: the request's rules live in services/delivery_waitlist_requests.py.
     out, created = add_to_delivery_waitlist(
-        db, producer_id, data, current_user, background_tasks
+        db, producer_id, data, current_user, background_tasks, known_language(locale)
     )
     if not created:
         response.status_code = 200

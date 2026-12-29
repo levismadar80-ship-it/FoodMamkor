@@ -40,6 +40,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
+import { languageOf } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 import BusinessTagline from "./BusinessTagline";
 
@@ -365,7 +366,7 @@ export default function ProducerHeader({
   const distanceLabel = distanceKm != null ? t("producers.distance_approx", { n: distanceKm }) : null;
   if (distanceLabel) {
     facts.push(
-      <span key="distance" dir={locale === "he" ? "rtl" : "ltr"} data-testid="producer-header-distance">
+      <span key="distance" dir={languageOf(locale).dir} data-testid="producer-header-distance">
         {distanceLabel}
       </span>,
     );
@@ -495,7 +496,19 @@ export default function ProducerHeader({
               className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current"
               aria-hidden="true"
             />
-            {statusLabel}
+            {/* The two halves wrap whole, so an hour is not left alone on a
+                second row; the dot is clipped at a row's start, as in the
+                facts line above. */}
+            <span className="overflow-x-clip">
+              <span className="-ms-3 flex flex-wrap">
+                {statusLabel?.split(" · ").map((half, i) => (
+                  <span key={half} className="relative ps-3 text-balance">
+                    {i > 0 && <span className="absolute start-0 w-3 text-center">{" · "}</span>}
+                    {half}
+                  </span>
+                ))}
+              </span>
+            </span>
           </span>
         </p>
       )}

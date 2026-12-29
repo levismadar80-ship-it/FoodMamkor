@@ -281,6 +281,23 @@ describe("EventEntryRow", () => {
     expect(screen.getByTestId("save-experience").getAttribute("data-id")).toBe("9");
     expect(screen.queryByTestId("save-event")).toBeNull();
   });
+
+  it("prints the month, except under a heading that names it (26/12)", () => {
+    const entry = toEventEntry(EVENT, "events", t);
+    const { unmount } = render(<EventEntryRow entry={entry} freeLabel="free" />);
+    expect(screen.getByText("נובמבר")).not.toHaveClass("sr-only");
+    unmount();
+    render(<EventEntryRow entry={entry} freeLabel="free" underMonth />);
+    expect(screen.getByText("נובמבר")).toHaveClass("sr-only");
+  });
+
+  it("draws no tag for «אחר», and still draws a real category", () => {
+    const { unmount } = render(<EventEntryRow entry={toEventEntry({ ...EVENT, category: "אחר" }, "events", t)} freeLabel="free" />);
+    expect(screen.queryByText("אחר")).toBeNull();
+    unmount();
+    render(<EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="free" />);
+    expect(screen.getByText("שוק")).toBeTruthy();
+  });
 });
 
 // MEH-4467: a full event is said on its row, by the rule of its sign-up button.
@@ -299,5 +316,51 @@ describe("«no places» on a row", () => {
   ])("%s", (_name, tab, row, shown) => {
     render(<EventEntryRow entry={toEventEntry(row, tab, t)} freeLabel="חינם" />);
     expect(Boolean(screen.queryByTestId("event-row-full"))).toBe(shown);
+  });
+});
+
+// Sapir 28/12/2026: said on the row, as Eventbrite, Meetup and Luma do.
+describe("EventEntryRow — few places, and today or tomorrow", () => {
+  const TODAY = "2026-11-06";
+  const row = (over, tab = "events") =>
+    render(<EventEntryRow entry={toEventEntry({ ...(tab === "events" ? EVENT : EXPERIENCE), ...over }, tab, t, TODAY)} freeLabel="חינם" />);
+
+  it.each([
+    ["1 left", { max_participants: 10, spots_left: 1 }, true],
+    ["3 left", { max_participants: 10, spots_left: 3 }, true],
+    ["4 left", { max_participants: 10, spots_left: 4 }, false],
+    ["none left", { max_participants: 10, spots_left: 0 }, false],
+    ["no limit", { max_participants: null, spots_left: null }, false],
+    ["no sign-up", { max_participants: 10, spots_left: 2, registration_method: "none" }, false],
+    ["cancelled", { max_participants: 10, spots_left: 2, is_active: false }, false],
+  ])("few places: %s", (_, over, said) => {
+    row(over);
+    expect(Boolean(screen.queryByTestId("event-row-few"))).toBe(said);
+  });
+
+  it("a workshop with dates leaves the count to its page", () => {
+    row({ max_participants: 10, spots_left: 2, sessions: [{ event_date: "2026-11-10", spots_left: 2 }] }, "experiences");
+    expect(screen.queryByTestId("event-row-few")).toBeNull();
+  });
+
+  it.each([
+    ["2026-11-06", "list.when_today"],
+    ["2026-11-07", "list.when_tomorrow"],
+    ["2026-11-08", null],
+    ["2026-11-05", null],
+  ])("the day %s is named %s", (event_date, name) => {
+    row({ event_date });
+    const near = screen.queryByTestId("event-row-near");
+    expect(near?.textContent ?? null).toBe(name);
+  });
+
+  it("a recurring workshop with no dates keeps the weekday", () => {
+    row({ event_date: TODAY }, "experiences");
+    expect(screen.queryByTestId("event-row-near")).toBeNull();
+  });
+
+  it("a caller that gives no day (a page made on the server) keeps the weekday", () => {
+    render(<EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="חינם" />);
+    expect(screen.queryByTestId("event-row-near")).toBeNull();
   });
 });

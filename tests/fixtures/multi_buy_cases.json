@@ -1,0 +1,21 @@
+{
+  "_about": "«3 ב-100»: what a quantity deal takes off a product's lines in one order. `unit` is the product's one regular price, `deal` its qty and set price (null = none), `steps` its percent steps (absent = none), `sizes` the price of each size (null = the product's; absent = no sizes), `lines` each line's qty, size and unit price with add-ons. Read by tests/test_product_multi_buy.py (services/product_multi_buy.py apply) and frontend/__tests__/MultiBuyShared.test.js (lib/order-cart.js multiBuySavingAgorot), so the order bar and the server can't disagree.",
+  "cases": [
+    {"name": "no deal", "unit": 2800, "deal": null, "lines": [{"qty": 3, "unit": 2800}], "discounts": [0], "saving": 0},
+    {"name": "one short of a set", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 2, "unit": 2800}], "discounts": [0], "saving": 0},
+    {"name": "exactly a set", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 3, "unit": 2800}], "discounts": [900], "saving": 900},
+    {"name": "a set and one more", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 4, "unit": 2800}], "discounts": [900], "saving": 900},
+    {"name": "two sets", "unit": 2800, "deal": {"qty": 3, "price_agorot": 7500}, "lines": [{"qty": 6, "unit": 2800}], "discounts": [1800], "saving": 1800},
+    {"name": "lines with different add-ons count together", "unit": 3500, "deal": {"qty": 3, "price_agorot": 10000}, "lines": [{"qty": 1, "unit": 3500}, {"qty": 2, "unit": 3800}], "discounts": [166, 334], "saving": 500},
+    {"name": "a saving is shared by quantity, no line is free", "unit": 1000, "deal": {"qty": 4, "price_agorot": 1000}, "lines": [{"qty": 1, "unit": 1000}, {"qty": 3, "unit": 1000}], "discounts": [750, 2250], "saving": 3000},
+    {"name": "percent: below the first step", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 4, "unit": 2800}], "discounts": [0], "saving": 0},
+    {"name": "percent: the first step takes it off every unit", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 5, "unit": 2800}], "discounts": [1400], "saving": 1400},
+    {"name": "percent: the higher step replaces the lower", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 10, "unit": 2800}], "discounts": [4200], "saving": 4200},
+    {"name": "percent: lines count together, add-ons keep their price", "unit": 3500, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 2, "unit": 3500}, {"qty": 3, "unit": 3800}], "discounts": [700, 1050], "saving": 1750},
+    {"name": "percent: rounds down to a whole agora", "unit": 999, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "lines": [{"qty": 5, "unit": 999}], "discounts": [499], "saving": 499},
+    {"name": "sizes: they count together, each saves on its own price", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "sizes": {"small": 2000, "big": 3500}, "lines": [{"qty": 3, "size": "small", "unit": 2000}, {"qty": 2, "size": "big", "unit": 3500}], "discounts": [600, 700], "saving": 1300},
+    {"name": "sizes: one with no price of its own takes the product's", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "sizes": {"small": 2000, "big": null}, "lines": [{"qty": 4, "size": "small", "unit": 2000}, {"qty": 1, "size": "big", "unit": 2800}], "discounts": [800, 280], "saving": 1080},
+    {"name": "sizes: the shares add up to the rounded whole", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "sizes": {"small": 1999, "big": 3333}, "lines": [{"qty": 2, "size": "small", "unit": 1999}, {"qty": 3, "size": "big", "unit": 3333}], "discounts": [399, 1000], "saving": 1399},
+    {"name": "sizes: a size's add-on keeps its price", "unit": 2800, "deal": null, "steps": [{"min_qty": 5, "percent": 10}, {"min_qty": 10, "percent": 15}], "sizes": {"small": 2000, "big": 3500}, "lines": [{"qty": 5, "size": "small", "unit": 2300}], "discounts": [1000], "saving": 1000}
+  ]
+}

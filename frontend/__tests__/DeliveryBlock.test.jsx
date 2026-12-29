@@ -370,8 +370,25 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(screen.getByRole("button", { name: "הצג פחות" })).toBeInTheDocument();
   });
 
-  it("MEH-1903: 4 pickup locations preview 3 + a toggle naming the 1 remaining", () => {
+  // MEH-4467: a fold never hides a single row (lib/fold-limit.js): 4 points
+  // all show with no toggle, 5 preview 3 and the toggle names the 2 left.
+  it("MEH-4467: 4 pickup locations show all 4 with no toggle", () => {
     const locations = Array.from({ length: 4 }, (_, i) => ({
+      kind: "pickup",
+      label: `נקודה ${String(i + 1).padStart(2, "0")}`,
+      city: `עיר ${String(i + 1).padStart(2, "0")}`,
+      lat: 32 + i / 100,
+      lng: 35,
+    }));
+    render(
+      <DeliveryBlock nationwide={false} areas={[]} part="pickup" producer={{ ...producer, locations }} />,
+    );
+    expect(screen.getByText("נקודה 04")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"))).toHaveLength(0);
+  });
+
+  it("MEH-1903: 5 pickup locations preview 3 + a toggle naming the 2 remaining", () => {
+    const locations = Array.from({ length: 5 }, (_, i) => ({
       kind: "pickup",
       label: `נקודה ${String(i + 1).padStart(2, "0")}`,
       city: `עיר ${String(i + 1).padStart(2, "0")}`,
@@ -383,8 +400,8 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     );
     expect(screen.getByText("נקודה 03")).toBeInTheDocument();
     expect(screen.queryByText("נקודה 04")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "show_all_pickup|1" }));
-    expect(screen.getByText("נקודה 04")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "show_all_pickup|2" }));
+    expect(screen.getByText("נקודה 05")).toBeInTheDocument();
   });
 
   it("the pickup part is empty when the business named no point", () => {
@@ -581,28 +598,36 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
   // The single most likely way to break this: an off-by-one that hides a row at
   // exactly the limit. At 6 the markup must be what it was before the ticket.
   it("MEH-1903 boundary: exactly 6 rows render in full with ZERO toggles in the area section", () => {
-    const { container } = render(
+    render(
       <DeliveryBlock nationwide={false} areas={areaRows(6)} producer={producer} />,
     );
     expect(screen.getByText("עיר 06")).toBeInTheDocument();
-    expect(container.querySelectorAll("li").length).toBe(6);
+    expect(screen.getAllByRole("listitem")).toHaveLength(6);
     // Numeric assertion, not a name match: no disclosure control of any kind.
-    expect(container.querySelectorAll("button[aria-expanded]").length).toBe(0);
+    expect(screen.queryAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"))).toHaveLength(0);
     expect(screen.queryByRole("button", { name: DISCLOSURE })).not.toBeInTheDocument();
   });
 
-  it("MEH-1903 hoist: 7 rows preview 6 + a toggle that expands to all 7 and collapses back", () => {
+  it("MEH-4467: 7 rows (one over the cap) show all 7 with no toggle", () => {
     render(
       <DeliveryBlock nationwide={false} areas={areaRows(7)} producer={producer} />,
+    );
+    expect(screen.getByText("עיר 07")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"))).toHaveLength(0);
+  });
+
+  it("MEH-1903 hoist: 8 rows preview 6 + a toggle that expands to all 8 and collapses back", () => {
+    render(
+      <DeliveryBlock nationwide={false} areas={areaRows(8)} producer={producer} />,
     );
     expect(screen.getByText("עיר 06")).toBeInTheDocument();
     expect(screen.queryByText("עיר 07")).not.toBeInTheDocument();
     // The hoisted day is still stated exactly once (MEH-1305), cap or no cap.
     expect(screen.getByText("המשלוחים יוצאים בימי שישי")).toBeInTheDocument();
-    const toggle = screen.getByRole("button", { name: "show_all_areas|1" });
+    const toggle = screen.getByRole("button", { name: "show_all_areas|2" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
-    expect(screen.getByText("עיר 07")).toBeInTheDocument();
+    expect(screen.getByText("עיר 08")).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "הצג פחות" })).toBeInTheDocument();
     fireEvent.click(toggle);

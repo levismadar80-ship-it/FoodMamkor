@@ -10,10 +10,11 @@ Does NOT: change an order. Does NOT send the link: the owner sends it herself.
           Does NOT show the buyer's note, email or other orders to anyone, or
           a phone, surname or address to a pickup host (Sapir 2/12: the host
           sees first name, code and quantity; the driver name, phone and
-          address).
+          address, and since 27/12 the code too, so the buyer's «tell the
+          code to whoever brings it» holds).
 Related:  routers/order_handover.py, services/order_places.py (the label the
           owner sees), frontend/lib/order-day.js groupDay (the same split)
-History:  MEH-4232 (creation, 22/12/2026)
+History:  MEH-4232 (creation, 22/12/2026); MEH-4467 (the driver sees the code, 27/12)
 
 The link dies 24 hours after the last handover on the list. The rows are read
 live on each open, so a cancelled, handed or erased order is off the list at
@@ -39,6 +40,7 @@ from app.services.one_time_secret import new_token, token_hash
 # REUSES: services/order_date_filter.py _day_bounds_utc — the Israel day.
 from app.services.order_date_filter import _day_bounds_utc
 from app.services.product_order_feed import first_name, order_window
+from app.services.product_order_gift import is_gift  # MEH-4876
 from app.services.product_order_paid import is_owed
 from app.services.product_order_payments import payments_by_order
 from app.utils.clock import utc_now
@@ -189,7 +191,8 @@ def _collect(
 ) -> tuple[int | None, bool]:
     """(what is left to pay, whether it may still change). A deposit the
     business logged is taken off."""
-    if not is_owed(order):
+    # MEH-4876: the buyer pays for a gift, never the person at the door.
+    if not is_owed(order) or is_gift(order):
         return None, False
     goods = order.final_total_agorot
     estimate = goods is None and (
@@ -227,6 +230,9 @@ def _holder_view(
             for line in order.items
         ],
         "is_custom": bool(order.is_custom),
+        # The site sends no code to a buyer whose order the business typed
+        # in, so neither the host nor the driver may ask her for one.
+        "pickup_code": None if order.source == "owner" else order.pickup_code,
         "guests": order.guests,
         "collect_agorot": collect,
         "collect_is_estimate": estimate,
@@ -235,14 +241,14 @@ def _holder_view(
         return {
             **shared,
             "customer_name": first_name(order),
-            # The site sends no code to a buyer whose order the business typed
-            # in, so the host must not ask her for one.
-            "pickup_code": None if order.source == "owner" else order.pickup_code,
         }
     return {
         **shared,
-        "customer_name": order.customer_name or "",
-        "customer_phone": order.customer_phone,
+        # MEH-4876: a gift goes to its recipient, so the driver gets that name
+        # and phone and not the buyer's.
+        "is_gift": is_gift(order),
+        "customer_name": order.gift_recipient_name or order.customer_name or "",
+        "customer_phone": order.gift_recipient_phone or order.customer_phone,
         "delivery_address": order.delivery_address,
         "delivery_city": order.delivery_city,
     }

@@ -32,12 +32,11 @@ from app.services.rescue_emails import day_word
 from app.services.rescue_reminders import (
     EVENING_REMINDER_KIND,
     REMINDER_KIND,
-    _day_start_utc,
     _israel_utc,
     queue_evening_reminders,
     queue_morning_reminders,
 )
-from app.utils.clock import utc_now
+from app.utils.clock import israel_day_start, utc_now
 from test_rescue import _offer_payload, _seed_offer, rescue_on, shop  # noqa: F401
 from app.api_errors import detail_text
 
@@ -94,7 +93,7 @@ def _morning_offer(db, location, **over):
 
 def _yesterday_evening():
     """A minute before 00:00 on the Israel clock, as naive UTC."""
-    return _day_start_utc(_today()) - timedelta(minutes=1)
+    return israel_day_start(_today()) - timedelta(minutes=1)
 
 
 class TestDayWord:
@@ -334,6 +333,31 @@ class TestMorningReminder:
         assert "4321" in rows[0].body
         assert "איסוף היום " in rows[0].body
 
+    def test_an_order_that_cannot_be_rendered_does_not_stop_the_rest(
+        self, db, shop, rescue_on, monkeypatch
+    ):
+        """Refs MEH-4467: one commit for the whole morning, so one bad order
+        used to leave every buyer without her reminder."""
+        from app.services import rescue_reminders
+
+        offer = _morning_offer(db, shop["location"])
+        broken = make_user(db, email="broken@example.com")
+        fine = make_user(db, email="fine@example.com")
+        db.commit()
+        bad = _order(db, offer, broken, created_at=_yesterday_evening(), code="1111")
+        _order(db, offer, fine, created_at=_yesterday_evening(), code="2222")
+        real, bad_id = rescue_reminders._reminder_card, bad.id
+
+        def card(order, *rest):
+            if order.id == bad_id:
+                raise ValueError("an order nobody expected")
+            return real(order, *rest)
+
+        monkeypatch.setattr(rescue_reminders, "_reminder_card", card)
+        counters = queue_morning_reminders(db, today=_today(), now=_at(_today(), 8))
+        assert counters == {"due": 2, "queued": 1}
+        assert [r.to_email for r in self._rows(db)] == ["fine@example.com"]
+
     def test_a_second_run_the_same_day_sends_nothing(self, db, shop, rescue_on):
         """A second replica or a manual re-run must not send it twice."""
         offer = _morning_offer(db, shop["location"])
@@ -355,7 +379,7 @@ class TestMorningReminder:
         buyer = make_user(db, email="sameday@example.com")
         db.commit()
         _order(
-            db, offer, buyer, created_at=_day_start_utc(_today()) + timedelta(minutes=1)
+            db, offer, buyer, created_at=israel_day_start(_today()) + timedelta(minutes=1)
         )
 
         assert queue_morning_reminders(db, today=_today(), now=_at(_today(), 8)) == {

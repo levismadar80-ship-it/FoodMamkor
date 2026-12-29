@@ -192,13 +192,16 @@ describe("a sent form is a form again after leaving the page", () => {
   it("a report closed without its button opens on an empty form next time", async () => {
     render(<ReportButton producerId="p1" />);
     const open = () => fireEvent.click(screen.getByText("report.trigger"));
+    const words = () => screen.getByLabelText(/report.details_label/);
     open();
-    type(screen.getByRole("textbox"), "מחיר שגוי");
-    submit(screen.getByRole("textbox"));
+    fireEvent.click(await screen.findByLabelText("report.category_other"));
+    type(words(), "מחיר שגוי");
+    submit(words());
     expect(await screen.findByText("report.success_title")).toBeVisible();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByText("report.success_title")).toBeNull();
     open();
-    expect(screen.getByRole("textbox").value).toBe("");
+    await screen.findByRole("dialog");
+    expect(words().value).toBe("");
   });
 });

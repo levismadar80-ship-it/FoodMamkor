@@ -54,6 +54,14 @@ def rest_end_if_inside(at_utc: datetime) -> datetime | None:
     return None
 
 
+def business_rest_end(observant: bool, at_utc: datetime) -> datetime | None:
+    """MEH-3296, MEH-4467: when an observant business opens again, if
+    `at_utc` falls on Shabbat or a festival; None for any other business or
+    hour. One rule for the order route, custom requests and the order menu,
+    so the form can say it before the buyer fills it in."""
+    return rest_end_if_inside(at_utc) if observant else None
+
+
 def active_deadline(start_utc: datetime, hours: float) -> datetime:
     """`start_utc` plus `hours` of time outside every rest window.
 

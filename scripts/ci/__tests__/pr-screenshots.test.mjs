@@ -55,8 +55,8 @@ const browser = (name) => ({
                 for (const status of [404, 200]) {
                   await h({
                     request: () => ({ method: () => "GET" }),
-                    fetch: async () => ({ status: () => status }),
-                    fulfill: async ({ response, body }) => log("server " + status + " -> " + (response ? "its own answer" : body)),
+                    fetch: async () => ({ status: () => status, headers: () => ({ "x-own": "1" }) }),
+                    fulfill: async ({ response, body, headers }) => log("server " + status + " -> " + (response ? "its own answer" : body) + (headers ? " " + JSON.stringify(headers) : "")),
                   });
                 }
               }
@@ -269,6 +269,16 @@ test("the two reads that ask by POST (an order's page, a cart's price) are prete
 test("a pretended answer may stand in a code span", (t) => {
   const posts = runState(t, '/map pretend /api/product-orders/status with `{"status":"pending"}` click #go', { STUB_POST: "1" }).steps.filter((s) => s.startsWith("post /api/product-orders/status "));
   assert.deepEqual(posts, ['post /api/product-orders/status -> {"status":"pending"}']);
+});
+
+test("a pretended header is added to the server's own answer, and only an X- header off the sign-in paths", (t) => {
+  const line = 'pretend /api/new header X-Facet-Counts with {"price_up_to:30": 9} click #go';
+  const { shots, steps } = runState(t, `/map ${line}`, { STUB_ANSWER: "1" });
+  assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
+  assert.equal(steps[1], 'server 200 -> its own answer {"x-own":"1","x-facet-counts":"{\\"price_up_to:30\\":9}"}');
+  for (const bad of ["/api/new header Set-Cookie", "/api/auth/me header X-Role"]) {
+    assert.match(runState(t, `/map pretend ${bad} with {"a":1} click #go`).shots[0].error, /cannot read this part/);
+  }
 });
 
 test("a pretended answer never says who is signed in", (t) => {

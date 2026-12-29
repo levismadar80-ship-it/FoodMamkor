@@ -16,8 +16,9 @@ import { X, Plus } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
+import SHARED from "@/lib/server-constants.json";
 
-const PRICE_TIERS_MAX = 3;
+const PRICE_TIERS_MAX = SHARED.group_buy_price_tiers_max;
 
 let nextRowId = 0;
 /** @returns {{ id: number, units: string, price: string }} */

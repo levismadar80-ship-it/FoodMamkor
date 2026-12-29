@@ -41,7 +41,7 @@ function LinkRow({ href, title, sub, testId, onLeave }) {
  * @param {{
  *   contents: import("./RescueBagContents").BagContents | null,
  *   savedItems: string,
- *   onSave: () => void,
+ *   onSave: () => Promise<void>,
  *   onLeave: () => void,
  *   schedules: any[] | null,
  *   scheduleLabel: string,
@@ -53,6 +53,15 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
   const t = useTranslations("rescue.dashboard");
   const tShared = useTranslations();
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try {
+      await onSave();
+    } finally {
+      setSaving(false);
+    }
+  };
   const withRoutine = (schedules ?? []).filter((r) => r.schedule).length;
   const scheduleSub = schedules === null ? undefined : withRoutine > 0 ? t("schedule_count", { count: withRoutine }) : t("schedule_none");
   return (
@@ -66,7 +75,7 @@ export default function RescueSettings({ contents, savedItems, onSave, onLeave, 
                 <BagItemsField contents={contents} />
                 <BagAllergensField contents={contents} />
                 <PickupNotePointer />
-                <Button variant="outlined" onClick={onSave} data-testid="rescue-items-save">{t("items_save")}</Button>
+                <Button variant="outlined" busy={saving} onClick={save} data-testid="rescue-items-save">{t("items_save")}</Button>
                 <RescueNotice notice={notice} at="items" />
               </div>
             </RescueDisclosure>

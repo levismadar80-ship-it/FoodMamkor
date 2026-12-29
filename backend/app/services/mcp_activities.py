@@ -38,8 +38,9 @@ from app.listing_filters import (
     RESCUE_BAG_TYPES,
     RESCUE_DAYS,
     RESCUE_DIETS,
+    RESCUE_PICKUP_HOURS,
 )
-from app.services import mcp_apps
+from app.services import mcp_apps, product_weekdays
 from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
@@ -75,6 +76,8 @@ from app.services.mcp_directory import (
 )
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.utils.clock import israel_iso, israel_today, utc_now
+from app.utils.hebrew_search import sign_spellings
+from app.utils.pasted_text import drop_invisible
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
@@ -107,8 +110,8 @@ def _like(text: str) -> str:
 
 
 def _text_match(text: str, *columns: Any) -> Any:
-    pattern = _like(text)
-    return or_(*[c.ilike(pattern, escape=LIKE_ESCAPE) for c in columns])
+    patterns = [_like(spelling) for spelling in sign_spellings(text)]
+    return or_(*[c.ilike(p, escape=LIKE_ESCAPE) for c in columns for p in patterns])
 
 
 def _owner_link(
@@ -178,7 +181,6 @@ def _coord(value: Any) -> float | None:
     return round(float(value), 5) if value is not None else None
 
 
-_PHONE_DIRECTION_MARKS = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 _PHONE_NON_DIGITS = re.compile(r"[^0-9]")
 _MARKET_NATIONAL = re.compile(r"[2-9][0-9]{7,8}")
 _WHATSAPP_NATIONAL = re.compile(r"[5-9][0-9]{8}")
@@ -190,7 +192,7 @@ def _is_public_whatsapp_phone(phone: str, digits: str) -> bool:
     A stored stray plus before a local number is still local; digits after
     an extension marker count toward the displayed action.
     """
-    text = _PHONE_DIRECTION_MARKS.sub("", phone).strip()
+    text = drop_invisible(phone).strip()
     code = MARKET.phone_country_code
     international = f"00{code}"
     if digits.startswith(international):
@@ -289,7 +291,7 @@ def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     query = _event_filters(public_event_feed_query(db), arguments)
     total, rows = _page(
         query.options(joinedload(Event.producer)).order_by(
-            Event.event_date.asc(), Event.event_time.asc()
+            Event.event_date.asc(), Event.event_time.asc(), Event.id
         ),
         limit,
         offset,
@@ -533,7 +535,7 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             selectinload(GroupBuy.commits),
             selectinload(GroupBuy.producer),
             selectinload(GroupBuy.pickup_location),
-        ).order_by(GroupBuy.deadline.asc()),
+        ).order_by(GroupBuy.deadline.asc(), GroupBuy.id),
         limit,
         offset,
     )
@@ -598,6 +600,7 @@ def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
                 "query",
                 "city",
                 "day",
+                "pickup_hours",
                 "diet",
                 "bag_type",
                 "sort",
@@ -645,7 +648,9 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         "products": [
             p.name
             for p in recipe.products or []
-            if not p.is_draft and p.hidden_by_admin_at is None
+            if not p.is_draft
+            and p.hidden_by_admin_at is None
+            and not product_weekdays.season_is_over(p)
         ],
         "business": _owner_link(recipe.producer.name, slug),
     }
@@ -675,7 +680,7 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         query.options(
             joinedload(ProducerRecipe.producer),
             selectinload(ProducerRecipe.products),
-        ).order_by(ProducerRecipe.created_at.desc()),
+        ).order_by(ProducerRecipe.created_at.desc(), ProducerRecipe.id),
         limit,
         offset,
     )
@@ -810,6 +815,11 @@ TOOLS: list[dict[str, Any]] = [
                     "enum": list(RESCUE_DAYS),
                     "description": "Pickup day; both days by default.",
                 },
+                "pickup_hours": any_of(
+                    tuple(RESCUE_PICKUP_HOURS),
+                    "Any of these hours, Israel time: bags that can still "
+                    "be collected at some point inside one of them.",
+                ),
                 "diet": any_of(
                     RESCUE_DIETS,
                     "Both must hold when both are given. kosher: a checked "

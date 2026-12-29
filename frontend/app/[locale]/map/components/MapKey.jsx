@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Check, Question, X } from "@phosphor-icons/react";
 
 import { styleForProducer } from "@/lib/category-registry";
+import FloatingShape, { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import IconButton from "@/components/ui/IconButton";
 import Heading from "@/components/ui/Heading";
 
@@ -33,9 +34,9 @@ import Heading from "@/components/ui/Heading";
 // Same token set as NearMePill.jsx (MapPane's shared constant left with the
 // pickup-layer toggle, 13/11).
 const CONTROL_CLASS =
-  "w-11 h-11 rounded-full shadow-lg items-center justify-center transition-colors z-map-controls focus-visible:ring-2 focus-visible:ring-primary";
-const CONTROL_OFF = "bg-surface-floating text-primary border border-border hover:bg-green-50";
-const CONTROL_ON = "bg-primary text-white border border-primary";
+  "group w-11 h-11 md:shadow-lg items-center justify-center md:transition-colors z-map-controls focus-visible:ring-2 focus-visible:ring-primary";
+const CONTROL_OFF = "text-primary max-md:text-fg-muted md:bg-surface-floating md:border md:border-border md:hover:bg-green-50";
+const CONTROL_ON = "max-md:!bg-primary text-white md:bg-primary md:border md:border-primary";
 
 // 28px stand-ins for the 36px pins — small enough to sit in a text row,
 // same border / ring / badge recipe as the real marker.
@@ -186,7 +187,7 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
 
   return (
     <>
-      <IconButton
+      <FloatingShape as={IconButton} position="absolute"
         ref={toggleRef}
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
@@ -197,8 +198,8 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
         style={buttonStyle}
         className={`${buttonClassName} ${CONTROL_CLASS} ${open ? CONTROL_ON : CONTROL_OFF}`}
       >
-        <Question size={20} weight={open ? "bold" : "regular"} aria-hidden="true" />
-      </IconButton>
+        <Question size={20} weight={open ? "bold" : "regular"} aria-hidden="true" className={FLOATING_ICON} />
+      </FloatingShape>
       {open && (
         <section
           id={panelId}

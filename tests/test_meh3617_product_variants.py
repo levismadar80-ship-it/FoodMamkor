@@ -114,9 +114,7 @@ def test_many_variants_two_sizes_are_two_lines_each_at_its_price(
     client, db, flag_on, sent
 ):
     shop = Shop(db)
-    small, big = _variants(
-        db, shop.bread, ("קטנה", 2000, True), ("גדולה", None, True)
-    )
+    small, big = _variants(db, shop.bread, ("קטנה", 2000, True), ("גדולה", None, True))
     items = [
         {"product_id": str(shop.bread.id), "variant_id": str(small.id), "qty": 2},
         {"product_id": str(shop.bread.id), "variant_id": str(big.id), "qty": 1},
@@ -129,6 +127,54 @@ def test_many_variants_two_sizes_are_two_lines_each_at_its_price(
         ("גדולה", 2800),  # no own price = the product's price
     ]
     assert res.json()["estimated_total_agorot"] == 2 * 2000 + 2800
+
+
+def test_a_product_priced_only_by_its_sizes_is_on_the_menu_and_orders(
+    client, db, flag_on, sent
+):
+    """MEH-4467 bug 11: no price of its own, a price on every size. It read as
+    unpriced, so it was left off the menu and an order for it was refused."""
+    shop = Shop(db)
+    shop.bread.price_min = None
+    shop.bread.price_max = None
+    db.commit()
+    small, big = _variants(db, shop.bread, ("קטנה", 2000, True), ("גדולה", 3500, True))
+    bread = _menu_bread(client, shop)
+    assert (bread["price_min_agorot"], bread["price_max_agorot"]) == (2000, 3500)
+    assert [v["price_agorot"] for v in bread["variants"]] == [2000, 3500]
+    # Each size is an exact price, so the span between them is no estimate.
+    assert bread["price_is_estimate"] is False
+    assert [v["price_is_estimate"] for v in bread["variants"]] == [False, False]
+    items = [{"product_id": str(shop.bread.id), "variant_id": str(big.id), "qty": 1}]
+    res = _order(client, shop, sent, items)
+    assert res.status_code == 201, res.text
+    assert res.json()["items"][0]["unit_price_agorot"] == 3500
+    # The owner can switch it on for orders too (it read as unpriced).
+    switched = client.put(
+        f"/producers/me/products/{shop.bread.id}/ordering",
+        json={
+            "is_orderable": True,
+            "in_stock": True,
+            "price_unit": "unit",
+            "contains_alcohol": False,
+        },
+        headers=shop.headers,
+    )
+    assert switched.status_code == 200, switched.text
+
+
+def test_a_size_with_no_price_keeps_a_product_without_one_off_the_menu(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    shop.bread.price_min = None
+    shop.bread.price_max = None
+    db.commit()
+    _small, big = _variants(db, shop.bread, ("קטנה", 2000, True), ("גדולה", None, True))
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    assert str(shop.bread.id) not in {p["id"] for p in menu["products"]}
+    items = [{"product_id": str(shop.bread.id), "variant_id": str(big.id), "qty": 1}]
+    assert _order(client, shop, sent, items).status_code == 409
 
 
 def test_the_same_variant_twice_is_refused(client, db, flag_on, sent):
@@ -158,9 +204,7 @@ def test_a_variant_of_another_product_is_refused(client, db, flag_on, sent):
 
 def test_one_variant_out_of_stock_the_others_still_order(client, db, flag_on, sent):
     shop = Shop(db)
-    small, big = _variants(
-        db, shop.bread, ("קטנה", 2000, False), ("גדולה", 3500, True)
-    )
+    small, big = _variants(db, shop.bread, ("קטנה", 2000, False), ("גדולה", 3500, True))
     menu = _menu_bread(client, shop)
     assert menu["in_stock"] is True
     assert [v["in_stock"] for v in menu["variants"]] == [False, True]
@@ -185,7 +229,9 @@ def test_all_variants_out_means_the_product_is_out(client, db, flag_on, sent):
     small, _ = _variants(db, shop.bread, ("קטנה", 2000, False), ("גדולה", 3500, False))
     assert _menu_bread(client, shop)["in_stock"] is False
     res = _order(
-        client, shop, sent,
+        client,
+        shop,
+        sent,
         [{"product_id": str(shop.bread.id), "variant_id": str(small.id), "qty": 1}],
     )
     assert res.status_code == 409
@@ -292,14 +338,16 @@ def test_owner_writes_reorders_and_empties_the_list(client, db):
     bread = next(p for p in mine if p["id"] == str(shop.bread.id))
     assert [v["name"] for v in bread["variants"]] == ["גדולה", "קטנה"]
     # Empty = no variants, the product as before.
-    assert _put(client, shop.bread.id, shop.headers, []).json() == {"variants": []}
+    assert _put(client, shop.bread.id, shop.headers, []).json()["variants"] == []
     assert db.query(ProductVariant).count() == 0
 
 
 def test_another_business_cannot_write_the_list(client, db):
     shop = Shop(db)
     other = make_producer(db, name="אחרת")
-    intruder = make_user(db, role="producer", email=f"x{uuid.uuid4().hex[:8]}@example.com")
+    intruder = make_user(
+        db, role="producer", email=f"x{uuid.uuid4().hex[:8]}@example.com"
+    )
     intruder.producer_id = other.id
     db.commit()
     res = _put(client, shop.bread.id, auth_header(intruder), [{"name": "קטנה"}])
@@ -341,16 +389,23 @@ def test_an_imported_draft_is_the_admins_not_the_owners(client, db):
     shop = Shop(db)
     shop.bread.is_draft = True
     db.commit()
-    assert _put(client, shop.bread.id, shop.headers, [{"name": "קטנה"}]).status_code == 404
+    assert (
+        _put(client, shop.bread.id, shop.headers, [{"name": "קטנה"}]).status_code == 404
+    )
     assert db.query(ProductVariant).count() == 0
     admin = make_user(db, role="admin", email=f"a{uuid.uuid4().hex[:8]}@example.com")
-    assert _put(client, shop.bread.id, auth_header(admin), [{"name": "קטנה"}]).status_code == 200
+    assert (
+        _put(client, shop.bread.id, auth_header(admin), [{"name": "קטנה"}]).status_code
+        == 200
+    )
 
 
 @pytest.mark.parametrize("price", [0, 99, 1_000_001])
 def test_a_variant_price_has_the_products_bounds(client, db, price):
     shop = Shop(db)
-    res = _put(client, shop.bread.id, shop.headers, [{"name": "קטנה", "price_agorot": price}])
+    res = _put(
+        client, shop.bread.id, shop.headers, [{"name": "קטנה", "price_agorot": price}]
+    )
     assert res.status_code == 422
     assert db.query(ProductVariant).count() == 0
 
@@ -376,7 +431,9 @@ def test_a_variant_needs_a_name(client, db, name):
 
 def test_two_variants_with_one_name_are_refused(client, db):
     shop = Shop(db)
-    res = _put(client, shop.bread.id, shop.headers, [{"name": "קטנה"}, {"name": "קטנה"}])
+    res = _put(
+        client, shop.bread.id, shop.headers, [{"name": "קטנה"}, {"name": "קטנה"}]
+    )
     assert res.status_code == 422
 
 

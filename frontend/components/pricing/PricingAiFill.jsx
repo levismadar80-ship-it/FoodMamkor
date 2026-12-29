@@ -31,6 +31,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import { fieldKey } from "@/lib/pricing-draft";
 import { shrinkMenuImage } from "@/lib/menu-image"; // REUSES: the menu photo's shrink (Vercel body cap)
 import {
@@ -41,7 +42,7 @@ import SHARED from "@/lib/server-constants.json";
 
 // The server's 3–6,000 (schemas/form_fill.py PricingFillIn): a question or a
 // fix can be a few words. TEXT_MAX REUSES page_fill's ceiling.
-const TEXT_MIN = 3;
+const TEXT_MIN = SHARED.field_range.PricingFillIn.text.min;
 const TEXT_MAX = SHARED.field_max.PricingFillIn.text;
 // REUSES: FormFillBox.jsx PHOTO_ACCEPT — what the server's magic-byte check takes.
 const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
@@ -206,6 +207,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
             {t(`ai_fill.${mode}_send`)}
           </Button>
         </ActionRow>
+        {photoReading && <LongWaitNote />}
         {/* always mounted, so a screen reader announces what arrives in it */}
         <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} byWeight={byWeight} />}</div>
       </div>

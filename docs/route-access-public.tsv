@@ -58,6 +58,7 @@ POST /producers/search-impressions	anonymous count of which approved businesses 
 POST /producers/{producer_id}/contact-click	click count (anonymous for visitors, attributed when signed in)	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/delivery-waitlist	a visitor asks to be told when a business delivers to them	bots checked
 POST /producers/{producer_id}/item-click	anonymous count of a product or gallery photo opened on a business page (MEH-4623); only the business's own items, bots, the owner and admins count nothing, 20/minute per IP	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
+POST /producers/{producer_id}/report	whoever got sick from food reports it with no account (MEH-1266); 5/hour and 10/day per IP, the same words again within 10 minutes are dropped, approved pages only	bots checked
 POST /producers/{producer_id}/view	anonymous page-view count, no personal data	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/whatsapp-click	anonymous click count	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /product-orders	guest checkout: orders without an account, phone confirmed by code	bots no: needs a code sent to the phone, and asking for the code is checked; a signed-in buyer's own verified phone needs none
@@ -69,6 +70,7 @@ POST /product-orders/quote	price preview for the order form; stores nothing	bots
 POST /product-orders/status	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/accept-change	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/report	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
+POST /product-orders/status/thank	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/cancel	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/repeat/stop	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /registrations/{token}/cancel	the registration token in the path is the credential	bots no: the caller must already hold a token, a cookie or a signature

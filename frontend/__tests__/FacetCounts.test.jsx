@@ -34,7 +34,8 @@ const option = (key) => screen.queryByTestId(`chip-${key}`);
 describe("the numbers in the filter panel", () => {
   it.each([[1], [2], [30]])("%i left: the number is on the choice, and read after its name", (n) => {
     sheet({ vegan: n });
-    expect(option("vegan")).toHaveTextContent(String(n));
+    // At the end of the row, outside the button.
+    expect(screen.getByText(String(n), { selector: ".numeric" })).toBeVisible();
     expect(option("vegan")).toHaveAccessibleName("מתאים לטבעונים");
     expect(option("vegan")).toHaveAccessibleDescription(expect.stringContaining(`option_count#${n}`));
   });
@@ -268,5 +269,19 @@ describe("the panel opens once, with the right choices", () => {
     await act(() => vi.advanceTimersByTimeAsync(200));
     expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull();
     expect(shown()).toContain("chip-vegan");
+  });
+
+  it("choices the page itself draws (events) wait too, while the page does not know them", async () => {
+    const sheet = (hold) => (
+      <FilterSheet open onClose={() => {}} chipState={{}} chips={[]} onToggleChip={() => {}}
+        holdBeforeGroups={hold} beforeGroups={<p>קטיף</p>} />
+    );
+    const { rerender } = render(sheet(true));
+    expect(screen.queryByText("קטיף")).not.toBeInTheDocument();
+    rerender(sheet(false));
+    expect(screen.getByText("קטיף")).toBeVisible();
+    // A later tap reloads the list: the open panel keeps its choices.
+    rerender(sheet(true));
+    expect(screen.getByText("קטיף")).toBeVisible();
   });
 });

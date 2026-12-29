@@ -16,6 +16,7 @@
  * History:  MEH-4202 (creation; delivery days stage 3d)
  */
 
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import { dayLabel, handoverOf, hhmm, israelDay } from "@/lib/product-orders";
 
 /** «דנה כהן» → «דנה». A name typed with no space is used whole (MEH-4035). */
@@ -52,7 +53,7 @@ export function reminderText(order, { today, locale, t }) {
     // MEH-4012: the hour agreed for a day order, when there is one.
     from: hhmm(handoverOf(order).start),
     until: hhmm(handoverOf(order).end),
-    place: (order.place_label ?? "").trim(),
+    place: placeOnce(order.place_label).trim(),
   };
   if (order.fulfilment === "delivery") return t("delivery", values);
   if (order.fulfilment === "shipping") return t("shipping", values); // MEH-4293: a parcel has a day, no hour

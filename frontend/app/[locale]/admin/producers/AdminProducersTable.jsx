@@ -66,6 +66,9 @@ const RISK_MED_MAX = 70;
 function StatusBadge({ status }) {
   const t = useTranslations("admin");
   const label = getProducerStatusLabel(status, t);
+  // MEH-4467: most rows are approved; a solid pill on each marks nothing, so the
+  // usual state is text and every other state keeps its pill.
+  if (status === "approved") return <span className="text-compact text-fg-muted">{label}</span>;
   const cls = getProducerStatusColor(status);
   return <span className={`text-compact px-2 py-1 rounded-full ${cls}`}>{label}</span>;
 }

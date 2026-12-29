@@ -135,14 +135,15 @@ function numberOf(text) {
 
 /**
  * What makes two sends the same order. Left out: the WhatsApp code (a second
- * try may need a fresh one), how the phone is written, and the order in which
+ * try may need a fresh one), the total the form showed (a try whose answer was
+ * lost must find its order also after the price changed), how the phone is written, and the order in which
  * the products were picked.
  * @param {any} body
  */
 function whatIsSent(body) {
   const items = (body.items ?? []).map((/** @type {any} */ item) => JSON.stringify(item));
   items.sort();
-  return numberOf(JSON.stringify({ ...body, code: undefined, items, phone: nationalFor(body.phone, "mobile") ?? body.phone }));
+  return numberOf(JSON.stringify({ ...body, code: undefined, expected_total_agorot: undefined, items, phone: nationalFor(body.phone, "mobile") ?? body.phone }));
 }
 
 /**
@@ -170,7 +171,7 @@ const SERVER_ERROR = 500;
  * failure keeps the key, since an earlier try may have been saved.
  * @template {{ producer_id: string }} Body
  * @template Result
- * @param {{ kind: "order" | "manual" | "custom", body: Body, now?: number }} what `kind`: two kinds never share a key
+ * @param {{ kind: "order" | "manual" | "custom" | "practice", body: Body, now?: number }} what `kind`: two kinds never share a key
  * @param {(body: Body & { idempotency_key: string }) => Promise<Result>} post
  * @returns {Promise<Result>}
  */

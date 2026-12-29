@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.config import WATCHDOG_INTERVAL_MINUTES
 from app.config import settings
 from app import startup
 from app.services import job_heartbeat
@@ -19,6 +20,7 @@ from app.services import (
     billing_notice,
     cart_reminder_job,
     cloudinary_usage_alert,
+    delivery_waitlist,
     document_expiry_email,
     group_buy_pickup_reminder,
     registration_reminders,
@@ -153,7 +155,7 @@ JOBS = [
         "_run_watchdog_job",
         "auto-reply-watchdog",
         "interval",
-        job_heartbeat.WATCHDOG_INTERVAL_MINUTES,
+        WATCHDOG_INTERVAL_MINUTES,
     ),
     (
         "_run_analytics_rollup_job",
@@ -233,6 +235,13 @@ JOBS = [
         "document-expiry-daily",
         "crontab",
         job_heartbeat.DOCUMENT_EXPIRY_CRON,
+    ),
+    # MEH-4467: own module.
+    (
+        "run_delivery_waitlist_catchup",
+        "delivery-waitlist-daily",
+        "crontab",
+        delivery_waitlist.WAITLIST_CATCHUP_CRON,
     ),
     # MEH-3180: own module; sends nothing while BILLING_NOTICES_OPEN is off.
     (
@@ -326,6 +335,7 @@ def _job(func_name: str):
         product_order_repeat_job,
         cart_reminder_job,
         cloudinary_usage_alert,
+        delivery_waitlist,
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,

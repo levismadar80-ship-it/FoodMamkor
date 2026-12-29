@@ -19,16 +19,19 @@ History:  MEH-3962 (creation, 09/12/2026).
 from typing import Any
 
 from app.models.product_orders import NOT_A_SALE, WEIGHED_PRICE_UNITS, ProductOrder
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 
 
 def line_cost(product: Any, variant: Any) -> dict[str, int | None]:
-    """The unit cost to copy onto a new order line. A size or flavour has its
-    own price but the product has one cost (Sapir 9/12: one cost per product
-    first), so a size line copies none rather than a wrong one. That holds
-    for a product with a single size too: its size may cost more than the
-    plain product the owner priced."""
+    """The unit cost to copy onto a new order line. A size or flavour carries
+    its own cost, one sum that already holds her work, so it sits whole in the
+    materials half. One left blank copies none, not the product's cost: a big
+    cake costs more than a small one, and a wrong figure is worse than none."""
     if variant is not None:
-        return {"unit_materials_agorot": None, "unit_labour_agorot": None}
+        return {
+            "unit_materials_agorot": variant.cost_agorot,
+            "unit_labour_agorot": None,
+        }
     return {
         "unit_materials_agorot": product.cost_materials_agorot,
         "unit_labour_agorot": product.cost_labour_agorot,
@@ -50,7 +53,7 @@ def _line_costs(order: ProductOrder) -> tuple[int, int] | None:
 
 
 def _lines_total(order: ProductOrder) -> int:
-    return sum(int(line.unit_price_agorot) * int(line.qty) for line in order.items)
+    return product_multi_buy.lines_total_agorot(order.items)
 
 
 def order_margin(order: ProductOrder) -> dict[str, int] | None:

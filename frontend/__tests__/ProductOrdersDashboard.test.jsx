@@ -150,11 +150,15 @@ describe("board: 0 / 1 / many × the four lists", () => {
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveTextContent("מאושרות (2)");
     expect(screen.getByTestId("orders-tab-proposed")).toHaveTextContent("מחכות לתשובת הלקוח (1)");
     expect(screen.getAllByTestId("order-card")).toHaveLength(2);
+    // The tab says «מאושרות»: only the card that differs names its status.
+    expect(screen.getAllByTestId("order-status").map((el) => el.textContent)).toEqual(["מוכנה לאיסוף"]);
+    fireEvent.click(screen.getByTestId("orders-tab-proposed"));
+    expect(screen.queryByTestId("order-status")).toBeNull();
     fireEvent.click(screen.getByTestId("orders-tab-done"));
     const cards = screen.getAllByTestId("order-card");
     expect(cards).toHaveLength(1);
     expect(within(cards[0]).getByTestId("order-status")).toHaveTextContent("נמסרה");
-    expect(within(cards[0]).queryByTestId("order-actions")).toBeNull();
+    expect(within(cards[0]).queryAllByTestId(/^order-action-/)).toHaveLength(0);
   });
 
   it("the slot's two times are one left-to-right run, so RTL does not swap them", () => {
@@ -179,8 +183,9 @@ describe("board: 0 / 1 / many × the four lists", () => {
     expect(card).toHaveTextContent("כתובת למשלוח: \u2068הרצל 1\u2069");
     const phone = within(card).getByRole("link", { name: "טלפון" });
     expect(phone).toHaveAttribute("href", "tel:+972501234567");
-    // MEH-4518: the link is a round icon; the number is written beside it.
-    expect(phone.parentElement).toHaveTextContent("050-123-4567");
+    // The link is a round icon; the number is written under «הודעות».
+    fireEvent.click(within(card).getByTestId("order-quick-replies-toggle"));
+    expect(card).toHaveTextContent("050-123-4567");
   });
 });
 

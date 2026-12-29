@@ -12,7 +12,8 @@
  *           choose the fields: the server sends only what the holder may see.
  * Related:  components/dashboard/orders/HandoverLinkCard.jsx (makes the link),
  *           OrderDayRow.jsx (the owner's fuller row)
- * History:  MEH-4232 (creation, 22/12/2026)
+ * History:  MEH-4232 (creation, 22/12/2026);
+ *           MEH-4467 (27/12/2026: the list reads itself again while it is open)
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,14 +29,20 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import { addressLine } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import { tokenFromHash } from "@/lib/buyer-order";
 import { telHref } from "@/lib/contact-method";
-import { addressNavLinks } from "@/lib/nav-links";
+import { deliveryNavLinks } from "@/lib/nav-links";
 import { groupDay } from "@/lib/order-day";
+import { giftPhoneText } from "@/lib/order-gift"; // MEH-4876
 import { readHandoverList } from "@/lib/order-handover";
 import { dayLabel, handoverOf, hhmm, localPhone, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";
+
+// The holder looks at this page all day: an order added, cancelled or handed
+// over since must not wait for a tap on «רענון הרשימה».
+const CHECK_EVERY_MS = 60_000;
 
 /** @param {{ order: any }} props */
 function When({ order }) {
@@ -67,8 +74,9 @@ function Items({ order }) {
 /** @param {{ order: any }} props */
 function Reach({ order }) {
   const t = useTranslations("order_handover");
+  const tGift = useTranslations("order_status.gift");
   const address = addressLine(order.delivery_address, order.delivery_city);
-  const links = addressNavLinks(order.delivery_address, order.delivery_city);
+  const links = deliveryNavLinks(order.delivery_address, order.delivery_city);
   return (
     <>
       {address && <p className="text-sm text-text" data-testid="handover-address">{isolate(address)}</p>}
@@ -76,8 +84,8 @@ function Reach({ order }) {
       {order.customer_phone && (
         <ExternalLink href={telHref(`+${order.customer_phone}`)} className="inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold text-primary focus-ring rounded-sm" data-testid="handover-call">
           <Phone size={16} aria-hidden="true" />
-          {t("call")}
-          <span dir="ltr">{localPhone(order.customer_phone)}</span>
+          {order.is_gift ? tGift("call") : t("call")}
+          <span dir="ltr">{order.is_gift ? giftPhoneText(order.customer_phone) : localPhone(order.customer_phone)}</span>
         </ExternalLink>
       )}
     </>
@@ -87,6 +95,7 @@ function Reach({ order }) {
 /** @param {{ order: any, pickup: boolean }} props */
 function HandoverRow({ order, pickup }) {
   const t = useTranslations("order_handover");
+  const tGift = useTranslations("order_status.gift");
   return (
     <li className="py-4 space-y-2" data-testid="handover-row">
       <div className="flex items-start justify-between gap-3">
@@ -94,7 +103,7 @@ function HandoverRow({ order, pickup }) {
           <p className="font-semibold text-text [overflow-wrap:anywhere]">{order.customer_name}</p>
           <p className="text-sm text-fg-muted"><When order={order} /></p>
         </div>
-        {pickup && order.pickup_code && (
+        {order.pickup_code && (
           <p className="shrink-0 text-end" data-testid="handover-code">
             <span className="block text-xs text-fg-muted">{t("code")}</span>
             <span className="text-xl font-bold tabular-nums text-primary" dir="ltr">{order.pickup_code}</span>
@@ -103,7 +112,10 @@ function HandoverRow({ order, pickup }) {
       </div>
       <Items order={order} />
       {/* A paid order says so: silence would read as a missing sum. */}
-      {order.collect_agorot == null ? (
+      {/* MEH-4876: a gift is paid by whoever ordered it, never at the door. */}
+      {order.is_gift ? (
+        <p className="text-sm font-semibold text-text" data-testid="handover-gift">{tGift("driver")}</p>
+      ) : order.collect_agorot == null ? (
         <p className="text-sm text-fg-muted" data-testid="handover-paid">{t("paid")}</p>
       ) : (
         <p className="text-sm font-semibold text-text" data-testid="handover-collect">
@@ -129,7 +141,7 @@ function HandoverList({ list, busy, onRefresh }) {
     <div className="space-y-4" data-clarity-mask="true" data-testid="handover-list">
       <div>
         <PageTitle kind="tool">{t(pickup ? "heading_pickup" : "heading_delivery", { day })}</PageTitle>
-        <p className="text-sm text-fg-muted">{[list.business_name, list.place_label].filter(Boolean).map(isolate).join(" · ")}</p>
+        <p className="text-sm text-fg-muted">{[list.business_name, placeOnce(list.place_label)].filter(Boolean).map(isolate).join(" · ")}</p>
       </div>
       {orders.length === 0 ? (
         <p className="text-fg-muted" data-testid="handover-empty">{t("empty")}</p>
@@ -149,6 +161,9 @@ function HandoverList({ list, busy, onRefresh }) {
     </div>
   );
 }
+
+// 422: a token that no list could have.
+const LINK_GONE = new Set([404, 410, 422]);
 
 export default function HandoverListClient() {
   const t = useTranslations("order_handover");
@@ -170,7 +185,9 @@ export default function HandoverListClient() {
         const code = err?.response?.status;
         // 404: stopped, expired, replaced or never a link. A list already on
         // screen goes too: its link no longer opens it.
-        const dead = Boolean(code && code < 500 && code !== 429);
+        // Any other refusal passes, and the list is read again by itself: it
+        // must not take the addresses from a driver on the way.
+        const dead = LINK_GONE.has(code);
         settle((was) => ({ list: dead ? null : was.list, dead, failed: !dead, busy: false }));
       });
   }, []);
@@ -190,6 +207,22 @@ export default function HandoverListClient() {
     window.addEventListener("hashchange", reopen);
     return () => window.removeEventListener("hashchange", reopen);
   }, [load]);
+
+  // A read that fails keeps the list and says it did not load; the next one
+  // that works clears it. A link that stopped working ends the checks.
+  const shown = Boolean(state.list);
+  useEffect(() => {
+    if (!shown) return undefined;
+    const check = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = setInterval(check, CHECK_EVERY_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [shown, load]);
 
   const refresh = () => {
     setState((was) => ({ ...was, busy: true }));

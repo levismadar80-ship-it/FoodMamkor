@@ -18,7 +18,7 @@ import { suggestFromScan } from "@/lib/presence-prefill";
 
 // The server's fetch alone may take 20 s, then a store's product
 // list. The client's default 15 s would cut it.
-const READ_TIMEOUT_MS = 45_000;
+export const SITE_SCAN_TIMEOUT_MS = 45_000;
 
 /**
  * @param {string} url
@@ -28,7 +28,7 @@ const READ_TIMEOUT_MS = 45_000;
 export async function readSite(url, host) {
   try {
     const res = await api.post("/register/producer/import/scan", { url, owner_confirmed: true }, {
-      timeout: READ_TIMEOUT_MS,
+      timeout: SITE_SCAN_TIMEOUT_MS,
       ...(await humanCheck("signup_import", host))[0],
     });
     const parsed = ScanOut.safeParse(res.data);

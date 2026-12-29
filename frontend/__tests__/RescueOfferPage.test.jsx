@@ -191,7 +191,7 @@ describe("RescueOfferPage — an available bag", () => {
   it("under the reserve button: the deal is with the business, Mehamakor is not a party", async () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-not-a-party");
-    expect(line.textContent).toMatch(/^את העסקה עושים ישירות מול מאפיית ההצלה\. מהמקור לא המוכרת ולא צד לעסקה\.פרטי המוכר/);
+    expect(line.textContent).toMatch(/^העסקה היא מול מאפיית ההצלה, לא מול מהמקור\.פרטי המוכר/);
     // MEH-4467: who sells, before she reserves; closed until she asks.
     expect(screen.getByTestId("rescue-not-a-party-details")).not.toBeVisible();
   });

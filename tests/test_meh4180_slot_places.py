@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.models.catalog import ProducerLocation
+from app.models.email_outbox import EmailOutbox
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import ProducerOrderWindow, ProductOrder
 from app.routers import product_order_offer as offer_router
@@ -306,6 +307,40 @@ def test_a_weekly_repeat_goes_to_the_same_point(client, db, flag_on, sent):
     first, made = _orders(db, shop)
     assert made.pickup_location_id == south.id
     assert made.place_label == first.place_label
+
+
+@pytest.mark.parametrize("by_admin", [False, True])
+def test_deleting_the_point_stops_its_weekly_repeats(client, db, flag_on, sent, by_admin):
+    """MEH-4467: the FK empties the repeat's point, and next week's order went
+    to whichever point is open at that hour. A repeat at another point goes on."""
+    shop, north, south = _two_point_shop(db)
+    menu = _menu(client, shop)
+    for point in (north, south):
+        buyer = make_user(db, email=f"b{uuid.uuid4().hex[:8]}@example.com")
+        res = _send(
+            client, shop, sent, _second_hour_at(menu, point)["start"],
+            headers=auth_header(buyer), pickup_location_id=str(point.id), repeat_weekly=True,
+        )
+        assert res.status_code == 201, res.text
+    if by_admin:
+        url = f"/admin/producers/{shop.id}/locations/{south.id}"
+        headers = auth_header(make_user(db, email="a@example.com", role="admin"))
+    else:
+        url, headers = f"/producers/me/locations/{south.id}", shop.headers
+    north_id = north.id
+    assert client.delete(url, headers=headers).status_code == 204
+    db.expire_all()
+    rows = db.query(ProductOrderRepeat).filter_by(producer_id=shop.producer.id).all()
+    assert {(r.pickup_location_id, r.state, r.stopped_by) for r in rows} == {
+        (north_id, "active", None),
+        (None, "stopped", "business"),
+    }
+    [mail] = db.query(EmailOutbox).filter_by(kind="order_repeat_stopped_buyer").all()
+    assert "עצר את ההזמנה הקבועה" in mail.body
+    _Clock.now = max(r.last_slot_start for r in rows) + timedelta(minutes=1)
+    assert rep.run_due(db, now=_Clock.now).made == 1
+    assert [o.pickup_location_id for o in _orders(db, shop)].count(north_id) == 2
+    assert len(_orders(db, shop)) == 3
 
 
 # --- where the buyer picks up --------------------------------------------------------

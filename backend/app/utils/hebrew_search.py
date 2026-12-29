@@ -49,6 +49,14 @@ singular direction («ביצים» -> «ביצה») that MEH-1664 left uncovered
 Duplicate variants are dropped (the rules collapse onto each other for most
 tokens), so a typical Hebrew token yields 2 patterns, not 5.
 
+Geresh and gershayim (token_patterns only)
+------------------------------------------
+Phones and keyboards type them differently (' ׳ ’ and " ״ ”). A variant that
+holds one matches any single character there (LIKE `_`), so the stored mark,
+whichever it is, still matches; a word under three letters tries each spelling
+instead. The word without the mark is one more variant. token_variants and the browser's copy are unchanged: the browser
+drops the marks on both sides.
+
 Query normalisation (MEH-3415, applied by tokenize before any rule)
 -------------------------------------------------------------------
 Niqqud and cantillation marks (U+0591–U+05C7, except maqaf U+05BE and sof
@@ -65,6 +73,8 @@ database is the dictionary that decides whether the conversion was a word.
 """
 
 from __future__ import annotations
+
+import re
 
 from app.utils.sql import escape_like
 
@@ -84,6 +94,10 @@ _STEM_SUFFIXES = ("ה", "ת")
 # Both transforms need >= 4 chars so a 3-letter word keeps its first and last
 # letter (MEH-252: stripping "הוא" to "וא" over-matches everything).
 _MIN_LEN = 4
+
+
+# Geresh and gershayim, as keyboards and phones type them.
+_MARKS = re.compile("['׳’‘`\"״”“]")
 
 
 # MEH-3415 — final letter -> regular form, and back.
@@ -147,6 +161,7 @@ def normalise(query: str) -> str:
     Geresh/gershayim and mid-word final letters are deliberately left alone:
     a stored name may hold a real ׳ or a compound like "אבןעזרא", and
     rewriting the query would stop it matching (fresh review, PR #4776).
+    sign_spellings adds the other ways to write such a sign instead.
     """
     return (query or "").translate(_NIQQUD)
 
@@ -316,11 +331,58 @@ def token_variants(token: str) -> list[str]:
     return variants
 
 
+# MEH-4467: one sign, several characters. A phone types ’ and ״ where the
+# owner's keyboard typed ' and ", and a pasted name brings a maqaf.
+_SAME_SIGN = ("'׳’‘", '"״”“', "-־–")
+# Room for two kinds of sign in one word (1 + 4 x 4). A token of every sign is
+# not a name, and must not multiply the query.
+_MAX_SPELLINGS = 17
+_SIGNS = re.compile("[" + re.escape("".join(_SAME_SIGN)) + "]")
+
+
+def sign_spellings(word: str) -> list[str]:
+    """«ג'ינג'ר» as every way its signs are written: ' ׳ ’ ‘, " ״ ” “, - ־ –.
+
+    Separate patterns, not a LIKE wildcard: «ד_ר» for «ד"ר» would match «דור».
+    The word as typed is always first; one without such a sign is alone.
+    """
+    spellings = [word]
+    for signs in _SAME_SIGN:
+        if any(sign in word for sign in signs):
+            folded = [w.translate({ord(c): signs[0] for c in signs}) for w in spellings]
+            spellings += [w.replace(signs[0], sign) for sign in signs for w in folded]
+    return list(dict.fromkeys(spellings))[:_MAX_SPELLINGS]
+
+
+def _patterns(variant: str) -> list[str]:
+    """One variant as LIKE patterns; a mark becomes the one-character wildcard.
+
+    Under three letters a wildcard matches too much («ג'ם» would find every
+    «גרם»), so a short word tries each spelling of its mark instead.
+    """
+    parts = _SIGNS.split(variant)
+    if len(parts) == 1 or len("".join(parts)) >= _MIN_LEN - 1:
+        return ["%" + "_".join(escape_like(part) for part in parts) + "%"]
+    return [f"%{escape_like(spelling)}%" for spelling in sign_spellings(variant)]
+
+
+def _unmarked(token: str) -> list[str]:
+    """The word written without its mark («ג'חנון» → «גחנון»), 3+ letters."""
+    if not _MARKS.search(token):
+        return []
+    forms = (_MARKS.sub("", word) for word in (token, strip_hebrew_prefix(token)))
+    return [form for form in forms if len(form) >= _MIN_LEN - 1]
+
+
 def token_patterns(token: str) -> list[str]:
-    """LIKE patterns for one token — every variant escaped.
+    """LIKE patterns for one token — every variant escaped, at most
+    MAX_VARIANTS of them.
 
     The call site MUST pass escape=LIKE_ESCAPE to .ilike(); escaping here
     without declaring the escape char there leaves user `%`/`_` live
     (MEH-1176). No raw interpolation of the token anywhere else.
     """
-    return [f"%{escape_like(variant)}%" for variant in token_variants(token)]
+    variants = token_variants(token)
+    variants[1:1] = _unmarked(token)
+    patterns = (pattern for v in variants for pattern in _patterns(v))
+    return list(dict.fromkeys(patterns))[:MAX_VARIANTS]

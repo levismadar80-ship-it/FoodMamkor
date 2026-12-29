@@ -14,15 +14,20 @@ when ordering reopens; only a verified address can ask.
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 
 from app.config import settings
 from app.models.catalog import Product, ProductVariant
+from app.models.catalog_sync import CatalogConnection
 from app.models.email_outbox import EmailOutbox
 from app.models.product_restock import ProductRestockRequest
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_restock
+from app.services.availability_validation import israel_today
+from app.services.catalog_ingest import SourceItem, ingest_snapshot
+from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import Shop
 from tests.conftest import auth_header, make_user
 from app.api_errors import detail_text
@@ -153,6 +158,107 @@ def test_back_in_stock_sends_one_email_each_and_only_once(client, db, flag_on, m
     assert len(mails) == 2
 
 
+def _sheet(db, shop, *products) -> CatalogConnection:
+    """The business's connected sheet, with these products from it."""
+    conn = CatalogConnection(
+        producer_id=shop.producer.id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        is_primary=True,
+        status="active",
+        consent_at=utc_now(),
+    )
+    db.add(conn)
+    db.flush()
+    for product in products:
+        product.connection_id = conn.id
+        product.external_id = str(product.name)
+    db.commit()
+    return conn
+
+
+def _sync(db, conn, *products, in_stock=True):
+    """One read of that sheet."""
+    items = [
+        SourceItem(
+            external_id=str(p.name), name=str(p.name), price="28", in_stock=in_stock
+        )
+        for p in products
+    ]
+    return ingest_snapshot(db, conn, items, utc_now())
+
+
+@pytest.mark.parametrize("back", [True, False])
+def test_a_catalog_sync_that_brings_it_back_sends_the_email(
+    client, db, flag_on, mails, back
+):
+    """The owner's sheet says it is in stock again: the same one email as when
+    she presses «חזר למלאי». Still out in the sheet: nothing, and she waits."""
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    conn = _sheet(db, shop, bread)
+    buyer = _buyer(db)
+    assert _ask(client, bread, buyer).status_code == 204
+
+    _sync(db, conn, bread, in_stock=back)
+
+    assert [to for to, _, _ in mails] == ([buyer.email] if back else [])
+    assert _rows(db, bread) == (0 if back else 1)
+
+
+def test_a_failed_notice_never_fails_the_sync_and_goes_out_next_time(
+    client, db, flag_on, mails, monkeypatch
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    conn = _sheet(db, shop, bread)
+    buyer = _buyer(db)
+    assert _ask(client, bread, buyer).status_code == 204
+
+    def down(*_args):
+        raise RuntimeError("the read failed")
+
+    with monkeypatch.context() as broken:
+        broken.setattr("app.services.catalog_ingest.take_due_for_producer", down)
+        run = _sync(db, conn, bread)
+    db.expire_all()
+    assert (run.error, conn.status, conn.failure_count) == (None, "active", 0)
+    assert bread.in_stock is True
+    assert mails == [] and _rows(db, bread) == 1
+
+    _sync(db, conn, bread)
+    assert [to for to, _, _ in mails] == [buyer.email]
+    assert _rows(db, bread) == 0
+
+
+def test_one_product_that_fails_keeps_its_request_and_the_other_goes_out(
+    client, db, flag_on, mails, monkeypatch
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    cheese = shop.cheese
+    cheese.in_stock = False
+    conn = _sheet(db, shop, bread, cheese)
+    buyer = _buyer(db)
+    for product in (bread, cheese):
+        assert _ask(client, product, buyer).status_code == 204
+    bread_name = str(bread.name)
+    real = product_restock.enqueue_email
+
+    def bread_fails(db, kind, to, subject, *args, **kwargs):
+        if bread_name in subject:
+            raise RuntimeError("could not be written")
+        return real(db, kind, to, subject, *args, **kwargs)
+
+    with monkeypatch.context() as broken:
+        broken.setattr(product_restock, "enqueue_email", bread_fails)
+        _sync(db, conn, bread, cheese)
+    [(to, subject, _)] = mails
+    assert to == buyer.email and bread_name not in subject
+    assert (_rows(db, bread), _rows(db, cheese)) == (1, 0)
+
+
 def test_saving_while_still_out_sends_nothing(client, db, flag_on, mails):
     shop = Shop(db)
     bread = _sold_out(db, shop)
@@ -208,7 +314,19 @@ def test_a_request_kept_while_ordering_was_off_goes_out_when_it_reopens(
     settings_now = client.get(
         "/producers/me/order-settings", headers=shop.headers
     ).json()
-    body = {k: settings_now[k] for k in settings_now if k not in ("producer_id", "alcohol_licensed", "updated_at", "created_at", "id", "slot_alerts_waiting")}
+    body = {
+        k: settings_now[k]
+        for k in settings_now
+        if k
+        not in (
+            "producer_id",
+            "alcohol_licensed",
+            "updated_at",
+            "created_at",
+            "id",
+            "slot_alerts_waiting",
+        )
+    }
     body["enabled"] = True
     res = client.put("/producers/me/order-settings", json=body, headers=shop.headers)
     assert res.status_code == 200, res.text
@@ -232,7 +350,9 @@ def test_cancel_removes_only_the_callers_request(client, db, flag_on):
     me, other = _buyer(db), _buyer(db)
     _ask(client, bread, me)
     _ask(client, bread, other)
-    res = client.delete(f"/products/{bread.id}/restock-request", headers=auth_header(me))
+    res = client.delete(
+        f"/products/{bread.id}/restock-request", headers=auth_header(me)
+    )
     assert res.status_code == 204
     assert _rows(db, bread) == 1
 
@@ -263,3 +383,94 @@ def test_the_cap_holds_at_fifty_open_requests(client, db, flag_on):
     res = _ask(client, bread, buyer)
     assert res.status_code == 409
     assert "50" in detail_text(res.json()["detail"])
+
+
+def _on_vacation(db, shop, days):
+    shop.producer.availability_state = "on_vacation"
+    shop.producer.vacation_until = (
+        None if days is None else israel_today() + timedelta(days=days)
+    )
+    db.commit()
+
+
+@pytest.mark.parametrize("days", [None, 90], ids=["no-return-date", "no-date-to-order"])
+def test_no_email_while_a_vacation_leaves_nothing_to_order(
+    client, db, flag_on, mails, days
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    _on_vacation(db, shop, days)
+    assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
+    product_restock.take_due_all(db)
+    assert len(mails) == 0
+    assert _rows(db, bread) == 1
+
+
+def test_a_vacation_with_dates_to_order_after_it_does_not_hold_the_email(
+    client, db, flag_on, mails
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    _on_vacation(db, shop, 2)
+    assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
+    assert len(mails) == 1
+
+
+@pytest.mark.parametrize("ends", ["owner", "date"])
+def test_the_held_email_goes_when_the_vacation_ends(client, db, flag_on, mails, ends):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    _on_vacation(db, shop, None)
+    assert _owner_sets(client, shop, bread, in_stock=True).status_code == 200
+    if ends == "owner":
+        res = client.post(
+            "/producers/me/availability-state",
+            json={"state": "accepting_orders"},
+            headers=shop.headers,
+        )
+        assert res.status_code == 200, res.text
+    else:
+        _on_vacation(db, shop, -1)
+    db.expire_all()  # the tick opens its own session
+    # The order tick: nobody saved the product again.
+    assert product_restock.take_due_all(db) == 1
+    assert len(mails) == 1
+    assert _rows(db, bread) == 0
+    assert product_restock.take_due_all(db) == 0
+
+
+def test_one_product_that_raises_does_not_stop_the_sweep(
+    client, db, flag_on, mails, monkeypatch
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    real, calls = product_restock.take_due, []
+
+    def first_raises(db_, product):
+        calls.append(product.id)
+        if len(calls) == 1:
+            raise RuntimeError("bad row")
+        return real(db_, product)
+
+    monkeypatch.setattr(product_restock, "take_due", first_raises)
+    bread.in_stock = True
+    db.commit()
+    assert product_restock._take_each(db, [bread, bread]) == 1
+    assert len(mails) == 1
+
+
+def test_the_sweep_keeps_the_requests_where_a_job_may_not_send(
+    client, db, flag_on, mails, monkeypatch
+):
+    shop = Shop(db)
+    bread = _sold_out(db, shop)
+    assert _ask(client, bread, _buyer(db)).status_code == 204
+    bread.in_stock = True
+    db.commit()
+    monkeypatch.setattr(product_restock, "scheduled_send_blocked", lambda: "a job")
+    assert product_restock.take_due_all(db) == 0
+    assert _rows(db, bread) == 1

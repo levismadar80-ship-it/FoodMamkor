@@ -36,6 +36,5 @@
 4 frontend/app/[locale]/producer/dashboard/qr-card/page.js|frontend/components/producer/BusinessQrCard.jsx
 1 frontend/app/[locale]/settings/page.jsx|frontend/components/ConnectedAiAppsCard.jsx
 1 frontend/components/HomepageMiniMap.jsx|frontend/components/HomepageMiniMapSkeleton.jsx
-1 frontend/components/admin/AdminOwnerStoryFields.jsx|frontend/components/admin/AdminProductImageButton.jsx
 1 frontend/components/ui/Popover.jsx|frontend/components/ui/Tooltip.jsx
 1 frontend/lib/env.client.js|frontend/lib/env.server.js

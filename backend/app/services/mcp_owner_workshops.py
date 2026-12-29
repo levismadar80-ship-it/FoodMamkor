@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from app.models import Experience
 from app.services.experience_writes import (
     _NON_CONTENT_FIELDS,
+    people_cancelled_by,
     submit_experience_for,
     update_experience_row,
 )
@@ -43,9 +44,11 @@ from app.services import experience_sessions as sessions_svc
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.registrations import registered_counts
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_confirm_token import dry_run, kept_note
 from app.services.mcp_owner_page import _READ, _require
 from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply, _clear_list
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
+from app.services.mcp_owner_page_writes import _http_message
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok, _stale
 from app.services.mcp_owner_page_writes import _page_validated, _require_write
 
@@ -169,8 +172,9 @@ def _mine(ctx: Any, raw: Any, *, for_update: bool = False) -> Experience:
     rows = ctx.db.query(Experience).filter(
         Experience.id == wanted, Experience.host_user_id == ctx.session.user.id
     )
-    # Locked on the save, as the dashboard locks a dates edit (MEH-3441).
-    found = (rows.with_for_update() if for_update else rows).first()
+    # Locked on the save, as the dashboard locks a dates edit (MEH-3441), and
+    # read again under the lock, or the stale check compares old values.
+    found = (rows.populate_existing().with_for_update() if for_update else rows).first()
     if found is None:
         raise ToolInputError("No workshop with that id in this business.")
     return found  # type: ignore[no-any-return]
@@ -226,30 +230,55 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     what = f"Change the workshop «{ex.title}»"
     if changes.get("is_active") is False:
         what = f"Cancel the workshop «{ex.title}» (people signed up are told)"
+    cancels = people_cancelled_by(db, ex, edit)
+    if cancels and changes.get("is_active") is not False:  # that tells everyone
+        what += f" (people whose sign-up this cancels, each told by email: {cancels})"
     seen = _workshop_view(ex)
     # Bound: the workshop as she saw it, minus the tallies that move by
-    # themselves between the preview and her yes.
+    # themselves between the preview and her yes. The people this cancels are
+    # bound: one more of them, and she is shown the new number first.
     tied = {k: v for k, v in seen.items() if k not in _TALLIES}
+    tied["cancels_people"] = cancels
+    # The preview says the number, so its dry run is not asked for it again.
+    edit.cancels_people = cancels
     if not _confirm_flag(arguments):
+        row = dry_run(
+            db,
+            lambda tasks: update_experience_row(
+                db,
+                ex,
+                edit,
+                actor=ctx.session.user,
+                background_tasks=tasks,
+                dry_run=True,
+            ),
+            lambda _: _workshop_view(ex),
+            _http_message,
+        )
+        # Not only what was sent: a save may empty a field beside it.
+        keys = [k for k in allowed if k in changes or row[k] != seen[k]]
         shown = _page_preview(
             ctx,
             name,
             what,
             args,
-            {k: seen.get(k) for k in changes},
-            changes,
+            {k: seen[k] for k in keys},
+            {k: row[k] for k in keys},
             bound=tied,
         )
-        note = _review_note(ex, changes)
+        notes = (_review_note(ex, changes), kept_note(changes, row))
+        note = " ".join(n for n in notes if n)
         if note:
             shown["note"] = note
         return shown
     ex = _mine(ctx, ex.id, for_update=True)
     token = arguments.get("confirm_token")
     now = {k: v for k, v in _workshop_view(ex).items() if k not in _TALLIES}
+    now["cancels_people"] = cancels = people_cancelled_by(db, ex, edit)
     if not _page_token_ok(ctx, name, args, now, token):
         db.rollback()
         raise _stale()
+    edit.cancels_people = cancels
     actor = ctx.session.user
     _apply(
         ctx,
@@ -291,8 +320,17 @@ def tool_create_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         return {"workshops": int(mine.count())}
 
     if not _confirm_flag(arguments):
-        shown = _page_preview(ctx, name, what, args, held(), args)
-        shown["note"] = (
+        after = dry_run(
+            db,
+            lambda tasks: submit_experience_for(
+                db, host, new, actor=host, background_tasks=tasks, dry_run=True
+            ),
+            lambda out: {k: _json_safe(out.get(k)) for k in args},
+            _http_message,
+        )
+        shown = _page_preview(ctx, name, what, args, held(), after)
+        note = kept_note(args, after)
+        shown["note"] = (f"{note} " if note else "") + (
             "Mehamakor checks a new workshop before it goes up. If the "
             "automatic check approves it, it is on the site at once; "
             "otherwise it waits for Mehamakor."

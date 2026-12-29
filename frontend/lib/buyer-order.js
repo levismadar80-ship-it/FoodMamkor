@@ -5,7 +5,7 @@
  *           the business's proposed change, and decide which approved
  *           sentences the status page shows for each status.
  * Touches:  POST /product-orders/status · /status/cancel · /status/accept-change ·
- *           /status/report
+ *           /status/report · /status/thank
  *           (the token goes in the body, never in a URL).
  * Does NOT: hold copy — `order_status.*` keys in messages; or format money
  *           and time — lib/product-orders.js owns those.
@@ -15,16 +15,19 @@
  */
 
 import api from "@/lib/api";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import {
   AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse,
   CancelOwnOrderProductOrdersStatusCancelPostResponse,
   ReadOrderStatusProductOrdersStatusPostResponse,
   ReportOwnOrderProductOrdersStatusReportPostResponse,
+  ThankForOwnOrderProductOrdersStatusThankPostResponse,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
-const TOKEN_MIN = 20;
-const TOKEN_MAX = 100;
+const TOKEN_MIN = SHARED.field_range.BuyerRefIn.token.min;
+const TOKEN_MAX = SHARED.field_range.BuyerRefIn.token.max;
 
 /**
  * The token from `#t=…`, or null. Read from the hash so it never reached a
@@ -89,6 +92,12 @@ export async function reportOrder(ref, answer) {
   return ReportOwnOrderProductOrdersStatusReportPostResponse.parse(data);
 }
 
+/** MEH-4867: a private thank-you to the business. @param {object} ref */
+export async function thankBusiness(ref) {
+  const { data } = await api.post("/product-orders/status/thank", ref, authFor(ref));
+  return ThankForOwnOrderProductOrdersStatusThankPostResponse.parse(data);
+}
+
 const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
 /** The business can still change this order. @param {string} status */
 export const isOpenOrder = (status) => OPEN.includes(status);
@@ -128,13 +137,26 @@ function headlineOf(order) {
     expired: "expired",
     // MEH-3976: not «בוטלה»; she was marked as not coming. When she can answer
     // on this page (MEH-3180) it does not send her to the business.
-    no_show: order.answer_options?.length ? "no_show_ask" : "no_show",
+    no_show: order.answer_options?.length && order.fulfilment !== "delivery" ? "no_show_ask" : "no_show",
     handed: "handed",
   }[/** @type {string} */ (order.status)] ?? "cancelled";
   if (order.cancelled_by_business && headline === "cancelled") return "cancelled_by_business";
   // MEH-4389: a custom request waits for a price, not for a yes.
   if (order.is_custom && headline === "sent") return "sent_custom";
   return headline === "ready" && order.fulfilment !== "pickup" ? "confirmed" : headline;
+}
+
+/**
+ * MEH-3593: «כדאי לבדוק שכל מה שהזמנתם נמצא», for the hand-over still ahead.
+ * Pickup: once the order is ready. A delivery has no «מוכנה» (the server
+ * refuses it, product_order_state.py), so it shows from the yes. Not once her
+ * time passed and the page asks whether she got it, nor when she can't come.
+ * @param {any} order
+ */
+function checkLine(order) {
+  if (order.cant_come || order.answer_options?.length) return null;
+  if (order.fulfilment === "pickup") return order.status === "ready" ? "check_pickup" : null;
+  return order.status === "confirmed" || order.status === "ready" ? "check_delivery" : null;
 }
 
 /**
@@ -160,8 +182,9 @@ export function statusView(order) {
     // business's only one, as the order keeps it, with its street only when
     // the point is public to the street), or the city of her delivery. The
     // business's primary address still waits for the yes, as before.
-    requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : order.place_label) || null) : null,
+    requestedWhere: order.status === "pending" ? ((order.fulfilment !== "pickup" ? order.delivery_city : placeOnce(order.place_label)) || null) : null,
     code: committed && Boolean(order.pickup_code),
+    check: checkLine(order),
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would
     // leave her guessing which to pay.

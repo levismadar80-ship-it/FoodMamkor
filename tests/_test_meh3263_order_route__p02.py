@@ -12,6 +12,7 @@ from app.models.product_orders import ProductOrder
 from app.models.product_orders import ProductOrderEvent
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
+from app.services import product_order_menu as menu_module
 from app.utils.clock import utc_now
 from datetime import timedelta
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +24,9 @@ from _test_meh3263_order_route__common import ORDER_FILES  # noqa: F401
 from _test_meh3263_order_route__common import OTHER_PHONE  # noqa: F401
 from _test_meh3263_order_route__common import PHONE  # noqa: F401
 from _test_meh3263_order_route__common import Shop  # noqa: F401
+from _test_meh3263_order_route__common import code_for  # noqa: F401
+from _test_meh3263_order_route__common import flag_on  # noqa: F401
+from _test_meh3263_order_route__common import valid_order_payload  # noqa: F401
 from _test_meh3263_order_route__common import _status_assignments  # noqa: F401
 from _test_meh3263_order_route__common import owner_no_show  # noqa: F401
 from _test_meh3263_order_route__common import send  # noqa: F401
@@ -45,7 +49,7 @@ def test_a_proposed_change_becomes_the_order_when_the_buyer_accepts(
     off_grid = {"slot_start": new_slot.replace(":00:00", ":20:00"), "note": "מועד אחר"}
     refused = client.post(url, json=off_grid, headers=shop.headers)
     assert refused.status_code == 409
-    assert actions.PROPOSED_SLOT_DETAIL in refused.text
+    assert refused.json()["detail"] == actions.PROPOSED_SLOT_DETAIL
 
     res = client.post(
         url,
@@ -92,6 +96,32 @@ def test_a_change_of_total_alone_keeps_the_slot(client, db, flag_on, sent):
         created["slot_start"],
         6100,
     )
+
+
+def test_a_new_time_for_an_estimated_order_needs_a_final_sum(
+    client, db, flag_on, sent
+):
+    """MEH-4467: the buyer's yes confirmed the order at the top of the price
+    range, a sum nobody set and no later step corrects."""
+    shop = Shop(db)
+    created = send(
+        client,
+        shop,
+        sent,
+        items=[{"product_id": str(shop.cheese.id), "variant_id": None, "qty": 1}],
+    ).json()
+    url = f"/producers/me/product-orders/{created['id']}/propose-change"
+    body = {"slot_start": slot_of(client, shop, nth=3), "note": "מועד אחר"}
+    refused = client.post(url, json=body, headers=shop.headers)
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["detail"] == actions.NEEDS_FINAL_TOTAL_DETAIL
+    assert db.query(ProductOrder).one().status == "pending"
+    ok = client.post(url, json={**body, "total_agorot": 10400}, headers=shop.headers)
+    assert ok.status_code == 200, ok.text
+    done = client.post(
+        "/product-orders/status/accept-change", json={"token": created["status_token"]}
+    ).json()
+    assert done["final_total_agorot"] == 10400
 
 
 def test_ready_then_handed_with_the_buyers_code(client, db, flag_on):
@@ -247,6 +277,8 @@ def test_only_the_state_service_assigns_an_orders_status():
     # Control: the probe sees the one real assignment, so its silence
     # elsewhere means "none", not "blind".
     assert by_file.pop("product_order_state.py"), "the probe found no writer at all"
+    # It names the product orders and cancels a rescue bag (RescueOrder.status).
+    assert len(by_file.pop("user_deletion.py")) == 1
     # The files are a fixed list, not whatever the glob happens to find.
     assert {
         "product_order_actions.py",
@@ -302,7 +334,7 @@ def test_an_order_whose_slot_has_passed_cannot_be_confirmed(client, db, flag_on)
     act = f"/producers/me/product-orders/{order.id}"
     late = client.post(f"{act}/confirm", json={}, headers=shop.headers)
     assert late.status_code == 409
-    assert actions.SLOT_PASSED_DETAIL in late.text
+    assert late.json()["detail"] == actions.SLOT_PASSED_DETAIL
     # ...and so it can never be turned into a no-show against the buyer.
     assert client.post(f"{act}/no-show", headers=shop.headers).status_code in (403, 409)
     db.expire_all()
@@ -323,7 +355,7 @@ def test_a_proposal_whose_slot_has_passed_cannot_be_accepted(client, db, flag_on
     )
     late = client.post("/product-orders/status/accept-change", json={"token": token})
     assert late.status_code == 409
-    assert actions.PROPOSAL_PASSED_DETAIL in late.text
+    assert late.json()["detail"] == actions.PROPOSAL_PASSED_DETAIL
     db.expire_all()
     assert db.query(ProductOrder).one().status == "change_proposed"
 
@@ -335,7 +367,7 @@ def test_the_business_cannot_set_a_total_the_buyer_never_saw(client, db, flag_on
     for total in (0, 5600, 9_900_000):
         res = client.post(url, json={"final_total_agorot": total}, headers=shop.headers)
         assert res.status_code == 422, total
-        assert actions.FINAL_TOTAL_FIXED_DETAIL in res.text
+        assert res.json()["detail"] == actions.FINAL_TOTAL_FIXED_DETAIL
 
     weighed = send(
         client, shop, sent, items=[{"product_id": str(shop.cheese.id), "qty": 1}]
@@ -343,7 +375,7 @@ def test_the_business_cannot_set_a_total_the_buyer_never_saw(client, db, flag_on
     url = f"/producers/me/product-orders/{weighed['id']}/confirm"
     above = client.post(url, json={"final_total_agorot": 13001}, headers=shop.headers)
     assert above.status_code == 422
-    assert actions.FINAL_TOTAL_TOO_HIGH_DETAIL in above.text
+    assert above.json()["detail"] == actions.FINAL_TOTAL_TOO_HIGH_DETAIL
     at_most = client.post(url, json={"final_total_agorot": 13000}, headers=shop.headers)
     assert at_most.status_code == 200, at_most.text
     db.expire_all()
@@ -391,7 +423,7 @@ def test_an_order_too_large_for_the_site_is_refused_not_crashed(
         client, shop, sent, items=[{"product_id": str(shop.bread.id), "qty": 99}]
     )
     assert res.status_code == 409
-    assert create_module.TOO_LARGE_DETAIL in res.text
+    assert res.json()["detail"] == create_module.TOO_LARGE_DETAIL
     assert db.query(ProductOrder).count() == 0
 
 
@@ -408,7 +440,7 @@ def test_a_twin_request_that_loses_the_race_gets_409_not_500(
     monkeypatch.setattr(create_module, "_replayed", lambda *a: None)
     twin = send(client, shop, sent, phone=OTHER_PHONE, idempotency_key=key)
     assert twin.status_code == 409
-    assert create_module.KEY_REUSED_DETAIL in twin.text
+    assert twin.json()["detail"] == create_module.KEY_REUSED_DETAIL
     assert db.query(ProductOrder).count() == 1
 
 
@@ -443,3 +475,25 @@ def test_an_exact_price_is_an_estimate_only_for_a_weighed_unit(
     assert res.status_code == 201, res.text
     line = res.json()["items"][0]
     assert (line["price_unit"], line["price_is_estimate"]) == (unit, estimate)
+
+
+@pytest.mark.parametrize("case", ["off", "pending"])
+def test_ordering_switched_off_while_the_form_is_open_says_so(client, db, sent, flag_on, case):
+    """MEH-4467 bug 19: the buyer filled the form, then the business switched
+    ordering off; the sheet said only «לא נמצא». A business on the site says
+    it is not taking orders; one not on the site stays a plain not found."""
+    from app.models.product_orders import ProducerOrderSettings
+
+    shop = Shop(db)
+    body = valid_order_payload(shop, slot_of(client, shop, "pickup"), code_for(client, shop, sent))
+    if case == "off":
+        db.query(ProducerOrderSettings).update({"enabled": False})
+    else:
+        shop.producer.status = "pending"
+    db.commit()
+    want = menu_module.ORDERS_OFF_DETAIL if case == "off" else create_module.NOT_FOUND_DETAIL
+    quote = {"producer_id": body["producer_id"], "items": body["items"], "fulfilment": "pickup"}
+    for path, payload in (("/product-orders", body), ("/product-orders/quote", quote),
+                          ("/product-orders/phone-code", {"producer_id": body["producer_id"], "phone": PHONE})):
+        res = client.post(path, json=payload)
+        assert (res.status_code, res.json()["detail"]) == (404, want), path

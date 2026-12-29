@@ -18,7 +18,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_verified_email
-from app.config import settings
+from app.data.site_languages import LANGUAGES
 from app.database import get_db
 from app.models.models import (
     GroupBuy,
@@ -30,7 +30,12 @@ from app.models.models import (
 from app.rate_limit import limiter
 from app.services.group_buy_join_mails import _maybe_notify_funded
 from app.services.offer_supply import is_group_buy_public
-from app.schemas.group_buys_requests import PICKUP_ALREADY_ENDED, PICKUP_BEFORE_DEADLINE
+from app.schemas.group_buys_requests import (
+    MAX_BELOW_TARGET,
+    MAX_UNITS_BELOW_TARGET,
+    PICKUP_ALREADY_ENDED,
+    PICKUP_BEFORE_DEADLINE,
+)
 from app.schemas.schemas import (
     GroupBuyQuantityUpdate,
     GroupBuySettingsUpdate,
@@ -44,11 +49,18 @@ from app.services.group_buy_notifications import (
     send_allergens_changed,
     send_pickup_changed,
 )
+from app.services.buyer_language import (
+    booking_words,
+    email_language,
+    in_every_language,
+    language_site_url,
+    words_in,
+)
 from app.services.group_buy_pickup_place import own_location, place_line  # MEH-3610
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
     note_lines,
-    pickup_window_he,
+    pickup_window,
 )
 from app.services.group_buy_no_show import group_or_404
 from app.services.registration_emails import send_pickup_updated  # MEH-4467
@@ -260,24 +272,34 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
 def leave_waitlist(
     request: Request,
     group_buy_id: UUID,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    deleted = (
+    # The group first, as everything that offers a place locks it.
+    gb = group_or_404(db, group_buy_id, lock=True)
+    row = (
         db.query(GroupBuyWaitlist)
         .filter(
-            GroupBuyWaitlist.group_buy_id == group_buy_id,
+            GroupBuyWaitlist.group_buy_id == gb.id,
             GroupBuyWaitlist.user_id == current_user.id,
         )
-        .delete(synchronize_session=False)
+        .first()
     )
-    if not deleted:
+    if row is None:
         raise HTTPException(
             status_code=404,
             detail=api_error_detail(
                 "group_buy_waitlist_entry_not_found", "לא נמצאה הרשמה לרשימת ההמתנה"
             ),
         )
+    declined = row.offered_at is not None
+    db.delete(row)
+    db.flush()
+    if declined:
+        # MEH-4467: she was offered a place and says no. The next one waiting
+        # hears of it now, not after some later cancel.
+        capacity.offer_freed_place(db, gb, background_tasks)
     db.commit()
     return {"detail": "יצאת מרשימת ההמתנה"}
 
@@ -319,19 +341,34 @@ def _set_pickup_window(
     emails = participant_emails(db, gb)
     if emails:
         capacity.refuse_many_notices(gb, "pickup", background_tasks)  # MEH-4900
+        # By id, not the relationship: a branch set in this same request is
+        # not flushed yet, and the relationship would still say the old one.
+        branch = (
+            db.get(ProducerLocation, gb.pickup_location_id)
+            if gb.pickup_location_id
+            else None
+        )
         background_tasks.add_task(
             send_pickup_changed,
             emails,
             str(gb.title),
             str(gb.id),
-            pickup_window_he(gb.pickup_starts_at, gb.pickup_ends_at),  # type: ignore[arg-type]
-            note_lines(gb.pickup_note, gb.delivery_note),  # type: ignore[arg-type]
+            in_every_language(
+                lambda at: pickup_window(
+                    gb.pickup_starts_at,  # type: ignore[arg-type]
+                    gb.pickup_ends_at,  # type: ignore[arg-type]
+                    booking_words(at),
+                )
+            ),
+            in_every_language(
+                lambda at: note_lines(
+                    gb.pickup_note,  # type: ignore[arg-type]
+                    gb.delivery_note,  # type: ignore[arg-type]
+                    booking_words(at),
+                )
+            ),
             first=first,
-            # By id, not the relationship: a branch set in this same request is
-            # not flushed yet, and the relationship would still say the old one.
-            place=place_line(db.get(ProducerLocation, gb.pickup_location_id))
-            if gb.pickup_location_id
-            else "",
+            place=in_every_language(lambda at: place_line(branch, at)),
             test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
         )
 
@@ -351,7 +388,7 @@ def _set_allergens_and_place(
     if "allergens" in sent and (gb.allergens or None) != (data.allergens or None):
         gb.allergens = data.allergens  # type: ignore[assignment]
         new_list = True
-    where = _move_branch(db, gb, data) if "pickup_location_id" in sent else ""
+    where = _move_branch(db, gb, data) if "pickup_location_id" in sent else {}
     emails = participant_emails(db, gb) if new_list or where else []
     test_cause = bool(gb.producer and gb.producer.is_test)  # MEH-2952
     if emails and new_list:
@@ -368,22 +405,25 @@ def _set_allergens_and_place(
         )
         return
     # Both changed in one save: one email, the allergens first (safety).
-    also = "רשימת האלרגנים השתנתה, וכדאי לבדוק אותה לפני האיסוף. "
     for email in emails:  # MEH-4467
+        locale = email_language(email)
+        words = booking_words(locale)
+        also = words.GROUP_ALLERGENS_ALSO if new_list else ""
         background_tasks.add_task(
             send_pickup_updated,
             email,
-            f"קבוצת הרכישה «{gb.title}»",
-            f"בית העסק עדכן את קבוצת הרכישה «{gb.title}». "
-            f"{also if new_list else ''}{where}",
-            ("לדף הקבוצה", f"{settings.frontend_url}/group-buys/{gb.id}"),
+            words.GROUP_NAMED.format(title=gb.title),
+            words.GROUP_UPDATED.format(title=gb.title, news=f"{also}{where[locale]}"),
+            (words.TO_GROUP, f"{language_site_url(locale)}/group-buys/{gb.id}"),
             test_cause=test_cause,
         )
 
 
-def _move_branch(db: Session, gb: GroupBuy, data: GroupBuySettingsUpdate) -> str:
-    """Set the pickup branch. The sentence for whoever joined, or "" when it
-    is the same place or does not concern them."""
+def _move_branch(
+    db: Session, gb: GroupBuy, data: GroupBuySettingsUpdate
+) -> dict[str, str]:
+    """Set the pickup branch. The sentence for whoever joined, in each language
+    she may read, or {} when it is the same place or does not concern them."""
     place_before = _place_of(db, gb)
     gb.pickup_location_id = own_location(  # type: ignore[assignment]
         db, gb.producer_id, data.pickup_location_id
@@ -397,9 +437,16 @@ def _move_branch(db: Session, gb: GroupBuy, data: GroupBuySettingsUpdate) -> str
         or (gb.pickup_ends_at and gb.pickup_ends_at <= utc_now())
         or is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
     ):
-        return ""
-    instead = f" (במקום {place_before})" if place_before else ""
-    return f"מקום האיסוף החדש: {place}{instead}."
+        return {}
+
+    def news(locale: str) -> str:
+        words, town = booking_words(locale), words_in(locale).town
+        where = town(place)
+        if place_before:
+            where = words.SIGNUP_INSTEAD.format(new=where, old=town(place_before))
+        return str(words.GROUP_NEW_PLACE.format(place=where))
+
+    return {locale: news(locale) for locale in LANGUAGES}
 
 
 def _moves_window(gb: GroupBuy, data: GroupBuySettingsUpdate) -> bool:
@@ -477,14 +524,14 @@ def _set_max_participants(gb: GroupBuy, maximum: int | None, people: int) -> Non
             status_code=400,
             detail=api_error_detail(
                 "group_buy_max_below_target",
-                "המקסימום לא יכול להיות קטן מהיעד ({min_participants} משתתפים)",
+                MAX_BELOW_TARGET,
                 min_participants=gb.min_participants,
             ),
         )
     gb.max_participants = maximum  # type: ignore[assignment]
 
 
-def _set_max_units(gb: GroupBuy, maximum: int | None, units: int) -> None:
+def _set_max_units(gb: GroupBuy, maximum: int | None, units: int, people: int) -> None:
     if maximum is not None and maximum < units:
         raise HTTPException(
             status_code=400,
@@ -492,6 +539,16 @@ def _set_max_units(gb: GroupBuy, maximum: int | None, units: int) -> None:
                 "group_buy_max_units_below_ordered",
                 "כבר הוזמנו {ordered_units} יחידות, אי אפשר להגביל לפחות מזה",
                 ordered_units=units,
+            ),
+        )
+    # MEH-4467: everyone takes a unit at least, so such a group never gets there.
+    if maximum is not None and people < gb.min_participants > maximum:
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_max_units_below_target",
+                MAX_UNITS_BELOW_TARGET,
+                min_participants=gb.min_participants,
             ),
         )
     gb.max_units = maximum  # type: ignore[assignment]
@@ -511,7 +568,7 @@ def _set_caps(
     if "max_participants" in sent:
         _set_max_participants(gb, data.max_participants, people + out_people)
     if "max_units" in sent:
-        _set_max_units(gb, data.max_units, units + out_units)
+        _set_max_units(gb, data.max_units, units + out_units, people + out_people)
 
 
 @router.patch("/{group_buy_id}/settings", response_model=None)

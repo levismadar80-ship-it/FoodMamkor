@@ -79,7 +79,7 @@ function overlap(a: Box, b: Box): { w: number; h: number } | null {
   return w > 0.5 && h > 0.5 ? { w, h } : null;
 }
 
-async function mockProducers(page: Page) {
+async function mockProducers(page: Page, producers = PRODUCERS) {
   // Playwright matches routes in REVERSE registration order, so the catch-all
   // is registered FIRST and the specific handlers after it.
   await page.route("**/api/**", (route) =>
@@ -96,8 +96,8 @@ async function mockProducers(page: Page) {
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      headers: { "x-total-count": String(PRODUCERS.length) },
-      body: JSON.stringify(PRODUCERS),
+      headers: { "x-total-count": String(producers.length) },
+      body: JSON.stringify(producers),
     }),
   );
 }
@@ -236,7 +236,9 @@ test.describe("MEH-1592 +N popover — one-at-a-time + tap guard", () => {
   // modal backdrop makes "two open at once" structurally impossible (a tap
   // aimed at a badge lands on the backdrop and dismisses the sheet instead).
   test("opening +N closes an open badge popover, and vice versa", async ({ page }) => {
-    await mockProducers(page);
+    // A tier-4 mark takes one of the two places on the photo (Sapir 28/12), so
+    // the badge that opens a panel is there only without one.
+    await mockProducers(page, PRODUCERS.map((p) => ({ ...p, trust_tier: 3 })));
     await page.goto(SEARCH_URL);
 
     const chip = page.locator('[data-testid="badge-overflow"]').first();

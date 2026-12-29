@@ -158,16 +158,17 @@ export function useReviewChecklist(approve) {
     [checked, checksRead],
   );
 
-  const totalItems = items?.length ?? 0;
-
   const uncheckedCount = useCallback(
-    (producerId) => totalItems - (checked[producerId]?.size || 0),
-    [checked, totalItems],
+    // MEH-4467: count the items on today's list that have no tick. A tick
+    // recorded for an item that was switched off since is not one of them, so
+    // subtracting how many ticks there are hid the question.
+    (producerId) => (items ?? []).filter((item) => !checked[producerId]?.has(item.id)).length,
+    [checked, items],
   );
 
   // MEH-2175: `remaining <= 0` had TWO causes and the code read only one of
-  // them. When the item fetch fails, `items` becomes `[]`, so `totalItems` is
-  // 0, so `remaining` is 0 — indistinguishable from "the admin ticked
+  // them. When the item fetch fails, `items` becomes `[]`, so `remaining`
+  // is 0 — indistinguishable from "the admin ticked
   // everything", and the soft confirm was skipped entirely. A green with two
   // possible causes is not a signal, and this one leaned the unsafe way: the
   // one moment the admin knows least about the business is the moment the

@@ -20,6 +20,7 @@ const WITHOUT = {
     "app/[locale]/forgot-password/ForgotPasswordClient.jsx",
     "components/IdentityReauth.jsx",
     "components/ReportButton.jsx",
+    "components/BusinessReportDialog.jsx", // one starred field; the email says it may be left empty
     "components/admin/AdminProductRenameButton.jsx",
     "components/dashboard/staff/StaffCard.jsx",
   ],
@@ -36,6 +37,9 @@ const WITHOUT = {
     "components/RegistrationSessionSelect.jsx",
     "components/group-buy/GroupBuyBulkPriceFields.jsx",
     "components/group-buy/GroupBuyPriceTiersFields.jsx",
+    "components/public/OrderAddressFields.jsx",
+    "components/public/OrderSheetChoices.jsx",
+    "components/public/OrderSheetGift.jsx",
     "components/public/OrderSheetPhone.jsx",
   ],
   "staff screens only": [
@@ -48,6 +52,11 @@ const WITHOUT = {
   "star only on a rare choice": [
     "app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx",
     "components/ReviewReportMenu.jsx",
+    "components/dashboard/CostCalculator.jsx", // drawn only after «לחשב כמה זה עולה לי»
+    // Drawn only after «להוסיף הנחה» and a choice; every field there is needed.
+    "components/dashboard/ProductMultiBuyField.jsx",
+    "components/dashboard/ProductQtyPercentField.jsx",
+    "components/dashboard/ProductSaleField.jsx",
   ],
 };
 

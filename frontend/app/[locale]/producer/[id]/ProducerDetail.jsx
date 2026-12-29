@@ -27,6 +27,7 @@ import { useOwnerOrderMenu, usePreviewMode } from "@/lib/preview-mode"; // MEH-3
 import { BusinessChatDraftProvider, showsBusinessChat } from "./components/BusinessChatPrompt";
 import AssistantSidebar from "./components/AssistantSidebar";
 import ContactCard, { HandoverLine } from "./components/ContactCard";
+import DeliveryFeeLine from "./components/DeliveryFeeLine";
 import HowToGetLine from "./components/HowToGetLine";
 import OtherBusinesses from "./components/OtherBusinesses";
 import OwnerEditBar from "./components/OwnerEditBar";
@@ -70,7 +71,7 @@ function NoProducer({ failed, onRetry }) {
 }
 
 // The page's column. The photo from md is the one thing wider than it.
-const PAGE_WIDTH = "max-w-6xl mx-auto px-4 w-full";
+const PAGE_WIDTH = "max-w-7xl mx-auto px-4 w-full";
 // The photo's height from md (ImageGallery, and the alerts panel under the
 // bell). On a short laptop it gives way, so the products are on the screen.
 const COVER_HEIGHT = "[--cover-h:20rem] lg:[--cover-h:clamp(18rem,44vh,25rem)]";
@@ -78,7 +79,7 @@ const COVER_HEIGHT = "[--cover-h:20rem] lg:[--cover-h:clamp(18rem,44vh,25rem)]";
 // the card's top, so the name has the whole row; from md 96px, where the
 // page's column starts.
 const LOGO =
-  "absolute ring-4 ring-surface max-md:start-0 max-md:-top-14 max-md:!h-20 max-md:!w-20 md:bottom-full md:start-[max(1rem,calc(50%-35rem))] md:z-10 md:mx-1 md:mb-7";
+  "absolute ring-4 ring-surface max-md:start-0 max-md:-top-14 max-md:!h-20 max-md:!w-20 md:bottom-full md:start-[max(1rem,calc(50%-39rem))] md:z-10 md:mx-1 md:mb-7";
 
 // Classes of the hero's parts. With no photo the business is one card under the masthead.
 function heroLook(hasImages, overPhoto) {
@@ -89,10 +90,10 @@ function heroLook(hasImages, overPhoto) {
     page: "",
     crumbs: "py-3",
     hero: `px-4 md:px-0 ${COVER_HEIGHT}`,
-    pencil: "md:absolute md:top-3 md:end-[calc(max(0.75rem,50%-35rem)+9.5rem)] md:z-20 md:rounded-full md:bg-surface-card",
+    pencil: "md:absolute md:top-3 md:end-[calc(max(0.75rem,50%-39rem)+9.5rem)] md:z-20 md:rounded-full md:bg-surface-card",
     strip: "md:relative md:border-b md:border-border md:bg-surface-card",
     card: `${overPhoto ? "-mt-11" : "mt-4"} md:contents`,
-    row: "md:mx-auto md:max-w-6xl md:items-center md:px-4 md:py-5",
+    row: "md:mx-auto md:max-w-7xl md:items-center md:px-4 md:py-5",
   };
 }
 
@@ -110,8 +111,14 @@ const hasClockLine = (siteOrders, next) => siteOrders && Boolean(next?.pending |
 /** When it is handed over, or how when no order is taken on the site. On a phone the clock line is in ContactCard.
  *  @param {{ producer: any, siteOrders: boolean, next: any }} props */
 function HandoverOrHowLine({ producer, siteOrders, next }) {
-  if (!siteOrders) return <HowToGetLine producer={producer} />;
-  return <HandoverLine next={next} className="hidden md:flex" data-testid="next-handover-wide" />;
+  return (
+    <>
+      {siteOrders
+        ? <HandoverLine next={next} className="hidden md:flex" data-testid="next-handover-wide" />
+        : <HowToGetLine producer={producer} />}
+      <DeliveryFeeLine producer={producer} className="mt-1" />
+    </>
+  );
 }
 
 /**
@@ -250,8 +257,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // its server HTML for the loading line.
   // MEH-3836: the loading and not-found lines carry their own keys, so the
   // page below MOUNTS a new root instead of React reusing the loading line's
-  // <div> and re-classing it from max-w-4xl to max-w-6xl. A reused node that
-  // grows from 896 to 1152 px counts as a layout shift of the whole first
+  // <div> and re-classing it from max-w-4xl to max-w-7xl. A reused node that
+  // grows from 896 to 1280 px counts as a layout shift of the whole first
   // screen (CLS 0.13 on every /producer/<id> load, MEH-3809 guard); a new
   // node is an insertion, which CLS does not count.
   if (loading || (producer && !painted)) {
@@ -259,7 +266,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       // data-route-loader: the footer waits (globals.css), so the page's
       // arrival does not push it down in view.
       <div key="loading" data-route-loader="">
-        <SkeletonDetail width="max-w-6xl" label={t("producer.detail.loading_fresh")} />
+        <SkeletonDetail width="max-w-7xl" label={t("producer.detail.loading_fresh")} />
       </div>
     );
   }
@@ -495,9 +502,8 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         <StickyContactBar
           producer={producer}
           isVacation={isVacation}
-          // «להזמנה» is not in the card, so on a phone the pill holds it from
-          // the start. From md the products are on the first screen, and the
-          // pill waits until the photo is gone.
+          // On a phone the card has no «להזמנה», so the pill holds it from the
+          // start. From md the card has it, and the pill waits until it is gone.
           isBarVisible={siteOrders || isBarVisible}
           cardButtonGone={isBarVisible}
         />

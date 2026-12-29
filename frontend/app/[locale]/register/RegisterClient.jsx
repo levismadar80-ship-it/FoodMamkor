@@ -14,6 +14,7 @@ import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import PasswordInput from "@/components/PasswordInput";
 import Input from "@/components/ui/Input";
 import { firstFailureMessage } from "@/lib/password-messages";
@@ -32,6 +33,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Button from "@/components/ui/Button";
 import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { typedDir } from "@/lib/typed-dir";
+import { splitLocale } from "@/i18n/languages";
 import RequiredNote from "@/components/ui/RequiredNote";
 
 /**
@@ -75,6 +77,7 @@ function RegisterPageFallback() {
   return (
     <div className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
       <ButtonSpinner />
+      <SlowLoadingWatch />
     </div>
   );
 }
@@ -95,7 +98,7 @@ function RegisterPageBody() {
   // and someone claiming a business is not offered to open a second one.
   const passedRedirect = safeInternalRedirect(params.get("redirect"), null);
   const loginHref = passedRedirect ? `/login?redirect=${encodeURIComponent(passedRedirect)}` : "/login";
-  const fromClaim = /^\/(?:en\/)?claim(?:[/?#]|$)/.test(passedRedirect || "");
+  const fromClaim = /^\/claim(?:[/?#]|$)/.test(splitLocale(passedRedirect || "").bare);
   const [form, setForm] = useState({ email: "", name: "", password: "" });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState("");
@@ -293,6 +296,7 @@ function RegisterPageBody() {
     return (
       <div key="auth-wait" className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
         <ButtonSpinner />
+        <SlowLoadingWatch />
       </div>
     );
   }

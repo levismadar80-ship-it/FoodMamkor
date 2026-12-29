@@ -11,7 +11,7 @@ Purpose:  The place of an order slot (MEH-4180): which pickup point or
 Touches:  producer_locations, orders, reserved bags and group buys (read),
           product_orders.place_label (via caller). Sends email.
 Related:  services/product_order_slots.py (Slot.location_id / zone_name),
-          routers/product_order_offer.py _check_places (MEH-4172 writes).
+          routers/product_order_offer.py check_places (MEH-4172 writes).
 Does NOT: decide which slots are offered (product_order_menu.offered_slots).
 """
 
@@ -26,13 +26,19 @@ from uuid import UUID
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE, LANGUAGES
 from app.models import Producer, RescueOffer, RescueOrder, User
 from app.models.catalog import ProducerLocation
 from app.models.models import GroupBuy, GroupBuyCommit
 from app.models.product_orders import ProducerOrderWindow, ProductOrder
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.address_line import address_line
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    language_site_url,
+    words_in,
+)
 from app.services.delivery_zones import zone_names
 from app.services.group_buy_pickup_place import location_out
 from app.services.group_buy_pickup_text import is_delivery_only
@@ -355,28 +361,42 @@ def pickup_spots(db: Session, producer_id: Any) -> PickupSpots:
     return spots
 
 
-def _spot_news(was: Spot, now: Spot) -> str:
+def _spot_news(was: Spot, now: Spot, locale: str = DEFAULT_LANGUAGE) -> str:
     """ "" when the place is the same. A street the site did not show stays out."""
     if now.full == was.full:
         return ""
     new, old = (s.full if s.exact else s.town for s in (now, was))
+    words, town = booking_words(locale), words_in(locale).town
     if not new or new == old:
-        return "את הכתובת המעודכנת מקבלים מבית העסק."
+        return str(words.NEW_PLACE_ASK)
     # «במקום תל אביב» says nothing about a new street in Tel Aviv.
-    instead = f" (במקום {old})" if old and old != now.town else ""
-    return f"המקום החדש: {new}{instead}."
+    place = town(new)
+    if old and old != now.town:
+        place = words.SIGNUP_INSTEAD.format(new=place, old=town(old))
+    return str(words.NEW_PLACE.format(place=place))
 
 
-def _waiting_buyers(db: Session, producer_id: Any) -> list[tuple[str, Any, str, str]]:
+def _said(name: str, **values: Any) -> dict[str, str]:
+    """A text of booking_copy in each language a buyer may read."""
+    return {
+        locale: getattr(booking_words(locale), name).format(**values)
+        for locale in LANGUAGES
+    }
+
+
+def _waiting_buyers(
+    db: Session, producer_id: Any
+) -> list[tuple[CustomerEmail, Any, dict[str, str], str]]:
     """(email, the point's id or None = the main one, what she waits for, its
     page) for everyone who has a reserved bag, an open order or a place in a
     live group buy that is collected at the business. An order without an
     account has no email: its page and the message on the day before already
     show the new place."""
-    now, home = utc_now(), settings.frontend_url
-    out: list[tuple[str, Any, str, str]] = []
+    now, mine = utc_now(), "/my-orders"
+    out: list[tuple[CustomerEmail, Any, dict[str, str], str]] = []
+    bag, order_ = _said("BAG_YOURS"), _said("ORDER_YOURS")
     bags = (
-        db.query(User.email, ProducerLocation.id)
+        db.query(User.email, User.locale, ProducerLocation.id)
         .join(RescueOrder, RescueOrder.user_id == User.id)
         .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
         .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
@@ -386,9 +406,9 @@ def _waiting_buyers(db: Session, producer_id: Any) -> list[tuple[str, Any, str, 
             RescueOrder.status == "reserved",
         )
     )
-    out += [(str(e), at, "הסל ששריינתם", f"{home}/my-orders") for e, at in bags if e]
+    out += [(CustomerEmail(e, lang), at, bag, mine) for e, lang, at in bags if e]
     groups = (
-        db.query(User.email, GroupBuy)
+        db.query(User.email, User.locale, GroupBuy)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .join(GroupBuy, GroupBuyCommit.group_buy_id == GroupBuy.id)
         .filter(
@@ -412,17 +432,17 @@ def _waiting_buyers(db: Session, producer_id: Any) -> list[tuple[str, Any, str, 
     )
     out += [
         (
-            str(e),
+            CustomerEmail(e, lang),
             gb.pickup_location_id,
-            f"קבוצת הרכישה «{gb.title}»",
-            f"{home}/group-buys/{gb.id}",
+            _said("GROUP_NAMED", title=gb.title),
+            f"/group-buys/{gb.id}",
         )
-        for e, gb in groups
+        for e, lang, gb in groups
         if e
         and not is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)
     ]
     orders = (
-        db.query(ProductOrder, User.email)
+        db.query(ProductOrder, User.email, User.locale)
         .join(User, ProductOrder.user_id == User.id)
         .filter(
             ProductOrder.producer_id == producer_id,
@@ -441,12 +461,12 @@ def _waiting_buyers(db: Session, producer_id: Any) -> list[tuple[str, Any, str, 
     )
     out += [
         (
-            str(e),
+            CustomerEmail(e, lang),
             order.pickup_location_id,
-            "ההזמנה שלכם",
-            buyer_link(order) or f"{home}/my-orders",
+            order_,
+            buyer_link(order) or mine,
         )
-        for order, e in orders
+        for order, e, lang in orders
         if e
     ]
     return out
@@ -460,28 +480,32 @@ def tell_pickups_moved(
     for each place that moved, with everything she collects there."""
     now = pickup_spots(db, producer.id)
     news = {
-        at: text
+        at: (was, now[at])
         for at, was in before.items()
-        if at in now and (text := _spot_news(was, now[at]))
+        if at in now and _spot_news(was, now[at])
     }
     if not news:
         return 0
-    people: dict[tuple[str, str], dict[str, set[str]]] = {}
+    people: dict[tuple[CustomerEmail, str], dict[str, set[str]]] = {}
     for email, at, what, url in _waiting_buyers(db, producer.id):
         if at in news:
-            hers = people.setdefault((email, news[at]), {})
-            hers.setdefault(what, set()).add(url)
+            text = _spot_news(*news[at], email.locale)
+            hers = people.setdefault((email, text), {})
+            hers.setdefault(what[email.locale], set()).add(url)
     for (email, text), things in people.items():
-        what, of_what = " ו".join(things), " ושל ".join(things)
+        words, home = booking_words(email.locale), language_site_url(email.locale)
+        what, of_what = words.AND.join(things), words.AND_OF.join(things)
         urls = set().union(*things.values())
-        url = urls.pop() if len(urls) == 1 else f"{settings.frontend_url}/my-orders"
+        url = urls.pop() if len(urls) == 1 else "/my-orders"
         background_tasks.add_task(
             send_pickup_updated,
             email,
-            f"{what} ב{producer.name}",
-            f"מקום האיסוף של {of_what} ב{producer.name} השתנה. {text} "
-            "אם המקום לא מתאים לכם, דברו עם בית העסק.",
-            ("לפרטים", url),
+            words.THING_AT.format(thing=what, business=producer.name),
+            words.PICKUP_PLACE_MOVED.format(
+                things=of_what, business=producer.name, news=text
+            ),
+            # An order's own page comes whole, on the site she ordered on.
+            (words.TO_DETAILS, f"{home}{url}" if url.startswith("/") else url),
             test_cause=bool(producer.is_test),
         )
     return len(people)

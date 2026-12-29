@@ -10,6 +10,7 @@ import { categoryLabel } from "@/lib/category-label";
 import FadeInSection from "@/components/FadeInSection";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import BusinessLink from "@/components/BusinessLink";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/Button";
 import ProducerStrip from "@/components/ProducerStrip";
@@ -200,12 +201,15 @@ export function HomeFeaturedProducer({ featured }) {
     : null;
   const place = [cityLabel(featured.city), categoryName].filter(Boolean).join(" · ");
   return (
-    <section className="bg-primary text-background" data-testid="home-featured">
+    // The space after the band is its own: the sections below only carry space
+    // under them, so their heading sat 5px under the green (Sapir 27/12). Same
+    // step as the mini-map leaves above the band (HomepageMiniMap.jsx).
+    <section className="mb-12 md:mb-16 bg-primary text-background" data-testid="home-featured">
       <div className="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-20">
-        <div className="relative pt-4 mb-8">
-          <span className="absolute top-0 start-0 w-10 h-[2px] bg-current text-gold-on-dark" aria-hidden="true" />
-          <h2 className="font-headline-lg text-2xl md:text-4xl font-bold text-background">{t("eyebrow")}</h2>
-        </div>
+        {/* 27/12/2026 (Sapir): no short accent rule over the heading and no
+            side bar on the quote. Both are stock decoration that reads as a
+            generated page; the size of the type carries the order. */}
+        <h2 className="mb-8 font-headline-lg text-2xl md:text-4xl font-bold text-background">{t("eyebrow")}</h2>
         {/* The column gap is in px on purpose: twelve columns carry eleven
             gaps, so a rem gap grows elevenfold with the reader's text size
             (150% text at 768px made the row 792px wide). 48px = gap-12 at the
@@ -250,7 +254,7 @@ export function HomeFeaturedProducer({ featured }) {
           >
             {place && (
               // Cream, not gold: gold-on-dark on bg-primary is 4.04:1, under AA
-              // for 13px text. The gold stays on the rule, quote border and link.
+              // for 13px text. The gold stays on the link underline and focus ring.
               <p className="text-sm font-semibold text-background" data-testid="home-featured-place">
                 {place}
               </p>
@@ -260,7 +264,7 @@ export function HomeFeaturedProducer({ featured }) {
             <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]" lang={hebrewLang(featured.name)}>
               {featured.name}
             </h3>
-            <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4" lang={hebrewLang(featured.quote)}>
+            <p data-testid="home-featured-quote" className="font-headline-md font-medium text-xl md:text-2xl leading-snug" lang={hebrewLang(featured.quote)}>
               {featured.quote}
             </p>
             {featured.attribution && (
@@ -271,13 +275,13 @@ export function HomeFeaturedProducer({ featured }) {
               {featured.href && (
                 // 22/12/2026: a filled pill, the band's one clear action (was a
                 // gold-underlined text link); full width on a phone.
-                <Link
+                <BusinessLink
                   href={featured.href}
                   className={`${buttonLook("onDark", "lg")} w-full md:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark`}
                   data-testid="home-featured-cta"
                 >
                   {t("cta_meet", { name: featured.name })}
-                </Link>
+                </BusinessLink>
               )}
               {featured.writeHref && (
                 <ExternalLink

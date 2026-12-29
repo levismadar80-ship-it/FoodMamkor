@@ -41,6 +41,7 @@ const DURATION_KEYS = [
   "auth.register.producer.preflight.duration",
   "seo.join.og_description",
   "join.meta_line",
+  "join.sticky_line",
   "join.how.step1_text",
   // MEH-2640: was unnumbered prose ("טופס קצר"), so it could never disagree
   // and could never be checked either.
