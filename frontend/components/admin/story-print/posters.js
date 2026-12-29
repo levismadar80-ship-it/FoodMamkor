@@ -3,8 +3,8 @@
  * Module:   posters
  * Purpose:  The story posters (MEH-4467), after the designs Sapir chose on
  *           29/12/2026: stripes with a paper label, food that fills the page and
- *           a postage stamp here; the crate label, the sketchbook and the painted
- *           poster in files of their own.
+ *           a postage stamp here; the sketchbook and the painted poster in files
+ *           of their own.
  * Does NOT: load the photo or the letters, or choose the design
  *           (components/admin/tagged-story-draw.js).
  * Related:  poster-kinds.js (what each business gets), words.js (the words).
@@ -39,7 +39,7 @@ function lay(b, kind, spots) {
 }
 
 /** The painted label under the @handle. @param {number} width @returns {Path2D} */
-export const tagShape = (width) =>
+const tagShape = (width) =>
   smooth([[MID - width / 2, 1480], [MID, 1474], [MID + width / 2, 1480], [MID + width / 2 + 12, 1536], [MID + width / 2, 1594], [MID, 1599], [MID - width / 2, 1594], [MID - width / 2 - 12, 1536]]);
 
 /** @param {Brush} b @param {Layout} at @param {string} ground @param {string} letters */

@@ -94,13 +94,6 @@ frontend/components/StoryCardCanvas.jsx:hex:#e8823a
 frontend/components/StoryCardCanvas.jsx:hex:#ffffff
 frontend/components/SupportContactSheet.jsx:arb:#25d366
 frontend/components/VideoChip.jsx:bg-black
-frontend/components/admin/story-print/crate.js:hex:#1a0d10
-frontend/components/admin/story-print/crate.js:hex:#8a1b1b
-frontend/components/admin/story-print/crate.js:hex:#a8701c
-frontend/components/admin/story-print/crate.js:hex:#e9b949
-frontend/components/admin/story-print/crate.js:hex:#ee9a2e
-frontend/components/admin/story-print/crate.js:hex:#fff1b8
-frontend/components/admin/story-print/crate.js:hex:#fffbe3
 frontend/components/admin/story-print/gouache.js:hex:#2140a8
 frontend/components/admin/story-print/gouache.js:hex:#220000
 frontend/components/admin/story-print/gouache.js:hex:#5a1030
