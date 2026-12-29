@@ -496,7 +496,6 @@ export default function ProducerSections({
                     product", not just a bigger unlabeled row. */}
                 {showSignatureLabel && (
                   <p className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent/10 px-2.5 max-[359px]:gap-1 max-[359px]:px-2 py-0.5 text-compact font-bold text-gold-deep">
-                    <span className="h-1.5 w-1.5 rounded-full bg-current text-accent" aria-hidden="true" />
                     {t("producer.detail.sections.products.signature_label")}
                   </p>
                 )}

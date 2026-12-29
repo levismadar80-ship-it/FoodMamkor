@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -171,5 +171,23 @@ describe("MEH-2460 — edit hub for an organizer", () => {
     await screen.findByTestId("edit-hub");
     expect(screen.getByTestId("section-chip-bio").textContent).toBe(tHub.chip_optional);
     expect(screen.getByTestId("section-chip-products").textContent).toBe(tHub.chip_required);
+  });
+});
+
+describe("edit page — the first read failed", () => {
+  it("says so with «נסו שוב», and the tap reads again", async () => {
+    let fails = true;
+    api.get.mockImplementation((url) => {
+      if (url !== "/producers/me") return Promise.resolve({ data: [] });
+      return fails ? Promise.reject(new Error("500")) : Promise.resolve({ data: PROFILE });
+    });
+    mount();
+    expect(await screen.findByTestId("edit-load-error")).toHaveTextContent(
+      he.dashboard.producer.section_errors.profile,
+    );
+    fails = false;
+    fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.section_errors.retry_cta }));
+    await waitFor(() => expect(screen.queryByTestId("edit-load-error")).toBeNull());
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
   });
 });
