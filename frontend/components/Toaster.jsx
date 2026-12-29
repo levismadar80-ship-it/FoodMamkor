@@ -18,6 +18,8 @@ const DEFAULT_ICONS = {
   info: <Info size={ICON_SIZE} weight="fill" />,
 };
 
+const windowIsOpen = () => document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
+
 /**
  * Renders the toast queue fixed to the bottom-center of the viewport.
  * Listens to the module-level toast store. Mount once in layout.js.
@@ -33,7 +35,7 @@ export default function Toaster() {
   useEffect(() => {
     const update = () => {
       setToasts([...getToasts()]);
-      setOverWindow(document.querySelector('[role="dialog"][aria-modal="true"]') !== null);
+      setOverWindow(windowIsOpen());
     };
     update();
     const unsubscribe = subscribe(update);
@@ -41,6 +43,19 @@ export default function Toaster() {
       unsubscribe();
     };
   }, []);
+
+  // A window that opens while a message is up would cover it: the store says
+  // nothing then, so the page is watched, only while there is such a message.
+  // A window that closes moves nothing: a message does not jump while it is read.
+  const watching = toasts.length > 0 && !overWindow;
+  useEffect(() => {
+    if (!watching) return undefined;
+    const observer = new MutationObserver(() => {
+      if (windowIsOpen()) setOverWindow(true);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [watching]);
 
   if (toasts.length === 0) return null;
 

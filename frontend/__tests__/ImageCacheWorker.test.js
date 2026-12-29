@@ -126,3 +126,46 @@ describe("image-cache Worker (MEH-4190)", () => {
     expect(res.status).toBe(405);
   });
 });
+
+// MEH-4837: photos of people. They exist only in R2.
+describe("image-cache Worker, photos of people (MEH-4837)", () => {
+  const OWNER = "0123456789abcdef0123";
+  const ID = "0123456789abcdef0123456789abcdef";
+  const photo = `people/reviews/${OWNER}/${ID}.jpg`;
+
+  it.each([photo, `people/reviews/${OWNER}/${ID}-320.jpg`, `people/avatars/${OWNER}/${ID}.jpg`, `people/test/avatars/${OWNER}/${ID}.jpg`])(
+    "serves %s for a day, not a year",
+    async (key) => {
+      const res = await call(`/${key}`, bucket([key]));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toBe("image/jpeg");
+      expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=86400");
+    },
+  );
+
+  it("a deleted photo is a 404 that nobody caches, never a redirect", async () => {
+    const res = await call(`/${photo}`, bucket([]));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("Location")).toBeNull();
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("R2 down is a 503, never a redirect", async () => {
+    const res = await call(`/${photo}`, bucket([], { fail: true }));
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Location")).toBeNull();
+  });
+
+  it.each([
+    `/people/reviews/${OWNER}/`,
+    `/people/other/${OWNER}/${ID}.jpg`,
+    `/people/reviews/${OWNER}/${ID}.html`,
+    `/people/reviews/${OWNER}/${ID}-640.jpg`,
+    `/people/reviews/${OWNER}/../${ID}.jpg`,
+  ])("404s %s without reading R2", async (path) => {
+    const env = bucket([photo]);
+    expect((await call(path, env)).status).toBe(404);
+    expect(env.seen).toEqual([]);
+  });
+});

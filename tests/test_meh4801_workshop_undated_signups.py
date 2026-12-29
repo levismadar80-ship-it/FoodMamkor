@@ -124,7 +124,9 @@ class TestOneOffGetsDates:
     def test_removing_the_date_later_still_cancels_them(self, client, db, full, mail):  # noqa: F811
         host, ex = full
         assert _add_dates(client, host, ex, _s(D1), _s(D2)).status_code == 200
-        assert _add_dates(client, host, ex, _s(D2)).status_code == 200
+        assert _add_dates(client, host, ex, _s(D2)).status_code == 409
+        res = _add_dates(client, host, ex, _s(D2), cancels_people=2)
+        assert res.status_code == 200, res.text
         gone = {to for kind, to, _ in mail if kind == "send_registrant_cancelled"}
         assert gone == {"a@example.com", "b@example.com"}
 

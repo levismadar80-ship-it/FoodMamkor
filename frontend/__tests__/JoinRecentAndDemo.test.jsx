@@ -15,7 +15,7 @@ vi.mock("next-intl/server", () => ({ getTranslations: async () => (key) => key }
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("@/i18n/navigation", async () => {
   const { default: NextLink } = await import("next/link");
-  return { Link: (props) => <NextLink {...props} prefetch={false} /> };
+  return { Link: (props) => <NextLink {...props} prefetch={false} />, useRouter: () => ({ prefetch: () => {} }) };
 });
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ showToast: { success: (...a) => toast(...a), info: (...a) => toast(...a) } }));

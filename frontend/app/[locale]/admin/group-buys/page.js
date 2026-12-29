@@ -35,6 +35,9 @@ const STATUS_TONE = {
   fulfilled: "success",
 };
 
+// One message at a time: a success takes the place of the error before it.
+const STATUS_TOAST = "admin-group-buy-status";
+
 const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
 
 export default function AdminGroupBuysPage() {
@@ -70,11 +73,11 @@ export default function AdminGroupBuysPage() {
       await api.patch(`/admin/group-buys/${gb.id}/status`, null, {
         params: { status: newStatus, expected_status: gb.status },
       });
-      showToast.success(t("producers.toast_status_updated"));
+      showToast.success(t("producers.toast_status_updated"), { id: STATUS_TOAST });
       await load();
     } catch (err) {
       // A toast: the box at the top of the page was off screen for a far row.
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("group_buys.update_error"));
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("group_buys.update_error"), { id: STATUS_TOAST });
       // The row on screen is stale: show what the server has now.
       if (err.response?.status === 409) await load();
     } finally {
@@ -150,7 +153,7 @@ export default function AdminGroupBuysPage() {
                         <Heading level={2} size={4}>{gb.title}</Heading>
                         <p className="text-xs text-fg-muted">{[gb.producer_name, gb.city].filter(Boolean).join(" · ")}</p>
                       </div>
-                      <StatePill tone={STATUS_TONE[gb.status]}>{statusLabel(gb.status)}</StatePill>
+                      <StatePill inList tone={STATUS_TONE[gb.status]}>{statusLabel(gb.status)}</StatePill>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-3">

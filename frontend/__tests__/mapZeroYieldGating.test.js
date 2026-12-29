@@ -48,6 +48,9 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
       "group_buy",
       "event",
       "experience",
+      "delivery_nationwide", // MEH-4467: gated at 1 (gateMin)
+      "accessible_entrance", // MEH-4467: gated at 1 (gateMin)
+      "well_rated", // MEH-4467: gated at 5
       "site_orders", // MEH-4000: gated at 1 (gateMin), on takes_site_orders
       "open_saturday", // MEH-4475: gated at 1 (gateMin), on open_saturday
       "free_delivery", // MEH-4074: gated at 1 (gateMin), on the delivery terms

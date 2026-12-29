@@ -350,6 +350,25 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     });
   });
 
+  it("a tick of an item that was switched off does not hide the question (MEH-4467)", async () => {
+    const snap = { label_snapshot: "x", checked_by_name: "ספיר", checked_at: "2026-08-21T00:00:00Z" };
+    mockApi({
+      checks: [
+        { item_id: ITEMS[0].id, ...snap },
+        { item_id: ITEMS[1].id, ...snap },
+        { item_id: "99999999-9999-9999-9999-999999999999", ...snap },
+      ],
+    });
+    const approve = vi.fn();
+    const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
+    await waitFor(() => expect(result.current.items).toHaveLength(3));
+    await act(async () => result.current.loadChecks("p1"));
+
+    act(() => result.current.attemptApprove({ id: "p1" }));
+    expect(approve).not.toHaveBeenCalled();
+    expect(result.current.approveConfirm).toEqual({ producer: { id: "p1" }, count: 1 });
+  });
+
   it("approves straight through (no dialog) when all items are ticked", async () => {
     const approve = vi.fn();
     const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });

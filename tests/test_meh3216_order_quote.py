@@ -9,7 +9,6 @@ from app.config import settings
 from app.models.models import DeliveryArea
 from app.models.product_orders import ProductOrder
 from app.services import product_order_create as create_module
-from app.services import product_order_delivery as delivery
 from tests.test_meh3263_order_route import Shop
 
 
@@ -82,7 +81,7 @@ def test_a_city_the_business_does_not_serve_is_refused_in_hebrew(client, db, fla
     # cities and pickup instead of a dead end.
     assert res.json()["detail"] == {
         "code": "city_not_served",
-        "message": delivery.CITY_NOT_SERVED_DETAIL,
+        "message": "בית העסק לא עושה משלוחים לעיר הזאת",
         "params": {},
     }
 

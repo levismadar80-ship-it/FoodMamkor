@@ -42,11 +42,11 @@ const refused = {
   merge_blocked: BLOCKED,
 };
 
-function renderPanel(status = "draft") {
+function renderPanel(status = "draft", blocked = false) {
   const onMerged = vi.fn();
   render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <AdminIdentityMatchesPanel producerId={KEEP} status={status} onMerged={onMerged} />
+      <AdminIdentityMatchesPanel producerId={KEEP} status={status} blocked={blocked} onMerged={onMerged} />
     </NextIntlClientProvider>,
   );
   return onMerged;
@@ -106,6 +106,14 @@ describe("AdminIdentityMatchesPanel", () => {
       expect.objectContaining({ timeout: expect.any(Number) }),
     );
     expect(showToast.success).toHaveBeenCalledWith(T.done);
+  });
+
+  it("unsaved changes on the page: the merge waits and says why (MEH-4467)", async () => {
+    renderPanel("draft", true);
+    await check([mergeable]);
+    fireEvent.click(await screen.findByRole("button", { name: T.merge }));
+    expect(screen.getByText(T.unsaved)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: T.confirm_yes })).toBeDisabled();
   });
 
   it("on an approved page the confirmation says nothing moves in", async () => {

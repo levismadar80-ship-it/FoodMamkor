@@ -248,6 +248,31 @@ def _people(db: Session, ex: Experience) -> dict[Key, int]:
     return {(d, t): int(n) for d, t, n in rows}
 
 
+def people_on(db: Session, ex: Experience, keys: list[Key]) -> int:
+    """The people removing the dates `keys` cancels."""
+    people = _people(db, ex) if keys else {}
+    return sum(people.get(k, 0) for k in keys)
+
+
+def refuse_unasked_cancellations(
+    db: Session, ex: Experience, gone: list[Key], confirmed: int | None
+) -> None:
+    """409 when the save cancels more people than the owner was told. Someone
+    can sign up while the form is open; the form asks again with `count`, the
+    number now. The caller holds the workshop's row lock (`lock_item`), which a
+    sign-up takes too, so nobody joins between this count and the cancel."""
+    count = people_on(db, ex, gone)
+    if count > (confirmed or 0):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "workshop_cancels_people",
+                "השמירה תבטל את ההרשמה של {count} אנשים למועד שהוסר. הם יקבלו מייל.",
+                count=count,
+            ),
+        )
+
+
 def public_list(
     db: Session, ex: Experience, *, owner: bool = False
 ) -> list[dict[str, Any]]:

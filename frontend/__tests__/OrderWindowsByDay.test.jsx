@@ -6,7 +6,7 @@
 // with 0 / 1 / many windows × closed / open, and adding a row to a day.
 // Discrimination: on the old card there is no `order-window-day` at all.
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -14,6 +14,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn
 vi.mock("@/lib/product-orders", () => ({ saveWindows: vi.fn() }));
 
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
+import { saveWindows } from "@/lib/product-orders";
 
 const W = he.dashboard.producer.orders.windows;
 const D = he.opening_hours.weekdays;
@@ -97,5 +98,30 @@ describe("OrderWindowsCard: the week as seven day rows (MEH-4467)", () => {
     unmount();
     render(zoneEl([delivery, { ...delivery, zone_name: "צפון" }]));
     expect(fold().open).toBe(true);
+  });
+});
+
+// MEH-4467 (R7 + bug 16): the answer to a slow save does not replace a window
+// she moved while it was on its way, and «נשמר» is not said about it.
+describe("OrderWindowsCard: editing while a save is on its way", () => {
+  it("keeps the edit made during the save, without «נשמר»", async () => {
+    /** @type {(value: any) => void} */
+    let answer = () => {};
+    vi.mocked(saveWindows).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    render(el([sun]));
+    fireEvent.click(summaryOf(0));
+    fireEvent.click(screen.getByTestId("order-windows-save"));
+    fireEvent.change(within(days()[0]).getByLabelText(W.day), { target: { value: "5" } });
+    await act(async () => answer([sun]));
+    expect(summaryOf(5)).toHaveTextContent("07:00–14:00");
+    expect(summaryOf(0)).toHaveTextContent(CLOSED);
+    expect(screen.queryByText(W.saved)).toBeNull();
+  });
+
+  it("an untouched save shows «נשמר»", async () => {
+    vi.mocked(saveWindows).mockResolvedValueOnce([sun]);
+    render(el([sun]));
+    fireEvent.click(screen.getByTestId("order-windows-save"));
+    expect(await screen.findByText(W.saved)).toBeInTheDocument();
   });
 });

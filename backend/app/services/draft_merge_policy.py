@@ -31,6 +31,7 @@ from app.models import DeliveryArea, Producer, ProducerLocation, Product
 from app.schemas.partner_stores import has_location_way  # MEH-4467
 from app.services.business_name_key import name_key
 from app.services.kashrut_status import kashrut_current
+from app.services.owner_products import not_owner_removed  # MEH-4467
 from app.services.producer_duplicates import phone_key
 
 # --- producers columns ---------------------------------------------------------
@@ -485,7 +486,9 @@ def duplicate_draft_products(
     """The draft's products that she also added (same name): hers win (Sapir 25/11)."""
     hers = {
         name_key(n)
-        for (n,) in db.query(Product.name).filter(Product.producer_id == target.id)
+        for (n,) in db.query(Product.name).filter(
+            Product.producer_id == target.id, not_owner_removed()
+        )
     }
     hers.discard("")
     return [

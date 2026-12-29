@@ -55,10 +55,10 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     // Reset chip is never tinted.
     expect(byKey.all.iconColor).toBeUndefined();
     // Aggregate chips carry the category colour (mirrors map-categories.js —
-    // dairy uses the WCAG-safe textColor #3b72ad, produce = produce-green).
-    expect(byKey.meat.iconColor).toBe("#c04040");
+    // dairy uses the WCAG-safe textColor #4283a5, produce = produce-green).
+    expect(byKey.meat.iconColor).toBe("#b85f4d");
     expect(byKey.produce.iconColor).toBe("#2e6853");
-    expect(byKey.dairy.iconColor).toBe("#3b72ad");
+    expect(byKey.dairy.iconColor).toBe("#4283a5");
     expect(byKey.bread.iconColor).toBe("#785a12");
   });
 
@@ -78,9 +78,9 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     expect(keys).not.toContain("organic");
   });
 
-  it("MEH-1087: kosher is a quality-group toggle with the locked label", () => {
+  it("MEH-1087: kosher is a kashrut-group toggle with the locked label", () => {
     const kosher = TOGGLE_CHIPS.find((c) => c.key === "kosher");
-    expect(kosher).toMatchObject({ label: "כשרות מאומתת", group: "quality" });
+    expect(kosher).toMatchObject({ label: "כשרות מאומתת", group: "kashrut" });
   });
 
   // This assertion used to read "no pickup toggle exists in TOGGLE_CHIPS", on

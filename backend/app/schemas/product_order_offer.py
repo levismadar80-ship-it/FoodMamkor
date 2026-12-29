@@ -420,6 +420,9 @@ class OrderMenuOut(BaseModel):
     pickup_needs_place: bool = False
     # MEH-4293 stage 0: None = the business does not ship.
     shipping: OrderMenuShippingOut | None = None
+    # MEH-4467: an observant business on Shabbat or a festival: when orders
+    # open again (the order route refuses until then). None otherwise.
+    resting_until: datetime | None = None
 
 
 class PrepAddOnOut(BaseModel):

@@ -24,23 +24,24 @@ import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
+import { SEASON_BADGES } from "@/lib/badges";
 import RecipeCard from "@/components/public/RecipeCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { withoutSeasonBadge } from "@/lib/badges";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { landingMetadata } from "@/lib/landing-listing";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { holidayPagePath, holidaysByNextDate } from "@/lib/holiday-pages";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 export const instant = false;
 
 const SEASON_PAGE_PATH = "/producers/season";
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 // A page number past this is junk in the URL, not a reader paging (honey in
 // September is the biggest season, a few dozen businesses).
 const MAX_PAGE = 50;
@@ -159,7 +160,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="season-grid">
             {items.map((p) => (
-              <ProducerCard key={p.id} producer={withoutSeasonBadge(p)} referrer="season-hub" />
+              <ProducerCard key={p.id} producer={p} referrer="season-hub" statedBadges={SEASON_BADGES} />
             ))}
           </div>
         )}

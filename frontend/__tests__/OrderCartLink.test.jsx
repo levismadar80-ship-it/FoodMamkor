@@ -78,6 +78,16 @@ describe("parseCartParam", () => {
     ]);
   });
 
+  it("a dish's add-ons ride as the cart's own key (MEH-4467)", () => {
+    const opt = "5e000000-0000-4000-8000-000000000005";
+    const two = "6f000000-0000-4000-8000-000000000006";
+    expect(parseCartParam(`${BREAD}~~${two}.${opt}:1,${CHEESE}~${BIG}~${opt}:2`)).toEqual([
+      { key: `${BREAD}~~${opt}.${two}`, qty: 1 },
+      { key: `${CHEESE}~${BIG}~${opt}`, qty: 2 },
+    ]);
+    expect(parseCartParam(`${BREAD}~~nope:1`)).toBeNull();
+  });
+
   it("a broken line among good ones is dropped, never guessed", () => {
     expect(parseCartParam(`${BREAD}:2,${CHEESE}:,${CHEESE}`)).toEqual([{ key: BREAD, qty: 2 }]);
   });

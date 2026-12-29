@@ -52,6 +52,9 @@ const Empty = /** @type {any} */ (EmptyState);
 const PANEL_ID = "orders-panel";
 const tabId = (/** @type {string} */ key) => `orders-tab-btn-${key}`;
 
+/** The one status a tab's name says; «היום» and «הסתיימו» hold several. @type {Record<string, string>} */
+const TAB_STATUS = { proposed: "change_proposed", confirmed: "confirmed" };
+
 const NO_TOOLS = { today: [], done: [] };
 
 /** The tabs on screen: «מחכות לתשובת הלקוח» only while it holds an order. @param {Record<string, any[]>} lists */
@@ -119,15 +122,15 @@ function KindFilter({ kinds, value, onChange }) {
 
 /**
  * The open list's site orders and tool items, by the kind picked.
- * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any) => void, payLink: string | null, ended: boolean, handOver?: boolean }} props
+ * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any) => void, payLink: string | null, listStatus?: string, ended: boolean, handOver?: boolean }} props
  */
-function MixedList({ orders, tools, kind, onChanged, payLink, ended, handOver = false }) {
+function MixedList({ orders, tools, kind, onChanged, payLink, listStatus, ended, handOver = false }) {
   const shownOrders = kind === "all" || kind === "order" ? orders : [];
   const shownTools = tools.filter((item) => kind === "all" || item.kind === kind);
   return (
     <ul className="space-y-3">
       {shownOrders.map((order) => (
-        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} />
+        <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} listStatus={listStatus} />
       ))}
       {shownTools.map((item) => (
         <ToolItemCard key={item.key} item={item} ended={ended} handOver={handOver} />
@@ -280,7 +283,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
               {shown.length + shownTools.length === 0 ? (
                 <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
               ) : (
-                <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} ended={current === "done"} handOver={handOver} />
+                <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} listStatus={TAB_STATUS[current]} ended={current === "done"} handOver={handOver} />
               )}
             </OrdersBulkSelect>
           </div>

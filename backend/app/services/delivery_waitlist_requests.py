@@ -43,12 +43,13 @@ from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
 
 
-def add_to_delivery_waitlist(
+def add_to_delivery_waitlist(  # noqa: PLR0913 — the request, and the page it came from
     db: Session,
     producer_id: UUID,
     data: DeliveryWaitlistIn,
     current_user: User | None,
     background_tasks: BackgroundTasks,
+    locale: str | None = None,
 ) -> tuple[DeliveryWaitlistOut, bool]:
     """Join, or re-ask on an existing entry. Returns the body and whether a
     new row was added (201) rather than found (200)."""
@@ -71,9 +72,14 @@ def add_to_delivery_waitlist(
         email=data.email,
     )
     if existing is not None:
+        if existing.buyer_locale != locale:
+            # MEH-4467: the emails follow the site she asked on last.
+            existing.buyer_locale = locale  # type: ignore[assignment]
+            db.commit()
         # MEH-2673: a repeat signup that ticks «אשמח לארח» (re)sends the
         # confirmation link; the row turns True only from that link. An
-        # unticked repeat changes nothing — never a silent withdrawal.
+        # unticked repeat changes nothing — never a silent withdrawal
+        # (above, only the language of the emails).
         host_confirm = None
         if data.wants_to_host:
             if existing.wants_to_host:
@@ -83,17 +89,12 @@ def add_to_delivery_waitlist(
                 if verdict == "send":
                     # Captured before the commit: expire_on_commit would
                     # otherwise refresh the row just to read three columns.
-                    mail_args = (
-                        existing.id,
-                        existing.email,
-                        existing.city,
-                        producer.name,
-                    )
+                    mail_args = delivery_waitlist.host_mail_args(existing, producer)
                     db.commit()
                     host_confirm = "sent"
                     background_tasks.add_task(
                         delivery_waitlist.send_host_confirmation,
-                        *mail_args,  # type: ignore[arg-type]
+                        *mail_args,
                         test_cause=test_cause,
                     )
                 else:
@@ -102,7 +103,7 @@ def add_to_delivery_waitlist(
         return DeliveryWaitlistOut(status="exists", host_confirm=host_confirm), False
     _refuse_too_many_cities(db, data.email, producer.id)
     entry = delivery_waitlist.add_entry(
-        db, producer, email=data.email, city=data.city, user=current_user
+        db, producer, email=data.email, city=data.city, user=current_user, locale=locale
     )
     new_verdict: delivery_waitlist.HostConfirmVerdict | None = None
     try:
@@ -115,7 +116,7 @@ def add_to_delivery_waitlist(
             # Stamped before the commit so this mail counts toward the
             # per-address cap; the mail itself is queued after the commit.
             new_verdict = delivery_waitlist.claim_host_confirm_send(db, entry)
-        mail_args = (entry.id, entry.email, entry.city, producer.name)
+        mail_args = delivery_waitlist.host_mail_args(entry, producer)
         db.commit()
     except IntegrityError:
         # Two identical POSTs in flight (double-tap): both passed find_entry,
@@ -131,7 +132,7 @@ def add_to_delivery_waitlist(
         host_confirm = "sent"
         background_tasks.add_task(
             delivery_waitlist.send_host_confirmation,
-            *mail_args,  # type: ignore[arg-type]
+            *mail_args,
             test_cause=test_cause,
         )
     return DeliveryWaitlistOut(status="added", host_confirm=host_confirm), True
@@ -178,12 +179,12 @@ def confirm_host(
         # idempotent 200 below: the consent is on record, no error page.
         resent = False
         if delivery_waitlist.claim_host_confirm_send(db, entry) == "send":
-            mail_args = (entry.id, entry.email, entry.city, entry.producer.name)
+            mail_args = delivery_waitlist.host_mail_args(entry, entry.producer)
             db.commit()
             resent = True
             background_tasks.add_task(
                 delivery_waitlist.send_host_confirmation,
-                *mail_args,  # type: ignore[arg-type]
+                *mail_args,
                 test_cause=bool(entry.producer and entry.producer.is_test),
             )
         else:

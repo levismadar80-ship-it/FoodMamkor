@@ -24,6 +24,7 @@ History:  MEH-4467 (creation)
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
+from types import ModuleType
 from typing import Any
 
 from fastapi import BackgroundTasks
@@ -37,7 +38,8 @@ from app.services import billing_ledger
 from app.services import group_buy_capacity as capacity
 from app.services.billing_unmarked_orders import GROUP_DAYS_TO_HAND_OVER
 from app.services.booking_cancellations import _host_name_for, owner_emails
-from app.services.email_dates import day_he
+from app.services.buyer_language import notice_day, notice_words, user_language
+from app.services.email_layout import text_to_html
 from app.services.email_outbox import enqueue_email
 from app.services.group_buy_delist import withdraw_user_commits
 from app.services.prepay_refunds import group_buy_leave_mails, queue_mails
@@ -63,17 +65,6 @@ from app.services.signup_race import canonical_email
 from app.services.user_deletion import release_reserved_bags
 from app.utils.clock import utc_now
 
-CUSTOMER_SUBJECT_ONE = "ההזמנה הפתוחה שלכם במהמקור בוטלה"
-CUSTOMER_SUBJECT_MANY = "ההזמנות הפתוחות שלכם במהמקור בוטלו"
-CUSTOMER_BODY = (
-    "שלום,\n\n"
-    "החשבון שלכם במהמקור נחסם, ולכן ביטלנו את {what}:\n"
-    "{lines}\n\n"
-    "אין צורך להגיע. אם כבר שילמתם, הכסף עבר ישירות לבית העסק, "
-    "ולכן את ההחזר מבקשים ממנו.\n"
-    "חושבים שזו טעות? השיבו למייל הזה, ונבדוק שוב.\n\n"
-    "צוות מהמקור"
-)
 BUSINESS_SUBJECT_ONE = "{business}: הזמנה של {customer} בוטלה"
 BUSINESS_SUBJECT_MANY = "{business}: הזמנות של {customer} בוטלו"
 BUSINESS_BODY = (
@@ -90,6 +81,7 @@ BUSINESS_BODY = (
 class _Cancelled:
     """What was cancelled, gathered for the two kinds of email."""
 
+    words: ModuleType  # the customer's language; a business reads Hebrew
     count: int = 0
     customer: list[str] = field(default_factory=list)
     # producer id -> its lines; only what no other email tells the business
@@ -182,8 +174,8 @@ def _cancel_orders(db: Session, user: User, done: _Cancelled) -> None:
         apply_transition(db, order, "cancelled", SYSTEM, CUSTOMER_BLOCKED_NOTE)
         billing_ledger.take_back(db, "product_order", order.id)
         name = _producer_name(db, order.producer_id)
-        day = day_he(_local(order.slot_start).date())
-        done.customer.append(f"• הזמנה אצל {name}, {day}")
+        day = notice_day(done.words, _local(order.slot_start).date())
+        done.customer.append(done.words.BLOCKED_ORDER.format(business=name, day=day))
         done.count += 1
 
 
@@ -198,7 +190,9 @@ def _cancel_bags(
     released = release_reserved_bags(db, user, background_tasks, upcoming_only=True)
     for offer, order, told in released:
         producer = offer.location.producer
-        done.customer.append(f"• סל הפתעה של {_one_line(producer.name)}")
+        done.customer.append(
+            done.words.BLOCKED_BAG.format(business=_one_line(producer.name))
+        )
         done.count += 1
         if not told:
             done.business[producer.id].append(
@@ -226,7 +220,9 @@ def _leave_group_buys(
         queue_mails(background_tasks, mails)
         title = _one_line(gb.title)
         name = _producer_name(db, gb.producer_id)
-        done.customer.append(f"• הצטרפות לקבוצה «{title}» של {name}")
+        done.customer.append(
+            done.words.BLOCKED_GROUP.format(title=title, business=name)
+        )
         done.count += 1
         if not mails:
             done.business[gb.producer_id].append(f"• הצטרפות לקבוצה «{title}»")
@@ -252,10 +248,14 @@ def _cancel_signups(
         item = signup_item(reg)
         # A workshop that repeats has no one date to name.
         recurring = getattr(item, "is_recurring", False) and not reg.session_date
-        day = "" if recurring else f", {day_he(signup_day(reg, item))}"
+        day = "" if recurring else f", {notice_day(done.words, signup_day(reg, item))}"
         host = _one_line(_host_name_for(item))
-        by = f" אצל {host}" if host else ""
-        done.customer.append(f"• הרשמה ל«{_one_line(item.title)}»{by}{day}")
+        by = done.words.BLOCKED_SIGNUP_BY.format(host=host) if host else ""
+        done.customer.append(
+            done.words.BLOCKED_SIGNUP.format(
+                title=_one_line(item.title), by=by, day=day
+            )
+        )
         done.count += 1
         mails = cancel_signup(db, reg)
         for to, message, url, test_offer in mails.offers:
@@ -272,19 +272,32 @@ def _cancel_signups(
             )
 
 
+def customer_mail(locale: str, count: int, lines: list[str]) -> tuple[str, str]:
+    """(subject, body) of the one email that lists everything cancelled."""
+    words = notice_words(locale)
+    one = count == 1
+    return (
+        str(words.BLOCKED_SUBJECT_ONE if one else words.BLOCKED_SUBJECT_MANY),
+        str(
+            words.BLOCKED_BODY.format(
+                what=words.BLOCKED_ONE if one else words.BLOCKED_MANY,
+                lines="\n".join(lines),
+            )
+        ),
+    )
+
+
 def _mail_cancelled(db: Session, user: User, done: _Cancelled) -> None:
     if user.email:
+        locale = user_language(user)
+        to_customer, body = customer_mail(locale, done.count, done.customer)
         enqueue_email(
             db,
             "blocked_orders_customer",
             str(user.email),
-            CUSTOMER_SUBJECT_ONE if done.count == 1 else CUSTOMER_SUBJECT_MANY,
-            CUSTOMER_BODY.format(
-                what="ההזמנה הפתוחה שלכם"
-                if done.count == 1
-                else "ההזמנות הפתוחות שלכם",
-                lines="\n".join(done.customer),
-            ),
+            to_customer,
+            body,
+            html=text_to_html(to_customer, body, lang=locale),
             test_cause=bool(user.is_test),
         )
     customer = _no_links(str(user.name or "")) or "לקוח"
@@ -314,7 +327,7 @@ def _mail_cancelled(db: Session, user: User, done: _Cancelled) -> None:
 def cancel_open(db: Session, user: User, background_tasks: BackgroundTasks) -> int:
     """Cancel everything count_open counts; returns how many."""
     db.flush()  # the block and a hidden business come first in this transaction
-    done = _Cancelled()
+    done = _Cancelled(notice_words(user_language(user)))
     _cancel_orders(db, user, done)
     _cancel_bags(db, user, background_tasks, done)
     _leave_group_buys(db, user, background_tasks, done)

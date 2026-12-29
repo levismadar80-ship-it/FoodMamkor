@@ -21,7 +21,7 @@ import { useTranslations } from "next-intl";
 import { Warning, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { sendImage } from "@/lib/image-upload";
+import { sendImages } from "@/lib/image-upload";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -256,10 +256,15 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setReview(null);
     setUploading(true);
     try {
+      // MEH-4467: one photo that fails keeps the ones that went up before and
+      // after it (the same loop as the admin gallery).
+      /** @type {string[]} */
       const uploaded = [];
-      for (const [i, file] of files.entries()) {
-        setSending({ n: i + 1, total: files.length });
-        uploaded.push(await sendImage(file));
+      const { failed, error } = await sendImages(files, (url) => uploaded.push(url), (n) => setSending({ n, total: files.length }));
+      const uploadMsg = failed ? detailToMessage(error?.response?.data?.detail) || t("upload_error") : null;
+      if (!uploaded.length) {
+        setErrorMsg(uploadMsg);
+        return;
       }
       const next = [...images, ...uploaded];
       // MEH-2911: the note told her to add a photo first; she has.
@@ -279,7 +284,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         // button below is disabled (nothing dirty) and a 3 s «נשמר» inside a
         // grey button was missed. The line under the grid stays until the
         // next change.
-        setSaved(true);
+        setSaved(!uploadMsg);
+        setErrorMsg(uploadMsg);
       } catch (err) {
         // Uploaded to Cloudinary but the profile save failed — the photos stay
         // in the local list (now dirty), so the explicit Save button lets her

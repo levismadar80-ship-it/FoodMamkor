@@ -7,6 +7,7 @@ import {
   topBadges,
   badgeCount,
   cardBadges,
+  SEASON_BADGES,
   CARD_HIDDEN_BADGES,
 } from "@/lib/badges";
 
@@ -68,7 +69,7 @@ describe("BADGE_PRIORITY", () => {
     // MEH-2716: 14 → 15 (rescue_saving), both together.
     // MEH-4406: 20 → 22 (in_season_fruit, in_season_veg), both together.
     expect(BADGE_PRIORITY).toHaveLength(22);
-    expect(Object.keys(BADGE_CONFIG)).toHaveLength(22);
+    expect(Object.keys(BADGE_CONFIG)).toHaveLength(BADGE_PRIORITY.length);
     // MEH-2047: absence in BOTH structures, the same pair-check the products
     // removal above uses — a count alone would pass if something else were
     // added in the same commit that removed this.
@@ -551,6 +552,18 @@ describe("badgeCount", () => {
     expect(full).toEqual(expect.arrayContaining(["new", "delivery"]));
     expect(cardBadges(p).map((b) => b.key)).toEqual(["verified"]);
     expect(CARD_HIDDEN_BADGES).toEqual(["new", "delivery"]);
+  });
+
+  it("a list whose title already says a badge leaves it off its cards; the other badges move up (27/12/2026)", () => {
+    const p = { verification_tier: "verified", vegan: true, vegan_count: 2, in_season: "oil" };
+    const all = cardBadges(p).map((b) => b.key);
+    const stated = SEASON_BADGES;
+    const left = cardBadges(p, undefined, stated).map((b) => b.key);
+    expect(left).toEqual(all.filter((k) => !stated.includes(k)));
+    expect(badgeCount(p, undefined, stated)).toBe(left.length);
+    expect(topBadges(p, 2, undefined, stated).map((b) => b.key)).toEqual(left.slice(0, 2));
+    // Every season badge there is, so a new one is not forgotten.
+    expect([...stated].sort()).toEqual(Object.keys(BADGE_CONFIG).filter((k) => k.startsWith("in_season")).sort());
   });
 
   it("counts the new Phase B badges (organic no longer counts — MEH-1259)", () => {

@@ -173,7 +173,9 @@ def test_shipping_is_free_at_the_threshold(client, db, flag_on, sent):
     [(3000, 20000, 20000), (3000, None, None), (0, 20000, None), (None, 20000, None)],
 )
 def test_the_free_shipping_line_needs_a_fee_to_waive(fee, free_above, expected):
-    row = SimpleNamespace(shipping_fee_agorot=fee, shipping_free_above_agorot=free_above)
+    row = SimpleNamespace(
+        shipping_fee_agorot=fee, shipping_free_above_agorot=free_above
+    )
     assert shipping.free_shipping_from_agorot(row) == expected
 
 
@@ -522,3 +524,54 @@ def test_an_extra_destination_gets_the_parcel_message_too(db, monkeypatch):
     message = copies._compose_copy(db, row, destination, order, utc_now())
     assert message.send() == "sent"
     assert [type(t).__name__ for t in sent] == ["ProductOrderNewParcelV1"]
+
+
+def test_a_change_proposed_on_the_dispatch_day_can_still_be_accepted(
+    client, db, flag_on, sent, monkeypatch
+):
+    # MEH-4467 (handover bug 4): a parcel has no hour, so the buyer's answer
+    # to a change is due by the end of the dispatch day, as answer_by says,
+    # not by the start of its span (08:00), which had already passed.
+    from app.services import product_order_actions
+
+    shop = _shipping_shop(db)
+    created = _ship(client, shop, sent).json()
+    order = db.get(ProductOrder, created["id"])
+    morning = order.slot_start + timedelta(hours=2)
+    db.rollback()
+    monkeypatch.setattr(product_order_actions, "utc_now", lambda: morning)
+    act = f"/producers/me/product-orders/{created['id']}/propose-change"
+    res = client.post(
+        act, json={"total_agorot": 5000, "note": "נשארה חלה אחת"}, headers=shop.headers
+    )
+    assert res.status_code == 200, res.text
+    order = db.get(ProductOrder, created["id"])
+    assert order.expires_at > morning
+    db.rollback()
+    ref = {"token": created["status_token"]}
+    done = client.post("/product-orders/status/accept-change", json=ref)
+    assert done.status_code == 200, done.text
+    assert done.json()["status"] == "confirmed"
+
+
+def test_the_assistant_offers_the_same_yes_on_the_dispatch_day(monkeypatch):
+    # The MCP tool checks the same deadline before it calls accept.
+    from app.services import mcp_customer_orders
+
+    day = datetime(2027, 1, 5, 6, 0)  # the span of a dispatch day, naive UTC
+    order = SimpleNamespace(
+        status="change_proposed",
+        fulfilment="shipping",
+        time_coordinated=False,
+        handover_start=None,
+        slot_start=day,
+        slot_end=day + timedelta(hours=14),
+        proposed_slot_start=None,
+        proposed_slot_end=None,
+        is_custom=False,
+        proposed_total_agorot=5000,
+    )
+    monkeypatch.setattr(
+        mcp_customer_orders, "utc_now", lambda: day + timedelta(hours=2)
+    )
+    assert mcp_customer_orders._accept_refusal(None, order, {}) is None

@@ -18,6 +18,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Leaf } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -33,7 +34,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 const STRIP_CARD = `shrink-0 w-[160px] ${CARD_SURFACE}`;
 const STRIP_CARD_IMAGE = "w-full h-[100px] bg-green-50";
 // Two lines like ProducerCard's name (line-clamp-2 + overflow-wrap:anywhere +
-// dir="auto"), not one: a 160px card cut «בדיקת הזמנות AI 13/12» in the middle
+// bdi), not one: a 160px card cut «בדיקת הזמנות AI 13/12» in the middle
 // of the Latin run (15/12 review). min-h-10 = two text-sm lines, so every card
 // in the strip keeps one height whether its name takes one line or two.
 const STRIP_CARD_NAME = "font-headline-md font-bold text-sm leading-5 line-clamp-2 min-h-10 [overflow-wrap:anywhere]";
@@ -94,6 +95,7 @@ export default function ProducerStrip({
   // early return, not after it.
   const cityLabel = useCityLabel();
   const [failedImgs, setFailedImgs] = useState({});
+  const intent = useIntentPrefetch();
   if (!items.length && !placeholderCount) return null;
   // MEH-2743: still loading → the same section with empty card frames, so the
   // height matches the loaded strip (no jump when the real cards replace it).
@@ -156,7 +158,10 @@ export default function ProducerStrip({
             const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
             return (
               <BusinessCardActionSurface key={p.id} className={`relative ${look.card}`} hasPhoto={onPhoto}>
+                {/* Nothing on sight: three cards put ~130 KB of the business page into /events. */}
                 <Link
+                  prefetch={false}
+                  {...intent(href)}
                   href={href}
                   data-testid={testIds.card}
                   className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
@@ -178,7 +183,7 @@ export default function ProducerStrip({
                     )}
                   </BusinessCardPhoto>
                   <div className="p-2.5">
-                    <p className={`${STRIP_CARD_NAME} text-text`} dir="auto">{p.name}</p>
+                    <p className={`${STRIP_CARD_NAME} text-text`}><bdi>{p.name}</bdi></p>
                     <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{cityLabel(p.city)}</p>
                     {tag && <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{tag}</p>}
                   </div>

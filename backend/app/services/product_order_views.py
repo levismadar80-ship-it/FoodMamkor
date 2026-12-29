@@ -469,6 +469,8 @@ class _BuyerFacts:
             "cant_come": order.arrival_cant_at is not None,
             # MEH-4858: the board showed it while pending; never the time.
             "seen_by_business": order.seen_at is not None,
+            # MEH-4467: what ran out and came off the order.
+            "removed_items": order.removed_items or [],
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
             "refund_note": cancelled_after_paying(

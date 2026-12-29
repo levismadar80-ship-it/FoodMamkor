@@ -385,6 +385,8 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         "get_my_profile",
         "update_business_profile",
         "delete_product",
+        "set_product_discount",
+        "remove_product_discount",
         "get_product_settings",
         "update_product_settings",
         "set_product_sizes",

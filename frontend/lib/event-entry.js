@@ -9,6 +9,10 @@
 // ("green" event / "gold" experience) drives the species styling.
 import { findExperienceCategory } from "./event-categories";
 import { comingDate } from "./event-date-filter";
+import { eventWhen } from "./event-when";
+
+/** «נשארו N מקומות» is said at this many places or fewer (approved 4/11), on the row and on the page. */
+export const FEW_SPOTS = 3;
 
 /**
  * No place left to sign up for: the event's one pool of places, or every date
@@ -22,6 +26,25 @@ function noPlacesLeft(row) {
   if (row.registration_method === "none" || row.is_active === false) return false;
   if (row.sessions?.length) return row.sessions.every((s) => s.spots_left === 0);
   return !row.by_arrangement && row.max_participants != null && row.spots_left === 0;
+}
+
+/**
+ * How many places are left when they are few, or null. Only the row's own pool:
+ * a workshop with dates has places for each date, and its page says which.
+ * @param {Parameters<typeof noPlacesLeft>[0]} row
+ */
+function fewPlacesLeft(row) {
+  if (row.registration_method === "none" || row.is_active === false || row.by_arrangement || row.sessions?.length) return null;
+  if (row.max_participants == null || !row.spots_left || row.spots_left > FEW_SPOTS) return null;
+  return row.spots_left;
+}
+
+/** «היום» / «מחר» for the row's date, or null. A recurring workshop with no dates keeps its first one, so it is never named.
+ * @param {any} row @param {any} next the row dated by its next date @param {string | null} today */
+function nearDay(row, next, today) {
+  if (!today || row.by_arrangement || (row.is_recurring && !row.sessions?.length)) return null;
+  const when = eventWhen(next.event_date, today);
+  return when === "today" || when === "tomorrow" ? when : null;
 }
 
 /** The row dated by its next date from `today`, or as it came with no day. @param {any} row @param {string | null} today */
@@ -77,6 +100,8 @@ export function toEventEntry(row, tab, t, today = null) {
     // MEH-4423: «מחיר בפנייה» — the row says so instead of the free label.
     priceOnRequest: Boolean(row.price_on_request),
     noPlaces: noPlacesLeft(row), // MEH-4467
+    fewPlaces: fewPlacesLeft(row),
+    nearDay: nearDay(row, next, today),
     description: row.description,
     accent: isExp ? "gold" : "green",
     href: isExp ? `/experiences/${row.id}` : `/events/${row.id}`,

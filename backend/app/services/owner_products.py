@@ -26,7 +26,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
 from app.limits import enforce_cap
-from app.models import Product
+from app.models import Producer, Product
 from app.models.catalog import ProductVariant
 from app.models.catalog_sync import CatalogConnection
 from app.services.product_daily_stock import refuse_quantity_rule
@@ -93,6 +93,34 @@ def not_owner_removed() -> ColumnElement[bool]:
         Product.owner_edited_fields.is_(None),
         ~Product.owner_edited_fields.any(OWNER_REMOVED),
     )
+
+
+def product_count(db: Session, producer_id: Any) -> int:
+    """How many products the business has: the one count behind the products
+    cap and «no products yet». Drafts count; a product the owner deleted, kept
+    only so a sync does not bring it back, does not."""
+    return int(
+        db.query(Product)
+        .filter(Product.producer_id == producer_id, not_owner_removed())
+        .count()
+    )
+
+
+def clear_featured(producer: Producer | None, product: Product) -> None:
+    """The product leaves the page, so it stops being «המוצר המוביל»: the id
+    and the name go together (the page falls back to a name left behind,
+    producer_queries._attach_top_product_name). An old vote has a name and no
+    id (MEH-2137); it goes when this was the last product of that name."""
+    if producer is None:
+        return
+    if producer.top_product_id is None:
+        left = {p.name for p in producer.products if p.id != product.id}
+        if producer.top_product_name != product.name or product.name in left:
+            return
+    elif producer.top_product_id != product.id:
+        return
+    producer.top_product_id = None  # type: ignore[assignment]
+    producer.top_product_name = None  # type: ignore[assignment]
 
 
 def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:
@@ -209,11 +237,15 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
 
 
 def replace_variants(
-    db: Session, product: Product, items: list[ProductVariantIn]
+    db: Session,
+    product: Product,
+    items: list[ProductVariantIn],
+    with_cost: bool = False,
 ) -> list[ProductVariant]:
     """Replace the product's whole list. An id of an existing variant keeps
     that row (renamed, repriced, moved); any other row is deleted. Order lines
-    that named a deleted variant keep their copied name (SET NULL)."""
+    that named a deleted variant keep their copied name (SET NULL).
+    ``with_cost``: the caller may write the cost (the owner; never an admin)."""
     # Here, not at the top: product_options reaches product_import through the
     # schemas, and that module imports this one.
     from app.services.product_options import carry_size_renames  # MEH-4467
@@ -235,6 +267,8 @@ def replace_variants(
         row.name = item.name
         row.price_agorot = item.price_agorot
         row.in_stock = item.in_stock
+        if with_cost and "cost_agorot" in item.model_fields_set:
+            row.cost_agorot = item.cost_agorot
         row.position = position
         kept.append(row)
     for gone in existing.values():

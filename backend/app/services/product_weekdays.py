@@ -25,6 +25,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.models import Product
 from app.services.product_order_slots import israel_weekday
 from app.utils.clock import ISRAEL_TZ, israel_today
@@ -32,9 +33,13 @@ from app.utils.weekdays import is_open
 from app.models.utc_datetime import as_utc
 
 
-def day_closed_detail(name: str) -> str:
+def day_closed_detail(name: str) -> dict[str, Any]:
     """The 409 of an order whose slot is on a day «name» is not made."""
-    return f"«{name}» לא זמין ביום שנבחר. צריך לבחור מועד אחר או להסיר אותו מההזמנה"
+    return api_error_detail(
+        "order_product_closed_day",
+        "«{name}» לא זמין ביום שנבחר. צריך לבחור מועד אחר או להסיר אותו מההזמנה",
+        name=name,
+    )
 
 
 def slot_weekday(start: datetime) -> int:

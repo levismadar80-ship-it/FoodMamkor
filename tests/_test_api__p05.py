@@ -574,10 +574,10 @@ class TestUploadGoogleAvatarOrNone:
         from app.routers.auth import _upload_google_avatar_or_none
         assert _upload_google_avatar_or_none("") is None
 
-    def test_no_cloudinary_config_returns_url_unchanged(self, monkeypatch):
+    def test_no_r2_returns_url_unchanged(self, monkeypatch):
         from app.routers.auth import _upload_google_avatar_or_none
         from app.config import settings
-        monkeypatch.setattr(settings, "cloudinary_cloud_name", None)
+        monkeypatch.setattr(settings, "r2_images_bucket", "")
         url = "https://lh3.googleusercontent.com/photo.jpg"
         assert _upload_google_avatar_or_none(url) == url
 
@@ -599,87 +599,58 @@ class TestUploadGoogleAvatarOrNone:
         cm.__exit__.return_value = False
         return cm
 
-    def test_httpx_error_is_fail_open(self, monkeypatch):
+    def test_httpx_error_is_fail_open(self, people_r2):
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
-        from app.config import settings
-        monkeypatch.setattr(settings, "cloudinary_cloud_name", "test-cloud")
-        monkeypatch.setattr(settings, "cloudinary_api_key", "key")
-        monkeypatch.setattr(settings, "cloudinary_api_secret", "secret")
         with patch("httpx.stream", side_effect=Exception("network error")):
             result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
         assert result is None
 
-    def test_cloudinary_error_is_fail_open(self, monkeypatch):
+    @staticmethod
+    def _photo_bytes():
+        import io
+        from PIL import Image
+        out = io.BytesIO()
+        Image.new("RGB", (96, 96), (120, 80, 40)).save(out, format="JPEG")
+        return out.getvalue()
+
+    def test_r2_error_is_fail_open(self, people_r2):
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
-        from app.config import settings
-        monkeypatch.setattr(settings, "cloudinary_cloud_name", "test-cloud")
-        monkeypatch.setattr(settings, "cloudinary_api_key", "key")
-        monkeypatch.setattr(settings, "cloudinary_api_secret", "secret")
-        cm = self._fake_stream_cm([b"\xff\xd8\xff" + b"\x00" * 100])
+        cm = self._fake_stream_cm([self._photo_bytes()])
         with patch("httpx.stream", return_value=cm):
-            with patch("cloudinary.uploader.upload", side_effect=Exception("Cloudinary down")):
-                with patch("cloudinary.config"):
-                    result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
+            with patch.object(people_r2, "put_object", side_effect=Exception("R2 down")):
+                result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
         assert result is None
 
-    def test_success_returns_cloudinary_url(self, monkeypatch):
+    def test_success_keeps_our_own_copy_in_r2(self, people_r2):
+        # MEH-4837: a 400px square in our bucket, and nothing sent to Cloudinary.
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
-        from app.config import settings
-        monkeypatch.setattr(settings, "cloudinary_cloud_name", "test-cloud")
-        monkeypatch.setattr(settings, "cloudinary_api_key", "key")
-        monkeypatch.setattr(settings, "cloudinary_api_secret", "secret")
-        # Import cloudinary.uploader BEFORE patching cloudinary.config: the
-        # module builds its HTTP pool at import time from config().api_proxy,
-        # and a MagicMock config makes that a ProxyManager(MagicMock) ->
-        # TypeError. Under xdist the import order is whatever the worker ran
-        # first, so this test must not depend on a sibling importing it (#3908).
-        import cloudinary.uploader  # noqa: F401
-
-        cm = self._fake_stream_cm([b"\xff\xd8\xff" + b"\x00" * 100])
-        expected = "https://res.cloudinary.com/test-cloud/image/upload/mehamakor/avatars/abc.jpg"
+        from app.services import people_photos
+        cm = self._fake_stream_cm([self._photo_bytes()])
         with patch("httpx.stream", return_value=cm):
-            with patch("cloudinary.config"):
-                with patch("cloudinary.uploader.upload", return_value={"secure_url": expected}):
-                    result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
-        assert result == expected
+            with patch("cloudinary.uploader.upload") as to_cloudinary:
+                result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
+        to_cloudinary.assert_not_called()
+        pid = people_photos.photo_id(result)
+        assert pid is not None and pid.startswith("people/test/avatars/")
+        assert list(people_r2.objects) == [f"{pid}.jpg"]
 
-    def test_avatar_aborts_oversized_stream(self, monkeypatch):
-        """MEH-440-followup: streaming download aborts as soon as the
-        cumulative chunk size exceeds MAX_AVATAR_BYTES. Cloudinary
-        upload must NOT be reached, and the result must be None."""
+    def test_avatar_aborts_oversized_stream(self, people_r2):
+        """MEH-440-followup: the download aborts as soon as the chunks add up
+        to more than MAX_AVATAR_BYTES. Nothing is stored; the result is None."""
         from unittest.mock import patch
         from app.routers.auth import _upload_google_avatar_or_none
-        from app.config import settings
         from app.services.oauth_verifiers import MAX_AVATAR_BYTES
-        monkeypatch.setattr(settings, "cloudinary_cloud_name", "test-cloud")
-        monkeypatch.setattr(settings, "cloudinary_api_key", "key")
-        monkeypatch.setattr(settings, "cloudinary_api_secret", "secret")
-        # Build chunks that exceed MAX_AVATAR_BYTES (1 MB). Two chunks
-        # of 600 KiB each = 1.2 MB total — second chunk trips the cap.
-        # Import cloudinary.uploader BEFORE patching cloudinary.config: the
-        # module builds its HTTP pool at import time from config().api_proxy,
-        # and a MagicMock config makes that a ProxyManager(MagicMock) ->
-        # TypeError. Under xdist the import order is whatever the worker ran
-        # first, so this test must not depend on a sibling importing it (#3908).
-        import cloudinary.uploader  # noqa: F401
-
-        big = b"\x00" * (600 * 1024)
-        cm = self._fake_stream_cm([big, big])
-        upload_called = {"n": 0}
-
-        def _upload_should_not_run(*_a, **_kw):
-            upload_called["n"] += 1
-            return {"secure_url": "should-not-reach"}
-
+        # A real photo first, then padding (a JPEG reader ignores what follows
+        # it), so without the cap this would be stored. 600 KiB x 2 = 1.2 MB.
+        chunk = self._photo_bytes().ljust(600 * 1024, b"\x00")
+        cm = self._fake_stream_cm([chunk, chunk])
         with patch("httpx.stream", return_value=cm):
-            with patch("cloudinary.config"):
-                with patch("cloudinary.uploader.upload", side_effect=_upload_should_not_run):
-                    result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
+            result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
         assert result is None, f"oversized stream must short-circuit (cap = {MAX_AVATAR_BYTES})"
-        assert upload_called["n"] == 0, "Cloudinary upload must not run after size-cap abort"
+        assert people_r2.objects == {}
 
 
 class TestAuthEmailHtmlEscape:

@@ -16,7 +16,8 @@
  * the panel drew every choice first and dropped the empty ones a second later.
  * So the numbers for the page's list are asked when the browser is idle after
  * the list changes, and at once if the panel opens before that.
- * A failure leaves the panel without numbers; it never hides a choice.
+ * A failure leaves the panel without numbers, and hides no choice but those only a
+ * number brings in (`gate: "facet"`, MEH-4467), until one did.
  */
 import { useEffect, useRef, useState } from "react";
 

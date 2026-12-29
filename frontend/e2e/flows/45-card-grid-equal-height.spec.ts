@@ -80,7 +80,7 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
   // browser. `compact` itself is now caller-less — removing it is a separate
   // card, not this one's business.
 
-  test("seasonal ProducerCard grid: equal card heights", async ({ page }) => {
+  test("«עכשיו בעונה» row: equal card heights", async ({ page }) => {
     const n = await apiCount(page, "/api/producers?in_season=true");
     test.skip(n < SEASONAL_MIN, `only ${n} in-season producer(s) on this backend — the strip renders from ${SEASONAL_MIN}`);
 
@@ -90,7 +90,7 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
     await cards.first().scrollIntoViewIfNeeded();
 
     const rows = rowsOf(await boxes(cards)).filter((r) => r.length >= MIN_CARDS);
-    expect(rows.length, "the 3-up grid put ≥2 cards in one row at 1280px").toBeGreaterThan(0);
+    expect(rows.length, "the row holds ≥2 cards side by side at 1280px").toBeGreaterThan(0);
     for (const row of rows) {
       expect(spread(row.map((b) => b.height)), `card heights ${row.map((b) => b.height)}`).toBeLessThanOrEqual(
         TOLERANCE_PX,
@@ -100,26 +100,27 @@ test.describe("Home card grids — every card fills its grid cell (MEH-2802)", (
 });
 
 /**
- * Sapir 26/12/2026: the town and the description stood at different heights on
- * neighbouring cards.
- * Whether a row shows it depends on its names and ratings, so the test makes
- * the uneven row itself: on the real page it gives the first card of a row a
- * two-line name and one more line under its town, and the second a one-word name
- * with no rating, then measures. The row is the first with two towns in it.
+ * Sapir 28/12/2026: «הכרטיסים בגדלים שונים». Every business card of a list is
+ * one size, whatever its name, description and services are, and the town and
+ * the services stand at one height in it (globals.css «Six text lines»).
+ * The names in the list may all be short, so the test makes the hard cards
+ * itself: on the real page it gives the first card a name of two lines, and
+ * takes the rating, the description and the services out of the second.
  * Nothing is mocked; only text on the page is changed.
  *
- * `/` puts the card straight in the grid, `/producers` wraps it once: the two
- * shapes the rule in globals.css («Align within each row only») has to hold.
+ * `/` puts the card straight in the grid, `/producers` wraps it once.
+ * Does NOT see: a card in a row that this page does not have today.
  */
 const LONG_NAME = "מאפיית הלחם והחלות של משפחת אברהמי מהגליל העליון";
 const SHORT_NAME = "דבש";
 
-test.describe("Neighbouring business cards — one height for the description, the town and the details", () => {
+test.describe("Business cards — every card of a list is one size", () => {
+  const HOME = { path: "/", grid: "home-producers-grid" };
+  const LIST = { path: "/producers", grid: "producers-grid" };
   for (const { path, grid, width } of [
-    { path: "/", grid: "home-producers-grid", width: 390 },
-    { path: "/", grid: "home-producers-grid", width: 1280 },
-    { path: "/producers", grid: "producers-grid", width: 390 },
-    { path: "/producers", grid: "producers-grid", width: 1280 },
+    ...[320, 375, 768, 1440].map((width) => ({ ...HOME, width })),
+    ...[320, 375, 768, 1440].map((width) => ({ ...LIST, width })),
+    { ...HOME, path: "/en", width: 375 },
   ]) {
     test(`${path} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -128,42 +129,40 @@ test.describe("Neighbouring business cards — one height for the description, t
       await expect(list.getByTestId("producer-card").nth(1)).toBeVisible({ timeout: 15_000 });
       await page.evaluate(() => document.fonts.ready);
 
-      const row = await list.evaluate(
+      const seen = await list.evaluate(
         (el, names) => {
-          const cards = [...el.querySelectorAll<HTMLElement>('[data-testid="producer-card"]')];
-          const top = (n: Element) => Math.round(n.getBoundingClientRect().top);
-          const town = (c: Element) => c.querySelector('[data-testid="card-place"]');
-          const rowOf = (card: Element) => cards.filter((c) => top(c) === top(card));
-          const start = cards.find((c) => rowOf(c).filter(town).length >= 2) ?? cards[0];
-          const first = rowOf(start).sort((a, b) => Number(!town(a)) - Number(!town(b)));
-          first.slice(0, 2).forEach((card, i) => {
+          // The «עכשיו בעונה» row stands between the grid's rows on home and has
+          // its own card width; the first test in this file measures it.
+          const cards = [...el.querySelectorAll<HTMLElement>('[data-testid="producer-card"]')].filter(
+            (c) => !c.closest('[data-testid="home-season-slot"]'),
+          );
+          cards.slice(0, 2).forEach((card, i) => {
             card.querySelector("h3")!.textContent = names[i];
           });
-          // As a rating that has no room beside a long town: it takes the next line.
-          const extra = document.createElement("span");
-          extra.textContent = names[1];
-          extra.style.flexBasis = "100%";
-          town(first[0])?.closest('[data-testid="card-context"]')?.append(extra);
-          first[1]?.querySelector('[data-testid="card-rating"]')?.remove();
-          const lines = (sel: string, edge: "top" | "bottom") =>
-            first.flatMap((c) => [...c.querySelectorAll(sel)].map((n) => n.getBoundingClientRect()[edge]));
+          for (const part of ["card-rating", "card-description", "card-fulfillment"])
+            cards[1].querySelector(`[data-testid="${part}"]`)?.remove();
+          const inCard = (sel: string, edge: "top" | "bottom") =>
+            cards.flatMap((c) =>
+              [...c.querySelectorAll(sel)].map((n) => n.getBoundingClientRect()[edge] - c.getBoundingClientRect().top),
+            );
           return {
-            cards: first.length,
-            nameHeights: first.slice(0, 2).map((c) => c.querySelector("h3")!.getBoundingClientRect().height),
-            texts: lines('[data-testid="card-context-zone"]', "top"),
-            towns: lines('[data-testid="card-place"]', "bottom"),
-            details: lines('[data-testid="card-logistics"]', "top"),
+            nameHeights: cards.slice(0, 2).map((c) => c.querySelector("h3")!.getBoundingClientRect().height),
+            widths: cards.map((c) => c.getBoundingClientRect().width),
+            heights: cards.map((c) => c.getBoundingClientRect().height),
+            towns: inCard('[data-testid="card-context"]', "bottom"),
+            details: inCard('[data-testid="card-logistics"]', "top"),
+            sideways: document.documentElement.scrollWidth - window.innerWidth,
           };
         },
         [LONG_NAME, SHORT_NAME],
       );
 
-      expect(row.cards, "cards side by side in the measured row").toBeGreaterThanOrEqual(MIN_CARDS);
-      expect(row.nameHeights[0], "the test made one name longer than its neighbour").toBeGreaterThan(row.nameHeights[1]);
-      expect(spread(row.texts), `descriptions at ${row.texts}`).toBeLessThanOrEqual(TOLERANCE_PX);
-      expect(row.towns.length, "cards in the row that show a town").toBeGreaterThanOrEqual(MIN_CARDS);
-      expect(spread(row.towns), `town lines at ${row.towns}`).toBeLessThanOrEqual(TOLERANCE_PX);
-      expect(spread(row.details), `details rows at ${row.details}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(seen.nameHeights[0], "the test made one name longer than its neighbour").toBeGreaterThan(seen.nameHeights[1]);
+      expect(spread(seen.widths), `card widths ${seen.widths}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(spread(seen.heights), `card heights ${seen.heights}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(spread(seen.towns), `town lines at ${seen.towns}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(spread(seen.details), `details rows at ${seen.details}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(seen.sideways, "the page scrolls sideways").toBeLessThanOrEqual(0);
     });
   }
 });
@@ -173,6 +172,32 @@ test.describe("Business cards on a phone with enlarged text", () => {
   // Enlarging the text after load moves the page on purpose (as in 44-text-scale); page errors still fail.
   test.use({ loadGuard: "errors" });
 
+  // PR 8337: «פרדס חנ…» with a pin beside it. The pin goes before a letter does.
+  test("a long town takes the place of its pin before it is cut", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await page.goto("/producers");
+    const place = page.getByTestId("card-place").filter({ visible: true }).first();
+    await expect(place).toBeVisible({ timeout: 15_000 });
+    const seen = await place.evaluate((el) => {
+      const box = el.parentElement!;
+      const pin = box.querySelector("svg")!;
+      const read = (town: string) => {
+        el.firstElementChild!.textContent = town;
+        const [line, sign, name] = [box, pin, el].map((x) => x.getBoundingClientRect());
+        return {
+          cut: el.scrollWidth > el.clientWidth,
+          pin: sign.top < line.bottom && sign.bottom > line.top,
+          town: Math.abs(name.top - line.top) < 1.5,
+        };
+      };
+      // The length that was seen cut: it has room without the pin, not beside it.
+      let grown = "כפר ";
+      while (read(grown).pin && grown.length < 60) grown += "ס";
+      return { short: read("לוד"), between: read(grown), long: read("מודיעין-מכבים-רעות, ליד הכניסה הצפונית") };
+    });
+    expect(seen).toEqual({ between: { cut: false, pin: false, town: true }, short: { cut: false, pin: true, town: true }, long: { cut: true, pin: false, town: true } });
+  });
+
   for (const { path, grid } of [
     { path: "/", grid: "home-producers-grid" },
     { path: "/producers", grid: "producers-grid" },
@@ -180,7 +205,9 @@ test.describe("Business cards on a phone with enlarged text", () => {
     test(`${path} on a phone: two in a row, one in a row when the text is enlarged`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 900 });
       await page.goto(path);
-      const cards = page.getByTestId(grid).filter({ visible: true }).first().getByTestId("producer-card");
+      // Not the cards of the season row that stands inside home's grid.
+      const cards = page.getByTestId(grid).filter({ visible: true }).first()
+        .locator('[data-testid="producer-card"]:not([data-testid="home-season-slot"] *)');
       await expect(cards.nth(1)).toBeVisible({ timeout: 15_000 });
       const inFirstRow = () =>
         cards.evaluateAll((all) => {
@@ -192,6 +219,8 @@ test.describe("Business cards on a phone with enlarged text", () => {
         document.documentElement.style.fontSize = "200%";
       });
       await expect.poll(inFirstRow, { message: "cards in a row at 200% text" }).toBe(1);
+      const heights = (await boxes(cards)).map((b) => b.height);
+      expect(spread(heights), `card heights at 200% text ${heights}`).toBeLessThanOrEqual(TOLERANCE_PX);
     });
   }
 

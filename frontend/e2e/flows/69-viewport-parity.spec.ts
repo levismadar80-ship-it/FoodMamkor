@@ -1,7 +1,7 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
-import { openAllInfoRows } from "../_info-rows";
+import { openAllContactChannels, openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
 import { readList } from "./_list-read";
 import { SYNTHETIC, longListProducer, serveLongList } from "./_long-product-list";
@@ -56,6 +56,34 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
  *  or a row here that says why the other width does not need it. */
 const KNOWN: readonly Known[] = [
   {
+    page: /^\/(producers)?$/,
+    side: "phone",
+    key: /^button (בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
+    reason: "The phone chooses one or two cards in a row; a computer always has room for several (BusinessListBar.jsx).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/map$/,
+    side: "phone",
+    key: /^link \/producers$/,
+    reason: "The same switch above the phone's card list, as the way back to the list. A computer shows the same list beside the map.",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/producers$/,
+    side: "phone",
+    key: /^link \/map$/,
+    reason: "«מפה» in the same switch. A computer has the floating «מפה» over the list, and the footer, which this spec leaves out.",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/events$/,
+    side: "desktop",
+    key: /^link https:\/\/calendar\.google\.com$/,
+    reason: "Google adds a calendar by its address only on a computer; the phone has the note that says so (EventsCalendarCard.jsx).",
+    card: "MEH-4467",
+  },
+  {
     page: /^\/map$/,
     side: "desktop",
     key: /^button (תצוגה 50\/50|תצוגה 25\/75)$/,
@@ -75,6 +103,20 @@ const KNOWN: readonly Known[] = [
     key: /^button הצגת בתי עסק קרובים למיקום שלי$/,
     reason: "The phone's «קרוב אליי» pill; desktop centres from the map control above.",
     card: "MEH-4547",
+  },
+  {
+    page: /^\/group-buys\/\[id\]$/,
+    side: "phone",
+    key: /^button אני רוצה להצטרף$/,
+    reason: "The phone's bar repeats the form's button while the form is below the screen; a computer shows the form beside the text from the start (GroupBuyDetailClient.jsx barLabel).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "phone",
+    key: /^button עברו לתמונה \d+$/,
+    reason: "The small photos over the phone's one photo (Sapir 28/12). A computer has «כל התמונות», which opens all of them (ImageGallery.jsx).",
+    card: "MEH-4467",
   },
   {
     page: /^\/\[slug\]$/,
@@ -288,6 +330,7 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
     // The phone's closed rows on a business page hold what desktop shows open
     // (MEH-4467): open them, then compare.
     await openAllInfoRows(page);
+    await openAllContactChannels(page);
     // Lazy parts mount when scrolled into view, and a list loads more as its
     // end comes near: walk down a screen at a time, and stop once no list
     // says it has more ([data-has-more], ProducersClient.jsx) and the page
@@ -318,7 +361,7 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
       await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
     }
     expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
-    const rendered = await page.evaluate(() => {
+    const read = () => page.evaluate(() => {
       const fullName = (s: string | null) => (s || "").replace(/\s+/g, " ").trim();
       const norm = (s: string | null) => fullName(s).slice(0, 60);
       const keys = new Set<string>();
@@ -397,6 +440,21 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
       }
       return { keys: [...keys].sort(), pairs };
     });
+    // Read at the end of the page and again at its top: scrolled down, the
+    // phone's control bar steps out of the way (opacity 0), and at the top a
+    // buy bar has not come in yet. What shows at either place is on the page.
+    const rendered = await read();
+    // The bar hears the scroll a few frames later; then its fade must end. An
+    // animation tied to the scroll (home's search row) never ends: not waited for.
+    await page.evaluate(async () => {
+      scrollTo({ top: 0, behavior: "instant" });
+      for (let f = 0; f < 8; f++) await new Promise((r) => requestAnimationFrame(() => r(null)));
+    });
+    await page.waitForFunction(() => scrollY === 0 && !document.getAnimations().some((a) => {
+      const el = a.playState === "running" && a.timeline === document.timeline && (a.effect as KeyframeEffect | null)?.target;
+      return el && getComputedStyle(el).position === "sticky";
+    }));
+    rendered.keys = [...new Set([...rendered.keys, ...(await read()).keys])].sort();
     // A second eligible response makes this sample ambiguous; never wait for
     // its body and never suppress a parity difference on an ambiguous sample.
     if (path === "/producers") return { ...rendered, catalog: catalogFromCards(rendered.pairs) };

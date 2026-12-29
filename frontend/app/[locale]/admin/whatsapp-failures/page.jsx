@@ -125,7 +125,7 @@ export default function AdminWhatsappFailuresPage() {
                       <td className="px-5 py-3 font-mono text-xs"><span dir="ltr">{row.to_phone}</span></td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{whatsappKindName(t, row.kind)}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
-                        <StatePill tone={STATUS_TONE[row.status]}>{t(`whatsapp_failures.status.${row.status}`)}</StatePill>
+                        <StatePill inList tone={STATUS_TONE[row.status]}>{t(`whatsapp_failures.status.${row.status}`)}</StatePill>
                       </td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.reason")}>
                         <div className="min-w-0"><FailureReason code={row.error_code} message={row.error_message} /></div>

@@ -43,16 +43,31 @@ describe("percent off from a quantity", () => {
       expect(screen.getAllByText(he.settings.products.discount.one_price)).toHaveLength(1);
       const lines = within(screen.getByTestId("discount-sizes")).getAllByRole("listitem").map(plain);
       expect(lines).toEqual(["קטנה: 18 ₪ במקום 20 ₪", "גדולה: 36 ₪ במקום 40 ₪"]);
-      expect(screen.queryByTestId("discount-no-cost")).toBeNull();
-      expect(screen.queryByTestId("discount-size-cost")).toBeNull();
+      expect(screen.getByTestId("discount-no-cost")).toBeTruthy(); // neither option has a cost
+      expect(screen.queryByTestId("option-left")).toBeNull();
       type("product-percent-value", [""]);
       await waitFor(() => expect(screen.queryByTestId("discount-sizes")).toBeNull());
     });
 
-    it("with a cost filled: says why nothing is counted from it", () => {
-      wrap(<ProductDiscountField cost={900} onAddCost={() => {}} product={product({ price_min: null, variants: [variants[0]] })} onSaved={() => {}} />);
+    it("flavours at the product's price: a sale price that is not lower says nothing", async () => {
+      const flavour = { ...variants[0], price_agorot: null, cost_agorot: 1500 };
+      wrap(<ProductDiscountField cost={null} onAddCost={() => {}} onSaved={() => {}} product={product({ price_min: "40", price_max: "40", variants: [flavour] })} />);
+      pickDiscount("sale");
+      type("product-sale-price-input", ["50"]);
+      await new Promise((done) => setTimeout(done, 700)); // past the wait for a finished number
+      expect(screen.queryByTestId("option-left")).toBeNull();
+      type("product-sale-price-input", ["30"]);
+      expect((await screen.findByTestId("option-left", {}, { timeout: 2000 })).textContent.replace(/\s/g, " ")).toContain("15 ₪");
+    });
+
+    it("an option with a cost shows what is earned on it, or the loss; the product's own cost is never used", () => {
+      wrap(<ProductDiscountField cost={900} onAddCost={() => {}} onSaved={() => {}}
+        product={product({ variants: [{ ...variants[0], cost_agorot: 900 }, { ...variants[1], cost_agorot: 3700 }] })} />);
       pickDiscount("percent");
-      expect(screen.getByTestId("discount-size-cost")).toBeTruthy();
+      const lines = within(screen.getByTestId("discount-sizes")).getAllByRole("listitem").map(plain);
+      expect(lines[0]).toContain("הרווח שלכם אחרי העלות: 9 ₪"); // 20 ₪ less 10%, less 9 ₪
+      expect(lines[1]).toContain("אתם מפסידים 1 ₪"); // 36 ₪ less 37 ₪
+      expect(screen.queryByTestId("discount-no-cost")).toBeNull();
       expect(screen.queryByTestId("discount-left")).toBeNull();
     });
 

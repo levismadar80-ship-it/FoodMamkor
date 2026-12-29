@@ -18,12 +18,14 @@
  *           the note opens from outside too («צריכים שעה אחרת?»)
  *           MEH-4006 PillChoice moved to ui/ (its second user is /join)
  *           MEH-4231 NoDeliveryHelp: the served cities and a way back to pickup
+ *           MEH-4467 NameField: a name the server would refuse is said under it
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
@@ -66,6 +68,31 @@ export function PlaceChoice({ places, value, onChange }) {
       onChange={onChange}
       testId="order-sheet-place"
       required
+    />
+  );
+}
+
+const lettersIn = (/** @type {string} */ text) => (text.match(/[א-תa-zA-Z]/g) ?? []).length;
+
+/**
+ * MEH-4467: the refusal of a name came only after sending, at the bottom of
+ * the form. Now it stands under the field once she leaves it.
+ * @param {{ value: string, onChange: (v: string) => void, testId?: string }} props
+ */
+export function NameField({ value, onChange, testId = "order-sheet-name" }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const [left, setLeft] = useState(false);
+  const bad = left && value !== "" && lettersIn(value) < SHARED.order_name_min_letters;
+  return (
+    <Input
+      label={t("name")}
+      required
+      value={value}
+      error={bad ? t("name_short") : undefined}
+      onChange={(event) => onChange(event.target.value)}
+      onBlur={() => setLeft(true)}
+      autoComplete="name"
+      data-testid={testId}
     />
   );
 }

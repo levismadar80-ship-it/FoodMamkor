@@ -106,4 +106,20 @@ describe("GroupBuyDetailClient — destructive cancel confirm modal (MEH-1250)",
       expect(api.delete).toHaveBeenCalledWith("/group-buys/gb-1/commit")
     );
   });
+
+  it("a leave that failed says so above the button, and the line goes when it is tried again", async () => {
+    api.delete.mockRejectedValueOnce({ response: { status: 500 } });
+    render(<GroupBuyDetailClient id="gb-1" />);
+    const leave = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "cancel_cta" }));
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "cancel_cta" }));
+    };
+    await leave();
+    const line = await screen.findByText("errors.cancel_failed");
+    expect(screen.getByTestId("group-buy-member")).toContainElement(line);
+
+    await leave();
+    await waitFor(() => expect(api.delete).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("errors.cancel_failed")).toBeNull();
+  });
 });

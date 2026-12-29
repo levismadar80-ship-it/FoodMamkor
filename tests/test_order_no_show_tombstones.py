@@ -56,7 +56,7 @@ def test_the_count_stays_when_the_orders_lose_the_phone(client, db, flag_on, sen
     _leaves(client, db, shop)
     res = route.send(client, shop, sent)
     assert res.status_code == 403, res.text
-    assert PHONE_BLOCKED_DETAIL in res.text
+    assert PHONE_BLOCKED_DETAIL["message"] in res.text
 
 
 def test_one_no_show_or_another_phone_is_not_refused(client, db, flag_on, sent):

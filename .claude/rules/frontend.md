@@ -66,20 +66,21 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | The icon of a contact channel (business page, map card, the owner's fields) | `channel-icons.js` | `CHANNEL_ICONS` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `approxKm` |
-| The device's location (one fix; denied / timeout / unsupported) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
-| Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
+| The device's location (or why not) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
+| Street + city on one line (city once) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`), `detailToMessage`, `showErrorToast`; under a form: `formErrorMessage` |
-| Toast (how long it stays is set by its kind: error 6 s, with a link or button 8 s; never shorten it, docs/DESIGN.md «In-place messages») | `toast.js` | `showToast` |
+| Toast (error 6 s, with a link or button 8 s; never shorten it, docs/DESIGN.md «In-place messages») | `toast.js` | `showToast` |
 | Delete (undo beats a question; ask only when it reaches other people or cannot be held back; docs/DESIGN.md «Ask before what cannot be taken back») | `use-undo-rows.js`, `use-undo-delete.js`, `use-ask-first.jsx`; at once: `offer-undo.js`; hearts: `use-heart-save.jsx` | `useUndoRows` |
 | Login link that returns here · safe redirect target · where a sign-in lands, in the reader's language (links and `router.push` come from `@/i18n/navigation`: ESLint `structural/locale-router`) | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect`, `landingPath` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
-| A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
-| One read per key (retry counter, id) with the plain `api` client, no state reset in an effect | `use-keyed-read.js` | `useKeyedRead` |
-| Editable state seeded from a prop, re-seeded when it changes | `use-seeded-state.js` | `useSeededState` |
-| Text typed in a window or form that can close before it is sent (every `<Dialog>` with a text field; docs/DESIGN.md «Typed text is never lost») | `use-kept-draft.js` | `useKeptDraft` |
-| A signed-in list screen's read: rows, first-load flag, error, reload after a write | `use-admin-list.js` | `useAdminList` |
+| A browser-only value: mounted yet, a media query, localStorage, "now" on mount, the query string a form prefills from (never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
+| One read per key (retry counter, id) with the plain `api` client, no reset in an effect | `use-keyed-read.js` | `useKeyedRead` |
+| Editable state seeded and re-seeded from a prop | `use-seeded-state.js` | `useSeededState`; in a saving form `useSeededDraft` |
+| Map pin dropped when the town changes · a key per town | `use-pin-town.js` · `city-key.js` | `usePinTown` · `cityKey` |
+| Text typed in a window or form that can close unsent (every `<Dialog>` with a text field; docs/DESIGN.md «Typed text is never lost») | `use-kept-draft.js` | `useKeptDraft` |
+| A signed-in list screen's read: rows, first load, error, reload | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
 | Steps of one screen held in React state (a wizard, a quiz): each step a `?step=` history entry, so the phone's own Back returns a step | `use-history-step.js` | `useHistoryStep` |
 | A scroll or map flight from code: glides, or jumps for less motion (ESLint `structural/reduced-motion-scroll`) | `reduced-motion.js` | `scrollBehavior`, `prefersReducedMotion` |
@@ -301,7 +302,7 @@ A Client Component page cannot export it: put it in a `layout.js` beside it.
 `frontend/lib/business-features.js` feeds the tool list on /join (MEH-2791).
 Its test catches a tool that was removed, or an owner route not in
 `owner-surface-tools.tsv` — so every PR that adds or
-changes something a **business** can use states its tier in the PR body:
+changes something for a **business** states its tier in its body:
 
 - **א׳ new tool** → add an entry to `frontend/lib/business-features.js`, with
   the he/en copy from the issue's approved table. No tile unless the issue says

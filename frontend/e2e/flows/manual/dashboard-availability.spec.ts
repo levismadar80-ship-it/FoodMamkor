@@ -3,6 +3,7 @@ import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
 import { pickDate, expectDate } from "../_pick-date";
+import { formatDate } from "../../../lib/format-date.js";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -185,7 +186,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await pauseButton(page).click();
   await pickDate(page, dateInput(page), until);
   await saveVacation(page).click();
-  await expect(page.getByText(`נשמר. בהפסקה עד ${until}`)).toBeVisible();
+  await expect(page.getByText(`נשמר. בהפסקה עד ${formatDate(until, "he", "dayMonth")}`)).toBeVisible();
   expect(posts.map((p) => p.body)).toEqual([{ state: "on_vacation", vacation_until: until }]);
 
   await page.reload();

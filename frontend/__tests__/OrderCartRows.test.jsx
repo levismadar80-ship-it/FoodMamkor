@@ -131,7 +131,7 @@ function Page({ withMenu = true, autoConfirm = false, products = MENU_PRODUCTS, 
   const orderCart = withMenu
     ? {
         menu: { producer_id: menuProducerId, products, slots, time_mode: timeMode, auto_confirm: autoConfirm },
-        byId: new Map(MENU_PRODUCTS.map((p) => [p.id, p])),
+        byId: new Map(products.map((p) => [p.id, p])),
         picks,
         change: (id, qty) => setPicks((cur) => setQty(cur, { id, qty })),
       }
@@ -211,6 +211,31 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
   it("an estimate row names weighing only for a weighed product", () => {
     render(<Page />);
     expect(screen.getByTestId("order-estimate").textContent).toBe("producer.detail.order_cart.estimate_range");
+  });
+
+  // Sapir 28/12: the sentence about the final price came back on every product.
+  describe("the final-price note is said once", () => {
+    const ranged = (id) => menuProduct(id, id, { price_is_estimate: true });
+    const weighed = (id) => menuProduct(id, id, { price_is_estimate: true, price_unit: "kg" });
+    const RANGE = "producer.detail.order_cart.estimate_range";
+    const WEIGHED = "producer.detail.order_cart.estimate";
+    it.each([
+      ["none estimated", [menuProduct(A, "חלה")], [], []],
+      ["one: on the product", [ranged(A), menuProduct(B, "עוגה")], [RANGE], []],
+      ["two of a kind: under the list only", [ranged(A), ranged(B)], [], [`${RANGE}_note`]],
+      ["one of each kind: each on its product", [ranged(A), weighed(B)], [RANGE, WEIGHED], []],
+      ["two weighed, one range", [weighed(A), weighed(B), ranged(C)], [RANGE], [`${WEIGHED}_note`]],
+      ["two of each kind: two notes", [ranged(A), ranged(B), weighed(C), weighed("d")], [], [`${RANGE}_note`, `${WEIGHED}_note`]],
+    ])("%s", (_name, products, onProducts, notes) => {
+      render(<Page products={products} />);
+      const texts = (id) => screen.queryAllByTestId(id).map((el) => el.textContent);
+      expect(texts("order-estimate")).toEqual(onProducts);
+      expect(texts("order-estimate-note")).toEqual(notes);
+      const lastRow = screen.getAllByTestId("product-row").at(-1);
+      for (const note of screen.queryAllByTestId("order-estimate-note")) {
+        expect(lastRow.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+    });
   });
 
   it("the control is a sibling of the row button, never inside it", () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 
 // MEH-2453 (MEH-2435 chunk 5) — "מתי ואיך מקבלים" is required on the create
@@ -263,7 +263,7 @@ describe("a cap below the goal on the create form", () => {
   it.each(["group-buy-max-participants", "group-buy-max-units"])("%s: says so by the field and sends nothing", async (id) => {
     const { pickup, form } = await openForm();
     fireEvent.change(pickup, { target: { value: "איסוף ביום שישי" } });
-    const goal = form.querySelector('input[placeholder$="min_placeholder"]');
+    const goal = within(form).getByPlaceholderText(/min_placeholder$/);
     const cap = document.getElementById(id);
     fireEvent.change(goal, { target: { value: "10" } });
     fireEvent.change(cap, { target: { value: "9" } });

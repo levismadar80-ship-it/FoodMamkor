@@ -1,3 +1,4 @@
+import { buttonLook } from "@/components/ui/button-look";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 
@@ -361,7 +362,7 @@ describe("ProductSheet — CTA follows primary_contact_method (MEH-1916)", () =>
     const cta = screen.getByTestId("product-sheet-wa-cta");
     expect(cta.getAttribute("href")).toBe(expected);
     expect(cta).toHaveAttribute("data-method", "whatsapp");
-    expect(cta.className).toContain("btn-whatsapp");
+    expect(cta.className).toContain(buttonLook("contact", "lg"));
     expect(screen.queryByTestId("product-sheet-wa-secondary")).not.toBeInTheDocument();
   });
 
@@ -431,12 +432,11 @@ describe("ProductSheet — CTA icon and surface come from the shared map (MEH-41
     expect(within(cta).getByTestId("icon-receipt")).toBeInTheDocument();
   });
 
-  it("instagram primary is the outlined button, as in the contact card", () => {
+  it("instagram primary has the calm look, as in the contact card", () => {
     renderSheet(baseProduct, { ...orderOnSite, primary_contact_method: "instagram", instagram: "meshek61" });
     const cta = screen.getByTestId("product-sheet-cta");
     expect(cta).toHaveAttribute("data-method", "instagram");
-    expect(cta.className).toContain("bg-surface");
-    expect(cta.className).not.toContain("bg-primary text-white");
+    expect(cta.className).toContain(buttonLook("contact", "lg"));
   });
 });
 

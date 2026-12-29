@@ -17,7 +17,7 @@
 import { Fragment, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import Badge from "@/components/ui/Badge";
+import StatePill from "@/components/ui/StatePill";
 import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import { orderLineName } from "@/lib/product-variants";
@@ -52,6 +52,11 @@ function PaidLine({ order }) {
   return isOwed(order) ? <span className="text-xs text-fg-muted">{tPaid("unpaid")}</span> : null;
 }
 
+// MEH-4467: on a day of orders only what waits for the business or the buyer is
+// a pill; taken on, handed over or ended is text (StatePill `inList`).
+/** @type {Record<string, string>} */
+const STATUS_TONE = { pending: "warning", change_proposed: "warning" };
+
 /** @param {{ order: any, open: boolean, onToggle: () => void }} props */
 function CalendarOrderRow({ order, open, onToggle }) {
   const t = useTranslations("dashboard.producer.orders");
@@ -67,7 +72,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
       <span className="flex-1 basis-28 min-w-0 space-y-0.5">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-text truncate own-direction">{order.customer_name}</span>
-          <Badge className="max-w-full !whitespace-normal">{t(`status.${order.status}`)}</Badge>
+          <StatePill inList tone={STATUS_TONE[order.status]} className="max-w-full !whitespace-normal">{t(`status.${order.status}`)}</StatePill>
         </span>
         <span className="block text-sm text-fg-muted truncate">{linesText(order, weighed)}</span>
       </span>

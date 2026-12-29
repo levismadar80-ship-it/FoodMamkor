@@ -36,6 +36,7 @@ from urllib.parse import urlsplit
 
 from app.config import settings
 from app.services import outbound_guard
+from app.services import people_photos  # MEH-4837
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -206,7 +207,14 @@ def extract_public_id(url: str | None, bypass_reserved: bool = False) -> str | N
     `bypass_reserved=True` skips the reserved-namespace reject (MEH-510 —
     producer-delete cascade). Default False preserves the cleanup script's
     protection of live story-cards and the existing 8 MEH-375 cascade hooks.
+
+    MEH-4837: a photo of a person lives in our own R2 bucket, not Cloudinary.
+    Its id is its path there (`people/…`), so the reference check and every
+    "same photo?" comparison work on it as they do on a Cloudinary asset.
     """
+    person = people_photos.photo_id(url)
+    if person is not None:
+        return person
     if not _looks_like_cloudinary_upload(url):
         return None
     public_id = _parse_public_id_from_upload_url(url)  # type: ignore[arg-type]
@@ -266,6 +274,9 @@ def destroy_image(
 ) -> bool:
     """Best-effort destroy of the Cloudinary asset behind `url`. Never raises.
 
+    A photo of a person (MEH-4837) is deleted from our R2 bucket, together with
+    the Cloudinary original it was moved from (people_photos.destroy).
+
     Returns True when there is nothing to do (non-Cloudinary URL, one of
     SITE_PICTURES, reserved namespace under default behavior, any environment
     but production, Cloudinary not configured) or when
@@ -295,6 +306,13 @@ def destroy_image(
         verdict = _reference_verdict(db, public_id, context)
         if verdict is not None:
             return verdict
+    if people_photos.photo_id(url) is not None:
+        # Each environment has its own folder there, so staging may delete.
+        return people_photos.destroy(public_id, context=context, db=db)
+    return _destroy_cloudinary(public_id, url, context)
+
+
+def _destroy_cloudinary(public_id: str, url: str | None, context: str) -> bool:
     # Cloudinary unwired (dev): nothing remote to destroy. MEH-4878: and outside
     # production nothing is ever destroyed. Staging and production share one
     # Cloudinary cloud and one R2 bucket (image_mirror.py

@@ -350,7 +350,11 @@ test.describe("approvals queue — status chips", () => {
       await openQueue(page);
       const chip = rowOf(page, name).getByText(PRODUCER_STATUS_LABELS[status], { exact: true });
       await expect(chip).toBeVisible();
-      for (const token of classTokens(PRODUCER_STATUS_COLORS[status])) {
+      // MEH-4467: most rows are approved, so that state is plain text and only
+      // the others keep a coloured pill (AdminProducersTable.jsx StatusBadge).
+      const look = status === "approved" ? "text-fg-muted" : PRODUCER_STATUS_COLORS[status];
+      await expect(chip).toHaveCSS("border-top-left-radius", status === "approved" ? "0px" : /[1-9]/);
+      for (const token of classTokens(look)) {
         await expect(chip).toHaveClass(new RegExp(`(^|\\s)${token.replace("/", "\\/")}(\\s|$)`));
       }
       await expect(rowOf(page, name).getByText(status, { exact: true })).toHaveCount(0);

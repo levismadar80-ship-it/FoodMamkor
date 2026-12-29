@@ -901,7 +901,7 @@ Three points that are easy to lose and are worth the duplication:
   did not exist.
 - **RTL: logical properties only** — `start-` / `end-` / `ms-` / `me-` / `ps-` /
   `pe-`. In RTL, `start` is the **right**.
-- Brand primary `#2e6853`, background `#F5F0E8`.
+- Brand primary `#2e6853`, background `#FBF8F2`.
 
 ---
 

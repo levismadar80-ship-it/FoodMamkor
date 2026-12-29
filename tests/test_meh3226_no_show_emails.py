@@ -10,7 +10,7 @@ Related:  backend/app/services/rescue_no_show.py · routers/rescue.py
 History:  MEH-3226 (creation)
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 
@@ -191,6 +191,6 @@ class TestReviewCells:
             lambda to, subject, body, **k: out.append(k["html"]),
         )
         rescue_no_show.send_no_show_email(
-            "b@example.com", "<b>מאפייה</b>", "14.11.2026", active=1
+            "b@example.com", "<b>מאפייה</b>", date(2026, 11, 14), active=1
         )
         assert "<b>" not in out[0] and "&lt;b&gt;" in out[0]

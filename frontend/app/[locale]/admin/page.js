@@ -122,17 +122,22 @@ export default function AdminHome() {
         ) : (
           <ul className="divide-y divide-border">
             {pending.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 text-sm py-2.5">
-                <div className="min-w-0">
-                  <p className="font-medium truncate own-direction">{p.name}</p>
-                  <p className="text-xs text-muted">{p.city || "—"}</p>
+              // MEH-4467: the whole row opens the business, not only «בדיקה» at its end
+              // (docs/DESIGN.md «A row that opens something opens from anywhere on it»).
+              // The line between rows stays on the <li>; the rounded hover sits inside it.
+              <li key={p.id}>
+                <div className="relative -mx-2 flex items-center justify-between gap-3 rounded-md px-2 text-sm py-2.5 transition-colors duration-fast hover:bg-background">
+                  <div className="min-w-0">
+                    <p className="font-medium truncate own-direction">{p.name}</p>
+                    <p className="text-xs text-muted">{p.city || "—"}</p>
+                  </div>
+                  <Link
+                    href={`/admin/producers/${p.id}/edit`}
+                    className="text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current whitespace-nowrap focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+                  >
+                    {t("dashboard.pending_panel.check")}
+                  </Link>
                 </div>
-                <Link
-                  href={`/admin/producers/${p.id}/edit`}
-                  className="tap-area text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current whitespace-nowrap"
-                >
-                  {t("dashboard.pending_panel.check")}
-                </Link>
               </li>
             ))}
           </ul>

@@ -5,6 +5,7 @@
  * Purpose: The filter button in the header and in home's search bar; opens the filter sheet the page owns.
  */
 import { Faders } from "@phosphor-icons/react";
+import { FLOATING_ICON } from "@/components/ui/FloatingShadow";
 import Pressable from "@/components/ui/Pressable";
 
 const LABELLED = "flex min-w-touch items-center justify-center gap-1.5 lg:px-4";
@@ -26,12 +27,12 @@ export default function DiscoveryFilterButton({ toolbar, testId = "header-discov
       aria-label={[toolbar.filterLabel, toolbar.scopeLabel, toolbar.count || ""].filter(Boolean).join(" · ")}
       onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen?.(); }}
       onPointerEnter={toolbar.onFilterIntent} onTouchStart={toolbar.onFilterIntent} onFocus={toolbar.onFilterIntent}
-      className={`relative ${label ? LABELLED : "flex min-w-touch items-center justify-center"} h-11 shrink-0 text-primary focus-ring ${embedded ? "rounded-e-full before:absolute before:inset-y-2 before:start-0 before:border-s before:border-border before:content-['']" : "rounded-full border border-border bg-surface"} ${className}`}
+      className={`group relative ${label ? LABELLED : "flex min-w-touch items-center justify-center"} h-11 shrink-0 text-primary max-md:text-fg-muted focus-ring ${embedded ? "rounded-e-full max-md:before:hidden before:absolute before:inset-y-2 before:start-0 before:border-s before:border-border before:content-['']" : "rounded-full"} ${className}`}
       data-testid={testId}>
-      <Faders size={20} aria-hidden="true" />
+      <Faders size={20} aria-hidden="true" className={`max-md:size-[24px] ${FLOATING_ICON}`} />
       {label && <span className="hidden text-sm font-medium lg:inline">{label}</span>}
       {Boolean(toolbar.count) && (
-        <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 rounded-full bg-action-primary px-1 text-compact text-white numeric">
+        <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 max-md:end-0.5 max-md:top-0.5 rounded-full bg-action-primary px-1 text-compact text-white numeric">
           {toolbar.count}
         </span>
       )}

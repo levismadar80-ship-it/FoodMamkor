@@ -54,7 +54,7 @@ export function SkeletonBlock({ as: Tag = "span", tone = "neutral", watch = fals
 /**
  * ProducerCard-shaped skeleton. Matches the flat white card (Sapir 15/12)
  * so we don't regress CLS: the card's tall photo, body of name +
- * two lines of description + location + pills + footer rows, no icon grid.
+ * description + place + two lines of details, no icon grid.
  */
 export function SkeletonProducerCard() {
   return (
@@ -63,19 +63,22 @@ export function SkeletonProducerCard() {
       data-producer-card-skeleton=""
       aria-hidden="true"
     >
-      <div className="bg-background w-full aspect-[25/27] sm:aspect-square" />
-      <div className="p-3 sm:p-4 flex-1 flex flex-col gap-1.5">
-        <div className="skeleton-box rounded-lg h-[20px] w-[80%]" />
-        <div className="skeleton-box rounded-lg h-[14px] w-[90%]" />
-        <div className="skeleton-box rounded-lg h-[14px] w-[65%]" />
-        <div className="skeleton-box rounded-lg h-[13px] w-[55%]" />
-        <div className="flex gap-1.5 mt-1">
-          <div className="skeleton-box rounded-full h-[20px] w-[54px]" />
-          <div className="skeleton-box rounded-full h-[20px] w-[48px]" />
+      <div data-card-skeleton-photo="" className="bg-background w-full aspect-[25/27] sm:aspect-square" />
+      {/* The card's own slots (globals.css «Six text lines»), so it arrives at the same height. */}
+      <div className="px-2.5 py-3 sm:p-4 flex-1 flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2" data-card-words="">
+            <div className="skeleton-box rounded-lg h-5 w-[80%]" />
+            <div className="skeleton-box rounded-lg h-3.5 w-[90%]" />
+            <div className="skeleton-box rounded-lg h-3.5 w-[65%]" />
+          </div>
+          <div className="flex h-[1lh] items-center text-xs leading-snug">
+            <div className="skeleton-box rounded-lg h-3 w-[55%]" />
+          </div>
         </div>
-        <div className="mt-auto pt-3 flex items-center justify-between">
-          <div className="skeleton-box rounded-lg h-[16px] w-[60px]" />
-          <div className="skeleton-box rounded-full h-[18px] w-[18px]" />
+        <div className="flex flex-col gap-2 border-t border-transparent pt-1.5" data-card-details="">
+          <div className="skeleton-box rounded-lg h-3 w-[70%]" />
+          <div className="skeleton-box rounded-lg h-3 w-[45%]" />
         </div>
       </div>
     </div>
@@ -85,12 +88,14 @@ export function SkeletonProducerCard() {
 /**
  * Grid of skeleton cards — matches the producer grid layout.
  *
- * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number }} props
+ * @param {{ count?: number, slot?: import("react").ReactNode, slotAfter?: number, followsView?: boolean }} props
  *   slot — a full-width block drawn after the first `slotAfter` cards, where
- *   the real grid draws it (the home trust band, MEH-3080), so it does not
+ *   the real grid draws it (home's «עכשיו בעונה» row), so it does not
  *   move when the cards arrive.
+ *   followsView — the list it stands for is a BusinessCardGrid, so a phone
+ *   draws it two in a row or one, as the visitor chose.
  */
-export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
+export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4, followsView = false }) {
   const t = useTranslations("common.skeleton");
   const ref = useSlowLoading();
   const cards = Array.from({ length: count }).map((_, i) => <SkeletonProducerCard key={i} />);
@@ -98,13 +103,14 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
     <div
       ref={ref}
       className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4"
+      data-card-grid={followsView ? "" : undefined}
       role="status"
       aria-label={t("loading_businesses")}
     >
       {slot ? (
         <>
           {cards.slice(0, slotAfter)}
-          <div className="col-span-2 lg:col-span-4">{slot}</div>
+          <div className="col-span-full my-4 min-w-0">{slot}</div>
           {cards.slice(slotAfter)}
         </>
       ) : (

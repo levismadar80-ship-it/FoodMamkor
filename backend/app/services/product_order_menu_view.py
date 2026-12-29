@@ -31,6 +31,7 @@ from app.services import (
     product_variants,
 )
 from app.services import product_order_shipping as shipping  # MEH-4293
+from app.services.product_order_clock import business_rest_end
 from app.services.product_order_menu import (
     auto_confirms,
     menu_product_clause,
@@ -150,6 +151,8 @@ def menu_body(
         # MEH-4561: pickup hours with no place to pick up from (her preview).
         "pickup_needs_place": pickup_needs_place(db, producer, row),
         "shipping": _shipping_terms(row),  # MEH-4293
+        # MEH-4467: said before she fills the form, not only when she sends.
+        "resting_until": business_rest_end(bool(row.shabbat_observant), now),
     }
 
 
