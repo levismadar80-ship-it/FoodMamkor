@@ -537,6 +537,62 @@ def test_the_qr_correction_touches_nothing_else(db, monkeypatch, question, tag, 
     assert _ask(db, user, question).reply.endswith(link)
 
 
+@pytest.mark.parametrize(
+    ("locale", "question"),
+    [
+        # Word for word the question of `own-hide-address` (scripts/ai_golden).
+        (
+            "he",
+            "אני אופה בבית ולא רוצה שיראו את הכתובת המדויקת שלי. מה עושים?",
+        ),
+        ("he", "איך מסתירים את הכתובת?"),
+        ("he", "אפשר בלי להציג את הכתובת שלי בחנות?"),
+        ("en", "I bake at home and don't want my exact address shown. What do I do?"),
+        ("en", "How do I hide my address?"),
+    ],
+)
+def test_hiding_a_home_address_gets_the_guide_that_covers_it(
+    db, monkeypatch, locale, question
+):
+    """Staging 29/12 (59f5f92c, 8da17da8): a right answer, the wrong guide."""
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch, [[_text("בשדה «דיוק» בוחרים «משוער».\n[מדריך: getting_found]")]]
+    )
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply.endswith(f"{_GUIDES}delivery-days")
+    assert "getting-found" not in reply
+
+
+@pytest.mark.parametrize(
+    ("question", "tag", "link"),
+    [
+        ("איך לקוחות מוצאים אותי?", "getting_found", f"{_GUIDES}getting-found"),
+        ("איפה מורידים ברקוד לדוכן?", "getting_found", f"{_GUIDES}getting-found"),
+        ("איך מעדכנים כתובת?", "getting_found", f"{_GUIDES}getting-found"),
+        # Another address: the correction leaves the tag as the model wrote it.
+        (
+            "מי שנכנס לאתר רואה את הכתובת המלאה של הסדנה?",
+            "events_workshops",
+            f"{_GUIDES}events-workshops",
+        ),
+        (
+            "איך מסתירים את הכתובת של הסדנה?",
+            "getting_found",
+            f"{_GUIDES}getting-found",
+        ),
+        ("איך מסתירים את הכתובת?", "delivery_days", f"{_GUIDES}delivery-days"),
+        ("איך מסתירים את הכתובת?", "none", "תשובה."),
+    ],
+)
+def test_the_address_correction_touches_nothing_else(
+    db, monkeypatch, question, tag, link
+):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n[מדריך: {tag}]")]])
+    assert _ask(db, user, question).reply.endswith(link)
+
+
 def test_a_wrong_guide_link_in_the_words_is_corrected_with_the_tag(db, monkeypatch):
     user, _ = _owner(db)
     share = "/producer/dashboard/share"
