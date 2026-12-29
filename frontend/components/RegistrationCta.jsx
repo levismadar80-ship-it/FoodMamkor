@@ -61,11 +61,10 @@ import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
+import { validateEmail } from "@/lib/validators";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -120,7 +119,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     if (hasSessions && !chosen) errs.session = t("session_required");
     for (const f of ["name", "phone", "email"]) if (!form[f].trim()) errs[f] = t("required");
     if (!errs.name && (form.name.match(LETTERS_RE) || []).length < 2) errs.name = t("name_short");
-    if (!errs.email && !EMAIL_RE.test(form.email.trim())) errs.email = t("email_invalid");
+    if (!errs.email && !validateEmail(form.email)) errs.email = t("email_invalid");
     if (!errs.phone && String(form.phone).replace(/\D/g, "").length < 9) errs.phone = t("phone_invalid");
     return errs;
   };
