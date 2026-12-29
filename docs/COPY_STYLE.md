@@ -254,7 +254,8 @@ Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות»
   the same three businesses were in «צפית לאחרונה» right above (Sapir 29/12).
   Two rows that can hold the same business are drawn by one component, which
   leaves it out of the first. The list of all businesses is not such a row.
-  Rendered check: `repeatedCardChecks` in `frontend/e2e/_screen-checks.mjs`.
+  Rendered check: `repeatedCardChecks` in
+  `frontend/e2e/_repeated-card-checks.mjs`.
 - **A value equal to its title is not shown twice** (`distinctFrom` in
   `frontend/lib/distinct-text.js`).
 - **One sentence says one thing.** «כדאי לוודא ישירות מול בית העסק» after
