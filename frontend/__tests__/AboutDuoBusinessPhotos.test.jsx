@@ -25,6 +25,18 @@ vi.mock("next-intl", () => ({
     return t;
   },
 }));
+// The server page's optional credit lookups are synthetic: no live requests.
+const FOUND = 200;
+const MISSING = 404;
+const GONE = 410;
+const THROTTLED = 429;
+const UNAVAILABLE = 503;
+let creditResponse = async (_url) => new Response("{}", { status: FOUND });
+vi.mock("@/lib/server-fetch", () => ({ serverFetch: (url) => creditResponse(url) }));
+const identityTranslation = (key) => key;
+vi.mock("next-intl/server", () => ({ getTranslations: async () => identityTranslation }));
+vi.mock("@/components/HubFaq", () => ({ default: () => null }));
+vi.mock("@/components/about/LogoStory", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
   usePathname: () => "/about",
@@ -68,10 +80,31 @@ beforeAll(() => {
 });
 
 import AboutClient from "@/app/[locale]/about/AboutClient";
+import AboutPage from "@/app/[locale]/about/page";
+
+const creditPaths = ["/meshek-24", "/meshek-dvir-kfar-netter"];
+
+// Exercise the actual async server page and its client caption. Both photos
+// and both credits survive a missing/unavailable listing lookup.
+async function renderCreditStatuses(statuses) {
+  creditResponse = async (url) => {
+    const index = creditPaths.findIndex((path) => String(url).endsWith(path));
+    if (index === -1) throw new Error("unexpected credit lookup");
+    const status = statuses.at(index);
+    if (status === "timeout") throw new Error("lookup timed out");
+    return new Response("{}", { status });
+  };
+  render(await AboutPage({ params: Promise.resolve({ locale: "he" }) }));
+  const duo = within(screen.getByTestId("about-band-duo"));
+  expect(duo.getAllByRole("img")).toHaveLength(2);
+  expect(duo.getByText("rear")).toBeInTheDocument();
+  expect(duo.getByText("front")).toBeInTheDocument();
+  return duo.queryAllByRole("link").map((anchor) => anchor.getAttribute("href"));
+}
 
 describe("/about — business photos and symmetry (22/12)", () => {
   it("the duo shows business uploads, each credited with a link to its page", () => {
-    render(<AboutClient />);
+    render(<AboutClient verifiedLinks={creditPaths.map((path) => path.slice(1))} />);
     const duo = screen.getByTestId("about-band-duo");
     const srcs = within(duo)
       .getAllByRole("img")
@@ -94,10 +127,31 @@ describe("/about — business photos and symmetry (22/12)", () => {
   });
 
   it("a business with no page now is named without a link", () => {
-    render(<AboutClient unlisted={["meshek-24"]} />);
+    render(<AboutClient verifiedLinks={["meshek-dvir-kfar-netter"]} />);
     const duo = screen.getByTestId("about-band-duo");
     expect(within(duo).getByText("rear")).toBeInTheDocument();
     expect(within(duo).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/meshek-dvir-kfar-netter"]);
+  });
+
+  it("without a verified list, both names remain and neither is a link", () => {
+    render(<AboutClient />);
+    const duo = within(screen.getByTestId("about-band-duo"));
+    expect(duo.getByText("rear")).toBeInTheDocument();
+    expect(duo.getByText("front")).toBeInTheDocument();
+    expect(duo.queryAllByRole("link")).toHaveLength(0);
+  });
+
+  it.each([
+    [[FOUND, FOUND], creditPaths],
+    [[MISSING, FOUND], [creditPaths[1]]],
+    [[FOUND, GONE], [creditPaths[0]]],
+    [[MISSING, GONE], []],
+    [[UNAVAILABLE, FOUND], [creditPaths[1]]],
+    [[FOUND, "timeout"], [creditPaths[0]]],
+    [["timeout", UNAVAILABLE], []],
+    [[THROTTLED, FOUND], [creditPaths[1]]],
+  ])("server credit lookups %j link only confirmed listings", async (statuses, expected) => {
+    expect(await renderCreditStatuses(statuses)).toEqual(expected);
   });
 
   it("both comparison column heads share the same top padding and row box", () => {

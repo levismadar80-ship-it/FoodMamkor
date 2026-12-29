@@ -613,6 +613,22 @@ class TestExperienceDetail:
         resp = client.get(f"/experiences/{ex.id}")
         assert resp.status_code == 404
 
+    def test_stranger_gets_no_word_of_the_review(self, client, db):
+        """MEH-4467: what the reviewer wrote is for the owner and the admin."""
+        host = _make_host(db)
+        words = {
+            "admin_feedback": "כתובת חסרה",
+            "moderation_reason": "תיאור לא ברור",
+            "rejection_reason": "לא מתאים",
+        }
+        ex = _make_experience(db, host, status="approved", **words)
+        url = f"/experiences/{ex.id}"
+        own = client.get(url, headers=auth_header(host)).json()
+        assert {key: own[key] for key in words} == words
+        body = client.get(url).json()
+        assert {key: body[key] for key in words} == dict.fromkeys(words)
+        assert body["moderation_suggestion"] is None
+
     def test_owner_can_see_own_pending(self, client, db):
         host = make_user(db)
         ex = _make_experience(db, host, status="pending")

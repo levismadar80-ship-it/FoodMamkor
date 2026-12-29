@@ -115,7 +115,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.reviews.a": {
-    sha: "796ab182afdf",
+    sha: "510d8e02a1a0",
     claims: [
       { says: "a review needs a signed-in account", check: "pytest:tests/test_reviews.py::test_post_review_requires_auth" },
       { says: "only someone who contacted the business can write one", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
@@ -151,9 +151,10 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "about_business.faq.cost.a": {
-    sha: "60721bb59e92",
+    sha: "44ea1c8d08e4",
     claims: [
       { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "a paid sign-up through the site is counted toward the commission", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_paid_event_signup_is_counted_with_five_percent" },
       { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
       { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
       { says: "the threshold and the notice are the price list's numbers", check: () => currentPriceList().thresholdPaidBookingsPerMonth > 0 && currentPriceList().noticeDays > 0 },
@@ -376,7 +377,7 @@ export const GUIDE_CLAIMS = {
   },
   // «אין שליחים שלנו» states an absence; nothing to run (reported).
   "orders_guide.faq_wolt_a": {
-    sha: "636f538859ec",
+    sha: "e2d152d3bb8d",
     claims: [
       { says: "the price is the business's: an order never takes one from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
       { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
@@ -611,7 +612,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.delivery_days.body.s5": {
-    sha: "f27d3ce8ff54",
+    sha: "74c8ffbed17c",
     claims: [
       { says: "the public page payload carries no street address", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
       { says: "the field is «דיוק» with the value «משוער»", check: () => he.settings.locations.form.precision_label === "דיוק" && he.settings.locations.form.precision_approximate === "משוער" },
@@ -726,10 +727,7 @@ export const GUIDE_CLAIMS = {
     sha: "5227810281f6",
     noClaim: "advice on a self-test in outside AI tools; says nothing about what the site does",
   },
-  "guides.self_check.body.b11": {
-    sha: "0dbd90e32570",
-    noClaim: "advice about how Google weighs links; says nothing about what the site does",
-  },
+  "guides.self_check.body.b11": { sha: "4cbebbc23d75", noClaim: "advice about how Google weighs mentions and links; says nothing about what the site does" },
   "guides.self_check.body.b16.i0": {
     sha: "01d8115dd941",
     claims: [
@@ -795,7 +793,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.share_body": {
-    sha: "2b70a0f08729",
+    sha: "5255dbca76fe",
     claims: [
       { says: "the ready message is headed «מה יש השבוע»", check: () => he.dashboard.producer.orders.share.message.title.startsWith("מה יש השבוע") },
       { says: "it names products, days and the link", check: "vitest:__tests__/WeeklyMenuShare.test.jsx::names the business, each product with its price, the days and the link" },
@@ -926,9 +924,11 @@ export const GUIDE_CLAIMS = {
   },
   // moved here for room: the tool list and the shared favorites list
   "business_features.total_line": {
-    sha: "73e338b26318",
+    sha: "9e9ba78721a0",
     claims: [
       { says: "the number is the tools a business sees", check: "vitest:__tests__/JoinFeatures.test.jsx::shows the derived count once, under the heading — never per panel" },
+      { says: "a tap on a card shows its tools", check: "vitest:__tests__/JoinFeatures.test.jsx::a tap centres the tapped card in the shelf, then brings the panel into view" },
+      { says: "the selected card says its tools are below", check: "vitest:__tests__/JoinFeatures.test.jsx::the selected card says the tools are below; the others count their tools" },
       { says: "free in the launch period", check: () => currentPriceList().phase === "launch" },
       { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
@@ -1131,4 +1131,72 @@ export const GUIDE_CLAIMS = {
       { says: "people sign up in advance", check: "vitest:__tests__/ExperienceByArrangementVisitor.test.jsx::a date open → the normal «הרשמה לסדנה», no interest note" },
     ],
   },
+  "orders_guide.faq_whatsapp_q": { sha: "62a6b5ffa0a4", noClaim: "a question; its answer carries the claims" },
+  "guides.self_check.body.b17": { sha: "43beffef0f12", noClaim: "advice about how Google picks businesses; says nothing about what the site does" },
+  "group_buys_guide.lead": {
+    sha: "857428348c34",
+    claims: [
+      { says: "a customer joins on the site and the group is funded only at the number the business set", check: "pytest:tests/_test_group_buys_api__p01.py::TestFullLifecycle::test_create_join_fund_cancel_reopen" },
+      { says: "at the goal the business and every participant are told, with a link to the business", check: "pytest:tests/_test_group_buys_api__p02.py::TestFundedNotificationDispatch::test_funded_notifies_both_sides_with_matching_count" },
+    ],
+  },
+  "about_badges.groups.admin-verified.intro": {
+    sha: "b689babef51c",
+    claims: [
+      { says: "«מאומת» is granted by an admin, on a licence, exemption or cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "group_buys_guide.answer_too_many_a": {
+    sha: "71109ee88187",
+    claims: [
+      { says: "a full group takes names for a waiting list, and only then", check: "pytest:tests/test_meh3592_group_buy_capacity.py::test_waitlist_only_when_full_and_a_leave_offers_the_first_in_line" },
+    ],
+  },
+  "mcp_docs.sections.business.limits": {
+    sha: "59761e0a456f",
+    claims: [
+      { says: "every page field is decided, writable or not, for the assistant", check: "pytest:tests/test_meh2109_owner_mcp_write_parity.py::test_every_page_field_the_dashboard_saves_is_decided_for_the_assistant" },
+      { says: "the connection can be ended from the account", check: "pytest:tests/test_meh2109_connected_apps.py::test_disconnect_ends_the_token" },
+    ],
+  },
+  "orders_guide.setup_4_body": {
+    sha: "c4a7f770ba82",
+    claims: [
+      { says: "ordering is on once the switch is saved", check: "pytest:tests/test_owner_mcp_order_settings.py::test_ordering_switches_on_only_after_the_confirm" },
+    ],
+  },
+  "diet_pages.pages.gluten_free.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.lactose_free.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.no_added_sugar.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.vegan.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "diet_pages.pages.vegetarian.faq.1.answer": {
+    sha: "dee0c2041f2f",
+    claims: [
+      { says: "the filter is called «משלוח»", check: () => he.home.location.fulfillment_delivery === "משלוח" },
+    ],
+  },
+  "guides.business_story.body.s6.i2": { sha: "d18b7be54130", noClaim: "writing advice; it says nothing about the site" },
+  "guides.product_pricing.body.s0.i2": { sha: "5a5f0024e846", noClaim: "arithmetic for the owner's own price (hourly wage / 60 x minutes); it says nothing about the site" },
+  "help.cancel.other_body": { sha: "6020a1cf962a", noClaim: "what to write and to whom; a person here passes the request on, no code does" },
+  "kashrut.badges.mehadrin.tooltip": { sha: "979813bed4dc", noClaim: "what the word means; it says nothing about the site" },
 };

@@ -6,11 +6,13 @@ Every guard test sends a schema-valid body (Regression rule 6).
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import text
 
 from app.models import DeliveryArea
+from app.utils.clock import israel_today
 from tests.conftest import auth_header, make_producer, make_user
 
 
@@ -177,3 +179,17 @@ def test_non_admin_is_refused_and_nothing_written(client, db):
         assert r.status_code == 403, (who.role, r.text)
     assert client.put(f"/admin/producers/{producer.id}", json=_body()).status_code == 401
     assert _areas(db, producer) == before
+
+
+def test_admin_sets_and_ends_the_offer(client, db):
+    """MEH-4467: it reached the column loop as a dict, and the save was a 500."""
+    producer = make_producer(db)
+    url, headers = f"/admin/producers/{producer.id}", auth_header(_admin(db))
+    ends = (israel_today() + timedelta(days=7)).isoformat()
+    offer = {"offer_type": "custom", "headline": "משלוח חינם", "expires_at": ends}
+    r = client.put(url, json={"active_offer": offer}, headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["active_offer"]["headline"] == "משלוח חינם"
+    r = client.put(url, json={"active_offer": None}, headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["active_offer"] is None
