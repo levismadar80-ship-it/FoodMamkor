@@ -136,7 +136,7 @@ describe("FilterSheet (MEH-1075)", () => {
     it("only a choice that leaves a business is offered; the allergens open with the line that says to check", () => {
       renderSheet({ optionCounts: counts });
       fireEvent.click(screen.getByTestId("filter-fold-quality"));
-      expect(screen.getByRole("switch", { name: "מוצר עד 30 ₪" })).toBeVisible();
+      expect(screen.getByRole("switch", { name: "מוצר עד 30\u00a0₪" })).toBeVisible();
       expect(screen.queryByTestId("chip-price_50")).toBeNull();
       expect(screen.queryByTestId("chip-no_milk")).toBeNull();
       expect(screen.getByTestId("allergen-note")).not.toBeVisible();

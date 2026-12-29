@@ -97,7 +97,7 @@ describe("MEH-2130 — axis declarations are complete and well-formed", () => {
       // prefix itself — labels are Hebrew letters and spaces only again.
       // MEH-4467: a supervising body is a proper name and may carry a second one in brackets.
       // MEH-4467: a price and a rating are said by their number.
-      const own = { supervisor: /^[֐-׿ ()]+$/, price: /^[֐-׿ ]+\d+ ₪$/ }[FILTER_AXES[key].exclusive ?? FILTER_AXES[key].group];
+      const own = { supervisor: /^[֐-׿ ()]+$/, price: /^[֐-׿ ]+\d+\u00a0₪$/ }[FILTER_AXES[key].exclusive ?? FILTER_AXES[key].group];
       expect(heLabel(key), key).toMatch(key === "well_rated" ? /^[֐-׿ ]+4[֐-׿ ]+$/ : own ?? /^[֐-׿ ]+$/);
     }
   });

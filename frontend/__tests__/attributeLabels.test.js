@@ -82,7 +82,7 @@ describe("unified attribute labels (MEH-1082)", () => {
     // MEH-2677: the "100% " prefix exemption (MEH-1508) went with the
     // prefix — «צמחוני» / «טבעוני» are plain Hebrew, so no exemption remains.
     for (const entry of Object.values(ATTRIBUTE_LABELS)) {
-      expect(entry.label).toMatch(/^[֐-׿ ()\d₪]+$/);
+      expect(entry.label).toMatch(/^[֐-׿ ()\d₪\u00a0]+$/);
     }
   });
 });
