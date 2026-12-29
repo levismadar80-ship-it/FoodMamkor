@@ -226,10 +226,12 @@ def _cancel_and_queue(
         if not (_course_began(item) or is_under_way(item)):
             billing_ledger.void(
                 db,
-                kind="event_registration"
-                if reg.event_id
-                else "experience_registration",
+                kind=billing_ledger.kind_of(item),
                 source_id=reg.id,
+                item_date=reg.session_date or item.event_date,  # type: ignore[arg-type]
+                # A workshop that repeats is still live on the evening of its
+                # first day, and whoever came that morning had it.
+                started=billing_ledger.occasion_started(reg, item),
             )
         if reg.email:
             background_tasks.add_task(sender, reg.email, message, test_cause=test_cause)
@@ -638,9 +640,7 @@ def cancel_item_signups(
     billing_ledger.void_item_registrations(
         db,
         item,
-        kind="event_registration"
-        if isinstance(item, Event)
-        else "experience_registration",
+        kind=billing_ledger.kind_of(item),
     )
     regs = [
         (r, item, host_name)
@@ -960,6 +960,11 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     gets one email about the edit: a new date or time; a course's new meetings;
     MEH-3310: leaving «site_form», her sign-up stands; MEH-4467: another place,
     price or regular time. Anything else sends nothing."""
+    if before.day and not has_started(before.day, before.at):
+        if item.event_date != before.day:
+            # Before the cancel below: one edit may move the item and cancel it.
+            kind = billing_ledger.kind_of(item)
+            billing_ledger.item_moved(db, item, kind=kind, was=before.day)
     reused = _date_reused(item, before, old_meetings)
     if reused:
         _retire_past_signups(db, item)

@@ -182,11 +182,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # (build_unmarked_email in services/billing_unmarked_orders.py) is a draft.
     # Remove this line only once Sapir approved its text.
     "owner-approves-the-unmarked-bags-and-groups-email",
-    # A past paid event / experience can be given a future date and then
-    # deleted; billing_ledger.void_item_registrations sees an upcoming item and
-    # voids sign-ups that did take place. The ledger row does not hold the
-    # item's date at sign-up, so the fix needs a column (billing stage).
-    "void-after-redate",
     # MEH-3413: promises in business terms §4 (frontend/messages/he.json
     # «terms_business.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the

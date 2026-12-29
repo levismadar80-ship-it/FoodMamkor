@@ -729,7 +729,7 @@ billable_events (
   fee_agorot bigint,              -- the NON-subscriber fee of that price list; a subscriber's reduced fee is computed at summary time. Nothing is charged in the launch phase
   price_list_version int,         -- app/pricing.py
   status: counted|voided, voided_at,
-  item_date date NULL,            -- the event's date when counted, MEH-3180 migration b7e3d9c1a5f2; no writer yet
+  item_date date NULL,            -- the day the sign-up is for (follows the item while it is moved ahead of time); once it has passed, no cancel or delete voids the row
   created_at,
   UNIQUE (kind, source_id)        -- a booking is counted once
 )
