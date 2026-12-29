@@ -5,7 +5,7 @@
  * Module:   OrderCustomerMessagesCard
  * Purpose:  «מה הלקוחות מקבלים» in the «הזמנות» tab: a closed card that, when
  *           opened, shows the order as a timeline: one step per moment, its
- *           channels as chips; each step opens the exact texts sent then, for a
+ *           channels as chips; each step opens the exact texts sent then, each under its channel, for a
  *           sample order (grouping: lib/customer-message-steps.js).
  * Touches:  GET /producers/me/product-orders/customer-messages (first open only).
  * Does NOT: send or edit a message, and holds no message text of its own: the
@@ -59,14 +59,17 @@ function StepRow({ step, n }) {
       <span className={`${STEP_DOT} ${step.side ? "border-dashed" : ""}`} aria-hidden="true">{n ?? ""}</span>
       <ShowMore size="inline" label={t(`${step.key}.title`)} expanded={open} onClick={() => setOpen(!open)} aria-controls={textId} />
       <p className="-mt-2 text-xs text-fg-muted">{t(`${step.key}.when`)}</p>
-      <div className="mt-1 flex flex-wrap gap-1">
-        {channels.map((c) => <ChannelChip key={c} channel={c} />)}
-      </div>
+      {!open && (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {channels.map((c) => <ChannelChip key={c} channel={c} />)}
+        </div>
+      )}
       <div id={textId} hidden={!open} className="mt-2 space-y-2">
         {step.messages.map((m) => (
-          <p key={`${m.kind}-${m.channel}`} className="whitespace-pre-line break-words rounded-md bg-background p-3 text-sm text-text">
-            {m.text}
-          </p>
+          <div key={`${m.kind}-${m.channel}`} data-testid="customer-messages-text">
+            <ChannelChip channel={m.channel} />
+            <p className="mt-1 whitespace-pre-line break-words rounded-md bg-background p-3 text-sm text-text">{m.text}</p>
+          </div>
         ))}
       </div>
     </li>

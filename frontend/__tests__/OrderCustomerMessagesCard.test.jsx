@@ -87,13 +87,15 @@ describe("OrderCustomerMessagesCard", () => {
   it("a step with a WhatsApp and an email shows both chips and both texts", async () => {
     await openWith(ALL);
     const ready = screen.getByTestId("customer-messages-rows").querySelector('[data-step="ready"]');
-    expect([...ready.querySelectorAll('[data-testid="customer-messages-chip"]')].map((c) => c.textContent)).toEqual([
-      M.channels.whatsapp,
-      M.channels.email,
-    ]);
+    const chips = () => [...ready.querySelectorAll('[data-testid="customer-messages-chip"]')].filter((c) => !c.closest("[hidden]"));
+    const both = [M.channels.whatsapp, M.channels.email];
+    expect(chips().map((c) => c.textContent)).toEqual(both);
     openStep("ready");
     expect(shown("טקסט ready")).toBe(true);
     expect(shown("טקסט ready_email")).toBe(true);
+    // Opened: each text stands under its own channel, and no channel is named twice.
+    expect(chips().map((c) => c.textContent)).toEqual(both);
+    expect(chips().map((c) => c.parentElement.textContent)).toEqual([`${both[0]}טקסט ready`, `${both[1]}טקסט ready_email`]);
     expect(shown("טקסט confirmed")).toBe(false);
   });
 
