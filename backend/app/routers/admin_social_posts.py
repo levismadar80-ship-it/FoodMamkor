@@ -63,8 +63,9 @@ def _is_vegan(producer: Producer) -> bool:
     """The whole business is vegan: said in its details, or in its own words
     when the detail was never filled in. The story then shows no animals."""
     words = f"{producer.name} {producer.short_description or ''}"
-    return producer.vegan_scope == "all" or (
-        producer.vegan_scope == "unknown" and "טבעונ" in words
+    return bool(
+        producer.vegan_scope == "all"
+        or (producer.vegan_scope == "unknown" and "טבעונ" in words)
     )
 
 
@@ -92,7 +93,7 @@ def _post_out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
         producer_status=producer.status if producer else None,
         producer_city=producer.city if producer else None,
         producer_categories=[c.name for c in producer.categories] if producer else [],
-        producer_vegan=bool(producer) and _is_vegan(producer),
+        producer_vegan=_is_vegan(producer) if producer else False,
     )
 
 
@@ -286,8 +287,8 @@ def approve_social_post(
         .first()
     )
     if row.approved_at is None:
-        row.approved_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-        row.story_image_url = story_url  # type: ignore[assignment]
+        row.approved_at = datetime.now(timezone.utc)
+        row.story_image_url = story_url
         db.commit()
         log.info("[SOCIAL] post %s approved by %s", post_id, user.id)
     producer = (

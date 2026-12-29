@@ -30,13 +30,14 @@ const drawMock = vi.hoisted(() => vi.fn());
 vi.mock("@/components/admin/tagged-story-draw", () => ({ drawTaggedStory: drawMock }));
 const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@/lib/api", () => ({
+  UPLOAD_TIMEOUT_MS: 120000,
   default: {
     get: (url, opts) => {
       apiMock.get(url, opts);
       if (apiMock.failLoad) return Promise.reject(new Error("down"));
       return Promise.resolve({ data: apiMock.lists[opts?.params?.view] || [] });
     },
-    post: (url, body) => apiMock.post(url, body),
+    post: (...args) => apiMock.post(...args),
   },
 }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
@@ -143,7 +144,7 @@ describe("the story of a post", () => {
     await within(row).findByRole("alert");
     apiMock.post.mockResolvedValue({ data: post({ approved_at: "2026-12-16T12:00:00+00:00", publisher_on: true }) });
     await clickApprove(row);
-    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", { story_image: null });
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", { story_image: null }, { timeout: 120000 });
     expect(await within(row).findByText(s.approved_without)).toBeTruthy();
   });
 
@@ -275,7 +276,7 @@ describe("admin social posts", () => {
     expect(within(row).queryByTestId("social-post-approved")).toBeNull();
     await clickApprove(row);
     expect(await within(row).findByText(he.admin.social_posts.approved)).toBeTruthy();
-    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", { story_image: STORY });
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/approve", { story_image: STORY }, { timeout: 120000 });
     expect(within(row).queryByRole("button", { name: he.admin.social_posts.actions.approve })).toBeNull();
   });
 

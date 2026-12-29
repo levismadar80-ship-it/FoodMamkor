@@ -264,7 +264,8 @@ def test_a_story_that_did_not_go_up_never_touches_the_post(
     mail = {to: (subject, body) for to, subject, body, _kw in mails}
     assert "סטורי" not in mail["owner1@example.com"][1]
     subject, body = mail["admin@example.com"]
-    assert "הסטורי" in subject and says in body
+    assert says in body
+    assert ("לא ידוע אם הסטורי" in subject) == (how == "dropped")
     assert "עלה באינסטגרם ובפייסבוק" in body
 
 
@@ -284,6 +285,64 @@ def test_a_refused_post_sends_no_story(db, monkeypatch, mails):  # noqa: F811
     _post(db, story=STORY)
     assert pub.publish_due_posts(db, now=AFTER_NOON) == 0
     assert meta.stories() == []
+
+
+@pytest.mark.parametrize("change", ["handle", "no handle", "consent"])
+def test_a_business_that_changed_after_the_approval_is_not_tagged(
+    db,
+    monkeypatch,
+    mails,  # noqa: F811
+    change,
+):
+    """The handle is read again once the post is up: a corrected or removed one
+    is never tagged by the picture of the old one."""
+    meta = StoryMeta().install(monkeypatch)
+    p, row = _post(db, story=STORY)
+    real = pub.publish_to_meta
+
+    def changed_meanwhile(sent):
+        out = real(sent)
+        p.instagram = {"handle": "farm.two", "no handle": None}.get(change, p.instagram)
+        if change == "consent":
+            p.social_consent_at = p.social_consent_source = None
+        db.commit()
+        return out
+
+    monkeypatch.setattr(pub, "publish_to_meta", changed_meanwhile)
+    assert pub.publish_due_posts(db, now=AFTER_NOON) == 1
+    assert meta.stories() == []
+    got = _read(db, row)
+    assert got.status == "published" and pub.STORY_STALE in got.error
+
+
+def test_a_restart_before_the_story_is_said_once_and_not_sent_again(
+    db,
+    monkeypatch,
+    mails,  # noqa: F811
+):
+    meta = StoryMeta().install(monkeypatch)
+    _p, row = _post(db, story=STORY)
+    row.status, row.published_via = "published", "meta"
+    row.published_at = AFTER_NOON - pub.STUCK_AFTER * 2
+    db.commit()
+    pub.publish_due_posts(db, now=AFTER_NOON)
+    pub.publish_due_posts(db, now=AFTER_NOON)
+    assert meta.calls == []
+    assert pub.STORY_UNKNOWN in _read(db, row).error
+    assert sorted(to for to, *_ in mails) == ["admin@example.com", "owner1@example.com"]
+    assert all(SENTENCE not in body for _to, _s, body, _kw in mails)
+
+
+def test_a_story_whose_record_fails_still_sends_the_mails(db, monkeypatch, mails):  # noqa: F811
+    StoryMeta().install(monkeypatch)
+    _post(db, story=STORY)
+
+    def broken(_row):
+        raise RuntimeError("db gone")
+
+    monkeypatch.setattr(pub, "publish_story", broken)
+    assert pub.publish_due_posts(db, now=AFTER_NOON) == 1
+    assert len(mails) == 2
 
 
 def test_a_post_recorded_by_hand_never_mentions_a_story(client, db, mails):  # noqa: F811

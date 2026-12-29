@@ -25,7 +25,7 @@ _POST_HOSTS = (
 )
 
 
-# A 1080×1920 JPEG is well under 1 MB; base64 adds a third.
+# The drawn 1080×1920 JPEG is 0.9–1.2 MB; base64 adds a third.
 STORY_IMAGE_MAX_CHARS = 4_000_000
 
 

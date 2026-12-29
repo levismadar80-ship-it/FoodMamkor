@@ -17,7 +17,7 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
+import api, { UPLOAD_TIMEOUT_MS } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
@@ -179,7 +179,11 @@ function ApprovePost({ row, onApproved }) {
           onClick={async () => {
             setBusy(true);
             try {
-              const r = await api.post(`/admin/social-posts/${row.id}/approve`, { story_image: story.image });
+              const r = await api.post(
+                `/admin/social-posts/${row.id}/approve`,
+                { story_image: story.image },
+                { timeout: UPLOAD_TIMEOUT_MS }, // the story's picture is over 1 MB
+              );
               showToast.success(t("common.saved_check"));
               onApproved(r.data);
             } catch (err) {

@@ -113,6 +113,7 @@ def _post(
         db, name=f"משק {n}", status="approved", images=[IMG], phone_verified=True
     )
     p.slug = f"farm-{n}"
+    p.instagram = collab
     p.social_consent_at = CONSENT
     p.social_consent_source = "register"
     db.commit()

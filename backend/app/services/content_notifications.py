@@ -313,7 +313,14 @@ def notify_admin_brand_post_failed(
     if not settings.admin_email:
         return
     name = _one_line(producer_name)
-    if live_on_instagram and story_failed:
+    if live_on_instagram and story_failed and "לא ידוע אם הסטורי עלה" in error:
+        subject = f"מהמקור: לא ידוע אם הסטורי על {name} עלה"
+        first = (
+            f"הפוסט על {name} עלה באינסטגרם ובפייסבוק."
+            if on_facebook
+            else f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק."
+        )
+    elif live_on_instagram and story_failed:
         subject = f"מהמקור: הסטורי על {name} לא עלה"
         first = (
             f"הפוסט על {name} עלה באינסטגרם ובפייסבוק, אבל הסטורי לא."

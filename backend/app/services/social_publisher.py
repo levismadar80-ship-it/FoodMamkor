@@ -33,6 +33,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -72,6 +73,7 @@ IMAGE_NOT_READY = "אינסטגרם לא סיים לעבד את התמונה"
 FACEBOOK_PREFIX = "פייסבוק: "
 STORY_PREFIX = "סטורי: "
 STORY_UNKNOWN = "לא ידוע אם הסטורי עלה. בדקו באינסטגרם."
+STORY_STALE = "בית העסק שינה את חשבון האינסטגרם או ביטל את ההסכמה אחרי האישור."
 
 
 class PublishError(Exception):
@@ -291,6 +293,46 @@ def close_stuck(db: Session, *, now: datetime | None = None) -> int:
     return len(rows)
 
 
+def close_lost_stories(db: Session, *, now: datetime) -> int:
+    """The process stopped between the live post and its story, so neither the
+    story's outcome nor the mails were recorded. Say «לא ידוע» and tell both
+    now; the story is never re-sent."""
+    rows = (
+        db.query(SocialPost)
+        .filter(
+            SocialPost.status == "published",
+            SocialPost.published_via == "meta",
+            SocialPost.published_at < now - STUCK_AFTER,
+            SocialPost.story_image_url.isnot(None),
+            SocialPost.collaborator.isnot(None),
+            SocialPost.story_published_at.is_(None),
+            func.coalesce(SocialPost.error, "").notlike(f"%{STORY_PREFIX}%"),
+        )
+        .with_for_update(skip_locked=True)
+        .all()
+    )
+    for row in rows:
+        _note_story_error(row, f"{STORY_PREFIX}{STORY_UNKNOWN}")
+    db.commit()
+    for row in rows:
+        producer = (
+            db.query(Producer).filter(Producer.id == row.producer_id).first()
+            if row.producer_id
+            else None
+        )
+        on_facebook = FACEBOOK_PREFIX not in str(row.error)
+        if producer is not None:
+            _tell_owner(db, row, producer, on_facebook=on_facebook)
+        _tell_admin(
+            producer,
+            str(row.error),
+            live=True,
+            on_facebook=on_facebook,
+            story_failed=True,
+        )
+    return len(rows)
+
+
 def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
     """Publish every approved post whose slot has come today. Returns how many
     went out."""
@@ -298,6 +340,7 @@ def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
         return 0
     now = now or datetime.now(timezone.utc)
     close_stuck(db, now=now)
+    close_lost_stories(db, now=now)
     sent = 0
     for post_id in _due_post_ids(db, now):
         if not _claim_post(db, post_id, now):
@@ -331,7 +374,7 @@ def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
         db.commit()
         sent += 1
         log.info("[SOCIAL] post %s published (%s)", row.id, out.media_id)
-        story_error = _send_story(db, row)
+        story_error = _send_story(db, row, producer)
         _tell_owner(db, row, producer, on_facebook=out.facebook_error is None)
         if out.facebook_error or story_error:
             _tell_admin(
@@ -344,17 +387,35 @@ def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
     return sent
 
 
-def _send_story(db: Session, row: SocialPost) -> str | None:
+def _note_story_error(row: SocialPost, error: str) -> None:
+    """Beside the post's own note (a Facebook one stays)."""
+    row.error = "\n".join(str(e) for e in (row.error, error) if e)  # type: ignore[assignment]
+
+
+def _send_story(db: Session, row: SocialPost, producer: Producer) -> str | None:
     """Publish the row's story when it has one, and record how it went beside
-    the post (a Facebook note stays). Returns the error, or None."""
+    the post. The picture and the tag carry the handle of the approval: if the
+    business changed it or withdrew since, no story. Returns the error, or None."""
+    from app.services.social_post_queue import collaborator_handle
+
     if not row.story_image_url or not row.collaborator:
         return None
-    error = publish_story(row)
-    if error is None:
-        row.story_published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    else:
-        row.error = "\n".join(e for e in (row.error, error) if e)  # type: ignore[assignment]
-    db.commit()
+    error: str | None
+    try:
+        db.refresh(producer)
+        stale = _not_publishable(db, producer) or (
+            collaborator_handle(producer) != row.collaborator
+        )
+        error = f"{STORY_PREFIX}{STORY_STALE}" if stale else publish_story(row)
+        if error is None:
+            row.story_published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        else:
+            _note_story_error(row, error)
+        db.commit()
+    except Exception:  # noqa: BLE001 — the post is live; its mails still go
+        db.rollback()
+        log.exception("[SOCIAL] story of post not recorded")
+        error = f"{STORY_PREFIX}{STORY_UNKNOWN}"
     return error
 
 
