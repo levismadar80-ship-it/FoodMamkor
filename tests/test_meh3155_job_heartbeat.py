@@ -107,6 +107,7 @@ def _stub_services(monkeypatch):
     monkeypatch.setattr(
         registration_reminders, "send_registration_reminders", lambda db: 0
     )
+    monkeypatch.setattr(registration_reminders, "send_review_requests", lambda db: 0)
     monkeypatch.setattr(
         weekly_owner_summary, "send_weekly_summaries", lambda db, now=None: {}
     )
