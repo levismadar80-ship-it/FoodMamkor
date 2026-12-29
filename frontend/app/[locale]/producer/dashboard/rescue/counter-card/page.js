@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import BackLink from "@/components/ui/BackLink";
+import RowList from "@/components/ui/RowList";
 import CounterCardBusinessName from "@/components/producer/CounterCardBusinessName";
 
 const STEPS = ["ask", "check", "hand", "mark"];
@@ -101,11 +102,11 @@ export default async function CounterCardPage({ params }) {
         </h1>
         <p className="font-body-sm text-base text-fg-muted mt-[2mm]">{t("subtitle")}</p>
 
-        <ol className="flex flex-col divide-y divide-border mt-[9mm] print:mt-[4mm]">
+        <RowList as="ol" className="flex flex-col mt-[9mm] print:mt-[4mm]">
           {STEPS.map((key, i) => (
             <CounterStepRow key={key} stepKey={key} stepNumber={i + 1} t={t} />
           ))}
-        </ol>
+        </RowList>
 
         <p className="mt-auto pt-[5mm] border-t-2 border-primary text-base leading-relaxed">{t("footer")}</p>
       </article>

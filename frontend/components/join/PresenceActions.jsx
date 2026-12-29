@@ -51,7 +51,7 @@ export function PresenceSignup({ score, band, gaps }) {
   return (
     <section className="mt-12 overflow-hidden rounded-lg border border-primary text-center" data-testid="presence-cta-band">
       <div className="bg-primary px-5 py-8 text-white">
-        <Heading level={2} className="mb-3 !text-white">{t(gaps.length === 0 ? "cta_heading_full" : "cta_heading")}</Heading>
+        <Heading level={2} tone="onDark" className="mb-3">{t(gaps.length === 0 ? "cta_heading_full" : "cta_heading")}</Heading>
         <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
         <JoinLink
           href="/register/producer"

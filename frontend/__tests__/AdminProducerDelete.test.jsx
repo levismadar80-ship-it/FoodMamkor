@@ -87,7 +87,7 @@ vi.mock("next-intl", () => {
     "admin.producers.table.deleting": "מוחקים…",
     "admin.producers.table.confirm_delete_type_name": "כדי למחוק, הקלידו את שם בית העסק",
     "admin.producers.table.delete_error": "מחיקת בית העסק נכשלה. נסו שוב.",
-    "admin.common.delete": "מחקו",
+    "admin.common.delete": "מחיקה",
     "admin.common.cancel": "ביטול",
   };
   const resolve = (fullKey, values) => {
@@ -111,20 +111,19 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
     toastMock.error.mockClear();
   });
 
-  // Delete lives in the Chunk A kebab: open the row menu, then its מחקו item.
+  // Delete lives in the Chunk A kebab: open the row menu, then its מחיקה item.
   const openDialog = async () => {
     render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("שוק הירקות");
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "מחקו" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "מחיקה" }));
     return screen.getByRole("dialog");
   };
 
   it("menu delete opens the modal with the producer name and fires no DELETE yet", async () => {
     const dialog = await openDialog();
-    expect(
-      within(dialog).getByText('למחוק את "שוק הירקות"? פעולה זו אינה הפיכה.')
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText('למחוק את "שוק הירקות"?')).toBeInTheDocument();
+    expect(within(dialog).getByText("פעולה זו אינה הפיכה.")).toBeInTheDocument();
     expect(apiMock.delete).not.toHaveBeenCalled();
   });
 
@@ -150,7 +149,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
 
   it("the delete button is locked while the field is empty", async () => {
     const dialog = await openDialog();
-    const del = within(dialog).getByRole("button", { name: "מחקו" });
+    const del = within(dialog).getByRole("button", { name: "מחיקה" });
     expect(del).toBeDisabled();
     fireEvent.click(del);
     expect(apiMock.delete).not.toHaveBeenCalled();
@@ -158,7 +157,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
 
   it("a wrong name keeps the button locked; the exact name unlocks it", async () => {
     const dialog = await openDialog();
-    const del = within(dialog).getByRole("button", { name: "מחקו" });
+    const del = within(dialog).getByRole("button", { name: "מחיקה" });
     typeName(dialog, "שוק הפירות");
     expect(del).toBeDisabled();
     typeName(dialog, "  שוק   הירקות ");
@@ -170,7 +169,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
     apiMock.delete.mockImplementationOnce(() => new Promise((r) => { finish = r; }));
     const dialog = await openDialog();
     typeName(dialog, "שוק הירקות");
-    fireEvent.click(within(dialog).getByRole("button", { name: "מחקו" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "מחיקה" }));
     const busy = await within(dialog).findByRole("button", { name: "מוחקים…" });
     expect(busy).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "ביטול" })).toBeDisabled();
@@ -183,7 +182,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
     const dialog = await openDialog();
     typeName(dialog, "שוק הירקות");
     const getCallsBefore = apiMock.get.mock.calls.length;
-    fireEvent.click(within(dialog).getByText("מחקו"));
+    fireEvent.click(within(dialog).getByText("מחיקה"));
     await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/admin/producers/9"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     // loadAllProducers() re-fetches after a successful delete.
@@ -194,7 +193,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
     apiMock.delete.mockImplementationOnce(() => Promise.reject(new Error("500")));
     const dialog = await openDialog();
     typeName(dialog, "שוק הירקות");
-    fireEvent.click(within(dialog).getByText("מחקו"));
+    fireEvent.click(within(dialog).getByText("מחיקה"));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("dialog")).toBeInTheDocument(); // stays open on failure
   });

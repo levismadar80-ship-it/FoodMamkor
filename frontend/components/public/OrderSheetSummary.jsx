@@ -23,6 +23,7 @@ import { orderByDeadline } from "@/lib/order-sheet";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, israelDay, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
+import FactList from "@/components/ui/FactList";
 
 /**
  * With a quantity deal, «הנחת כמות» is its own row and «מוצרים» is the sum
@@ -43,35 +44,41 @@ export function OrderTotals({ quote, delivery, manual = false }) {
   return (
     // The live region wraps the list: a role on the <dl> itself would drop its term/value pairing.
     <div role="status" className="mt-4">
-    <dl className="space-y-1 text-sm" data-testid="order-sheet-totals">
-      {delivery && <>
-      <div className="flex justify-between gap-3 text-fg-muted">
-        <dt>{t("subtotal_label")}</dt>
-        <dd data-testid="order-sheet-subtotal">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot + saving) })}</dd>
-      </div>
-      <div className="flex justify-between gap-3 text-fg-muted">
-        <dt>{t("delivery")}</dt>
-        <dd data-testid="order-sheet-fee">
-          {quote.delivery_fee_agorot > 0 ? t("amount", { amount: shekelsText(quote.delivery_fee_agorot) }) : t("delivery_free")}
-        </dd>
-      </div>
-      </>}
-      {saving > 0 && (
-        <div className="flex justify-between gap-3 text-fg-muted">
-          <dt>{t("deal_saving_label")}</dt>
-          <dd data-testid="order-total-deal-saving">
-            {t.rich("deal_saving_amount", {
-              amount: shekelsText(saving),
-              num: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
-            })}
-          </dd>
-        </div>
-      )}
-      <div className="flex justify-between gap-3 font-medium text-text">
-        <dt>{t("total_label")}</dt>
-        <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>
-      </div>
-    </dl>
+    <FactList
+      testId="order-sheet-totals"
+      rows={[
+        ...(delivery ? [
+          {
+            key: "subtotal",
+            term: t("subtotal_label"),
+            value: t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.subtotal_agorot + saving) }),
+            testId: "order-sheet-subtotal",
+          },
+          {
+            key: "fee",
+            term: t("delivery"),
+            value: quote.delivery_fee_agorot > 0 ? t("amount", { amount: shekelsText(quote.delivery_fee_agorot) }) : t("delivery_free"),
+            testId: "order-sheet-fee",
+          },
+        ] : []),
+        ...(saving > 0 ? [{
+          key: "saving",
+          term: t("deal_saving_label"),
+          value: t.rich("deal_saving_amount", {
+            amount: shekelsText(saving),
+            num: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
+          }),
+          testId: "order-total-deal-saving",
+        }] : []),
+        {
+          key: "total",
+          term: t("total_label"),
+          value: t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) }),
+          testId: "order-sheet-total",
+          total: true,
+        },
+      ]}
+    />
     {delivery && !manual && quote.free_above_agorot ? (
       <MinOrderProgress
         className="mt-3"

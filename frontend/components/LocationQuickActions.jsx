@@ -6,6 +6,7 @@
  */
 import { LocateMeIcon } from "@/lib/location-icons";
 import Button from "@/components/ui/Button";
+import Divided from "@/components/ui/Divided";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import PopularCityChips, { POPULAR_CITIES } from "@/components/PopularCityChips";
 
@@ -30,12 +31,12 @@ export function LocationCityShortcuts({ onPick, savedCity = null, includeSaved =
 
 export function LocationNearMe({ onClick, pending = false, label, pendingLabel, testId = undefined, className = "" }) {
   return (
-    <div className={`border-t border-border pt-3 ${className}`}>
+    <Divided className={className}>
       <Button type="button" onClick={onClick} disabled={pending} variant="outlined"
         className="w-full" data-testid={testId}>
         {pending ? <ButtonSpinner size={18} /> : <LocateMeIcon size={18} weight="bold" aria-hidden="true" />}
         {pending ? pendingLabel : label}
       </Button>
-    </div>
+    </Divided>
   );
 }

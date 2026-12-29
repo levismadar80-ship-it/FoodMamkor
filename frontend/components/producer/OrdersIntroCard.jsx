@@ -22,10 +22,10 @@ import { Link } from "@/i18n/navigation";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { loadSettings } from "@/lib/product-orders";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
-import Pressable from "@/components/ui/Pressable";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { buttonLook } from "@/components/ui/button-look";
+import Button from "@/components/ui/Button";
 
 export const ORDERS_INTRO_KEY = "mehamakor.orders_intro_closed";
 const ORDERS_HREF = "/producer/dashboard/orders";
@@ -101,9 +101,9 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
         </Link>
         {/* MEH-3981: the explainer page, for a business that wants to read first. */}
         <ToolGuideLink href={ORDERS_GUIDE_PATH} label={tGuide("guide_link")} testId="orders-intro-guide" className="px-2" />
-        <Pressable type="button" onClick={dismiss} data-testid="orders-intro-later" className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring">
+        <Button variant="text" size="sm" type="button" onClick={dismiss} data-testid="orders-intro-later">
           {t("later")}
-        </Pressable>
+        </Button>
       </div>
     </Card>
   );

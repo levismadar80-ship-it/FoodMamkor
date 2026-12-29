@@ -308,7 +308,7 @@ function CheckGroup({ legend, items, nameOf, checked, onToggle, testid }) {
         {items.map((item) => (
           <li key={item}>
             <Checkbox
-              className="inline-flex items-center gap-1.5 text-sm"
+              className="inline-flex items-center gap-1.5"
               checked={checked.includes(item)}
               onChange={() => onToggle(item)}
               data-testid={`${testid}-${item}`}

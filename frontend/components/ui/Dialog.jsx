@@ -2,11 +2,12 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
+import Heading from "./Heading";
 
 /**
  * Dialog — the one centred modal of the site (MEH-3096).
@@ -17,13 +18,21 @@ import useDragToClose from "@/lib/use-drag-to-close";
  *           rounded-xl panel with shadow-xl, focus moves in and stays in
  *           (useDialogFocus), focus returns to the opener, Escape and a click
  *           on the overlay close it unless `dismissible` is false.
- * Does NOT: render a title, buttons or a close X — the caller owns its copy;
- *           pass the title's id as `labelledBy`. Bottom sheets, the lightbox,
- *           the filter sheet and popovers keep their own shells (different
- *           anatomy), and still meet the contract (DialogContractGuard).
+ * Does NOT: render buttons or a close X — the caller owns them and its copy.
+ *           Bottom sheets, the lightbox, the filter sheet and popovers keep
+ *           their own shells (different anatomy), and still meet the contract
+ *           (DialogContractGuard).
  * Related:  hooks/useDialogFocus.js, __tests__/DialogContractGuard.test.js.
  * History:  MEH-3093 (the contract, per dialog); MEH-3096 (this shell —
- *           13/11/2026, 28 hand-built overlays before it).
+ *           13/11/2026, 28 hand-built overlays before it); MEH-4467 (the
+ *           title is drawn here, so every window has one heading and one gap).
+ *
+ * `title` draws the window's heading and names the dialog by it: one size, and
+ * 12px to whatever comes next, whatever margin or `space-y-*` that carries.
+ * The heading's id is `labelledBy` when the caller needs a known one, else a
+ * generated one. `titleTestId` lands on the heading. `titleEnd` stands beside
+ * it (a close ×) without making the title row taller. A window with no
+ * heading of this kind passes `label`, or `labelledBy` for its own.
  *
  * `fallbackFocus` returns the element to focus on close when the opener is
  * gone (e.g. its row was removed). The page behind does not scroll while open.
@@ -40,6 +49,9 @@ import useDragToClose from "@/lib/use-drag-to-close";
  *   open?: boolean,
  *   onClose: () => void,
  *   dismissible?: boolean,
+ *   title?: any,
+ *   titleTestId?: string,
+ *   titleEnd?: any,
  *   labelledBy?: string,
  *   label?: string,
  *   size?: "sm" | "md" | "lg",
@@ -60,6 +72,9 @@ export default function Dialog({
   open = true,
   onClose,
   dismissible = true,
+  title,
+  titleTestId,
+  titleEnd,
   labelledBy,
   label,
   size = "md",
@@ -76,6 +91,8 @@ export default function Dialog({
   children,
 }) {
   const ref = useRef(null);
+  const ownTitleId = useId();
+  const titleId = title ? (labelledBy ?? ownTitleId) : labelledBy;
   useDialogFocus(ref, open, fallbackFocus);
   const dragHandle = useDragToClose({ panelRef: ref, onClose });
   useDialogEscape(open && dismissible, onClose);
@@ -113,8 +130,8 @@ export default function Dialog({
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={labelledBy}
-        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={titleId}
+        aria-label={titleId ? undefined : label}
         id={id}
         data-testid={testId}
         data-clarity-mask="true" // a form or an order; see PrivateScreen.jsx
@@ -122,17 +139,33 @@ export default function Dialog({
         noValidate={noValidate}
         className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl [--dialog-end:max(1.5rem,env(safe-area-inset-bottom))] pb-[var(--dialog-end)]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
       >
-        {mobileSheet && dismissible && (
-          // MEH-4467: the phone sheet follows the finger, as FilterSheet does.
-          // The negative margin with the same padding gives the finger the top
-          // strip; touch-none keeps the browser from scrolling instead.
-          <div
-            className="flex justify-center -mx-[min(1.5rem,7.5vw)] -mt-6 pt-3 pb-4 cursor-grab touch-none md:hidden"
-            data-testid="dialog-sheet-handle"
-            {...dragHandle}
-            aria-hidden="true"
-          >
-            <div className="w-11 h-[5px] rounded-full bg-border" />
+        {(title || (mobileSheet && dismissible)) && (
+          // One box for the handle and the title: a `space-y-*` on the panel
+          // then has nothing to push between them, and `[&+*]` takes its margin
+          // off what follows, so the heading's 12px is the only gap.
+          <div className={title ? "[&+*]:!mt-0" : undefined}>
+            {mobileSheet && dismissible && (
+              // MEH-4467: the phone sheet follows the finger, as FilterSheet does.
+              // The negative margin with the same padding gives the finger the top
+              // strip; touch-none keeps the browser from scrolling instead.
+              <div
+                className="flex justify-center -mx-[min(1.5rem,7.5vw)] -mt-6 pt-3 pb-4 cursor-grab touch-none md:hidden"
+                data-testid="dialog-sheet-handle"
+                {...dragHandle}
+                aria-hidden="true"
+              >
+                <div className="w-11 h-[5px] rounded-full bg-border" />
+              </div>
+            )}
+            {title && (
+              <div className={titleEnd ? "flex items-start justify-between gap-3" : undefined}>
+                <Heading level={2} size={3} id={titleId} data-testid={titleTestId} className="mb-3 min-w-0 [overflow-wrap:anywhere]">
+                  {title}
+                </Heading>
+                {/* -my-2: a 44px × beside a 28px line must not add to the gap. */}
+                {titleEnd && <div className="-my-2 -me-2 shrink-0">{titleEnd}</div>}
+              </div>
+            )}
           </div>
         )}
         {children}

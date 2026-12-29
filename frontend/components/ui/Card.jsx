@@ -19,6 +19,7 @@
  * padding : md 16px · lg 20px · xl 24px · wide 16px, 24px from the md breakpoint, narrower
  *           sides under 320px (a page zoomed to 400%)
  * tone    : default (hairline) | highlight (green border: the one card to act on)
+ * pressable: the whole card is one link; it darkens a little under the mouse
  * className is for layout (margin, gap, width, text alignment), never a new
  * ground, border colour or radius.
  *
@@ -32,12 +33,12 @@ import { forwardRef } from "react";
 const PADDING = { md: "p-4", lg: "p-5", xl: "p-6", wide: "py-4 px-[min(1rem,5vw)] md:p-6" };
 const TONE = { default: "border-border", highlight: "border-primary" };
 
-/** @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, padding?: "md" | "lg" | "xl" | "wide", tone?: "default" | "highlight", className?: string, children?: import("react").ReactNode, [key: string]: unknown }>} */
-const Card = forwardRef(/** @param {any} props @param {any} ref */ function Card({ as: Tag = "div", padding = "md", tone = "default", className = "", children, ...rest }, ref) {
+/** @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, padding?: "md" | "lg" | "xl" | "wide", tone?: "default" | "highlight", pressable?: boolean, className?: string, children?: import("react").ReactNode, [key: string]: unknown }>} */
+const Card = forwardRef(/** @param {any} props @param {any} ref */ function Card({ as: Tag = "div", padding = "md", tone = "default", pressable = false, className = "", children, ...rest }, ref) {
   return (
     <Tag
       ref={ref}
-      className={`rounded-lg border ${TONE[tone] ?? TONE.default} bg-surface ${PADDING[padding] ?? PADDING.md}${className ? ` ${className}` : ""}`}
+      className={`rounded-lg border ${TONE[tone] ?? TONE.default} bg-surface text-text ${PADDING[padding] ?? PADDING.md}${pressable ? " transition-colors duration-fast hover:bg-background" : ""}${className ? ` ${className}` : ""}`}
       {...rest}
     >
       {children}

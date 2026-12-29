@@ -75,7 +75,7 @@ export default function GroupBuyListRow({ gb, lead = false }) {
       }
       below={<GroupBuyFacts gb={gb} />}
     >
-      <Heading level={2} size={3} className={`${OFFER_ROW_TITLE} md:text-2xl line-clamp-2`} lang={hebrewLang(title)}>
+      <Heading level={2} size={3} className={`${OFFER_ROW_TITLE} line-clamp-2`} lang={hebrewLang(title)}>
         {title}
       </Heading>
       <p className="text-sm text-fg-muted mt-1 line-clamp-2">
@@ -91,7 +91,7 @@ export default function GroupBuyListRow({ gb, lead = false }) {
           beside it and in the sentences around it (finding 17, 24/12). */}
       <div className="flex flex-wrap items-baseline gap-x-2 mt-2">
         <span className="font-headline-display text-xl md:text-2xl font-bold text-text numeric">{formatPrice(gb.price_per_unit_group)}</span>
-        <StruckPrice className="text-sm">{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
+        <StruckPrice size="sm">{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
         {gb.unit && <span className="text-xs text-fg-muted">{t("unit_prefix", { unit: gb.unit })}</span>}
         {discount > 0 && (
           <span className="text-sm font-bold text-primary" data-testid="group-buy-discount">

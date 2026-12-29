@@ -71,7 +71,7 @@ export default function OrderSheetCartReminder({ producerId, picks }) {
   return (
     <div className="space-y-1">
       <Checkbox
-        className="flex items-start gap-2 text-sm text-text"
+        className="flex items-start gap-2"
         checked={checked ?? false}
         onChange={(e) => change(e.target.checked)}
         data-testid="order-sheet-cart-reminder"

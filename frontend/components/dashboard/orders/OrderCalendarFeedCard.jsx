@@ -24,6 +24,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
 import { googleHref, webcalHref } from "@/lib/calendar-links";
@@ -40,7 +41,7 @@ function FreshLink({ url }) {
   };
   return (
     <div className="space-y-2" data-testid="orders-feed-link">
-      <p className="text-sm font-semibold text-text">{t("link_label")}</p>
+      <SmallTitle>{t("link_label")}</SmallTitle>
       {/* The link is the key to her orders: Clarity records page text unless told not to (MEH-3962). */}
       <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
       <ActionRow>

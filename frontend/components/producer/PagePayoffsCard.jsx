@@ -24,6 +24,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
 import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 const EDIT = "/producer/dashboard/edit";
 /** Same anchors ProfileCompletenessCard deep-links to. */
@@ -72,7 +73,7 @@ export default function PagePayoffsCard({ payoffs }) {
 
   return (
     <Card as="section" padding="lg" data-testid="insights-page-payoffs">
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
+      <Heading level={2} size={3} className="flex items-center gap-1.5 mb-1">
         <ImageSquare size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
       </Heading>
@@ -80,7 +81,7 @@ export default function PagePayoffsCard({ payoffs }) {
       <ul className="space-y-4">
         {items.map((i) => (
           <li key={i.key} data-testid={`insights-page-payoff-${i.key}`}>
-            <p className="text-sm font-semibold text-text">{t(`${i.key}.label`)}</p>
+            <SmallTitle>{t(`${i.key}.label`)}</SmallTitle>
             <p className="text-xs text-fg-muted">{missingLine(t, i)}</p>
             {i.with_per_100 != null && i.without_per_100 != null && (
               <p className="text-xs text-text mt-1" data-testid={`insights-page-payoff-${i.key}-rate`}>

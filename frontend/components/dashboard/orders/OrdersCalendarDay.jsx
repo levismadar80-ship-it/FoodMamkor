@@ -98,7 +98,7 @@ export default function OrdersCalendarDay({ group, today, onChanged, payLink = n
   return (
     <section className="space-y-2" data-testid="calendar-day" data-day={group.day}>
       <div className="flex items-baseline justify-between gap-2">
-        <Heading level={3} className={`text-base font-bold ${isToday ? "!text-primary" : ""}`}>
+        <Heading level={3} size={4} tone={isToday ? "primary" : "default"}>
           {dayLabel(`${group.day}T12:00:00Z`, locale)}
           {isToday && ` · ${tOrders("tabs.today")}`}
         </Heading>

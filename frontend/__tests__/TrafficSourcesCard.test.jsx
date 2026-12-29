@@ -9,7 +9,6 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k) => `${ns}.${k}`,
   useLocale: () => "he",
 }));
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 
 const many = {
   last_7d: [{ key: "google", count: 3 }],

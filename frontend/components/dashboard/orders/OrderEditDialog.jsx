@@ -23,7 +23,6 @@ import { Plus } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -160,9 +159,8 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   };
 
   return (
-    <Dialog mobileSheet labelledBy="order-edit-title" size="sm" as="form" noValidate onSubmit={save} onClose={onClose} testId="order-edit-dialog">
+    <Dialog mobileSheet title={t("title")} size="sm" as="form" noValidate onSubmit={save} onClose={onClose} testId="order-edit-dialog">
       <div className="space-y-4">
-        <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
         <DraftLines order={order} draft={draft} setDraft={setDraft} />
         <AddProduct order={order} products={products} draft={draft} setDraft={setDraft} />
         {asksPrice && <RequiredNote />}

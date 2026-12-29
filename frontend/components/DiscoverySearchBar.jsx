@@ -59,11 +59,11 @@ const WIDE_CITY_LINE = "relative after:absolute after:end-0 after:inset-y-2.5 af
  * it says «בחרו עיר», and that city comes first in the window it opens.
  */
 const COMPACT_SEARCH_CLASS =
-  "group min-w-0 items-center gap-[6px] min-h-11 rounded-full " +
+  "group min-w-0 items-center gap-1.5 min-h-11 rounded-full " +
   "pe-1 focus-ring text-fg-muted [container:search-pill/inline-size]";
 // More room after the city (Sapir 28/12: «עוד טיפה רווח»), out of the free room after
 // «חיפוש». «Search» is longer, so in English only from 390px.
-const AFTER_CITY = "ps-[8px] rtl:min-[360px]:ps-[16px] ltr:min-[390px]:ps-[16px]";
+const AFTER_CITY = "ps-2 rtl:min-[360px]:ps-4 ltr:min-[390px]:ps-4";
 const WORDS_IF_ROOM = "[@container_search-pill_(max-width:4rem)]:hidden";
 const ICON_ALONE = "[@container_search-pill_(max-width:4rem)]:mx-auto";
 
@@ -71,7 +71,7 @@ const WIDE_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-3 rounded-full ps-4 pe-1 focus-ring text-fg";
 
 // Below lg this bar is no wider than a phone's, so the search is drawn as there.
-const NARROW_BELOW_LG = "max-lg:justify-start max-lg:gap-[6px] max-lg:ps-[12px] max-lg:pe-[10px] max-lg:[container:search-pill/inline-size]";
+const NARROW_BELOW_LG = "max-lg:justify-start max-lg:gap-1.5 max-lg:ps-3 max-lg:pe-2.5 max-lg:[container:search-pill/inline-size]";
 
 /**
  * @param {{
@@ -132,7 +132,7 @@ export default function DiscoverySearchBar({
         onClick={(event) => onSearch(event.currentTarget)}
         aria-label={searchAriaLabel || undefined}
         aria-haspopup="dialog"
-        className={`flex h-11 flex-1 ${wide ? `${WIDE_SEARCH_CLASS} ${shortSearchLabel ? NARROW_BELOW_LG : ""}` : `${COMPACT_SEARCH_CLASS} ${showLocation ? AFTER_CITY : "ps-[8px]"}`}`}
+        className={`flex h-11 flex-1 ${wide ? `${WIDE_SEARCH_CLASS} ${shortSearchLabel ? NARROW_BELOW_LG : ""}` : `${COMPACT_SEARCH_CLASS} ${showLocation ? AFTER_CITY : "ps-2"}`}`}
         data-testid={searchTestId}
       >
         {wide && shortSearchLabel ? <>

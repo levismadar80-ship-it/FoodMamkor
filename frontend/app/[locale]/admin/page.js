@@ -2,6 +2,7 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import { useTranslations } from "next-intl";
 import { CheckCircle, HourglassSimple } from "@phosphor-icons/react";
 import { detailToMessage } from "@/lib/errors";
@@ -13,6 +14,8 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import RowList from "@/components/ui/RowList";
+import CountDot from "@/components/ui/CountDot";
 
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
@@ -104,14 +107,12 @@ export default function AdminHome() {
             />
             {t("dashboard.pending_panel.heading")}
             {pendingCount > 0 && (
-              <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
-                {pendingCount}
-              </span>
+              <CountDot tone="warning" count={pendingCount} label={String(pendingCount)} />
             )}
           </Heading>
-          <Link href="/admin/producers?status=pending" className="tap-area text-primary text-sm hover:underline whitespace-nowrap">
+          <ArrowLink href="/admin/producers?status=pending" className="whitespace-nowrap">
             {t("dashboard.pending_panel.view_all")}
-          </Link>
+          </ArrowLink>
         </div>
         {pending.length === 0 && pendingCount === null ? (
           <p className="text-sm text-muted" data-testid="admin-home-pending-unknown">
@@ -120,7 +121,7 @@ export default function AdminHome() {
         ) : pending.length === 0 ? (
           <p className="text-sm text-muted">{t("dashboard.pending_panel.empty")}</p>
         ) : (
-          <ul className="divide-y divide-border">
+          <RowList>
             {pending.map((p) => (
               // MEH-4467: the whole row opens the business, not only «בדיקה» at its end
               // (docs/DESIGN.md «A row that opens something opens from anywhere on it»).
@@ -140,7 +141,7 @@ export default function AdminHome() {
                 </div>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
         {pendingCount !== null && pendingCount > pending.length && (
           <p className="text-xs text-muted mt-3">
@@ -158,7 +159,7 @@ export default function AdminHome() {
             {t("dashboard.queues.all_clear")}
           </p>
         ) : busyQueues.length > 0 && (
-          <ul className="divide-y divide-border">
+          <RowList>
             {busyQueues.map((q) => (
               <li key={q.href}>
                 <Link
@@ -169,13 +170,11 @@ export default function AdminHome() {
                     <q.Icon size={18} aria-hidden="true" className="text-primary" />
                     {t(`layout.nav.${q.key}`)}
                   </span>
-                  <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
-                    {q.count}
-                  </span>
+                  <CountDot tone="warning" count={q.count} label={String(q.count)} />
                 </Link>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
         {countsUnknown && (
           <p className={`text-sm text-muted ${busyQueues.length > 0 ? "mt-3" : ""}`} data-testid="admin-home-queues-unknown">
@@ -188,9 +187,9 @@ export default function AdminHome() {
       <AdminLicenceExpiry />
 
       <p className="text-xs text-muted">
-        <Link href="/admin/analytics" className="tap-area hover:underline">
+        <ArrowLink href="/admin/analytics">
           {t("dashboard.analytics_link")}
-        </Link>
+        </ArrowLink>
       </p>
     </div>
   );

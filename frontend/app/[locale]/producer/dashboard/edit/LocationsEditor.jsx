@@ -36,6 +36,7 @@ import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
+import LocationRow from "./LocationRow";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "./PickupScheduleField";
 import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
@@ -43,10 +44,7 @@ import {
   CaretDown,
   CheckCircle,
   MapPin,
-  Pencil,
   Plus,
-  Star,
-  Trash,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
@@ -92,6 +90,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
 import { usePinTown } from "@/lib/use-pin-town";
 import { sameTown } from "@/lib/city-key";
+import PhoneField from "@/components/ui/PhoneField";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -609,83 +608,19 @@ export default function LocationsEditor({
           }}
         />
       ) : locations.length > 0 ? (
-        <Pressable
-          type="button"
+        <Button
+          variant="outlined" size="sm"
           onClick={() => {
             clearSaveError();
             setEditingId(null);
             setAdding(true);
           }}
-          className="inline-flex items-center gap-1.5 min-h-touch md:min-h-8 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
           data-testid="locations-add"
         >
           <Plus size={16} weight="bold" />
           {t("add_cta")}
-        </Pressable>
+        </Button>
       ) : null}
-    </div>
-  );
-}
-
-function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary }) {
-  const t = useTranslations("settings.locations");
-  const cityLabel = useCityLabel();
-  // MEH-2429: at 375 the name, "קבעו כראשי" and two 16px icons shared one
-  // line, so names truncated to "איסוף — מרכז ז…" (staging, 27/10). The row
-  // now wraps: the text block keeps at least 60% of the row, and the actions
-  // drop to their own line when they do not fit. Icon buttons are 44px
-  // targets.
-  return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface p-3"
-      data-testid="location-row"
-    >
-      <div className="flex min-w-[60%] flex-1 items-center gap-3">
-        <MapPin size={18} weight="fill" className="shrink-0 text-primary" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="break-words font-medium text-text">
-              {loc.label || kindLabel}
-            </span>
-            {loc.is_primary ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark">
-                <Star size={12} weight="fill" />
-                {t("primary_badge")}
-              </span>
-            ) : null}
-          </div>
-          <div className="break-words text-xs text-fg-muted">
-            {kindLabel}
-            {loc.city ? ` · ${cityLabel(loc.city)}` : ""}
-          </div>
-        </div>
-      </div>
-      <div className="ms-auto flex shrink-0 items-center" data-testid="location-row-actions">
-        {!loc.is_primary ? (
-          <Pressable
-            type="button"
-            onClick={onSetPrimary}
-            className="min-h-touch px-2 text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-          >
-            {t("set_primary_cta")}
-          </Pressable>
-        ) : null}
-        <IconButton
-          onClick={onEdit}
-          label={t("edit_aria")}
-          className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-primary"
-        >
-          <Pencil size={18} />
-        </IconButton>
-        <IconButton
-          onClick={onDelete}
-          busy={deleting}
-          label={t("delete_aria")}
-          className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-error disabled:opacity-50"
-        >
-          <Trash size={18} />
-        </IconButton>
-      </div>
     </div>
   );
 }
@@ -1194,11 +1129,13 @@ function LocationForm({
             />
           </Field>
           <Field label={tForm("phone_label")}>
-            <TextInput
+            <PhoneField
+              inline
+              size="sm"
               value={form.phone}
               onChange={set("phone")}
-              type="tel"
               placeholder={tForm("phone_placeholder")}
+              className="w-full"
             />
           </Field>
           {/* MEH-3593: how to collect here, read by every pickup surface. */}
@@ -1250,7 +1187,7 @@ function LocationForm({
               something. */}
           {siblings.length > 0 ? (
             <Checkbox
-              className="flex items-center gap-2 self-end text-sm text-text"
+              className="flex items-center gap-2 self-end"
               checked={!!form.is_primary}
               onChange={(e) =>
                   setForm((f) => ({ ...f, is_primary: e.target.checked }))

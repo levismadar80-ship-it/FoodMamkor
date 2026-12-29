@@ -17,6 +17,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import FieldLabel from "@/components/ui/FieldLabel";
 
 const PRICE_TIERS_MAX = SHARED.group_buy_price_tiers_max;
 
@@ -68,7 +69,7 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
   const setRow = (i, field) => (e) => onChange(rows.map((r, j) => (j === i ? { ...r, [field]: e.target.value } : r)));
   return (
     <fieldset className="sm:col-span-2 space-y-3" data-testid="gb-tiers">
-      <legend className="text-sm font-medium text-text mb-1">{t("tiers_toggle")}</legend>
+      <FieldLabel as="legend" className="mb-1">{t("tiers_toggle")}</FieldLabel>
       <p className="text-xs text-fg-muted">{t("tiers_help")}</p>
       {rows.map((row, i) => {
         // A half-filled row would be dropped on save: the other half becomes

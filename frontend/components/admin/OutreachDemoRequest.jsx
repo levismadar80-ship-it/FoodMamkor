@@ -23,6 +23,7 @@ import { showToast } from "@/lib/toast";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
+import StatePill from "@/components/ui/StatePill";
 
 export const SELF_REQUEST_SOURCE = "self_request";
 const OPEN_STATUSES = ["new", "contacted", "replied"];
@@ -61,12 +62,12 @@ export function SelfRequestBadge({ lead, t }) {
   if (lead.source !== SELF_REQUEST_SOURCE) return null;
   return (
     <>
-      <span
-        className="ms-2 align-middle inline-block text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
-        data-testid={`self-request-badge-${lead.id}`}
+      <StatePill
+        className="ms-2 align-middle"
+        testId={`self-request-badge-${lead.id}`}
       >
         {t("outreach.demo.badge")}
-      </span>
+      </StatePill>
       {lead.website && (
         <p className="mt-1 text-xs font-normal">
           <Link href={lead.website} target="_blank" rel="noopener noreferrer" dir="ltr" className={TAP_ROW}>

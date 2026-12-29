@@ -20,9 +20,8 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import ArrowLink from "@/components/ui/ArrowLink";
 import ProducerCard from "@/components/ProducerCard";
 import CardRail from "@/components/ui/CardRail";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -50,16 +49,9 @@ export function SeasonHubLink() {
   const t = useTranslations("home.seasonal");
   const intent = useIntentPrefetch();
   return (
-    <Link
-      prefetch={false}
-      {...intent(SEASON_PAGE_PATH)}
-      href={SEASON_PAGE_PATH}
-      data-testid="home-season-hub-link"
-      className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
+    <ArrowLink prefetch={false} {...intent(SEASON_PAGE_PATH)} href={SEASON_PAGE_PATH} data-testid="home-season-hub-link">
       {t("all_link")}
-      <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-    </Link>
+    </ArrowLink>
   );
 }
 

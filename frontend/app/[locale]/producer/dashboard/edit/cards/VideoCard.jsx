@@ -26,6 +26,7 @@ import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Divided from "@/components/ui/Divided";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {any} data */
@@ -77,7 +78,7 @@ export function VideoCard() {
   const broken = live && data?.status === "broken";
 
   return (
-    <div className="space-y-2 pt-4 mt-4 border-t border-border" data-testid="video-card" id="video">
+    <Divided className="space-y-2 mt-4" data-testid="video-card" id="video">
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-medium">{t("label")}</span>
         <span className="text-xs text-fg-muted">{t("where")}</span>
@@ -88,7 +89,7 @@ export function VideoCard() {
 
       {live && !broken && <VideoLine video={live} label={t("live_label")} />}
       {broken && (
-        <InlineMessage size="xs" variant="box" data-testid="video-broken" className="p-2 rounded-md">
+        <InlineMessage size="xs" variant="box" data-testid="video-broken" className="p-2">
           {t("broken")}
         </InlineMessage>
       )}
@@ -99,7 +100,7 @@ export function VideoCard() {
         </div>
       )}
       {data?.rejection_reason && !pending && (
-        <InlineMessage size="xs" variant="box" data-testid="video-rejected" className="p-2 rounded-md">
+        <InlineMessage size="xs" variant="box" data-testid="video-rejected" className="p-2">
           {t("rejected", { reason: data.rejection_reason })}
         </InlineMessage>
       )}
@@ -156,6 +157,6 @@ export function VideoCard() {
           {saved}
         </InlineMessage>
       )}
-    </div>
+    </Divided>
   );
 }

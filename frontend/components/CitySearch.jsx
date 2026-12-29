@@ -14,6 +14,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { typedDir } from "@/lib/typed-dir";
 import { useDismiss } from "@/lib/use-dismiss";
 import { cityKey } from "@/lib/city-key";
+import { SUGGEST_BOX, suggestRow } from "@/components/ui/suggest-look";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -402,7 +403,7 @@ export default function CitySearch({
           // 1010 clears panes:400, controls:1000 and the attribution:1001, and
           // stays BELOW the global header (Header.jsx:321, z-[1050]) so the header
           // still wins — matching the ledger in .claude/rules/rtl.md.
-          className={`${inlineSuggestions ? "relative max-h-40" : "absolute max-h-72"} z-autocomplete mt-1 w-full bg-surface border border-border rounded-md shadow-lg overflow-auto`}
+          className={`${inlineSuggestions ? "relative max-h-40" : "absolute max-h-72"} z-autocomplete mt-1 w-full ${SUGGEST_BOX}`}
         >
           {matches.map((city, idx) => (
             <li
@@ -414,11 +415,7 @@ export default function CitySearch({
                 e.preventDefault();
                 pick(city);
               }}
-              className={`px-3 py-2 cursor-pointer text-sm ${
-                idx === highlight
-                  ? "bg-green-50 text-primary"
-                  : "text-text"
-              }`}
+              className={suggestRow(idx === highlight)}
             >
               <TownOption city={city} />
             </li>

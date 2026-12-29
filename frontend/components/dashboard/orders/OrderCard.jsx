@@ -57,6 +57,7 @@ import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl, { hasPayment } from "./OrderPaidControl";  // MEH-3962
 import OrderPunchGift from "./OrderPunchGift";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
@@ -64,6 +65,7 @@ import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-
 import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
 import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
 import useOrderSeen from "@/lib/use-order-seen";  // MEH-4858
+import { iconLook } from "@/components/ui/icon-look";
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -311,7 +313,7 @@ function Proposed({ order }) {
   const total = (p?.total_agorot ?? null) !== null ? t("total_paid", { total: shekelsText(p.total_agorot + (order.delivery_fee_agorot ?? 0)) }) : null;
   const offered = [when, total].filter(Boolean).join(". ");
   if (!offered) return <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>;
-  return <p className="text-sm font-medium text-text" data-testid="order-proposed">{t("proposed", { offered })}</p>;
+  return <SmallTitle data-testid="order-proposed">{t("proposed", { offered })}</SmallTitle>;
 }
 
 /** @param {{ order: any, hideStatus: boolean, onChanged: (order: any) => void }} props */
@@ -374,8 +376,7 @@ function OrderHead({ order, hideStatus, onChanged }) {
   );
 }
 
-const ROUND_ICON =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring";
+const ROUND_ICON = `tap-area ${iconLook("outline")}`;
 
 /** Phone and WhatsApp as two round icons, beside the next step. @param {{ order: any }} props */
 function ContactIcons({ order }) {
@@ -402,7 +403,7 @@ function ContactIcons({ order }) {
 // in its own cell div: the bar's divider (`[&>*+*]:border-s border-border`)
 // colours every side of a button's transparent border, so on a bare button it
 // drew a full box around «הערה פנימית» (design pass 10/12).
-const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center font-semibold aria-expanded:bg-background-alt";
+const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center aria-expanded:bg-background-alt";
 
 /**
  * One cell of the footer bar: what it opens is under the bar.

@@ -114,7 +114,7 @@ function DetailsForm({ details, onSaved, onCancel }) {
       <div>
         <Checkbox
           id={CONSENT_ID}
-          className="items-start text-sm text-text"
+          className="items-start"
           required
           invalid={Boolean(consentProblem)}
           aria-describedby={consentProblem ? `${CONSENT_ID}-error` : undefined}

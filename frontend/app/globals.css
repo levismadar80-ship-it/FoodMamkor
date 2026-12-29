@@ -20,6 +20,44 @@
   /* A browser never lets a fieldset be narrower than its fields, so one long
      field pushed the page off a phone with enlarged text (MEH-4467). */
   fieldset { min-width: 0; }
+  /* One keyboard ring for everything (MEH-4467, 28/12/2026): the same look as
+     .focus-ring, also for a plain link, which showed the browser's own black
+     line. Zero specificity: a control that draws its own ring keeps it. */
+  :where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid theme("ringColor.primary");
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px theme("colors.surface");
+  }
+  :where([class*="focus-visible:ring-"]):focus-visible { outline: none; }
+  /* One press for everything a finger can press (Sapir 28/12/2026, MEH-4467:
+     «why does the logo not answer the finger like the other buttons»). Tailwind
+     turns off the phone's own tap mark (-webkit-tap-highlight-color), so a
+     control with no press class of its own gave no sign at all. Here it comes
+     by itself: a pill or a circle shrinks as ui/Button does (.press below), all
+     else (a row, a card, words) dims. Under reduced motion both dim. Zero
+     specificity, and a control with `.press` or an `active:` class of its own is
+     left alone, and so is one inside a pill that answers for it
+     (`has-[:active]:`, the search bar and the bottom bar). Pressing a heart
+     inside a card does not press the card. A chosen box, a switch and a field
+     show the press by themselves.
+     `[class~=]`, not `.rounded-full`: Tailwind copies a rule of this layer once
+     for every variant of a class it names, and one copy does not parse.
+     Guard: __tests__/PressReactionGuard.test.js. */
+  :where(a[href], button, summary, [role="button"], [role="option"], label:has(input[type="file"])):where(:active):where(:not(:disabled, [aria-disabled="true"], [role="switch"], .press, [class*="active:"], [class*="has-[:active]"] *, :has(:is(a[href], button, [role="button"]):active))) {
+    opacity: 0.6;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(a[href], button):where([class~="rounded-full"]):where(:active):where(:not(:disabled, [aria-disabled="true"], [role="switch"], .press, [class*="active:"], [class*="has-[:active]"] *, :has(:is(a[href], button, [role="button"]):active))) {
+      opacity: 1;
+      scale: 0.97;
+    }
+    /* Keeps the full hit area while the pill is smaller, as .press does. */
+    :where(a[href], button):where([class~="rounded-full"]):where(:active):where(:not(:disabled, .press, [class*="active:"], [class*="has-[:active]"] *))::after {
+      content: "";
+      position: absolute;
+      inset: -3%;
+    }
+  }
 }
 
 /* MEH-4467 (Sapir 24/12/2026) — `text-xs`, the small step of the type scale:
@@ -1307,10 +1345,21 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     background: white !important;
     color: black !important;
   }
-  a[href]::after {
+  /* What floats over the page (the order bar, the map button, a message) would
+     be printed on top of the text of every sheet of paper. */
+  .fixed {
+    display: none !important;
+  }
+  .sticky {
+    position: static !important;
+  }
+  /* The address, only after a link inside a sentence that leads to another
+     site. After every link it pushed cards and buttons out of shape (MEH-4467). */
+  p a[href^="http"]::after {
     content: " (" attr(href) ")";
     font-size: 0.8em;
     color: #555;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -1865,6 +1914,11 @@ body:has([aria-modal="true"]:not(
    column, so the box is as wide as the wider of the two. The copy is generated
    content, so no text query or search finds it, and hidden, so it is not in
    the button's name. */
+@media (prefers-reduced-motion: reduce) {
+  .press:active {
+    opacity: 0.6;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .press:active {
     scale: 0.97;

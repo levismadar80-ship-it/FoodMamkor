@@ -19,6 +19,7 @@ import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import GroupIcon from "@/components/icons/GroupIcon";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
+import SmallTitle from "@/components/ui/SmallTitle";
 import Input from "@/components/ui/Input";
 import { NO_ICON, groupIcon, searchGroupIcons } from "@/lib/product-group-icons";
 
@@ -55,9 +56,9 @@ export function GroupIconSet({ group, onPick, t }) {
   const searching = query.trim() !== "";
   return (
     <div id={panelId(group)} role="group" aria-labelledby={heading} className="mt-2 border border-border rounded-md p-3 bg-surface-card" data-testid="product-group-icons">
-      <p id={heading} className="text-sm font-medium text-text mb-2">
+      <SmallTitle id={heading} className="mb-2">
         {t("group_icon_heading", { name: group.name })}
-      </p>
+      </SmallTitle>
       <label className="sr-only" htmlFor={searchId}>{t("group_icon_search")}</label>
       <Input
         id={searchId}
@@ -67,7 +68,6 @@ export function GroupIconSet({ group, onPick, t }) {
         autoComplete="off"
         onChange={(/** @type {any} */ e) => setQuery(e.target.value)}
         startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
-        className="text-base"
         data-testid="product-group-icon-search"
       />
       {/* Mounted before the first search, so a screen reader hears each change. */}

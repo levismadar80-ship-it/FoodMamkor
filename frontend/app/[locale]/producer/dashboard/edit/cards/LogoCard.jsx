@@ -21,8 +21,9 @@ import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import { useSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import FilePick from "@/components/ui/FilePick";
+import TextAction from "@/components/ui/TextAction";
 
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
@@ -83,26 +84,18 @@ export function LogoCard({ profile, onSave }) {
           <span className="w-16 h-16 rounded-full bg-primary/10 border border-border" aria-hidden="true" />
         )}
         <div className="flex flex-col items-start gap-1">
-          <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={upload}
-              disabled={busy}
-              data-testid="logo-input"
-            />
+          <FilePick onPick={upload} busy={busy} inputProps={{ "data-testid": "logo-input" }}>
             <span aria-live="polite">{busy ? t("uploading") : logoUrl ? t("replace_cta") : t("cta")}</span>
-          </label>
+          </FilePick>
           {logoUrl && !busy && (
-            <Pressable
+            <TextAction tone="muted"
               type="button"
               onClick={remove}
-              className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs text-fg-muted hover:text-text underline"
+              className="min-w-touch md:min-w-0"
               data-testid="logo-remove"
             >
               {t("remove_cta")}
-            </Pressable>
+            </TextAction>
           )}
         </div>
       </div>

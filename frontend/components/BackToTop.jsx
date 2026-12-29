@@ -151,6 +151,7 @@ export default function BackToTop() {
   return (
     <FloatingShape as={IconButton} position="fixed"
       type="button"
+      look="floating"
       onClick={handleClick}
       label={t("back_to_top")}
       data-testid="back-to-top"

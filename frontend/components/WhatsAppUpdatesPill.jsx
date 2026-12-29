@@ -5,6 +5,7 @@ import { ArrowUpLeft, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { trackContactClick } from "@/lib/contact-tracking";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { buttonLook } from "@/components/ui/button-look";
 
 /**
  * Module:   WhatsAppUpdatesPill
@@ -25,12 +26,8 @@ import ExternalLink from "@/components/ui/ExternalLink";
  * History:  MEH-2626 (creation).
  */
 
-// REUSES: frontend/components/MiniMap.jsx:618 — the Waze/Google nav pill,
-// class for class, except `flex-1 flex` → `inline-flex`: those two pills share
-// a row, this one stands alone and must hug its label rather than stretch.
-const PILL =
-  "inline-flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
-
+// REUSES: the Waze/Google nav pill (NavAppGlyphs MiniMapNavRow): the same
+// buttonLook; it stands alone, so it hugs its label rather than stretch.
 /** Trimmed link, or null when the business has none. */
 export function whatsappUpdatesHref(producer) {
   const v = producer?.whatsapp_group?.trim();
@@ -47,7 +44,7 @@ export default function WhatsAppUpdatesPill({ producer, className = "" }) {
       newTab
       data-testid="whatsapp-updates-pill"
       onClick={() => trackContactClick(producer.id, "whatsapp_group")}
-      className={`${PILL} ${className}`}
+      className={`${buttonLook("outlined", "sm")} ${className}`}
     >
       {/* The logo is the only green thing on the pill; the text stays text. */}
       <WhatsappLogo size={18} weight="fill" className="text-whatsapp shrink-0" aria-hidden="true" />

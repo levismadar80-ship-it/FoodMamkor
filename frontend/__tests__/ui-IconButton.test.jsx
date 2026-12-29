@@ -6,6 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createRef } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import IconButton from "@/components/ui/IconButton";
+import { chipLook } from "@/components/ui/chip-look";
 
 describe("ui/IconButton", () => {
   it("is named by its label, so a screen reader reads more than an icon", () => {
@@ -55,5 +56,16 @@ describe("ui/IconButton", () => {
     render(<IconButton label="סגירה" aria-label="x" />);
     expect(screen.getByRole("button", { name: "סגירה" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "x" })).toBeNull();
+  });
+
+  it("a look from the closed set draws the circle; className adds only the place", () => {
+    render(<IconButton label="שליחה" look="solid" className="ms-2" />);
+    expect(screen.getByRole("button", { name: "שליחה" })).toHaveClass("tap-area", "rounded-full", "bg-primary", "ms-2");
+  });
+
+  it("a chip has one look per kind of choice", () => {
+    expect(chipLook(true)).toContain("bg-primary");
+    expect(chipLook(false)).not.toContain("bg-primary");
+    expect(chipLook(true, "answer")).toContain("bg-green-50");
   });
 });

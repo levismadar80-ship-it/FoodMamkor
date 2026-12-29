@@ -1,8 +1,10 @@
 // @ts-check
 "use client";
 
+import Pressable from "@/components/ui/Pressable";
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect, useRef, useState } from "react";
-import { BellRinging, X } from "@phosphor-icons/react";
+import { BellRinging } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
@@ -12,11 +14,11 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse as WaitlistOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
-import Pressable from "@/components/ui/Pressable";
-import IconButton from "@/components/ui/IconButton";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -159,11 +161,10 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       <p data-testid="delivery-waitlist" data-phase="idle">
         <Pressable
           ref={ctaRef}
-          type="button"
           onClick={() => setPhase("open")}
           data-testid="delivery-waitlist-cta"
           aria-describedby={describedBy}
-          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className={`${buttonLook("outlined", "sm")} w-full sm:w-auto`}
         >
           <BellRinging
             size={16}
@@ -188,14 +189,13 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       {/* MEH-3044: the open form had no way back (Sapir 13/11). × at the
           inline END of the label row (rtl.md, MEH-2038), 44px target. */}
       <div className="flex items-center justify-between gap-2">
-        <label
+        <FieldLabel
           htmlFor={inputId}
-          className="block text-sm font-medium text-text"
+          className="block"
         >
           {t("email_label")}
-        </label>
-        <IconButton
-          type="button"
+        </FieldLabel>
+        <CloseButton
           onClick={() => {
             setError("");
             refocusRef.current = true;
@@ -204,10 +204,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           disabled={phase === "busy"}
           label={tCommon("close")}
           data-testid="delivery-waitlist-close"
-          className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <X size={18} aria-hidden="true" />
-        </IconButton>
+        />
       </div>
       {/* MEH-3123: the typo hint sits under the FIELD. */}
       <div className="flex flex-col gap-1">
@@ -232,7 +229,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           so nobody thinks the box alone hands her email to the business.
           Above the button (24/12/2026): under it people sent before seeing it. */}
       <Checkbox
-        className="mt-2 flex items-start gap-2 text-sm text-text"
+        className="mt-2 flex items-start gap-2"
         boxClassName="mt-0.5"
         id={hostId}
         checked={wantsToHost}

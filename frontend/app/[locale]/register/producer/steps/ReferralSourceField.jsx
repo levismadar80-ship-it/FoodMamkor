@@ -8,6 +8,7 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { REFERRAL_SOURCE_KEYS } from "../registerProducerShared";
 import SHARED from "@/lib/server-constants.json";
 
@@ -21,12 +22,12 @@ export default function ReferralSourceField({ form, set, setAndSave, t }) {
       MEH-2183: OPTIONAL — leaving it empty no longer blocks submit.  */
   return (
     <div data-testid="register-referral-source-block">
-      <label
+      <FieldLabel
         htmlFor="register-referral-source"
-        className="block text-sm font-medium text-text mb-1 text-start"
+        className="block mb-1"
       >
         {t("auth.register.producer.fields.referral_source.label")}
-      </label>
+      </FieldLabel>
       {/* MEH-2183: the field is optional now that the submit gate is
           gone. Class recipe mirrors the address_optional_hint paragraph
           (:1203) — the repo's established optional-field hint. */}

@@ -18,7 +18,7 @@
  */
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -27,6 +27,7 @@ import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import StatePill from "@/components/ui/StatePill";
 
 const REASONS = [
   "phone", "email", "instagram", "website", "facebook", "name_city", "name_contains_city",
@@ -42,7 +43,6 @@ export function DraftTwinNotice({ producer, onMerged }) {
   const tCommon = useTranslations("admin.common");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const titleId = useId(); // both rows of a pair can be on screen
   const twin = producer.draft_twin;
   if (!twin || typeof twin !== "object") return null;
 
@@ -78,9 +78,9 @@ export function DraftTwinNotice({ producer, onMerged }) {
 
   return (
     <div data-testid="draft-twin" className="flex flex-col items-start gap-1 max-w-xs">
-      <span className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-compact font-medium">
+      <StatePill tone="warning">
         {isDraftRow ? t("tag_on_draft") : t("tag_on_owner")}
-      </span>
+      </StatePill>
       <span className="text-xs text-muted" data-testid="draft-twin-detail">
         {otherName} · {reasons}
       </span>
@@ -91,23 +91,20 @@ export function DraftTwinNotice({ producer, onMerged }) {
           column 140px wide on a phone. */}
       <Dialog
         open={confirming}
-        labelledBy={titleId}
+        title={
+          // One name when both rows carry it; both when they differ.
+          twin.draft_name === twin.target_name
+            ? t("question", { own: twin.target_name })
+            : t("question_named", { draft: twin.draft_name, own: twin.target_name })
+        }
         size="sm"
         dismissible={!busy}
         onClose={() => setConfirming(false)}
         className="space-y-4"
       >
-        <div className="space-y-2">
-          <p id={titleId} className="font-medium text-base [overflow-wrap:anywhere]">
-            {/* One name when both rows carry it; both when they differ. */}
-            {twin.draft_name === twin.target_name
-              ? t("question", { own: twin.target_name })
-              : t("question_named", { draft: twin.draft_name, own: twin.target_name })}
-          </p>
-          <p className="text-sm text-fg-muted">{t("confirm")}</p>
-        </div>
+        <p className="text-sm text-fg-muted">{t("confirm")}</p>
         <ActionRow>
-          <Button variant="primary" loading={busy} disabled={busy} onClick={merge}>
+          <Button variant="danger" loading={busy} disabled={busy} onClick={merge}>
             {t("confirm_yes")}
           </Button>
           <Button variant="outlined" data-autofocus disabled={busy} onClick={() => setConfirming(false)}>

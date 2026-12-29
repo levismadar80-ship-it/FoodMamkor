@@ -13,6 +13,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { JOIN_TYPES, joinTypePath } from "@/lib/join-types";
+import { chipLook } from "@/components/ui/chip-look";
 
 /** @param {{ current?: string, align?: "center" | "start" }} props  the slug of the page it sits on */
 export default function JoinTypeLinks({ current, align = "center" } = {}) {
@@ -30,7 +31,7 @@ export default function JoinTypeLinks({ current, align = "center" } = {}) {
           <li key={type.slug}>
             <Link
               href={joinTypePath(type.slug)}
-              className="inline-flex min-h-touch items-center rounded-full border border-border bg-surface px-4 text-sm font-medium text-text transition-colors duration-fast ease-quart hover:border-primary aria-[current=page]:border-primary aria-[current=page]:text-primary focus-ring"
+              className={chipLook(type.slug === current)}
               aria-current={type.slug === current ? "page" : undefined}
               data-testid="join-type-link"
             >

@@ -21,6 +21,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
+import StatNumber from "@/components/ui/StatNumber";
+import ProgressBar from "@/components/ui/ProgressBar";
 
 // The backend's family for everything it could not name.
 const OTHER = "Other";
@@ -74,16 +76,14 @@ export default function AiAppearancesCard({ appearances, period }) {
       tooltip={t("tooltip")}
       windowLabel={window === "last_7d" ? tk("window_7d") : ts("window_30d")}
     >
-      <dl className={`grid grid-cols-2 gap-x-3 ${rows.length > 0 ? "mb-4" : ""}`}>
+      <div className={`grid grid-cols-2 gap-x-3 ${rows.length > 0 ? "mb-4" : ""}`}>
         <div className="rounded-md bg-background-alt p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-shown">
-          <dt className="text-xs text-fg-muted">{t("shown")}</dt>
-          <dd className="text-2xl font-bold tabular-nums text-text">{fmt.format(data.shown)}</dd>
+          <StatNumber as="dl" className="row-span-2 grid grid-rows-subgrid" label={t("shown")} value={fmt.format(data.shown)} />
         </div>
         <div className="rounded-md bg-background-alt p-3 grid grid-rows-subgrid row-span-2 gap-y-0" data-testid="insights-ai-appearances-opened">
-          <dt className="text-xs text-fg-muted">{t("opened")}</dt>
-          <dd className="text-2xl font-bold tabular-nums text-text">{fmt.format(data.opened)}</dd>
+          <StatNumber as="dl" className="row-span-2 grid grid-rows-subgrid" label={t("opened")} value={fmt.format(data.opened)} />
         </div>
-      </dl>
+      </div>
       {rows.length > 0 && <p className="text-xs font-medium text-fg-muted mb-2">{t("by_assistant")}</p>}
       <ul className="space-y-2">
         {rows.map((a) => (
@@ -92,12 +92,7 @@ export default function AiAppearancesCard({ appearances, period }) {
               <span dir="auto">{a.name === OTHER ? t("other") : a.name}</span>
               <span className="tabular-nums font-semibold">{fmt.format(a.shown)}</span>
             </div>
-            <div className="mt-1 h-1.5 rounded-full bg-background-alt" aria-hidden="true">
-              <div
-                className="h-1.5 rounded-full bg-primary"
-                style={{ width: `${Math.max(4, Math.round((a.shown / max) * 100))}%` }}
-              />
-            </div>
+            <ProgressBar className="mt-1" value={Math.max(4, Math.round((a.shown / max) * 100))} />
             {a.opened > 0 && (
               <p className="mt-1 text-xs text-fg-muted">{t("opened_count", { count: a.opened })}</p>
             )}

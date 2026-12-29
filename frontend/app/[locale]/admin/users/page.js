@@ -17,6 +17,8 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonTable } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import EmailAddress from "@/components/ui/EmailAddress";
+import { splitQuestion } from "@/lib/split-question";
 import Input from "@/components/ui/Input";
 import { showToast } from "@/lib/toast";
 import PageTitle from "@/components/ui/PageTitle";
@@ -25,6 +27,30 @@ import Pressable from "@/components/ui/Pressable";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
 import Pagination from "@/components/Pagination";
+import { linkLook } from "@/components/ui/link-look";
+
+/** The delete question as a title: the address moves to a line of its own
+ *  rather than break at a «-». @param {{ text: string, email: string }} props */
+function WithEmail({ text, email }) {
+  // The last one: a user whose name is their address has it twice.
+  const at = email ? text.lastIndexOf(email) : -1;
+  if (at < 0) return text;
+  const before = text.slice(0, at);
+  const after = text.slice(at + email.length);
+  return (
+    <>
+      {before}
+      <EmailAddress email={email} className="inline-block max-w-full" />
+      {after}
+    </>
+  );
+}
+
+/** The words of the open question. @param {(key: string, values?: object) => string} t */
+function confirmWords(t, confirm) {
+  if (!confirm) return "";
+  return t(`users.confirm.${confirm.action}`, { name: confirm.userName, email: confirm.userEmail });
+}
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -172,6 +198,8 @@ export default function AdminUsersPage() {
     setPage(1);
   };
 
+  const [question, after] = splitQuestion(confirmWords(t, confirm));
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -302,7 +330,7 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")} data-empty={u.favorites_count ? undefined : ""}>
-                      <Pressable data-testid="admin-user-favorites" onClick={() => toggleExpand(u)} className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
+                      <Pressable data-testid="admin-user-favorites" onClick={() => toggleExpand(u)} className={`${linkLook("inherit")} inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8`}>
                         {u.favorites_count}
                         <Heart size={14} weight="fill" className="text-danger-500" aria-hidden="true" />
                       </Pressable>
@@ -438,22 +466,16 @@ export default function AdminUsersPage() {
         // Escape / overlay click stay guarded while the change is in flight.
         <Dialog
           labelledBy="role-confirm-title"
+          title={<WithEmail text={question} email={confirm.userEmail} />}
           size="sm"
           dismissible={!isBusy(confirmKey(confirm))}
           onClose={() => setConfirm(null)}
           className="space-y-4"
         >
-            <p id="role-confirm-title" className="font-medium text-base">
-              {confirm.action === "delete"
-                ? t("users.confirm.delete", { name: confirm.userName, email: confirm.userEmail })
-                : confirm.action === "promote"
-                  ? t("users.confirm.promote", { name: confirm.userName })
-                  : t("users.confirm.demote", { name: confirm.userName })}
-            </p>
+            {after && <p className="text-sm text-fg-muted">{after}</p>}
             <ActionRow>
               <Button
                 variant={confirm.action === "promote" ? "primary" : "danger"}
-                size="sm"
                 disabled={isBusy(confirmKey(confirm))}
                 onClick={() =>
                   confirm.action === "delete"
@@ -474,7 +496,7 @@ export default function AdminUsersPage() {
                   ambiguous dismissal (Escape), not on the deliberate one. */}
               <Button data-autofocus
                 onClick={() => setConfirm(null)}
-                variant="outlined" size="sm"
+                variant="outlined"
               >
                 {t("common.cancel")}
               </Button>

@@ -98,7 +98,7 @@ export default function MyOrdersRow({ row }) {
       <Link href={row.href} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-touch hover:bg-background" data-testid="my-orders-row" data-kind={row.kind}>
         {/* MEH-4066: the business's first photo, or its initial on a tint.
             Decorative: the business is named in the row's text. */}
-        <ProductThumb src={row.image} name={row.business || title} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
+        <ProductThumb src={row.image} name={row.business || title} px={THUMB_PX} className="w-14 h-14" initialClassName="text-xl" decorative />
         {/* Under the picture when the text is enlarged and a badge no longer fits beside it. */}
         <span className="flex flex-col gap-1 min-w-[min(100%,8rem)] flex-1">
           <span className="text-text font-medium truncate own-direction" data-testid="my-orders-row-title">{title}</span>

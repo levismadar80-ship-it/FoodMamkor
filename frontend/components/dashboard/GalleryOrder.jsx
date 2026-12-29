@@ -21,6 +21,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
+import { rowListLook } from "@/components/ui/row-list-look";
 
 const ICON_BTN =
   "inline-flex items-center justify-center w-11 h-11 rounded-sm text-fg-muted hover:text-text hover:bg-black/5 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -90,7 +91,7 @@ export default function GalleryOrder({ images, onChange, onDone, onCancel, busy 
         onReorder={(next) => onChange(next.map(urlOf))}
         tabIndex={-1}
         aria-label={t("reorder.list_aria")}
-        className="focus:outline-none max-w-md divide-y divide-border border-y border-border"
+        className={`focus:outline-none max-w-md ${rowListLook("lines")}`}
       >
         {keys.map((key, index) => (
           <GalleryOrderRow key={key} id={key} index={index} last={keys.length - 1} onMove={move} busy={busy} />

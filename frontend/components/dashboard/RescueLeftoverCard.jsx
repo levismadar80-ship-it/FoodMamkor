@@ -22,6 +22,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
+import Divided from "@/components/ui/Divided";
 import { leftoverGroupUrl } from "@/lib/rescue";
 import { shareOrCopyText } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
@@ -64,7 +65,7 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
           {t("leftover_link")}
         </ExternalLink>
       </div>
-      <div className="border-t border-border pt-3">
+      <Divided>
         {donated > 0 ? (
           <p className="text-sm text-text" data-testid="rescue-leftover-done">
             {t("leftover_done", { count: donated })}{" "}
@@ -87,7 +88,7 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
           </div>
         )}
         <RescueNotice notice={notice} at="leftover" />
-      </div>
+      </Divided>
     </section>
   );
 }

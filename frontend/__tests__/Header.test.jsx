@@ -772,9 +772,9 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     for (const gone of ["rounded-full", "shadow-lg", "max-w-[92vw]", "border", "md:rounded-none", "md:shadow-none"]) {
       expect(cls).not.toContain(gone);
     }
-    expect(cls).toEqual(expect.arrayContaining(["w-full", "max-w-none", "gap-[8px]", "md:bg-background"]));
+    expect(cls).toEqual(expect.arrayContaining(["w-full", "max-w-none", "gap-2", "md:bg-background"]));
     // The page's own 16px gutter and the clear 1px are on the shell, phone only.
-    expect(chrome).toHaveClass("px-[16px]", "py-2", "border-b", "border-transparent", "md:border-b-0");
+    expect(chrome).toHaveClass("px-4", "py-2", "border-b", "border-transparent", "md:border-b-0");
     expect(cls).not.toContain("px-6");
     expect(cls).not.toContain("gap-8");
   });

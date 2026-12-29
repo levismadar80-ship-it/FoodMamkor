@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { catalogDraft, planDelivery } from "@/lib/menu-delivery";
 import { formatPrice } from "@/lib/utils";
 import { deliveryDraftPatch } from "./DeliveryFill";
@@ -40,7 +41,7 @@ export default function DeliveryFromCatalog({ rows, form, set }) {
   const suggest = (cities) => suggestZoneName(cities, (key, v) => t(`zone_name_suggest_${key}`, v));
   return (
     <section data-testid="delivery-catalog" className="mb-4 space-y-2 rounded-md border border-primary/30 bg-primary/5 p-3">
-      <p className="text-sm font-semibold text-text">{t("catalog_title")}</p>
+      <SmallTitle>{t("catalog_title")}</SmallTitle>
       {canAdd && <p className="text-xs text-fg-muted">{t("catalog_intro")}</p>}
       <ul className="space-y-1 text-sm">
         {plan.map((r) => (

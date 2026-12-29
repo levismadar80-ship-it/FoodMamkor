@@ -13,6 +13,7 @@
  *           __tests__/HandWrittenRatchet.test.js (no new raw field).
  * History:  MEH-3136 (creation).
  */
+import FieldLabel from "./FieldLabel";
 
 /**
  * Padding + text size per size. `md` is the 44px field (used here only for an
@@ -69,14 +70,14 @@ export function FieldShell({ id, label, required = false, message, describedById
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={id} className="text-sm font-medium text-text">
+        <FieldLabel htmlFor={id}>
           {label}
           {required && (
             <span className="text-error" aria-hidden="true">
               {" *"}
             </span>
           )}
-        </label>
+        </FieldLabel>
       )}
       {children}
       {message && (

@@ -73,7 +73,7 @@ function Rows({ items, id }) {
     <ul id={id} className="border-t border-border">
       {items.map((item) => (
         <li key={item.href} className="border-b border-border last:border-b-0">
-          <Link href={item.href} className={`flex items-center gap-3 py-3 ps-[3.25rem] pe-4 min-h-touch hover:bg-background ${FOCUS}`}>
+          <Link href={item.href} className={`flex items-center gap-3 py-3 ps-12 pe-4 min-h-touch hover:bg-background ${FOCUS}`}>
             <span className="block flex-1 min-w-0">
               <span className="block font-semibold">{item.title}<NewToolPill href={item.href} /></span>
               <span className="block text-sm text-fg-muted">{item.sub}</span>

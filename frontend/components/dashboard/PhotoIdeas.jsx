@@ -35,14 +35,14 @@ export default function PhotoIdeas({ profile, count }) {
   return (
     <div className="mt-3" data-testid={thin ? "photo-ideas" : "photo-tips"}>
       {thin && (
-        <Heading level={3} size={5} id="photo-ideas-title" className="mb-1 text-fg">
+        <Heading level={3} size={5} id="photo-ideas-title" className="mb-1">
           {t("ideas.title")}
         </Heading>
       )}
       <ul aria-labelledby={thin ? "photo-ideas-title" : undefined} className="space-y-1 text-xs text-fg-muted">
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-1.5">
-            <span aria-hidden="true" className="mt-[5px] w-1 h-1 rounded-full bg-primary shrink-0" />
+            <span aria-hidden="true" className="mt-1.5 w-1 h-1 rounded-full bg-primary shrink-0" />
             {line}
           </li>
         ))}

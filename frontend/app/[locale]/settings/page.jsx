@@ -45,12 +45,13 @@ import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
-import Pressable from "@/components/ui/Pressable";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import FieldLabel from "@/components/ui/FieldLabel";
+import PhoneField from "@/components/ui/PhoneField";
 
 const WRONG_PASSWORD = 403;
 
@@ -340,9 +341,9 @@ export function ProfileTab() {
           required
         />
         <div>
-          <label htmlFor="profile-city" className="block text-sm font-medium mb-1">
+          <FieldLabel htmlFor="profile-city" className="block mb-1">
             {t("field_city_label")} <OptionalMark />
-          </label>
+          </FieldLabel>
           <CitySearch
             id="profile-city"
             value={city}
@@ -379,9 +380,8 @@ export function ProfileTab() {
         {/* MEH-1145 Wave E3: plain tel field → ui/Input; the optional-suffix
             label passes as a node and the hint folds into helperText (wired to
             aria-describedby, start-aligned = right in RTL — same as before). */}
-        <Input
+        <PhoneField
           id="profile-phone"
-          type="tel"
           autoComplete="tel"
           label={
             <>
@@ -595,12 +595,12 @@ function PasswordChangeCard({ isOAuth, provider }) {
             "נבדק בשרת" pending tile because reuse-vs-current_hash is
             enforced inside the change_password handler (server-only). */}
         <div>
-          <label htmlFor="pw-new" className="block text-sm font-medium mb-1">
+          <FieldLabel htmlFor="pw-new" className="block mb-1">
             {tReset("password_aria")}{" "}
             <span className="text-error" aria-hidden="true">
               *
             </span>
-          </label>
+          </FieldLabel>
           <PasswordInput
             id="pw-new"
             name="new"
@@ -690,16 +690,18 @@ function LogoutAllDevicesCard() {
           <p className="text-sm text-fg-muted">{t("body")}</p>
         </div>
         {!confirming && (
-          <Pressable
+          <Button
             type="button"
+            variant="dangerOutlined"
+            size="sm"
             onClick={() => {
               setDone(false);
               setConfirming(true);
             }}
-            className="mt-4 md:mt-0 shrink-0 min-h-touch border border-warning-700 text-warning-700 px-5 py-2 rounded-full text-sm font-medium hover:bg-warning-50 transition"
+            className="mt-4 md:mt-0 shrink-0"
           >
             {t("heading")}
-          </Pressable>
+          </Button>
         )}
       </div>
 

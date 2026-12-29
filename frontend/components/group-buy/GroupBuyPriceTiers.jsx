@@ -13,6 +13,7 @@
 import { useTranslations } from "next-intl";
 import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /** @param {unknown} value */
 const hasValue = (value) => value !== null && value !== undefined;
@@ -26,16 +27,16 @@ export default function GroupBuyPriceTiers({ gb, showNext = true }) {
   const finalPrice = hasValue(gb.final_price_per_unit) ? Number(gb.final_price_per_unit) : null;
   if (finalPrice !== null) {
     return (
-      <p className="mt-3 text-sm font-semibold text-text" data-testid="group-buy-final-price">
+      <SmallTitle className="mt-3" data-testid="group-buy-final-price">
         {t("tiers_final_price", { price: formatPrice(finalPrice) })}
-      </p>
+      </SmallTitle>
     );
   }
   const current = hasValue(gb.current_unit_price) ? Number(gb.current_unit_price) : null;
   const next = gb.next_tier;
   return (
     <div className="mt-3 rounded-lg border border-border px-3 py-2.5" data-testid="group-buy-tiers">
-      <p className="text-sm font-semibold text-text">{t("tiers_title")}</p>
+      <SmallTitle>{t("tiers_title")}</SmallTitle>
       <ul className="mt-1 space-y-0.5 text-sm">
         {tiers.map((tier) => {
           // One row at most: the server keeps tier prices strictly falling and

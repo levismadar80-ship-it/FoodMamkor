@@ -46,6 +46,7 @@ import MyOrdersRow from "./MyOrdersRow";
 import GuestOrdersByPhone from "./GuestOrdersByPhone";
 import PageTitle from "@/components/ui/PageTitle";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
+import RowList from "@/components/ui/RowList";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -89,9 +90,9 @@ function OrdersSection({ title, rows, testId }) {
   return (
     <section className="mb-6" data-testid={testId}>
       <SectionHeading size="tool" className="mb-2">{title}</SectionHeading>
-      <ul className="divide-y divide-border bg-surface border border-border rounded-md" data-testid="my-orders-list">
+      <RowList edge="box" data-testid="my-orders-list">
         {rows.map((row) => <MyOrdersRow key={`${row.kind}-${row.id}`} row={row} />)}
-      </ul>
+      </RowList>
     </section>
   );
 }

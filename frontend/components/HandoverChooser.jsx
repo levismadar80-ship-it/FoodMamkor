@@ -23,15 +23,16 @@
  *           cold-read test).
  */
 
-import { useId, useMemo, useState } from "react";
+import CloseButton from "@/components/ui/CloseButton";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { X } from "@phosphor-icons/react";
 import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
+import { choiceRowLook } from "@/components/ui/choice-row-look";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { handoverOptions } from "@/lib/handover-options";
 // eslint-disable-next-line structural/saved-city-render -- only inside the WhatsApp message; the rows and their count do not read it (handoverOptions.test.js)
 import { useUserCityInRender } from "@/lib/use-user-city";
@@ -152,7 +153,6 @@ export function useHandoverChoice(producer, enabled = true) {
 function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
   const t = useTranslations("handover_choice");
   const tSheet = useTranslations("producer.detail.order_sheet");
-  const titleId = useId();
   /** @param {HandoverOption | null} o */
   const go = (o) => {
     const href = hrefOf(o);
@@ -160,13 +160,13 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
     if (href) window.location.assign(href);
   };
   return (
-    <Dialog onClose={onClose} labelledBy={titleId} size="sm" testId="handover-dialog">
-      <div className="flex items-start justify-between gap-3 mb-1">
-        <Heading level={2} variant="sans" id={titleId} className="!text-lg">{t(titleKey(options))}</Heading>
-        <IconButton label={tSheet("close")} onClick={onClose} className="text-fg-muted">
-          <X size={20} aria-hidden="true" />
-        </IconButton>
-      </div>
+    <Dialog
+      onClose={onClose}
+      title={t(titleKey(options))}
+      titleEnd={<CloseButton label={tSheet("close")} onClick={onClose} />}
+      size="sm"
+      testId="handover-dialog"
+    >
       <p className="text-sm text-fg-muted mb-3">{t("sub")}</p>
       <ul className="space-y-2 max-h-[55vh] overflow-y-auto">
         {options.map((o) => (
@@ -200,17 +200,17 @@ function OptionRow({ option, date, onPick }) {
           ? t("delivery_city", place)
           : tSheet("delivery");
   return (
-    <Button
-      variant="secondary"
+    <Pressable
+      type="button"
       onClick={onPick}
-      className="w-full justify-start text-start py-2.5"
+      className={`${choiceRowLook} w-full text-start`}
       data-testid="handover-option"
     >
-      <Icon size={20} className="shrink-0 text-primary" aria-hidden="true" />
-      <span className="flex flex-col">
-        <span className="font-semibold text-text">{name}</span>
-        {date && <span className="text-sm text-primary font-normal">{date}</span>}
+      <Icon size={24} className="shrink-0 text-primary" aria-hidden="true" />
+      <span>
+        <SmallTitle as="span" className="block">{name}</SmallTitle>
+        {date && <span className="block text-xs text-fg-muted">{date}</span>}
       </span>
-    </Button>
+    </Pressable>
   );
 }

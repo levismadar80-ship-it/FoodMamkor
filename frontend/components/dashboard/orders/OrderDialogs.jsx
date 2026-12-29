@@ -18,7 +18,6 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
-import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
@@ -68,9 +67,10 @@ function useAction({ order, onDone, forget }) {
   return /** @type {const} */ ([busy, error, run]);
 }
 
-/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string }} props */
 // MEH-4467: each dialog names its own send button (what pressing it does); «שליחה» is only the fallback.
-function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel }) {
+/** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string, danger?: boolean }} props
+ *   danger: the action cannot be taken back. */
+function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel, danger = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const tCommon = useTranslations("common");
   const submit = (/** @type {any} */ e) => {
@@ -78,13 +78,12 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
     onSubmit(e);
   };
   return (
-    <Dialog mobileSheet labelledBy={id} size="sm" as="form" onSubmit={submit} onClose={onClose} testId={id}>
+    <Dialog mobileSheet labelledBy={id} title={title} size="sm" as="form" onSubmit={submit} onClose={onClose} testId={id}>
       <div className="space-y-4">
-        <Heading level={2} size={3} id={id}>{title}</Heading>
         {children}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
-          <Button type="submit" loading={busy}>{submitLabel ?? t("send")}</Button>
+          <Button type="submit" variant={danger ? "danger" : "primary"} loading={busy}>{submitLabel ?? t("send")}</Button>
           <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
@@ -111,19 +110,23 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-confirm-dialog" title={title} submitLabel={t("confirm")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
-      {needsHour && (
-        <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-handover-time" />
-      )}
+      {/* The price first: it stands under the title that names it. */}
       {order.has_estimate && (
         <Input
-          label={<>{priceTitle} <OptionalMark /></>}
+          aria-labelledby="order-confirm-dialog"
           startAdornment={MARKET.currencySymbol}
           inputMode="decimal"
           dir="ltr"
           value={price}
           onChange={(/** @type {any} */ e) => setPrice(e.target.value)}
-          helperText={t("final_price_help", { max: shekelsText(order.estimated_total_agorot) })}
+          helperText={<><OptionalMark /> {t("final_price_help", { max: shekelsText(order.estimated_total_agorot) })}</>}
         />
+      )}
+      {needsHour && (
+        <TimeOfDaySelect
+          // Without an estimate this is the only field, and the title names it.
+          {...(order.has_estimate ? { label: t("handover_time") } : { ariaLabel: title })}
+          value={handover} onChange={setHandover} optional required testId="order-handover-time" />
       )}
     </FormDialog>
   );
@@ -153,9 +156,9 @@ export function DeclineDialog({ order, onClose, onDone }) {
     run({ action: "decline", body });
   };
   return (
-    <FormDialog id="order-decline-dialog" title={t("decline_title")} submitLabel={t("decline")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+    <FormDialog id="order-decline-dialog" danger title={t("decline_title")} submitLabel={t("decline")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       <Select
-        label={t("decline_title")}
+        aria-labelledby="order-decline-dialog"
         value={reason}
         onChange={(/** @type {any} */ e) => {
           setText({ reason: e.target.value, other });
@@ -276,7 +279,7 @@ export function CancelDialog({ order, onClose, onDone }) {
   const [busy, error, run] = useAction({ order, onDone, forget });
   const submit = () => run({ action: "cancel", body: note.trim() ? { note: note.trim() } : {} });
   return (
-    <FormDialog id="order-cancel-dialog" title={t("cancel_title")} submitLabel={t("cancel")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
+    <FormDialog id="order-cancel-dialog" danger title={t("cancel_title")} submitLabel={t("cancel")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
       {/* MEH-4200: the site sends nothing about an order the business added. */}
       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("cancel_lead")}</p>}
       <Textarea label={t("cancel_note")} value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
@@ -298,6 +301,7 @@ export function NoShowDialog({ order, onClose, onDone }) {
   return (
     <FormDialog
       id="order-no-show-dialog"
+      danger
       title={t("no_show_title")}
       submitLabel={t("no_show_confirm")}
       busy={busy}

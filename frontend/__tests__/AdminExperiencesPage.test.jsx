@@ -67,7 +67,6 @@ vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
 }));
 
-vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...p }) => (
     <a href={typeof href === "string" ? href : "#"} {...p}>

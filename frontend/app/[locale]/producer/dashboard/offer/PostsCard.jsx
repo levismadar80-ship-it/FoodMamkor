@@ -32,12 +32,18 @@ import { parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import FieldLabel from "@/components/ui/FieldLabel";
+import Divided from "@/components/ui/Divided";
+import RowList from "@/components/ui/RowList";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json"; // MEH-4443
 import { SkeletonRows } from "@/components/Skeleton";
+import FilePick from "@/components/ui/FilePick";
+import TextAction from "@/components/ui/TextAction";
 
 // The server's POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py), generated into server-constants.json (MEH-4443): the server
@@ -155,9 +161,9 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       ) : (
         <div className="space-y-3">
           <div>
-            <label htmlFor={bodyId} className="text-sm font-medium block mb-1.5">
+            <FieldLabel htmlFor={bodyId} className="block mb-1.5">
               {t("body_label")}
-            </label>
+            </FieldLabel>
             <Textarea
               id={bodyId}
               rows={3}
@@ -191,19 +197,11 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                 data-testid="posts-image-preview"
               />
             )}
-            <label className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition">
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={upload}
-                disabled={uploading || publishing}
-                data-testid="posts-image-input"
-              />
+            <FilePick onPick={upload} busy={uploading} disabled={publishing} inputProps={{ "data-testid": "posts-image-input" }}>
               <span aria-live="polite">
                 {uploading ? tDash("images.uploading") : imageUrl ? tDash("owner_story.photo_replace_cta") : t("image_cta")}
               </span>
-            </label>
+            </FilePick>
             {imageUrl && !uploading && (
               <Pressable
                 type="button"
@@ -272,15 +270,10 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <div className="pt-2 border-t border-border">
+      <Divided>
         <Heading level={3} size={4} className="mb-2">{t("list_heading")}</Heading>
         {loadError && (
-          <div className="flex items-center gap-3" data-testid="posts-load-error">
-            <p className="text-sm text-fg-muted">{t("load_error")}</p>
-            <Button variant="outlined" size="sm" onClick={load}>
-              {tDash("section_errors.retry_cta")}
-            </Button>
-          </div>
+          <ListLoadError inline message={t("load_error")} onRetry={load} testId="posts-load-error" />
         )}
         {!loadError && posts === null && <SkeletonRows count={2} lines={2} label={t("loading")} />}
         {!loadError && posts?.length === 0 && (
@@ -289,7 +282,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
           </p>
         )}
         {!loadError && posts && posts.length > 0 && (
-          <ul className="divide-y divide-border" data-testid="posts-list">
+          <RowList data-testid="posts-list">
             {posts.map((post) => (
               <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
                 {post.image_url && (
@@ -314,30 +307,30 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                       >
                         {t("delete_confirm_cta")}
                       </Button>
-                      <Pressable
+                      <Button
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="text-xs text-fg-muted underline min-h-touch min-w-touch"
+                        variant="text" size="sm"
                       >
                         {tCancel("cancel")}
-                      </Pressable>
+                      </Button>
                     </>
                   ) : (
-                    <Pressable
+                    <TextAction tone="muted"
                       type="button"
                       onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
+                      className="min-w-touch"
                       data-testid="posts-delete"
                     >
                       {tDash("manage_events.action_delete")}
-                    </Pressable>
+                    </TextAction>
                   )}
                 </div>
               </li>
             ))}
-          </ul>
+          </RowList>
         )}
-      </div>
+      </Divided>
     </div>
   );
 }

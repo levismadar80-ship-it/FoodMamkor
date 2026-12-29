@@ -58,7 +58,7 @@ describe("RegistrationCta — by method", () => {
     expect(a.textContent).toBe(C.phone);
   });
 
-  it("external_url → «להרשמה ←» to the owner's link; none without a link", () => {
+  it("external_url → «להרשמה» to the owner's link; none without a link", () => {
     const { unmount } = cta({ method: "external_url", url: "https://example.com/t" });
     const a = screen.getByTestId("registration-external");
     expect(a.textContent).toBe(C.external);

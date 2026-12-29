@@ -2,8 +2,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useBusyRetry } from "@/lib/use-busy-retry";
-import Button from "@/components/ui/Button";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /**
  * AdminLoadError — a failed admin fetch, rendered as a failure.
@@ -30,23 +29,12 @@ import Button from "@/components/ui/Button";
  * `error.retry` are both existing approved strings, so this ships no new Hebrew
  * copy and needs no copy ruling.
  *
+ * The look is `ui/ListLoadError` `inline`, the same box as every other card
+ * whose data did not load; only the default words are the admin's own.
+ *
  * @param {{ onRetry?: () => unknown, testId?: string, message?: import("react").ReactNode }} props
  */
 export default function AdminLoadError({ onRetry, testId = "admin-load-error", message }) {
-  const t = useTranslations();
-  const { busy, retry } = useBusyRetry(onRetry);
-  return (
-    <div
-      role="alert"
-      data-testid={testId}
-      className="border border-border rounded-md p-4 bg-danger-50 text-center"
-    >
-      <p className="text-sm text-text mb-2">{message ?? t("admin.common.error_loading")}</p>
-      {onRetry && (
-        <Button type="button" variant="outlined" size="sm" onClick={retry} loading={busy} data-testid={`${testId}-retry`}>
-          {t("error.retry")}
-        </Button>
-      )}
-    </div>
-  );
+  const t = useTranslations("admin.common");
+  return <ListLoadError inline message={message ?? t("error_loading")} onRetry={onRetry} testId={testId} />;
 }

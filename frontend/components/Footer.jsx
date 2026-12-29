@@ -303,7 +303,7 @@ export default function Footer({ year }) {
                 mismatch cannot arise. 44×44 tap targets (MEH-2311). Use the pixel-sized touch token
                 so text scaling does not double icon-only links, and keep the
                 optical offset from xl:, where the list starts its own row. */}
-            <ul className="flex flex-wrap items-center xl:-ms-[12px] xl:mb-2">
+            <ul className="flex flex-wrap items-center xl:-ms-3 xl:mb-2">
               {FOOTER_PROFILES.map(({ network, url: href }) => {
                 const Icon = SOCIAL_ICONS[network];
                 const label = `nav.footer.${network}_aria`;
@@ -356,7 +356,7 @@ export default function Footer({ year }) {
                       of open lists was the largest block on every page). From md:
                       up (matchMedia) the heading is plain text — no button, no
                       caret, nothing in the tab order. */}
-                  <Heading level={3} size={5} className="text-green-100 md:mb-3">
+                  <Heading level={3} size={5} tone="onDark" className="md:mb-3">
                     {isDesktop ? (
                       group.heading
                     ) : (

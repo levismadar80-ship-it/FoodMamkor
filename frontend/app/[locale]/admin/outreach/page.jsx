@@ -35,6 +35,11 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
+import { chipLook } from "@/components/ui/chip-look";
+import TextAction from "@/components/ui/TextAction";
+import PhoneField from "@/components/ui/PhoneField";
+import ReadyMessage from "@/components/ui/ReadyMessage";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -183,14 +188,10 @@ export default function AdminOutreachPage() {
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <PageTitle kind="tool">{t("outreach.title")}</PageTitle>
-        <Pressable
-          type="button"
-          onClick={() => setScriptOpen(true)}
-          className="tap-area text-sm text-primary hover:underline inline-flex items-center gap-1.5"
-        >
+        <TextAction onClick={() => setScriptOpen(true)}>
           <Phone size={16} aria-hidden="true" />
           {t("outreach.call_script_btn")}
-        </Pressable>
+        </TextAction>
       </div>
 
       {/* MEH-2566: the five counters ARE the status filter — one chip row in
@@ -294,12 +295,12 @@ export default function AdminOutreachPage() {
                     <td className="px-3 py-3 font-medium">
                       {lead.name}
                       {lead.source === "community" && (
-                        <span
-                          className="ms-2 align-middle inline-block text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
-                          data-testid={`community-badge-${lead.id}`}
+                        <StatePill
+                          className="ms-2 align-middle"
+                          testId={`community-badge-${lead.id}`}
                         >
                           {t("outreach.badge_community")}
-                        </span>
+                        </StatePill>
                       )}
                       <SelfRequestBadge lead={lead} t={t} />
                       <DemoDraftCell
@@ -539,11 +540,7 @@ function StatusChip({ id, label, count, active, onClick }) {
       onClick={onClick}
       aria-pressed={active}
       data-testid={`outreach-chip-${id}`}
-      className={`inline-flex items-center gap-2 min-h-touch px-4 rounded-full border text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        active
-          ? "bg-primary text-white border-primary"
-          : "bg-surface text-text border-border hover:border-primary/40"
-      }`}
+      className={chipLook(active)}
     >
       {label}
       <span className={`numeric text-xs font-bold ${active ? "text-white" : "text-fg-muted"}`}>
@@ -597,13 +594,12 @@ function AddLeadModal({ onClose, onCreated }) {
   return (
     <Dialog mobileSheet
       as="form"
-      labelledBy="outreach-add-title"
+      labelledBy="outreach-add-title" title={t("outreach.modal_add.title")}
       dismissible={!saving}
       onClose={onClose}
       onSubmit={handleSubmit}
       className="space-y-3"
     >
-        <Heading level={2} size={3} id="outreach-add-title">{t("outreach.modal_add.title")}</Heading>
         {/* MEH-1128 Wave C: label-less ui/Input — placeholder-only parity
             with the old inputs (no labels invented; notes textarea stays). */}
         <Input
@@ -627,13 +623,11 @@ function AddLeadModal({ onClose, onCreated }) {
             onChange={set("category")}
           />
         </div>
-        <Input
-          type="tel"
+        <PhoneField
           placeholder={t("outreach.modal_add.phone_placeholder")}
           aria-label={t("outreach.modal_add.phone_placeholder")}
           value={form.phone}
           onChange={set("phone")}
-          dir="ltr"
         />
         <Input
           placeholder={t("outreach.modal_add.instagram_placeholder")}
@@ -662,14 +656,14 @@ function AddLeadModal({ onClose, onCreated }) {
           <Button
             type="submit"
             disabled={saving}
-            variant="primary" size="sm"
+            variant="primary"
           >
             {saving ? t("outreach.modal_add.submit_saving") : t("outreach.modal_add.submit")}
           </Button>
           <Button
             type="button"
             onClick={() => { forgetForm(); onClose(); }}
-            variant="outlined" size="sm"
+            variant="outlined"
           >
             {t("common.cancel")}
           </Button>
@@ -681,18 +675,14 @@ function AddLeadModal({ onClose, onCreated }) {
 function ScriptModal({ onClose }) {
   const t = useTranslations("admin");
   return (
-    <Dialog labelledBy="outreach-script-title" size="lg" onClose={onClose}>
-        <Heading level={2} size={3} id="outreach-script-title" className="mb-3 inline-flex items-center gap-2">
-          <Phone size={20} className="text-primary" aria-hidden="true" />
-          {t("outreach.modal_script.title")}
-        </Heading>
+    <Dialog labelledBy="outreach-script-title" title={t("outreach.modal_script.title")} size="lg" onClose={onClose}>
         <pre className="whitespace-pre-wrap text-sm text-text font-body-md leading-relaxed">
           {t("outreach.call_script")}
         </pre>
         <Button
           type="button"
           onClick={onClose}
-          variant="primary" size="sm" className="mt-4 w-full"
+          variant="outlined" className="mt-4 w-full"
         >
           {t("outreach.modal_script.close")}
         </Button>
@@ -754,10 +744,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
   });
 
   return (
-    <Dialog labelledBy="outreach-whatsapp-title" size="lg" onClose={onClose} className="space-y-4">
-        <Heading level={2} size={3} id="outreach-whatsapp-title">
-          {t("outreach.modal_wa.title", { name: lead.name })}
-        </Heading>
+    <Dialog labelledBy="outreach-whatsapp-title" title={t("outreach.modal_wa.title", { name: lead.name })} size="lg" onClose={onClose} className="space-y-4">
         {busy && !goodLink && (
           <p className="text-sm text-fg-muted">{t("outreach.modal_wa.preparing")}</p>
         )}
@@ -787,15 +774,13 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
                 </Pressable>
               </div>
             </div>
-            <p className="text-sm text-text whitespace-pre-wrap break-words leading-relaxed">
-              {fillTemplate(tpl, shownLead)}
-            </p>
+            <ReadyMessage text={fillTemplate(tpl, shownLead)} />
           </div>
         ))}
         <Button
           type="button"
           onClick={onClose}
-          variant="outlined" size="sm" className="w-full"
+          variant="outlined" className="w-full"
         >
           {t("outreach.modal_wa.close")}
         </Button>

@@ -46,7 +46,9 @@ import {
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
+import FieldLabel from "@/components/ui/FieldLabel";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { chipLook } from "@/components/ui/chip-look";
 
 // Icons appear only here, in the picker (option א) — the public page uses one
 // Wallet icon for the whole answer. Bit and PayBox share the phone glyph: no
@@ -187,7 +189,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-medium mb-2">{t("timing_heading")}</legend>
+        <FieldLabel as="legend" className="mb-2">{t("timing_heading")}</FieldLabel>
         <div className="flex flex-wrap gap-2">
           {PAYMENT_TIMINGS.map((k) => {
             const on = state.timing === k;
@@ -198,9 +200,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
                 aria-pressed={on}
                 onClick={() => toggleTiming(k)}
                 data-testid={`payment-timing-${k}`}
-                className={`min-h-touch rounded-full px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  on ? "bg-primary text-white" : "bg-background-alt text-text hover:bg-green-50"
-                }`}
+                className={chipLook(on, "answer")}
               >
                 {t(`timings.${k}`)}
               </Pressable>
@@ -211,9 +211,9 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
 
       {prepay && (
         <div>
-          <label htmlFor="payment-link" className="block text-sm font-medium mb-1.5">
+          <FieldLabel htmlFor="payment-link" className="block mb-1.5">
             {t("link_label")}
-          </label>
+          </FieldLabel>
           <Input inline size="sm"
             id="payment-link"
             type="url"
@@ -232,9 +232,9 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
       )}
 
       <div>
-        <label htmlFor="payment-note" className="block text-sm font-medium mb-1.5">
+        <FieldLabel htmlFor="payment-note" className="block mb-1.5">
           {t("note_label")}
-        </label>
+        </FieldLabel>
         <Input inline size="sm"
           id="payment-note"
           type="text"

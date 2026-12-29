@@ -53,7 +53,7 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromO
             {DELIVERY_DAYS.map((day) => (
               <li key={day}>
                 <Checkbox
-                  className="inline-flex items-center gap-1.5 text-sm"
+                  className="inline-flex items-center gap-1.5"
                   checked={days.includes(day)}
                   onChange={() => toggle(day)}
                   data-testid={`pickup-day-${day}`}

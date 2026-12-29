@@ -32,12 +32,12 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { pickupPointsOf } from "@/lib/producer-points";
+import { iconLook } from "@/components/ui/icon-look";
 
 // MEH-4467: every row list in the block (areas and pickup) is plain rows with a
 // line between them (AreaTermsRow's LIST_ROWS), no frame.
 // MEH-2592 C: the 44px logo circles (Waze, Google Maps) on each pickup stop.
-const NAV_CIRCLE =
-  "inline-flex items-center justify-center w-11 h-11 rounded-full border border-border bg-surface transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary";
+const NAV_CIRCLE = `tap-area ${iconLook("outline")}`;
 
 // Index-aligned with lib/order-window-status.js ORDER_DAY_KEYS — resolves a cutoff
 // dayIndex to the opening_hours.weekdays.* label ("יום רביעי" / "Wednesday").
@@ -750,7 +750,7 @@ export default function DeliveryBlock({
           costs are the #1 abandonment driver). Absent from the DOM entirely
           when the owner has stated neither value. */}
       {feeSegments && (
-        <FactLine icon={Truck} className="text-sm text-text mb-4" data-testid="delivery-fee-line">
+        <FactLine icon={Truck} tone="text" className="mb-4" data-testid="delivery-fee-line">
           <span>
             {feeSegments.map((seg, i) => (
               <span key={seg.before || i}>
@@ -820,7 +820,7 @@ export default function DeliveryBlock({
                 // «יוצאים בימי X» is the one-day form of the day labels,
                 // which carry no icon.
                 icon={cutoff ? Clock : null}
-                className="text-sm text-fg-muted mb-2"
+                className="mb-2"
                 data-testid="delivery-order-cutoff"
               >
                 {/* MEH-1646 (a): with a single-day order window the cutoff line
@@ -863,7 +863,7 @@ export default function DeliveryBlock({
               {cutoff && (
                 <FactLine
                   icon={Clock}
-                  className="text-sm text-fg-muted -mb-2"
+                  className="-mb-2"
                   data-testid="delivery-order-cutoff"
                 >
                   {t("order_cutoff", { day: cutoffDayLabel, time: cutoff.close })}

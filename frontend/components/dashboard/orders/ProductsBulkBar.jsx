@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
+import SelectionBar from "@/components/ui/SelectionBar";
 import { LEAD_DAY_CHOICES } from "@/components/dashboard/orders/LeadDaysField";
 import { detailToMessage } from "@/lib/errors";
 import { saveProductsOrderingBulk } from "@/lib/orderable-products";
@@ -64,22 +65,26 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
     }
   };
 
+  const status = (
+    <>
+      {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {Boolean(state.saved) && (
+        <p className="text-sm text-fg-muted" role="status" data-testid="products-bulk-saved">{t("bulk_saved", { n: state.saved ?? 0 })}</p>
+      )}
+      {Boolean(state.needsPrice) && (
+        <InlineMessage tone="info" data-testid="products-bulk-needs-price">{t("bulk_needs_price", { n: state.needsPrice ?? 0 })}</InlineMessage>
+      )}
+    </>
+  );
+
   return (
-    <div className="rounded-md border border-border bg-background p-3 space-y-2" data-testid="products-bulk-bar">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-text" aria-live="polite" data-testid="products-bulk-count">
-          {t("selected", { n: selected.length })}
-        </p>
-        <Button
-          size="sm"
-          variant="text"
-          onClick={() => onSelect(allShown ? [] : visible)}
-          data-testid="products-select-all"
-        >
-          {allShown ? tOrganize("clear_selection") : tPay("select_all")}
-        </Button>
-      </div>
-      <div className="flex flex-wrap gap-2">
+    <SelectionBar
+      text={t("selected", { n: selected.length })}
+      toggleText={allShown ? tOrganize("clear_selection") : tPay("select_all")}
+      onToggleAll={() => onSelect(allShown ? [] : visible)}
+      testIds={{ bar: "products-bulk-bar", count: "products-bulk-count", toggle: "products-select-all" }}
+      status={status}
+    >
         {ACTIONS.map(({ key, change }) => (
           <Button
             key={key}
@@ -92,8 +97,8 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
             {t(key)}
           </Button>
         ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {/* The lead time keeps a row of its own under the four actions. */}
+        <div className="basis-full">
         <Select
           id="products-bulk-lead"
           label={t("bulk_lead")}
@@ -110,14 +115,7 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
             <option key={n} value={String(n)}>{t("lead_option", { n })}</option>
           ))}
         </Select>
-      </div>
-      {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
-      {Boolean(state.saved) && (
-        <p className="text-sm text-fg-muted" role="status" data-testid="products-bulk-saved">{t("bulk_saved", { n: state.saved ?? 0 })}</p>
-      )}
-      {Boolean(state.needsPrice) && (
-        <InlineMessage tone="info" data-testid="products-bulk-needs-price">{t("bulk_needs_price", { n: state.needsPrice ?? 0 })}</InlineMessage>
-      )}
-    </div>
+        </div>
+    </SelectionBar>
   );
 }

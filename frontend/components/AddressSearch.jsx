@@ -11,6 +11,7 @@ import {
   newSessionToken,
 } from "@/lib/places";
 import { useDismiss } from "@/lib/use-dismiss";
+import { SUGGEST_BOX, suggestRow } from "@/components/ui/suggest-look";
 
 /**
  * AddressSearch — Israeli address autocomplete (MEH-1234).
@@ -322,7 +323,7 @@ export default function AddressSearch({
           // 1010 clears panes:400, controls:1000 and the attribution:1001, and stays
           // BELOW the global header (Header.jsx:321, z-[1050]) so the header still
           // wins — matching the ledger in .claude/rules/rtl.md.
-          className="absolute z-autocomplete mt-1 w-full bg-surface border border-border rounded-sm shadow-lg max-h-72 overflow-auto"
+          className={`absolute z-autocomplete mt-1 w-full max-h-72 ${SUGGEST_BOX}`}
         >
           {suggestions.map((s, idx) => (
             <li
@@ -334,9 +335,7 @@ export default function AddressSearch({
                 e.preventDefault();
                 selectResult(s);
               }}
-              className={`px-3 py-2 cursor-pointer text-sm border-b border-border last:border-b-0 ${
-                idx === highlight ? "bg-green-50 text-primary" : "text-text"
-              }`}
+              className={suggestRow(idx === highlight)}
             >
               <div className="font-medium">{s.primary}</div>
               {s.secondary && (

@@ -69,7 +69,7 @@ export default function ToolItemCard({ item, ended = false, handOver = false }) 
     // MEH-4467: the owner's card has one place to go, so its link is stretched over
     // the whole card (docs/DESIGN.md «A row that opens something opens from
     // anywhere on it»). Staff get the codes and no link, so nothing is stretched.
-    <Card as="li" className={handOver ? "space-y-2" : "relative space-y-2 transition-colors duration-fast hover:bg-background"} data-testid={`tool-card-${item.kind}`}>
+    <Card as="li" pressable={!handOver} className={handOver ? "space-y-2" : "relative space-y-2"} data-testid={`tool-card-${item.kind}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-text">{isolate(gb ? item.data.title : item.data.item_name || tKind("rescue"))}</p>
         <Badge>{gb ? tKind("group_buy") : tKind("rescue")}</Badge>

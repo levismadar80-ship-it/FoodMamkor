@@ -22,13 +22,13 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
 import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { askPhoneCode } from "@/lib/order-sheet";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
+import PhoneField from "@/components/ui/PhoneField";
 
 /**
  * @param {{
@@ -77,13 +77,10 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
     <div ref={box} className="space-y-3">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 basis-32">
-          <Input
+          <PhoneField
             label={t("phone")}
             required
-            type="tel"
-            inputMode="tel"
             autoComplete="tel"
-            dir="ltr"
             value={phone}
             onChange={(e) => {
               // MEH-4015: a pasted number's hidden direction marks never reach the server.

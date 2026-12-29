@@ -41,7 +41,7 @@ export default function OrderSheetGift({ gift, onChange }) {
   const set = (/** @type {Partial<typeof gift>} */ change) => onChange({ ...gift, ...change });
   return (
     <div className="space-y-3">
-      <Checkbox className="text-sm text-text" checked={gift.on} onChange={(e) => set({ on: e.target.checked })} data-testid="order-sheet-gift">
+      <Checkbox checked={gift.on} onChange={(e) => set({ on: e.target.checked })} data-testid="order-sheet-gift">
         {t("tick")}
       </Checkbox>
       {gift.on && (

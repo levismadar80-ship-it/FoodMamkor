@@ -10,6 +10,8 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 
 /**
  * Module:   ReservistOwnedCard
@@ -50,14 +52,14 @@ export default function ReservistOwnedCard({ profile, onSave }) {
   const icon = badgeIcon("reservist_owned");
 
   return (
-    <div data-testid="reservist-owned-row" className="space-y-2 border-t border-border pt-4">
+    <Divided data-testid="reservist-owned-row" className="space-y-2">
       {/* Same switch as CoverageCtaToggle.jsx (house pattern): 40×24 track
           inside a 44×44 tap target, knob on logical start/end. */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p id="reservist-owned-label" className="text-sm font-medium text-text">
+          <SmallTitle id="reservist-owned-label">
             {t("label")}
-          </p>
+          </SmallTitle>
           {/* MEH-1539 dashboard-field standard: the "where it appears" line. */}
           <p id="reservist-owned-helper" className="text-xs text-fg-muted mt-1">
             {t("scope_helper")}
@@ -87,6 +89,6 @@ export default function ReservistOwnedCard({ profile, onSave }) {
       )}
 
       <InstantSaveStatus saved={saved} savedText={tChrome("saved")} errorMsg={errorMsg} />
-    </div>
+    </Divided>
   );
 }

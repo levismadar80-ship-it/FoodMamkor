@@ -1,7 +1,6 @@
 // @ts-check
 "use client";
 
-import Dialog from "@/components/ui/Dialog";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import AdminReviewPhotos from "@/components/admin/AdminReviewPhotos"; // MEH-3034
@@ -10,13 +9,11 @@ import { Eye, EyeSlash, Star, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { PrivateName } from "@/components/PrivateScreen";
-import InfoTooltip from "@/components/InfoTooltip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ConfirmDeleteDialog from "@/components/admin/ConfirmDeleteDialog";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import { usePaged } from "@/lib/use-paged";
-import ActionRow from "@/components/ui/ActionRow";
-import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
 import Checkbox from "@/components/ui/Checkbox";
@@ -26,6 +23,8 @@ import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import HelpMark from "@/components/ui/HelpMark";
+import ShowMore from "@/components/ui/ShowMore";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -92,16 +91,15 @@ function ReviewBody({ text, rowId, t }) {
         {text}
       </div>
       {overflows && (
-        <Pressable
-          type="button"
+        <ShowMore
+          size="inline"
           onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
+          expanded={expanded}
           aria-controls={bodyId}
           data-testid="review-body-toggle"
-          className="tap-area mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {expanded ? t("reviews.collapse") : t("reviews.expand")}
-        </Pressable>
+          label={expanded ? t("reviews.collapse") : t("reviews.expand")}
+          className="mt-1"
+        />
       )}
     </>
   );
@@ -250,14 +248,10 @@ export default function AdminReviewsPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <PageTitle kind="tool">
-          {t("reviews.title")}
-          <InfoTooltip
-            content={t("reviews.tooltip")}
-            label={t("reviews.tooltip_label")}
-            position="bottom"
-          />
-        </PageTitle>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
+          <PageTitle kind="tool">{t("reviews.title")}</PageTitle>
+          <HelpMark label={t("reviews.tooltip_label")} help={t("reviews.tooltip")} />
+        </div>
         <span className="text-sm text-muted" aria-live="polite" data-testid="reviews-count">
           {!loading && !loadError && (paging.totalPages > 1 ? (
             <PagedRange paging={paging} />
@@ -291,7 +285,7 @@ export default function AdminReviewsPage() {
           <option value="5">★ 5</option>
         </Select>
         <Checkbox
-          className="inline-flex items-center gap-2 text-sm text-muted whitespace-nowrap"
+          className="inline-flex items-center gap-2 whitespace-nowrap"
           checked={flaggedOnly}
           onChange={(e) => setFlaggedOnly(e.target.checked)}
           data-testid="review-ai-flag-filter"
@@ -365,30 +359,33 @@ export default function AdminReviewsPage() {
                     </td>
                     <td className="px-4 py-3 md:max-w-md" data-label={t("reviews.columns.content")} data-line="full">
                       {r.is_hidden && (
-                        <span
-                          data-testid="review-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
+                        <StatePill
+                          testId="review-hidden-tag"
+                          tone="neutral"
+                          className="mb-1 me-1"
                         >
                           {t("reviews.hidden")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.is_hidden && r.edited_after_hidden_at && (
-                        <span
-                          data-testid="review-edited-after-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
+                        <StatePill
+                          testId="review-edited-after-hidden-tag"
+                          tone="warning"
+                          className="mb-1 me-1"
                         >
                           {t("reviews.edited_after_hidden")}
-                        </span>
+                        </StatePill>
                       )}
                       {/* MEH-3258: a conflict review is left out of the public
                           list and the rating; the admin still sees why. */}
                       {r.conflict && (
-                        <span
-                          data-testid="review-conflict-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
+                        <StatePill
+                          testId="review-conflict-tag"
+                          tone="neutral"
+                          className="mb-1 me-1"
                         >
                           {t(r.conflict === "owner" ? "reviews.conflict_owner" : "reviews.conflict_competitor")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.ai_moderation_status === "FLAGGED" && (
                         <StatePill tone="warning" className="mb-1" testId="review-ai-flag">
@@ -470,38 +467,19 @@ export default function AdminReviewsPage() {
         </DataTable>
       </AdminPaged>
 
-      {/* Confirmation modal — mirrors content/page.js category-delete dialog (MEH-1023 Ch.B) */}
       {confirmDelete && (
-        <Dialog
-          labelledBy="review-delete-title"
-          size="sm"
-          dismissible={!deleting}
+        <ConfirmDeleteDialog
+          id="review-delete-title"
+          title={t("reviews.confirm_delete", {
+            user: confirmDelete.user_name || t("reviews.default_user"),
+            producer: confirmDelete.producer_name || t("reviews.default_producer"),
+          })}
+          action={t("reviews.delete")}
+          busyAction={t("reviews.deleting")}
+          busy={deleting}
+          onConfirm={confirmRemove}
           onClose={() => setConfirmDelete(null)}
-          className="space-y-4"
-        >
-            <p id="review-delete-title" className="font-medium text-base">
-              {t("reviews.confirm_delete", {
-                user: confirmDelete.user_name || t("reviews.default_user"),
-                producer: confirmDelete.producer_name || t("reviews.default_producer"),
-              })}
-            </p>
-            <ActionRow>
-              <Button
-                disabled={deleting}
-                onClick={confirmRemove}
-                variant="danger" size="sm"
-              >
-                {deleting ? t("reviews.deleting") : t("reviews.delete")}
-              </Button>
-              <Button data-autofocus
-                disabled={deleting}
-                onClick={() => setConfirmDelete(null)}
-                variant="outlined" size="sm"
-              >
-                {t("common.cancel")}
-              </Button>
-            </ActionRow>
-        </Dialog>
+        />
       )}
     </div>
   );

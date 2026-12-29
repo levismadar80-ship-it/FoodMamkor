@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import IconButton from "@/components/ui/IconButton";
 import DateField from "@/components/ui/DateField";
 import PillChoice from "@/components/ui/PillChoice";
+import SmallTitle from "@/components/ui/SmallTitle";
 import useIsraelToday from "@/lib/use-israel-today";
 import { israelToday } from "@/lib/israel-date";
 import { ORDER_DATE_MAX_DAYS, addDays, readOrderDate } from "@/lib/order-date";
@@ -70,7 +71,7 @@ export default function OrderDateRow({ value, onChange, showTitle = true }) {
   };
   return (
     <div ref={row} className="flex shrink-0 flex-wrap items-center gap-2" data-testid="order-date-row">
-      {showTitle && <span className="text-sm font-medium text-text" aria-hidden="true">{t("title")}</span>}
+      {showTitle && <SmallTitle as="span" aria-hidden="true">{t("title")}</SmallTitle>}
       <PillChoice
         hideLabel
         label={t("title")}

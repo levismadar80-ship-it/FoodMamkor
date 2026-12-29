@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
+import SmallTitle from "@/components/ui/SmallTitle";
 import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
 import CardSaveButton from "./CardSaveButton";
@@ -162,7 +163,7 @@ export function CustomQuestionsCard({
         testId="view-on-page-questions"
       />
       <div className="mb-4 rounded-md border border-border bg-background-alt px-3 py-2.5">
-        <p className="text-sm font-medium text-text mb-1">{t("live_heading")}</p>
+        <SmallTitle className="mb-1">{t("live_heading")}</SmallTitle>
         <p className="text-xs text-fg-muted mb-2">{t("live_hint")}</p>
         <LiveQuestionsPreview items={live.items} t={t} />
       </div>
@@ -201,7 +202,6 @@ export function CustomQuestionsCard({
             placeholder={t(`placeholder_${i + 1}`)}
             // Numbered so the three fields are told apart by a screen reader.
             aria-label={`${t("wa_heading")} ${i + 1}`}
-            className="text-sm"
             dir="rtl"
           />
         ))}

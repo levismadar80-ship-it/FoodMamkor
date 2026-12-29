@@ -18,6 +18,7 @@ import Dialog from "@/components/ui/Dialog";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { splitQuestion } from "@/lib/split-question";
 
 /** @param {string} value */
 const normalize = (value) => value.trim().replace(/\s+/g, " ");
@@ -31,17 +32,17 @@ export default function DeleteProducerDialog({ confirmDelete, deleting, onConfir
 
   if (!confirmDelete) return null;
   const matches = normalize(typed) === normalize(confirmDelete.name ?? "");
+  const [question, after] = splitQuestion(t("producers.table.confirm_delete", { name: confirmDelete.name }));
   return (
     <Dialog mobileSheet
       labelledBy="producer-delete-title"
+      title={question}
       size="sm"
       dismissible={!deleting}
       onClose={onCancel}
       className="space-y-4"
     >
-        <p id="producer-delete-title" className="font-medium text-base">
-          {t("producers.table.confirm_delete", { name: confirmDelete.name })}
-        </p>
+        {after && <p className="text-sm text-fg-muted">{after}</p>}
         <Input
           data-autofocus
           data-testid="producer-delete-name"
@@ -55,14 +56,14 @@ export default function DeleteProducerDialog({ confirmDelete, deleting, onConfir
           <Button
             disabled={deleting || !matches}
             onClick={onConfirm}
-            variant="danger" size="sm"
+            variant="danger"
           >
             {deleting ? t("producers.table.deleting") : t("common.delete")}
           </Button>
           <Button
             disabled={deleting}
             onClick={onCancel}
-            variant="outlined" size="sm"
+            variant="outlined"
           >
             {t("common.cancel")}
           </Button>

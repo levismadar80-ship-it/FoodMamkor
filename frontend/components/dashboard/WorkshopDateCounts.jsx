@@ -26,6 +26,8 @@ import { useLocale, useTranslations } from "next-intl";
 import SignupCountField from "@/components/dashboard/SignupCountField";
 import Pressable from "@/components/ui/Pressable";
 import ShowMore from "@/components/ui/ShowMore";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
@@ -158,13 +160,13 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
   };
 
   return (
-    <div
+    <Divided
       role="group"
       aria-labelledby={titleId}
-      className="mt-3 pt-3 border-t border-border"
+      className="mt-3"
       data-testid="experience-date-counts"
     >
-      <p id={titleId} className="text-sm font-medium text-text">{tReg("offline_label")}</p>
+      <SmallTitle id={titleId}>{tReg("offline_label")}</SmallTitle>
       <p className="text-sm text-fg-muted">{t("count_autosaves")}</p>
       {old > 0 && (
         <p className="mt-1 max-w-md text-sm text-fg-muted" data-testid="experience-old-count">
@@ -201,6 +203,6 @@ export default function WorkshopDateCounts({ ex, onSaved }) {
           data-testid="experience-date-counts-more"
         />
       )}
-    </div>
+    </Divided>
   );
 }

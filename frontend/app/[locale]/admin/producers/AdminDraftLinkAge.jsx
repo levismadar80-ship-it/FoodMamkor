@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { israelDaysBetween } from "@/lib/israel-date";
 import { formatDate } from "@/lib/format-date";
 import SHARED from "@/lib/server-constants.json";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * Module:   AdminDraftLinkAge
@@ -66,12 +67,9 @@ export function DraftLinkAge({ producer }) {
         <span data-testid="draft-link-valid-until">{t("link_valid_until", { date: age.expiresDate })}</span>
       )}
       {age.daysWaiting >= WAITING_MARK_DAYS && (
-        <span
-          className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-compact font-medium"
-          data-testid="draft-waiting-7"
-        >
+        <StatePill tone="warning" testId="draft-waiting-7">
           {t("waiting_7_days")}
-        </span>
+        </StatePill>
       )}
     </div>
   );

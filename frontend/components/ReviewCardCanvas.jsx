@@ -55,6 +55,8 @@ import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 
 const W = 1080;
 const H = 1920;
@@ -385,8 +387,8 @@ export default function ReviewCardCanvas({ producer }) {
   }, [review, producer, t, tError, copy]);
 
   return (
-    <div className="mt-6 border-t border-border pt-5" data-testid="review-card-block">
-      <p className="text-sm font-semibold text-text mb-3">{t("owner.review_title")}</p>
+    <Divided size="lg" className="mt-6" data-testid="review-card-block">
+      <SmallTitle className="mb-3">{t("owner.review_title")}</SmallTitle>
 
       {failed && (
         <p className="text-sm text-fg-muted" role="alert" data-testid="review-card-error">
@@ -498,6 +500,6 @@ export default function ReviewCardCanvas({ producer }) {
           </ActionRow>
         </div>
       )}
-    </div>
+    </Divided>
   );
 }

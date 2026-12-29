@@ -38,6 +38,7 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 const MAIL_FALLBACK_MS = 1200;
 import { copyText } from "@/lib/clipboard";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { iconLook } from "@/components/ui/icon-look";
 
 function armMailtoFallback(email, t) {
   if (!email) return;
@@ -276,7 +277,7 @@ const hasContact = (producer, t, next) =>
 export function HandoverLine({ next, className = "", ...rest }) {
   if (!next?.pending && !next?.text) return null;
   return (
-    <FactLine icon={next.text ? Clock : undefined} className={`text-sm text-muted min-h-[1lh] ${className}`} {...rest}>
+    <FactLine icon={next.text ? Clock : undefined} className={`min-h-[1lh] ${className}`} {...rest}>
       {next.text}
     </FactLine>
   );
@@ -457,7 +458,7 @@ function ContactBody({ producer, isVacation, inCard = false, listPrimary = false
         data-testid={`contact-channel-${channel.key}`}
         aria-label={t(`producer.detail.contact_card.aria.${channel.labelKey?.(producer) ?? channel.key}`)}
         onClick={(e) => onChannelClick(e, channel)}
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-action-primary bg-surface-card text-action-primary focus-ring ${NO_RING_FROM_MD}`}
+        className={`tap-area ${iconLook("beside")} ${NO_RING_FROM_MD}`}
       >
         <Icon size={20} aria-hidden="true" />
       </ExternalLink>

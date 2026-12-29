@@ -26,9 +26,9 @@ import ReviewEvidence from "./ReviewEvidence";
 import GooglePlaceLink from "./GooglePlaceLink";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Checkbox from "@/components/ui/Checkbox";
-import InlineMessage from "@/components/ui/InlineMessage";
-import Pressable from "@/components/ui/Pressable";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonRows } from "@/components/Skeleton";
+import TextAction from "@/components/ui/TextAction";
 
 const CARET_SIZE = 16;
 const HEADER_ICON_SIZE = 18;
@@ -65,11 +65,9 @@ export default function AdminReviewChecklist({
 
   return (
     <div className="pt-1">
-      <Pressable
-        type="button"
+      <TextAction
         onClick={onToggleOpen}
         aria-expanded={open}
-        className="inline-flex min-h-touch md:min-h-8 items-center gap-2 text-xs font-medium text-primary hover:underline"
       >
         <Caret size={CARET_SIZE} weight="bold" aria-hidden="true" />
         <ClipboardText size={HEADER_ICON_SIZE} aria-hidden="true" />
@@ -84,23 +82,14 @@ export default function AdminReviewChecklist({
               : `(${list.length})`}
         </span>
         {saving && <span className="text-xs text-muted">{t("saving")}</span>}
-      </Pressable>
+      </TextAction>
 
       {open && (
         <>
           {loading && <SkeletonRows rowClassName="py-1" className="mt-2" label={t("loading")} />}
 
           {itemsError && (
-            <InlineMessage size="xs" className="mt-2">
-              {t("load_error")}{" "}
-              <Pressable
-                type="button"
-                onClick={onReloadItems}
-                className="underline"
-              >
-                {t("retry")}
-              </Pressable>
-            </InlineMessage>
+            <ListLoadError inline message={t("load_error")} onRetry={onReloadItems} testId="review-items-error" className="mt-2" />
           )}
 
           {/* Distinct from the loading state above: this is a real, loaded,
@@ -122,7 +111,7 @@ export default function AdminReviewChecklist({
                   <li key={item.id}>
                     {/* label wraps the input → no id needed, a11y intact */}
                     <Checkbox
-                      className="flex items-start gap-2 text-xs"
+                      className="flex items-start gap-2"
                       boxClassName="mt-0.5"
                       checked={isChecked}
                       disabled={checksRead !== "ok"}

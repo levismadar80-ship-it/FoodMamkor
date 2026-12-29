@@ -17,6 +17,8 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
+import Divided from "@/components/ui/Divided";
 import { Link } from "@/i18n/navigation";
 
 /**
@@ -29,7 +31,7 @@ export function SwitchRow({ id, label, checked, onChange, state, warn = false })
   return (
     <div className="flex items-center justify-between gap-3 py-1">
       <span className="flex flex-col">
-        <span id={id} className="text-sm font-medium text-text">{label}</span>
+        <SmallTitle as="span" id={id}>{label}</SmallTitle>
         {state ? (
           <span id={`${id}-state`} className={`text-xs ${warn ? "text-warning-700" : "text-fg-muted"}`} data-testid={`${id}-state`}>
             {state}
@@ -55,10 +57,10 @@ export function SwitchRow({ id, label, checked, onChange, state, warn = false })
 export function SettingsGroup({ title, choice = false, children }) {
   const id = useId();
   return (
-    <section role={choice ? "radiogroup" : undefined} aria-labelledby={id} className="space-y-3 border-t border-border pt-4">
+    <Divided as="section" role={choice ? "radiogroup" : undefined} aria-labelledby={id} className="space-y-3">
       <Heading level={3} size={4} id={id}>{title}</Heading>
       {children}
-    </section>
+    </Divided>
   );
 }
 

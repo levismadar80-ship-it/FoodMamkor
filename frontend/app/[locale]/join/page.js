@@ -22,6 +22,7 @@ import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import PRODUCT_SHOTS from "@/lib/product-shots.json";
+import { linkLook } from "@/components/ui/link-look";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -187,9 +188,9 @@ export default async function JoinPage({ params }) {
             trackPlacement="join-hero-import"
             hideForProducer
             data-testid="join-hero-import-cta"
-            className="-ms-2 mt-1 flex w-fit min-h-touch items-center justify-center gap-1 sm:mx-auto rounded-md px-2 text-sm font-semibold text-primary focus-ring"
+            className={`${linkLook()} -ms-2 mt-1 flex w-fit min-h-touch items-center justify-center gap-1 sm:mx-auto rounded-md px-2 text-sm font-semibold focus-ring`}
           >
-            <span className="underline underline-offset-4">{t("import_link")}</span>
+            {t("import_link")}
             <ArrowRight size={14} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
           </BusinessCtaLink>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>

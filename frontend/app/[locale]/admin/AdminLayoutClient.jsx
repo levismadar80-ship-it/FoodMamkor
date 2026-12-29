@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import CloseButton from "@/components/ui/CloseButton";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 // MEH-731: locale-stripping usePathname so isActive() matches the
@@ -30,7 +31,6 @@ import {
   Lock,
   SignOut,
   List,
-  X,
 } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useDashboardTitle } from "@/lib/use-dashboard-title";
@@ -43,9 +43,10 @@ import { QUEUES, queueCount, visibleQueues } from "./queues";
 import BrandLoader from "@/components/BrandLoader";
 import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import BackLink from "@/components/ui/BackLink";
-import Pressable from "@/components/ui/Pressable";
 import Dialog from "@/components/ui/Dialog";
 import { useStoredValue } from "@/lib/use-client-store";
+import Button from "@/components/ui/Button";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-3818: the longest the home's logout button waits for the counts (the
 // same 2.5 s cap as the settings page).
@@ -359,13 +360,14 @@ function AdminShell({ children }) {
       {/* Phone: the menu button, in the header. The page's own heading below
           is the only place that names the page. */}
       {headerSlot && createPortal(
-        <Pressable
-          type="button"
+        <Button
+          variant="outlined"
+          size="sm"
           data-testid="admin-menu-toggle"
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpenOn(pathname)}
-          className="shrink-0 flex items-center min-h-touch gap-2 px-3 rounded-full border border-border text-sm text-text focus-ring"
+          className="shrink-0"
         >
           <List size={18} aria-hidden="true" />
           {t("layout.menu")}
@@ -377,23 +379,19 @@ function AdminShell({ children }) {
               {pendingCount}
             </span>
           )}
-        </Pressable>,
+        </Button>,
         headerSlot
       )}
       {menuOpen && (
-        <Dialog onClose={() => setMenuOpenOn(null)} mobileSheet label={t("layout.menu")} testId="admin-menu">
-          <div className="flex items-center justify-between gap-3 pb-2">
-            <p className="text-base font-semibold text-text">{t("layout.menu")}</p>
-            <Pressable
-              type="button"
-              data-testid="admin-menu-close"
-              onClick={() => setMenuOpenOn(null)}
-              aria-label={t("common.close")}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-fg-muted hover:text-text focus-ring"
-            >
-              <X size={20} aria-hidden="true" />
-            </Pressable>
-          </div>
+        <Dialog
+          onClose={() => setMenuOpenOn(null)}
+          mobileSheet
+          title={t("layout.menu")}
+          titleEnd={
+            <CloseButton data-testid="admin-menu-close" onClick={() => setMenuOpenOn(null)} label={t("common.close")} />
+          }
+          testId="admin-menu"
+        >
           <nav aria-label={t("layout.menu")}>
             {NAV_SECTIONS.map((section) => (
               <div key={section.key} className="space-y-1 pt-4 first:pt-0">
@@ -421,15 +419,14 @@ function AdminShell({ children }) {
             as the owner dashboard (DashboardLayoutClient.jsx). */}
         {pathname === "/admin" && countsKnown && (
           <div className="md:hidden flex justify-center px-4 pt-6 pb-2">
-            <Pressable
-              type="button"
+            <TextAction
+              tone="muted"
               data-testid="admin-mobile-logout"
               onClick={logout}
-              className="inline-flex items-center gap-2 min-h-touch px-4 text-sm font-medium text-fg-muted hover:text-text focus-ring rounded-sm"
             >
               <SignOut size={18} aria-hidden="true" />
               {tAccount("logout")}
-            </Pressable>
+            </TextAction>
           </div>
         )}
       </div>

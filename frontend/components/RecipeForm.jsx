@@ -51,9 +51,9 @@ import FormFillBox from "@/components/FormFillBox";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
-import Pressable from "@/components/ui/Pressable";
+import FormSection from "@/components/ui/FormSection";
+import PhotoField from "@/components/ui/PhotoField";
 import SHARED from "@/lib/server-constants.json";
-import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
 import RequiredNote from "@/components/ui/RequiredNote";
 
@@ -207,6 +207,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FormFillBox form="recipe" title={t("fill.title")} intro={t("fill.intro")} onDraft={onDraft} />
       )}
 
+      <FormSection title={t("sections.what")}>
       {/* MEH-2015: the literal span in `label` is GONE — Input's required
           prop renders the marker. Keeping both is exactly the double-asterisk
           bug this ticket fixes, and this line reproduced it until the
@@ -231,34 +232,6 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           value={form.description}
           onChange={set("description")}
           className="resize-none"
-        />
-      </div>
-
-      <div>
-        <FieldHelpLabel htmlFor={`${uid}recipe-ingredients`} label={t("ingredients_label")} help={help("ingredients")} required testId="recipe-help-ingredients" />
-        <Textarea
-          id={`${uid}recipe-ingredients`}
-          required
-          minLength={10}
-          rows={6}
-          value={form.ingredients}
-          onChange={set("ingredients")}
-          className="resize-y"
-          placeholder={t("ingredients_placeholder")}
-        />
-      </div>
-
-      <div>
-        <FieldHelpLabel htmlFor={`${uid}recipe-instructions`} label={t("instructions_label")} help={help("instructions")} required testId="recipe-help-instructions" />
-        <Textarea
-          id={`${uid}recipe-instructions`}
-          required
-          minLength={10}
-          rows={8}
-          value={form.instructions}
-          onChange={set("instructions")}
-          className="resize-y"
-          placeholder={t("instructions_placeholder")}
         />
       </div>
 
@@ -311,42 +284,52 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             is labelled by its own wrapping <label>, so this stays a <span> to
             avoid an orphan-label / multiple-labels a11y violation. */}
         <FieldHelpLabel label={t("image_label")} help={help("image_url")} testId="recipe-help-image_url" />
-        {form.image_url ? (
-          <div className="flex items-center gap-3">
-            {/* raw img: upload preview, same mixed provenance as EventForm (upload.py:115). */}
-            {/* MEH-2033: NOT alt="" — there is no live region for upload
-                success, so the preview appearing IS the success state; an
-                empty alt announces nothing (same reasoning as EventForm:379). */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={optimizeCloudinary(form.image_url, { width: 320 })}
-              alt={t("image_label")}
-              className="w-24 h-24 object-cover rounded-sm border border-border"
-            />
-            <Pressable
-              type="button"
-              onClick={() => setForm({ ...form, image_url: "" })}
-              className="inline-flex items-center min-h-touch md:min-h-8 text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
-            >
-              {t("image_remove")}
-            </Pressable>
-          </div>
-        ) : (
-          <label className="inline-flex items-center text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer hover:bg-green-50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-            {/* MEH-2033: sr-only + focus-within — keyboard reachability, the
-                MEH-2031 pattern. */}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              disabled={uploading}
-              onChange={handleImageUpload}
-            />
-            {uploading ? t("image_uploading") : t("image_upload")}
-          </label>
-        )}
+        <PhotoField
+          src={form.image_url}
+          label={t("image_label")}
+          hint={t("image_upload")}
+          uploadingText={t("image_uploading")}
+          removeText={t("image_remove")}
+          uploading={uploading}
+          onPick={handleImageUpload}
+          onRemove={() => setForm({ ...form, image_url: "" })}
+        />
       </div>
 
+      </FormSection>
+
+      <FormSection title={t("sections.how")}>
+      <div>
+        <FieldHelpLabel htmlFor={`${uid}recipe-ingredients`} label={t("ingredients_label")} help={help("ingredients")} required testId="recipe-help-ingredients" />
+        <Textarea
+          id={`${uid}recipe-ingredients`}
+          required
+          minLength={10}
+          rows={6}
+          value={form.ingredients}
+          onChange={set("ingredients")}
+          className="resize-y"
+          placeholder={t("ingredients_placeholder")}
+        />
+      </div>
+
+      <div>
+        <FieldHelpLabel htmlFor={`${uid}recipe-instructions`} label={t("instructions_label")} help={help("instructions")} required testId="recipe-help-instructions" />
+        <Textarea
+          id={`${uid}recipe-instructions`}
+          required
+          minLength={10}
+          rows={8}
+          value={form.instructions}
+          onChange={set("instructions")}
+          className="resize-y"
+          placeholder={t("instructions_placeholder")}
+        />
+      </div>
+
+      </FormSection>
+
+      <FormSection title={t("sections.products")}>
       <div>
         {/* MEH-1096: group heading for the checkbox list — each checkbox is
             labelled by its own wrapping <label>, so this is a <span>, not an
@@ -354,7 +337,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <FieldHelpLabel label={t("related_products_label")} help={help("product_ids")} testId="recipe-help-product_ids" />
         <p className="mb-1 text-xs text-fg-muted">{t("related_products_hint")}</p>
         {productsLoading ? (
-          <SkeletonRows rowClassName="py-1" className="border border-border rounded-sm p-2 bg-green-50" label={t("products_loading")} />
+          <SkeletonRows rowClassName="py-1" className="border border-border rounded-sm p-2" label={t("products_loading")} />
         ) : productsFailed ? (
           <ListLoadError
             message={tProducts("load_failed")}
@@ -371,11 +354,11 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
             {t("no_products")}
           </p>
         ) : (
-          <ul className="space-y-1 max-h-48 overflow-y-auto border border-border rounded-sm p-2 bg-green-50">
+          <ul className="space-y-1 max-h-48 overflow-y-auto border border-border rounded-sm p-2">
             {products.map((p) => (
               <li key={p.id}>
                 <Checkbox
-                  className="flex items-center gap-2 text-sm py-1"
+                  className="flex items-center gap-2 py-1"
                   checked={form.product_ids.includes(p.id)}
                   onChange={() => toggleProduct(p.id)}
                 >
@@ -386,6 +369,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           </ul>
         )}
       </div>
+      </FormSection>
 
       {error && (
         <InlineMessage>

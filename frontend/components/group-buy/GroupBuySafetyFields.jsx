@@ -26,6 +26,7 @@
 import { useTranslations } from "next-intl";
 import Select from "@/components/ui/Select";
 import ListLoadError from "@/components/ui/ListLoadError";
+import SmallTitle from "@/components/ui/SmallTitle";
 import AllergenPicker from "@/components/AllergenPicker";
 import { useUserApi } from "@/lib/use-api";
 import { pickupPointLine } from "@/lib/pickup-point-name";
@@ -62,7 +63,7 @@ export default function GroupBuySafetyFields({ idPrefix, allergens, onAllergens,
         </Select>
       )}
       <div>
-        <p id={headingId} className="text-sm text-text font-medium">{t("allergens_title")}</p>
+        <SmallTitle id={headingId}>{t("allergens_title")}</SmallTitle>
         <p className="text-xs text-fg-muted mb-2">{t("allergens_help")}</p>
         <AllergenPicker value={allergens} onChange={onAllergens} labelledBy={headingId} testId={`${idPrefix}-allergen`} groupTestId={`${idPrefix}-allergens`} />
       </div>

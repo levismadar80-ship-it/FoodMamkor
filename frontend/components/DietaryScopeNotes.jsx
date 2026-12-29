@@ -34,7 +34,7 @@ export default function DietaryScopeNotes({ axis, scope, categories, text }) {
           tone="info"
           size="xs"
           variant="box"
-          className="flex items-start gap-1.5 rounded-md p-2"
+          className="flex items-start gap-1.5 p-2"
           data-testid={`diet-conflict-${axis}`}
         >
           <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0 mt-0.5" />

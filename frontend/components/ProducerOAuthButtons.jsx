@@ -11,6 +11,7 @@ import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
 import { env } from "@/lib/env";
 import Pressable from "@/components/ui/Pressable";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 /**
  * MEH-170 — Google + Apple buttons for Step 0 of /register/producer.
@@ -122,7 +123,7 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
 
   return (
     <div className="space-y-3" aria-busy={loading ? "true" : "false"}>
-      <p className="text-sm font-semibold text-text">{t("producer_quick_signup")}</p>
+      <SmallTitle>{t("producer_quick_signup")}</SmallTitle>
       {googleId && (
         <GoogleButton
           onClick={google.start}

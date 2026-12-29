@@ -33,6 +33,7 @@ import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { shekelsPlain } from "@/lib/product-orders";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import FieldLabel from "@/components/ui/FieldLabel";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
 import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
@@ -190,7 +191,7 @@ export default function ProductVariantsField({ productId, variants = [], withCos
   };
   return (
     <fieldset className="space-y-2" data-testid="product-variants-field">
-      <legend className="text-sm font-medium text-text">{t("editor_title")}</legend>
+      <FieldLabel as="legend">{t("editor_title")}</FieldLabel>
       <p className="text-xs text-fg-muted">{t("editor_where")}</p>
       <p className="text-xs text-fg-muted">{t("editor_hint")}</p>
       {withCost && rows.length > 0 && <p className="text-xs text-fg-muted" data-testid="product-variant-cost-hint">{t("cost_hint")}</p>}
@@ -230,7 +231,7 @@ function VariantRow({ row, index, last, edit, move, remove, t, children }) {
       </div>
       {children}
       <Checkbox
-        className="flex items-center gap-1.5 text-sm text-text"
+        className="flex items-center gap-1.5"
         checked={row.in_stock}
         onChange={(e) => edit(index, { in_stock: e.target.checked })}
       >

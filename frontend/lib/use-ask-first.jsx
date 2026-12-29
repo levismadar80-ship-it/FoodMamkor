@@ -24,14 +24,13 @@
  * {question}
  */
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Heading from "@/components/ui/Heading";
 import { showErrorToast } from "@/lib/errors";
 
 /**
@@ -43,7 +42,6 @@ import { showErrorToast } from "@/lib/errors";
 function AskFirstDialog({ asked, place, onClose }) {
   const tCommon = useTranslations("common");
   const tError = useTranslations("error");
-  const titleId = useId();
   const [busy, setBusy] = useState(false);
 
   const confirm = async () => {
@@ -70,8 +68,7 @@ function AskFirstDialog({ asked, place, onClose }) {
 
   // In <body>: inside a `space-y-*` card the scrim took the card's margin.
   return createPortal(
-    <Dialog labelledBy={titleId} size="sm" fallbackFocus={focusPlace} dismissible={!busy} onClose={onClose} className="space-y-4" testId="ask-first">
-      <Heading level={2} size={4} id={titleId} className="[overflow-wrap:anywhere]">{asked.title}</Heading>
+    <Dialog title={asked.title} size="sm" fallbackFocus={focusPlace} dismissible={!busy} onClose={onClose} className="space-y-4" testId="ask-first">
       {asked.body && <p className="whitespace-pre-line text-sm text-fg-muted [overflow-wrap:anywhere]">{asked.body}</p>}
       <ActionRow>
         <Button variant={asked.danger === false ? "primary" : "danger"} loading={busy} onClick={confirm} data-testid="ask-first-confirm">

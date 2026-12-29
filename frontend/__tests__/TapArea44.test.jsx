@@ -143,10 +143,11 @@ describe("MEH-4778 · standalone controls grow their own box to the tap floor", 
     const regions = () => screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed"));
     expect(regions()).toHaveLength(REGIONS.length);
     expect(screen.getByRole("combobox")).toHaveClass(...FLOOR);
-    for (const b of regions()) expect(b).toHaveClass(...FLOOR);
+    // MEH-4467: a region is the shared answer chip, 44px at every width.
+    for (const b of regions()) expect(b).toHaveClass("min-h-touch");
     rerender(<CitiesAutocomplete value={[...REGIONS[0].cities]} onChange={() => {}} showRegionChips />);
     expect(regions()[0]).toHaveAttribute("aria-pressed", "true");
-    for (const b of regions()) expect(b).toHaveClass(...FLOOR);
+    for (const b of regions()) expect(b).toHaveClass("min-h-touch");
     const removes = screen.getAllByRole("button").filter((b) => !b.hasAttribute("aria-pressed"));
     expect(removes).toHaveLength(REGIONS[0].cities.length);
     // A real box: `.tap-area` would reach over the next chip and remove its city.

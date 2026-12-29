@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { coverageCtaReachable } from "@/lib/delivery-coverage";
 import Switch from "@/components/ui/Switch";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 export default function CoverageCtaToggle({ producer, onSaved }) {
   const t = useTranslations("dashboard.producer.coverage_cta");
@@ -52,9 +53,9 @@ export default function CoverageCtaToggle({ producer, onSaved }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3" data-testid="coverage-cta-toggle">
       <div className="min-w-0">
-        <p id="coverage-cta-label" className="text-sm font-medium text-text">
+        <SmallTitle id="coverage-cta-label">
           {t("label")}
-        </p>
+        </SmallTitle>
         <p id="coverage-cta-helper" className="text-xs text-fg-muted mt-1">
           {t("helper")}
         </p>

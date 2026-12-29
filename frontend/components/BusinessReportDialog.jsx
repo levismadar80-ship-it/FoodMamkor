@@ -21,7 +21,6 @@ import { useTranslations } from "next-intl";
 import CollectionNotice from "@/components/CollectionNotice";
 import Dialog from "@/components/ui/Dialog";
 import ExternalLink from "@/components/ui/ExternalLink";
-import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -102,7 +101,7 @@ export default function BusinessReportDialog({ producerId, onClose }) {
   );
 
   return (
-    <Dialog labelledBy="report-dialog-title" size="sm" mobileSheet onClose={onClose}>
+    <Dialog title={sent ? undefined : t("form_heading")} labelledBy={sent ? undefined : "report-dialog-title"} label={sent ? t("success_title") : undefined} size="sm" mobileSheet onClose={onClose}>
       {sent ? (
         <DoneMessage
           heading="panel"
@@ -112,7 +111,6 @@ export default function BusinessReportDialog({ producerId, onClose }) {
         />
       ) : (
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
-          <Heading level={2} size={3} id="report-dialog-title">{t("form_heading")}</Heading>
           <fieldset className="space-y-2" aria-describedby={missing.of(FIRST_ID) ? "business-report-category-error" : undefined}>
             <legend className="mb-2 text-sm font-medium text-text">{t("category_question")}</legend>
             {REPORT_CATEGORIES.map((c) => (

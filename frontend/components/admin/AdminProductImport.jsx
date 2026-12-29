@@ -32,6 +32,7 @@ import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import RowList from "@/components/ui/RowList";
 // Rule 19: parse both responses before reading them (generated from openapi).
 import {
   AdminImportProductsAdminProducersProducerIdProductImportPostResponse as ImportResultSchema,
@@ -188,7 +189,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   return (
     <Card as="section" padding="wide" className="space-y-4" data-testid="admin-product-import">
       {question}
-      <Heading level={2} size={3} className="text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} tone="primary">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
       <Textarea
@@ -251,7 +252,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
         </p>
       )}
       {count > 0 && (
-        <ul className="divide-y divide-border text-sm" data-testid="draft-list">
+        <RowList className="text-sm" data-testid="draft-list">
           {drafts?.map((d) => (
             <li key={d.id} className="flex items-center gap-3 py-2">
               <span className="flex-1 min-w-0">
@@ -280,7 +281,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
               </Button>
             </li>
           ))}
-        </ul>
+        </RowList>
       )}
     </Card>
   );

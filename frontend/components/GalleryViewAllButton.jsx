@@ -17,7 +17,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Images } from "@phosphor-icons/react";
 import Lightbox from "@/components/LazyLightbox";
-import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 const MIN_IMAGES = 2;
 
@@ -31,17 +31,18 @@ export default function GalleryViewAllButton({ images = [], className = "" }) {
     <>
       {/* REUSES: components/ImageGallery.jsx gallery-all-pill — the look of
           the business page's «כל התמונות (n)», here as its own button. */}
-      <Pressable
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="onDark"
+        size="sm"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         data-testid="gallery-view-all"
-        className={`inline-flex items-center gap-1.5 min-h-touch rounded-full bg-accent px-3 text-sm font-label-md text-white shadow-lg focus-ring ${className}`}
+        className={className}
       >
         <Images size={16} weight="bold" aria-hidden="true" />
         {t("view_all", { n: images.length })}
-      </Pressable>
+      </Button>
       {open && (
         <Lightbox
           images={images}

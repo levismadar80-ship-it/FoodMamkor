@@ -144,7 +144,7 @@ export default function CookieBanner() {
             size="sm"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"
-            className="!text-xs whitespace-nowrap"
+            className="whitespace-nowrap"
           >
             {t("accept_all")}
           </Button>
@@ -153,7 +153,7 @@ export default function CookieBanner() {
             size="sm"
             onClick={() => accept("essential")}
             data-testid="cookie-essential-only"
-            className="!text-xs whitespace-nowrap"
+            className="whitespace-nowrap"
           >
             {t("essential_only")}
           </Button>

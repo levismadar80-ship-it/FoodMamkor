@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import RowList from "@/components/ui/RowList";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 
@@ -50,7 +51,7 @@ export default function BagCodesList({ orders }) {
   return (
     <div className="space-y-2" data-testid="bag-codes">
       {error && <InlineMessage>{error}</InlineMessage>}
-      <ul className="divide-y divide-border">
+      <RowList>
         {sorted.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="bag-code-row">
             <span id={`bag-code-${row.id}`} className="font-mono text-base tabular-nums" dir="ltr">{row.pickup_code}</span>
@@ -66,7 +67,7 @@ export default function BagCodesList({ orders }) {
             </span>
           </li>
         ))}
-      </ul>
+      </RowList>
     </div>
   );
 }

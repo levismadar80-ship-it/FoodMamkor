@@ -35,6 +35,7 @@ import { useBackClosesBelow } from "@/lib/use-back-closes";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { useDismiss } from "@/lib/use-dismiss";
+import TextAction from "@/components/ui/TextAction";
 
 // MEH-2560: the chips, in order. "all" mixes every type in sections headed by
 // the same labels; the others show one type.
@@ -432,7 +433,7 @@ export default function FavoritesClient() {
     if (items.length === 0) return null;
     return (
       <section aria-labelledby="favorites-h-past" data-testid="favorites-section-past">
-        <SectionHeading id="favorites-h-past" size="tool" className="text-fg-muted mb-4">
+        <SectionHeading id="favorites-h-past" size="tool" tone="muted" className="mb-4">
           {t("past_heading")}
         </SectionHeading>
         <div className="border-t border-border opacity-80">
@@ -450,14 +451,14 @@ export default function FavoritesClient() {
     return (
       <div className="text-center py-12" role="alert" data-testid="favorites-saved-error">
         <p className="text-fg-muted">{tError("generic")}</p>
-        <Pressable
+        <TextAction
           type="button"
           onClick={handleSavedRetry}
           data-testid="favorites-saved-retry"
-          className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="mt-4"
         >
           {tError("retry")}
-        </Pressable>
+        </TextAction>
       </div>
     );
   }
@@ -488,14 +489,14 @@ export default function FavoritesClient() {
         // text, mirroring SectionFetchError (dashboard/page.js:88).
         <div className="text-center py-20" role="alert">
           <p className="text-fg-muted">{tError("generic")}</p>
-          <Pressable
+          <TextAction
             type="button"
             onClick={handleRetry}
             data-testid="favorites-retry"
-            className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="mt-4"
           >
             {tError("retry")}
-          </Pressable>
+          </TextAction>
         </div>
       ) : counts.all === 0 && !savedError ? (
         // MEH-2560: nothing saved of any type. Same block as the businesses

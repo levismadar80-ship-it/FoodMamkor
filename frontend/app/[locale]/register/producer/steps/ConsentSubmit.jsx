@@ -33,7 +33,7 @@ function RequiredConsent({ id, error, children, ...box }) {
       <Checkbox
         id={id}
         data-testid={id}
-        className="flex items-start gap-2 text-sm"
+        className="flex items-start gap-2"
         boxClassName="mt-0.5"
         required
         invalid={!!error}

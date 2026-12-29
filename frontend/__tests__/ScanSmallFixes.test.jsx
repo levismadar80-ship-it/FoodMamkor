@@ -66,7 +66,7 @@ describe("class fixes (source)", () => {
     expect(src("components/CardHeart.jsx")).toContain("BUSINESS_ACTION_BUTTON");
   });
   it("the name keeps line-clamp-2 (the rating's place is tested in ProducerCard.test.jsx)", () => {
-    expect(card).toMatch(/leading-snug line-clamp-2/);
+    expect(src("components/CardWords.jsx")).toMatch(/leading-snug line-clamp-2/);
   });
   it("event detail: the date and the time range each stay whole", () => {
     const ev = src("app/[locale]/events/[id]/EventDetailClient.jsx");

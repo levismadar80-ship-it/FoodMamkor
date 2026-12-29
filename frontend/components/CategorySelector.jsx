@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, MagnifyingGlass } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
 // MEH-2163: the glyph (and its fallback) come from the registry's total
 // lookup — the local `Leaf` import that used to supply the fallback here is
 // gone, so there is one owner of that decision instead of three.
@@ -11,9 +11,9 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import ShowMore from "@/components/ui/ShowMore";
-import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import Pressable from "@/components/ui/Pressable";
+import SearchField from "@/components/ui/SearchField";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -216,19 +216,15 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       <p className="text-xs text-fg-muted mb-2">{t("cap_hint")}</p>
 
       {/* Search — magnifier on the start side, 16px font to avoid iOS zoom. */}
-      <div className="mb-3">
-        <Input
-          id="category-search"
-          data-testid="category-search"
-          type="search"
-          label={t("search_label")}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("search_placeholder")}
-          startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
-          className="text-base"
-        />
-      </div>
+      <SearchField
+        className="mb-3"
+        id="category-search"
+        testId="category-search"
+        label={t("search_label")}
+        value={query}
+        onValueChange={setQuery}
+        placeholder={t("search_placeholder")}
+      />
 
       {dietaryQuery ? (
         <p className="text-xs text-fg-muted mt-1 mb-2" data-testid="category-dietary-hint">
@@ -285,8 +281,8 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                   className={[
                     // MEH-4467: two a row on a phone, glyph over the text, so 18
                     // categories no longer push «הצטרפו» far below the fold.
-                    "relative flex flex-col items-start justify-start gap-2 text-start md:grid md:grid-cols-[46px_1fr] md:items-center md:gap-[14px]",
-                    "rounded-lg md:rounded-full border p-3 md:p-[18px] min-h-[78px] transition",
+                    "relative flex flex-col items-start justify-start gap-2 text-start md:grid md:grid-cols-[46px_1fr] md:items-center md:gap-3.5",
+                    "rounded-lg md:rounded-full border p-3 md:p-4 min-h-[78px] transition",
                     selected
                       ? "border-primary bg-green-50"
                       : capDisabled

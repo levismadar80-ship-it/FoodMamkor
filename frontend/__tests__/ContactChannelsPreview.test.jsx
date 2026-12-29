@@ -20,7 +20,6 @@ vi.mock("@/lib/contact-tracking", () => ({
   trackContactClick: vi.fn(),
   trackPrimaryCtaClick: vi.fn(),
 }));
-vi.mock("@/components/WhatsThis", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/producer/dashboard/edit/cards", () => ({ ViewOnPageLink: () => null }));
 

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { normalizePhone, getWhatsAppHref } from "@/lib/utils";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-tracking";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { buttonLook } from "@/components/ui/button-look";
 
 /**
  * Module:   CoverageRequestCta
@@ -69,7 +70,7 @@ export default function CoverageRequestCta({ producer = null, city = "", describ
         }}
         data-testid="coverage-request-link"
         aria-describedby={describedBy}
-        className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+        className={`${buttonLook("outlined", "sm")} w-full sm:w-auto`}
       >
         <ChatCircle size={16} weight="regular" className="flex-shrink-0" aria-hidden="true" />
         {t("coverage_cta.known_city")}

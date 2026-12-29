@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 import he from "@/messages/he.json";
 
-const FIELDS = "Input|Textarea|Select|PasswordField|DateField|DateTimeField";
+const FIELDS = "Input|PhoneField|Textarea|Select|PasswordField|DateField|DateTimeField";
 const WITHOUT_STAR_BASELINE = 105;
 
 // "<file> <label source>": why neither mark belongs there.
@@ -23,7 +23,6 @@ const EXEMPT = {
   'app/[locale]/recommend/RecommendClient.jsx t("field_website_label")': "one of three is needed, and the group says so",
   'app/[locale]/settings/page.jsx t("field_email_label")': "read only",
   'components/ExperienceForm.jsx t("is_recurring")': "no visible label",
-  'components/dashboard/orders/OrderDialogs.jsx t("decline_title")': "a choice already made",
   'components/dashboard/orders/ShippingSettings.jsx t("shipping_transit")': "a choice already made («לא להציג»)",
 };
 

@@ -10,21 +10,22 @@
 duplicate	10	איסוף עצמי
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
+duplicate	10	דחייה
 duplicate	10	חוויות
 duplicate	10	קבוצות רכישה
-duplicate	11	מוצרים
+duplicate	11	מחיקה
 duplicate	11	פייסבוק
 duplicate	12	הכול
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
 duplicate	12	חזרה לדף הבית
+duplicate	12	מוצרים
 duplicate	12	משלוח
 duplicate	14	אינסטגרם
 duplicate	14	הקישור הזה כבר לא פעיל
 duplicate	14	נשמר
 duplicate	16	טלפון
 duplicate	16	שמירה
-duplicate	17	סגירה
 duplicate	19	מייל
 duplicate	2	(חובה)
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
@@ -50,7 +51,8 @@ duplicate	2	אירוע חדש
 duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
-duplicate	2	אישור
+duplicate	2	אישור התג
+duplicate	2	איתור בגוגל
 duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
 duplicate	2	אמצעי תשלום
 duplicate	2	אני רוצה להצטרף
@@ -61,7 +63,6 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
-duplicate	2	בדקי
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -75,22 +76,21 @@ duplicate	2	בית עסק לא נמצא
 duplicate	2	בלי מחיר
 duplicate	2	במחיקה…
 duplicate	2	בקשות קטגוריה
-duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
+duplicate	2	בקשת שינויים
 duplicate	2	ברוכים הבאים למהמקור
 duplicate	2	בתי עסק עם משלוח בשישי
 duplicate	2	בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע {noticeDays} יום מראש, בכתב. <link>המחירון המלא</link>.
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
 duplicate	2	גררו לכאן או לחצו להעלאה · JPG / PNG / WebP
-duplicate	2	דברו איתנו ←
 duplicate	2	דיווח על בית עסק
 duplicate	2	דקות
 duplicate	2	דרוש תיקון
 duplicate	2	האירוע לא נמצא.
 duplicate	2	האירועים שלי
 duplicate	2	האירועים שלכם
-duplicate	2	הבא ←
+duplicate	2	הבקשה נדחתה
 duplicate	2	הגעה ומיקום
 duplicate	2	ההודעה הועתקה
 duplicate	2	ההזמנה לא נמצאה
@@ -131,7 +131,6 @@ duplicate	2	הערות לעריכה
 duplicate	2	העתקת קישור
 duplicate	2	הפיכה לתמונה ראשית
 duplicate	2	הפעולה נכשלה. נסו שוב.
-duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
 duplicate	2	הפרטים הועתקו מ«{title}». נשאר לבחור תאריך.
 duplicate	2	הפרטים נשמרו בחנות שלכם.
@@ -140,7 +139,6 @@ duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB
 duplicate	2	הקלידו שם עיר…
-duplicate	2	הרשמה
 duplicate	2	השדה הכי חשוב בחנות שלכם: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
 duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
@@ -165,7 +163,6 @@ duplicate	2	חנות או טופס הזמנות באתר אחר
 duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
 duplicate	2	חנות אונליין למחלבה ולמשק ביצים
 duplicate	2	חנות אונליין לעוגות ולקינוחים
-duplicate	2	חפשי בגוגל
 duplicate	2	חשבון
 duplicate	2	חשבון שנמחק
 duplicate	2	טופז שנפ.
@@ -217,13 +214,12 @@ duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
 duplicate	2	להסיר
-duplicate	2	להרשמה ←
+duplicate	2	להרשמה
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
-duplicate	2	לכל בתי העסק ←
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
@@ -266,11 +262,11 @@ duplicate	2	מחיקת החשבון
 duplicate	2	מחיר
 duplicate	2	מחירים
 duplicate	2	מחפשת…
-duplicate	2	מחקי
 duplicate	2	מי משגיח
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
 duplicate	2	מייל (לא חובה)
+duplicate	2	מייל:
 duplicate	2	מיילים שנשלחו
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
@@ -299,7 +295,6 @@ duplicate	2	מתכון
 duplicate	2	ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור.
 duplicate	2	נמסר
 duplicate	2	נמסרה
-duplicate	2	נסי שוב
 duplicate	2	נרות וארומה
 duplicate	2	נשלחה
 duplicate	2	נשלחה בקשה לשינויים
@@ -326,6 +321,8 @@ duplicate	2	עדכונים בוואטסאפ
 duplicate	2	עזרה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
+duplicate	2	עמוד הבא
+duplicate	2	עמוד קודם
 duplicate	2	עסק של מילואימניקים
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
@@ -337,7 +334,6 @@ duplicate	2	פירות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות
-duplicate	2	פעילות אחרונה
 duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטי קשר
@@ -346,7 +342,6 @@ duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
-duplicate	2	צפייה
 duplicate	2	צפייה בחנות שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה לא נמצאה
@@ -414,17 +409,18 @@ duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	20	בשמירה…
 duplicate	21	בטעינה…
-duplicate	27	ביטול
+duplicate	21	סגירה
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
 duplicate	3	אזל כרגע
 duplicate	3	איפוס סיסמה
+duplicate	3	בדיקה
 duplicate	3	בחירת עיר
-duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	בית עסק מאומת
+duplicate	3	דברו איתנו
 duplicate	3	דירוג
 duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
@@ -439,9 +435,11 @@ duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
 duplicate	3	העתקת הקישור
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
+duplicate	3	הפעלה
 duplicate	3	הצגת פחות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
+duplicate	3	הרשמה
 duplicate	3	הרשמה למהמקור
 duplicate	3	חובה
 duplicate	3	חפשו עיר…
@@ -459,7 +457,6 @@ duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
 duplicate	3	לדף של {name}
 duplicate	3	לחמים ואפייה
-duplicate	3	לכל הנתונים
 duplicate	3	ללוח הבקרה
 duplicate	3	למדיניות הפרטיות
 duplicate	3	למה מקומי?
@@ -497,6 +494,7 @@ duplicate	3	ערים
 duplicate	3	פחות
 duplicate	3	פעולה
 duplicate	3	פרופיל
+duplicate	3	צפייה
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
@@ -512,6 +510,7 @@ duplicate	3	תיאור קצר
 duplicate	3	תמונה
 duplicate	3	תמונה ראשית
 duplicate	3	תנאים לבתי עסק
+duplicate	30	ביטול
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
@@ -522,11 +521,11 @@ duplicate	4	בעונה
 duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
-duplicate	4	דחייה
 duplicate	4	הגדרות
 duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
 duplicate	4	הסרה
+duplicate	4	הסרת התג
 duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
@@ -540,7 +539,7 @@ duplicate	4	כניסה
 duplicate	4	כניסה חופשית
 duplicate	4	כשרות
 duplicate	4	כתבו לנו
-duplicate	4	לכל בתי העסק
+duplicate	4	לכל הנתונים
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
 duplicate	4	למשלוחים
@@ -553,7 +552,6 @@ duplicate	4	מתי?
 duplicate	4	מתכונים
 duplicate	4	נדחתה
 duplicate	4	ניקוי הסינון
-duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	רכיבים
@@ -581,23 +579,23 @@ duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אודות
 duplicate	6	אין נתונים עדיין
-duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
+duplicate	6	לכל בתי העסק
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סיסמה
 duplicate	6	קטגוריות
 duplicate	6	שומרים…
 duplicate	6	תאריך
-duplicate	7	חיפוש
+duplicate	7	אישור
 duplicate	7	מאומת
+duplicate	7	נסו שוב
 duplicate	7	שם מלא
 duplicate	8	אירועים
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
-duplicate	8	מחיקה
-duplicate	8	נסו שוב
+duplicate	8	חיפוש
 duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה
@@ -637,7 +635,6 @@ unused	experiences.detail.whatsapp_cta
 unused	group_buys.availability.card_label.available_today
 unused	group_buys.availability.card_label.busy_week
 unused	group_buys.availability.card_label.open_orders
-unused	group_buys.detail.back_to_list_arrow
 unused	group_buys.detail.share_wa
 unused	map.component.marker_plural
 unused	map.popup.whatsapp_greeting

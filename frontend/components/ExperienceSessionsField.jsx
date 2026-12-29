@@ -38,6 +38,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import SmallTitle from "@/components/ui/SmallTitle";
 
 // MEH-3022: the server keeps at most 12 upcoming dates.
 export const SESSION_MAX = SHARED.experience_sessions_max;
@@ -74,6 +75,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
   const course = kind === "course";
   // The approved «בחרו מועד.» (MEH-3264 copy table) — one owner for the line.
   const tSignup = useTranslations("registration.signup");
+  const tCommon = useTranslations("common");
   const [asking, setAsking] = useState(/** @type {number | null} */ (null));
 
   const edit = (i, field) => (e) => onChange(sessions.map((s, j) => (j === i ? { ...s, [field]: e.target.value } : s)));
@@ -94,7 +96,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
 
   return (
     <div className="mt-3 space-y-2" data-testid={course ? "experience-course-meetings" : "experience-sessions"}>
-      <p className="text-sm font-medium text-text">{t(keys.title)}</p>
+      <SmallTitle>{t(keys.title)}</SmallTitle>
       <p className="text-xs text-fg-muted">{t(keys.hint)}</p>
       {sessions.map((s, i) => (
         <div key={i} className="flex flex-wrap items-center gap-2 pb-2 sm:pb-0" data-testid="experience-session-row">
@@ -167,10 +169,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
         </Pressable>
       )}
       {asking !== null && (
-        <Dialog onClose={() => setAsking(null)} labelledBy="session-remove-title" size="sm" className="space-y-4">
-          <p id="session-remove-title" className="text-base" data-testid="experience-session-remove-confirm">
-            {t("sessions_remove_confirm", { count: sessions[asking]?.registered ?? 0 })}
-          </p>
+        <Dialog onClose={() => setAsking(null)} labelledBy="session-remove-title" title={t("sessions_remove_confirm", { count: sessions[asking]?.registered ?? 0 })} titleTestId="experience-session-remove-confirm" size="sm" className="space-y-4">
           <ActionRow>
             <Button
               variant="danger"
@@ -183,7 +182,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
               {t("sessions_remove")}
             </Button>
             <Button variant="outlined" onClick={() => setAsking(null)} data-autofocus>
-              {t("cancel")}
+              {tCommon("back")}
             </Button>
           </ActionRow>
         </Dialog>

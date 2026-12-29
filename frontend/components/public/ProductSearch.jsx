@@ -11,25 +11,23 @@
  */
 import { useTranslations } from "next-intl";
 
-import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import SearchField from "@/components/ui/SearchField";
 
 /** @param {{ query: string, onChange: (next: string) => void }} props */
 export function ProductSearchField({ query, onChange }) {
   const t = useTranslations("producer.detail.sections.products");
   return (
     <div className="mb-3">
-      <Input
-        type="search"
+      <SearchField
         size="sm"
         label={t("search_label")}
         placeholder={t("search_placeholder")}
         value={query}
         maxLength={60} /* MEH-4443: filters the products already on the page; no request carries it, so there is no server limit to read */
         inputMode="search"
-        autoComplete="off"
-        onChange={(/** @type {any} */ e) => onChange(e.target.value)}
-        data-testid="product-search"
+        onValueChange={onChange}
+        testId="product-search"
       />
     </div>
   );

@@ -164,12 +164,12 @@ describe("account menu icons — one map for both menus (MEH-4315)", () => {
     userRef.current = USERS.consumer;
     const rows = openDesktopMenu();
     const logout = rows.find((r) => r.textContent.includes("התנתקות"));
-    expect(logout.className).toContain("text-error");
+    expect(logout.className).toContain("text-danger-600");
     expect(logout.className).not.toContain("text-text");
     expect(iconOf(logout)).toBe("SignOut");
     for (const r of rows.filter((x) => x !== logout)) {
       expect(r.className).toContain("text-text");
-      expect(r.className).not.toContain("text-error");
+      expect(r.className).not.toContain("text-danger-600");
     }
   });
 

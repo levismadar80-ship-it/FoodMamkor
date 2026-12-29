@@ -42,8 +42,10 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import RowList from "@/components/ui/RowList";
 import { SkeletonBlock } from "@/components/Skeleton";
 import SHARED from "@/lib/server-constants.json";
+import TextAction from "@/components/ui/TextAction";
 
 const ICON = 16;
 
@@ -216,16 +218,14 @@ export default function ChecklistSettings({ preload } = {}) {
       <Card>
         <Heading level={2} size={4} className="mb-2">{t("title")}</Heading>
         <InlineMessage className="mb-3">{t("load_error")}</InlineMessage>
-        <Pressable
-          type="button"
+        <TextAction
           onClick={() => {
             setLoadError(false);
             load();
           }}
-          className="text-sm text-primary underline"
         >
           {t("retry")}
-        </Pressable>
+        </TextAction>
       </Card>
     );
   }
@@ -256,7 +256,7 @@ export default function ChecklistSettings({ preload } = {}) {
       <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-4">{t("intro")}</p>
 
-      <ul className="divide-y divide-border">
+      <RowList>
         {items.map((item, index) => (
           <li
             key={item.id ?? `new-${index}`}
@@ -304,22 +304,21 @@ export default function ChecklistSettings({ preload } = {}) {
               {item.id && !editing.has(item.id) && labelIsValid(item.label) ? (
                 <>
                   <span className="me-auto text-xs text-muted">{t(item.active ? "active" : "inactive")}</span>
-                  <Pressable
-                    type="button"
+                  <TextAction
                     onClick={() => {
                       // «עריכה» replaces itself with the field: put the cursor in it.
                       flushSync(() => setEditing((prev) => new Set(prev).add(item.id)));
                       fields.current[item.id]?.focus();
                     }}
                     aria-label={t("edit_item", { label: item.label })}
-                    className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline"
+                    className="min-w-touch justify-center"
                   >
                     {t("edit")}
-                  </Pressable>
+                  </TextAction>
                 </>
               ) : (
                 <Checkbox
-                  className="me-auto flex items-center gap-2 text-xs"
+                  className="me-auto flex items-center gap-2"
                   checked={item.active}
                   onChange={(e) => update(index, { active: e.target.checked })}
                 >
@@ -328,8 +327,7 @@ export default function ChecklistSettings({ preload } = {}) {
               )}
               {/* A saved row that is open closes here; «שמירת הרשימה» still saves. */}
               {item.id && editing.has(item.id) && (
-                <Pressable
-                  type="button"
+                <TextAction
                   disabled={!labelIsValid(item.label)}
                   onClick={() =>
                     setEditing((prev) => {
@@ -338,10 +336,10 @@ export default function ChecklistSettings({ preload } = {}) {
                       return next;
                     })
                   }
-                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline disabled:opacity-50"
+                  className="min-w-touch justify-center"
                 >
                   {tProducts("done_cta")}
-                </Pressable>
+                </TextAction>
               )}
               <Pressable
                 type="button"
@@ -364,7 +362,7 @@ export default function ChecklistSettings({ preload } = {}) {
             </div>
           </li>
         ))}
-      </ul>
+      </RowList>
 
       {/* Above the button: under it the answer fell below the screen of a phone. */}
       {saveError && <InlineMessage size="xs" className="mt-4">{saveError}</InlineMessage>}

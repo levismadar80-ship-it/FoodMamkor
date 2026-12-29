@@ -38,6 +38,7 @@ import StepNumber from "@/components/ui/StepNumber";
 import Link from "@/components/ui/Link";
 import Pressable from "@/components/ui/Pressable";
 import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
+import RowList from "@/components/ui/RowList";
 import { trackEvent } from "@/lib/analytics";
 import { coordsNavLinks, routeNavLink } from "@/lib/nav-links";
 import { offerUndo } from "@/lib/offer-undo";
@@ -231,7 +232,7 @@ function RouteDialog({ stops, onClose }) {
         </IconButton>
       </div>
       <p className="mt-1 text-sm text-fg-muted">{t(stops.length > 1 ? "intro_many" : "intro_one")}</p>
-      <ol className="mt-3 divide-y divide-border border-y border-border">
+      <RowList as="ol" edge="lines" className="mt-3">
         {stops.map((stop, i) => (
           <li key={stop.key} data-testid="map-route-stop" className="flex items-center gap-3 py-2">
             <StepNumber n={i + 1} spoken />
@@ -262,7 +263,7 @@ function RouteDialog({ stops, onClose }) {
             </IconButton>
           </li>
         ))}
-      </ol>
+      </RowList>
       <div role="status" className="flex items-center justify-between gap-3 text-sm text-text">
         {gone && <p>{t(gone.full ? "full" : "removed")}</p>}
         {gone && !gone.full && <Button variant="text" size="sm" onClick={putBack} data-testid="map-route-undo">{tCommon("undo")}</Button>}

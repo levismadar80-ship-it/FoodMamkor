@@ -56,7 +56,7 @@ describe("SupportContactSheet (MEH-3720)", () => {
   it("«סגרו» calls onClose", () => {
     const onClose = vi.fn();
     wrap(<SupportContactSheet onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "סגרו" }));
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 

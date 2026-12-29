@@ -22,7 +22,7 @@ export default function FilterSheetSection({ title = null, children, className =
   const [tapped, setTapped] = useState(false);
   const bodyId = useId();
   const closed = Boolean(fold) && !fold?.open;
-  const heading = title && <Heading level={3} size={4} variant="sans" className={`!text-base !font-semibold !text-text ${fold ? "m-0 min-w-0 flex-1" : ""}`.trim()}>
+  const heading = title && <Heading level={3} size={4} variant="sans" className={fold ? "m-0 min-w-0 flex-1" : undefined}>
     {fold ? (
       <Pressable type="button" aria-expanded={fold.open} aria-controls={bodyId} data-testid={fold.testId} onClick={fold.onToggle}
         className="flex min-h-touch w-full items-center gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:min-h-10">

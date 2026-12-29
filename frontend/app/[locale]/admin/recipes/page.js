@@ -21,6 +21,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import { chipLook } from "@/components/ui/chip-look";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -136,17 +137,14 @@ export default function AdminRecipesPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto">
+      <div className="flex gap-2 overflow-x-auto py-1">
         {TAB_VALUES.map((value) => (
           <Pressable
             key={value}
             data-testid={`admin-recipes-tab-${value}`}
             onClick={() => setTab(value)}
-            className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${
-              tab === value
-                ? "bg-primary text-white"
-                : "bg-surface border border-border text-text hover:bg-green-50"
-            }`}
+            aria-pressed={tab === value}
+            className={chipLook(tab === value)}
           >
             {t(`recipes.tabs.${value}`)}
           </Pressable>

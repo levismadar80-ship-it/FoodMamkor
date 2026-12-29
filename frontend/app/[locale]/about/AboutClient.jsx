@@ -20,7 +20,6 @@ import { Link } from "@/i18n/navigation";
 // /en/about/process exists and returns 200. Every OTHER /about/* link in this
 // file has the same defect (6 of them, all pre-existing) — NOT fixed here,
 // that is its own change; this import exists so MEH-1840 does not add a 7th.
-import { Link as LocaleLink } from "@/i18n/navigation";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus } from "@phosphor-icons/react";
@@ -35,6 +34,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 import { DUO_FRONT, DUO_REAR } from "@/lib/about-duo";
 import { buttonLook } from "@/components/ui/Button";
+import ArrowLink from "@/components/ui/ArrowLink";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -86,16 +86,11 @@ const COMPARE_STOPS = ["row1", "row2", "row3"];
 // those re-renders would unmount and remount all three links, throwing away the
 // IntersectionObserver registrations next/link uses to prefetch. Caught by the
 // CI adversarial reviewer on #3123.
-function ExitLink({ href, testId, children, spacing = "mt-8" }) {
+function ExitLink({ href, testId, children }) {
   return (
-    <LocaleLink
-      href={href}
-      data-testid={testId}
-      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
-    >
+    <ArrowLink href={href} data-testid={testId}>
       {children}
-      <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
-    </LocaleLink>
+    </ArrowLink>
   );
 }
 
@@ -163,7 +158,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           <Link
             href="/map"
             data-testid="about-hero-cta"
-            className="mt-6 inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-white rounded-full font-body-md font-semibold text-base hover:bg-primary-dark transition-colors focus-ring"
+            className={`${buttonLook("primary", "lg")} mt-6`}
           >
             {t("hero.cta_map")}
             <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
@@ -239,7 +234,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           the founder on this page (MEH-1130, «face-not-focal»). */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pt-8 pb-4 md:py-14 scroll-mt-24">
         <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base md:text-lg text-text/90 leading-relaxed space-y-3.5 md:space-y-5">
-          <SectionHeading size="content" data-testid="about-story-h2" className="leading-tight">
+          <SectionHeading size="content" data-testid="about-story-h2">
             {t("story.greeting")}
           </SectionHeading>
           <p>{t("story.p1")}</p>
@@ -263,7 +258,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           The pull-quote is this section's heading (MEH-2211). */}
       <FadeInSection as="section" data-testid="about-comparison" {...REVEAL_PRESET} className="bg-background pt-5 pb-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <SectionHeading size="content" className="leading-tight mb-4">
+          <SectionHeading size="content" className="mb-4">
             {t("parallax.quote")}
           </SectionHeading>
           {/* 05/11 (Sapir, option A): a two-column table replaced the gold-dot
@@ -337,7 +332,7 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
           SHOW_VERIFICATION still gates the verified seal. */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
         <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
-          <SectionHeading size="content" className="leading-tight">
+          <SectionHeading size="content">
             {t("values.heading")}
           </SectionHeading>
           <p>{t("values.intro")}</p>
@@ -382,11 +377,11 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
             </ul>
             <p>{t("values.licence")}</p>
             <p>{t("values.not_for_sale")}</p>
-            <ExitLink href="/about/badges" testId="about-badges-link" spacing="min-h-touch">
+            <ExitLink href="/about/badges" testId="about-badges-link">
               {t("badges_link.label")}
             </ExitLink>
           </div>
-          <ExitLink href="/about/process" testId="about-process-link" spacing="min-h-touch">
+          <ExitLink href="/about/process" testId="about-process-link">
             {tProcess("crosslink_from_about")}
           </ExitLink>
         </div>
@@ -434,19 +429,18 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
         <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background py-9 md:py-14 scroll-mt-24">
           <div className="max-w-3xl mx-auto px-4 md:px-12 text-center">
             <div className="border-y border-border py-12 md:py-14">
-              <SectionHeading className="leading-tight max-w-[18ch] mx-auto">
+              <SectionHeading className="max-w-[18ch] mx-auto">
                 {t("testimonials.heading")}
               </SectionHeading>
               <p className="font-body-md text-fg-muted text-base md:text-lg mt-4 max-w-[42ch] mx-auto">
                 {t("testimonials.subtitle")}
               </p>
-              <Link
+              <ArrowLink
                 href="/contact"
-                className="inline-flex items-center gap-2 mt-6 text-primary font-semibold hover:underline"
+                className="mt-6"
               >
                 {t("testimonials.cta")}
-                <ArrowLeft size={18} aria-hidden="true" className="ltr:rotate-180" />
-              </Link>
+              </ArrowLink>
             </div>
           </div>
         </FadeInSection>
@@ -472,13 +466,13 @@ export default function AboutPage({ updated, faq, verifiedLinks = [] }) {
             {t("cta.explore")}
             <ArrowLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
           </Link>
-          <SectionHeading size="content" className="mt-7 text-background leading-snug">{t("cta.heading")}</SectionHeading>
+          <SectionHeading size="content" tone="onDark" className="mt-7">{t("cta.heading")}</SectionHeading>
           <div className="mt-1 flex flex-wrap gap-x-5">
             <CloseLink href="/join" testId="about-close-join-link">{t("cta.register")}</CloseLink>
             <CloseLink href="/about/for-businesses" testId="about-biz-strip">{tAbout("biz_strip")}</CloseLink>
           </div>
           <div id="contact" data-chat-hide="" className="mt-5 scroll-mt-24">
-            <SectionHeading size="content" className="text-background leading-snug">{t("contact.heading")}</SectionHeading>
+            <SectionHeading size="content" tone="onDark">{t("contact.heading")}</SectionHeading>
             <div className="mt-1 flex flex-wrap gap-x-5">
               <CloseLink href="/contact" testId="about-contact-link">{tNav("contact")}</CloseLink>
               <CloseLink href="/recommend" testId="about-close-recommend-link">{tNav("recommend")}</CloseLink>

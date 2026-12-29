@@ -74,6 +74,10 @@ import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import SHARED from "@/lib/server-constants.json";
+import SmallTitle from "@/components/ui/SmallTitle";
+import TextAction from "@/components/ui/TextAction";
+import FilePick from "@/components/ui/FilePick";
+import PhotoField from "@/components/ui/PhotoField";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -718,7 +722,7 @@ export default function ProductsSection({
                   <Package size={24} className="text-fg-muted" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-text">{t("empty.sample_name")}</p>
+                  <SmallTitle>{t("empty.sample_name")}</SmallTitle>
                   <p className="text-xs text-fg-muted">{t("empty.sample_price")}</p>
                 </div>
               </div>
@@ -748,7 +752,7 @@ export default function ProductsSection({
             >
               <RequiredNote />
               <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-text">{t("edit_heading")}</p>
+                <SmallTitle>{t("edit_heading")}</SmallTitle>
                 <Pressable type="button" onClick={cancelEdit} aria-label={t("cancel_aria")}>
                   <X size={16} className="text-fg-muted" aria-hidden="true" />
                 </Pressable>
@@ -986,7 +990,7 @@ export default function ProductsSection({
         <form onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 bg-green-50">
           <RequiredNote />
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-text">{t("add_heading")}</p>
+            <SmallTitle>{t("add_heading")}</SmallTitle>
             <Pressable type="button" onClick={() => { setAdding(false); setError(""); setFormErrors({}); }} aria-label={t("cancel_aria")}>
               <X size={16} className="text-fg-muted" aria-hidden="true" />
             </Pressable>
@@ -1087,16 +1091,13 @@ export default function ProductsSection({
       {/* MEH-1447: confirm before DELETE (replaces one-click delete). A failure
           is told in a toast. */}
       {confirmDelete && (
-        <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
-          <p id="product-delete-title" className="font-medium text-base text-text">
-            {t("delete_confirm.title", { name: confirmDelete.name })}
-          </p>
+        <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" title={t("delete_confirm.title", { name: confirmDelete.name })} size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
           <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
           <ActionRow>
             <Button
               type="button"
               onClick={() => handleDelete(confirmDelete.id)}
-              variant="danger" size="sm"
+              variant="danger"
             >
               {t("delete_confirm.confirm")}
             </Button>
@@ -1104,7 +1105,7 @@ export default function ProductsSection({
               type="button"
               data-autofocus
               onClick={() => setConfirmDelete(null)}
-              variant="outlined" size="sm"
+              variant="outlined"
             >
               {t("delete_confirm.cancel")}
             </Button>
@@ -1116,10 +1117,7 @@ export default function ProductsSection({
           product as-is; declining (Escape and the phone's Back too) sends
           nothing and leaves the form filled so the name can be changed. */}
       {confirmDuplicate && (
-        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
-          <p id="product-duplicate-title" className="font-medium text-base text-text">
-            {t("duplicate_name_confirm.title")}
-          </p>
+        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" title={t("duplicate_name_confirm.title")} size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
           <ActionRow>
             <Button
               type="button"
@@ -1129,7 +1127,7 @@ export default function ProductsSection({
                 setConfirmDuplicate(false);
                 submitAdd();
               }}
-              variant="primary" size="sm"
+              variant="primary"
             >
               {t("duplicate_name_confirm.confirm")}
             </Button>
@@ -1139,7 +1137,7 @@ export default function ProductsSection({
               data-autofocus
               disabled={saving}
               onClick={() => setConfirmDuplicate(false)}
-              variant="outlined" size="sm"
+              variant="outlined"
             >
               {t("duplicate_name_confirm.cancel")}
             </Button>
@@ -1206,39 +1204,25 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
         </div>
         {/* MEH-2033: sr-only (NOT hidden) keeps the input in the tab order —
             display:none removes it and the wrapping label is not natively
-            focusable (WCAG 2.1.1). Ring on focus-within is the keyboard
-            affordance; this label has no border, so the ring alone carries it. */}
-        <label className="cursor-pointer text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus-within:ring-2 focus-within:ring-primary">
+            focusable (WCAG 2.1.1). ui/FilePick does both. */}
+        <FilePick busy={uploading} onPick={onUpload} inputProps={{ "data-testid": "product-image-input" }}>
           {uploading ? tForm("image_uploading") : tForm("image_replace")}
-          <input
-            type="file"
-            accept="image/*"
-            data-testid="product-image-input"
-            className="sr-only"
-            onChange={onUpload}
-            disabled={uploading}
-          />
-        </label>
-        <Pressable type="button" onClick={onRemove} className="min-h-touch md:min-h-0 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
+        </FilePick>
+        <TextAction tone="danger" type="button" onClick={onRemove}>
           {tForm("image_remove")}
-        </Pressable>
+        </TextAction>
       </div>
     );
   }
   // MEH-2033: sr-only + focus-within — same keyboard-reachability fix as
   // EventForm (MEH-2031) / ExperienceForm (MEH-2012), word for word.
   return (
-    <label className="flex flex-col items-center justify-center gap-1 text-center text-sm text-fg-muted border border-dashed border-border rounded-sm px-4 py-6 cursor-pointer hover:bg-green-50 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
-      <Package size={20} className="text-fg-muted" aria-hidden="true" />
-      <span>{uploading ? tForm("image_uploading") : tForm("image_upload_cta")}</span>
-      <input
-        type="file"
-        accept="image/*"
-        data-testid="product-image-input"
-        className="sr-only"
-        onChange={onUpload}
-        disabled={uploading}
-      />
-    </label>
+    <PhotoField
+      hint={tForm("image_upload_cta")}
+      uploadingText={tForm("image_uploading")}
+      uploading={uploading}
+      onPick={onUpload}
+      inputProps={{ "data-testid": "product-image-input" }}
+    />
   );
 }

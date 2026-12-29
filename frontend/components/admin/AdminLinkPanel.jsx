@@ -71,7 +71,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
       data-testid={`${testid}-panel`}
       className="mb-6 max-w-4xl"
     >
-      <Heading level={2} size={3} className="mb-2 text-primary">{t("title")}</Heading>
+      <Heading level={2} size={3} tone="primary" className="mb-2">{t("title")}</Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
 
       {link && (

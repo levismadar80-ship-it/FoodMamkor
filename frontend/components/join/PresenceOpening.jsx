@@ -127,13 +127,13 @@ export default function PresenceOpening({ last, quiet, onStart }) {
         <Input
           type="url" inputMode="url" dir="ltr" name="website" autoComplete="url" spellCheck={false}
           label={t("link.label")} helperText={t("link.hint")} placeholder="www.example.co.il"
-          value={url} onChange={(e) => { setUrl(e.target.value); change(); }} className="text-base" data-testid="presence-url"
+          value={url} onChange={(e) => { setUrl(e.target.value); change(); }} data-testid="presence-url"
         />
       )}
       {reads && (
         <div ref={ownerBox}>
           <Checkbox
-            className="flex items-start gap-2 text-sm" boxClassName="mt-0.5" checked={owner}
+            className="flex items-start gap-2" boxClassName="mt-0.5" checked={owner}
             onChange={(e) => { setOwner(e.target.checked); setError(""); }} data-testid="presence-owner"
             aria-invalid={Boolean(error)} aria-describedby={error ? "presence-owner-error" : undefined}
           >

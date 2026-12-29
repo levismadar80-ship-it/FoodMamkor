@@ -21,6 +21,7 @@ import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { Camera } from "@phosphor-icons/react";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SmallTitle from "@/components/ui/SmallTitle";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import useImageUpload from "@/lib/image-upload";
@@ -40,7 +41,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
   if (!signedIn) {
     return (
       <div className="space-y-2" data-testid="custom-request-photo">
-        <p className="text-sm font-medium text-text">{t("photo")}</p>
+        <SmallTitle>{t("photo")}</SmallTitle>
         <Button type="button" variant="outlined" leadingIcon={icon} onClick={onSignIn} aria-describedby="custom-request-photo-login" data-testid="custom-request-photo-signin">{t("photo_add")}</Button>
         <p id="custom-request-photo-login" className="text-xs text-fg-muted" data-testid="custom-request-photo-login">{t("photo_login")}</p>
       </div>
@@ -51,7 +52,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
 
   return (
     <div className="space-y-2" data-testid="custom-request-photo">
-      <p className="text-sm font-medium text-text">{t("photo")}</p>
+      <SmallTitle>{t("photo")}</SmallTitle>
       {value ? (
         <div className="flex flex-wrap items-center gap-3">
           <ImageWithFallback src={value} alt={t("photo")} width={THUMB_PX} height={THUMB_PX} optimizeWidth={THUMB_PX} className="w-24 h-24 rounded-lg object-cover" />

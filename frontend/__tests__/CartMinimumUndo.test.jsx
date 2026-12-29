@@ -51,7 +51,7 @@ afterEach(() => act(() => getToasts().forEach((t) => closeToast(t.key))));
 
 describe("the bar to the minimum order", () => {
   const bar = (total, props = {}) => withText(<MinOrderProgress total={total} minimum={10000} shortText="חסר" {...props} />);
-  const fill = () => screen.getByTestId("min-order-fill").style.transform;
+  const fill = () => screen.getByTestId("min-order-fill").style.width;
 
   it.each([
     ["no minimum", 4000, { minimum: null }],
@@ -63,14 +63,14 @@ describe("the bar to the minimum order", () => {
 
   it("fills with the cart, says when it is reached, and goes back under it", () => {
     const { rerender } = render(bar(4000));
-    expect(fill()).toBe("scaleX(0.4)");
+    expect(fill()).toBe("40%");
     expect(screen.getByRole("status").textContent).toBe("");
     rerender(bar(12000));
-    expect(fill()).toBe("scaleX(1)");
+    expect(fill()).toBe("100%");
     expect(screen.getByRole("status").textContent).toBe(REACHED);
     expect(screen.queryByTestId("cart-min-short")).toBeNull();
     rerender(bar(9000));
-    expect(fill()).toBe("scaleX(0.9)");
+    expect(fill()).toBe("90%");
     expect(screen.getByRole("status").textContent).toBe("");
   });
 
