@@ -87,21 +87,10 @@ def utc_now() -> datetime:
 # direction for an SLA: it shows the admin a bigger number and makes her look
 # sooner, never later.
 
-# Indexes into the Sunday-first week produced by `_week_index`.
+# Sunday=0 … Saturday=6: what `ordinal % 7` gives, as `date(1, 1, 1)` is a
+# Monday with ordinal 1 (pinned in tests/test_business_days.py).
 # MEH-4443: the market's weekend (Friday, Saturday in Israel), same numbering.
 _WEEKEND_INDEXES = MARKET.weekend_days
-
-
-def _week_index(ordinal: int) -> int:
-    """Day of week as Sun=0 … Sat=6, from a proleptic Gregorian ordinal.
-
-    `date(1, 1, 1)` is a Monday and has ordinal 1, so `ordinal % 7` gives
-    Mon=1 … Sat=6 and Sun=0 — already a Sunday-first week, which is the one
-    the Israeli work week needs. Derived rather than hardcoded, and pinned
-    against real calendar dates in tests/test_business_days.py so a wrong
-    assumption here fails loudly instead of shifting every badge by a day.
-    """
-    return ordinal % 7
 
 
 def _count_residue(n: int, r: int) -> int:
