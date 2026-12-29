@@ -25,9 +25,10 @@ from sqlalchemy import inspect
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
+from app.data.cities import canonical_city
 from app.models.models import Producer, Product
 from app.models.product_orders import ProducerOrderSettings
-from app.services.product_order_delivery import minimum_detail
+from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
     DAY_SPAN_ENDS,
     DAY_SPAN_STARTS,
@@ -123,25 +124,33 @@ def fee(row: Any, subtotal_agorot: int) -> int:
     return int(row.shipping_fee_agorot)
 
 
-def refuse_below_minimum(producer: Producer, subtotal_agorot: int) -> None:
-    """409 under the delivery minimum the business page states.
+def hold_to_page(
+    db: Session, producer: Producer, city: str | None, subtotal_agorot: int
+) -> None:
+    """409 when the page's «משלוח לכל הארץ» does not cover this parcel: a city
+    it leaves out, or a sum under the delivery minimum it states there.
 
-    # MEH-4467: a parcel is how «משלוח לכל הארץ» reaches the buyer, and the
-    # page says «מינימום הזמנה» beside it. The minimum held a delivery with
-    # hours only, so a parcel of any sum was taken. A business whose page has
-    # no nationwide delivery states a minimum for its own round, not for a
-    # parcel."""
-    minimum = producer.delivery_min_order
-    if (
-        minimum is not None
-        and producer.offers_delivery
-        and producer.delivery_nationwide
-        and subtotal_agorot < int(minimum) * _AGOROT
-    ):
+    # MEH-4467: both held a delivery with hours only, so a parcel of any sum
+    # was taken, and one to a city the page says it does not reach. The minimum
+    # is the one the page shows for that city: the city's own, else the
+    # business's. A business whose page has no nationwide delivery states these
+    # for its own round, not for a parcel."""
+    if not (producer.offers_delivery and producer.delivery_nationwide):
+        return
+    known = canonical_city(city) or ""
+    facts = delivery.facts_for(db, producer, known)
+    minimum = facts.area_min_order
+    try:
+        if known:
+            delivery.refuse_unserved(facts, known)
+        if minimum is not None and subtotal_agorot < minimum * _AGOROT:
+            raise delivery.DeliveryRefused(
+                delivery.minimum_detail(minimum, subtotal_agorot)
+            )
+    except delivery.DeliveryRefused as refused:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=minimum_detail(int(minimum), subtotal_agorot),
-        )
+            status_code=status.HTTP_409_CONFLICT, detail=refused.detail
+        ) from refused
 
 
 def free_shipping_from_agorot(row: Any) -> int | None:

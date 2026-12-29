@@ -502,7 +502,7 @@ def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the mini
         # MEH-4293 stage 0: any city in the country, the business's one fee.
         city = canonical_city(body.delivery_city) or body.delivery_city
         if owner is None:
-            shipping.refuse_below_minimum(producer, subtotal)  # MEH-4467
+            shipping.hold_to_page(db, producer, city, subtotal)  # MEH-4467
         return shipping.fee(row, subtotal), city, body.delivery_address
     if body.fulfilment != "delivery":
         return 0, None, None

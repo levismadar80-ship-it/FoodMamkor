@@ -28,7 +28,7 @@ from app.schemas.catalog import OFFER_TYPES
 
 REPO = Path(__file__).resolve().parents[1]
 REGISTRY = REPO / "docs/page-promises.tsv"
-KINDS = {"held", "by-person", "text", "internal", "gap", "outside"}
+KINDS = {"held", "by-person", "text", "internal", "gap", "outside", "same"}
 
 # A field with one of these in its name states a term.
 TERM = re.compile(
@@ -57,7 +57,7 @@ TEXT_TERMS = {
 ACTION = re.compile(
     r"/product-orders|/registrations|/commit\b|/rescue/orders|order-menu"
     r"|compute_slots|still_open|open_on|apply_transition|ledger|charge"
-    r"|\bsent\b|\bmails?\b|offered_slots|takes_orders|\.quote\(|prep_list|publish_due"
+    r"|\b_kinds\(|in (sent|mails)\b|= (sent|mails)\b|\b(sent|mails) ==|offered_slots|takes_orders|\.quote\(|prep_list|publish_due"
     r"|upcoming"
 )
 
@@ -119,16 +119,23 @@ def unlisted(
     taken: dict[str, set[str]], rows: dict[tuple[str, str], Row]
 ) -> tuple[set[str], set[str]]:
     """(fields with no row, rows with no field)."""
-    watched = {schema for schema, _ in rows}
-    known = {field for _, field in rows}  # AdminX and XCreate write the same columns
+    watched = {schema for (schema, _), row in rows.items() if row.kind != "same"}
     missing, stale = set(), set()
     for schema, fields in taken.items():
-        if (schema, "*") in rows:
+        whole = rows.get((schema, "*"))
+        if whole and whole.kind != "same":
             continue
-        if schema in watched:
-            missing |= {f"{schema}.{f}" for f in fields if (schema, f) not in rows}
-        else:
-            missing |= {f"{schema}.{f}" for f in fields - known if TERM.search(f)}
+        # A form that writes another form's fields names it. The same field name
+        # in a form nobody listed proves nothing: `expires_at` of a new benefit is
+        # not the `expires_at` of an old one.
+        twins = whole.evidence.split() if whole else []
+        missing |= {
+            f"{schema}.{f}"
+            for f in fields
+            if (schema, f) not in rows
+            and not any((twin, f) in rows for twin in twins)
+            and (schema in watched or TERM.search(f))
+        }
     for schema, field in rows:
         if schema == "*":
             if not any(field in fields for fields in taken.values()):
@@ -186,19 +193,21 @@ def evidence_faults(field: str, row: Row) -> list[str]:
             return [f"{row.evidence} does not exist"]
         shown = re.search(rf"\b{field}\b", path.read_text(encoding="utf-8"))
         return [] if shown else [f"{row.evidence} does not name it"]
+    if row.kind == "same":
+        return [
+            f"{twin} has no row"
+            for twin in row.evidence.split() or ["nothing"]
+            if tuple(twin.split(".")) not in ROWS
+            and ("." in twin or twin not in {schema for schema, _ in ROWS})
+        ]
     if row.kind != "held":
         return []
     faults = []
-    for proof in re.split(r" (?=tests/|frontend/)", row.evidence):
+    for proof in row.evidence.split():
         file, _, test = proof.partition("::")
         path = REPO / file
-        if not test or not path.is_file():
+        if not test or path.suffix != ".py" or not path.is_file():
             faults.append(f"no test at {proof}")
-            continue
-        if file.startswith("frontend/"):
-            source = path.read_text(encoding="utf-8")
-            if test not in source:
-                faults.append(f"no test named «{test}» in {file}")
             continue
         known, whole = functions(path)
         if test not in known:
@@ -269,6 +278,10 @@ def test_every_type_of_benefit_was_thought_of():
         ),
         Row("by-person", "backend/app/services/product_order_create.py", ""),
         Row("gap", "later", ""),
+        Row("same", "NoSuchForm", ""),
+        Row("same", "", ""),
+        # A screen that saves a setting is not a customer who orders.
+        Row("held", "frontend/__tests__/DeliveryOnePlace.test.jsx::nationwide", ""),
     ],
 )
 def test_weak_evidence_is_refused(row):
@@ -282,6 +295,23 @@ def test_a_new_term_with_no_row_fails():
         "ProducerOfferCreate.threshold_value",
         "ProducerOfferCreate.expires_at",
     } <= missing
+
+
+def test_a_second_benefit_made_of_known_names_fails():
+    # Found by the review: a name listed under an old form hid it in a new one.
+    taken = request_schemas(SPEC)
+    taken["LoyaltyDealIn"] = {"threshold_value", "expires_at", "percent", "title"}
+    assert unlisted(taken, ROWS)[0] == {
+        "LoyaltyDealIn.threshold_value",
+        "LoyaltyDealIn.expires_at",
+        "LoyaltyDealIn.percent",
+    }
+
+
+def test_a_term_only_one_twin_has_fails():
+    taken = request_schemas(SPEC)
+    taken["AdminEventCreate"] = taken["AdminEventCreate"] | {"deposit_percent"}
+    assert unlisted(taken, ROWS)[0] == {"AdminEventCreate.deposit_percent"}
 
 
 def test_a_new_field_in_a_known_form_fails():

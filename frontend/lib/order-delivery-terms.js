@@ -36,6 +36,13 @@ export function pageDelivery(me) {
   return { minimums: [...new Set(minimums)], leadDays: amount(me.order_lead_days) };
 }
 
+/** What the page states after the order settings were saved. A changed notice
+ * changes the page's days too (page_days_after on the server), so the number read
+ * when the screen opened no longer names a choice (MEH-4467).
+ * @param {any} page @param {any} before @param {any} after  the settings */
+export const afterNotice = (page, before, after) =>
+  page && before.lead_time_hours !== after.lead_time_hours ? { ...page, leadDays: null } : page;
+
 /**
  * The page's nationwide terms, out of DeliveryCard's form or its last saved copy.
  * @typedef {{ nationwide: boolean, fee: number | null, freeAbove: number | null, daysMax: number | null }} PageTerms

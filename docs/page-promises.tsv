@@ -6,16 +6,16 @@
 # <SCHEMA>\t<FIELD[,FIELD…]>\t<KIND>\t<EVIDENCE>\t<WHY>
 #
 # KIND       what it says                                  EVIDENCE
-# held       the site keeps it when a customer orders,     tests/<file>.py::<test>[ …], or
-#            signs up or reserves                          frontend/__tests__/<file>::<test>;
-#                                                          each does that act and names the field
+# held       the site keeps it when a customer orders,     tests/<file>.py::<test>[ …]; each
+#            signs up or reserves                          does that act, its file names the field
 # by-person  a person keeps it, and sees it where they     the file(s) that show it there; each
 #            need it                                       names the field
 # text       a description. Nobody can be refused,         -
 #            charged or late because of it
 # internal   customers never see it                        -
 # gap        shown, and not kept yet                       MEH-<N>
-# outside    another party decides it, not the site        -
+# outside    not what a page states to a customer          -
+# same       another form that writes the same fields      <SCHEMA>[ …] or <SCHEMA>.<FIELD>
 #
 # A field whose name says a term (price, fee, minimum, days, until, limit…) cannot
 # be `text`. Adding a field: find what a customer would expect it to do, make that
@@ -32,14 +32,15 @@ ProducerUpdate	admin_notes,coverage_cta_enabled,contact_email,contact_name,farme
 ProducerUpdate	has_delivery,pickup_points,delivery_cities	internal	-	old columns a save ignores
 ProducerUpdate	offers_delivery	held	tests/test_meh3970_delivery_needs_fee.py::test_delivery_switched_off_offers_pickup_only	off = no delivery slot
 ProducerUpdate	delivery_areas,delivery_area_cities,delivery_zones	held	tests/test_meh3484_delivery_zones.py::test_an_order_to_a_zone_city_is_free_above_the_zone_threshold	
-ProducerUpdate	delivery_nationwide,delivery_excluded_cities	held	tests/test_meh4467_page_terms_hold_in_orders.py::test_a_city_left_out_of_the_whole_country_gets_no_delivery	
+ProducerUpdate	delivery_nationwide,delivery_excluded_cities	held	tests/test_meh4467_page_terms_hold_in_orders.py::test_a_city_left_out_of_the_whole_country_gets_no_delivery tests/test_meh4467_page_terms_hold_in_orders.py::test_a_city_left_out_of_the_whole_country_gets_no_parcel	
 ProducerUpdate	delivery_fee	held	tests/test_meh3216_order_quote.py::test_a_delivery_quote_carries_the_city_fee	
 ProducerUpdate	free_delivery_above	held	tests/test_meh3971_delivery_minimum_amounts.py::test_the_quote_route_carries_the_free_delivery_threshold	
 ProducerUpdate	delivery_min_order	held	tests/test_meh3971_delivery_minimum_amounts.py::test_a_business_wide_minimum_names_its_amount_too tests/test_meh4467_page_terms_hold_in_orders.py::test_a_parcel_under_the_page_minimum_is_refused	
-ProducerUpdate	delivery_days_min,delivery_days_max	held	frontend/__tests__/DeliveryOnePlace.test.jsx::nationwide: one tick, no second price, and it is saved with the page's price and days	the parcel's days in the order follow the page; a delivery by hour is the slot the customer picks
+ProducerUpdate	delivery_days_min,delivery_days_max	by-person	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx	how long the road takes; the parcel's days in the order are copied from it on save (lib/order-delivery-terms.js)
 ProducerUpdate	order_lead_days	held	tests/test_meh4467_page_terms_hold_in_orders.py::test_an_order_for_next_week_is_refused_when_the_page_says_two	
 ProducerUpdate	opening_date	held	tests/test_meh4571_opening_date.py::test_no_site_orders_before_the_opening_day	
-ProducerUpdate	availability_state,vacation_until,special_hours	held	tests/test_meh3262_order_windows.py::test_the_menu_offers_nothing_on_a_date_the_owner_closed_or_on_vacation	a closed date takes no order. A date with other hours changes when the business answers, not the hand-over hours (Sapir's ruling, services/producer_listing.py)
+ProducerUpdate	availability_state,vacation_until	held	tests/test_meh3262_order_windows.py::test_the_menu_offers_nothing_on_a_date_the_owner_closed_or_on_vacation	
+ProducerUpdate	special_hours	held	tests/test_meh4467_page_terms_hold_in_orders.py::test_an_order_after_the_shorter_hours_of_a_date_is_refused	a closed date takes no order; on a shorter day only its hours
 ProducerUpdate	by_arrangement	text	-	«בתיאום מראש»: the page says to talk first
 ProducerUpdate	payment_info	held	tests/test_meh4467_order_prepay_terms.py::test_the_order_keeps_the_terms_it_was_taken_on_under	
 ProducerUpdate	custom_questions	by-person	frontend/components/WhatsAppQuestionChips.jsx	sent with the customer's WhatsApp message; the business answers there
@@ -131,7 +132,7 @@ ProducerOrderSettingsIn	auto_confirm_repeats	held	tests/test_auto_confirm_repeat
 ProducerOrderSettingsIn	cancel_cutoff_hours	held	tests/_test_meh3263_order_route__p01.py::test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after	
 ProducerOrderSettingsIn	custom_requests	held	tests/test_meh4390_custom_requests.py::test_a_business_without_the_switch_takes_no_custom_request	
 ProducerOrderSettingsIn	custom_lead_days	held	tests/test_meh4390_custom_requests.py::test_a_day_sooner_than_the_lead_is_refused_and_the_boundary_is_open	
-ProducerOrderSettingsIn	horizon_days	held	tests/test_meh4012_lead_days_month.py::test_a_thirty_day_product_widens_the_menu_and_can_be_ordered	
+ProducerOrderSettingsIn	horizon_days	held	tests/test_meh4012_day_orders.py::test_the_menu_of_a_day_business_says_so_and_offers_days	
 ProducerOrderSettingsIn	lead_time_hours	held	tests/test_meh3262_order_windows.py::test_a_slot_closer_than_the_lead_time_is_not_offered	
 ProducerOrderSettingsIn	min_order_agorot	held	tests/_test_meh3263_order_route__p01.py::test_an_order_below_the_business_minimum_is_refused	
 ProducerOrderSettingsIn	shabbat_observant	held	tests/test_meh3262_order_windows.py::test_shabbat_hours_are_dropped_only_for_an_observant_business	
@@ -202,3 +203,23 @@ RescueTypicalItemsIn	seen	internal	-	the form
 CourseMeetingIn	date,time	held	tests/test_meh3227_event_change_emails.py::test_a_course_with_a_new_meeting_and_place_sends_one_email	
 ExperienceSessionIn	date,time,participants_count	held	tests/test_meh3441_session_signups.py::test_the_owner_tally_of_one_date_fills_only_that_date	
 ProducerOfferCreate	offer_type,headline,threshold_value,threshold_unit,expires_at	gap	MEH-4467	values=free_delivery_above|gift_above|first_order|pickup_discount|custom. As ProducerUpdate.active_offer: when the order gives it, each type gets its own test here
+ProductCreate	*	same	ProductUpdate ProductOrderingIn	
+ProductDescribeIn	*	same	ProductUpdate ProductOrderingIn	
+MenuProductIn	*	same	ProductUpdate ProductOrderingIn	
+ProductsOrderingBulkIn	*	same	ProductOrderingIn	
+AdminProductPriceIn	*	same	ProductUpdate ProductOrderingIn	
+ProducerLocationCreate	*	same	ProducerLocationUpdate	
+AvailabilityStateUpdate	*	same	ProducerUpdate	
+ExperienceValidateRequest	*	same	ExperienceUpdate	
+ExperienceCreate	*	same	ExperienceUpdate	
+AdminExperienceCreate	*	same	ExperienceUpdate	
+AdminExperienceUpdate	*	same	ExperienceUpdate	
+EventCreate	*	same	EventUpdate *	
+AdminEventCreate	*	same	EventUpdate *	
+AdminEventUpdate	*	same	EventUpdate	
+ProducerAdminUpdate	*	same	ProducerUpdate *	
+ProducerAdminCreate	*	same	ProducerUpdate *	
+OptionStockIn	*	same	ProductOrderingIn	
+MarketStandIn	*	same	ProducerLocationUpdate	
+MenuSize-Input	price	same	ProductVariantIn.price_agorot	
+ProductImportRow	price	same	ProductUpdate.price_min	

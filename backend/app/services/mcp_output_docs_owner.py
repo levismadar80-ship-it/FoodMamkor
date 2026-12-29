@@ -244,7 +244,7 @@ _ORDER_SETTINGS: Docs = {
     "shabbat_observant": "No orders on Shabbat.",
     "min_order_ils": f"Smallest order, in {_CUR}; null for none.",
     "slot_minutes": "How long one hand-over slot is, in minutes.",
-    "lead_time_hours": "How many hours ahead an order must be sent.",
+    "lead_time_hours": "How many hours ahead an order must be sent. 168 is the most; when her page asks for more days ahead (order_days_ahead), customers are held to those days.",
     "time_mode": "slots: the customer picks an hour; day: she picks only the day.",
     "horizon_days": "How many days ahead customers can order.",
     "custom_requests": "Customers may send a personal request (something not on the menu).",

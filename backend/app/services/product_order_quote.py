@@ -99,7 +99,9 @@ def quote_order(  # noqa: PLR0913 — who asks decides which checks run
         # MEH-4293 stage 0: the same refusal and fee as the order route.
         shipping.refuse_unshippable(db, [line.product_id for line in lines])
         if not for_owner:
-            shipping.refuse_below_minimum(producer, subtotal)  # MEH-4467
+            shipping.hold_to_page(
+                db, producer, body.delivery_city, subtotal
+            )  # MEH-4467
         fee = shipping.fee(row, subtotal)
         free_above = shipping.free_shipping_from_agorot(row)  # MEH-4857
     if body.fulfilment == "delivery":

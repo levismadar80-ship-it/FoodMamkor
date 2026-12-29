@@ -19,13 +19,15 @@ Related:  app/models/product_orders.py (ProducerOrderWindow, the settings
           columns), app/routers/product_order_offer.py (the order menu),
           tests/test_meh3262_order_windows.py (frozen-clock cases at both
           DST switches)
-History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3296 (holidays); MEH-4012 (day orders)
+History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3296 (holidays); MEH-4012 (day orders);
+          MEH-4467 (a date with shorter hours)
 
 Every slot is computed on the Israel clock and returned as naive UTC, the
 form the repo stores (`product_orders.slot_start`).
 """
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 from typing import Any, Protocol
@@ -105,6 +107,9 @@ def rules_of(row: object, lead_time_hours: int | None = None) -> SlotRules:
     )
 
 
+Hours = tuple[tuple[time, time], ...]
+
+
 @dataclass(frozen=True)
 class ClosedDays:
     """The owner's existing calendar, applied to hand-over days.
@@ -117,11 +122,34 @@ class ClosedDays:
     dates: frozenset[date] = frozenset()
     until: date | None = None
     open_ended: bool = False
+    # MEH-4467: the dates with shorter hours, each as (that weekday's usual
+    # hours, that date's hours).
+    short: Mapping[date, tuple[Hours, Hours]] = field(default_factory=dict)
 
     def covers(self, day: date) -> bool:
         if self.open_ended or day in self.dates:
             return True
         return self.until is not None and day <= self.until
+
+    def cuts(self, slot: "Slot") -> bool:
+        """MEH-4467: whether shorter hours on a date take this time away: the
+        part of it that falls in the usual hours is not open on that date. A
+        hand-over the business set outside its usual hours was never tied to
+        them, and stays."""
+        start = slot.start.astimezone(ISRAEL_TZ)
+        if start.date() not in self.short:
+            return False
+        usual, that_day = self.short[start.date()]
+        begins, ends = start.time(), slot.end.astimezone(ISRAEL_TZ).time()
+        shared = [
+            (max(begins, opens), min(ends, closes))
+            for opens, closes in usual
+            if begins < closes and opens < ends
+        ]
+        return any(
+            not any(opens <= first and last <= closes for opens, closes in that_day)
+            for first, last in shared
+        )
 
 
 def israel_weekday(day: date) -> int:
@@ -310,7 +338,11 @@ def compute_slots(
             continue
         for window in windows:
             if window.weekday == israel_weekday(day):
-                slots.extend(_day_slots(day, window, rules, earliest))
+                slots.extend(
+                    slot
+                    for slot in _day_slots(day, window, rules, earliest)
+                    if closed is None or not closed.cuts(slot)
+                )
     # MEH-4180: one slot per hour, kind and place. Two windows of the same
     # place that overlap still give that hour once.
     unique = {(s.start, s.fulfilment, s.place()): s for s in slots}
