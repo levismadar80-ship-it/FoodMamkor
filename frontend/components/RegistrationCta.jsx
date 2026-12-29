@@ -57,6 +57,7 @@ import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
 import Pressable from "@/components/ui/Pressable";
 import DoneMessage from "@/components/ui/DoneMessage";
+import { bloomOnShow } from "@/lib/bloom-on-show";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import RequiredNote from "@/components/ui/RequiredNote";
@@ -584,7 +585,7 @@ function InlineBlock({ action, label, done, open, form, question, signupLabel, f
 
   if (done) {
     return (
-      <DoneMessage heading="panel" testId="registration-success" title={success.title} body={success.body}>
+      <DoneMessage heading="panel" testId="registration-success" title={done === "registered" ? <span ref={bloomOnShow}>{success.title}</span> : success.title} body={success.body}>
         {/* GOV.UK: a confirmation repeats what was booked. */}
         {whenText && <p className="font-semibold text-text" data-testid="registration-success-when">{whenText}</p>}
       </DoneMessage>

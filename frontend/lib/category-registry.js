@@ -66,24 +66,25 @@ export const CATEGORY_GLYPH_FALLBACK = Leaf;
  * MEH-3076 (Sapir 21/11, «צבע לקבוצה»): a pin's COLOUR is its group's, its
  * GLYPH is its own category's. Six colours, all already in the palette (no new
  * colour — the MEH-763 F2 limit), each the colour that group's categories
- * already wore: meat #c04040 (MEH-1268), produce the primary green, dairy
- * #4a90d9, bread the accent token (MEH-1065), pantry the brand honey (MEH-763
- * S5 — oil moves off its own #e8a020 onto it), care #9b59b6. The glyph keeps
+ * already wore. Toned 26/12/2026 to the site's earthy family, and further
+ * apart for a colour-blind eye: meat #b85f4d, produce the primary green, dairy
+ * #4283a5, bread the accent token (MEH-1065), pantry the brand honey (MEH-763
+ * S5 — oil moves off its own #e8a020 onto it), care #6c3256. The glyph keeps
  * two categories of one group apart (MEH-936 redundant shape encoding).
  *
  * `textColor` is the WCAG 1.4.11 tint for a glyph on white AND on the cream
- * /map surface where the pin colour is too light (MEH-1181): dairy #3b72ad,
- * pantry #A8681A (4.51:1 white / 3.97:1 cream). The others pass as they are.
+ * /map surface where the pin colour is too light (MEH-1181): pantry
+ * #A8681A (4.51:1 white / 3.97:1 cream). The others pass as they are.
  *
  * @type {Readonly<Record<import("./category-taxonomy").CategoryGroup, {color: string, textColor?: string}>>}
  */
 export const CATEGORY_GROUP_STYLES = Object.freeze({
-  meat: { color: "#c04040" },
+  meat: { color: "#b85f4d" },
   produce: { color: COLOR.primary },
-  dairy: { color: "#4a90d9", textColor: "#3b72ad" },
+  dairy: { color: "#4283a5" },
   bread: { color: COLOR.accent },
   pantry: { color: COLOR.honey, textColor: "#A8681A" },
-  care: { color: "#9b59b6" },
+  care: { color: "#6c3256" },
 });
 
 /**

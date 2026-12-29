@@ -15,6 +15,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { bloomOnShow } from "@/lib/bloom-on-show";
 import { focusWhenShown } from "@/lib/focus-when-shown";
 import { heldByUnreadNumber } from "@/lib/number-comma";
 import { showToast } from "@/lib/toast";
@@ -47,6 +48,12 @@ function nextLine({ gb, joinable, cancelUntil, locale }, t) {
 function committedCount(unit, count, t) {
   if (unit) return t("committed_qty_unit", { count, unit: isolate(unit) });
   return count > 1 && t("committed_units", { count });
+}
+
+/** The answer to a join a moment ago: read out, and the flower opens over it. @param {HTMLElement | null} el */
+function joinedJustNow(el) {
+  focusWhenShown(el);
+  bloomOnShow(el);
 }
 
 /** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, justJoined?: boolean }} props justJoined: she joined on this page a moment ago */
@@ -96,7 +103,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
       ) : (
       <div
         // The join button is gone with its form: the confirmation takes the focus, so it is read out.
-        ref={justJoined ? focusWhenShown : undefined}
+        ref={justJoined ? joinedJustNow : undefined}
         tabIndex={-1}
         className="rounded-md bg-green-50 border border-primary/20 px-4 py-3 text-primary text-sm font-medium text-center focus:outline-none"
       >

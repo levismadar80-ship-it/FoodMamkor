@@ -250,10 +250,10 @@ shape** — see *Seed layer* below (MEH-2833); they are never UI colours. There 
 instead, and *Do's and Don'ts* for why.
 
 **Category colours (map pins, category chips, the /map legend) are six, one per
-group** (MEH-3076, Sapir 21/11 «צבע לקבוצה»): meat & fish `#c04040` · fruit &
-vegetables primary `#2e6853` · dairy & eggs `#4a90d9` (glyph tint `#3b72ad`) ·
+group** (MEH-3076, Sapir 21/11 «צבע לקבוצה»): meat & fish `#b85f4d` · fruit &
+vegetables primary `#2e6853` · dairy & eggs `#4283a5` ·
 bread `#785A12` (accent) · pantry `#c8821e` (honey, glyph tint `#A8681A`) ·
-care & home `#9b59b6`. The glyph, not the colour, tells two categories of one
+care & home `#6c3256` (meat, dairy and care toned to the earthy family 26/12). The glyph, not the colour, tells two categories of one
 group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
 
 - **Primary (`#2e6853`):** Deep forest green. The single brand accent —
@@ -772,7 +772,7 @@ separate file from SeedMark because it takes the Phosphor icon contract
 **Where it appears (approved 08/11):** imageless business masthead
 (supergraphic on sand) · section break in long-form pages (small bloom) ·
 /about/process steps (a seed per step) · reviewer initials (a soft seed tint,
-fixed per name) · success moments (bloom + seeds opening out) · the heart save on a card or a business page (`lib/save-bloom.js`) · footer seed row
+fixed per name) · success moments (bloom + seeds opening out: an order sent, a surprise bag reserved, a group joined, an event sign-up, a page sent for review) · the heart save on a card or a business page (`lib/save-bloom.js`) · footer seed row
 (on-dark) · no-photo card plate (name + one seed, colour fixed per business) ·
 missing recipe/product/event image (same rule) · 404 and every «not found»
 page (the full logo, small).
