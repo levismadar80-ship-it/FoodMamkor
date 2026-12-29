@@ -235,6 +235,9 @@ export class RescueShapeError extends Error {
   }
 }
 
+/** Whether an answer of GET /rescue/offers has the shape the list draws. @param {unknown} json */
+export const areOffers = (json) => ListOffersRescueOffersGetResponse.safeParse(json).success;
+
 /**
  * Today's bags.
  *

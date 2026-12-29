@@ -50,7 +50,7 @@ import { useCityLabel } from "@/lib/place-names-context";
  *           MEH-3704 (sort: time / closest / cheapest / rating);
  *           MEH-4467 27/12/2026: OfferRow and ListDivider, as the other tabs
  */
-export default function RescueList({ initialCity = "", limit = null, heading = null }) {
+export default function RescueList({ initialCity = "", limit = null, heading = null, initialOffers = null, initialBusinesses = null }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const now = useNow(); // to the minute: a pickup hour that passes leaves its filter while the list is open
   const t = useTranslations("rescue");
@@ -61,7 +61,10 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const tSheet = useTranslations("filters.sheet");
   const savedCity = useUserCityInRender();
   const [committedCity, setCommittedCity] = useState(initialCity || "");
-  const [offers, setOffers] = useState(null); // null = not loaded yet
+  // What the server already read (/rescue only), so the first paint has the final
+  // height. null = not loaded yet. Yesterday's rows in a kept page are not listed.
+  const [firstRows] = useState(() => initialOffers?.filter((/** @type {any} */ o) => !(o.date < day)) ?? null);
+  const [offers, setOffers] = useState(/** @type {any[] | null} */ (firstRows));
   const [failed, setFailed] = useState(false);
   // MEH-3704: "time" is the server's order, so the default list is unchanged.
   // Reset when the destination changes, not when the same list gets distances.
@@ -78,10 +81,10 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   // «תל אביב-יפו», a Zichron bag below it).
   const latest = useRef(0);
 
-  const load = useCallback(async (nextCity, at, resetScope = false) => {
+  const load = useCallback(async (nextCity, at, resetScope = false, keepRows = false) => {
     const ticket = ++latest.current;
     setFailed(false);
-    setOffers(null);
+    if (!keepRows) setOffers(null);
     if (resetScope) setFilters(new Set());
     try {
       const rows = await fetchOffers({ city: nextCity || undefined, ...at });
@@ -108,8 +111,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     // the list is filtered by a town the field does not name.
     cityRef.current = initialCity || "";
     setCommittedCity(initialCity || "");
-    load(initialCity, { lat: latRef.current, lng: lngRef.current }, true);
-  }, [load, initialCity]);
+    // The server's rows are for no town: they stay on screen while they are asked again.
+    load(initialCity, { lat: latRef.current, lng: lngRef.current }, true, !initialCity && firstRows !== null);
+  }, [load, initialCity, firstRows]);
 
   // MEH-3704: a location that arrives (or changes) later only re-asks for the
   // same town with distances; it does not reset the field. Skipped on mount,
@@ -295,7 +299,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           />
           {/* MEH-3117: the way out of «no bags» — the follower alert. */}
           <HubAlertHint kind="rescue" align="start" cta={Boolean(limit)} className="-mt-3 pb-8" />
-          {!limit && <EmptyPageBusinesses kind="visit" />}
+          {!limit && <EmptyPageBusinesses kind="visit" initial={initialBusinesses} />}
         </div>
       )}
 
