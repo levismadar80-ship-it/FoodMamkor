@@ -6,7 +6,7 @@ Hebrew RTL (`dir="rtl"` at the layout root). JavaScript with
 JSDoc, no TypeScript.
 
 ## Canonical pattern
-`frontend/components/Footer.jsx:1-40` — file header: MEH-XX history, structure
+`frontend/components/Footer.jsx:1-40`, file header: MEH-XX history, structure
 top→bottom, scope guarantees, any a11y/contrast deviation and why.
 Mirror it on a non-trivial component. Sticky/scroll-aware: `Header.jsx`.
 
@@ -30,7 +30,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else's details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
-| The save button of an owner's edit card | `dashboard/edit/cards/CardSaveButton.jsx` | — |
+| The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
@@ -44,7 +44,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways, e2e 57) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
 | Two or more actions under a panel or form, all one width: stacked at full width on a phone, equal columns (the widest label) from `sm` — the default for action pairs, dialogs included, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
-| A card that is one row until tapped, opened also by a `#hash` link; native `<details>` — the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
+| A card that is one row until tapped, opened also by a `#hash` link; native `<details>`, the dashboard home's availability and questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | What a sent form turns into (title, line, details, way on; the form's width, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
 | Red * · «(לא חובה)» | `ui/RequiredNote.jsx` · `ui/OptionalMark.jsx` | `OptionalFields` |
@@ -66,11 +66,11 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | One choice from a list of longer options (a saved place), folded to the picked one and opened by a tap; native radios inside, the fields an option needs stay with the host | `ui/ChoiceDisclosure.jsx` | `EventFormSavedLocations` |
 | A titled part of a long owner form (one page, a few parts, everything on screen) | `ui/FormSection.jsx` | `ExperienceFormSections` |
-| Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap — the owner's «סגנון מטבח» | `ui/ToggleChips.jsx` | — |
+| Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap, the owner's «סגנון מטבח» | `ui/ToggleChips.jsx` | — |
 | A button whose look is all the caller's (a row, a card, a chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
-| Checkbox with its label — the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
-| Person's photo or initial — the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
-| A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`) — never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
+| Checkbox with its label, the whole row is the 44px hit area (32px from md); `radio` for one pick in a group | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
+| Person's photo or initial, the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
+| A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`), never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
 | Top of a dashboard page: back link → title + one action → description → links | `ui/PageHeader.jsx` | `PageTitleRatchet` |
 | The site's one search: a full-screen sheet on a phone, a panel from md, opened from the header | `HeaderSearchSheet.jsx` (holds `HeroSearch.jsx`) | `HomeHeroSearchZone` |
 | Whole shell of a dashboard page: width by template (list · form · settings · day · overview) + PageHeader | `ui/DashboardPage.jsx` | ESLint `design-system/dashboard-page-template` |
@@ -105,11 +105,11 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |
 | Icon button on a photo (heart, share) | `ui/overlay-icon-button.js` | — |
 | Icon + word in equal columns on a plain card, not a photo (the /map picked card's Waze, Google, WhatsApp / call, heart) | `ACTION_TILE`, `ACTION_TILE_FACE`, `ACTION_TILE_LABEL` in `ui/overlay-icon-button.js` | — |
-| «להמשיך עם Google» — our own Google button, every Google sign-in | `ui/GoogleButton.jsx` | — |
+| «להמשיך עם Google», our own Google button, every Google sign-in | `ui/GoogleButton.jsx` | — |
 | «הוספה ליומן» for one timed slot (order / bag / group-buy pickup) | `ui/AddToCalendarButton.jsx` | — |
-| «מעבר לתשלום» to the business's own prepay link (new tab, host printed under it) — a bag and a group buy | `ui/PrepayButton.jsx` (the pill look comes from `ui/button-look.js`) | `Prepay` |
-| Cancelled, and the buyer may already have paid: whom to ask about the money — an order, a bag and a group buy | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
-| A clock time on a 24-hour clock (hour + minute selects) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`) |
+| «מעבר לתשלום» to the business's own prepay link (new tab, host printed under it), a bag and a group buy | `ui/PrepayButton.jsx` (the pill look comes from `ui/button-look.js`) | `Prepay` |
+| Cancelled, and the buyer may already have paid: whom to ask about the money, an order, a bag and a group buy | `ui/RefundNote.jsx` (the caller decides when; the email twin is `services/prepay_copy.py` `buyer_refund_line`) | `OrderStatusPage`, `RescueOfferReserveFlow`, `GroupBuyCommitSummary` |
+| A clock time on a 24-hour clock (hour + minute selects), every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`) |
 | A calendar date («YYYY-MM-DD»), every owner/admin date field: a button that opens a month calendar (React DayPicker) in `ui/Dialog` | `ui/DateField.jsx` (month grid: `ui/DateCalendar.jsx`) | `DateField`, eslint `design-system/no-html-date` |
 | Type the six digits we sent | `ui/OneTimeCodeInput.jsx` | `OneTimeCodeInput` |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
