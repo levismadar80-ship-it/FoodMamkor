@@ -64,6 +64,15 @@ describe("AdminProductImport (MEH-2312)", () => {
     expect(items[0]).toHaveTextContent(he.price_unit.kg);
   });
 
+  // MEH-4467 (bug 23): a draft with no price is not listed as «0 ₪».
+  it("a draft with no price says so instead of 0", async () => {
+    api.get.mockResolvedValue({ data: [{ ...DRAFTS[0], price_min: null }] });
+    wrap();
+    const [item] = await screen.findAllByRole("listitem");
+    expect(item).toHaveTextContent(he.product_price.varies);
+    expect(item).not.toHaveTextContent("0");
+  });
+
   it("a failed load says so (not «no drafts»)", async () => {
     api.get.mockRejectedValue(new Error("500"));
     wrap();

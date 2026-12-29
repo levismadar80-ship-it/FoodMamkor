@@ -53,6 +53,12 @@ def to_pay_agorot(order: ProductOrder) -> int:
     return int(goods) + int(order.delivery_fee_agorot or 0)
 
 
+def left_agorot(order: ProductOrder, paid: int) -> int:
+    """What is left to pay once `paid` was logged, never below zero (the
+    dashboard's leftAgorot in frontend/lib/order-payments.js)."""
+    return max(0, to_pay_agorot(order) - paid)
+
+
 def _paid_sum(db: Session, order_id: Any) -> int:
     total = (
         db.query(func.coalesce(func.sum(ProductOrderPayment.amount_agorot), 0))
@@ -152,6 +158,14 @@ def settle_after_edit(db: Session, order: ProductOrder, owed_before: int) -> Non
         order.paid_at = None  # type: ignore[assignment]
     elif order.paid_at is None:
         order.paid_at = utc_now()
+
+
+def paid_by_order(db: Session, order_ids: Iterable[Any]) -> dict[str, int]:
+    """The logged sum of each of these orders that has a payment, in one query."""
+    return {
+        order_id: sum(p["amount_agorot"] for p in logged)
+        for order_id, logged in payments_by_order(db, order_ids).items()
+    }
 
 
 def payments_by_order(

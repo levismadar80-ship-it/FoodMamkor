@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1472 columns.
+113 tables, 1474 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -110,10 +110,10 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 20 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 61 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 62 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
-| `product_variants` | 10 | products |
+| `product_variants` | 11 | products |
 | `products` | 60 | catalog_connections, producers |
 | `registrations` | 18 | events, experiences |
 | `reports` | 16 | events, experiences, group_buys, producer_recipes, producers, users |
@@ -2375,7 +2375,7 @@
 **CHECK**
 
 - `product_order_notifications_channel_check`: `channel IN ('whatsapp', 'email')`
-- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email')`
+- `product_order_notifications_kind_check`: `kind IN ('new_order', 'business_reminder', 'confirmed', 'change_proposed', 'closed', 'buyer_cancelled', 'day_before', 'review_request', 'received', 'closed_email', 'ready_email', 'ready', 'buyer_cant_come', 'day_of', 'change_accepted', 'expired', 'change_unanswered', 'change_email', 'no_show_email', 'buyer_thanks', 'late_email', 'items_removed')`
 - `product_order_notifications_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
 
 **Indexes**
@@ -2539,10 +2539,11 @@
 | `via_app` | `VARCHAR(200)` | yes |  |  | orders |
 | `channel` | `VARCHAR(10)` | yes |  |  | orders |
 | `buyer_locale` | `VARCHAR(2)` | yes |  |  | orders |
-| `cancel_cutoff_hours` | `INTEGER` | yes |  |  | not-personal |
+| `cancel_cutoff_hours` | `INTEGER` | yes |  |  | orders |
 | `is_custom` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `guests` | `SMALLINT` | yes |  |  | orders |
 | `inspiration_image_url` | `VARCHAR(500)` | yes |  |  | orders |
+| `removed_items` | `JSONB` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
@@ -2642,6 +2643,7 @@
 | `product_id` | `UUID` | NOT NULL |  | FK → `products.id` ON DELETE CASCADE | business |
 | `name` | `VARCHAR(40)` | NOT NULL |  |  | business |
 | `price_agorot` | `INTEGER` | yes |  |  | business |
+| `cost_agorot` | `INTEGER` | yes |  |  | business |
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
@@ -2651,6 +2653,7 @@
 
 **CHECK**
 
+- `product_variants_cost_check`: `cost_agorot IS NULL OR (cost_agorot >= 0 AND cost_agorot <= 1000000)`
 - `product_variants_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `product_variants_price_check`: `price_agorot IS NULL OR price_agorot >= 0`
 

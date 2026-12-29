@@ -23,6 +23,7 @@ from app.auth import _jwt_key, create_producer_claim_token
 from app.config import settings
 from app.constants import LICENSE_REQUIRED_CATEGORIES
 from app.models import Producer
+from app.services import people_photos
 from app.services.share_links import mint_share_code, resolve_share_code
 from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
 
@@ -351,7 +352,7 @@ def test_an_organizer_draft_has_no_preview_and_is_not_published(client, db):
 
 # ---------- the optional consent screenshot ----------
 
-SHOT = "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/abc123.jpg"
+SHOT = people_photos.url_of(people_photos.new_id("consent", "a" * 20))
 
 
 def test_publish_stores_the_consent_screenshot_and_shows_it_to_the_admin_only(
@@ -398,11 +399,14 @@ def test_publish_without_a_screenshot_stores_none(client, db):
         "https://user@res.cloudinary.com/demo/image/upload/a.jpg",
         "https://res.cloudinary.com/demo/raw/upload/a.html",
         "https://res.cloudinary.com/demo/raw/upload/image/upload/a.html",
+        "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/abc123.jpg",
+        SHOT.replace("/consent/", "/reviews/"),
+        SHOT + "?a=1",
         "javascript:alert(1)",
         "/placeholder-image.png?name=abc",
     ],
 )
-def test_publish_refuses_a_screenshot_url_that_is_not_our_cloudinary_image(
+def test_publish_refuses_a_screenshot_url_that_was_not_uploaded_for_it(
     client, db, url
 ):
     admin = make_user(db, role="admin")
@@ -415,29 +419,6 @@ def test_publish_refuses_a_screenshot_url_that_is_not_our_cloudinary_image(
     assert r.status_code == 422, r.text
     db.expire_all()
     assert db.query(Producer).filter(Producer.id == p.id).one().status == "draft"
-
-
-def test_publish_refuses_a_screenshot_from_another_cloudinary_account(
-    client, db, monkeypatch
-):
-    monkeypatch.setattr(settings, "cloudinary_cloud_name", "ours")
-    admin = make_user(db, role="admin")
-    p = _draft(db)
-    r = client.post(
-        _publish(p.id),
-        json={**CONSENT, "consent_screenshot_url": SHOT},  # cloud "demo"
-        headers=auth_header(admin),
-    )
-    assert r.status_code == 422, r.text
-    db.expire_all()
-    assert db.query(Producer).filter(Producer.id == p.id).one().status == "draft"
-    ours = SHOT.replace("/demo/", "/ours/")
-    r = client.post(
-        _publish(p.id),
-        json={**CONSENT, "consent_screenshot_url": ours},
-        headers=auth_header(admin),
-    )
-    assert r.status_code == 200, r.text
 
 
 def test_the_consent_screenshot_is_on_the_admin_shape_and_no_other():

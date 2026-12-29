@@ -60,6 +60,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   const t = useTranslations("admin.producers.product_import");
   const tUnit = useTranslations("price_unit");  // MEH-2936
   const tAsk = useTranslations("ask_first");
+  const tPrice = useTranslations("product_price");
   const { ask, question } = useAskFirst();
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState(/** @type {any[] | null} */ (null));
@@ -262,12 +263,17 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
                 )}
               </span>
               <span className="text-fg-muted shrink-0">
-                <span className="numeric">
-                  {Number(d.price_min ?? 0)}
-                  {"\u00A0"}
-                  {MARKET.currencySymbol}
-                </span>{" "}
-                {tUnit(UNIT_KEYS.has(d.price_unit) ? d.price_unit : "unit")}
+                {/* MEH-4467: a draft with no price is not shown as a zero price. */}
+                {d.price_min == null ? tPrice("varies") : (
+                  <>
+                    <span className="numeric">
+                      {Number(d.price_min)}
+                      {"\u00A0"}
+                      {MARKET.currencySymbol}
+                    </span>{" "}
+                    {tUnit(UNIT_KEYS.has(d.price_unit) ? d.price_unit : "unit")}
+                  </>
+                )}
               </span>
               <Button type="button" size="sm" variant="text" onClick={() => ask({ title: tAsk("draft.title", { name: d.name }), body: tAsk("draft.body"), confirm: tAsk("draft.confirm"), run: () => onDelete(d.id) })} busy={busy}>
                 {t("delete_cta")}

@@ -357,7 +357,7 @@ function OrderHead({ order, hideStatus, onChanged }) {
       <OrderArrivalLine order={order} />
       {/* MEH-3180: marked «לא הגיע», and the buyer wrote that she came. */}
       {order.buyer_says_came && (
-        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t("buyer_says_came")}</p>
+        <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t(order.fulfilment === "delivery" ? "buyer_says_came_delivery" : "buyer_says_came")}</p>
       )}
       {/* MEH-4867: the buyer's private thank-you. */}
       {order.thanked_at && (

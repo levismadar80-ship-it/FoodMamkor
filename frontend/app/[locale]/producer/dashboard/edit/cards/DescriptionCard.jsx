@@ -392,7 +392,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textO
       </div>
 
       {/* ONE explicit save for the whole card. */}
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={() => save()} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={() => save()} disabled={!dirty} />
       {textOffers && (
         <TextOffers profile={profile} state={textOffers} text={savedDescription} onText={save} onOpenCard={onOpenCard} blocked={blocked || dirty} />
       )}

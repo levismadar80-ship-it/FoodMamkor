@@ -29,31 +29,37 @@ import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
+import { shekelsPlain } from "@/lib/product-orders";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET } from "@/lib/site-region";
+import { costFieldAgorot } from "@/components/dashboard/ProductCostFields";
+import { LeftText } from "@/components/dashboard/DiscountLeft";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
 export const MAX_VARIANTS = SHARED.max_variants_per_product;
 const ICON_BTN = "w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
 
-/** @typedef {{ key: string, id: string | null, name: string, price: string, in_stock: boolean }} Row */
+/** @typedef {{ key: string, id: string | null, name: string, price: string, cost: string, in_stock: boolean }} Row */
 
-/** @param {{ id: string, name: string, price_agorot?: number | null, in_stock: boolean }[]} variants @returns {Row[]} */
+/** @typedef {{ id: string, name: string, price_agorot?: number | null, cost_agorot?: number | null, in_stock: boolean }} Variant `cost_agorot` = what one costs the business; only the owner's own reads have it */
+
+/** @param {Variant[]} variants @returns {Row[]} */
 export function rowsFrom(variants) {
   return (variants || []).map((v) => ({
     key: v.id,
     id: v.id,
     name: v.name,
     price: typeof v.price_agorot !== "number" ? "" : String(agorotToShekels(v.price_agorot)),
+    cost: shekelsPlain(v.cost_agorot),
     in_stock: v.in_stock,
   }));
 }
 
 // The product's own price bounds (ProductCreate.price_min), as the server holds.
-const PRICE_MIN = 1;
-const PRICE_MAX = 10000;
+const PRICE_MIN = SHARED.product_price_min;
+const PRICE_MAX = SHARED.product_price_max;
 
 /** A typed price in shekels, or NaN when it is not one. A comma counts as a point. @param {string} text */
 function shekelsOf(text) {
@@ -78,8 +84,17 @@ export function hasBadPrice(rows) {
   });
 }
 
-/** The request body: blank rows dropped, a price in agorot or null. @param {Row[]} rows */
-export function bodyFrom(rows) {
+/** Whether a named row carries a cost that is not an amount. @param {Row[]} rows */
+const hasBadCost = (rows) => rows.some((r) => r.name.trim() && Number.isNaN(costFieldAgorot(r.cost)));
+
+/** The id of one row's cost field, for a link that leads to it. By the row, not its place: rows move before they are saved.
+ * @param {string} productId @param {string} rowKey a saved option's id */
+export const variantCostId = (productId, rowKey) => `product-${productId}-variant-cost-${rowKey}`;
+
+/** The request body: blank rows dropped, a price in agorot or null. The cost
+ * travels only from the owner's form: left out, the server keeps the stored one.
+ * @param {Row[]} rows @param {boolean} [withCost] */
+export function bodyFrom(rows, withCost = false) {
   return {
     variants: rows
       .filter((r) => r.name.trim())
@@ -88,18 +103,51 @@ export function bodyFrom(rows) {
         name: r.name.trim(),
         price_agorot: r.price.trim() === "" ? null : shekelsToAgorot(shekelsOf(r.price)),
         in_stock: r.in_stock,
+        ...(withCost ? { cost_agorot: costFieldAgorot(r.cost) } : {}),
       })),
   };
 }
 
 /**
+ * After a save: the stored rows when the form is still what was sent;
+ * otherwise her rows, with the ids the server gave the new ones, so the next
+ * save updates them instead of adding them again (MEH-4467).
+ * @param {Row[]} now
+ * @param {{ sent: Row[], stored: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[] }} saved
+ * @returns {Row[]}
+ */
+export function rowsAfterSave(now, { sent, stored }) {
+  if (JSON.stringify(now) === JSON.stringify(sent)) return rowsFrom(stored);
+  // A list that came back other than she sent it (another window saved too):
+  // its rows win, so `seen` never vouches for sizes she did not see.
+  if (variantsKey(sent) !== variantsKey(rowsFrom(stored))) return rowsFrom(stored);
+  // A new row is found by its name: the stored list may come back in another order.
+  const known = new Set(sent.map((r) => r.id).filter(Boolean));
+  const fresh = stored.filter((v) => !known.has(v.id));
+  /** @type {Map<string, string>} */
+  const idByKey = new Map();
+  for (const r of sent) {
+    const match = r.id ? null : fresh.find((v) => v.name === r.name.trim() && ![...idByKey.values()].includes(v.id));
+    if (match) idByKey.set(r.key, match.id);
+  }
+  return now.map((r) => (!r.id && idByKey.has(r.key) ? { ...r, id: idByKey.get(r.key) ?? null } : r));
+}
+
+/** What a list of rows says, in any order: name, price and stock. @param {Row[]} rows */
+function variantsKey(rows) {
+  return JSON.stringify(rows.map((r) => [r.name.trim(), r.price === "" ? null : Number(r.price), r.in_stock]).sort());
+}
+
+/**
  * @param {{
  *   productId: string,
- *   variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[],
+ *   variants?: Variant[],
+ *   withCost?: boolean, // the owner's own form: asks what each option costs her
+ *   productPrice?: number | null, // agorot; what an option with no price is sold for
  *   onSaved: (variants: any[], data: any) => void, // `data` also says which discounts still apply
  * }} props
  */
-export default function ProductVariantsField({ productId, variants = [], onSaved }) {
+export default function ProductVariantsField({ productId, variants = [], withCost = false, productPrice = null, onSaved }) {
   const t = useTranslations("product_variants");
   const [rows, setRows] = useState(() => rowsFrom(variants));
   const seen = useSeen({ variants }); // MEH-3625
@@ -113,19 +161,23 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
     [next[i], next[i + by]] = [next[i + by], next[i]];
     return next;
   });
-  const add = () => setRows((rs) => [...rs, { key: `new-${Date.now()}-${rs.length}`, id: null, name: "", price: "", in_stock: true }]);
+  const add = () => setRows((rs) => [...rs, { key: `new-${Date.now()}-${rs.length}`, id: null, name: "", price: "", cost: "", in_stock: true }]);
   const save = async () => {
     if (hasBadPrice(rows)) {
       setError(t("price_invalid"));
       return;
     }
+    if (withCost && hasBadCost(rows)) {
+      setError(t("cost_invalid"));
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      const payload = bodyFrom(rows);
+      const payload = bodyFrom(rows, withCost);
       const res = await api.put(`/products/${productId}/variants`, seen.add(payload));
       const { data } = res;
-      setRows(rowsFrom(data.variants));
+      setRows((now) => rowsAfterSave(now, { sent: rows, stored: data.variants }));
       seen.open(data); // the rows now show the stored list, whoever saved it
       onSaved(data.variants, data);
       showToast.success(t("saved"));
@@ -140,9 +192,12 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
       <legend className="text-sm font-medium text-text">{t("editor_title")}</legend>
       <p className="text-xs text-fg-muted">{t("editor_where")}</p>
       <p className="text-xs text-fg-muted">{t("editor_hint")}</p>
+      {withCost && rows.length > 0 && <p className="text-xs text-fg-muted" data-testid="product-variant-cost-hint">{t("cost_hint")}</p>}
       {rows.map((row, i) => (
         <VariantRow key={row.key} row={row} index={i} last={i === rows.length - 1} edit={edit} move={move}
-          remove={() => setRows((rs) => rs.filter((_, n) => n !== i))} t={t} />
+          remove={() => setRows((rs) => rs.filter((_, n) => n !== i))} t={t}>
+          {withCost && <CostField id={variantCostId(productId, row.key)} row={row} productPrice={productPrice} onChange={(cost) => edit(i, { cost })} />}
+        </VariantRow>
       ))}
       {rows.length >= MAX_VARIANTS && (
         <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
@@ -159,8 +214,8 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
   );
 }
 
-/** @param {{ row: Row, index: number, last: boolean, edit: (i: number, c: Partial<Row>) => void, move: (i: number, by: number) => void, remove: () => void, t: any }} props */
-function VariantRow({ row, index, last, edit, move, remove, t }) {
+/** @param {{ row: Row, index: number, last: boolean, edit: (i: number, c: Partial<Row>) => void, move: (i: number, by: number) => void, remove: () => void, t: any, children?: import("react").ReactNode }} props */
+function VariantRow({ row, index, last, edit, move, remove, t, children }) {
   const label = row.name || String(index + 1);
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-border-subtle pb-2" data-testid="product-variant-edit-row">
@@ -172,6 +227,7 @@ function VariantRow({ row, index, last, edit, move, remove, t }) {
         <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
           onChange={(e) => edit(index, { price: e.target.value })} />
       </div>
+      {children}
       <Checkbox
         className="flex items-center gap-1.5 text-sm text-text"
         checked={row.in_stock}
@@ -189,5 +245,25 @@ function VariantRow({ row, index, last, edit, move, remove, t }) {
         <Trash size={18} aria-hidden="true" />
       </IconButton>
     </div>
+  );
+}
+
+/**
+ * What one of this option costs the business, and what is left from its price.
+ * @param {{ id: string, row: Row, productPrice: number | null, onChange: (cost: string) => void }} props
+ */
+function CostField({ id, row, productPrice, onChange }) {
+  const t = useTranslations("product_variants");
+  const cost = costFieldAgorot(row.cost);
+  const price = row.price.trim() === "" ? productPrice : shekelsToAgorot(shekelsOf(row.price));
+  const known = cost !== null && !Number.isNaN(cost) && price !== null && !Number.isNaN(price);
+  return (
+    <>
+      <div className="w-40">
+        <Input id={id} size="sm" label={t("cost_label")} startAdornment={MARKET.currencySymbol} value={row.cost} inputMode="decimal" dir="ltr" onChange={(e) => onChange(e.target.value)} />
+      </div>
+      {/* A line of its own: beside the cost it pushed «במלאי» off the inputs' line. */}
+      <div role="status" className="w-full md:order-last">{known && <LeftText left={price - cost} />}</div>
+    </>
   );
 }

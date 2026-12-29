@@ -53,7 +53,7 @@ import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import DialogFooter from "@/components/ui/DialogFooter";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
 import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder"; // Refs MEH-4069
-import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
+import { NameField, NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467
@@ -62,13 +62,13 @@ import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import OrderSheetGift, { GiftPayer } from "@/components/public/OrderSheetGift"; // MEH-4876
 import OrderPairs from "@/components/public/OrderPairs";
 import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
-import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
+import { OrderByLine, OrderRecap, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
 import { PREPAY_TIMINGS } from "@/lib/payment-info"; // MEH-4864
 import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { addressLine, fullAddress } from "@/lib/address-line";
 import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliveryAddress, readSavedDeliveryAddressText, saveDeliveryAddress } from "@/lib/saved-delivery-address";
@@ -114,6 +114,7 @@ import { QuoteError, SendError } from "@/components/public/OrderErrors";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import { onSignOut } from "@/lib/sign-out-cleanup";
+import { asksForAWeek } from "@/lib/order-repeat";
 import { markOrderSent } from "@/lib/order-sent-mark";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
@@ -199,6 +200,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // that is kept for a buyer (her address, a reminder, an alert, a code).
   const practice = usePracticeOrder();
   const inert = usePreviewMode() && !manual && !practice;
+  // A sheet left open past the end of the rest wakes on the next render.
+  const resting = !manual && !inert && Boolean(menu?.resting_until) && new Date(menu.resting_until) > now;
   const addressAccount = !inert && !practice && me?.id ? String(me.id) : "";
   // The raw text is the snapshot (a string is stable between reads); saving or
   // forgetting it notifies the store, so the buttons follow without a setState.
@@ -339,6 +342,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // MEH-4876: a gift is a delivery to someone else; on a pickup, or on an order
   // the owner adds, the ticked box counts for nothing.
   const gift = sentGift(form.gift, { away: delivery || shipping, manual });
+  const canRepeat = Boolean(me) && !shipping && !gift && !practice && !asksForAWeek(menu); // MEH-3933
   const fills = placeAutoComplete(gift);
   const addressChoice = addressAccount && currentAddress && !gift
     ? JSON.stringify([addressAccount, currentAddress.city, currentAddress.address]) : "";
@@ -373,7 +377,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     try {
       const [kind, send] = manual ? SEND.owner : practice ? SEND.practice : SEND.customer; // MEH-4200
       const href = await sendOnce(
-        { kind, body: orderBody({ producerId: producer.id, picks, ...form, gift, fulfilment, code: verified ? "" : form.code, slotStart: slot, handoverFrom: asksHour ? form.handover : "", pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping && !gift, free, quote }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        { kind, body: orderBody({ producerId: producer.id, picks, ...form, gift, fulfilment, code: verified ? "" : form.code, slotStart: slot, handoverFrom: asksHour ? form.handover : "", pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && canRepeat, free, quote }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
         (body) => send(body, locale),
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
@@ -455,6 +459,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       </div>
       {/* MEH-4467: the same words as the business page, so the later days explain themselves. */}
       {!manual && <OrderSheetVacation producer={producer} />}
+      {/* MEH-4467: an observant business on Shabbat or a festival says so before the form is filled, not only on send. */}
+      {resting && <InlineMessage tone="info" variant="box" className="mb-3" data-testid="order-sheet-resting">{t("resting")}</InlineMessage>}
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
@@ -544,13 +550,14 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} closesAt={slotCutoffs(slots.find((s) => s.start === slot), producer, form.city, manual)} />
         {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <GiftPayer gift={gift} />
-        <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
+        <NameField value={form.name} onChange={(name) => set({ name })} />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
-        {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
+        {/* MEH-4293: a parcel is not repeated weekly nor an order from a
+            business that asks for a week's notice (the server refuses both).
             A practice order is one order, so it has no «every week» either.
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping && !gift && !practice} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
+        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
         {!inert && !manual && !practice && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox
@@ -565,6 +572,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         )}
         </>}
       </div>
+      {/* Not for a gift: its own block says who gets it and how. */}
+      {!cityRefused && !gift && <OrderRecap slot={slots.find((open) => open.start === slot)} way={fulfilment} dayOnly={menu.time_mode === "day"} place={fulfilment === "pickup" ? places.find((point) => point.id === place)?.text ?? onlyPlace ?? "" : ""} />}
       {!noTimes && totals}
       {/* Refund, hand-over and seller lines are about an order that can be sent. */}
       {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />}
@@ -578,13 +587,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{afterSendText(confirmationKey, producer, t)}</p>)}
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
-          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote || wrongAmount} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
+          {!noTimes && <Button type="submit" disabled={inert || resting || busy || !slot || !quote || wrongAmount} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
             {busy && <><ButtonSpinner /><SlowLoadingWatch kind="action" /></>}
             {inert ? t("preview_send") : practice ? t("practice_send") : <SendLabel text={sendLabel(quote, t, manual)} />}
           </Button>}
           <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>
         </div>
-        <SendHint explained={inert || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
+        <SendHint explained={inert || resting || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} wrongAmount={wrongAmount} quoteFailed={Boolean(quoteError)} />
       </DialogFooter>
     </Dialog>
   );
@@ -692,12 +701,20 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
       {!manual && <p data-testid="order-sheet-refund">{t("refund_line")} {t("wrong_item_line")}</p>}
       {/* MEH-4232: whoever hands the order over may be someone else; the privacy line says so. */}
       {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
+      {/* MEH-4467: the terms she orders under; who gives the receipt is behind «פרטי המוכר». */}
+      {!manual && (
+        <p data-testid="order-sheet-site-terms">
+          {t.rich("site_terms", { terms: (/** @type {import("react").ReactNode} */ chunks) => <Link prefetch={false} href="/terms" target="_blank" className="text-primary underline">{chunks}</Link> })}
+        </p>
+      )}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-4467: the number can be her ID
           number, so a buyer's page asks for it only on that tap. The owner's own screens
           have it in the menu, empty until she types one (MEH-3763). */}
-      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} load={loadSeller} />
+      <SellerDetails key={menu.producer_id} name={producer?.name ?? ""} number={menu.business_id_number} city={producer?.city} load={loadSeller}>
+        {!manual && <p data-testid="order-sheet-receipt">{t("receipt_line")}</p>}
+      </SellerDetails>
     </div>
   );
 }

@@ -81,7 +81,8 @@ def test_every_cloudinary_upload_and_destroy_names_a_timeout():
             seen += 1
             if not _has_kw(c, "timeout"):
                 bad.append(f"{path}:{c.lineno}")
-    assert seen >= 8
+    # Six since MEH-4837 / MEH-4839: photos of people no longer go to Cloudinary.
+    assert seen >= 6
     assert bad == []
 
 

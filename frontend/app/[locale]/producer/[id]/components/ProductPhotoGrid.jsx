@@ -30,6 +30,7 @@ import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { productDietKeys } from "@/lib/product-diet-keys";
 import { shekelsText } from "@/lib/product-orders";
+import { hasNumericPrice } from "@/lib/product-price";
 import { priceLabelText } from "@/lib/utils";
 
 // Three in a row from md, so nine fill a long list's preview.
@@ -50,7 +51,7 @@ export function photoGridFits(products) {
  */
 export function cardAbovePhotos(producer, leading, priceLabel) {
   if (leading) return false;
-  const priced = producer.products.some((/** @type {any} */ p) => p.price_min != null || priceLabelText(p.price_range));
+  const priced = producer.products.some((/** @type {any} */ p) => hasNumericPrice(p) || priceLabelText(p.price_range));
   return Boolean(producer.top_product_name) || (Boolean(priceLabel) && !priced);
 }
 
@@ -115,7 +116,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           </div>
           <div>
           <p className={lead ? "mt-1 font-bold text-text" : "mt-0.5 font-medium text-text"}>
-            {product.price_min != null
+            {hasNumericPrice(product)
               ? <ProductPrice product={product} />
               : priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies")}
           </p>

@@ -213,6 +213,7 @@ function SlotSelect({ slots, value, onChange, dayOnly = false }) {
 export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const tSheet = useTranslations("producer.detail.order_sheet"); // the same words as the order the business adds
+  const tPayments = useTranslations("dashboard.producer.orders.payments");
   // The slot is not kept: it may be gone by the next time.
   const [{ total, note }, setText, forget] = useKeptDraft(`order-propose:${order.id}`, { total: "", note: "" });
   const [busy, error, run] = useAction({ order, onDone, forget });
@@ -223,13 +224,17 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
   const dayOrder = Boolean(order.time_coordinated);
   // MEH-4389: a custom request is answered with a price, and only with one.
   const custom = Boolean(order.is_custom);
+  // MEH-4467: its delivery has no fee of its own, so the price is all she pays.
+  const customPrice = order.fulfilment === "delivery" ? "price_total_delivery" : "price_total";
   const sameKind = (slots ?? []).filter((item) => item.fulfilment === order.fulfilment);
   const submit = () => {
     const agorot = agorotFromInput(total);
     if (custom && !(agorot > 0)) return setLocal(t("price_needed"));
     if (!slot && agorot === null) return setLocal(t("propose_needs_change"));
+    // MEH-4467: a sum that cannot be read is said, never sent as «no new sum».
+    if (Number.isNaN(agorot)) return setLocal(tPayments("amount_invalid"));
     setLocal(null);
-    const body = { note: note.trim(), slot_start: slot || null, total_agorot: Number.isNaN(agorot) ? null : agorot };
+    const body = { note: note.trim(), slot_start: slot || null, total_agorot: agorot };
     return run({ action: "propose-change", body: dayOrder && handover ? { ...body, handover_from: handover } : body });
   };
   return (
@@ -241,7 +246,7 @@ export function ProposeDialog({ order, slots, readSlots, onClose, onDone }) {
       {dayOrder && (
         <TimeOfDaySelect label={tSheet("handover_time")} value={handover} onChange={setHandover} optional required testId="order-propose-handover-time" />
       )}
-      <Input label={t(custom ? "price_total" : "propose_total")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={custom}
+      <Input label={t(custom ? customPrice : "propose_total")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={custom}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
       <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>

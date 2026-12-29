@@ -14,23 +14,26 @@ Related:  app/models/product_order_slot_alerts.py,
           _run_product_order_jobs (the 2-minute order tick runs notify_freed)
 History:  MEH-3216 follow-up (creation, 15/12/2026). REUSES:
           app/services/product_restock.py (decide by state, DELETE … RETURNING,
-          outbox, verified recipients only).
+          outbox, verified recipients only). MEH-4467 (the language of the site
+          she uses).
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from html import escape as html_escape
+from types import ModuleType
 from typing import Any
 
 from sqlalchemy import delete, func
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.models import Producer, User
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.data.site_languages import DEFAULT_LANGUAGE
+from app.services.buyer_language import notice_words, language_site_url, user_language
 from app.services.email_branding import MUTED, TEXT
 from app.services.email_layout import button, frame, note_row
 from app.services.email_outbox import enqueue_email
@@ -41,7 +44,6 @@ from app.services.product_order_guards import (
 from app.services.product_order_menu import open_and_full_slots, takes_orders
 from app.services.product_order_slots import Slot
 from app.utils.clock import ISRAEL_TZ
-from app.utils.weekdays import HEBREW_DAY_NAMES
 
 # Open requests one account may hold (MEH-3022: nothing grows without bound).
 MAX_OPEN_SLOT_ALERTS = 10
@@ -167,20 +169,22 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
         u.id: u for u in db.query(User).filter(User.id.in_({t[0] for t in taken})).all()
     }
     business = str(producer.name)
-    link = _alert_page_url(str(producer.id))
     owed = 0
     for user_id, start, end, fulfilment in taken:
         buyer = users.get(user_id)
         if buyer is None or not buyer.email or not buyer.email_verified:
             continue
-        when = slot_text(start, end, str(fulfilment))
+        locale = user_language(buyer)
+        words = notice_words(locale)
+        when = slot_text(start, end, str(fulfilment), words)
+        link = _alert_page_url(str(producer.id), locale)
         enqueue_email(
             db,
             "slot_freed",
             str(buyer.email),
-            _alert_subject(business),
-            _alert_body(when, business, link),
-            html=_alert_html(when, business, link),
+            _alert_subject(business, words),
+            _alert_body(when, business, link, words),
+            html=_alert_html(when, business, link, locale),
             test_cause=bool(getattr(producer, "is_test", False))
             or bool(getattr(buyer, "is_test", False)),
         )
@@ -211,51 +215,51 @@ def notify_freed(db: Session, now_utc: datetime | None = None) -> int:
     return owed
 
 
-# --- The email ----------------------------------------------------------------
-
-_KIND = {"pickup": "איסוף", "delivery": "משלוח"}
+# --- The email (texts: services/notice_copy*.py) -----------------------------
 
 
 def _slot_local(value: datetime) -> datetime:
     return as_utc(value).astimezone(ISRAEL_TZ)
 
 
-def slot_text(start: datetime, end: datetime, fulfilment: str) -> str:
+def slot_text(
+    start: datetime, end: datetime, fulfilment: str, words: ModuleType
+) -> str:
     """«יום חמישי 17.12, 11:00–12:00, איסוף» in Israel time."""
     s, e = _slot_local(start), _slot_local(end)
-    kind = _KIND.get(fulfilment, "")
-    text = f"{HEBREW_DAY_NAMES[s.weekday()]} {s.day}.{s.month}, {s:%H:%M}–{e:%H:%M}"
+    kind = words.SLOT_KIND.get(fulfilment, "")
+    text = f"{words.DAYS[s.weekday()]} {s.day}.{s.month}, {s:%H:%M}–{e:%H:%M}"
     return f"{text}, {kind}" if kind else text
 
 
-def _alert_page_url(producer_id: str) -> str:
+def _alert_page_url(producer_id: str, locale: str) -> str:
     # The UUID route, not the slug: it always resolves (REUSES:
     # app/services/product_restock.py _page_url).
-    return f"{settings.frontend_url}/producer/{producer_id}"
+    return f"{language_site_url(locale)}/producer/{producer_id}"
 
 
-def _alert_subject(business: str) -> str:
-    return f"התפנה מקום במועד שביקשתם אצל {business}"
+def _alert_subject(business: str, words: ModuleType) -> str:
+    return str(words.SLOT_SUBJECT.format(business=business))
 
 
-_LEAD = "המועד שביקשתם: {w}."
-_HOLD = "המקום לא שמור, ומי שמזמין ראשון מקבל אותו."
-_ONCE = "קיבלתם את המייל כי ביקשתם עדכון על המועד הזה. הוא נשלח פעם אחת בלבד."
-
-
-def _alert_body(when: str, business: str, link: str) -> str:
+def _alert_body(when: str, business: str, link: str, words: ModuleType) -> str:
     return (
-        f"{_LEAD.format(w=when)}\n{_HOLD}\n\n"
-        f"[לעמוד של בית העסק]\n{link}\n\n{_ONCE}\n\nצוות מהמקור"
+        f"{words.SLOT_LEAD.format(business=business, when=when)}\n{words.SLOT_HOLD}\n\n"
+        f"[{words.SLOT_BUTTON}]\n{link}\n\n{words.SLOT_ONCE}\n\n{words.SIGN_OFF}"
     )
 
 
-def _alert_html(when: str, business: str, link: str) -> str:
+def _alert_html(
+    when: str, business: str, link: str, locale: str = DEFAULT_LANGUAGE
+) -> str:
+    words = notice_words(locale)
     b, w = html_escape(business), html_escape(when)
     para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    lead = words.SLOT_LEAD.format(business=b, when=w)
     return frame(
-        f"התפנה מקום אצל {b}",
-        f"<p {para}>{_LEAD.format(w=w)}</p><p {para}>{_HOLD}</p>",
-        button(link, "לעמוד של בית העסק") + note_row(f"<p {small}>{_ONCE}</p>"),
+        words.SLOT_TITLE.format(business=b),
+        f"<p {para}>{lead}</p><p {para}>{words.SLOT_HOLD}</p>",
+        button(link, words.SLOT_BUTTON) + note_row(f"<p {small}>{words.SLOT_ONCE}</p>"),
+        lang=locale,
     )

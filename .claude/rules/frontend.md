@@ -66,8 +66,8 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | The icon of a contact channel (business page, map card, the owner's fields) | `channel-icons.js` | `CHANNEL_ICONS` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
 | Distance in km | `distance.js` | `haversineKm`, `approxKm` |
-| The device's location (one fix; denied / timeout / unsupported) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
-| Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
+| The device's location (or why not) · its city | `locate-city.js` | `getDeviceFix`, `locateCity` |
+| Street + city on one line (city once) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`), `detailToMessage`, `showErrorToast`; under a form: `formErrorMessage` |
 | Toast (how long it stays is set by its kind: error 6 s, with a link or button 8 s; never shorten it, docs/DESIGN.md «In-place messages») | `toast.js` | `showToast` |
@@ -77,7 +77,8 @@ and `one-owner-per-job.sh` (a second copy of a job; its registry
 | Read from the API in a client component | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
 | A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
 | One read per key (retry counter, id) with the plain `api` client, no state reset in an effect | `use-keyed-read.js` | `useKeyedRead` |
-| Editable state seeded from a prop, re-seeded when it changes | `use-seeded-state.js` | `useSeededState` |
+| Editable state seeded from a prop, re-seeded when it changes | `use-seeded-state.js` | `useSeededState`; in a form that saves, `useSeededDraft` |
+| A map point dropped when another town is typed · one key per town | `use-pin-town.js` · `city-key.js` | `usePinTown` · `cityKey` |
 | Text typed in a window or form that can close before it is sent (every `<Dialog>` with a text field; docs/DESIGN.md «Typed text is never lost») | `use-kept-draft.js` | `useKeptDraft` |
 | A signed-in list screen's read: rows, first-load flag, error, reload after a write | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |

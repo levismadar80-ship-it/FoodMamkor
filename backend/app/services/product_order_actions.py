@@ -41,6 +41,7 @@ from app.services.product_order_handover import (
     agreed_end,
     agreed_start,
     answer_by,
+    change_answer_by,
     handover_window,
     set_handover,
 )
@@ -60,10 +61,15 @@ _ALL_CODES = 10**PICKUP_CODE_DIGITS
 # that enforces it is stage 3.
 PROPOSAL_ANSWER_WINDOW = timedelta(hours=24)
 
-NOT_FOUND_DETAIL = "ההזמנה לא נמצאה"
-CUTOFF_PASSED_DETAIL = "כבר אי אפשר לבטל את ההזמנה באתר. צריך לפנות ישירות לבית העסק"
-NEEDS_FINAL_TOTAL_DETAIL = (
-    "בהזמנה יש מוצר במחיר משוער. צריך לקבוע סכום סופי לפני האישור"
+NOT_FOUND_DETAIL = api_error_detail("order_not_found", "ההזמנה לא נמצאה")
+CUTOFF_PASSED_DETAIL = api_error_detail(
+    "order_cancel_cutoff_passed",
+    "כבר אי אפשר לבטל את ההזמנה באתר. צריך לפנות ישירות לבית העסק",
+)
+# MEH-1943: the copy lives in he.json error.api.order_needs_final_total.
+NEEDS_FINAL_TOTAL_DETAIL = api_error_detail(
+    "order_needs_final_total",
+    "בהזמנה יש מוצר במחיר משוער. צריך לקבוע סכום סופי לפני האישור",
 )
 NO_CODES_DETAIL = "אי אפשר לאשר הזמנות נוספות כרגע. צריך לסגור קודם הזמנות שכבר נמסרו"
 WRONG_PICKUP_CODE_DETAIL = "הקוד לא תואם להזמנה הזאת"
@@ -90,7 +96,9 @@ CUSTOM_NEEDS_PRICE_DETAIL = api_error_detail(
 CUSTOM_PROPOSAL_TOTAL_DETAIL = api_error_detail(
     "custom_request_proposal_total", "בבקשה אישית צריך לכתוב מחיר"
 )
-PROPOSAL_PASSED_DETAIL = "המועד שהוצע כבר עבר. צריך לפנות ישירות לבית העסק"
+PROPOSAL_PASSED_DETAIL = api_error_detail(
+    "order_proposal_passed", "המועד שהוצע כבר עבר. צריך לפנות ישירות לבית העסק"
+)
 FINAL_TOTAL_FIXED_DETAIL = (
     "בהזמנה במחיר קבוע הסכום כבר ידוע. כדי לשנות אותו צריך להציע שינוי"
 )
@@ -262,11 +270,7 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
     # MEH-3263: an order confirmed after its slot could be reported as a
     # no-show at once, for a hand-over nobody was ever told to come to.
     # MEH-4012: a day order's proposal carries its hour (handover_start).
-    deadline = (
-        order.handover_start
-        if order.time_coordinated and order.handover_start is not None
-        else order.proposed_slot_start or order.slot_start
-    )
+    deadline = change_answer_by(order)  # MEH-4467: a parcel's, its day's end
     if order.status == "change_proposed" and utc_now() >= deadline:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=PROPOSAL_PASSED_DETAIL
@@ -412,6 +416,14 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=CUSTOM_PROPOSAL_TOTAL_DETAIL,
         )
+    if total_agorot is None and any(line.price_is_estimate for line in order.items):
+        # MEH-4467: the buyer's yes confirms the order, and with no sum it was
+        # confirmed at the estimate (the top of a price range). business_confirm
+        # asks for the final sum on the same rule.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=NEEDS_FINAL_TOTAL_DETAIL,
+        )
     now = utc_now()
     if slot_start is not None:
         producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
@@ -456,15 +468,10 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
     order.proposed_total_agorot = total_agorot  # type: ignore[assignment]
     order.proposal_note = note  # type: ignore[assignment]
     # MEH-3956: the buyer's answer is due before the slot she would agree to
-    # (MEH-4012: a day order's, before the hour it carries).
-    # Legacy untyped model: read the column as a plain value.
-    agreed_slot: datetime = (
-        order.handover_start  # type: ignore[assignment]
-        if order.time_coordinated
-        else order.proposed_slot_start or order.slot_start
-    )
+    # (MEH-4012: a day order's, before the hour it carries; MEH-4467: a
+    # parcel's, before its dispatch day ends). The accept check reads the same.
     order.expires_at = answer_deadline(  # type: ignore[assignment]
-        now, PROPOSAL_ANSWER_WINDOW.total_seconds() / 3600, agreed_slot
+        now, PROPOSAL_ANSWER_WINDOW.total_seconds() / 3600, change_answer_by(order)
     )
     return order
 

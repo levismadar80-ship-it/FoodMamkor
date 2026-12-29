@@ -54,6 +54,7 @@ erDiagram
         uuid producer_id FK "nullable, links to owned producer; ON DELETE SET NULL (MEH-773)"
         string google_id UK
         string apple_id UK
+        string locale "MEH-4467: a language code (en), the site she last used signed in; NULL reads as Hebrew"
         boolean is_blocked
         boolean is_test "MEH-2952 — NOT NULL default false; seeded test identity; never in a response"
         timestamp created_at
@@ -313,7 +314,6 @@ erDiagram
         boolean is_custom "MEH-4390: a custom request, no lines, priced by a proposal"
         int guests "MEH-4390: 1..500 on a custom request, NULL otherwise (CHECK)"
         string inspiration_image_url "MEH-4390: nullable, the buyer's own upload"
-        int cancel_cutoff_hours "MEH-4467: nullable, the cancel window when it was ordered"
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
         timestamp late_from_start "MEH-4035: nullable, the first agreed hour once the business runs late"
@@ -656,6 +656,7 @@ erDiagram
         uuid product_id FK "CASCADE"
         string name "40, unique per product (case-insensitive, checked in the schema)"
         int price_agorot "nullable = the product's price"
+        int cost_agorot "nullable = not filled; what one costs the business, owner-only, CHECK 0..1M (agorot)"
         boolean in_stock "default true"
         int position "order on the page"
         smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"
@@ -888,6 +889,7 @@ erDiagram
         string attendance "MEH-3315 NULL|attended|no_show"
         date session_date "MEH-3440 workshop date, NULL = none"
         time session_time "MEH-3440"
+        string buyer_locale "MEH-4467: a language code (en), the site she signed up on; NULL reads as Hebrew"
     }
 
     business_billing {
@@ -1194,6 +1196,7 @@ erDiagram
         timestamp notified_at "once-only guard; NULL = still waiting"
         bool wants_to_host "MEH-2673 — confirmed by email: share the address with this business as a pickup host"
         timestamp host_confirm_sent_at "MEH-2673 — 24h resend cooldown for the confirmation mail"
+        string buyer_locale "MEH-4467: a language code (en), the site she asked on; NULL reads as Hebrew"
     }
 
     inbound_messages {

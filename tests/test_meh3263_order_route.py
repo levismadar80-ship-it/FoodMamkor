@@ -95,6 +95,7 @@ from _test_meh3263_order_route__p01 import (  # noqa: F401
     test_the_same_request_twice_is_one_order_with_one_token,
     test_an_idempotency_key_is_not_a_way_into_someone_elses_order,
     test_a_logged_in_buyer_also_proves_her_phone_and_owns_the_order,
+    test_an_order_the_business_never_marked_does_not_hold_the_next_one,
     test_the_fourth_open_order_from_one_phone_is_refused,
     test_two_recent_no_shows_close_ordering_to_that_phone,
     test_a_business_with_too_many_open_orders_takes_no_more,
@@ -131,6 +132,7 @@ from _test_meh3263_order_route__p01 import (  # noqa: F401
 )
 from _test_meh3263_order_route__p02 import (  # noqa: F401
     test_ordering_switched_off_while_the_form_is_open_says_so,
+    test_a_new_time_for_an_estimated_order_needs_a_final_sum,
     test_a_proposed_change_becomes_the_order_when_the_buyer_accepts,
     test_a_change_of_total_alone_keeps_the_slot,
     test_ready_then_handed_with_the_buyers_code,

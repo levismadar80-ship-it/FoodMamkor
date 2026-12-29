@@ -10,12 +10,20 @@ MEH-2952: each sender takes `test_cause` — True when the account the email is
 about (`users.is_test`, or for a producer welcome its business's
 `producers.is_test`) is a seeded test row — and passes it to send_email,
 which then sends nothing.
+
+MEH-4467: `locale` is the language of the page the request came from, for
+whoever uses it: a business owner who changes her password on /en reads English
+too. The texts are in auth_email_copy.py and its twin in each language. What only a
+business or an admin reads stands here, in Hebrew.
 """
 
 import logging
 from html import escape as html_escape
+from types import ModuleType
 
 from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE
+from app.services.buyer_language import account_words, language_site_url
 from app.services.email_branding import BRAND, CARD_BORDER, MUTED, SMALL_PRINT, TEXT
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
@@ -26,6 +34,7 @@ from app.services.email_layout import (
     greeting_html,
     heading_from_subject,
     note_row,
+    text_to_html,
 )
 from app.services.sanitization import WEB_ADDRESS
 from app.services.share_links import looks_like_share_code  # MEH-3975
@@ -37,46 +46,75 @@ logger = logging.getLogger(__name__)
 # a person who may not own the mailbox.
 
 
-def _account_greeting(name: str | None) -> str:
+def _without_addresses(name: str | None) -> str:
+    return " ".join(w for w in (name or "").split() if not WEB_ADDRESS.search(w))
+
+
+def _account_greeting(name: str | None, locale: str = DEFAULT_LANGUAGE) -> str:
     """«שלום דנה,», or «שלום,» when nothing in the name reads as a name."""
-    words = [w for w in (name or "").split() if not WEB_ADDRESS.search(w)]
-    return f"שלום {' '.join(words)}," if words else "שלום,"
+    words = account_words(locale)
+    kept = _without_addresses(name)
+    return str(words.GREETING.format(name=kept) if kept else words.GREETING_NO_NAME)
+
+
+def _html_in(locale: str, subject: str, body: str) -> str | None:
+    """The branded page of an email written as text. None in Hebrew: send_email
+    draws it. A page that cannot be drawn must not cost the email."""
+    if locale == DEFAULT_LANGUAGE:
+        return None
+    try:
+        return text_to_html(subject, body, lang=locale)
+    except Exception:
+        logger.exception("[EMAIL] no branded page in %s", locale)
+        return None
+
+
+def _raw_link_html(words: ModuleType, link: str) -> str:
+    """The small print under a button: the same link as text."""
+    return f"""\
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
+            <p style="color:{SMALL_PRINT};font-size:11px;word-break:break-all;margin:0;">
+            {words.COPY_THE_LINK}<br>
+            <a href="{link}" style="color:{BRAND};">{link}</a>
+            </p>
+            """
 
 
 def send_reset_email(
-    email: str, name: str, reset_link: str, test_cause: bool = False
+    email: str,
+    name: str,
+    reset_link: str,
+    test_cause: bool = False,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> None:
-    subject = "מהמקור - איפוס סיסמה"
+    words = account_words(locale)
+    greeting = _account_greeting(name, locale)
     body = (
-        f"{_account_greeting(name)}\n\n"
-        f"קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.\n\n"
-        f"לבחירת סיסמה חדשה לחצו על הקישור. הוא תקף לשעה אחת.\n"
+        f"{greeting}\n\n"
+        f"{words.RESET_ASKED}\n\n"
+        f"{words.RESET_LINK}\n"
         f"{reset_link}\n\n"
-        f"אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.\n\n"
-        f"בברכה,\nצוות מהמקור"
+        f"{words.RESET_NOT_YOU}\n\n"
+        f"{words.SIGN_OFF}"
     )
     html_body = frame(
-        html_escape(heading_from_subject(subject)),
-        greeting_html(_account_greeting(name))
+        html_escape(heading_from_subject(words.RESET_SUBJECT)),
+        greeting_html(greeting)
         + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לבחירת סיסמה חדשה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">{words.RESET_ASKED}<br>{words.RESET_PRESS}</p>
         """,
-        button(reset_link, "איפוס סיסמה")
+        button(reset_link, words.RESET_BUTTON)
         + note_row(
             f"""\
-            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.</p>
-            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
-            <p style="color:{SMALL_PRINT};font-size:11px;word-break:break-all;margin:0;">
-            אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
-            <a href="{reset_link}" style="color:{BRAND};">{reset_link}</a>
-            </p>
-            """
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">{words.RESET_NOT_YOU}</p>
+{_raw_link_html(words, reset_link)}"""
         ),
-        preheader="קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.",
+        preheader=words.RESET_ASKED,
+        lang=locale,
     )
     send_email(
         email,
-        subject,
+        words.RESET_SUBJECT,
         body,
         html=html_body,
         test_cause=test_cause,
@@ -84,12 +122,13 @@ def send_reset_email(
     )
 
 
-def send_verify_email(
+def send_verify_email(  # noqa: PLR0913 — +locale (MEH-4467)
     email: str,
     name: str,
     token: str,
     test_cause: bool = False,
     claim_code: str | None = None,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> bool:
     """Send email-verification link via Resend. Returns True when attempted with valid config.
 
@@ -102,41 +141,38 @@ def send_verify_email(
             mask_email_for_log(email),
         )
         return False
-    verify_url = f"{settings.frontend_url}/verify-email?token={token}"
+    verify_url = f"{language_site_url(locale)}/verify-email?token={token}"
     if claim_code and looks_like_share_code(claim_code):
         verify_url += f"&claim={claim_code}"
-    subject = "מהמקור - אימות כתובת המייל"
+    words = account_words(locale)
+    greeting = _account_greeting(name, locale)
     body = (
-        f"{_account_greeting(name)}\n\n"
-        f"לאימות כתובת המייל יש ללחוץ על הקישור הבא:\n\n"
+        f"{greeting}\n\n"
+        f"{words.VERIFY_LINK}\n\n"
         f"{verify_url}\n\n"
-        f"הקישור תקף ל-24 שעות.\n\n"
-        f"אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.\n\n"
-        f"בברכה,\nצוות מהמקור"
+        f"{words.VERIFY_VALID}\n\n"
+        f"{words.VERIFY_NOT_YOU}\n\n"
+        f"{words.SIGN_OFF}"
     )
     html_body = frame(
-        html_escape(heading_from_subject(subject)),
-        greeting_html(_account_greeting(name))
+        html_escape(heading_from_subject(words.VERIFY_SUBJECT)),
+        greeting_html(greeting)
         + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">לאימות כתובת המייל יש ללחוץ על הכפתור:</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">{words.VERIFY_PRESS}</p>
         """,
-        button(verify_url, "אימות המייל")
+        button(verify_url, words.VERIFY_BUTTON)
         + note_row(
             f"""\
-            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 8px;">הקישור תקף ל-24 שעות.</p>
-            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.</p>
-            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 16px;">
-            <p style="color:{SMALL_PRINT};font-size:11px;word-break:break-all;margin:0;">
-            אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
-            <a href="{verify_url}" style="color:{BRAND};">{verify_url}</a>
-            </p>
-            """
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 8px;">{words.VERIFY_VALID}</p>
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 24px;">{words.VERIFY_NOT_YOU}</p>
+{_raw_link_html(words, verify_url)}"""
         ),
-        preheader="הקישור תקף ל-24 שעות.",
+        preheader=words.VERIFY_VALID,
+        lang=locale,
     )
     send_email(
         email,
-        subject,
+        words.VERIFY_SUBJECT,
         body,
         html=html_body,
         test_cause=test_cause,
@@ -146,7 +182,11 @@ def send_verify_email(
 
 
 def send_welcome_email(
-    email: str, name: str, role: str = "consumer", test_cause: bool = False
+    email: str,
+    name: str,
+    role: str = "consumer",
+    test_cause: bool = False,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> bool:
     if not settings.resend_api_key:
         logger.error(
@@ -154,79 +194,19 @@ def send_welcome_email(
             mask_email_for_log(email),
         )
         return False
+    if role == "producer":
+        locale = DEFAULT_LANGUAGE  # a business reads Hebrew (buyer_language.py)
+    words = account_words(locale)
     # MEH-1401: greet by FIRST NAME only (name is usually the full registered
     # name, often English); greeting_html escapes it for the HTML part.
     # Guarded for an empty/whitespace name.
     first_name = ((name or "").split() or [""])[0]
-    greeting = _account_greeting(first_name)
-    subject = "ברוכים הבאים למהמקור"
-
-    # MEH-1401 locked this copy; Sapir re-approved it in neutral form 04/11/2026.
-    consumer_body = (
-        f"{greeting}\n\n"
-        f"{subject}\n\n"
-        f"במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.\n\n"
-        f"מה עכשיו?\n"
-        f"• לגלות בתי עסק לפי עיר או קטגוריה\n"
-        f"• לפתוח את המפה ולראות מה יש בסביבה: {settings.frontend_url}/map\n"
-        f"• לשמור מועדפים כדי לא לאבד אותם\n\n"
-        f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
-        f"בברכה,\nצוות מהמקור"
-    )
-    producer_body = (
-        f"{greeting}\n\n"
-        f"{subject}\n\n"
-        f"העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה,\n"
-        f"וכשהיא מוכנה שולחים אותה לבדיקה.\n\n"
-        f"צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
-        f"כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.\n\n"
-        f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
-        f"בברכה,\nצוות מהמקור"
-    )
-
-    # MEH-1401: HTML bodies mirror the reset-password RTL template (:41-73)
-    # so Gmail renders Hebrew with correct BiDi. Inlined per the two existing
-    # templates — no shared helper (over-engineering guard).
-    consumer_html = frame(
-        subject,
-        greeting_html(greeting)
-        + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 20px;">במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.</p>
-            <p style="color:{TEXT};font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
-            <p style="color:{TEXT};font-size:15px;line-height:1.9;margin:0 0 24px;">
-            • לגלות בתי עסק לפי עיר או קטגוריה<br>
-            • <a href="{settings.frontend_url}/map" style="color:{BRAND};">לפתוח את המפה ולראות מה יש בסביבה</a><br>
-            • לשמור מועדפים כדי לא לאבד אותם
-            </p>
-        """,
-        button(settings.frontend_url, "גלו בתי עסק")
-        + note_row(
-            f"""\
-            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
-            """
-        ),
-        preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
-    )
-    dashboard_button = button_table(
-        f"{settings.frontend_url}/producer/dashboard", "ללוח הבקרה"
-    )
-    producer_html = frame(
-        subject,
-        greeting_html(greeting)
-        + f"""\
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
-            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
-            <div style="text-align:center;margin:0 0 28px;">
-            {dashboard_button}
-            </div>
-        """,
-        preheader="העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.",
-    )
-
+    greeting = _account_greeting(first_name, locale)
+    subject = words.WELCOME_SUBJECT
     if role == "producer":
-        body, html_body = producer_body, producer_html
+        body, html_body = _producer_welcome(subject, greeting)
     else:
-        body, html_body = consumer_body, consumer_html
+        body, html_body = _customer_welcome(words, greeting, locale)
     send_email(
         email,
         subject,
@@ -238,18 +218,87 @@ def send_welcome_email(
     return True
 
 
+def _customer_welcome(words: ModuleType, greeting: str, locale: str) -> tuple[str, str]:
+    """(text, HTML)."""
+    base = language_site_url(locale)
+    body = (
+        f"{greeting}\n\n"
+        f"{words.WELCOME_SUBJECT}\n\n"
+        f"{words.WELCOME_ABOUT}\n\n"
+        f"{words.WELCOME_NEXT}\n"
+        f"• {words.WELCOME_FIND}\n"
+        f"• {words.WELCOME_MAP}: {base}/map\n"
+        f"• {words.WELCOME_SAVE}\n\n"
+        f"{words.WELCOME_QUESTION}\n\n"
+        f"{words.SIGN_OFF}"
+    )
+    html_body = frame(
+        words.WELCOME_SUBJECT,
+        greeting_html(greeting)
+        + f"""\
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 20px;">{words.WELCOME_ABOUT}</p>
+            <p style="color:{TEXT};font-size:15px;font-weight:bold;margin:0 0 8px;">{words.WELCOME_NEXT}</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.9;margin:0 0 24px;">
+            • {words.WELCOME_FIND}<br>
+            • <a href="{base}/map" style="color:{BRAND};">{words.WELCOME_MAP}</a><br>
+            • {words.WELCOME_SAVE}
+            </p>
+        """,
+        button(base, words.WELCOME_BUTTON)
+        + note_row(
+            f"""\
+            <p style="color:{MUTED};font-size:13px;line-height:1.6;margin:0;">{words.WELCOME_QUESTION}</p>
+            """
+        ),
+        preheader=words.WELCOME_ABOUT,
+        lang=locale,
+    )
+    return body, html_body
+
+
+def _producer_welcome(subject: str, greeting: str) -> tuple[str, str]:
+    """(text, HTML). Sapir re-approved the copy in neutral form 04/11/2026."""
+    body = (
+        f"{greeting}\n\n"
+        f"{subject}\n\n"
+        f"העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה,\n"
+        f"וכשהיא מוכנה שולחים אותה לבדיקה.\n\n"
+        f"צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
+        f"כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.\n\n"
+        f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
+        f"בברכה,\nצוות מהמקור"
+    )
+    dashboard_button = button_table(
+        f"{settings.frontend_url}/producer/dashboard", "ללוח הבקרה"
+    )
+    html_body = frame(
+        subject,
+        greeting_html(greeting)
+        + f"""\
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
+            <div style="text-align:center;margin:0 0 28px;">
+            {dashboard_button}
+            </div>
+        """,
+        preheader="העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.",
+    )
+    return body, html_body
+
+
 # MEH-1815: the frontend route the producer duplicate-attempt email points at.
 # Named rather than inlined so a route rename has something to grep for — an
 # email already in someone's inbox cannot be corrected after the fact.
 _PRODUCER_REGISTER_PATH = "/register/producer"
 
 
-def send_duplicate_attempt_email(
+def send_duplicate_attempt_email(  # noqa: PLR0913 — +locale (MEH-4467)
     email: str,
     name: str,
     provider: str,
     flow: str = "consumer",
     test_cause: bool = False,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> None:
     """MEH-328: notify an existing account that someone tried to register
     with their email. Triggered from the anti-enumeration branch in
@@ -269,8 +318,8 @@ def send_duplicate_attempt_email(
     for it; the response bytes are untouched.
     Fail-open via send_email (no Resend key → silent skip).
     """
-    login_url = f"{settings.frontend_url}/login"
     if flow == "producer":
+        login_url = f"{settings.frontend_url}/login"
         # Frontend route, embedded in an email body. Named so a rename has a
         # grep surface here — already-sent mail cannot be fixed retroactively.
         producer_register_path = _PRODUCER_REGISTER_PATH
@@ -314,46 +363,42 @@ def send_duplicate_attempt_email(
             kind="duplicate_signup",
         )
         return
-    subject = "ניסיון רישום במהמקור: כבר יש חשבון"
-    if provider == "password":
-        body = (
-            f"{_account_greeting(name)}\n\n"
-            f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
-            f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
-            f"כניסה לחשבון: {login_url}\n\n"
-            f"אם זה לא הייתם אתם, הסיסמה לא נחשפה ולא דרושה פעולה.\n"
-            f"בברכה,\n"
-            f"צוות מהמקור"
-        )
-    else:
-        provider_label = "Google" if provider == "google" else "Apple"
-        body = (
-            f"{_account_greeting(name)}\n\n"
-            f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
-            f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
-            f"כניסה לחשבון: {login_url}\n\n"
-            f"אם זה לא הייתם אתם, החשבון לא נפגע ולא דרושה פעולה.\n"
-            f"בברכה,\n"
-            f"צוות מהמקור"
-        )
-    send_email(email, subject, body, test_cause=test_cause, kind="duplicate_signup")
-
-
-def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None:
-    body = (
-        f"{_account_greeting(name)}\n\n"
-        f"החשבון במהמקור נמחק, יחד עם המועדפים, המוצרים והביקורות, לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. הזמנות שהזמנתם נשארות אצל בית העסק, בלי השם, הטלפון והכתובת שלכם. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
-        # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
-        # this module is plural or infinitive, never feminine or masculine
-        # singular. Was "צור" (MEH-1965), then "צרי".
-        f"אם לא אתם ביקשתם למחוק את החשבון, צרו איתנו קשר מיד.\n\n"
-        f"ליצירת קשר: {settings.frontend_url}/contact\n\n"
-        f"בברכה,\nצוות מהמקור"
+    words = account_words(locale)
+    template = (
+        words.TRIED_PASSWORD_BODY
+        if provider == "password"
+        else words.TRIED_PROVIDER_BODY
+    )
+    body = template.format(
+        greeting=_account_greeting(name, locale),
+        provider="Google" if provider == "google" else "Apple",
+        login_url=f"{language_site_url(locale)}/login",
+        sign_off=words.SIGN_OFF,
     )
     send_email(
         email,
-        "מהמקור - החשבון נמחק",
+        words.TRIED_SUBJECT,
         body,
+        html=_html_in(locale, words.TRIED_SUBJECT, body),
+        test_cause=test_cause,
+        kind="duplicate_signup",
+    )
+
+
+def send_deletion_email(
+    email: str, name: str, test_cause: bool = False, locale: str = DEFAULT_LANGUAGE
+) -> None:
+    words = account_words(locale)
+    body = words.DELETED_BODY.format(
+        greeting=_account_greeting(name, locale),
+        contact_url=f"{language_site_url(locale)}/contact",
+        sign_off=words.SIGN_OFF,
+    )
+    send_email(
+        email,
+        words.DELETED_SUBJECT,
+        body,
+        html=_html_in(locale, words.DELETED_SUBJECT, body),
         test_cause=test_cause,
         kind="account_deleted",
     )
@@ -374,7 +419,10 @@ def _hint(address: str) -> str:
 
 
 def send_email_changed_notice(
-    old_email: str, new_email: str, test_cause: bool = False
+    old_email: str,
+    new_email: str,
+    test_cause: bool = False,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> None:
     """MEH-3104: tell the OLD address that the account moved away from it.
 
@@ -386,27 +434,29 @@ def send_email_changed_notice(
     request, so whoever moved the address could write the first line of the
     one mail meant to warn the owner (reviewer, PR #4491).
     """
-    contact_url = f"{settings.frontend_url}/contact"
-    body = (
-        f"שלום,\n\n"
-        f"כתובת המייל בחשבון במהמקור שונתה ל-{_hint(new_email)}.\n"
-        f"מעכשיו ההודעות מהאתר יישלחו לכתובת החדשה.\n\n"
-        f"אם אתם שיניתם אותה, אין צורך לעשות דבר.\n"
-        f"אם לא, צרו איתנו קשר מיד ונחזיר את החשבון.\n\n"
-        f"ליצירת קשר: {contact_url}\n\n"
-        f"בברכה,\nצוות מהמקור"
+    words = account_words(locale)
+    body = words.EMAIL_CHANGED_BODY.format(
+        greeting=words.GREETING_NO_NAME,
+        new_email=_hint(new_email),
+        contact_url=f"{language_site_url(locale)}/contact",
+        sign_off=words.SIGN_OFF,
     )
     send_email(
         old_email,
-        "מהמקור - כתובת המייל בחשבון שונתה",
+        words.EMAIL_CHANGED_SUBJECT,
         body,
+        html=_html_in(locale, words.EMAIL_CHANGED_SUBJECT, body),
         test_cause=test_cause,
         kind="email_changed",
     )
 
 
 def send_password_changed_notice(
-    email: str, test_cause: bool = False, *, passkeys: int = 0
+    email: str,
+    test_cause: bool = False,
+    *,
+    passkeys: int = 0,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> None:
     """MEH-3591: tell the account's address that its password changed.
 
@@ -418,29 +468,27 @@ def send_password_changed_notice(
     `passkeys`: how many passkeys still sign in without the password. A new
     password does not remove them, so the mail says so.
     """
-    base = settings.frontend_url
+    base = language_site_url(locale)
+    words = account_words(locale)
     still_in = (
-        "עדיין אפשר להיכנס לחשבון בלי סיסמה ממכשירים שהוספתם. "
-        f"מספר המכשירים ברשימה: {passkeys}.\n"
-        f"לרשימת המכשירים ולהסרה: {base}/settings\n\n"
+        words.PASSKEYS_STILL_IN.format(
+            passkeys=passkeys, settings_url=f"{base}/settings"
+        )
         if passkeys
         else ""
     )
-    body = (
-        "שלום,\n\n"
-        "הסיסמה בחשבון במהמקור שונתה עכשיו, "
-        "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו.\n\n"
-        f"{still_in}"
-        "אם אתם שיניתם אותה, אין צורך לעשות דבר.\n"
-        "אם לא, כדאי לבחור סיסמה חדשה מיד ולספר לנו.\n\n"
-        f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
-        f"ליצירת קשר: {base}/contact\n\n"
-        "בברכה,\nצוות מהמקור"
+    body = words.PASSWORD_CHANGED_BODY.format(
+        greeting=words.GREETING_NO_NAME,
+        still_in=still_in,
+        forgot_url=f"{base}/forgot-password",
+        contact_url=f"{base}/contact",
+        sign_off=words.SIGN_OFF,
     )
     send_email(
         email,
-        "מהמקור - הסיסמה בחשבון שונתה",
+        words.PASSWORD_CHANGED_SUBJECT,
         body,
+        html=_html_in(locale, words.PASSWORD_CHANGED_SUBJECT, body),
         test_cause=test_cause,
         kind="password_changed",
     )

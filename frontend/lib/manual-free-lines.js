@@ -24,7 +24,7 @@ import { onSignOut } from "@/lib/sign-out-cleanup";
 
 export const FREE_NAME_MAX = serverConstants.order_free_name_max;
 export const FREE_QTY_MAX = serverConstants.order_max_qty_per_item;
-const FREE_NAME_MIN = 2;
+const FREE_NAME_MIN = serverConstants.order_free_name_min;
 const PRICE_MAX_AGOROT = serverConstants.order_free_price_max_agorot;
 /** A letter in any script, as backend/app/schemas/identity_check.py counts it. */
 const LETTER = /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]/gu;

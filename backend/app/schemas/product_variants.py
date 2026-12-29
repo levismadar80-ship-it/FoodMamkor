@@ -24,6 +24,7 @@ from app.schemas.seen import SeenMixin
 
 VARIANT_PRICE_MIN_AGOROT = 100
 VARIANT_PRICE_MAX_AGOROT = 1_000_000
+VARIANT_COST_MAX_AGOROT = 1_000_000  # as the product's own cost
 
 VARIANT_NAME_DETAIL = "צריך לכתוב שם לאפשרות"
 DUPLICATE_VARIANT_DETAIL = "אותה אפשרות מופיעה פעמיים"
@@ -57,6 +58,9 @@ class ProductVariantIn(BaseModel):
         default=None, ge=VARIANT_PRICE_MIN_AGOROT, le=VARIANT_PRICE_MAX_AGOROT
     )
     in_stock: bool = True
+    # What one costs the business. Left out = the stored cost stays (the admin's
+    # editor and older clients don't send it); null = cleared.
+    cost_agorot: int | None = Field(default=None, ge=0, le=VARIANT_COST_MAX_AGOROT)
 
     @field_validator("name")
     @classmethod
@@ -95,8 +99,15 @@ class ProductVariantOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class OwnerVariantOut(ProductVariantOut):
+    """The owner's own option, with what it costs her. Never on a public read
+    or an admin's: both use ProductVariantOut, or leave the cost null."""
+
+    cost_agorot: int | None = None
+
+
 class ProductVariantsOut(BaseModel):
-    variants: list[ProductVariantOut]
+    variants: list[OwnerVariantOut]
 
 
 class ProductVariantsSavedOut(ProductVariantsOut):

@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 import structlog
 from fastapi import FastAPI
 
-from app.config import settings
+from app.config import WATCHDOG_INTERVAL_MINUTES, settings
 from app.market import MARKET  # MEH-4443
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import (
@@ -25,7 +25,6 @@ from app.services.job_heartbeat import (
     RESCUE_DIGEST_INTERVAL_MINUTES,
     RETENTION_PURGE_CRON,
     SEMANTIC_REFRESH_INTERVAL_MINUTES,
-    WATCHDOG_INTERVAL_MINUTES,
     WEEKLY_OWNER_SUMMARY_CRON,
     WEEKLY_OWNER_SUMMARY_TZ,
     OWNER_TOMORROW_CRON,
@@ -1275,6 +1274,10 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     ):
         register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
+    # MEH-4467: nightly read-only check of what the site promised people.
+    from app.services import data_promises_job
+
+    data_promises_job.register_data_promises(followup_scheduler)
     # MEH-4399: weekly delete of sample-page request photos past 60 days.
     from app.services import request_photo_purge
 

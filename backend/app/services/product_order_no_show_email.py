@@ -71,7 +71,8 @@ def write_no_show(
     words = buyer_words(order)
     name = facts.wa_param(str(producer.name))
     day = facts._day(order.slot_start, words)
+    to_her = str(order.fulfilment) == "delivery"
     subject, body = no_show_text(
-        name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days, words
+        name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days, to_her, words
     )
     return outbox._buyer_mail(order, address, (subject, body), test, "order_no_show")

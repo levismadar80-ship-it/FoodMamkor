@@ -44,6 +44,7 @@ from app.schemas.cities_match import (
 )
 from app.services.city_centroid import city_centroid
 from app.services.producer_listing import is_business  # MEH-2459
+from app.utils.pasted_text import search_text
 
 router = APIRouter(tags=["cities"])
 
@@ -149,7 +150,7 @@ def list_cities(
     so a non-empty table means the official dataset is present.
     """
     # MEH-4467: `%` and `_` are wildcards in LIKE and part of no town's name.
-    clean = (q or "").translate(_NOT_IN_A_NAME).strip()
+    clean = search_text((q or "").translate(_NOT_IN_A_NAME))
 
     base = db.query(City.name_he)
     if clean:

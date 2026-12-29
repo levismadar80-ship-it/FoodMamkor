@@ -118,6 +118,18 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
     expect(screen.getByText(failed)).toBeTruthy();
   });
 
+  it("deleting the same row again closes its «not deleted»", async () => {
+    api.delete.mockRejectedValue(new Error("Network Error"));
+    await open(name);
+    remove();
+    await tick(UNDO_MS);
+    expect(screen.getByText(failed)).toBeTruthy();
+    remove();
+    await tick();
+    expect(screen.queryByText(failed)).toBeNull();
+    expect(screen.getByText(toast)).toBeTruthy();
+  });
+
   it("already deleted elsewhere (404) is done, not an error", async () => {
     api.delete.mockImplementation(async () => { rows = rows.filter((item) => item.id !== "r2"); throw Object.assign(new Error(), { response: { status: 404 } }); });
     await open(name);

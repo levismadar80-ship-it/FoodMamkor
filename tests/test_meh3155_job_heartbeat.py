@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.config import WATCHDOG_INTERVAL_MINUTES
 from app.config import settings
 from app import startup
 from app.services import job_heartbeat
@@ -19,6 +20,7 @@ from app.services import (
     billing_notice,
     cart_reminder_job,
     cloudinary_usage_alert,
+    data_promises_job,
     delivery_waitlist,
     document_expiry_email,
     group_buy_pickup_reminder,
@@ -154,7 +156,7 @@ JOBS = [
         "_run_watchdog_job",
         "auto-reply-watchdog",
         "interval",
-        job_heartbeat.WATCHDOG_INTERVAL_MINUTES,
+        WATCHDOG_INTERVAL_MINUTES,
     ),
     (
         "_run_analytics_rollup_job",
@@ -241,6 +243,12 @@ JOBS = [
         "delivery-waitlist-daily",
         "crontab",
         delivery_waitlist.WAITLIST_CATCHUP_CRON,
+    ),
+    (
+        "run_data_promises",
+        "data-promises-nightly",
+        "crontab",
+        data_promises_job.PROMISES_CRON,
     ),
     # MEH-3180: own module; sends nothing while BILLING_NOTICES_OPEN is off.
     (
@@ -334,6 +342,7 @@ def _job(func_name: str):
         product_order_repeat_job,
         cart_reminder_job,
         cloudinary_usage_alert,
+        data_promises_job,
         delivery_waitlist,
         document_expiry_email,
         group_buy_pickup_reminder,
@@ -484,6 +493,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
     assert "run_new_image_copies" not in triggers
+    assert "run_data_promises" not in triggers  # MEH-4467
     assert "run_request_photo_purge" not in triggers  # MEH-4399
     assert "run_social_publish_job" not in triggers  # MEH-3327
     assert "_run_semantic_refresh_job" not in triggers  # MEH-4369
@@ -500,6 +510,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "run_cloudinary_usage_check",
         "run_image_mirror_sweep",
         "run_new_image_copies",
+        "run_data_promises",
         "run_request_photo_purge",
         "run_social_publish_job",
         "_run_semantic_refresh_job",

@@ -13,33 +13,25 @@
  * Does NOT: open menus and dialogs, look at /en, or see whether two hit areas
  *           overlap (65-tap-steal-sweep does, on the pages with cards).
  * Related:  e2e/_screen-checks.mjs · 00-screen-checks-selftest (its controls) ·
- *           78-cut-labels-phone (the same page lists)
+ *           ../sweep-pages.ts (the pages, and the ones not opened yet)
  * History:  MEH-4482 (creation, after 615 → 0).
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
+import { sweepPages } from "../sweep-pages";
 import { signInAs } from "./_real-session";
 import { LOCAL_BACKEND, MANY } from "./_delivery-days-shared";
 
 const PUBLIC = [
-  "/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/categories", "/producers/season",
-  "/about", "/about/badges", "/about/process", "/about/why-local", "/about/for-businesses",
-  "/about/for-businesses/guides", "/about/for-businesses/guides/product-pricing",
-  "/about/for-businesses/guides/self-check", "/join", "/join/check", "/join/tools", "/join/pricing",
-  "/join/orders", "/join/group-buys", "/login", "/register", "/register/producer", "/register/organizer",
-  "/contact", "/recommend", "/ruach-hasadeh",
+  ...sweepPages("small-targets"),
   // Seeded on the run's own backend only; on staging this address is a 404.
   ...(LOCAL_BACKEND ? [`/${MANY.slug}`] : []),
 ];
 // Some pages leave on their own (_owner-sweep.ts staysOpen); a flagged page
 // is a 404 by design when its build flag is off.
 const OWNER = PAGES.filter((p) => staysOpen(p) && !FLAGGED[p]);
-const ADMIN = [
-  "/admin", "/admin/producers", "/admin/producers/new", "/admin/reviews", "/admin/reports", "/admin/outreach",
-  "/admin/settings", "/admin/users", "/admin/group-buys", "/admin/content", "/admin/experiences",
-  "/admin/kashrut", "/admin/recipes",
-];
+const ADMIN = sweepPages("small-targets", "admin");
 
 async function expectNoSmallTarget(page: Page, path: string, baseURL: string | undefined): Promise<void> {
   if (!baseURL) throw new Error("playwright config must set baseURL");

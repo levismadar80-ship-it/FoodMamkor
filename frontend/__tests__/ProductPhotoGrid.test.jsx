@@ -71,6 +71,15 @@ describe("ProductPhotoGrid", () => {
     expect(screen.getByTestId("product-row")).toHaveTextContent(he.product_price.varies);
   });
 
+  // MEH-4467 (bug 12): a product priced only per size is not «מחיר בפנייה».
+  it("a product priced only by its sizes shows the size price", () => {
+    const variants = [{ id: "s", name: "קטן", in_stock: true, price_agorot: 3000 }, { id: "l", name: "גדול", in_stock: true, price_agorot: 5000 }];
+    show({ products: [product("a", { price_min: null, price_max: null, variants })] });
+    const row = screen.getByTestId("product-row");
+    expect(row).not.toHaveTextContent(he.product_price.varies);
+    expect(row).toHaveTextContent("30");
+  });
+
   it("the leading product has its label and description; the others do not", () => {
     show({ lead: product("a", { description: "תיאור ארוך" }), eyebrow: "המוצר המוביל", products: [product("b", { description: "תיאור אחר" })] });
     expect(screen.getByTestId("signature-product-trigger")).toHaveTextContent("המוצר המוביל");

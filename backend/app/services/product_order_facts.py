@@ -27,7 +27,6 @@ from app.services import product_order_gift as gifts  # MEH-4876
 from app.services import product_order_copy as hebrew
 from app.services.buyer_language import buyer_locale
 from app.services.product_order_copy import (
-    FULFILMENT as _FULFILMENT,
     SHIPPING_DAY,
     _no_links,  # noqa: PLC2701
     order_item_text,
@@ -38,14 +37,8 @@ from app.utils.money import shekels_text
 from app.utils.phone import local_digits
 
 _WA_PARAM_MAX_LEN = 200
-# MEH-4337: a pickup names where (Sapir 05/12: «למה אין כתובת?»). The
-# approved WhatsApp templates carry it in their «אופן קבלה» parameter; the
-# emails in a line of their own. As public as the business made it: the city
-# only for an approximate location, and a pickup point by its name first
-# (MEH-4186; product_order_views.pickup_address).
-PICKUP_AT = "איסוף מהכתובת {address}"
 # MEH-4012: a day order before its hour is agreed («יום שלם, השעה בתיאום»).
-COORDINATED_HOURS = "השעה בתיאום"
+COORDINATED_HOURS = hebrew.HOUR_OPEN
 
 
 def wa_param(text: str) -> str:
@@ -77,11 +70,13 @@ def one_line(place: str | None) -> str | None:
     return " ".join(place.split()) if place else None
 
 
-def _fulfilment_text(order: ProductOrder, place: str | None) -> str:
+def _fulfilment_text(
+    order: ProductOrder, place: str | None, words: ModuleType = hebrew
+) -> str:
     """«איסוף מהכתובת …» for a pickup with a known place, else the bare word."""
     if place and str(order.fulfilment) == "pickup":
-        return wa_param(PICKUP_AT.format(address=place))
-    return _FULFILMENT[str(order.fulfilment)]
+        return wa_param(words.PICKUP_AT.format(address=words.town(place)))
+    return str(words.FULFILMENT[str(order.fulfilment)])
 
 
 def address_line_for(
@@ -167,7 +162,7 @@ def _when_day(order: ProductOrder, words: ModuleType = hebrew) -> str:
     day = _day(order.slot_start, words)
     if _shipping(order):
         return f"{day} {words.SHIPPING_DAY}"
-    return f"{day} ({COORDINATED_HOURS})" if _coordinating(order) else day
+    return f"{day} ({words.HOUR_OPEN})" if _coordinating(order) else day
 
 
 def _to_pay(order: ProductOrder) -> int:

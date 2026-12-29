@@ -55,6 +55,7 @@ duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בה�
 duplicate	2	אמצעי תשלום
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
+duplicate	2	אפשר לבטל עד {cutoff}.
 duplicate	2	אפשר לשריין עד שני סלים.
 duplicate	2	אשראי
 duplicate	2	באימות…
@@ -92,6 +93,7 @@ duplicate	2	האירועים שלכם
 duplicate	2	הבא ←
 duplicate	2	הגעה ומיקום
 duplicate	2	ההודעה הועתקה
+duplicate	2	ההזמנה לא נמצאה
 duplicate	2	ההזמנה מוכנה
 duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
@@ -203,6 +205,7 @@ duplicate	2	לא הצלחנו לטעון את ההודעות.
 duplicate	2	לא הצלחנו לטעון את המוצרים
 duplicate	2	לא הצלחנו ליצור קישור. נסו שוב.
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל, וגם ההעתקה לא הצליחה. נסו שוב
+duplicate	2	לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות.
 duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל

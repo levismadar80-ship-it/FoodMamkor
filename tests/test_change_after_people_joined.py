@@ -26,7 +26,7 @@ from sqlalchemy import inspect
 import app.routers.experiences as experiences_router
 import app.services.email as email_module
 from app.models.models import GroupBuyCommit, ProducerLocation, RescueOrder
-from app.models.product_orders import ProductOrderNotification
+from app.models.product_orders import ProductOrderItem, ProductOrderNotification
 from app.schemas.catalog import ProducerLocationUpdate
 from app.schemas.events import EventUpdate
 from app.schemas.experiences import ExperienceUpdate
@@ -573,3 +573,42 @@ def test_a_price_reads_as_the_site_writes_it(client, db, mails, request):
     where = joined.owner, joined.url
     (text,) = _save(client, mails, *where, {"price_per_person": 90})
     assert "90 ₪ (במקום 50 ₪)" in text
+
+
+# ---------- a product's allergens (Refs MEH-4467) ----------
+
+
+def _holders_of_bread(db):
+    """Dana reserved a bag of one listed item, the bread; Noa ordered it."""
+    shop = Shop(db)
+    main = db.query(ProducerLocation).filter_by(producer_id=shop.producer.id).one()
+    bag = _seed_offer(db, main, qty_left=3)
+    bag.item_name, bag.product_id = "חלה", shop.bread.id
+    dana = make_user(db, email=HER)
+    row = RescueOrder(offer_id=bag.id, user_id=dana.id, qty=1)
+    row.pickup_code = "0001"
+    noa = make_user(db, email="noa@ordered.example.com")
+    order = stored_order(db, shop, "confirmed", user_id=noa.id)
+    line = {"name": "חלה", "unit_price_agorot": 2800, "qty": 1}
+    db.add_all([row, ProductOrderItem(order_id=order.id, product_id=shop.bread.id, **line)])
+    db.commit()
+    return shop, f"/producers/me/products/{shop.bread.id}"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"allergens": ["sesame"]}, {"may_contain": ["tree_nuts"]}],
+    ids=["contains", "may-contain"],
+)
+def test_a_products_allergens_reach_who_holds_it(client, db, mails, body):
+    shop, url = _holders_of_bread(db)
+    _save(client, mails, shop.owner, url, body)
+    told = {to for to, text in mails if "האלרגנים" in text and "חלה" in text}
+    assert told == {HER, "noa@ordered.example.com"}
+
+
+def test_another_edit_of_the_product_tells_nobody(client, db, mails):
+    shop, url = _holders_of_bread(db)
+    _save(client, mails, shop.owner, url, {"description": "חלה מתוקה"})
+    _save(client, mails, shop.owner, url, {"allergens": None})  # none before either
+    assert mails == []

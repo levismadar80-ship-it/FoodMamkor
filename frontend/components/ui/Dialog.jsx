@@ -136,6 +136,9 @@ export default function Dialog({
           </div>
         )}
         {children}
+        {/* A phone sheet covers the toasts whole; Toaster writes the error here too (MEH-4467). */}
+        {/* Wide is not enough to do without it: a phone held sideways is 844×390, and the toast is under the dialog there. */}
+        {mobileSheet && <div data-sheet-error="" data-testid="sheet-error-place" className="[@media(min-width:768px)_and_(min-height:500px)]:hidden" />}
       </Panel>
     </div>
   );

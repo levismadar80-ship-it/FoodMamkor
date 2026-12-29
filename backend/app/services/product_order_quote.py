@@ -14,11 +14,11 @@ History:  MEH-3216 stage 5c (creation); MEH-4200 (`for_owner`); MEH-4231
 """
 
 from collections.abc import Sequence
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api_errors import api_error_detail
 from app.data.cities import canonical_city
 from app.models.models import Producer, User
 from app.schemas.product_order_buy import OrderQuoteIn, OrderQuoteOut
@@ -37,34 +37,28 @@ from app.services.product_order_create import (
 from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_menu import not_taking_detail, takes_orders
 
-# MEH-4231: the same sentence as delivery.CITY_NOT_SERVED_DETAIL, with a code.
-CITY_NOT_SERVED_API = api_error_detail(
-    "city_not_served", "בית העסק לא עושה משלוחים לעיר הזאת"
-)
 
-
-def _conflict(detail: str) -> HTTPException:
+def _conflict(detail: dict[str, Any]) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
 def _quoted_delivery_fee(
-    db: Session, producer: Producer, delivery_city: str | None, subtotal: int
+    db: Session,
+    producer: Producer,
+    delivery_city: str | None,
+    subtotal: int,
+    for_owner: bool,
 ) -> tuple[int, int | None]:
     """The fee to that city and its free-delivery threshold (MEH-4857), or
     the refusal the order route gives."""
     city = canonical_city(delivery_city) or ""
     try:
         facts = delivery.facts_for(db, producer, city)
-        fee = delivery.quote(facts, city, subtotal)
+        fee = delivery.quote(facts, city, subtotal, for_owner=for_owner)
         return fee, delivery.free_above_agorot(facts)
     except delivery.DeliveryRefused as refused:
-        # MEH-4231: a city the business does not serve carries a code, so
-        # the sheet can list the cities it does serve and offer pickup.
-        if refused.detail == delivery.CITY_NOT_SERVED_DETAIL:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=CITY_NOT_SERVED_API,
-            ) from refused
+        # MEH-4231: by the code of a city the business does not serve, the
+        # sheet lists the cities it does serve and offers pickup.
         raise _conflict(refused.detail) from refused
 
 
@@ -108,7 +102,7 @@ def quote_order(  # noqa: PLR0913 — who asks decides which checks run
         free_above = shipping.free_shipping_from_agorot(row)  # MEH-4857
     if body.fulfilment == "delivery":
         fee, free_above = _quoted_delivery_fee(
-            db, producer, body.delivery_city, subtotal
+            db, producer, body.delivery_city, subtotal, for_owner
         )
     return OrderQuoteOut(
         subtotal_agorot=subtotal,

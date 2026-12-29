@@ -1300,4 +1300,19 @@ export const GUIDE_CLAIMS = {
   "guides.product_pricing.body.s0.i2": { sha: "5a5f0024e846", noClaim: "arithmetic for the owner's own price (hourly wage / 60 x minutes); it says nothing about the site" },
   "help.cancel.other_body": { sha: "6020a1cf962a", noClaim: "what to write and to whom; a person here passes the request on, no code does" },
   "kashrut.badges.mehadrin.tooltip": { sha: "979813bed4dc", noClaim: "what the word means; it says nothing about the site" },
+  "guides.product_pricing.body.s5": { sha: "ac8d70e075ad", noClaim: "a heading" },
+  "guides.product_pricing.body.s6": {
+    sha: "c202b80f86d4",
+    claims: [
+      { says: "the owner changes the order of the products", check: "vitest:__tests__/ProductOrganizer.test.jsx::an arrow moves a product and saves the whole order" },
+    ],
+  },
+  "guides.product_pricing.body.s7": { sha: "c2f69e55ebbd", noClaim: "a heading" },
+  "guides.product_pricing.body.s8": {
+    sha: "59cddd1c5382",
+    claims: [
+      { says: "a product offers three kinds of discount", check: "vitest:__tests__/ProductDiscountField.test.jsx::open: three choices, no form until one is picked; «ביטול» closes" },
+      { says: "with a cost, the profit after the discount is shown", check: "vitest:__tests__/ProductDiscountField.test.jsx::a sale: per unit, next to what is left today" },
+    ],
+  },
 };

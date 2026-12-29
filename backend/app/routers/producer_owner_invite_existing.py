@@ -51,6 +51,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import (
     _EMAIL_UNVERIFIED_DETAIL,
     require_verified_email,
@@ -213,7 +214,11 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     # locked, so the lock order below is unchanged.
     if body.google_id_token:
         if not fresh_google_signin_matches(body.google_id_token, user, now):
-            raise HTTPException(status_code=422, detail=_NO_CODE)
+            # A code of its own: the page goes back to the code step on it.
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail("owner_invite_code_required", _NO_CODE),
+            )
         lock_invite_row(db, producer)
     elif body.code:
         _verify_email_code(db, producer, _account_email(user), body.code, now)

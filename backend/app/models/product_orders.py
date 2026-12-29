@@ -167,6 +167,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "no_show_email",  # to the buyer, by email: marked «לא הגיע» (MEH-3180)
     "buyer_thanks",  # to the business, by email: a private thank-you (MEH-4867)
     "late_email",  # to the buyer, by email: the business runs late (MEH-4035)
+    "items_removed",  # to the buyer, by email: a product ran out and came off
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -746,6 +747,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     guests = Column(SmallInteger, nullable=True)
     inspiration_image_url = Column(String(500), nullable=True)
+    # MEH-4467: what «נגמר» took off this order, oldest first:
+    # [{"name": str, "variant_name": str | None, "qty": int, "price_unit": str}].
+    # NULL = nothing. Written only by services/product_order_sold_out.py; the
+    # lines themselves are gone, and the buyer's page and email read this.
+    removed_items = Column(JSONB(none_as_null=True), nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 

@@ -9,7 +9,7 @@
  * state via onSave, no PUT).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -41,6 +41,21 @@ beforeEach(() => {
 });
 
 describe("Edit-tab OwnerStoryCard (isolation)", () => {
+  // MEH-4467 (R7): the answer to a save no longer replaces what she typed
+  // while it was on its way, and «נשמר» is not said about that new text.
+  it("text typed during a slow save stays, unsaved", async () => {
+    let answer;
+    api.put.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    renderCard();
+    const bio = screen.getByTestId("owner-bio-input");
+    fireEvent.change(bio, { target: { value: "גדלתי במשק" } });
+    fireEvent.click(screen.getByRole("button", { name: O.save_cta }));
+    fireEvent.change(bio, { target: { value: "גדלתי במשק המשפחתי" } });
+    await act(async () => answer({ data: {} }));
+    expect(bio).toHaveValue("גדלתי במשק המשפחתי");
+    expect(screen.getByRole("button", { name: O.save_cta })).toBeEnabled();
+  });
+
   it("saves owner_bio via PUT /producers/me (bio only — photo is not in the payload)", async () => {
     const { onSave } = renderCard();
     fireEvent.change(screen.getByTestId("owner-bio-input"), {

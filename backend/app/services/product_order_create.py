@@ -84,7 +84,7 @@ from app.services.product_order_gift import gift_columns  # MEH-4876
 from app.services.product_order_runs_out import runs_out_choice  # MEH-4875
 from app.services.product_order_handover import set_handover
 from app.services.product_order_margin import line_cost  # MEH-3962
-from app.services.product_order_clock import answer_deadline, rest_end_if_inside
+from app.services.product_order_clock import answer_deadline, business_rest_end
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import (
     auto_confirms,
@@ -129,23 +129,46 @@ REPLAY_WINDOW = timedelta(minutes=10)
 MAX_ORDER_TOTAL_AGOROT = MAX_MIN_ORDER_AGOROT
 
 # MEH-2109: the price moved between an AI preview's check and the write.
-PRICE_MOVED_DETAIL = "המחיר השתנה בינתיים. צריך לבדוק את ההזמנה שוב לפני שמוסיפים אותה"
-NOT_FOUND_DETAIL = "לא נמצא"
-PHONE_BLOCKED_DETAIL = "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
-TOO_MANY_OPEN_DETAIL = (
-    "יש כבר שלוש הזמנות פתוחות מהמספר הזה. אפשר להזמין שוב אחרי שאחת מהן תיסגר"
+PRICE_MOVED_DETAIL = api_error_detail(
+    "order_price_moved",
+    "המחיר השתנה בינתיים. צריך לבדוק את ההזמנה שוב לפני שמוסיפים אותה",
 )
-BUSINESS_FULL_DETAIL = "בית העסק לא מקבל כרגע הזמנות נוספות. נסו שוב מאוחר יותר"
-BUSINESS_BUSY_DETAIL = "בית העסק מקבל כרגע הרבה בקשות. נסו שוב בעוד כמה דקות"
-SLOT_GONE_DETAIL = "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר"
-PRODUCT_GONE_DETAIL = "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה"
-BELOW_MINIMUM_DETAIL = "סכום ההזמנה נמוך ממינימום ההזמנה של בית העסק"
-AGE_DETAIL = "להזמנה שיש בה אלכוהול צריך להצהיר על גיל 18 ומעלה"
-ALCOHOL_SLOT_DETAIL = "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר"
-KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
+BUSINESS_BUSY_DETAIL = api_error_detail(
+    "order_business_busy", "בית העסק מקבל כרגע הרבה בקשות. נסו שוב בעוד כמה דקות"
+)
+NOT_FOUND_DETAIL = api_error_detail("route_not_found", "לא נמצא")
+PHONE_BLOCKED_DETAIL = api_error_detail(
+    "order_phone_blocked", "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
+)
+TOO_MANY_OPEN_DETAIL = api_error_detail(
+    "order_too_many_open",
+    "יש כבר שלוש הזמנות פתוחות מהמספר הזה. אפשר להזמין שוב אחרי שאחת מהן תיסגר",
+)
+BUSINESS_FULL_DETAIL = api_error_detail(
+    "order_business_full", "בית העסק לא מקבל כרגע הזמנות נוספות. נסו שוב מאוחר יותר"
+)
+SLOT_GONE_DETAIL = api_error_detail(
+    "order_slot_gone", "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר"
+)
+PRODUCT_GONE_DETAIL = api_error_detail(
+    "order_product_gone", "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה"
+)
+BELOW_MINIMUM_DETAIL = api_error_detail(
+    "order_below_minimum", "סכום ההזמנה נמוך ממינימום ההזמנה של בית העסק"
+)
+AGE_DETAIL = api_error_detail(
+    "order_age_needed", "להזמנה שיש בה אלכוהול צריך להצהיר על גיל 18 ומעלה"
+)
+ALCOHOL_SLOT_DETAIL = api_error_detail(
+    "order_alcohol_slot",
+    "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר",
+)
+KEY_REUSED_DETAIL = api_error_detail("order_already_sent", "ההזמנה הזאת כבר נשלחה")
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
-RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
-TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
+RESTING_DETAIL = api_error_detail("order_resting", "ההזמנות נפתחות שוב במוצאי שבת")
+TOO_LARGE_DETAIL = api_error_detail(
+    "order_too_large", "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
+)
 PRICE_CHANGED_DETAIL = api_error_detail(
     "order_price_changed",
     "המחיר השתנה וההזמנה לא נשלחה. בדקו את הסכום ושלחו שוב",
@@ -228,6 +251,15 @@ def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | No
     return existing
 
 
+def _still_ahead(now: datetime) -> Any:
+    """Not over yet. An order the business never marked «נמסרה» stays open for
+    good, and only the business can close it, so past its hour it no longer
+    counts against the buyer's phone or the business's room (MEH-4467). A later
+    hour the business proposed counts too: GREATEST skips a NULL."""
+    agreed = func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
+    return func.greatest(agreed, ProductOrder.proposed_slot_end) > now
+
+
 def _check_phone_standing(
     db: Session, phone: str, now: datetime, repeat_id: Any = None
 ) -> None:
@@ -251,6 +283,7 @@ def _check_phone_standing(
                 ProductOrderRepeat.id == ProductOrder.repeat_id,
                 ProductOrderRepeat.state == "active",
             ),
+            _still_ahead(now),
         )
         .scalar()
     )
@@ -264,6 +297,7 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
+            _still_ahead(utc_now()),
         )
         .scalar()
     )
@@ -455,12 +489,13 @@ def _city_zone(db: Session, producer_id: Any, body: OrderCreateIn) -> str | None
     return order_delivery_days.city_days(db, producer_id, body.delivery_city).zone
 
 
-def _delivery_fee(
+def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the minimum
     db: Session,
     producer: Producer,
     row: ProducerOrderSettings,
     body: OrderCreateIn,
     subtotal: int,
+    owner: Actor | None,
 ) -> tuple[int, str | None, str | None]:
     """(fee in agorot, city as stored, address) — all empty for a pickup."""
     if body.fulfilment == "shipping":
@@ -471,7 +506,12 @@ def _delivery_fee(
         return 0, None, None
     city = canonical_city(body.delivery_city) or ""
     try:
-        fee = delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
+        fee = delivery.quote(
+            delivery.facts_for(db, producer, city),
+            city,
+            subtotal,
+            for_owner=owner is not None,
+        )
     except delivery.DeliveryRefused as refused:
         raise _conflict(refused.detail) from refused
     return fee, city, body.delivery_address
@@ -908,7 +948,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     now = utc_now()
     # MEH-3296: an observant business takes no order on Shabbat or a festival,
     # not even for a slot after it.
-    if row.shabbat_observant and rest_end_if_inside(now) is not None:
+    if business_rest_end(row.shabbat_observant, now) is not None:
         raise _conflict(RESTING_DETAIL)
     _check_business_room(db, producer.id)
     # A buyer sending her own order over the site is the only public flood
@@ -928,7 +968,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)
-    fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
+    fee, city, address = _delivery_fee(db, producer, row, body, subtotal, owner)
     _refuse_changed_price(body, subtotal + fee)
     if agreed not in (None, (subtotal, fee)):
         raise _conflict(PRICE_MOVED_DETAIL)

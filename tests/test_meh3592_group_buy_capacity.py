@@ -270,6 +270,16 @@ def _full_with_waitlist(db, client, n_wait=2, **kw):
     return gb, owner, a, waiters
 
 
+def test_when_she_turns_the_offer_down_the_next_one_waiting_gets_it(client, db, mail):
+    # MEH-4467: the place stayed open and the next one was never told.
+    gb, _, a, (first, second) = _full_with_waitlist(db, client)
+    assert client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(a)).status_code == 200
+    assert [m[1] for m in mail if m[0] == "place"] == [first.email]
+    mail.clear()
+    assert client.delete(f"/group-buys/{gb.id}/waitlist", headers=auth_header(first)).status_code == 200
+    assert [m[1] for m in mail if m[0] == "place"] == [second.email]
+
+
 def test_admin_can_change_settings(client, db, mail):
     gb, _ = _group(db)
     admin = make_user(db, email="admin3592@example.com", role="admin")

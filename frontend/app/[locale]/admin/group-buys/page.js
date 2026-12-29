@@ -35,6 +35,9 @@ const STATUS_TONE = {
   fulfilled: "success",
 };
 
+// One message at a time: a success takes the place of the error before it.
+const STATUS_TOAST = "admin-group-buy-status";
+
 const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
 
 export default function AdminGroupBuysPage() {
@@ -70,11 +73,11 @@ export default function AdminGroupBuysPage() {
       await api.patch(`/admin/group-buys/${gb.id}/status`, null, {
         params: { status: newStatus, expected_status: gb.status },
       });
-      showToast.success(t("producers.toast_status_updated"));
+      showToast.success(t("producers.toast_status_updated"), { id: STATUS_TOAST });
       await load();
     } catch (err) {
       // A toast: the box at the top of the page was off screen for a far row.
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("group_buys.update_error"));
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("group_buys.update_error"), { id: STATUS_TOAST });
       // The row on screen is stale: show what the server has now.
       if (err.response?.status === 409) await load();
     } finally {

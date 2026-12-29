@@ -30,6 +30,7 @@ import { useEffect, useRef } from "react";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -255,7 +256,7 @@ export default function ProducerDecisionModal({
   producer, presets, presetsError, onRetryPresets,
   value, setValue, freeText, setFreeText, focusGroup,
   confirming, onRequestConfirm, onCancelConfirm,
-  onClose, onSubmit, submitting,
+  onClose, onSubmit, submitting, note = "",
 }) {
   const t = useTranslations("admin");
   // Escape / overlay click close — never mid-send (a dismissal during the
@@ -278,6 +279,10 @@ export default function ProducerDecisionModal({
         <Heading level={2} size={3} id="producer-decision-title" className="mb-4">
           {t("producers.decision.modal_title", { name: producer.name })}
         </Heading>
+
+        {note && !confirming && (
+          <InlineMessage tone="info" variant="box" className="mb-4 rounded-sm px-3 py-2" data-testid="decision-note">{note}</InlineMessage>
+        )}
 
         {confirming ? (
           <ConfirmStep onCancelConfirm={onCancelConfirm} onSubmit={onSubmit} submitting={submitting} />

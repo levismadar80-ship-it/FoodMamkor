@@ -5,9 +5,10 @@ Purpose:  The English twin of product_order_copy: what a buyer who ordered on
           the English site (/en) reads by email about her order, under the
           same names.
 Touches:  nothing.
-Does NOT: hold a business's text, an admin's or a WhatsApp template's: those
-          stay in Hebrew. Does NOT translate what a person wrote (a business
-          name, an item, a note, an address): it is shown as it was written.
+Does NOT: hold a business's text or an admin's: those stay in Hebrew. Does
+          NOT hold a WhatsApp template's: whatsapp_template_bodies.py (_EN).
+          Does NOT translate what a person wrote (a business name, an item, a
+          note, an address): it is shown as it was written.
           DO NOT add a sentence the Hebrew email does not say: each line here
           says what the approved Hebrew line of the same name says.
 Related:  product_order_copy.py (the Hebrew, approved by Sapir),
@@ -50,6 +51,16 @@ FULFILMENT = {
     "shipping": "Nationwide shipping",
 }
 SHIPPING_DAY = "(the day the parcel goes out)"
+PICKUP_AT = "Pickup from {address}"
+HOUR_OPEN = "time to be set with the business"
+ARRIVAL_THANKS = "Thank you, {business_name} knows you're coming."
+ARRIVAL_CANT = (
+    "Got it. Your order is still saved, and {business_name} will get back to you "
+    "to set another time."
+)
+ARRIVAL_NOT_OPEN = (
+    "Your order from {business_name} is no longer active. All the details: {link}"
+)
 
 ADDRESS_LINE = "Pickup address: {address}\n"
 PICKUP_NOTE_LINE = "Pickup instructions: {note}\n"
@@ -89,6 +100,19 @@ CONFIRMED_BODY = (
     "{facts}{cancel}Order details: {link}\n\n{seller}"
 )
 CANCEL_UNTIL_LINE = "You can cancel until {cutoff}.\n"
+ITEMS_REMOVED_SUBJECT = "A change to your order from {business_name}"
+ITEMS_REMOVED_BODY = (
+    "Some of what you ordered from {business_name} ran out, so it was removed "
+    "from the order:\n"
+    "{removed}\n\n"
+    "The rest of the order for {day} stays as it is. {total}\n"
+    "{cancel}"
+    "If you'd like something else instead, you can write to the business from "
+    "the order page.\n"
+    "Order details: {link}"
+)
+ITEMS_REMOVED_TOTAL = "The new total: {approx}" + _SUM + "{total}."
+ITEMS_REMOVED_UP_TO = "up to "
 LATE_SUBJECT = "Your order from {business_name} is running late"
 LATE_BODY = (
     "The new time: {hours}, instead of {was}. "
@@ -183,6 +207,18 @@ NO_SHOW_BODY = (
     "After not coming {times} within {days} days, the same phone number can't be "
     "used to order on the site. If you tell us that you came, this order won't "
     "count.\n"
+    "Order details: {link}"
+)
+NO_SHOW_DELIVERY_SUBJECT = (
+    "The business marked that your order from {business_name} wasn't delivered to you"
+)
+NO_SHOW_DELIVERY_BODY = (
+    "The business {business_name} marked that your delivery for {day} wasn't "
+    "delivered to you.\n"
+    "If that is a mistake, you can tell us on the order page.\n"
+    "After this happens {times} within {days} days, the same phone number can't be "
+    "used to order on the site. If you tell us that you were at the address, this "
+    "order won't count.\n"
     "Order details: {link}"
 )
 

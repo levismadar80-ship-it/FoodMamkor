@@ -27,9 +27,11 @@ const UPLOAD_TIMEOUT_MS = 120000;
 // measured on staging 18/11) before the backend's Hebrew 413 (#4725) can be
 // sent. So the cap is enforced here, below Vercel's: a file above 4MB never
 // leaves the browser, and any 413 that does come back carries one Hebrew line.
+import { addEmailLocale } from "./buyer-locale";
 import { pagePaused } from "./page-in-use";
 import { isSessionVerdict } from "./session-verdict";
 import { MAX_UPLOAD_BYTES, uploadTooLargeDetail } from "./upload-limits";
+import { noteWriteFailed, noteWriteSaved } from "./write-outcome";
 import { prepareFormData } from "./prepare-upload";
 export { MAX_UPLOAD_BYTES };
 
@@ -65,6 +67,7 @@ api.interceptors.request.use((config) => {
   ) {
     config.timeout = UPLOAD_TIMEOUT_MS;
   }
+  addEmailLocale(config); // MEH-4467: an email she asks for on /en is in English
   // MEH-1627: _noAuth marks the deliberate anonymous retry issued after a
   // failed refresh. Honour it structurally rather than relying on
   // _expireSession() having emptied localStorage first — otherwise a token
@@ -323,6 +326,19 @@ api.interceptors.response.use(
     }
     return Promise.reject(error);
   })
+);
+
+// Last, so it sees how the write really ended (after a refresh and a retry):
+// lib/toast.js closes the error of a write that was sent again and saved.
+api.interceptors.response.use(
+  (response) => {
+    noteWriteSaved(response.config);
+    return response;
+  },
+  (error) => {
+    noteWriteFailed(error.config);
+    return Promise.reject(error);
+  },
 );
 
 export default api;

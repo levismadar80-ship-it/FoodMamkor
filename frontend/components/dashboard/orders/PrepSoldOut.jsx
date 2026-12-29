@@ -9,7 +9,7 @@
  *           closed with the usual message. The result says what changed, and
  *           for the orders she had already confirmed it offers a WhatsApp
  *           text to each customer, since no message template covers a line
- *           taken off an order.
+ *           taken off an order; how many also get the site's email (MEH-4467).
  * Touches:  POST /producers/me/product-orders/sold-out (lib/product-orders.js).
  * Does NOT: decide which orders change — the server does, on the Israel day
  *           (services/product_order_sold_out.py); send the WhatsApp itself.
@@ -134,6 +134,8 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
           <ul>
             {tell.map((/** @type {any} */ order) => <TellCustomer key={order.id} order={order} product={name} dayName={dayName} />)}
           </ul>
+          {/* MEH-4467: missing until the server has it. */}
+          {result.emailed > 0 && <p className="text-fg-muted" data-testid="sold-out-emailed">{t("emailed", { count: result.emailed })}</p>}
         </>
       )}
       <Button type="button" variant="outlined" size="sm" onClick={onClose} data-testid="sold-out-close">{tDash("whats_new.card_close")}</Button>

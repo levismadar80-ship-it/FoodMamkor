@@ -72,6 +72,7 @@ from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, sign_spellings, token_patterns
+from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = structlog.get_logger(__name__)
@@ -1207,7 +1208,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     radius_km = filters.get("radius_km")
     require_physical = filters.get("require_physical", False)
     sort = filters.get("sort")
-    search_q = filters.get("search_q")
+    search_q = search_text(filters.get("search_q")) or None
     limit = filters.get("limit", 100)
     offset = filters.get("offset", 0)
     exclude = filters.get("exclude")

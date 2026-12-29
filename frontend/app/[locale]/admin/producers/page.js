@@ -154,6 +154,7 @@ function ProducersAdminPage() {
         freeText={h.freeText}
         setFreeText={h.setFreeText}
         focusGroup={h.focusGroup}
+        note={h.note}
         confirming={h.confirming}
         onRequestConfirm={h.requestDecisionConfirm}
         onCancelConfirm={h.cancelDecisionConfirm}

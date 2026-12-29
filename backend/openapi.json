@@ -5759,6 +5759,14 @@
             "title": "Refund Note",
             "type": "boolean"
           },
+          "removed_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RemovedItemOut"
+            },
+            "title": "Removed Items",
+            "type": "array"
+          },
           "repeat": {
             "anyOf": [
               {
@@ -16528,6 +16536,14 @@
             "default": false,
             "title": "Refund Note",
             "type": "boolean"
+          },
+          "removed_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RemovedItemOut"
+            },
+            "title": "Removed Items",
+            "type": "array"
           },
           "repeat": {
             "anyOf": [
@@ -36334,6 +36350,41 @@
         "title": "RejectionPresetOut",
         "type": "object"
       },
+      "RemovedItemOut": {
+        "description": "MEH-4467: a line «נגמר» took off an order, as it was ordered.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_unit": {
+            "default": "unit",
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          }
+        },
+        "required": [
+          "name",
+          "qty"
+        ],
+        "title": "RemovedItemOut",
+        "type": "object"
+      },
       "ReportCreate": {
         "properties": {
           "reason": {
@@ -40895,7 +40946,7 @@
         "type": "object"
       },
       "SoldOutOut": {
-        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). asked: orders whose buyer asked for a replacement or a\nword first, left as they were (MEH-4875). marked: the product is now «אזל כרגע» (owner only).",
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). emailed: how many of `changed` the site emails the buyer of\n(MEH-4467). asked: orders whose buyer asked for a replacement or a word\nfirst, left as they were (MEH-4875). marked: the product is now\n«אזל כרגע» (owner only).",
         "properties": {
           "asked": {
             "default": [],
@@ -40918,6 +40969,11 @@
             },
             "title": "Closed",
             "type": "array"
+          },
+          "emailed": {
+            "default": 0,
+            "title": "Emailed",
+            "type": "integer"
           },
           "marked": {
             "title": "Marked",

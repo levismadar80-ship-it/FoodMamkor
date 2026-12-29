@@ -138,13 +138,11 @@ export default function OwnerInviteExistingAccount({
       router.push("/producer/dashboard");
     } catch (error) {
       // A Google sign-in the server did not take (too old, another Google
-      // account) drops back to the code step; its reason is shown as is. The
-      // server's refusal is the same sentence as `owner_invite.code_required`
-      // («צריך לבקש קוד אימות…»); any other refusal (the farmer line, a
-      // schema error) keeps the sign-in, so she does not lose it for nothing.
-      const detail = error?.response?.data?.detail;
-      // MEH-1943: `code` once the backend sends `{code, message, params}`.
-      if (viaGoogle && (detail?.code === "owner_invite_code_required" || detail === t("code_required")))
+      // account) drops back to the code step, with its reason. Told by the
+      // server's code, never by its sentence (MEH-4467: compared with the
+      // page's own text, it never matched on /en). Any other refusal (the
+      // farmer line, a schema error) keeps the sign-in.
+      if (viaGoogle && error?.response?.data?.detail?.code === "owner_invite_code_required")
         onGoogleExpired?.();
       fail(error, t("submit_error"));
       setSubmitting(false);

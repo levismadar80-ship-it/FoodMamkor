@@ -678,5 +678,6 @@ def sold_out_day(  # noqa: PLR0913
         "closed": [business_view(db, o, owner=owner) for o in result.closed],
         "skipped": result.skipped,
         "asked": [business_view(db, o, owner=owner) for o in result.asked],
+        "emailed": result.emailed,
         "marked": marks,
     }

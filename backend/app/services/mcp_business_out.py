@@ -25,10 +25,9 @@ from app.diet_tags import DIET_TAGS
 from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.utils.money import AGOROT_PER_SHEKEL
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 from app.utils.clock import israel_iso
-
-AGOROT_PER_SHEKEL = 100
 
 # MEH-4467: goes wherever a supervising body is named without a checked «כשר».
 NO_RABBINATE_NOTE = (

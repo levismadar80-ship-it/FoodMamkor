@@ -70,6 +70,9 @@ class SourceItem:
     unit: str | None = None
     in_stock: bool | None = None
     description: str | None = None
+    # The source has a stock cell for it that could not be read: unlike
+    # «no stock column», it never puts the product on sale (MEH-4425).
+    stock_unread: bool = False
 
 
 @dataclass
@@ -196,7 +199,9 @@ def _stock(product: Product, c: _Checked) -> bool:
     A source that says nothing about stock changes nothing: only an item that
     went missing (_mark_gone forgot its hash) is in stock again when it is
     back. Otherwise a new price would undo the owner's «אזל»."""
-    if c.item.in_stock is None and product.source_hash is not None:
+    if c.item.in_stock is None and (
+        product.source_hash is not None or c.item.stock_unread
+    ):
         return False
     wanted = _wanted_stock(c)
     _follow_again_when_agreed(product, wanted)
@@ -272,7 +277,8 @@ def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> No
     product.source_seen_at = now  # type: ignore[assignment]
     # MEH-4467: before the hash, so an unchanged row still frees a stock
     # switch the site and the sheet agree on again.
-    _follow_again_when_agreed(product, _wanted_stock(c))
+    if not c.item.stock_unread:
+        _follow_again_when_agreed(product, _wanted_stock(c))
     digest = _item_hash(c)
     if product.source_hash == digest:
         return
@@ -299,7 +305,9 @@ def _create_draft_product(
         price_min=c.price,
         price_max=c.price,
         price_unit=c.unit,
-        in_stock=True if c.item.in_stock is None else c.item.in_stock,
+        in_stock=(not c.item.stock_unread)
+        if c.item.in_stock is None
+        else c.item.in_stock,
         is_draft=True,
         connection_id=conn.id,
         external_id=c.item.external_id,
@@ -328,19 +336,33 @@ def _rekey(
     return product
 
 
-def _mark_gone(synced: dict[str, Product], present: set[str], counts: _Counts) -> None:
-    """What the snapshot no longer holds is out of stock."""
+def _mark_gone(
+    synced: dict[str, Product],
+    present: set[str],
+    counts: _Counts,
+    last_ok_at: datetime | None,
+) -> None:
+    """What the snapshot no longer holds is out of stock.
+
+    A product the owner put back on sale by hand still leaves with its row
+    when the row was there in the last good run: the row going away is newer
+    than her «חזר למלאי», so her lock on stock ends with it. One whose row
+    was already gone then, and that she put on sale afterwards, is hers."""
     for ext, product in synced.items():
         # ADR-044 §4: missing from the snapshot = out of stock, never removed.
-        if (
-            ext not in present
-            and product.in_stock
-            and "in_stock" not in _edit_locks(product)
-        ):
-            product.in_stock = False  # type: ignore[assignment]
-            # Forget the hash, so the same item coming back restores stock.
-            product.source_hash = None  # type: ignore[assignment]
-            counts.updated += 1
+        if ext in present or not product.in_stock:
+            continue
+        locks = _edit_locks(product)
+        if "in_stock" in locks:
+            seen = product.source_seen_at
+            if last_ok_at is None or seen is None or seen < last_ok_at:
+                continue
+            locks.discard("in_stock")
+            product.owner_edited_fields = sorted(locks) or None  # type: ignore[assignment]
+        product.in_stock = False  # type: ignore[assignment]
+        # Forget the hash, so the same item coming back restores stock.
+        product.source_hash = None  # type: ignore[assignment]
+        counts.updated += 1
 
 
 def _apply_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more input of the run
@@ -403,8 +425,9 @@ def _apply_snapshot(  # noqa: PLR0913 — MEH-4467: the unread rows are one more
         counts.created += 1
     # MEH-4467: a row the reader could not read is still in the sheet; with
     # too many of them to list, nothing is marked gone this run.
+    # last_ok_at is still the previous good run: _close_run moves it after this.
     if unread is not None:
-        _mark_gone(synced, present | set(unread), counts)
+        _mark_gone(synced, present | set(unread), counts, conn.last_ok_at)
 
 
 def _close_run(

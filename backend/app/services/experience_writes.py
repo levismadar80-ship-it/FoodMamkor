@@ -360,6 +360,18 @@ def _sessions_edit(ex: Experience, payload: dict[str, Any]) -> list[Any]:
     return sessions_svc.removed(ex.sessions, new)  # type: ignore[arg-type]
 
 
+def people_cancelled_by(db: Session, ex: Experience, data: ExperienceUpdate) -> int:
+    """How many people this edit cancels by removing their dates, for a caller
+    that says so before it saves (the assistant's preview). 0 for an edit the
+    save itself refuses."""
+    payload = data.model_dump(exclude_unset=True)
+    try:
+        _by_arrangement_edit(ex, payload)
+        return sessions_svc.people_on(db, ex, _sessions_edit(ex, payload))
+    except HTTPException:
+        return 0
+
+
 def _course_edit(ex: Experience, payload: dict[str, Any]) -> None:
     """MEH-3898: normalise the course meetings in `payload` in place (422 on
     a past new meeting, a duplicate, fewer than 2 or more than 20, or a
@@ -608,10 +620,10 @@ def update_experience_row(  # noqa: PLR0913 — as submit_experience_for
         was_date=ex.event_date,
     )
     gone = _sessions_edit(ex, payload)  # MEH-3441
+    sessions_svc.refuse_unasked_cancellations(db, ex, gone, data.cancels_people)
     sessions_svc.refuse_uncounted_tally(ex, payload)  # MEH-4799
-    before = item_state(ex)
+    before, old_meetings = item_state(ex), ex.course_meetings  # MEH-3898
     was_recurring, had_dates = bool(ex.is_recurring), sessions_svc.has_sessions(ex)
-    old_meetings = ex.course_meetings  # MEH-3898
     old_content = {field: getattr(ex, field) for field in _REVIEWED_FIELDS}
     for field, value in payload.items():
         setattr(ex, field, value)

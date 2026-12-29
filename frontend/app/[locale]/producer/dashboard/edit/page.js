@@ -114,6 +114,7 @@ import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
+import { discountSharePage } from "@/lib/discount-share"; // MEH-4896
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -993,6 +994,7 @@ function EditPageInner() {
             onOpenDelivery={openDelivery}
             accountEmail={user.email}
             hasWorkshops={hasWorkshops(profile)}
+            sharePage={discountSharePage(profile)}
           />
         </EditAccordionCard>
 

@@ -220,6 +220,7 @@ delivery_areas.producer_id	business	where a business delivers
 delivery_areas.zone_name	business	where a business delivers
 delivery_areas.created_at	business	where a business delivers
 delivery_areas.updated_at	business	where a business delivers
+delivery_waitlist.buyer_locale	identity	the language of the site the request was left on (such as en), so that its emails come in it (MEH-4467)
 delivery_waitlist.city	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.city_key	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.created_at	identity	email and town of someone waiting for delivery to their town
@@ -724,7 +725,7 @@ producers.avg_rating	business	a business page
 producers.changes_requested_at	business	a business page
 producers.city	business	a business page
 producers.claim_link_sent_at	business	a business page
-producers.consent_screenshot_url	business	a business page
+producers.consent_screenshot_url	business	a business page (kept in our Cloudflare R2, MEH-4839)
 producers.contact_email	identity	email of the business's contact person
 producers.contact_name	identity	name of the business's contact person
 producers.coverage_cta_enabled	business	a business page
@@ -806,7 +807,7 @@ producers.owner_invite_expires_at	business	a business page
 producers.owner_invite_name	identity	name of the invited owner
 producers.owner_invite_sent_at	business	a business page
 producers.owner_invite_token_hash	business	a business page
-producers.owner_photo_url	business	a business page
+producers.owner_photo_url	business	a business page (kept in our Cloudflare R2, MEH-4839)
 producers.payment_info	business	a business page
 producers.phone	business	a business page
 producers.phone_verified	business	a business page
@@ -816,7 +817,7 @@ producers.price_range	business	a business page
 producers.primary_contact_method	business	a business page
 producers.producer_license_number	business	a business page
 producers.product_groups	business	a business page
-producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271)
+producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271) (kept in our Cloudflare R2, MEH-4839)
 producers.recommended_at	business	a business page
 producers.recommended_note	business	a business page
 producers.referral_source	business	a business page
@@ -921,7 +922,7 @@ product_orders.expires_at	orders	an order from a business
 product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
 product_orders.guests	orders	an order from a business
-product_orders.inspiration_image_url	orders	an order from a business
+product_orders.inspiration_image_url	orders	an order from a business (kept in our Cloudflare R2, MEH-4839)
 product_orders.is_custom	orders	an order from a business
 product_orders.pickup_location_id	orders	which pickup point an order is for
 product_orders.delivery_zone_name	orders	which delivery zone an order is for
@@ -970,6 +971,7 @@ product_option_links.group_id	business	which of a business's dishes use an add-o
 product_option_links.position	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.product_id	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.updated_at	business	which of a business's dishes use an add-on group (MEH-4572)
+product_variants.cost_agorot	business	a product a business lists; owner-only, never public
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists
@@ -1021,6 +1023,7 @@ products.source_image_url	business	a product a business lists
 products.source_producer_id	business	a product a business lists: the business on the site it comes from
 products.storage_info	business	a product a business lists
 registrations.attendance	registrations	a sign-up for an event or workshop
+registrations.buyer_locale	registrations	the language of the site the sign-up was sent from (such as en), so that its emails come in it (MEH-4467)
 registrations.cancel_token	registrations	a sign-up for an event or workshop
 registrations.cancelled_at	registrations	a sign-up for an event or workshop
 registrations.created_at	registrations	a sign-up for an event or workshop
@@ -1112,13 +1115,13 @@ retired_slugs.retired_at	business	an old address of a business page
 retired_slugs.slug	business	an old address of a business page
 retired_slugs.created_at	business	an old address of a business page
 retired_slugs.updated_at	business	an old address of a business page
-review_photos.created_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.position	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.review_id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.url	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.updated_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.created_at	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.id	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.position	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.review_id	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.url	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.updated_at	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
 saved_items.created_at	cookies	an item a user saved
 saved_items.id	cookies	an item a user saved
 saved_items.item_id	cookies	an item a user saved
@@ -1161,6 +1164,7 @@ users.is_blocked	identity	a user account
 users.is_producer	identity	a user account
 users.is_test	identity	a user account
 users.last_active_at	technical	sign-in and security data of the account
+users.locale	identity	the language of the site she last used while signed in (such as en), so that emails that come later are in it; part of her account (MEH-4467)
 users.name	identity	a user account
 users.password_changed_at	technical	sign-in and security data of the account
 users.password_hash	technical	sign-in and security data of the account
@@ -1230,6 +1234,7 @@ product_restock_requests.user_id	cookies	a signed-in user asked for one email wh
 product_restock_requests.updated_at	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business
 product_orders.seen_at	orders	when the business first saw an order (MEH-4858); the buyer sees only that it was seen
+product_orders.removed_items	orders	what ran out and came off her order: product, size and quantity (MEH-4467)
 product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
 producer_customer_notes.id	orders	the business's private note on one customer
 producer_customer_notes.producer_id	orders	the business that wrote the note
@@ -1295,7 +1300,6 @@ product_orders.channel	orders	the link a buyer's site order came through (QR, Wh
 product_orders.punch_gift_at	orders	an order from a business (when the punch card gift was handed over)
 product_orders.cancel_cutoff_hours	orders	until how many hours before the hand-over this order may be cancelled (MEH-4900)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
-product_orders.cancel_cutoff_hours	not-personal	the business's cancel window on the day of the order, in hours (MEH-4467)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.producer_id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.kind	business	where a business's catalog syncs from, with its consent (MEH-4422)

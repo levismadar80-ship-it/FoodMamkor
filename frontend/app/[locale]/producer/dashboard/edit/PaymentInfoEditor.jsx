@@ -17,7 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
-import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import {
@@ -111,9 +111,13 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
   // Re-seed only when the stored VALUE changes (another card's save), keyed on
   // the serialized payload — a refetch that hands back an equal object must
   // not clobber in-progress edits.
-  const [state, setState] = useSeededState(seedPayload, () => paymentStateFrom(JSON.parse(seedPayload)));
+  // MEH-4467: nor can the answer to a save wipe what she typed while it was on its way.
+  const [state, setState, , send] = useSeededDraft(seedPayload, {
+    make: () => paymentStateFrom(JSON.parse(seedPayload)),
+    toKey: (s) => JSON.stringify({ ...s, methods: [...s.methods].sort() }),
+  });
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(/** @type {string | false} */ (false));
   const [errorMsg, setErrorMsg] = useState(null);
 
   // MEH-3895: the link field follows the timing (progressive disclosure, as a
@@ -152,8 +156,9 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     setErrorMsg(null);
     try {
       const payload = { payment_info: current };
-      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
-      setSaved(true);
+      onSave(seen.saved(payload, await send(state, () => api.put(saveUrl, seen.add(payload)))));
+      // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
+      setSaved(JSON.stringify(current));
     } catch (err) {
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
     } finally {
@@ -274,7 +279,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
         )}
       </ActionRow>
 
-      {saved && !errorMsg && (
+      {saved === JSON.stringify(current) && !errorMsg && (
         <p className="flex items-center gap-1.5 text-xs text-primary" role="status" data-testid="payment-info-save-success">
           <CheckCircle size={16} weight="fill" aria-hidden="true" className="shrink-0" />
           {t("save_success")}

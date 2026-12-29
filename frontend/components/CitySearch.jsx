@@ -13,6 +13,7 @@ import { useUserCityInRender } from "@/lib/use-user-city";
 import { useCityLabel } from "@/lib/place-names-context";
 import { typedDir } from "@/lib/typed-dir";
 import { useDismiss } from "@/lib/use-dismiss";
+import { cityKey } from "@/lib/city-key";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -76,19 +77,8 @@ const NO_FETCHED = Object.freeze([]);
 // seeded data.gov table — and an exact-string Set showed both. The city filter
 // matches exactly (producer_listing.py:920), so a business that picked the
 // table spelling would be invisible under the site's own Tel Aviv chip. The
-// merge therefore keys on a notation-free form and keeps the STATIC spelling.
-// REUSES: backend/app/routers/alerts.py:216-225 (_normalize_city) — same
-// hyphen/maqaf/dash family, geresh/gershayim, whitespace and case folding.
-const CITY_SEPARATORS = /[-־–—]/g; // hyphen, maqaf, en/em dash
-function cityKey(name) {
-  return (name || "")
-    .replace(/׳/g, "'")
-    .replace(/״/g, '"')
-    .replace(CITY_SEPARATORS, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
+// merge therefore keys on a notation-free form (lib/city-key.js) and keeps
+// the STATIC spelling.
 // MEH-3637: a town typed in English, compared with the English name shown for
 // it. Spelling variants (Petach / Petah) are the server's job: /cities reads
 // them, and its answer joins the list below.

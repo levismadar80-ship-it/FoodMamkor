@@ -37,13 +37,14 @@ import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import PageTitle from "@/components/ui/PageTitle";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 
 /**
  * MEH-1754 — a 404 de-indexes, so only a genuine "fewer than REGION_PAGE_MIN"

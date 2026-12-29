@@ -1,14 +1,15 @@
 """
 Module:   test_english_order_emails
 Purpose:  A buyer who ordered on the English site gets every email about that
-          order in English, and nobody else does: the business, a Hebrew order
-          and every WhatsApp template stay in Hebrew.
+          order in English, and nobody else does: the business and a Hebrew order
+          stay in Hebrew.
 Touches:  the test database, through the real routes and the real outboxes
           (the sends are replaced).
 Does NOT: check that the English says what the Hebrew says: a person read the
           two side by side (the PR). It does check that no text is missing.
 Related:  backend/app/services/product_order_copy_en.py, product_order_outbox.py,
-          product_order_repeat.py, email_layout.py (lang="en")
+          product_order_repeat.py, email_layout.py (lang="en"),
+          tests/test_english_order_whatsapp.py (the WhatsApp messages)
 History:  MEH-4467 (creation)
 """
 
@@ -41,7 +42,7 @@ from tests import test_meh4390_custom_requests as custom_route
 from tests._test_meh3263_order_route__common import flag_on, send, sent  # noqa: F401
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
-from tests.test_meh3296_order_notifications import Wire, due_order, owe_now
+from tests.test_meh3296_order_notifications import due_order, owe_now
 from tests.test_order_emails_one_family import BUSINESS, BUYER
 
 HEBREW = re.compile(r"[\u0590-\u05FF]")
@@ -263,16 +264,6 @@ def test_a_hebrew_order_keeps_its_hebrew_emails(db, mail, kind, locale):
     subject, body, html = _email(db, mail, order, kind)
     assert HEBREW.search(subject) and '<html dir="rtl" lang="he">' in html
     assert "/en/" not in body
-
-
-def test_the_whatsapp_stays_hebrew_and_opens_the_english_page(db, monkeypatch):
-    wire = Wire(monkeypatch)
-    order = _order(db, "confirmed")
-    owe_now(db, order, "confirmed", "whatsapp")
-    outbox.dispatch_due(db)
-    template = wire.wa[0][1]
-    assert template.fulfilment.startswith("איסוף") and "יום" in template.day
-    assert f"/en/order/{order.id}#t=" in template.link
 
 
 @pytest.mark.parametrize("rtl", [True, False])

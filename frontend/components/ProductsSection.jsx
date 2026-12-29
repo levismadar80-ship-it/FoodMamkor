@@ -34,6 +34,7 @@ import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 // MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
+import { ownPrice } from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
@@ -66,11 +67,13 @@ import Pressable from "@/components/ui/Pressable";
 import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { sharePageFor } from "@/lib/discount-share";
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -89,12 +92,12 @@ function validateProductForm(f, tErr) {
     if (f.price_max !== "") errors.price_min = tErr("price_required");
   } else {
     const minNum = Number(f.price_min);
-    if (minNum < 1) errors.price_min = tErr("price_min_too_low");
-    else if (minNum > 10000) errors.price_min = tErr("price_too_high");
+    if (minNum < SHARED.product_price_min) errors.price_min = tErr("price_min_too_low");
+    else if (minNum > SHARED.product_price_max) errors.price_min = tErr("price_too_high");
   }
   if (f.price_max !== "") {
     const maxNum = Number(f.price_max);
-    if (maxNum > 10000) errors.price_max = tErr("price_too_high");
+    if (maxNum > SHARED.product_price_max) errors.price_max = tErr("price_too_high");
     else if (f.price_min !== "" && maxNum < Number(f.price_min)) errors.price_max = tErr("price_max_below_min");
   }
   return { ...errors, ...costErrors(f, tErr) }; // MEH-3962: the field shows its own message
@@ -162,6 +165,7 @@ function serverSentence(err) {
  *   onOpenDelivery?: (() => void) | null,
  *   accountEmail?: string | null,
  *   hasWorkshops?: boolean,
+ *   sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null,
  * }} [props]
  */
 export default function ProductsSection({
@@ -183,6 +187,7 @@ export default function ProductsSection({
   onOpenDelivery = null,
   accountEmail = null,
   hasWorkshops = false, // MEH-4467: she already found the other way to start
+  sharePage = null, // MEH-4896: the public page a message about a discount links to
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -212,6 +217,15 @@ export default function ProductsSection({
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Where the error is written: beside what failed. Above the list it moved an
+  // owner with many products a long way from the photo or the button she pressed.
+  const [errorAt, setErrorAt] = useState("list");
+  const fail = (/** @type {string} */ at, /** @type {string} */ text) => {
+    setErrorAt(at);
+    setError(text);
+  };
+  const errorLine = (/** @type {string} */ at, className = "") =>
+    error && errorAt === at && <InlineMessage ref={revealOnMount} className={className}>{error}</InlineMessage>;
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [editingId, setEditingId] = useState(null);
   const seen = useSeen(null); // MEH-3625: the product as it was when its edit form opened
@@ -304,7 +318,7 @@ export default function ProductsSection({
         top_product_id: previousId,
         top_product_name: previousName,
       });
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("top_product_failed"));
+      fail("list", detailToMessage(err?.response?.data?.detail) || tErr("top_product_failed"));
     } finally {
       setTopSavingId(null);
     }
@@ -336,13 +350,13 @@ export default function ProductsSection({
     if (products !== null) onCountChange?.(products.length);
   }, [products, onCountChange]);
 
-  const uploadOptions = {
+  const uploadOptions = (/** @type {string} */ at) => ({
     words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
     // The form was left meanwhile: a toast, so the line of another product's form stays clean.
-    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? setError(m ?? "") : showToast.error(m)),
-  };
-  const { uploading, pick } = useImageUpload({ ...uploadOptions, form: adding });
-  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions, form: editingId });
+    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? fail(at, m ?? "") : showToast.error(m)),
+  });
+  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding });
+  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions("edit photo"), form: editingId });
 
   // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
   // doesn't exist yet, so there is nothing to PUT until the Add submit
@@ -423,7 +437,7 @@ export default function ProductsSection({
       // MEH-3022: the per-business cap answers 409 with the approved Hebrew
       // sentence — show it instead of the generic "save failed".
       // MEH-3261: so does the AI check's 422 (REJECTED) on an approved business.
-      setError(serverSentence(err) || tErr("save_failed"));
+      fail("new", serverSentence(err) || tErr("save_failed"));
     } finally {
       setSaving(false);
     }
@@ -493,15 +507,17 @@ export default function ProductsSection({
       } catch {
         // Uploaded to Cloudinary but the product save failed — the form still
         // holds the image (dirty), so the explicit Save can retry. Never silent.
-        if (stillOpen()) setError(tErr("image_autosave_failed"));
+        if (stillOpen()) fail("edit photo", tErr("image_autosave_failed"));
         else showToast.error(tErr("upload_failed_fallback")); // no «שמירה» to press any more
       }
     });
 
   const handleEdit = async (productId, e) => {
     e.preventDefault();
+    // With options the cost is on each of them: the product's own two fields are not on the screen.
+    const hasOptions = Boolean(products.find((x) => x.id === productId)?.variants?.length);
     const errors = validateProductForm(
-      { ...editForm, name: editForm.name || "", price_min: editForm.price_min ?? "", price_max: editForm.price_max ?? "" },
+      { ...editForm, ...(hasOptions && { cost_materials: "", cost_labour: "" }), name: editForm.name || "", price_min: editForm.price_min ?? "", price_max: editForm.price_max ?? "" },
       tErr,
     );
     if (Object.keys(errors).length > 0) {
@@ -548,7 +564,7 @@ export default function ProductsSection({
       setEditingId(null);
       showToast.success(t("toast_updated")); // MEH-1446
     } catch (err) {
-      setError(serverSentence(err) || tErr("save_failed")); // MEH-3261
+      fail("edit", serverSentence(err) || tErr("save_failed")); // MEH-3261
     } finally {
       setSavingEdit(false);
     }
@@ -563,6 +579,7 @@ export default function ProductsSection({
     if (!removed) return;
     setGoneIds((g) => [...g, id]);
     undoDelete.start({
+      key: `product:${id}`,
       send: () => api.delete(`/producers/me/products/${id}`, { keepalive: true }).catch((err) => {
         if (err?.response?.status !== 404) throw err; // 404: deleted elsewhere, nothing to bring back
       }),
@@ -572,7 +589,7 @@ export default function ProductsSection({
         setProducts((p) => (p.some((x) => x.id === id) ? p : [...p.slice(0, at), removed, ...p.slice(at)]));
       },
       focusBack: () => sectionRef.current?.focus({ preventScroll: true }),
-      failed: () => showToast.error(tErr("delete_failed")),
+      failed: (toast) => showToast.error(tErr("delete_failed"), toast),
       message: t("toast_deleted"), // MEH-1446
       label: t("toast_deleted_undo"),
     });
@@ -674,7 +691,7 @@ export default function ProductsSection({
         </p>
       )}
 
-      {error && <InlineMessage ref={revealOnMount} className="mb-3">{error}</InlineMessage>}
+      {errorLine("list", "mb-3")}
 
       {/* MEH-1261 F1: load failure gets its own state — never the EmptyState
           (which invites adding a product to a catalog that may already exist). */}
@@ -753,6 +770,7 @@ export default function ProductsSection({
                   onRemove={() => setEditForm((f) => ({ ...f, image_url: "" }))}
                   tForm={tForm}
                 />
+                {errorLine("edit photo", "mt-2")}
               </div>
               {/* MEH-1273 group (a) — details: name + description (tight spacing within, wider between groups). */}
               <div className="space-y-3">
@@ -810,15 +828,17 @@ export default function ProductsSection({
               <PriceVatHint />
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
               <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}
+                sharePage={sharePageFor(product, sharePage)}
                 saleProduct={product} onSaleSaved={(saved) => setProducts((p) => p.map((x) => (x.id === saved.id ? saved : x)))}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
-                <ProductVariantsField productId={product.id} variants={product.variants}
+                <ProductVariantsField productId={product.id} variants={product.variants} withCost productPrice={ownPrice(product)}
                   onSaved={(_, saved) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, ...saved } : x)))} />
                 {takesOrders && (
                   <ProductOptionGroupsField productId={product.id} linked={product.option_groups}
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
                 )}
               </ProductMoreFields>
+              {errorLine("edit")}
               <ActionRow>
                 <Button
                   type="submit"
@@ -984,6 +1004,7 @@ export default function ProductsSection({
               onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
               tForm={tForm}
             />
+            {errorLine("new photo", "mt-2")}
           </div>
           {/* MEH-1273 group (a) — details: name + description. */}
           <div className="space-y-3">
@@ -1050,6 +1071,7 @@ export default function ProductsSection({
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
           <ProductMoreFields idPrefix="new-product" form={form} setForm={setForm} tForm={tForm} tErr={tErr} />
+          {errorLine("new")}
           <div className="flex gap-2">
             <Button
               type="submit"
@@ -1156,8 +1178,8 @@ function PriceField({ id, label, optionalSuffix, value, onChange, placeholder, r
       }
       required={required}
       type="number"
-      min={1}
-      max={10000}
+      min={SHARED.product_price_min}
+      max={SHARED.product_price_max}
       step={0.5}
       value={value}
       onChange={onChange}

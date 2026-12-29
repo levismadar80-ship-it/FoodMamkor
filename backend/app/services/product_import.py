@@ -235,7 +235,12 @@ def import_drafts(
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
     )
     groups = _Groups(producer)
-    existing = db.query(Product.name).filter(Product.producer_id == producer_id).all()
+    # MEH-4467: a product she deleted is no duplicate of the one added again.
+    existing = (
+        db.query(Product.name)
+        .filter(Product.producer_id == producer_id, not_owner_removed())
+        .all()
+    )
     seen = {_name_key(str(r.name)) for r in existing}
     to_create: list[Product] = []
     duplicates: list[str] = []

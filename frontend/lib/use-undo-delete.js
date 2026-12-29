@@ -28,6 +28,8 @@ import { dismissToast, showToast } from "@/lib/toast";
 
 export const UNDO_MS = 8000;
 const TOAST_ID = "undo-delete";
+/** @param {string} key */
+const failedToastId = (key) => `undo-delete-failed:${key}`;
 const ACTION = '[data-testid="toast-action"]';
 
 // The delete on its way to the server. Outside the hook, so a screen that
@@ -38,9 +40,10 @@ let sending = /** @type {Promise<void> | null} */ (null);
 export const deleteOnItsWay = () => sending;
 
 /**
- * @typedef {{ send: () => Promise<unknown>, restore: () => void, failed: () => void,
+ * @typedef {{ key?: string, send: () => Promise<unknown>, restore: () => void, failed: (toast: { id?: string }) => void,
  *   message: string, label: string, focusBack?: () => void }} PendingDelete
- *   send: the request; restore: put the row back; failed: say it was not deleted;
+ *   key: which row this is; its earlier «not deleted» closes when it is deleted again
+ *   send: the request; restore: put the row back; failed: say it was not deleted, in a toast with these options;
  *   focusBack: where the focus goes when the toast closes under it
  */
 
@@ -66,7 +69,7 @@ export function useUndoDelete() {
       () => {},
       () => {
         job.restore();
-        job.failed();
+        job.failed(job.key ? { id: failedToastId(job.key) } : {});
       },
     );
     // Two on their way: whoever waits, waits for both.
@@ -79,6 +82,7 @@ export function useUndoDelete() {
 
   const start = useCallback((/** @type {PendingDelete} */ job) => {
     flush();
+    if (job.key) dismissToast(failedToastId(job.key));
     pending.current = { ...job, timer: setTimeout(flush, UNDO_MS) };
     showToast.success(job.message, {
       id: TOAST_ID,

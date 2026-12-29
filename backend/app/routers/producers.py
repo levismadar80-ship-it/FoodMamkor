@@ -64,6 +64,7 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.buyer_language import SiteLocale, known_language  # MEH-4467
 from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
@@ -876,6 +877,7 @@ def join_delivery_waitlist(
     background_tasks: BackgroundTasks,
     producer_id: UUID,
     data: DeliveryWaitlistIn,
+    locale: SiteLocale = None,
     db: Session = Depends(get_db),
     # MEH-1627: an ordinary form that can retry, so `_optional` (an expired
     # token is a 401 and the client refreshes), never `_lenient`.
@@ -896,7 +898,7 @@ def join_delivery_waitlist(
     require_human(request, "delivery_waitlist")
     # MEH-3537: the request's rules live in services/delivery_waitlist_requests.py.
     out, created = add_to_delivery_waitlist(
-        db, producer_id, data, current_user, background_tasks
+        db, producer_id, data, current_user, background_tasks, known_language(locale)
     )
     if not created:
         response.status_code = 200

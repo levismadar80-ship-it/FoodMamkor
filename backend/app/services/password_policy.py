@@ -29,12 +29,12 @@ from typing import Literal
 import httpx
 
 from app.auth import verify_password
+from app.schemas.password import MIN_LENGTH
 
 logger = logging.getLogger(__name__)
 
 PolicyFailure = Literal["too_short", "too_common", "same_as_current"]
 
-MIN_LENGTH = 12
 HIBP_RANGE_URL = "https://api.pwnedpasswords.com/range/{prefix}"
 _DENY_LIST_PATH = Path(__file__).parent / "deny_list_10k.txt"
 

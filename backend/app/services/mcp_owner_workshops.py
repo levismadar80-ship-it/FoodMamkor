@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from app.models import Experience
 from app.services.experience_writes import (
     _NON_CONTENT_FIELDS,
+    people_cancelled_by,
     submit_experience_for,
     update_experience_row,
 )
@@ -229,10 +230,15 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     what = f"Change the workshop «{ex.title}»"
     if changes.get("is_active") is False:
         what = f"Cancel the workshop «{ex.title}» (people signed up are told)"
+    cancels = people_cancelled_by(db, ex, edit)
+    if cancels and changes.get("is_active") is not False:  # that tells everyone
+        what += f" (people whose sign-up this cancels, each told by email: {cancels})"
     seen = _workshop_view(ex)
     # Bound: the workshop as she saw it, minus the tallies that move by
-    # themselves between the preview and her yes.
+    # themselves between the preview and her yes. The people this cancels are
+    # bound: one more of them, and she is shown the new number first.
     tied = {k: v for k, v in seen.items() if k not in _TALLIES}
+    tied["cancels_people"] = cancels
     if not _confirm_flag(arguments):
         row = dry_run(
             db,
@@ -266,9 +272,11 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     ex = _mine(ctx, ex.id, for_update=True)
     token = arguments.get("confirm_token")
     now = {k: v for k, v in _workshop_view(ex).items() if k not in _TALLIES}
+    now["cancels_people"] = cancels = people_cancelled_by(db, ex, edit)
     if not _page_token_ok(ctx, name, args, now, token):
         db.rollback()
         raise _stale()
+    edit.cancels_people = cancels
     actor = ctx.session.user
     _apply(
         ctx,
