@@ -15,6 +15,12 @@ import { expect, type Locator } from "@playwright/test";
  * whole CSS pixel before the shot. `translate` leaves the layout around it and
  * its own `position`/`transform` alone, and a whole CSS pixel is a whole device
  * pixel at every DPR, so this holds on the phone projects too.
+ *
+ * MEH-4467 (29/12): the shot's own stylesheet goes on the page BEFORE the
+ * measuring. Playwright adds it only for the shot, and what it hides (the
+ * holiday section, by the date and the data) sits above the element, so the
+ * element left the whole pixel it had just been moved to: 1292px on a PR's
+ * seeded backend, 1291px on staging.
  * __tests__/VisualElementShotGuard.test.js fails on any direct element shot.
  */
 async function snapToWholePixel(el: Locator): Promise<void> {
@@ -31,6 +37,7 @@ export async function expectElementShot(
   name: string,
   opts?: { stylePath?: string | string[]; maxDiffPixelRatio?: number; maxDiffPixels?: number; threshold?: number; animations?: "disabled" | "allow"; mask?: Locator[] },
 ): Promise<void> {
+  for (const path of [opts?.stylePath ?? []].flat()) await el.page().addStyleTag({ path });
   await snapToWholePixel(el);
   await expect(el).toHaveScreenshot(name, opts);
 }

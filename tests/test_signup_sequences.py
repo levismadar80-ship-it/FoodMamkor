@@ -27,10 +27,10 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
-    initialize,
     invariant,
     precondition,
     rule,
@@ -84,7 +84,20 @@ KINDS = {
 }
 
 
-def machine_for(kind, client, db, mails):
+# What the evening looks like when the random steps begin, and what each start
+# gets to by itself, so that reaching it is not left to the dice (the reason is
+# in tests/test_order_sequences.py).
+STARTS = {
+    "empty": set(),
+    "two wait": set(),
+    "offered": {"waitlist_offer"},
+    "declined": {"waitlist_offer", "turned an offer down"},
+    "reminded": {"registration_reminder"},
+    "approved again": {"approved again"},  # only a workshop's text is approved
+}
+
+
+def machine_for(kind, start, client, db, mails):
     path, make, limits = KINDS[kind]
 
     class OneItem(RuleBasedStateMachine):
@@ -110,19 +123,24 @@ def machine_for(kind, client, db, mails):
             self.column = (
                 Registration.event_id if kind == "event" else Registration.experience_id
             )
+            self._some_signed_up_already()
 
-        @initialize(start=st.sampled_from(["empty", "two wait", "offered", "declined"]))
-        def some_signed_up_already(self, start):
+        def _some_signed_up_already(self):
             """Two places, so the third and the fourth wait for one. When one of
             the first two leaves, the third is offered her place."""
             if start == "empty":
                 return
             for who in range(4):
                 self.join(who)
-            if start != "two wait":
+            if start in ("offered", "declined"):
                 self.cancel(0)
             if start == "declined":
                 self.turn_the_offer_down()
+            if start == "reminded":
+                self.evening_before()
+            if start == "approved again":
+                self.rewrite_the_text()
+                self.admin_approves()
 
         # ---------- helpers ----------
 
@@ -319,15 +337,7 @@ def machine_for(kind, client, db, mails):
             for who, dates in self.reminded.items():
                 assert len(dates) == len(set(dates)), f"{who} reminded twice: {dates}"
 
-    OneItem.TestCase.settings = RUNS
     return OneItem
-
-
-MUST_REACH = {
-    "registration_reminder",
-    "waitlist_offer",
-    "turned an offer down",
-}
 
 
 @pytest.fixture
@@ -338,10 +348,13 @@ def left_to_the_admin(monkeypatch):
 
 
 @pytest.mark.usefixtures("left_to_the_admin")
-@pytest.mark.parametrize("kind", KINDS)
-def test_any_sequence_keeps_every_promise(kind, client, db, mails):
+@pytest.mark.parametrize(
+    ("kind", "start"),
+    [(k, s) for k in KINDS for s in STARTS if k == "workshop" or s != "approved again"],
+)
+def test_any_sequence_keeps_every_promise(kind, start, client, db, mails):
     reached.clear()
-    run_state_machine_as_test(machine_for(kind, client, db, mails), settings=RUNS)
-    must = MUST_REACH | ({"approved again"} if kind == "workshop" else set())
-    missing = must - set(reached)
+    machine = machine_for(kind, start, client, db, mails)
+    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=12))
+    missing = STARTS[start] - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"

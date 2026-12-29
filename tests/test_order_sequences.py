@@ -21,11 +21,10 @@ from datetime import timedelta
 
 import pytest
 from fastapi import BackgroundTasks
-from hypothesis import seed, settings
+from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
-    initialize,
     invariant,
     precondition,
     rule,
@@ -93,7 +92,29 @@ def owed_by(event):
     return OWED.get(event.to_status)
 
 
-def machine_for(client, db, sent, mails):
+# How the days look when the random steps begin, and what each start gets to by
+# itself. Together they reach every move the machine has, so «was this reached»
+# is never left to which steps the dice gave: that changed between one computer
+# and the next, and a move reached once in thirty sequences was reached in none.
+STARTS = {
+    "busy": {"ordered", "confirm", "refused"},
+    "change": {"propose-change"},
+    "day fills up": {"propose-change", "ordered"},
+    "change accepted, handed, paid": {
+        "buyer accept-change",
+        "ready",
+        "handed",
+        "payments",
+    },
+    "nobody came": {"no-show", "undo-no-show"},
+    "sold out": {"sold-out"},
+    "the business says no": {"decline", "cancel"},
+    "buyers leave": {"buyer cancel", "deleted an account"},
+    "no answer": {"expired"},
+}
+
+
+def machine_for(start, client, db, sent, mails):
     class OneShop(RuleBasedStateMachine):
         """One business, three buyers, two days, four breads a day."""
 
@@ -111,21 +132,50 @@ def machine_for(client, db, sent, mails):
                     by_day.setdefault(slot["start"][:10], slot["start"])
             # Not the first day: today's hours run out while the test plays.
             self.slots = [by_day[day] for day in sorted(by_day)[1:3]]
+            self._how_the_days_look()
             mails.clear()
 
-        @initialize(start=st.sampled_from(["busy", "day fills up", "change"]))
-        def how_the_days_look(self, start):
-            """Situations that random steps alone reach too rarely."""
+        def _how_the_days_look(self):
+            """The situation of `start`. Random steps alone reach these too rarely."""
             self._order(0, 2, 0)
-            if start == "busy":
-                self._business(f"/{self._orders()[0].id}/confirm")
-                self._order(1, 2, 0)
-            else:
-                # Offered a day with room, and then the day fills up.
-                offer = {"note": "אפשר במועד אחר", "slot_start": self.slots[1]}
-                self._business(f"/{self._orders()[0].id}/propose-change", offer)
-                if start == "day fills up":
+            first = self._orders()[0]
+            offer = {"note": "אפשר במועד אחר", "slot_start": self.slots[1]}
+            match start:
+                case "busy":
+                    self._business(f"/{first.id}/confirm")
+                    self._order(1, 2, 0)
+                    self._order(2, 1, 0)  # a fifth bread, on a day of four
+                case "change":
+                    self._business(f"/{first.id}/propose-change", offer)
+                case "day fills up":
+                    # Offered a day with room, and then the day fills up.
+                    self._business(f"/{first.id}/propose-change", offer)
                     self._order(1, 3, 1)
+                case "change accepted, handed, paid":
+                    self._business(f"/{first.id}/propose-change", offer)
+                    self._buyer(self._orders()[0], "accept-change")
+                    for move in ("ready", "handed"):
+                        self._business(f"/{self._orders()[0].id}/{move}")
+                    self._pay(self._orders()[0], PRICE)
+                case "nobody came":
+                    self._business(f"/{first.id}/confirm")
+                    self._no_show(self._orders()[0], by_mistake=True)
+                case "sold out":
+                    self._business(f"/{first.id}/confirm")
+                    self._order(1, 1, 0)
+                    self._sold_out(0)
+                case "the business says no":
+                    self._business(f"/{first.id}/decline", {"note": "נגמר הקמח"})
+                    self._order(1, 2, 0)
+                    second = self._orders("pending")[0].id
+                    self._business(f"/{second}/confirm")
+                    self._business(f"/{second}/cancel", {"note": "נגמר הקמח"})
+                case "buyers leave":
+                    self._buyer(first, "cancel")
+                    self._order(1, 2, 0)
+                    self._delete_account(self.people[1])
+                case "no answer":
+                    self._expire(first)
 
         # ---------- helpers ----------
 
@@ -168,6 +218,37 @@ def machine_for(client, db, sent, mails):
                 assert r.status_code < 500, r.text
                 if r.status_code < 300:
                     reached[f"buyer {what}"] += 1
+            self._after()
+
+        def _delete_account(self, person):
+            user = db.get(User, person)
+            if user is not None:
+                tasks = BackgroundTasks()
+                delete_user_and_data(db, user, tasks, context="test")
+                reached["deleted an account"] += 1
+            self._after()
+
+        def _no_show(self, order, by_mistake):
+            order.slot_start = utc_now() - timedelta(hours=3)
+            order.slot_end = utc_now() - timedelta(hours=2)
+            db.commit()
+            key = order.id
+            self._business(f"/{key}/no-show")
+            if by_mistake:
+                self._business(f"/{key}/undo-no-show")
+
+        def _pay(self, order, amount):
+            body = {"amount_agorot": amount, "method": "cash"}
+            self._business(f"/{order.id}/payments", body)
+
+        def _sold_out(self, day):
+            body = {"product_id": str(self.shop.bread.id), "day": self.slots[day][:10]}
+            self._business("/sold-out", body)
+
+        def _expire(self, order):
+            order.expires_at = utc_now() - timedelta(minutes=1)
+            db.commit()
+            reached["expired"] += expire_due(db)
             self._after()
 
         def _log(self, order):
@@ -215,12 +296,7 @@ def machine_for(client, db, sent, mails):
         @precondition(lambda self: self.step > 5 and self._orders())
         @rule(data=st.data())
         def buyer_deletes_her_account(self, data):
-            user = db.get(User, data.draw(st.sampled_from(self.people)))
-            if user is not None:
-                tasks = BackgroundTasks()
-                delete_user_and_data(db, user, tasks, context="test")
-                reached["deleted an account"] += 1
-            self._after()
+            self._delete_account(data.draw(st.sampled_from(self.people)))
 
         # ---------- what the business does ----------
 
@@ -256,38 +332,24 @@ def machine_for(client, db, sent, mails):
         @rule(data=st.data(), by_mistake=st.booleans())
         def nobody_came(self, data, by_mistake):
             """Her time passes, and the business marks «לא הגיע»."""
-            order = self._pick(data, "confirmed", "ready")
-            order.slot_start = utc_now() - timedelta(hours=3)
-            order.slot_end = utc_now() - timedelta(hours=2)
-            db.commit()
-            key = order.id
-            self._business(f"/{key}/no-show")
-            if by_mistake:
-                self._business(f"/{key}/undo-no-show")
+            self._no_show(self._pick(data, "confirmed", "ready"), by_mistake)
 
         @precondition(lambda self: self._orders("confirmed", "ready", "handed"))
         @rule(data=st.data(), amount=st.sampled_from([PRICE, 3 * PRICE]))
         def log_a_payment(self, data, amount):
-            order = self._pick(data, "confirmed", "ready", "handed")
-            body = {"amount_agorot": amount, "method": "cash"}
-            self._business(f"/{order.id}/payments", body)
+            self._pay(self._pick(data, "confirmed", "ready", "handed"), amount)
 
         @precondition(lambda self: self.step > 4 and self._orders("confirmed"))
         @rule(day=DAY)
         def sold_out(self, day):
-            body = {"product_id": str(self.shop.bread.id), "day": self.slots[day][:10]}
-            self._business("/sold-out", body)
+            self._sold_out(day)
 
         # ---------- time passes ----------
 
         @precondition(lambda self: self._orders("pending", "change_proposed"))
         @rule(data=st.data())
         def nobody_answers(self, data):
-            order = self._pick(data, "pending", "change_proposed")
-            order.expires_at = utc_now() - timedelta(minutes=1)
-            db.commit()
-            reached["expired"] += expire_due(db)
-            self._after()
+            self._expire(self._pick(data, "pending", "change_proposed"))
 
         # ---------- what must hold after every step ----------
 
@@ -354,35 +416,13 @@ def machine_for(client, db, sent, mails):
     return OneShop
 
 
-# What the sequences must get to. Without this a run in which every request was
+# One start is one test, so no test nears the minute CI gives it. The moves of
+# `start` must have been accepted: without this a run in which every request was
 # refused would keep every promise and prove nothing.
-MUST_REACH = {
-    "ordered",
-    "refused",
-    "buyer cancel",
-    "buyer accept-change",
-    "deleted an account",
-    "confirm",
-    "propose-change",
-    "ready",
-    "cancel",
-    "decline",
-    "handed",
-    "no-show",
-    "undo-no-show",
-    "payments",
-    "sold-out",
-    "expired",
-}
-
-
-# 60 sequences in one test took longer than the minute CI gives a test, so they
-# are two tests of 30. Each number starts its own fixed sequences, and both
-# reach everything in MUST_REACH.
-@pytest.mark.parametrize("start", [6, 7])
+@pytest.mark.parametrize("start", STARTS)
 def test_any_sequence_keeps_every_promise(start, client, db, flag_on, sent, mails):
     reached.clear()
-    machine = seed(start)(machine_for(client, db, sent, mails))
-    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=30))
-    missing = MUST_REACH - set(reached)
+    machine = machine_for(start, client, db, sent, mails)
+    run_state_machine_as_test(machine, settings=settings(RUNS, max_examples=8))
+    missing = STARTS[start] - set(reached)
     assert not missing, f"no sequence reached: {sorted(missing)}"
