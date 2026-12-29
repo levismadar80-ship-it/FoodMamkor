@@ -118,7 +118,7 @@ const NAV_SECTIONS = [
 
 // MEH-2070 (A-narrow) once marked every /admin screen except the approvals
 // queue as desktop-only, with a banner («המסך הזה זמין במחשב»). MEH-2426
-// removed both: every admin table is now one card per row below md
+// removed both: every admin table is now one card per row below lg
 // (globals.css .table-stack) and every /admin screen was measured at 375 with
 // no control off-screen, so the banner had become untrue — and it was the
 // first thing an admin saw above a queue she could not operate.
@@ -297,7 +297,7 @@ function AdminShell({ children }) {
   };
 
   return (
-    // data-admin-root: every table element under it stacks below md by default
+    // data-admin-root: every table element under it stacks below lg by default
     // (globals.css, MEH-2426 / MEH-3531); `.table-keep` opts one out.
     // loader-instant: on the page the admin entered by, its placeholder takes
     // over from the BrandLoader above, if that one was seen.

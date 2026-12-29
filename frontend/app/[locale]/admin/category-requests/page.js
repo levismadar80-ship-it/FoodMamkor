@@ -121,7 +121,7 @@ export default function AdminCategoryRequestsPage() {
                 )}
               </div>
 
-              {/* MEH-2426: one card per row below md (globals.css .table-stack);
+              {/* MEH-2426: one card per row below lg (globals.css .table-stack);
                   the wrapper was overflow-hidden and clipped the actions at 375. */}
               <DataTable
                 framed={false}
@@ -138,7 +138,7 @@ export default function AdminCategoryRequestsPage() {
                       key={req.id}
                       // Phone: a decided row has one small action, so it sits at
                       // the end of the status line and not in a row of its own.
-                      className={req.status === "pending" ? "" : "max-md:relative"}
+                      className={req.status === "pending" ? "" : "max-lg:relative"}
                     >
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("category_requests.columns.business")}>
                         {/* MEH-3816: the business's name; the short id only when the name is missing. */}
@@ -148,13 +148,13 @@ export default function AdminCategoryRequestsPage() {
                         {formatEventDate(req.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
                       </td>
                       <td
-                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!min-h-touch max-md:!pt-3 max-md:before:!top-3"}`}
+                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-lg:!min-h-touch max-lg:!pt-3 max-lg:before:!top-3"}`}
                         data-label={t("category_requests.columns.status")}
                       >
                         <StatePill tone={STATUS_TONE[req.status]}>{STATUS_LABELS[req.status] || req.status}</StatePill>
                       </td>
                       <td
-                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!absolute max-md:!w-auto max-md:end-4 max-md:bottom-3 max-md:!p-0"}`}
+                        className={`px-5 py-3 ${req.status === "pending" ? "" : "max-lg:!absolute max-lg:!w-auto max-lg:end-4 max-lg:bottom-3 max-lg:!p-0"}`}
                         data-cell="actions"
                       >
                         <div>
