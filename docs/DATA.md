@@ -40,7 +40,7 @@
 | 16 | `newsletter_subscribers` | Footer newsletter signups | `NewsletterSubscriber` |
 | 17 | `contact_messages` | /about contact form submissions; deleted after 365 days. Every table's window: `docs/data/retention.tsv` (MEH-4467) | `ContactMessage` |
 | 18 | `admin_settings` | Key-value admin config | `AdminSetting` |
-| 19 | `static_pages` | Editable slug-based content (about, terms) | `StaticPage` |
+| 19 | `static_pages` | Old slug-based content (about, terms); no route reads or edits it | `StaticPage` |
 | 20 | `search_queries` | Analytics log of every smart-search query (MEH-99); deleted after 90 days | _(raw SQL, no ORM model)_ |
 | 21 | `producer_recipes` | Producer-owned recipes promoting their products (admin-moderated) | `ProducerRecipe` |
 | 22 | `producer_recipe_products` | Many-to-many recipe ↔ product link (same-producer enforced in router) | _(association `Table`)_ |
@@ -48,7 +48,7 @@
 | 24 | `outbound_messages` | Outbound WhatsApp sends, deleted after 30 days — one row per real send written by the send layer (MEH-771 Chunk A); `status` lifecycle `accepted`→`delivered`/`failed` reconciled via the Chunk B delivery webhook; outside production also `blocked_nonprod` rows with the would-be content in `error_message` (MEH-3402, OTP codes masked, 7-day window, deduped 24 h); `meta_message_id` (wamid) UNIQUE for idempotency. Mirrors `inbound_messages` phone-key pattern (no FK) | `OutboundMessage` |
 | 25 | `producer_locations` | Physical presence points of a producer — branch / pickup / market_stand (a business can have many; e.g. 10 pickup points). Multi-location model (epic MEH-1388) | `ProducerLocation` |
 | 26 | `producer_offers` | ONE owner-declared, typed, expiring offer per business — free delivery / gift / first-order / pickup discount, with an optional non-monetary threshold. At most one row ACTIVE at a time (unique partial index); superseded rows persist as history (MEH-1823) | `ProducerOffer` |
-| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). Nothing sends until an admin approves; the hourly job sends only to rows whose `consent_version` said «פרסומת» (MEH-4467), prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
+| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). The calendar writes each row already approved; the hourly job sends only to rows whose `consent_version` said «פרסומת» (MEH-4467), prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
 | 28 | `agent_usage_daily` | Refs MEH-2109 (07/12/2026): how often AI assistants call the MCP servers. One count per Israel day × server × assistant family (`kind='client'`, one per POST) or tool (`kind='tool'`); since 12/12 also `kind='connect'` (each `initialize`, by family) and `kind='call'` (each `tools/call`, as `family:tool`). Counts only; bounded by fixed names; the admin analytics card «סוכני AI באתר» reads only `call` and `connect` | `AgentUsageDaily` |
 | 29 | `holiday_hours_reminders` | MEH-4568: the pre-holiday hours reminder. One row per business (the business id is the key); `season` is the holiday season last asked about, written when the email is claimed and sent, and when the owner answers on the signed link; `opted_out_at` stops future reminders | `HolidayHoursReminder` |
 | 30 | `producer_agent_daily` | MEH-4610: how often AI assistants showed a business in the MCP search results (`kind='shown'`) or opened its card with `get_business` (`kind='opened'`). One count per business × Israel day × kind × assistant family; scripts, inspectors and readiness scanners not counted. Counts only; standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «עוזרי AI הציגו אתכם» | `ProducerAgentDaily` |
@@ -1302,7 +1302,7 @@ ai_visibility_runs (
 newsletter_subscribers (id, email unique, created_at, consented_at, consent_version, earlier_consented_at, earlier_consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign, and neither does a version whose wording did not say «פרסומת» (MEH-4467, services/advertising_mail.py)
 holiday_campaigns      (id uuid PK, holiday_key varchar(30), subject varchar(120), body text, cta_path varchar(200), send_at (UTC),
                         status CHECK draft|approved|sending|sent|cancelled, approved_at, approved_by FK→users,
-                        sent_at, recipients_count, created_at)  -- MEH-4210; admin-only, nothing sends before approve
+                        sent_at, recipients_count, created_at)  -- MEH-4210; admin-only; written approved, by the calendar or by an admin's change
 holiday_hours_reminders (producer_id PK FK→producers CASCADE, season varchar(20), sent_at, opted_out_at,
                         created_at, updated_at)  -- MEH-4568: pre-holiday hours reminder, one row per business; opted_out_at = no more reminders
 contact_messages       (id, name, email, message text, created_at)
@@ -1835,7 +1835,7 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 >
 > **MEH-4467 — a paid deposit keeps its balance (24/12/2026):** no schema change. `prepay_timing` (`"advance"` / `"deposit"` / null) is now also on each row of `GET /rescue/orders/mine` 🔑 and of the business's list of today's reservations 👤: the reservation's stored terms, or, on a row from before they were stored, what the business asks for today (`order_timing` in `services/rescue_reads.py`).
 
-> **MEH-3709 — the no-show route is spelled with a hyphen (22/11/2026):** `POST /rescue/orders/{id}/no-show` 👤 replaces `/no_show`, the one API path that used an underscore (`/producers/me/product-orders/{id}/no-show` already used the hyphen). The old spelling stays as a hidden alias (`include_in_schema=False`, same handler, same limit and owner check) so a browser on the previous bundle keeps working through the release; MEH-3711 removes it. The status value `no_show` is unchanged.
+> **MEH-3709 — the no-show route is spelled with a hyphen (22/11/2026):** `POST /rescue/orders/{id}/no-show` 👤 replaces `/no_show`, the one API path that used an underscore (`/producers/me/product-orders/{id}/no-show` already used the hyphen). The old spelling stayed as a hidden alias through the release and is gone since 29/12/2026 (MEH-3711). The status value `no_show` is unchanged.
 
 > **MEH-3226 — no-show mail, the block link, the admin release (14/11/2026):** `POST /rescue/orders/{id}/no_show` now mails the buyer each time (`services/rescue_no_show.py`, BackgroundTask, fail-open): subject «הסל ב{name} לא נאסף»; the first mail explains that two no-shows in 30 days block reservations, the one that reaches the block says it is on now; both end «אם זו טעות, כתבו לנו ונבדוק:» + /contact. The 422 detail is now «השריונים חסומים אחרי שתי אי-הגעות. כתבו לנו», and the page renders «כתבו לנו» as a link to /contact. `GET /admin/users` rows gain `rescue_active_no_shows` (int) and `rescue_blocked` (bool) from the same windowed count the gate reads (`active_no_show_counts`, one grouped query — the rule's constants moved to that service); /admin/users shows a badge «חסומה לסלים ({n} אי-הגעות)» and a row-menu item «שחרור חסימת סלים» that calls `clear-block`. No schema change.
 >
@@ -3176,15 +3176,11 @@ POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}
                                                kashrut_revoke_others_first for «rabanut» while another badge has an
                                                approved request; a badge with none comes down together with it.
 POST   /admin/kashrut/{id}/reject              admin — rejects request with optional notes
-GET    /admin/holiday-campaigns                admin — MEH-4210: every holiday email campaign, newest send_at first
-GET    /admin/holiday-campaigns/audience       admin — {proven, unproven}: subscribers a campaign would reach, and those it would not (no recorded consent)
-POST   /admin/holiday-campaigns                admin — 201, creates a DRAFT {holiday_key, subject (no prefix), body, cta_path, send_at}
-PUT    /admin/holiday-campaigns/{id}           admin — edits a draft; 409 campaign_not_draft otherwise
-POST   /admin/holiday-campaigns/{id}/approve   admin — draft → approved; 422 campaign_send_at_past / campaign_send_at_rest
-                                               (Shabbat or holiday, Israel time). Only an approved campaign is ever sent,
-                                               by the hourly job (services/holiday_campaigns_job.py)
-POST   /admin/holiday-campaigns/{id}/cancel    admin — draft|approved → cancelled; 409 campaign_not_cancellable once sending/sent
-                                               (a conditional UPDATE, so it loses to the job if the job claimed first)
+GET    /admin/holiday-campaigns                admin — MEH-4210: {recipients, upcoming, sent}: the next email of every holiday (nearest first, also before its row exists) with its state and real send time, and the last 12 sent
+PUT    /admin/holiday-campaigns/{holiday_key}  admin — {holiday_day, subject (no prefix), body, send_at, seen}; stays approved. 422 campaign_send_at_past / _season / _rest / _late
+                                               for a moved time; 409 campaign_season_changed (holiday_day, the date on the card, has passed; also on the two below), campaign_cancelled, edit_conflict, or campaign_already_sent once the job claimed it
+POST   /admin/holiday-campaigns/{holiday_key}/cancel   admin — {holiday_day}: no email for this season; 409 campaign_already_sent
+POST   /admin/holiday-campaigns/{holiday_key}/restore  admin — {holiday_day}: takes the cancel back; 422 campaign_send_at_past when no run is left within 48 h of send_at
 POST   /newsletter/unsubscribe/one-click?token= public, 300/hour — MEH-4210: RFC 8058 target of the campaign's
                                                List-Unsubscribe header; deletes the subscriber, idempotent, 400 on a bad token
 GET    /newsletter/unsubscribe/one-click?token= public, 60/hour — changes nothing, 303 to /newsletter/unsubscribe?token=
@@ -3253,8 +3249,6 @@ GET    /admin/categories                       admin — rows include producer_c
 POST   /admin/categories                       admin — body CategoryCreate: requires_license is required, no default (MEH-3255)
 PUT    /admin/categories/{id}                  admin — 422 on a RENAME of an is_system row (MEH-1456 chunk 2b); {name} only, the stored emoji is never written (MEH-4856)
 DELETE /admin/categories/{id}                  admin — 422 on an is_system row, before the MEH-1297 linked-producer 409
-GET    /admin/pages/{slug}                     admin
-PUT    /admin/pages/{slug}                     admin
 
 # Analytics + settings + dashboard
 GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20. Refs MEH-2109 (07/12): + agent_usage, from `agent_usage_daily`, last 30 Israel days. Since 12/12: {days, since (first counted day when inside the window, else null), questions, connections, active_days, assistants:[{name,count}], tools:[{name,count}], left_out:{ours, other}} — questions = tool calls by AI assistants (Claude, ChatGPT, Perplexity, Gemini, Cursor, Copilot); ours = any call to the admin server (the uptime monitor and our journey are not counted at all, MEH-4593) Refs MEH-2109 (20/12): + site_orders {days, total, businesses, handed, open, not_done, via_ai} — orders with source "site" created in the last 30 days, to any business but a seeded test one (a business paused since still counts), by current status (handed; pending/confirmed/change_proposed/ready; declined/cancelled/expired/no_show), via_ai = via_app set Refs MEH-4896 (27/12): + product_discounts {live_businesses, businesses, sale, set, percent} — how many live businesses (seeded test ones left out) show a discount on their page now, and by kind; one with two kinds counts in both

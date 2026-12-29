@@ -1,5 +1,7 @@
 // @ts-check
 import { israelLocalToUtcStamp } from "./event-ics";
+import { formatEventDate } from "./format-date";
+import { israelToday } from "./israel-date";
 /**
  * The backend stores timestamps as naive UTC and serialises them WITHOUT a zone
  * ("2027-03-31T20:59:59.999999"). `new Date()` reads such a string as the
@@ -30,4 +32,17 @@ export function israelWallClockToIso(value) {
   const stamp = israelLocalToUtcStamp(m[1], m[2]);
   const iso = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}T${stamp.slice(9, 11)}:${stamp.slice(11, 13)}:00.000Z`;
   return iso;
+}
+
+/**
+ * The other way: an instant from the server → the Israel wall clock a
+ * DateTimeField holds ("2027-01-16T10:00"). "" for anything unparseable.
+ * @param {string | null | undefined} iso
+ */
+export function isoToIsraelWallClock(iso) {
+  const at = parseNaiveUtc(iso);
+  if (!at) return "";
+  // Hebrew writes a night hour as «0:30»; the field needs two digits.
+  const time = formatEventDate(at.toISOString(), "he", { timeStyle: "short" }).padStart(5, "0");
+  return `${israelToday(at)}T${time}`;
 }

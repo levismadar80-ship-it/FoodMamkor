@@ -13292,25 +13292,7 @@
         "title": "HandoverTokenIn",
         "type": "object"
       },
-      "HolidayCampaignAudienceOut": {
-        "properties": {
-          "proven": {
-            "title": "Proven",
-            "type": "integer"
-          },
-          "unproven": {
-            "title": "Unproven",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "proven",
-          "unproven"
-        ],
-        "title": "HolidayCampaignAudienceOut",
-        "type": "object"
-      },
-      "HolidayCampaignIn": {
+      "HolidayEmailIn": {
         "properties": {
           "body": {
             "maxLength": 4000,
@@ -13318,19 +13300,22 @@
             "title": "Body",
             "type": "string"
           },
-          "cta_path": {
-            "maxLength": 200,
-            "minLength": 1,
-            "pattern": "^/([A-Za-z0-9\\-_?=&%.][A-Za-z0-9\\-_/?=&%.]*)?$",
-            "title": "Cta Path",
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
             "type": "string"
           },
-          "holiday_key": {
-            "maxLength": 30,
-            "minLength": 2,
-            "pattern": "^[a-z_]+$",
-            "title": "Holiday Key",
-            "type": "string"
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "send_at": {
             "format": "date-time",
@@ -13346,68 +13331,26 @@
           }
         },
         "required": [
-          "holiday_key",
+          "holiday_day",
           "subject",
           "body",
-          "cta_path",
           "send_at"
         ],
-        "title": "HolidayCampaignIn",
+        "title": "HolidayEmailIn",
         "type": "object"
       },
-      "HolidayCampaignOut": {
+      "HolidayEmailOut": {
+        "description": "The next email of one holiday, whether or not its row exists yet.",
         "properties": {
-          "approved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved At"
-          },
           "body": {
             "title": "Body",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
             "type": "string"
           },
           "cta_path": {
             "title": "Cta Path",
             "type": "string"
           },
-          "holiday_key": {
-            "title": "Holiday Key",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "recipients_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recipients Count"
-          },
-          "send_at": {
-            "format": "date-time",
-            "title": "Send At",
-            "type": "string"
-          },
-          "sent_at": {
+          "expected_at": {
             "anyOf": [
               {
                 "format": "date-time",
@@ -13417,10 +13360,36 @@
                 "type": "null"
               }
             ],
-            "title": "Sent At"
+            "title": "Expected At"
           },
-          "status": {
-            "title": "Status",
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
+            "type": "string"
+          },
+          "holiday_key": {
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "holiday_name": {
+            "title": "Holiday Name",
+            "type": "string"
+          },
+          "page_businesses": {
+            "title": "Page Businesses",
+            "type": "integer"
+          },
+          "page_min": {
+            "title": "Page Min",
+            "type": "integer"
+          },
+          "send_at": {
+            "format": "date-time",
+            "title": "Send At",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
             "type": "string"
           },
           "subject": {
@@ -13429,16 +13398,47 @@
           }
         },
         "required": [
-          "id",
           "holiday_key",
+          "holiday_name",
+          "holiday_day",
           "subject",
           "body",
           "cta_path",
           "send_at",
-          "status",
-          "created_at"
+          "state",
+          "page_businesses",
+          "page_min"
         ],
-        "title": "HolidayCampaignOut",
+        "title": "HolidayEmailOut",
+        "type": "object"
+      },
+      "HolidayEmailsOut": {
+        "properties": {
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/SentHolidayEmailOut"
+            },
+            "title": "Sent",
+            "type": "array"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/HolidayEmailOut"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recipients",
+          "upcoming",
+          "sent"
+        ],
+        "title": "HolidayEmailsOut",
         "type": "object"
       },
       "HolidayHoursChoiceIn": {
@@ -13575,6 +13575,21 @@
           "open_until"
         ],
         "title": "HolidayOrderByOut",
+        "type": "object"
+      },
+      "HolidaySeasonIn": {
+        "description": "The holiday date on the card the admin pressed: a card left open past\nthe holiday must not change next year's email.",
+        "properties": {
+          "holiday_day": {
+            "format": "date",
+            "title": "Holiday Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_day"
+        ],
+        "title": "HolidaySeasonIn",
         "type": "object"
       },
       "IdentityCheckIn": {
@@ -40414,6 +40429,47 @@
         "title": "SellerDetailsOut",
         "type": "object"
       },
+      "SentHolidayEmailOut": {
+        "properties": {
+          "holiday_key": {
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "recipients_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipients Count"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_key",
+          "subject"
+        ],
+        "title": "SentHolidayEmailOut",
+        "type": "object"
+      },
       "SharedFavoritesOut": {
         "properties": {
           "businesses": {
@@ -41304,71 +41360,6 @@
           "name"
         ],
         "title": "StaffOfOut",
-        "type": "object"
-      },
-      "StaticPageOut": {
-        "properties": {
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated At"
-          }
-        },
-        "required": [
-          "slug",
-          "title",
-          "body"
-        ],
-        "title": "StaticPageOut",
-        "type": "object"
-      },
-      "StaticPageUpdate": {
-        "properties": {
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "seen": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Seen"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "body"
-        ],
-        "title": "StaticPageUpdate",
         "type": "object"
       },
       "StatsOut": {
@@ -44041,17 +44032,13 @@
     },
     "/admin/holiday-campaigns": {
       "get": {
-        "operationId": "list_campaigns_admin_holiday_campaigns_get",
+        "operationId": "list_holiday_emails_admin_holiday_campaigns_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/HolidayCampaignOut"
-                  },
-                  "title": "Response List Campaigns Admin Holiday Campaigns Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/HolidayEmailsOut"
                 }
               }
             },
@@ -44063,93 +44050,22 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List Campaigns",
-        "tags": [
-          "admin-holiday-campaigns"
-        ]
-      },
-      "post": {
-        "operationId": "create_campaign_admin_holiday_campaigns_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HolidayCampaignIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Create Campaign",
+        "summary": "List Holiday Emails",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/audience": {
-      "get": {
-        "operationId": "audience_admin_holiday_campaigns_audience_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignAudienceOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Audience",
-        "tags": [
-          "admin-holiday-campaigns"
-        ]
-      }
-    },
-    "/admin/holiday-campaigns/{campaign_id}": {
+    "/admin/holiday-campaigns/{holiday_key}": {
       "put": {
-        "operationId": "update_campaign_admin_holiday_campaigns__campaign_id__put",
+        "operationId": "change_holiday_email_admin_holiday_campaigns__holiday_key__put",
         "parameters": [
           {
             "in": "path",
-            "name": "campaign_id",
+            "name": "holiday_key",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Campaign Id",
+              "title": "Holiday Key",
               "type": "string"
             }
           }
@@ -44158,7 +44074,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/HolidayCampaignIn"
+                "$ref": "#/components/schemas/HolidayEmailIn"
               }
             }
           },
@@ -44169,7 +44085,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                  "$ref": "#/components/schemas/HolidayEmailOut"
                 }
               }
             },
@@ -44191,33 +44107,42 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Update Campaign",
+        "summary": "Change Holiday Email",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/{campaign_id}/approve": {
+    "/admin/holiday-campaigns/{holiday_key}/cancel": {
       "post": {
-        "operationId": "approve_campaign_admin_holiday_campaigns__campaign_id__approve_post",
+        "operationId": "cancel_holiday_email_admin_holiday_campaigns__holiday_key__cancel_post",
         "parameters": [
           {
             "in": "path",
-            "name": "campaign_id",
+            "name": "holiday_key",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Campaign Id",
+              "title": "Holiday Key",
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidaySeasonIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                  "$ref": "#/components/schemas/HolidayEmailOut"
                 }
               }
             },
@@ -44239,33 +44164,42 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Approve Campaign",
+        "summary": "Cancel Holiday Email",
         "tags": [
           "admin-holiday-campaigns"
         ]
       }
     },
-    "/admin/holiday-campaigns/{campaign_id}/cancel": {
+    "/admin/holiday-campaigns/{holiday_key}/restore": {
       "post": {
-        "operationId": "cancel_campaign_admin_holiday_campaigns__campaign_id__cancel_post",
+        "operationId": "restore_holiday_email_admin_holiday_campaigns__holiday_key__restore_post",
         "parameters": [
           {
             "in": "path",
-            "name": "campaign_id",
+            "name": "holiday_key",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Campaign Id",
+              "title": "Holiday Key",
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidaySeasonIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                  "$ref": "#/components/schemas/HolidayEmailOut"
                 }
               }
             },
@@ -44287,7 +44221,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Cancel Campaign",
+        "summary": "Restore Holiday Email",
         "tags": [
           "admin-holiday-campaigns"
         ]
@@ -45102,112 +45036,6 @@
         "summary": "Thank Suggester",
         "tags": [
           "admin"
-        ]
-      }
-    },
-    "/admin/pages/{slug}": {
-      "get": {
-        "operationId": "get_static_page_admin_pages__slug__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "maxLength": 50,
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaticPageOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Static Page",
-        "tags": [
-          "admin-extra"
-        ]
-      },
-      "put": {
-        "operationId": "update_static_page_admin_pages__slug__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "maxLength": 50,
-              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StaticPageUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StaticPageOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Update Static Page",
-        "tags": [
-          "admin-extra"
         ]
       }
     },

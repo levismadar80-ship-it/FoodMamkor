@@ -256,7 +256,7 @@ class TestCancelSomeoneElsesOrder:
 
 
 # ---------------------------------------------------------------------------
-# POST /rescue/orders/{id}/no_show — row 14
+# POST /rescue/orders/{id}/no-show — row 14
 # ---------------------------------------------------------------------------
 
 
