@@ -802,7 +802,7 @@
       "order_late_not_later": "The new time has to be later than the set time",
       "order_late_other_day": "The new time has to be on the same day",
       "order_ask_not_possible": "You can't ask to change this order right now. You can contact the business directly",
-      "order_ask_nothing": "Choose another time or enter another address",
+      "order_ask_nothing": "You have not filled in what to change in the order",
       "order_request_gone": "This request is no longer open. Refresh the page",
       "order_request_passed": "The requested time has passed, so it can't be accepted",
       "order_tracking_not_sent": "A tracking number can only be added to a nationwide delivery, after you marked it as sent",

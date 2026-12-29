@@ -66,13 +66,13 @@ NOT_POSSIBLE_DETAIL = api_error_detail(
     "אי אפשר לבקש עכשיו שינוי בהזמנה הזאת. אפשר לפנות ישירות לבית העסק",
 )
 NOTHING_ASKED_DETAIL = api_error_detail(
-    "order_ask_nothing", "צריך לבחור מועד אחר או לכתוב כתובת אחרת"
+    "order_ask_nothing", "עוד לא מילאתם מה לשנות בהזמנה"
 )
 REQUEST_GONE_DETAIL = api_error_detail(
-    "order_request_gone", "הבקשה הזאת כבר לא פתוחה. רעננו את הדף"
+    "order_request_gone", "הבקשה הזאת כבר לא מחכה לתשובה. רעננו את הדף"
 )
 REQUEST_PASSED_DETAIL = api_error_detail(
-    "order_request_passed", "המועד שהתבקש כבר עבר, ולכן אי אפשר לאשר אותו"
+    "order_request_passed", "המועד שביקשו כבר עבר, ולכן אי אפשר לאשר אותו"
 )
 _REMINDERS = ("day_before", "day_of")
 
