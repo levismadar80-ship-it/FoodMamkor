@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, renderHook, act, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import HomeFilterPanel from "@/app/[locale]/home/HomeFilterPanel";
+import { showReal } from "./helpers/real-dynamic";
 import { useHomePage } from "@/lib/use-home-page";
 import { trackEvent } from "@/lib/analytics";
 import { israelToday } from "@/lib/israel-date";
@@ -17,6 +19,10 @@ import { israelToday } from "@/lib/israel-date";
  * layout question, measured in a real browser (qa-artifacts/MEH-2537/).
  */
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
+// The panel's code loads when it is opened; here it is there at once.
+vi.mock("next/dynamic", async () => ({ default: (await import("./helpers/real-dynamic")).realDynamic() }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
+showReal({ HomeFilterPanel });
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("next-intl", () => ({
@@ -133,7 +139,7 @@ describe("the compact row holds no date control", () => {
     const list = producers.map((x, i) => ({ ...x, date_match: late.includes(i) ? "arrangement" : "day" }));
     render(<HomeProducersGrid {...props({ producers: list, visibleProducers: list, filters: { category: [], delivery_city: "", delivery_days: [], available_on: today } })} />);
     const headings = screen.queryAllByTestId("arrangement-heading");
-    const cells = [...screen.getByTestId("home-producers-grid").children].filter((el) => el.dataset.testid !== "home-trust-band");
+    const cells = [...screen.getByTestId("home-producers-grid").children];
     expect(headings.map((heading) => cells.indexOf(heading))).toEqual(at);
   });
 });

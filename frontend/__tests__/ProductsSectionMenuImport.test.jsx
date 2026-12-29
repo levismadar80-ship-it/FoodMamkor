@@ -107,7 +107,7 @@ describe("ProductsSection × MenuImport (MEH-3430)", () => {
   it("rows from signup: publishing them leaves the summary on the screen", async () => {
     localStorage.clear();
     savePendingImport({ rows: [{ name: "חלה", price_min: 20 }], consentedAt: "2026-12-21T08:00:00Z" });
-    claimPendingImport("owner@example.com");
+    claimPendingImport("owner@example.com", { consentedAt: "2026-12-21T08:00:00Z" });
     api.get.mockResolvedValue({ data: [] });
     api.post.mockResolvedValue({ data: { created: 1, updated: 0, skipped_duplicates: [] } });
     renderSection({ accountEmail: "owner@example.com" });

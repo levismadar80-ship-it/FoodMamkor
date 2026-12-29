@@ -11,7 +11,7 @@ If a user with the given email already exists, the script:
 
 Otherwise it creates a new admin user.
 """
-
+import asyncio
 import getpass
 import os
 import re
@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 from app.auth import hash_password
 from app.database import SessionLocal
 from app.models import User
+from app.services.password_policy import MIN_LENGTH, validate_password
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -59,8 +60,14 @@ def main() -> int:
     if not EMAIL_RE.match(email):
         print(f"❌ אימייל לא תקין: {email}")
         return 1
-    if len(password) < 8:
-        print("❌ הסיסמה חייבת להיות לפחות 8 תווים")
+    # MEH-4874: the same rules as on the site; an admin's password is the one
+    # worth guessing.
+    failures = asyncio.run(validate_password(password)).failures
+    if "too_short" in failures:
+        print(f"❌ הסיסמה חייבת להיות לפחות {MIN_LENGTH} תווים")
+    if "too_common" in failures:
+        print("❌ הסיסמה נפוצה מדי או בנויה על שם האתר")
+    if failures:
         return 1
 
     db = SessionLocal()

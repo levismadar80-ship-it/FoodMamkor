@@ -27,17 +27,8 @@ const OPEN_WINDOW = { sunday: [{ open: "09:00", close: "13:00" }] };
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, values = {}) => {
-    if (key === "producer.detail.header.status.orders_open") {
-      // Mirrors the real he.json ICU string so the assertion below is about
-      // the card interpolating the cutoff, not about copy text.
-      return `פתוח להזמנות · עד ${values.time}`;
-    }
-    if (key === "producer.detail.header.status.orders_closed") {
-      return `ההזמנות סגורות עכשיו · נפתחות ${values.day} ב־${values.time}`;
-    }
-    if (key === "producer.detail.header.status.orders_closed_short") {
-      return `ההזמנות נפתחות ${values.day} ב־${values.time}`;
-    }
+    // As in he.json: the assertions are about the real closing time, not copy.
+    if (key === "producer.card.open_until") return `פתוח עד ${values.time}`;
     if (key === "producer.detail.header.status.preorder_no_time") {
       return "הזמנה מראש";
     }
@@ -94,9 +85,9 @@ const base = {
 };
 
 const LINE = () => screen.queryByTestId("card-order-window");
-const CLOSED = () => screen.queryByTestId("card-order-window-closed");
+const ANY_STATUS = /data-testid="card-(?:order-window|opening-soon|preorder|vacation|extra-open)/;
 
-describe("ProducerCard — order-window line (MEH-1880)", () => {
+describe("ProducerCard — the status on the photo (MEH-1880)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
@@ -123,49 +114,25 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(html).toContain("13:00");
   });
 
-  // 09/12, Sapir's decision card: a closed window still shows a line, in the
-  // business page's words, so the card has the same height in both states
-  // and a status that flips after hydration changes only the text.
-  it("shows the closed line, with the reopening day and time, when the window is closed now", () => {
-    vi.setSystemTime(SUNDAY_2200_ISRAEL);
-    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
-    expect(LINE()).toBeNull();
-    const el = CLOSED();
-    expect(el).toBeTruthy();
-    // Next opening is next Sunday 09:00, from the real derivation. 10/12: the
-    // card says it in the compact form (2 lines at 390, the header's was 3).
-    expect(el.textContent).toBe("ההזמנות נפתחות opening_hours.weekdays.sun ב־9:00");
-  });
-
-  it("closed is muted and open is primary, the page header's tones", () => {
-    vi.setSystemTime(SUNDAY_2200_ISRAEL);
-    const { unmount } = render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
-    expect(CLOSED().className).toContain("text-muted");
-    unmount();
-    vi.setSystemTime(SUNDAY_1000_ISRAEL);
-    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
-    expect(LINE().className).toContain("text-primary");
-  });
-
-  it("a closed window is in the server HTML too, so both states take one line", () => {
+  // Sapir 28/12: closed says nothing here; the business page says when it opens.
+  // It stands on the photo, so its coming and going moves no line of text.
+  it("closed now: nothing on the card, in the server HTML too", () => {
     vi.setSystemTime(SUNDAY_2200_ISRAEL);
     const html = renderToString(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
-    expect(html).toContain('data-testid="card-order-window-closed"');
+    expect(html).toContain("מאפיית רוח השדה");
+    expect(html).not.toMatch(ANY_STATUS);
   });
 
-  it("a closed card of a business that takes site orders says pre-order, as the page does", () => {
+  it("a closed business that takes site orders says pre-order, as the page does", () => {
     vi.setSystemTime(SUNDAY_2200_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW, takes_site_orders: true }} />);
-    // 10/12: the card says only «הזמנה מראש» (1 line at 390, was 3); the
-    // order hours stay in the business page header.
-    expect(CLOSED().textContent).toBe("הזמנה מראש");
+    expect(screen.getByTestId("card-preorder").textContent).toBe("הזמנה מראש");
   });
 
   it("renders NOTHING when the producer has no window at all", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: null }} />);
     expect(LINE()).toBeNull();
-    expect(CLOSED()).toBeNull();
   });
 
   it("suppresses the line on vacation even while the window is open", () => {
@@ -179,7 +146,6 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
       />
     );
     expect(LINE()).toBeNull();
-    expect(CLOSED()).toBeNull();
   });
 
   // 10/12 card-states review: a business on vacation stayed in the list with
@@ -199,21 +165,18 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
         producer={{ ...base, availability_state: "on_vacation", vacation_until: "2026-08-20" }}
       />
     );
-    expect(screen.getByTestId("card-vacation").textContent).toBe("producer.detail.header.status.vacation");
+    // The date needs a wide photo; a narrow one says only that it is away.
+    const [short, long] = screen.getByTestId("card-vacation").children;
+    expect(short.textContent).toBe("producer.detail.header.status.vacation_no_date");
+    expect(long.textContent).toBe("producer.detail.header.status.vacation");
   });
 
-  // Logistics follow identity directly; a stretched grid cell must not insert a gap.
-  it("puts the order line below the name without a divider or expanding gap", () => {
+  // Sapir 28/12: in the text it made each card another height.
+  it("stands on the photo, outside the text of the card", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
-    const body = screen.getByTestId("card-body");
-    const who = screen.getByTestId("card-identity");
-    const how = screen.getByTestId("card-logistics");
-    expect([...body.children]).toEqual(expect.arrayContaining([who, how]));
-    expect(who.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(how).not.toHaveClass("mt-auto", "border-t");
-    expect(how.contains(LINE())).toBe(true);
-    expect(who.contains(screen.getByRole("heading", { name: "מאפיית רוח השדה" }))).toBe(true);
+    expect(screen.getByTestId("card-body")).not.toContainElement(LINE());
+    expect(screen.getByTestId("producer-card")).toContainElement(LINE());
   });
 
   it("does not reserve a blank rating line for an unrated business", () => {
@@ -239,7 +202,7 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
   // MEH-2264: today's special_hours override wins over the weekly map. Both
   // cases are DISAGREEMENT cases — against a card that ignores special_hours
   // each renders the weekly answer, which is exactly the drift they guard.
-  it("shows the closed line when today is overridden CLOSED although the weekly day is open", () => {
+  it("says nothing when today is overridden CLOSED although the weekly day is open", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(
       <ProducerCard
@@ -251,7 +214,6 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
       />,
     );
     expect(LINE()).toBeNull();
-    expect(CLOSED()).toBeTruthy();
   });
 
   it("renders the line, with the override's cutoff, when today is overridden OPEN on a weekly-closed day", () => {

@@ -280,9 +280,11 @@ def test_a_stars_only_bag_rating_is_listed_without_a_body(
 
 
 def _own_photo(buyer, folder="reviews"):
-    from app.services import image_ownership
+    from app.services import image_ownership, people_photos
 
     key = image_ownership.owner_key(buyer.id)
+    if folder == people_photos.REVIEWS:
+        return people_photos.url_of(people_photos.new_id(folder, key))
     return f"https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/{key}/{folder}/{uuid.uuid4().hex}.jpg"
 
 

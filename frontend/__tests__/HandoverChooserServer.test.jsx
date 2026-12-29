@@ -16,14 +16,16 @@ vi.mock("@/lib/contact-tracking", () => ({ trackPrimaryCtaClick: vi.fn() }));
 
 const base = { id: "b1", name: "משק 24", phone: "0501234567", primary_contact_method: "whatsapp" };
 const point = (id, days) => ({ id, kind: "pickup", label: `נקודה ${id}`, pickup_days: days });
-const html = (producer, locale = "he") =>
-  decodeURIComponent(
-    renderToString(
-      <NextIntlClientProvider locale={locale} messages={locale === "he" ? he : en} timeZone="Asia/Jerusalem">
-        <PrimaryContactButton producer={producer} askHandover />
-      </NextIntlClientProvider>,
-    ),
+// The addresses of the links, decoded one by one: the page around them may hold
+// a bare «%» (a colour in a class), which is not a URL.
+const links = (producer, locale = "he") => {
+  const page = renderToString(
+    <NextIntlClientProvider locale={locale} messages={locale === "he" ? he : en} timeZone="Asia/Jerusalem">
+      <PrimaryContactButton producer={producer} askHandover />
+    </NextIntlClientProvider>,
   );
+  return [...page.matchAll(/href="([^"]*)"/g)].map(([, href]) => decodeURIComponent(href)).join("\n");
+};
 
 beforeEach(() => vi.stubGlobal("document", undefined));
 afterEach(() => vi.unstubAllGlobals());
@@ -34,13 +36,13 @@ describe("PrimaryContactButton on the server", () => {
   });
 
   it("0, 1 and many points all render a WhatsApp link", () => {
-    expect(html(base)).toContain("wa.me");
-    expect(html({ ...base, locations: [point("a", ["שלישי"])] })).toContain("wa.me");
-    expect(html({ ...base, locations: [point("a", ["שלישי"]), point("b", ["חמישי"])] })).toContain("wa.me");
+    expect(links(base)).toContain("wa.me");
+    expect(links({ ...base, locations: [point("a", ["שלישי"])] })).toContain("wa.me");
+    expect(links({ ...base, locations: [point("a", ["שלישי"]), point("b", ["חמישי"])] })).toContain("wa.me");
   });
 
   it("one point: the message names the date in the page's language", () => {
-    expect(html({ ...base, locations: [point("a", ["שלישי"])] })).toMatch(/לאיסוף ב״.*נקודה a.*״ ביום/);
-    expect(html({ ...base, locations: [point("a", ["שלישי"])] }, "en")).toMatch(/Tuesday/);
+    expect(links({ ...base, locations: [point("a", ["שלישי"])] })).toMatch(/לאיסוף ב״.*נקודה a.*״ ביום/);
+    expect(links({ ...base, locations: [point("a", ["שלישי"])] }, "en")).toMatch(/Tuesday/);
   });
 });

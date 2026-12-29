@@ -69,6 +69,17 @@ def test_a_savepoint_rollback_keeps_the_change_before_it(db, calls):
     assert calls == ["refresh"]
 
 
+def test_a_kept_savepoint_waits_for_the_outer_commit(db, calls):
+    producer = make_producer(db)
+    db.commit()
+    calls.clear()
+    with db.begin_nested():
+        producer.description = "נשמר"
+    assert calls == []  # not on the site yet: a refresh now would read the old page
+    db.commit()
+    assert calls == ["refresh"]
+
+
 def test_no_secret_sends_nothing(monkeypatch):
     monkeypatch.delenv("REVALIDATE_SECRET", raising=False)
     sent = []

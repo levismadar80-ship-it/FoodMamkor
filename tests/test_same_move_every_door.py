@@ -556,7 +556,8 @@ HELD_ELSEWHERE = {
 OTHER_ROWS = """
     ai_visibility_runner.running_run billing_ledger.void_reported billing_month._fill_statement
     billing_month.close_summaries billing_report.lower_statement
-    booking_cancellations._cancel_and_queue catalog_connections.revoke_catalog_connection
+    booking_cancellations._cancel_and_queue booking_cancellations._retire_past_signups
+    catalog_connections.revoke_catalog_connection
     catalog_connections.run_catalog_connection oauth_server.__init__
     producer_me_writes._sync_active_offer registrations._signup_row social_publisher.close_stuck
 """.split()

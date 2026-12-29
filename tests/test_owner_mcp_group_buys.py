@@ -86,15 +86,7 @@ def test_create_opens_it_only_after_the_confirm(client, db):
 def test_a_group_price_not_below_the_regular_is_refused(client, db):
     _, _, token = _setup(client, db)
     args = _new(price_per_unit_group=60)
-    preview = _ok(_call(client, token, "create_group_buy", args))
-    message = _error(
-        _call(
-            client,
-            token,
-            "create_group_buy",
-            {**args, "confirm": True, "confirm_token": preview["confirm_token"]},
-        )
-    )
+    message = _error(_call(client, token, "create_group_buy", args))
     assert "מחיר קבוצתי" in message
     assert db.query(GroupBuy).count() == 1
 
@@ -203,20 +195,31 @@ def test_a_closed_paid_tool_refuses_the_confirm(client, db, monkeypatch):
         raise HTTPException(status_code=403, detail="הכלי סגור")
 
     _, _, token = _setup(client, db)
+    args = _new()
+    preview = _ok(_call(client, token, "create_group_buy", args))
     monkeypatch.setattr(capabilities, "require_paid_tool", closed)
-    assert "הכלי סגור" in _error(_confirm(client, token, "create_group_buy", _new()))
+    confirm = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert "הכלי סגור" in _error(_call(client, token, "create_group_buy", confirm))
+    assert "הכלי סגור" in _error(_call(client, token, "create_group_buy", args))
     assert db.query(GroupBuy).count() == 1
 
 
 def test_every_try_counts_against_the_dashboard_limit(client, db, monkeypatch):
     """A refused confirm keeps its token, so each try is counted, as the
     dashboard route counts it (10/hour), or a client could replay it."""
+    from fastapi import HTTPException
+
+    from app.services import capabilities
+
     _, _, token = _setup(client, db)
-    args = _new(price_per_unit_group=60)  # refused by the save every time
+    args = _new()
     preview = _ok(_call(client, token, "create_group_buy", args))
+
+    def closed(*_a):  # after her preview: refused by the save every time
+        raise HTTPException(status_code=403, detail="הכלי סגור")
+
+    monkeypatch.setattr(capabilities, "require_paid_tool", closed)
     confirm = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
     for _ in range(10):
-        assert "מחיר קבוצתי" in _error(
-            _call(client, token, "create_group_buy", confirm)
-        )
+        assert "הכלי סגור" in _error(_call(client, token, "create_group_buy", confirm))
     assert "Too many tries" in _error(_call(client, token, "create_group_buy", confirm))

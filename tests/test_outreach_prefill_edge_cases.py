@@ -81,10 +81,14 @@ REAL_INSTAGRAM_TO_STORED = [
     ("_goats_with_the_wind", "_goats_with_the_wind"),
     ("frau_horn_", "frau_horn_"),
     ("https://instagram.com/yotzbread", "yotzbread"),
-    # The three messy rows: stored byte-identical, which is the finding.
-    ("IG: mushroom.co.il", "IG: mushroom.co.il"),
-    ("idanpanda · pandapitachef", "idanpanda · pandapitachef"),
-    ("oded_chocolate (3.1K עוקבים)", "oded_chocolate (3.1K עוקבים)"),
+]
+
+# Three messy rows of the sheet. They were stored as typed and became a button
+# that led nowhere; now the form says what a name looks like (MEH-4467).
+REFUSED_INSTAGRAM = [
+    "IG: mushroom.co.il",
+    "idanpanda · pandapitachef",
+    "oded_chocolate (3.1K עוקבים)",
 ]
 
 # Cities, including the two Binyamina spellings that differ only by en-dash vs
@@ -154,6 +158,10 @@ class TestRealSheetRoundTrip:
             r = _post(client, h, name=f"עסק אינסטגרם {i}", instagram=typed)
             assert r.status_code == 201, f"{typed!r} -> {r.status_code} {r.text[:200]}"
             assert r.json()["instagram"] == stored
+        for typed in REFUSED_INSTAGRAM:
+            r = _post(client, h, name="עסק אינסטגרם", instagram=typed)
+            assert r.status_code == 422, f"{typed!r} -> {r.status_code}"
+            assert r.json()["detail"][0]["type"] == "invalid_instagram"
 
     def test_real_cities_round_trip(self, client, db):
         h = auth_header(_admin(db, "rt-city@example.com"))

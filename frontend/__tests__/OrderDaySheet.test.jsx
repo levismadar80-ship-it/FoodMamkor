@@ -14,7 +14,12 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
 vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-03" }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) })); // MEH-4232
+let authUser = null;
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: authUser }) })); // MEH-4232
+// MEH-4467: the card itself is tested in HandoverLinkCard.test.jsx; here only which list it gets.
+vi.mock("@/components/dashboard/orders/HandoverLinkCard", () => ({
+  default: ({ list }) => <p data-testid="handover-link-list">{JSON.stringify(list)}</p>,
+}));
 const accepted = vi.fn();
 const prep = vi.fn();
 vi.mock("@/lib/product-orders", async (orig) => ({ ...(await orig()), loadAcceptedOrders: () => accepted() }));
@@ -131,6 +136,13 @@ describe("DaySheetClient", () => {
     await screen.findByTestId("order-day-sheet");
     expect(screen.getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 56 ₪");
     expect(screen.getByTestId("order-day-estimate")).toHaveTextContent("מחיר משוער");
+  });
+
+  it("a logged deposit: the row says what is left to collect (MEH-4467)", async () => {
+    accepted.mockResolvedValue([order({ owed: true, estimated_total_agorot: 32000, paid_agorot: 10000 })]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 220 ₪");
   });
 
   it("shows what to pack, the places, and a delivery with Waze and a call", async () => {
@@ -313,5 +325,39 @@ describe("DaySheetClient", () => {
     const brand = screen.getByTestId("order-day-brand");
     expect(brand.className).toMatch(/\bhidden\b.*\bprint:flex\b/);
     expect(brand.querySelector("[data-seed-mark]")).not.toBeNull();
+  });
+
+  describe("the courier link (MEH-4467)", () => {
+    afterEach(() => { authUser = null; });
+    const listShown = async () => {
+      await screen.findByTestId("order-day-sheet");
+      return screen.queryByTestId("handover-link-list");
+    };
+
+    it("a day with one delivery zone offers that zone's link without a split", async () => {
+      authUser = { role: "producer" };
+      accepted.mockResolvedValue([delivery("חיפה", "הרצל 2", { place_label: "צפון" }), delivery("חיפה", "הרצל 4", { place_label: "צפון" })]);
+      show();
+      expect(JSON.parse((await listShown()).textContent)).toEqual({ day: "2026-12-04", fulfilment: "delivery", place: "צפון" });
+    });
+
+    it("a day with one pickup point with no name offers its link", async () => {
+      authUser = { role: "producer" };
+      accepted.mockResolvedValue([order()]);
+      show();
+      expect(JSON.parse((await listShown()).textContent)).toEqual({ day: "2026-12-04", fulfilment: "pickup", place: "" });
+    });
+
+    it("a day with two places offers none until one is chosen, and staff get none (control)", async () => {
+      authUser = { role: "producer" };
+      accepted.mockResolvedValue([order({ place_label: "שוק הנמל" }), delivery("חיפה", "הרצל 2")]);
+      const first = show();
+      expect(await listShown()).toBeNull();
+      first.unmount();
+      authUser = { role: "staff" };
+      accepted.mockResolvedValue([order()]);
+      show();
+      expect(await listShown()).toBeNull();
+    });
   });
 });

@@ -7,6 +7,7 @@ import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/format-date";
 import { numberFormat } from "@/lib/intl-cache";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -304,7 +305,7 @@ export default function ProducerDashboardPage() {
       if (state === "on_vacation") {
         showToast.success(
           vacationUntil
-            ? t("availability.saved_vacation", { date: vacationUntil })
+            ? t("availability.saved_vacation", { date: formatDate(vacationUntil, locale, "dayMonth") })
             : t("availability.saved_temporarily_closed"),
         );
         // MEH-3770: orders she already accepted on the days she is away.

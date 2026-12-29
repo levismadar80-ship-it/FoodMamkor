@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 import structlog
 from fastapi import FastAPI
 
-from app.config import settings
+from app.config import WATCHDOG_INTERVAL_MINUTES, settings
 from app.market import MARKET  # MEH-4443
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import (
@@ -25,7 +25,6 @@ from app.services.job_heartbeat import (
     RESCUE_DIGEST_INTERVAL_MINUTES,
     RETENTION_PURGE_CRON,
     SEMANTIC_REFRESH_INTERVAL_MINUTES,
-    WATCHDOG_INTERVAL_MINUTES,
     WEEKLY_OWNER_SUMMARY_CRON,
     WEEKLY_OWNER_SUMMARY_TZ,
     OWNER_TOMORROW_CRON,

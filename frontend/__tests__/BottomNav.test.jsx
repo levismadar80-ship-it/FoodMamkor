@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StrictMode } from "react";
 import { render, screen, within, fireEvent, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
+import { offerListMap } from "@/lib/card-view";
 
 const pathnameRef = { current: "/" };
 // MEH-729: BottomNav reads usePathname from the next-intl wrapper
@@ -35,7 +36,6 @@ vi.mock("next-intl", () => ({
       "nav.discover": "גלו",
       "nav.map": "מפה",
       "nav.about": "אודות",
-      "nav.events": "אירועים",
       "nav.opportunities": "הזדמנויות",
       "nav.account": "חשבון",
       "nav.mobile_label": "ניווט מובייל",
@@ -54,19 +54,17 @@ vi.mock("next/link", () => ({
 // The bar draws House for «גלו»; the hub tabs have their own + User for the logged-out account tab.
 vi.mock("@phosphor-icons/react", () => ({
   House: (props) => <span data-testid="icon-house" {...props} />,
-  Flower: (props) => <span data-testid="icon-flower" {...props} />,
-  CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
-  UsersThree: (props) => <span data-testid="icon-group-buy" {...props} />,
   ShoppingBag: (props) => <span data-testid="icon-cart" {...props} />, ShoppingCartSimple: (props) => <span data-testid="icon-cart" {...props} />,
-  ShoppingBagOpen: (props) => <span data-testid="icon-rescue-bag" {...props} />,
+  MapTrifold: (props) => <span data-testid="icon-map" {...props} />,
   Tag: (props) => <span data-testid="icon-opportunities" {...props} />,
   User: (props) => <span data-testid="icon-user" {...props} />,
 }));
 
-// MEH-2965: the third slot is «אירועים» → /events while events or
-// experiences have supply, and «אודות» otherwise. MEH-3125: group buys and
-// rescue bags open a separate «הזדמנויות» tab. One ref per hook so a
-// case can say WHICH type cleared the gate.
+// MEH-4467: «הזדמנויות» is in the bar once the backend says it joined; the four
+// supply reads only choose the page it opens. One ref per hook so a case can
+// say WHICH type has something.
+const tabRef = { joined: false };
+vi.mock("@/lib/use-opportunities-tab", () => ({ useOpportunitiesTab: () => tabRef.joined }));
 const gates = { events: false, experiences: false, groupBuys: false, rescue: false };
 vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => gates.events, useEventsNavGateState: () => ({ visible: !!(gates.events), settled: true }) }));
 vi.mock("@/lib/use-experiences-nav-gate", () => ({
@@ -90,153 +88,68 @@ describe("BottomNav", () => {
     pathnameRef.current = "/";
     userRef.current = null;
     for (const key of Object.keys(gates)) gates[key] = false;
+    tabRef.joined = false;
   });
 
-  // The map is in the header (HeaderMapLink.test.jsx); the account is a button
-  // (it toggles the sheet).
-  it("renders only Discover when the hubs have no supply", () => {
-    render(<BottomNav />);
-    const labels = tabLinks().map((a) => a.textContent);
-    expect(labels).toEqual(["גלו"]);
+  // Sapir 28/12: the same bar on every page and every day. What is open today
+  // never adds, removes or swaps a tab; the account is a button (it toggles the sheet).
+  it.each([[[]], [["events"]], [["rescue", "groupBuys"]], [["events", "experiences", "groupBuys", "rescue"]]])(
+    "גלו and מפה, whatever is open today (%j), until «הזדמנויות» joined",
+    (open) => {
+      for (const hub of open) gates[hub] = true;
+      render(<BottomNav />);
+      expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "מפה"]);
+      expect(tabLinks().map((a) => a.getAttribute("href"))).toEqual(["/", "/map"]);
+    },
+  );
+
+  it("over a list the map tab opens that list's businesses, and is current on the map", () => {
+    const { rerender } = render(<BottomNav />);
+    const map = () => screen.getByRole("link", { name: "מפה" });
+    expect(map()).toHaveAttribute("href", "/map");
+    let undo;
+    act(() => { undo = offerListMap("/map?category=bread"); });
+    expect(map()).toHaveAttribute("href", "/map?category=bread");
+    expect(map()).not.toHaveAttribute("aria-current");
+    act(() => undo());
+    pathnameRef.current = "/map";
+    rerender(<BottomNav />);
+    expect(map()).toHaveAttribute("href", "/map");
+    expect(map()).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps About out of the main tab bar", () => {
+  it("once it joined, «הזדמנויות» stands after the map, and the bar holds five places with the cart", () => {
+    tabRef.joined = true;
     render(<BottomNav />);
-    const hrefs = tabLinks().map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/"]);
-  });
-
-  // MEH-2965 (Sapir 12/11) reverses the events half of this case: with no
-  // supply the pill still carries no /events link, and it never carries
-  // /favorites.
-  it("with nothing to show: no events link, and never a favorites link", () => {
-    render(<BottomNav />);
-    const hrefs = tabLinks().map((a) => a.getAttribute("href"));
-    expect(hrefs).not.toContain("/events");
-    expect(hrefs).not.toContain("/favorites");
-  });
-
-  // MEH-2965 / MEH-3125: each hook clears ITS group's gate on its own. Events
-  // and experiences put «אירועים» in the third slot in place of «אודות»;
-  // group buys and rescue bags add «הזדמנויות» as a tab of its own and leave
-  // «אודות» where it is.
-  it.each([
-    ["events", "/events"],
-    ["experiences", "/experiences"],
-  ])("%s alone puts «אירועים» → %s in the third slot, in place of «אודות»", (hub, href) => {
-    gates[hub] = true;
-    render(<BottomNav />);
-    const links = tabLinks();
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "אירועים"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", href]);
-    expect(screen.getAllByTestId("icon-calendar")).toHaveLength(2);
-    expect(screen.queryByTestId("icon-flower")).toBeNull();
-    expect(screen.queryByTestId("icon-opportunities")).toBeNull();
-  });
-
-  it.each([
-    ["groupBuys", "/group-buys"],
-    ["rescue", "/rescue"],
-  ])("%s alone adds «הזדמנויות» → %s without reserving a slot for About", (hub, href) => {
-    gates[hub] = true;
-    render(<BottomNav />);
-    const links = tabLinks();
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "הזדמנויות"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", href]);
-    expect(screen.getAllByTestId(hub === "groupBuys" ? "icon-group-buy" : "icon-rescue-bag")).toHaveLength(2);
-    expect(screen.queryByTestId("icon-calendar")).toBeNull();
-  });
-
-  it("keeps one Opportunities tab and a neutral icon when both destinations are available", () => {
-    gates.rescue = true;
-    gates.groupBuys = true;
-    render(<BottomNav />);
-    expect(screen.getAllByRole("link", { name: "הזדמנויות" })).toHaveLength(1);
+    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "מפה", "הזדמנויות"]);
     expect(screen.getAllByTestId("icon-opportunities")).toHaveLength(2);
-    expect(screen.queryByTestId("icon-rescue-bag")).toBeNull();
-  });
-
-  // Sapir 27/12: each group keeps its own tab. Five places are the cap
-  // (Apple, Material), the cart and the account included.
-  it("both groups in supply: a tab each, and the bar holds five places with the cart", () => {
-    gates.events = true;
-    gates.rescue = true;
-    render(<BottomNav />);
-    const links = tabLinks();
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "אירועים", "הזדמנויות"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/events", "/rescue"]);
     const nav = within(screen.getByTestId("bottom-nav"));
     expect(nav.getAllByRole("link").length + nav.getAllByRole("button").length).toBe(5);
   });
 
-  // The gates start closed and open in an effect, so on a real page the slot
-  // swaps AFTER mount. Same pathname, same slot index, different tenant.
-  it("adds the available hub after mount without making About active", () => {
-    pathnameRef.current = "/about";
-    const { rerender } = render(<BottomNav />);
-    const current = () =>
-      tabLinks().filter((a) => a.getAttribute("aria-current") === "page")
-        .map((a) => a.getAttribute("href"));
-    expect(current()).toEqual([]);
-
-    gates.experiences = true;
-    rerender(<BottomNav />);
-    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "אירועים"]);
-    // «אודות» left the pill, so on /about nothing is current any more.
-    expect(current()).toEqual([]);
-
-    gates.experiences = false;
-    rerender(<BottomNav />);
-    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו"]);
-    expect(current()).toEqual([]);
-  });
-
-  // MEH-2975: within a group, tab order decides — the first one with supply
-  // wins. MEH-3125: and never across groups.
+  // One tab for all four pages: it opens the first that has something, and it
+  // stays on a day with nothing open.
   it.each([
-    [["events", "rescue"], ["/", "/events", "/rescue"]],
-    [["experiences", "groupBuys", "rescue"], ["/", "/experiences", "/group-buys"]],
-    [["groupBuys", "rescue"], ["/", "/group-buys"]],
-  ])("with %j open the tabs land on %j", (open, hrefs) => {
+    [[], "/experiences"],
+    [["groupBuys", "rescue"], "/group-buys"],
+    [["events", "rescue"], "/rescue"],
+    [["events", "experiences"], "/events"],
+    [["experiences"], "/experiences"],
+  ])("with %j open «הזדמנויות» leads to %s", (open, href) => {
+    tabRef.joined = true;
     for (const hub of open) gates[hub] = true;
     render(<BottomNav />);
-    expect(tabLinks().map((a) => a.getAttribute("href"))).toEqual(hrefs);
+    expect(screen.getByRole("link", { name: "הזדמנויות" })).toHaveAttribute("href", href);
   });
 
-  // MEH-3125: each tab is current on its OWN group's routes only. Before, on
-  // /rescue the calendar tab «אירועים» lit up (MEH-3125's "why").
-  const currentHrefs = () =>
-    screen
-      .getAllByRole("link")
-      .filter((a) => a.getAttribute("aria-current") === "page")
-      .map((a) => a.getAttribute("href"));
-
-  it.each(["/events", "/events/12", "/experiences"])("«אירועים» is the current tab on %s", (path) => {
-    gates.events = true;
-    gates.groupBuys = true;
-    pathnameRef.current = path;
-    render(<BottomNav />);
-    expect(currentHrefs()).toEqual(["/events"]);
-  });
-
-  it.each(["/group-buys", "/group-buys/7", "/rescue", "/rescue/3"])(
-    "«הזדמנויות» is the current tab on %s",
+  it.each(["/events", "/events/12", "/experiences", "/group-buys", "/group-buys/7", "/rescue", "/rescue/3"])(
+    "«הזדמנויות» is the only current tab on %s",
     (path) => {
-      gates.rescue = true;
+      tabRef.joined = true;
       pathnameRef.current = path;
       render(<BottomNav />);
-      expect(currentHrefs()).toEqual(["/rescue"]);
-    },
-  );
-
-  it.each([["/events", "/events"], ["/group-buys/7", "/rescue"], ["/rescue", "/rescue"]])(
-    "both groups in supply: on %s only the tab of its own group is current",
-    (path, tab) => {
-      gates.events = true;
-      gates.rescue = true;
-      pathnameRef.current = path;
-      render(<BottomNav />);
-      expect(currentHrefs()).toEqual([tab]);
+      const current = tabLinks().filter((a) => a.getAttribute("aria-current") === "page");
+      expect(current.map((a) => a.textContent)).toEqual(["הזדמנויות"]);
     },
   );
 
@@ -244,7 +157,7 @@ describe("BottomNav", () => {
   // that merely shares a prefix, like /eventsx, is a business slug and renders
   // no pill at all, so it cannot be the control here.)
   it.each(["/favorites", "/about"])("no tab is current on %s", (path) => {
-    gates.events = true;
+    tabRef.joined = true;
     pathnameRef.current = path;
     render(<BottomNav />);
     const current = tabLinks().filter((a) => a.getAttribute("aria-current") === "page");
@@ -288,7 +201,7 @@ describe("BottomNav", () => {
         flush();
       }
       expect(nav.className).toBe(before.nav);
-      expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
+      expect(nav.className).toMatch(/(^|\s)h-\[3\.75rem\](\s|$)/);
       const labelWrap = screen.getByText("גלו").parentElement;
       expect(labelWrap.className).toBe(before.label);
       // MEH-4059: the label is shown, not screen-reader-only.
@@ -371,8 +284,7 @@ describe("BottomNav", () => {
   it.each(["/", "/map", "/favorites", "/producer/dashboardx/foo", "/registerx/foo"])("still renders on %s", (path) => {
     pathnameRef.current = path;
     render(<BottomNav />);
-    // No supply in this case, so «גלו» is the only tab link (the map is in the header).
-    expect(tabLinks().map((a) => a.getAttribute("href"))).toEqual(["/"]);
+    expect(tabLinks().map((a) => a.getAttribute("href"))).toEqual(["/", "/map"]);
   });
 
   it("account tab is a dialog-toggle button, not a route", () => {
@@ -393,20 +305,19 @@ describe("BottomNav", () => {
     expect(screen.getByTestId("account-sheet")).toBeInTheDocument();
   });
 
-  it("marks the active tab with aria-current and the brand green", () => {
+  it("marks the active tab with aria-current and the full text colour", () => {
     render(<BottomNav />);
     const active = screen.getByRole("link", { name: /גלו/ });
-    expect(active).toHaveClass("text-primary");
+    expect(active).toHaveClass("text-text");
     expect(active).toHaveAttribute("aria-current", "page");
   });
 
   it("slides one persistent indicator while glyphs keep their geometry", () => {
-    gates.events = true;
-    pathnameRef.current = "/events";
+    pathnameRef.current = "/map";
     const { rerender } = render(<BottomNav />);
-    const events = screen.getByRole("link", { name: /אירועים/ });
+    const map = screen.getByRole("link", { name: /מפה/ });
     const home = screen.getByRole("link", { name: /גלו/ });
-    const icon = events.querySelector("[data-bottom-nav-route-icon]");
+    const icon = map.querySelector("[data-bottom-nav-route-icon]");
     const outline = icon.querySelector("[data-nav-outline]");
     const fill = icon.querySelector("[data-nav-fill]");
     expect(outline).toHaveClass("opacity-0", "motion-safe:transition-opacity");
@@ -414,26 +325,24 @@ describe("BottomNav", () => {
     const nav = screen.getByTestId("bottom-nav");
     const indicator = nav.querySelector("[data-bottom-nav-indicator]");
     expect(nav.querySelectorAll("[data-bottom-nav-indicator]")).toHaveLength(1);
-    expect(indicator).toHaveClass("motion-safe:transition-transform");
     expect(indicator.style.insetInlineStart).toBe("");
     expect(indicator).toHaveAttribute("data-selected-index", "1");
     expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
     pathnameRef.current = "/";
     rerender(<BottomNav />);
-    expect(events.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
+    expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
     expect(nav.querySelector("[data-bottom-nav-indicator]")).toBe(indicator);
     expect(indicator).toHaveAttribute("data-selected-index", "0");
     expect(icon.querySelector("[data-nav-outline]")).toBe(outline);
     expect(icon.querySelector("[data-nav-fill]")).toBe(fill);
     expect(outline).toHaveClass("opacity-100");
     expect(fill).toHaveClass("opacity-0");
-    expect(events).not.toHaveAttribute("aria-current");
+    expect(map).not.toHaveAttribute("aria-current");
     expect(home).toHaveAttribute("aria-current", "page");
   });
 
   it("targets the account affordance without changing the route selection", () => {
-    gates.events = true;
-    gates.groupBuys = true;
+    tabRef.joined = true;
     render(<BottomNav />);
     const indicator = screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]");
     fireEvent.click(screen.getByRole("button"));
@@ -534,16 +443,15 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
     },
   );
 
-  // The flat bar replaced the floating pill: the consumers' 4.5rem fallback is
-  // the old pill + gutter, so the server HTML now carries the bar's own height
-  // on phones and nothing moves when the measured value lands (MEH-3820).
-  it("a consumer page's server HTML carries the flat bar's height, on phones only", () => {
+  // The server HTML carries the room the floating bar takes, its own height and
+  // the space under it, so nothing moves when the measured value lands (MEH-3820).
+  it("a consumer page's server HTML carries the bar's room, on phones only", () => {
     pathnameRef.current = "/";
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString gives a string, not a render result
     const html = renderToString(<BottomNav />);
-    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(3.5rem + env(safe-area-inset-bottom, 0px))}}");
-    // …and that height is the bar's: h-14 = 3.5rem.
-    expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-14\b/);
+    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0px)))}");
+    // …and the bar is 3.75rem of it.
+    expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-\[3\.75rem\]/);
   });
 
   // The StickyContactBar sits at the bottom of a business page; the fallback is

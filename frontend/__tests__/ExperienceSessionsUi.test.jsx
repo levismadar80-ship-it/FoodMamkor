@@ -19,6 +19,7 @@ import ExperienceForm from "@/components/ExperienceForm";
 import RegistrationCta from "@/components/RegistrationCta";
 import RegistrationsList from "@/components/RegistrationsList";
 import { timeValue } from "./helpers/time-of-day";
+import { confirmAsked } from "./helpers/ask-first";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
@@ -173,6 +174,136 @@ describe("ExperienceForm — sends the dates", () => {
     expect(screen.queryByTestId("experience-sessions")).toBeNull();
     const body = await save();
     expect(body).not.toHaveProperty("sessions");
+  });
+
+  // Saved as one date, a workshop loses all its dates and the server cancels
+  // everyone on them, with an email: the form asks before it, as the × does.
+  describe("«כמה מועדים» → «תאריך אחד» with people signed up", () => {
+    const TWO = [date("2026-12-07", { registered: 3 }), date("2026-12-14", { registered: 1 }), date("2026-12-21", { registered: 0 })];
+    const toOneDate = (initial) => {
+      editForm({ is_recurring: true, sessions: TWO, ...initial });
+      fireEvent.click(screen.getByTestId("experience-when-single"));
+    };
+    const pressSave = () => fireEvent.click(screen.getByRole("button", { name: N.save_cta }));
+
+    it("asks first, with how many people; «חזרה» saves nothing", () => {
+      toOneDate();
+      pressSave();
+      expect(screen.getByTestId("ask-first").textContent).toContain("של 4 אנשים");
+      fireEvent.click(screen.getByTestId("ask-first-cancel"));
+      expect(screen.queryByTestId("ask-first")).toBeNull();
+      expect(api.put).not.toHaveBeenCalled();
+    });
+
+    it("a yes saves it as one date", async () => {
+      api.put.mockResolvedValue({ data: {} });
+      toOneDate();
+      pressSave();
+      confirmAsked(api.put);
+      await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+      expect(api.put.mock.calls[0][1]).toMatchObject({ is_recurring: false, event_date: "2026-12-07", cancels_people: 4 });
+      await waitFor(() => expect(screen.queryByTestId("ask-first")).toBeNull());
+    });
+
+    it("asks as well when the dates belong to a «בתיאום מראש» workshop", () => {
+      toOneDate({ by_arrangement: true });
+      pickDate(screen.getByLabelText(new RegExp(`^${N.field_date}`)), "2027-02-01");
+      pressSave();
+      expect(screen.getByTestId("ask-first")).toBeInTheDocument();
+      expect(api.put).not.toHaveBeenCalled();
+    });
+
+    it("asks as well when it becomes a course, which has no dates either", () => {
+      toOneDate();
+      fireEvent.click(screen.getByTestId("experience-is-course"));
+      for (const day of ["2027-02-01", "2027-02-08"]) {
+        fireEvent.click(screen.getByTestId("experience-session-add"));
+        const row = within(screen.getAllByTestId("experience-session-row").at(-1));
+        pickDate(row.getByLabelText(new RegExp(`^${N.field_date}`)), day);
+        const [hour, minute] = row.getAllByRole("combobox");
+        fireEvent.change(hour, { target: { value: hour.options[10].value } });
+        fireEvent.change(minute, { target: { value: minute.options[1].value } });
+      }
+      pressSave();
+      expect(screen.getByTestId("ask-first").textContent).toContain("של 4 אנשים");
+      expect(api.put).not.toHaveBeenCalled();
+    });
+
+    // The answer comes after the first question has closed, as it does over a network.
+    const refuseOnce = (count) =>
+      api.put.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            const detail = { code: "workshop_cancels_people", message: "", params: { count } };
+            setTimeout(() => reject({ response: { status: 409, data: { detail } } }));
+          }),
+      );
+
+    it("someone signed up while the form was open: asks again with the number now, then saves", async () => {
+      api.put.mockResolvedValue({ data: {} });
+      refuseOnce(5);
+      toOneDate();
+      pressSave();
+      confirmAsked(api.put);
+      await waitFor(() => expect(screen.getByTestId("ask-first").textContent).toContain("של 5 אנשים"));
+      expect(api.put).toHaveBeenCalledTimes(1);
+      confirmAsked();
+      await waitFor(() => expect(api.put).toHaveBeenCalledTimes(2));
+      expect(api.put.mock.calls[1][1]).toMatchObject({ is_recurring: false, cancels_people: 5 });
+      await waitFor(() => expect(screen.queryByTestId("ask-first")).toBeNull());
+    });
+
+    it("the first sign-up came after the form was opened: the server's number is asked about", async () => {
+      refuseOnce(1);
+      toOneDate({ sessions: [date("2026-12-07", { registered: 0 })] });
+      pressSave();
+      expect((await screen.findByTestId("ask-first")).textContent).toContain("של אדם אחד");
+      fireEvent.click(screen.getByTestId("ask-first-cancel"));
+      expect(api.put).toHaveBeenCalledTimes(1);
+    });
+
+    it("the row was read again while the form was open: only a number she was shown is sent", async () => {
+      const form = (registered) => (
+        <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+          <ExperienceForm mode="edit" initial={{ ...BASE, is_recurring: true, sessions: [date("2026-12-07", { registered }), date("2026-12-14")] }} />
+        </NextIntlClientProvider>
+      );
+      const { rerender } = render(form(0));
+      fireEvent.click(screen.getAllByTestId("experience-session-remove")[0]);
+      rerender(form(2));
+      const body = await save();
+      expect(body).not.toHaveProperty("cancels_people");
+      expect(body.seen.sessions[0].registered).toBe(0);
+    });
+
+    it("one date removed with its ×: that yes goes with the save, and is not asked twice", async () => {
+      editForm({ is_recurring: true, sessions: TWO });
+      fireEvent.click(screen.getAllByTestId("experience-session-remove")[0]);
+      fireEvent.click(screen.getByTestId("experience-session-remove-yes"));
+      const body = await save();
+      expect(screen.queryByTestId("ask-first")).toBeNull();
+      expect(body.cancels_people).toBe(3);
+      expect(body.sessions).toHaveLength(2);
+    });
+
+    it("a refused save shows its reason in the form, with the question closed", async () => {
+      api.put.mockRejectedValue({ response: { status: 422, data: { detail: "בחרו תאריך עתידי." } } });
+      toOneDate();
+      pressSave();
+      confirmAsked(api.put);
+      expect(await screen.findByText("בחרו תאריך עתידי.")).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByTestId("ask-first")).toBeNull());
+    });
+
+    it.each([
+      ["nobody is signed up", { sessions: [date("2026-12-07", { registered: 0 })] }, "experience-when-single"],
+      ["it went back to «כמה מועדים»", {}, "experience-when-many"],
+    ])("does not ask when %s", async (_why, initial, last) => {
+      toOneDate(initial);
+      fireEvent.click(screen.getByTestId(last));
+      await save();
+      expect(screen.queryByTestId("ask-first")).toBeNull();
+    });
   });
 });
 

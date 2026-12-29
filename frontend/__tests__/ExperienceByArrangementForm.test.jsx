@@ -5,7 +5,7 @@
  * `by_arrangement: true` with no date. Turning it off asks for a real date.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -126,5 +126,32 @@ describe("ExperienceForm — «מתי זה קורה?»", () => {
     const body = await save();
     expect(body.by_arrangement).toBe(false);
     expect(body.is_recurring).toBe(true);
+  });
+
+  // A half-filled row stays in the form when the mode hides the list, and it
+  // is not sent: it must not hold back a save with nothing on screen to fix.
+  it("a half-filled date left behind does not block a new «בתיאום מראש» workshop", async () => {
+    api.post.mockResolvedValue({ data: {} });
+    wrap(<ExperienceForm />);
+    for (const [label, value] of [[N.field_title, BASE.title], [N.field_description, BASE.description], [N.field_city, BASE.city]]) {
+      fireEvent.change(screen.getByLabelText(new RegExp(`^${label}`)), { target: { value } });
+    }
+    fireEvent.click(pill(N.location_public));
+    fireEvent.click(pill(N.when_many));
+    fireEvent.click(screen.getByTestId("experience-session-add"));
+    pickDate(within(screen.getByTestId("experience-session-row")).getByLabelText(new RegExp(`^${N.field_date}`)), "2027-02-01");
+    fireEvent.click(pill(N.when_by_arrangement));
+    fireEvent.click(screen.getByRole("button", { name: N.submit_cta }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/experiences", expect.objectContaining({ by_arrangement: true })));
+    expect(api.post.mock.calls.find(([url]) => url === "/experiences")[1]).not.toHaveProperty("sessions");
+  });
+
+  it("a saved «בתיאום מראש» workshop shows its dates, so a half-filled one still blocks", () => {
+    editForm({ by_arrangement: true, is_recurring: true });
+    fireEvent.click(screen.getByTestId("experience-session-add"));
+    pickDate(within(screen.getByTestId("experience-session-row")).getByLabelText(new RegExp(`^${N.field_date}`)), "2027-02-01");
+    saveClick();
+    expect(api.put).not.toHaveBeenCalled();
+    expect(screen.getByTestId("experience-sessions-incomplete")).toBeInTheDocument();
   });
 });

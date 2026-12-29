@@ -22,6 +22,10 @@ Purpose:  Which businesses have something on today besides their products: a
           `attach_bulk_offers` (MEH-4698, Topaz 16/12): a business's quantity price from
           an open group buy, for the card, so a restaurant sees it in the
           listing and not only on the group's page.
+          `opportunities_tab_shown`: has the bottom bar's «הזדמנויות» tab joined
+          (routers/marketing.py GET /opportunities-tab, BottomNav.jsx).
+Touches:  admin_settings, one row, written once (opportunities_tab_shown
+          commits); everything else here only reads.
 Related:  services/producer_listing.py (applies the filter, OR across kinds);
           services/producer_queries.py attach_rescue_today;
           frontend/lib/filter-taxonomy.js (the four map axes, gate "count").
@@ -35,6 +39,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, false, or_
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Query, Session, joinedload
 
 from app.models import (
@@ -47,6 +52,7 @@ from app.models import (
     User,
 )
 from app.models.events import GroupBuy
+from app.models.models import AdminSetting
 from app.services.listing_delivery_filters import _city_matches
 from app.utils.clock import israel_today, utc_now
 
@@ -381,3 +387,55 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
     for p in producers:
         p.bulk_offer = offers.get(p.id)
     return producers
+
+
+# The «הזדמנויות» tab of the phone's bottom bar joins by itself the first time
+# enough businesses have something open at once, and from then on it stays, also
+# on a day with nothing open: a bar that gains and loses tabs is what Sapir asked
+# to avoid (28/12/2026). The row below is written once and is not a key of
+# DEFAULT_SETTINGS, so PUT /admin/settings cannot turn the tab off.
+OPPORTUNITIES_TAB_KEY = "opportunities_tab_since"
+# One or two open offers would leave most visitors on a page with almost nothing.
+OPPORTUNITIES_TAB_BUSINESSES = 3
+
+
+def _businesses_with_an_offer(db: Session) -> set[UUID]:
+    # At call time, for the reason given in rescue_today_query.
+    from app.services.rescue_reads import (
+        public_offers_query,
+        rescue_bags_enabled,
+        rescue_cities,
+    )
+
+    reads: list[Query[Any]] = [
+        public_event_feed_query(db),
+        listed_experiences_query(db),
+        group_buy_tab_query(db, "open", None),
+    ]
+    if rescue_bags_enabled():
+        bags = public_offers_query(db, today=israel_today(), pilot=rescue_cities())
+        if bags is not None:
+            reads.append(bags)
+    # Every one of these queries joins the business that offers it.
+    return {
+        producer_id
+        for read in reads
+        for (producer_id,) in read.with_entities(Producer.id).distinct()
+    }
+
+
+def opportunities_tab_shown(db: Session) -> bool:
+    """Has the tab joined the bar? The read that first finds enough businesses
+    records it, so no job and no person has to."""
+    if db.get(AdminSetting, OPPORTUNITIES_TAB_KEY) is not None:
+        return True
+    if len(_businesses_with_an_offer(db)) < OPPORTUNITIES_TAB_BUSINESSES:
+        return False
+    # Two first reads at once: the second finds the row and leaves it.
+    db.execute(
+        insert(AdminSetting)
+        .values(key=OPPORTUNITIES_TAB_KEY, value=utc_now().isoformat())
+        .on_conflict_do_nothing()
+    )
+    db.commit()
+    return True

@@ -22,6 +22,7 @@ BuyerOrderOut.pickup_note	how to collect this order, as the business wrote it; t
 BuyerOrderOut.producer_name	the business's own public name, as on its page
 BuyerOrderOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
 BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+CardProductOut.name	not a person: a product, size, option or category
 CategoryHit.name	not a person: a product, size, option or category
 CategoryOut.name	not a person: a product, size, option or category
 CategoryRequestOut.admin_notes	always empty in this answer: the request was just made; the admin reads and writes it
@@ -68,6 +69,7 @@ GET /auth/verify-email	the caller's own session; the token from the email is the
 GET /calendar/orders/{token}.ics	the owner's orders in her calendar app, with each buyer's first name and items, no phone or address; the secret address is the key, she can replace it
 GET /cart-reminders/unsubscribe/one-click	a line that says it worked; the token from the email is the key
 GET /cities	a list of town names
+GET /events/calendar.ics	the public events as on /events: name, time and place of each; no person who signed up
 GET /health	a status word for the uptime monitor; no person in it
 GET /health/ai	a status word for the uptime monitor; no person in it
 GET /health/email	a status word for the uptime monitor; no person in it
@@ -282,6 +284,8 @@ ProductOut.name	not a person: a product, size, option or category
 ProductSourceOut.name	the farm or maker the business says a product comes from
 ProductVariantOut.name	not a person: a product, size, option or category
 ProposalOut.note	part of one order, to the holder of the order's token
+RemovedItemOut.name	not a person: a product, size, option or category
+RemovedItemOut.variant_name	not a person: a product, size, option or category
 RescueOfferDetailOut.item_name	not a person: a product, size, option or category
 RescueOfferDetailOut.lat	the pin of an exact pickup place; withheld for an approximate one (MEH-829)
 RescueOfferDetailOut.lng	the pin of an exact pickup place; withheld for an approximate one (MEH-829)

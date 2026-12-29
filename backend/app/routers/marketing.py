@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.utils.clock import utc_now
+from app.services.email_branding import CARD_BORDER, MUTED, TEXT
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
 from app.services import admin_digest, day_cap  # MEH-4900
 from app.services.whatsapp_templates import flatten_wa_param
@@ -31,6 +32,7 @@ from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.human_check import require_human  # MEH-4467
 from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
+from app.services.offer_supply import opportunities_tab_shown
 from app.services.weekly_owner_summary import (
     decode_unsubscribe_token as decode_weekly_unsubscribe_token,
 )
@@ -55,6 +57,7 @@ from app.schemas.schemas import (
     NewsletterConfirmIn,
     NewsletterIn,
     NewsletterUnsubscribeIn,
+    OpportunitiesTabOut,
     WeeklySummaryUnsubscribeIn,
     StatsOut,
 )
@@ -122,7 +125,10 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # privacy link has a text of its own.
 # MEH-4467: v8 = the same consent in a shorter line under the form, and what the
 # mail brings (businesses before a holiday) above it (Sapir 26/12).
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v9"
+# MEH-4467: v9 = v8's words, joined with another branch's.
+# MEH-4467: v10 = the same consent; the line above the form says that an email
+# comes before the holidays (Sapir 28/12).
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v10"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
@@ -197,6 +203,15 @@ def get_stats(request: Request, db: Session = Depends(get_db)) -> StatsOut:
         producers_count=int(producers_count),
         categories_count=int(categories_count),
     )
+
+
+@router.get("/opportunities-tab", response_model=OpportunitiesTabOut)
+@limiter.limit("60/minute", key_func=public_read_key)
+def get_opportunities_tab(
+    request: Request, db: Session = Depends(get_db)
+) -> OpportunitiesTabOut:
+    """Whether the phone's bottom bar has «הזדמנויות» (28/12/2026)."""
+    return OpportunitiesTabOut(shown=opportunities_tab_shown(db))
 
 
 # MEH-4900: the mail plan is 100 a day (email_day_warning.DAILY_LIMIT), and
@@ -331,13 +346,13 @@ def _send_newsletter_confirm(email: str) -> None:
     html_body = frame(
         subject,
         f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 24px;">{body}</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 24px;">{body}</p>
         """,
         button(confirm_url, "להמשך לאישור")
         + note_row(
-            """\
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
+            f"""\
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 20px;">
+            <p style="color:{MUTED};font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
             </p>
             """
@@ -358,14 +373,14 @@ def _send_newsletter_welcome(email: str) -> None:
     html_body = frame(
         "ברוכים הבאים למהמקור",
         f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 20px;">תודה שהצטרפתם.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 24px;">
+            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 20px;">תודה שהצטרפתם.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 24px;">
             נכתוב כשיש משהו ששווה לספר: בית עסק חדש, אירוע קרוב או מתכון של העונה. בלי ספאם, ואפשר לבטל בכל רגע.
             </p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 20px;">
+            <p style="color:{MUTED};font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
-            <a href="{unsubscribe_url}" style="color:#4B4840;text-decoration:underline;">לבטל הרשמה</a>
+            <a href="{unsubscribe_url}" style="color:{MUTED};text-decoration:underline;">לבטל הרשמה</a>
             </p>
         """,
     )

@@ -155,7 +155,7 @@ describe("owner invite — signed in", () => {
     authUser = CONSUMER;
     wrap(<OwnerInviteClient />);
     fireEvent.click(await screen.findByTestId("owner-invite-existing-submit"));
-    expect(screen.getByTestId("owner-invite-existing-error")).toHaveTextContent(he.owner_invite.code_required);
+    expect(screen.getByTestId("owner-invite-existing-error")).toHaveTextContent(he.error.api.owner_invite_code_required);
     expect(api.post).not.toHaveBeenCalled();
   });
 });

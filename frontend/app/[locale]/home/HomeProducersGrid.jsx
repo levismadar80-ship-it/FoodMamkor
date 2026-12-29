@@ -5,6 +5,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 import { Link } from "@/i18n/navigation";
 import { useRevealSkip } from "@/lib/route-memory";
 import { ArrowLeft, Faders, Info, Leaf } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import ProducerCard from "@/components/ProducerCard";
@@ -17,20 +18,19 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import OrderDateRow from "@/components/OrderDateRow";
 import { ArrangementHeading, WhenPill } from "@/components/WhenFilter";
 import { startsArrangement } from "@/lib/date-match";
 import DiscoveryAppliedFilters, { AppliedFiltersNote, AppliedFiltersRow } from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
-// MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
-// a prop (MEH-1862), so no widening was needed for a third surface.
-import FilterSheet from "@/components/FilterSheet";
 import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import DiscoveryBar from "@/components/DiscoveryBar";
-import DiscoveryMapLink from "@/components/DiscoveryMapLink";
+import BusinessCardGrid from "@/components/BusinessCardGrid";
+import BusinessListBar from "@/components/BusinessListBar";
+import ListCount from "@/components/ListCount";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
-import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import HomeLocationControl from "./HomeLocationControl";
+import { FollowsCardView } from "@/lib/card-view";
+import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { cityMatchKey } from "@/lib/order-delivery-days";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
@@ -56,9 +56,13 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 
-/** MEH-3080: how many businesses come before the trust band (one lg row). */
-const FIRST_ROW = 4;
+// It opens only after a tap, so its code loads then (spec 60, first-load budget).
+const HomeFilterPanel = dynamic(windowChunk(() => import("./HomeFilterPanel"), "HomeFilterPanel"), { ssr: false, loading: WindowLoading });
+
+/** How many businesses come before «עכשיו בעונה» (ADR-046): two rows from lg, four on a phone. */
+const SEASON_ROW_AFTER = 8;
 
 /**
  * MEH-2198: the days a region-fallback producer delivers to the ACTIVE city,
@@ -167,8 +171,8 @@ export function HomeProducersGrid({
   // drawn between the heading and the filter row.
   locationControl = null,
   locationControlProps = null,
-  // MEH-3080 (11/12): the trust band, drawn after the first four businesses.
-  afterFirstRow = null,
+  // The businesses in season, one row after the first eight (ADR-046).
+  inSeason = null,
 }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
@@ -266,10 +270,8 @@ export function HomeProducersGrid({
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
   const tiles = categoryTiles(categoryRow.row, categoryChips);
-  // Sapir 26/12: the compact row is the photo shelf made small, so it keeps the
-  // shelf's order and «כל הקטגוריות» ends it. A tap on a lit chip clears it, so
-  // the reset may sit past the edge. /producers' own row still leads with it.
-  const compactChips = [...categoryChips.filter((c) => c.key !== "all"), ...categoryChips.filter((c) => c.key === "all")];
+  // Sapir 28/12: this row leads with «הכול», as the same row on /producers;
+  // the photo shelf above ends with «כל הקטגוריות», which opens them all. (On 26/12 the two ended alike.)
   const [filterBand, setFilterBand] = useState(/** @type {HTMLDivElement | null} */ (null));
   const [filterHeight, setFilterHeight] = useState(54);
   useEffect(() => {
@@ -322,7 +324,7 @@ export function HomeProducersGrid({
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
     locationLabel: cityLabel(cityActive) || (geoActive ? t("home.location.near_me") : null),
-    onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
+    onLocation: onPickLocation,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length + Number(Boolean(filters.available_on)),
     connectedOnServer: true, // as on /producers: the first frame already has «בחרו עיר», nothing swaps on hydration
@@ -358,18 +360,18 @@ export function HomeProducersGrid({
     return deliveryPanel ? deliveryChips : generalChips;
   }
   const panelChips = chipsForPanel();
-  const placeOptions = filterSheetOpen && deliveryPanel && !advanced && (
-    <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} onSelectCity={onSelectDayCity}
-      onClearCity={allFilters && (cityActive || geoActive) ? onClearLocation : undefined}
-      savedCity={locationControlProps?.userCity} onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
-  );
+  const place = deliveryPanel && !advanced ? {
+    showHeading: allFilters, city: cityActive, onSelectCity: onSelectDayCity,
+    onClearCity: allFilters && (cityActive || geoActive) ? onClearLocation : undefined,
+    savedCity: locationControlProps?.userCity, onNearMe, onNearMeSuccess: onCloseFilterSheet,
+  } : null;
 
   // The panel is drawn once. Home's bar is in the hero, so from lg up the panel
   // mounts under it (FilterSheet, DISCOVERY_FILTER_ANCHOR_ID); below lg FilterSheet is a bottom
   // sheet on <body> wherever it is mounted.
-  const filterSheet = (
-    <FilterSheet
-      open={filterSheetOpen}
+  const filterSheet = filterSheetOpen && (
+    <HomeFilterPanel
+      open
       onClose={onCloseFilterSheet}
       data-chip-gate="visibleAxisChips" chips={panelChips}
       title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
@@ -388,9 +390,8 @@ export function HomeProducersGrid({
       optionCountsSettled={optionCountsSettled}
       onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
       // «מתי?» leads the filter panel; the place panel holds only the place.
-      beforeGroups={allFilters && placeOptions}
-      serviceExtra={!allFilters && placeOptions}
-      whenExtra={deliveryPanel !== true && <OrderDateRow value={filters.available_on ?? ""} onChange={onWhen} showTitle={false} />}
+      place={place} placeFirst={allFilters}
+      day={deliveryPanel === true ? null : filters.available_on ?? ""} onDay={onWhen}
       align="start"
     />
   );
@@ -399,7 +400,6 @@ export function HomeProducersGrid({
   // its total is the number of businesses /producers lists.
   const unfiltered =
     filters.category.length === 0 && !filters.available_on && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
-  const categoryMapAction = !showCategoryFallback && tiles.length > 0;
   // MEH-3821: the skeleton is for the first load only. A filter change (city,
   // day, category) keeps the current results on screen, dimmed, until the new
   // set arrives — as Nielsen Norman's faceted-search guidance does. Swapping
@@ -424,14 +424,22 @@ export function HomeProducersGrid({
   // too), the grid mounts the new set in place. Reused nodes made every card
   // that changed position a layout shift under a reader scrolled into the
   // list (CLS 0.45 at 320px when 12 results became 5, spec 58).
-  const resultSetKey = JSON.stringify([filters.category, cityActive || "", Boolean(geoActive), chips || {}]);
-  const [shownSetKey, setShownSetKey] = useState(resultSetKey);
-  if (!producersLoading && shownSetKey !== resultSetKey) setShownSetKey(resultSetKey);
-  // MEH-3080: the band sits inside the grid once there is a first row to
-  // follow, and in the same slot of the skeleton before that, so it does not
-  // jump from under the list into the grid when the cards arrive.
-  const bandInGrid = !showSkeleton && !feedFailed && visibleProducers.length >= FIRST_ROW;
-  const bandInSkeleton = showSkeleton && !!afterFirstRow;
+  const resultSetKey = JSON.stringify([filters.category, cityActive || "", Boolean(geoActive), chips || {}, unfiltered]);
+  const [shownSet, setShownSet] = useState({ key: resultSetKey, unfiltered });
+  if (!producersLoading && shownSet.key !== resultSetKey) setShownSet({ key: resultSetKey, unfiltered });
+  // «עכשיו בעונה» stands inside the whole list, and in the same slot of its
+  // skeleton, so it does not jump when the cards arrive. A filtered list or a
+  // short one is not cut in the middle: the row follows it.
+  // A shelf keeps two in a row, also inside a list shown as large cards.
+  const seasonRow = seasonRowOf(inSeason).length > 0
+    ? (
+      <FollowsCardView.Provider value={false}>
+        <HomeSeasonalNow producers={inSeason} shownIds={visibleProducers.map((p) => p.id)} />
+      </FollowsCardView.Provider>
+    )
+    : null;
+  const seasonInSkeleton = showSkeleton && unfiltered;
+  const seasonInGrid = !showSkeleton && !feedFailed && shownSet.unfiltered && visibleProducers.length >= SEASON_ROW_AFTER;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
   return (
     // MEH-2712: pb-8 so the gap to the mini-map below is 56px on phones, not
@@ -557,59 +565,42 @@ export function HomeProducersGrid({
             data-home-category-overlay=""
             data-shown={showCompactCategories ? "true" : "false"}
             inert={!showCompactCategories}
-            className="absolute inset-x-0 bottom-0 bg-background py-1">
+            className="floating-fade-under absolute inset-x-0 bottom-0 bg-background py-1">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={compactChips}
+            <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
               activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
           </div>
         </div>
       )}
 
-      {/* The map: from md up the same floating pill as /producers (Sapir 15/12,
-          decision card «כפתור צף למטה במרכז»: one map pattern on every
-          discovery list, Airbnb-style), so desktop no longer has a row holding
-          only a «מפה» pill. On a phone the map is beside the search; the inline
-          pill stays only as the fallback when category tiles are unavailable. */}
-      <DiscoveryMapLink
-        href={mapKeepsScope ? scopedMapHref : "/map"}
-        label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-        testId="home-map-link"
-        floating
-      />
-      {/* The whole bar waits with the list, not only the count: left empty, its
+      {/* How many, and on a phone how to look at them (BusinessListBar.jsx). From
+          md up the count shows only on a narrowed list, and the map is the same
+          floating pill as /producers (Sapir 15/12, one map pattern on every list).
+          The whole bar waits with the list, not only the count: left empty, its
           margin (and md:min-h-11) pushed the skeleton down. */}
-      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${holdResultCount ? "flex md:min-h-11" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
-        data-home-filter-hide
-        data-testid="home-results-toolbar">
-        <div>
-          {holdResultCount && (
-            <p className={`text-sm text-fg-muted ${showResultCount ? "" : "invisible"}`} data-testid="producers-counter" aria-live="polite">
-              {/* The same sentence as /producers: the count alone once all are shown. */}
-              {visibleCount >= producersTotal
-                ? t("producers.discovery.result_count", { count: producersTotal })
-                : t("producers.discovery.showing_count", { loaded: visibleCount, total: producersTotal })}
-            </p>
-          )}
-        </div>
-          {!categoryMapAction && (
-            <span className="md:hidden">
-              <DiscoveryMapLink
-                href={mapKeepsScope ? scopedMapHref : "/map"}
-                label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-                testId="home-map-link-phone"
-              />
-            </span>
-          )}
-      </div>
+      <BusinessListBar
+        mapHref={scopedMapHref}
+        mapLabel={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+        mapTestId="home-map-link"
+        attrs={{ "data-home-filter-hide": "" }}
+        className={`max-md:-mt-5 md:mb-2 ${holdResultCount ? "md:min-h-11" : "md:hidden"}`}
+        data-testid="home-results-toolbar"
+      >
+        {producersTotal > 0 && !feedFailed && (
+          <p className={`text-sm text-fg-muted ${showSkeleton || producersLoading ? "invisible" : ""} ${showResultCount ? "" : "md:invisible"}`} data-testid="producers-counter" aria-live="polite">
+            <ListCount loaded={visibleCount} total={producersTotal} />
+          </p>
+        )}
+      </BusinessListBar>
 
       <div data-home-filter-pending data-testid="home-filter-pending">
-        <SkeletonProducerGrid count={4} />
+        <SkeletonProducerGrid followsView count={4} />
       </div>
 
       {showSkeleton ? (
         <div data-home-filter-hide>
           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
-          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={afterFirstRow} slotAfter={FIRST_ROW} />
+          <SkeletonProducerGrid followsView count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
         </div>
       ) : feedFailed ? (
         <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
@@ -646,21 +637,19 @@ export function HomeProducersGrid({
               Appending a tall row must not move cards the reader already saw.
               Result cards are visible immediately; only decorative sections
               may replay a reveal when an observer or the route remounts. */}
-          <div key={shownSetKey} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
+          <BusinessCardGrid key={shownSet.key} columns="home" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
                 {startsArrangement(visibleProducers, idx) && <ArrangementHeading className="col-span-full mt-2" />}
                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
-                {/* MEH-3080 (11/12): the trust band follows the first four
-                    businesses: one row from lg, two rows of two on a phone.
-                    By DOM position, never by CSS placement (VisualOrderGuard),
+                {/* By DOM position, never by CSS placement (VisualOrderGuard),
                     so it is drawn once and read where it is seen. */}
-                {bandInGrid && afterFirstRow && idx === FIRST_ROW - 1 && (
-                  <div className="col-span-2 lg:col-span-4" data-testid="home-trust-band">{afterFirstRow}</div>
+                {seasonInGrid && seasonRow && idx === SEASON_ROW_AFTER - 1 && (
+                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonRow}</div>
                 )}
               </Fragment>
             ))}
-          </div>
+          </BusinessCardGrid>
           {/* MEH-1645: zero results while a DAY refinement is active → suggest
               removing the day BEFORE the region fallback — the day is the
               narrowest filter, so it is the first thing to relax. */}
@@ -839,8 +828,8 @@ export function HomeProducersGrid({
           )}
         </div>
       )}
-      {/* Fewer than four businesses: the band follows the list. */}
-      {!bandInGrid && !bandInSkeleton && afterFirstRow && <div className="mt-8">{afterFirstRow}</div>}
+      {/* A filtered list, or fewer than eight businesses: the row follows it. */}
+      {!seasonInGrid && !seasonInSkeleton && seasonRow && <div className="mt-8" data-home-filter-hide>{seasonRow}</div>}
       <div className="relative" aria-hidden="true">
         <div ref={resultsEndRef} className="absolute inset-x-0 bottom-0 h-px pointer-events-none" data-testid="home-results-end" />
       </div>

@@ -237,11 +237,12 @@ function codeSentence(obj, resolveCode) {
   return typeof mapped === "string" && mapped ? mapped : null;
 }
 
-/** A 422 list: every readable `msg`, without Pydantic's own prefix.
- * @param {any[]} list @returns {string | null} */
-function validationSentence(list) {
+/** A 422 list: each error's sentence in the page's language when it carries a
+ * code (validation_messages.coded), else its `msg` without Pydantic's prefix.
+ * @param {any[]} list @param {any} resolveCode @returns {string | null} */
+function validationSentence(list, resolveCode) {
   const parts = list
-    .map((item) => (typeof item?.msg === "string" ? item.msg : ""))
+    .map((item) => codeSentence(item?.ctx ?? {}, resolveCode) ?? (typeof item?.msg === "string" ? item.msg : ""))
     .map((msg) =>
       msg.startsWith(PYDANTIC_VALUE_ERROR_PREFIX)
         ? msg.slice(PYDANTIC_VALUE_ERROR_PREFIX.length)
@@ -253,7 +254,7 @@ function validationSentence(list) {
 
 export function detailToMessage(detail, resolveCode = registeredResolver) {
   if (typeof detail === "string") return SIGN_IN_OVER.has(detail) ? null : detail || null;
-  if (Array.isArray(detail)) return validationSentence(detail);
+  if (Array.isArray(detail)) return validationSentence(detail, resolveCode);
   if (detail && typeof detail === "object") {
     const obj = /** @type {ApiErrorDetailObject} */ (detail);
     const mapped = codeSentence(obj, resolveCode);

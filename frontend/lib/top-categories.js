@@ -15,8 +15,9 @@ import "server-only";
 import { knownLocale } from "@/i18n/languages";
 import { MESSAGES } from "@/i18n/messages";
 import { catalogForCache } from "@/lib/catalog-for-cache";
+import SHARED from "@/lib/server-constants.json";
 
-const TOP_CATEGORY_COUNT = 4;
+const TOP_CATEGORY_COUNT = SHARED.top_categories_shown;
 
 /**
  * Pure: the `n` category slugs that most businesses carry, ties broken by

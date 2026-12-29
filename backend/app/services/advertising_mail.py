@@ -35,6 +35,7 @@ NEWSLETTER_ADVERTISING_VERSIONS = (
     "2026-12-footer-v7",
     "2026-12-footer-v8",
     "2026-12-footer-v9",
+    "2026-12-footer-v10",
 )
 
 

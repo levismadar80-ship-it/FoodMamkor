@@ -12,6 +12,7 @@
  */
 
 import { nationalFor } from "@/lib/phone";
+import SHARED from "@/lib/server-constants.json";
 import { localPhone } from "@/lib/product-orders";
 
 /** @typedef {{ on: boolean, name: string, phone: string, message: string }} GiftForm */
@@ -19,7 +20,6 @@ import { localPhone } from "@/lib/product-orders";
 
 export const NO_GIFT = /** @type {GiftForm} */ ({ on: false, name: "", phone: "", message: "" });
 
-const MIN_LETTERS = 2;
 const LANDLINE_DIGITS = 8;
 const MOBILE_DIGITS = 9;
 
@@ -33,14 +33,14 @@ export function giftPhoneOk(phone) {
 
 /** The first field the server would refuse, or null. @param {GiftForm} gift @returns {"name" | "phone" | null} */
 export function giftProblem(gift) {
-  if ((gift.name.match(/[א-תa-zA-Z]/g) ?? []).length < MIN_LETTERS) return "name";
+  if ((gift.name.match(/[א-תa-zA-Z]/g) ?? []).length < SHARED.order_name_min_letters) return "name";
   return giftPhoneOk(gift.phone) ? null : "phone";
 }
 
-/** Whether a gift can't be sent yet; `say` gets the order sheet's message key. @param {GiftForm | null} gift @param {(key: string) => void} say */
+/** Whether a gift can't be sent yet; `say` gets a key under `error.api`. @param {GiftForm | null} gift @param {(key: string) => void} say */
 export function giftRefused(gift, say) {
   const field = gift && giftProblem(gift);
-  if (field) say(`gift.${field}_bad`);
+  if (field) say(`order_gift_${field}`);
   return Boolean(field);
 }
 

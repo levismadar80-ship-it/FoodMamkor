@@ -219,7 +219,7 @@ export const LOC_MODAL = he.modals.location;
 export const FRIDAY_HE = he.group_buys.friday_delivery;
 export const FRIDAY_EN = en.group_buys.friday_delivery;
 
-export type Axis = { key: string; parent?: string; label: string; subtext?: string | null; group?: string; scope?: string };
+export type Axis = { key: string; parent?: string; gate?: string; label: string; subtext?: string | null; group?: string; scope?: string };
 // MEH-2748: the taxonomy holds keys only; the Hebrew label/subtext are read from
 // the same he.json the app renders (`filter_axes.<key>`).
 export const AXES = Object.fromEntries(
@@ -337,7 +337,7 @@ export function producer(
     // 3, the server cap), so P1–P3 already cover every style; censused in
     // home-01's beforeAll.
     cuisine_styles: (CUISINE_STYLE_CODES as string[]).filter((_, i) => i % 3 === n % 3),
-    // MEH-4467: each «מי משגיח» axis shows once one loaded business has that
+    // MEH-4467: each «השגחה של בד״ץ או רב» axis shows once one loaded business has that
     // body, so every row names them all; censused in home-01's beforeAll.
     kashrut_supervision: { bodies: (SUPERVISOR_CODES as string[]).map((code) => ({ code, name: code })), kosher_shown: true },
     // MEH-2131: `open_for_orders_now` is the OTHER runtime-gated axis — the sheet
@@ -486,6 +486,8 @@ export async function mockApi(
     statsDelayMs?: number;
     trending?: string[];
     search?: Record<string, unknown>;
+    /** The numbers beside the choices in «סינון» (lib/use-facet-counts.js), by API param. */
+    facets?: Record<string, number>;
   } = {},
 ): Promise<Seen> {
   const seen: Seen = { producers: [], search: [], stats: 0 };
@@ -493,9 +495,17 @@ export async function mockApi(
   // order, so the specific `/producers/<id>` handler below wins over this one.
   await page.route("**/api/producers**", (route: Route) => {
     const url = new URL(route.request().url());
+    // A business page opened from a card asks for its own reviews. The list below
+    // is no answer to that: the page read it as no reviews and took its rating
+    // away, a 134px move (CLS 0.101, PR 8337, 29/12).
+    const reviewsOf = /\/api\/producers\/([^/]+)\/reviews$/.exec(url.pathname)?.[1];
+    if (reviewsOf && !PRODUCERS.some((p) => p.id === reviewsOf)) return route.continue();
     seen.producers.push(url);
     const body = typeof list === "function" ? list(url) : list;
-    return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
+    return route.fulfill({ json: body, headers: {
+      "x-total-count": String(body.length),
+      ...(opts.facets && url.searchParams.has("facets") && { "x-facet-counts": JSON.stringify(opts.facets) }),
+    } });
   });
   await page.route(/\/api\/producers\/[0-9a-f-]{36}$/, (route: Route) => {
     const id = new URL(route.request().url()).pathname.split("/").pop();
@@ -954,10 +964,10 @@ const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 
 // MEH-2747: the rescue-bags module may sit between the grid and the map
 // (MEH-2648 puts it right after the grid); it renders null unless the pilot is
-// on for the visitor's town. ADR-046 rows 6a/6b (mobile preview, 15/12) put the
+// on for the visitor's town. ADR-046 rows 6a/6b/6d (mobile preview, 15/12) put the
 // Friday strip and the personal shelves («להזמין שוב», «המועדפים שלך», «צפית לאחרונה») after
 // the list too, with their same-height placeholders; each hides itself when
-// empty. «מה קורה» sits right above the map since 24/12/2026 (ADR-046 row 7).
+// empty. «מה קורה» sits right under the list since 28/12/2026 (ADR-046 row 6c).
 // Anything else between the two is still a stranger.
 const ALLOWED_BETWEEN = [
   "rescue-home-module",

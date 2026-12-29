@@ -19,6 +19,8 @@ from sqlalchemy import false, or_
 
 from app.market import MARKET
 from app.models.product_orders import ProductOrder
+from app.utils.hebrew_search import sign_spellings
+from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 SEARCH_MIN = 2
@@ -27,7 +29,8 @@ SEARCH_MAX = 60
 PHONE_MIN_DIGITS = 3
 
 _NON_DIGIT = re.compile(r"\D")
-_SPACES = re.compile(r"\s+")
+# A dash of any kind: a number copied from a contact card or a document.
+_NOT_PHONE = re.compile(r"[^\d\s+()\-\u05be\u2010-\u2015\u2212]")
 
 
 def _phone_digits(raw: str) -> str | None:
@@ -37,7 +40,7 @@ def _phone_digits(raw: str) -> str | None:
     market's calling code (MEH-4444: `app.market`).
     """
     code = MARKET.phone_country_code
-    if re.search(r"[^\d\s+()\-]", raw):
+    if _NOT_PHONE.search(raw):
         return None
     digits = _NON_DIGIT.sub("", raw)
     if len(digits) < PHONE_MIN_DIGITS:
@@ -52,7 +55,7 @@ def _phone_digits(raw: str) -> str | None:
 
 def matching_orders(query: Any, raw: str) -> Any:
     """`query` narrowed to orders whose name or phone holds `raw`."""
-    text = _SPACES.sub(" ", raw).strip()
+    text = search_text(raw)
     if len(text) < SEARCH_MIN:
         # Blank padding would make "%%", every order: a search for nothing finds nothing.
         return query.filter(false())
@@ -65,10 +68,15 @@ def matching_orders(query: Any, raw: str) -> Any:
                 ProductOrder.gift_recipient_phone.like(f"%{digits}%"),  # MEH-4876
             )
         )
-    name = f"%{escape_like(text)}%"
     return query.filter(
         or_(
-            ProductOrder.customer_name.ilike(name, escape=LIKE_ESCAPE),
-            ProductOrder.gift_recipient_name.ilike(name, escape=LIKE_ESCAPE),
+            *(
+                column.ilike(f"%{escape_like(spelling)}%", escape=LIKE_ESCAPE)
+                for column in (
+                    ProductOrder.customer_name,
+                    ProductOrder.gift_recipient_name,
+                )
+                for spelling in sign_spellings(text)
+            )
         )
     )

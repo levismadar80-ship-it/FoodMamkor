@@ -35,6 +35,7 @@ from app.services.producer_listing import is_business  # MEH-2459
 from app.services.producer_queries import attach_badge_fields
 from app.utils.clock import business_days_waiting, israel_now
 from app.utils.pii import mask_phone
+from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 
@@ -195,6 +196,7 @@ def admin_producer_list(
         q = q.filter(Producer.status == status)
     else:
         q = q.filter(Producer.status != "draft")
+    search = search_text(search)
     if search:
         # F13 (MEH-1188): escape LIKE metacharacters so a user-supplied % / _
         # matches literally instead of acting as a wildcard (same class as F1).

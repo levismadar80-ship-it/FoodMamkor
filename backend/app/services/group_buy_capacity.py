@@ -27,6 +27,7 @@ from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
 from app.rate_limit import TOO_MANY_TODAY, budget_left, within_budget
 from app.services import own_business  # MEH-3691
 from app.services.business_owner import owner_email
+from app.services.buyer_language import CustomerEmail
 from app.services.group_buy_notifications import (
     send_late_joiner_to_producer,
     send_waitlist_place,
@@ -275,17 +276,13 @@ def offer_freed_place(
         if row is None:
             break
         skip.add(row.id)
-        email = (
-            db.query(User.email)
-            .filter(User.id == row.user_id, User.email_verified.is_(True))
-            .scalar()
-        )
-        if not email:
+        member = db.get(User, row.user_id)
+        if member is None or not member.email or not member.email_verified:
             continue  # an offer to nobody is not spent
         row.offered_at = utc_now()  # type: ignore[assignment]
         background_tasks.add_task(
             send_waitlist_place,
-            str(email),
+            CustomerEmail(member.email, member.locale),
             str(gb.title),
             str(gb.id),
             test_cause=bool(gb.producer and gb.producer.is_test),

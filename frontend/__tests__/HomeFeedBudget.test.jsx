@@ -246,10 +246,11 @@ describe("the grid's labels say how many", () => {
   }
 
   it("the button names the cards it adds; the counter names the total", async () => {
-    // The counter answers a filter (15/12, preview direction): the plain feed
-    // carries none, a filtered one names its total.
+    // From md up the counter answers a filter (15/12, preview direction); on a
+    // phone the line above the list always has it (28/12).
     const { unmount } = await renderGrid();
-    expect(screen.queryByTestId("producers-counter")).toBeNull();
+    expect(screen.getByTestId("home-results-toolbar")).toHaveClass("md:hidden");
+    expect(screen.getByTestId("home-results-toolbar").textContent).toContain(`"total":34`);
     unmount();
     await renderGrid({ chips: { has_delivery: true } });
     expect(screen.getByTestId("producers-counter").textContent).toContain(`"total":34`);

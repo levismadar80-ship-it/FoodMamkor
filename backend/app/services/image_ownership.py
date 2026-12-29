@@ -10,7 +10,8 @@ Does NOT: destroy anything (cloudinary_utils.destroy_image, which also skips an
           were already on the row (grandfathered, so old rows still save).
 Related:  backend/app/routers/upload.py (folder_for), services/image_refs.py
           (the column registry), tests/test_meh3247_own_uploads_only.py.
-History:  MEH-4254 (is_own_upload, strict, for the package-stamp photo).
+History:  MEH-4837 (photos of people in our own R2 bucket).
+          MEH-4254 (is_own_upload, strict, for the package-stamp photo).
           MEH-3247 part 2 (grill B2 follow-up). Folder ownership instead of an
           upload ledger: no migration, and the URL path IS the asset, so a URL
           in your own folder can only point at your own upload.
@@ -28,6 +29,8 @@ from fastapi import HTTPException
 
 from app.cloudinary_utils import UPLOADS_NAMESPACE, extract_public_id
 from app.config import settings
+from app.market import MARKET
+from app.services import people_photos  # MEH-4837
 
 # Every upload lives under this namespace.
 OUR_NAMESPACE = UPLOADS_NAMESPACE
@@ -91,18 +94,43 @@ def _is_owned(pid: str, owned: tuple[str, ...]) -> bool:
     return False
 
 
+def _folded(url: str) -> str:
+    """The address as a browser may read it. Reviewer (rule 5a):
+    `res.cloudinar%79.com` and a full-width `ｃ` both resolve to
+    res.cloudinary.com, and a browser drops tabs, newlines and invisible
+    characters from a host name (MEH-4837), so only visible ASCII is left."""
+    text = unicodedata.normalize("NFKC", unquote(unquote(url))).casefold()
+    text = text.replace("\u3002", ".")
+    return "".join(c for c in text if "!" <= c <= "~")
+
+
 def _mentions_cloudinary(url: str) -> bool:
-    # Reviewer (rule 5a): `res.cloudinar%79.com` and a full-width `ｃ` both
-    # resolve to res.cloudinary.com in a browser, so decode and fold first.
-    folded = unicodedata.normalize("NFKC", unquote(unquote(url))).casefold()
-    return "cloudinary" in folded
+    return "cloudinary" in _folded(url)
 
 
-def is_allowed_new_url(user: Any, url: object) -> bool:
+def _mentions_people_photo(url: str) -> bool:
+    folded = _folded(url)
+    return f"img.{MARKET.site_domain}" in folded and "people" in folded
+
+
+def is_own_person_photo(user: Any, url: object, kind: str) -> bool:
+    """MEH-4837: exactly a photo she uploaded, of this kind
+    (people_photos.KINDS), in our R2 bucket."""
+    pid = people_photos.photo_id(url)
+    folder = f"{people_photos.PREFIX}{kind}/{owner_key(user.id)}/"
+    return pid is not None and pid.startswith(folder)
+
+
+def is_allowed_new_url(user: Any, url: object, kind: str | None = None) -> bool:
+    if isinstance(url, str) and _mentions_people_photo(url):
+        # Only hers, and only in the field of its kind: a photo of a person
+        # never moves to a gallery or a product.
+        return kind is not None and is_own_person_photo(user, url, kind)
     if not isinstance(url, str) or not _mentions_cloudinary(url):
         return True  # not a Cloudinary asset: today's behaviour
     match = _CANONICAL.match(url)
-    if match is None:
+    # MEH-4839: a new photo of a person (`kind`) is never on Cloudinary.
+    if kind is not None or match is None:
         return False
     pid = match.group("pid")
     # Reviewer (rule 5a): a leading transformation (`q_auto/`, `t_thumb/`)
@@ -183,15 +211,18 @@ def _as_list(value: object) -> list[object]:
     return [value]
 
 
-def assert_own_new_images(user: Any, new: object, old: object = None) -> None:
+def assert_own_new_images(
+    user: Any, new: object, old: object = None, *, kind: str | None = None
+) -> None:
     """403 if `new` adds a Cloudinary URL the caller did not upload.
 
     `new` / `old` are a URL, a list of URLs, or None. URLs already in `old`
-    pass unchecked (grandfathered). Admins may store any URL.
+    pass unchecked (grandfathered). Admins may store any URL. `kind`: the field
+    holds photos of people of this kind (people_photos.KINDS).
     """
     if getattr(user, "role", None) == "admin":
         return
     previous = set(_as_list(old))
     added: Iterable[object] = (u for u in _as_list(new) if u not in previous)
-    if not all(is_allowed_new_url(user, url) for url in added):
+    if not all(is_allowed_new_url(user, url, kind) for url in added):
         raise _not_hers()

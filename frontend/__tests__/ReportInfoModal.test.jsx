@@ -13,7 +13,7 @@ vi.mock("next-intl", () => ({
       title: "עדכון פרטים",
       placeholder: "מה לא מדויק? שעות, טלפון, כתובת. כל פרט עוזר",
       email_label: "מייל לעדכון חוזר (לא חובה)",
-      submit: "שליחה",
+      submit: "שליחת העדכון",
       submit_loading: "בשליחה…",
       close: "סגרו",
       "toasts.success": "תודה, נבדוק תוך 3 ימי עסקים",
@@ -203,7 +203,7 @@ describe("the page draws the window only while it is open (MEH-4467)", () => {
     const { unmount: closeFirst } = open();
     type("סגורים בשישי");
     showToast.success.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "שליחה" }));
+    fireEvent.click(screen.getByRole("button", { name: "שליחת העדכון" }));
     await waitFor(() => expect(showToast.success).toHaveBeenCalled());
     closeFirst();
     open();

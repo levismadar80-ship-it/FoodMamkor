@@ -10,10 +10,11 @@ Does NOT: change an order. Does NOT send the link: the owner sends it herself.
           Does NOT show the buyer's note, email or other orders to anyone, or
           a phone, surname or address to a pickup host (Sapir 2/12: the host
           sees first name, code and quantity; the driver name, phone and
-          address).
+          address, and since 27/12 the code too, so the buyer's «tell the
+          code to whoever brings it» holds).
 Related:  routers/order_handover.py, services/order_places.py (the label the
           owner sees), frontend/lib/order-day.js groupDay (the same split)
-History:  MEH-4232 (creation, 22/12/2026)
+History:  MEH-4232 (creation, 22/12/2026); MEH-4467 (the driver sees the code, 27/12)
 
 The link dies 24 hours after the last handover on the list. The rows are read
 live on each open, so a cancelled, handed or erased order is off the list at
@@ -229,6 +230,9 @@ def _holder_view(
             for line in order.items
         ],
         "is_custom": bool(order.is_custom),
+        # The site sends no code to a buyer whose order the business typed
+        # in, so neither the host nor the driver may ask her for one.
+        "pickup_code": None if order.source == "owner" else order.pickup_code,
         "guests": order.guests,
         "collect_agorot": collect,
         "collect_is_estimate": estimate,
@@ -237,9 +241,6 @@ def _holder_view(
         return {
             **shared,
             "customer_name": first_name(order),
-            # The site sends no code to a buyer whose order the business typed
-            # in, so the host must not ask her for one.
-            "pickup_code": None if order.source == "owner" else order.pickup_code,
         }
     return {
         **shared,

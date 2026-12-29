@@ -12,6 +12,7 @@ import zlib
 import json
 import socket
 import threading
+import time
 
 import httpx
 import pytest
@@ -138,6 +139,79 @@ def test_opening_hours_from_specification_and_from_text() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("opens", "closes", "kept"),
+    [
+        ("00:00", "00:00", False),
+        ("00:00:00", "00:00", False),
+        ("09:00", "09:00", False),
+        ("00:00", "23:59", True),
+        ("00:00", "24:00", True),
+    ],
+)
+def test_a_day_that_opens_and_closes_at_once_is_closed(opens, closes, kept) -> None:
+    """schema.org writes a closed day as 00:00-00:00; read as hours it marked
+    the business open on Shabbat."""
+    node = {
+        "@type": "Bakery",
+        "name": "מאפייה",
+        "openingHoursSpecification": [
+            {"dayOfWeek": "Friday", "opens": "07:00", "closes": "13:00"},
+            {"dayOfWeek": "Saturday", "opens": opens, "closes": closes},
+        ],
+        "openingHours": ["Su 08:00-14:00", f"Sa {opens}-{closes}"],
+    }
+    hours = read_html("https://example.co.il/", _ld(node)).value("opening_hours")
+    assert "Friday 07:00-13:00" in hours and "Su 08:00-14:00" in hours
+    assert [h for h in hours if h.startswith("Sa")] == (
+        [f"Saturday {opens}-{closes}", f"Sa {opens}-{closes}"] if kept else []
+    )
+
+
+@pytest.mark.parametrize(
+    ("opens", "closes", "line"),
+    [
+        ("8:00 AM", "8:00 PM", "Friday 8:00 AM-8:00 PM"),
+        ("2026-01-01T08:00:00", "2026-01-01T20:00:00", "Friday 08:00-20:00"),
+        ("08:00:00+02:00", "20:00:00+02:00", "Friday 08:00-20:00"),
+        ("0:00", "00:00", None),
+        ("2026-01-01T06:00:00Z", "2026-01-01T18:00:00Z", None),
+    ],
+)
+def test_an_open_day_is_not_read_as_closed(opens, closes, line) -> None:
+    spec = {"dayOfWeek": "Friday", "opens": opens, "closes": closes}
+    node = {"@type": "Bakery", "name": "מאפייה", "openingHoursSpecification": spec}
+    hours = read_html("https://example.co.il/", _ld(node)).value("opening_hours")
+    assert (hours or []) == ([line] if line else [])
+
+
+def test_a_page_of_long_hours_text_is_read_quickly() -> None:
+    """The closed-day pattern went over a long line again from every letter:
+    one page held the server for hours."""
+    node = {
+        "@type": "Bakery",
+        "name": "מאפייה",
+        "openingHours": ["a" * 60_000] * 60 + ["Sa 0:00-00:00"],
+    }
+    started = time.monotonic()
+    read_html("https://example.co.il/", _ld(node))
+    assert time.monotonic() - started < 2
+
+
+def test_a_closed_day_leaves_the_open_days_written_beside_it() -> None:
+    texts = [
+        "Mo-Fr 08:00-16:00, Sa 00:00-00:00",
+        "Sa,Su 00:00-00:00; Fr 07:00-13:00",
+        "Fr 08:00-12:00 Sa 00:00-00:00",
+    ]
+    node = {"@type": "Bakery", "name": "מאפייה", "openingHours": texts}
+    assert read_html("https://example.co.il/", _ld(node)).value("opening_hours") == [
+        "Mo-Fr 08:00-16:00",
+        "Fr 07:00-13:00",
+        "Fr 08:00-12:00",
+    ]
+
+
 def test_a_street_address_and_a_product_with_its_own_offer() -> None:
     nodes = [
         {"@type": "WebSite", "name": "not the business"},
@@ -195,7 +269,7 @@ def test_a_platforms_own_organization_node_does_not_name_the_business() -> None:
     # Shaped on nuna-rest.co.il (21/12/2026), a restaurant on QuickFood: the
     # page's only Organization node is the platform's, og:site_name is hers.
     html = (
-        '<title>נונה · הזמנות אונליין · QuickFood</title>'
+        "<title>נונה · הזמנות אונליין · QuickFood</title>"
         '<meta property="og:site_name" content="נונה">'
         + _ld({"@type": "Organization", "name": "QuickFood", "telephone": "035550000"})
     )

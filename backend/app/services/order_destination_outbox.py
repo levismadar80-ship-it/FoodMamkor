@@ -37,6 +37,7 @@ ends the row `skipped`.
 
 import logging
 from datetime import datetime
+from types import ModuleType
 from uuid import UUID
 
 from sqlalchemy import or_, select, update
@@ -56,6 +57,7 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services.business_owner import owner_account
+from app.services import product_order_copy as hebrew
 from app.services import product_order_business_text as business_text
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as owner_lane
@@ -269,7 +271,7 @@ _PARCEL_TEMPLATES: dict[type[wt.WhatsAppTemplate], type[wt.WhatsAppTemplate]] = 
 
 
 def by_fulfilment(
-    order: ProductOrder, template: wt.WhatsAppTemplate
+    order: ProductOrder, template: wt.WhatsAppTemplate, words: ModuleType = hebrew
 ) -> tuple[wt.WhatsAppTemplate, tuple[wt.WhatsAppTemplate, ...]]:
     """The template to send first, and the ones to fall back on. A parcel's
     slot is stored as 08:00–20:00, which is no hour to tell anyone; the text
@@ -278,7 +280,7 @@ def by_fulfilment(
     parcel = _PARCEL_TEMPLATES.get(type(template))
     if parcel is None or not facts._shipping(order):
         return template, ()
-    values = {**template.model_dump(), "day": facts._day(order.slot_start)}
+    values = {**template.model_dump(), "day": facts._day(order.slot_start, words)}
     fields = {key: values[key] for key in parcel.model_fields}
     return parcel(**fields), (template,)
 

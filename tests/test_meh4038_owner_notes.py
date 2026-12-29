@@ -21,6 +21,7 @@ from app.models.product_orders import (
     ProductOrder,
 )
 from app.services import product_order_outbox as outbox
+from app.services.product_order_actions import NOT_FOUND_DETAIL
 from app.services.product_order_create import status_token_for, token_hash
 from app.services.product_order_privacy import release_buyer_orders
 from app.services.product_order_views import buyer_view
@@ -87,9 +88,8 @@ def test_another_business_cannot_note_or_read_the_order(client, db, flag_on):
     order = stored_order(db, shop, "confirmed", owner_note=SECRET)
     res = _order_note(client, other, order, "שלי עכשיו")
     assert res.status_code == 404
-    assert "detail" in res.json() and any(
-        "֐" <= ch <= "׿" for ch in res.json()["detail"]
-    )
+    assert res.json()["detail"] == NOT_FOUND_DETAIL
+    assert SECRET not in res.text
     db.expire_all()
     assert db.get(ProductOrder, order.id).owner_note == SECRET
     assert client.get(ORDERS, headers=other.headers).json()["orders"] == []

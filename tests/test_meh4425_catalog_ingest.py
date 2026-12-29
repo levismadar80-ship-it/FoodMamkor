@@ -19,6 +19,7 @@ from app.services.catalog_ingest import (
     ingest_snapshot,
     record_failure,
 )
+from app.services.catalog_sources import parse_csv
 from app.services.owner_products import apply_product_update, mark_owner_edits
 from app.services.product_order_sold_out import sold_out_for_day
 from conftest import auth_header, make_producer, make_user
@@ -604,3 +605,98 @@ def test_too_many_unread_rows_mark_nothing_as_gone(db):
     assert {k: p.in_stock for k, p in _products(db, c).items()} == {
         "s0": True, "s1": True, "s2": True
     }
+
+
+def _hand_restock(db, c, ext):
+    product = _products(db, c)[ext]
+    mark_owner_edits(product, {"in_stock": True})
+    product.in_stock = True
+    db.commit()
+    assert "in_stock" in product.owner_edited_fields
+
+
+def _sheet(without=None):
+    # Ten rows, so one missing stays above the 70% shrink guard.
+    return [
+        SourceItem(f"s{i}", f"לחם {i}", "30", in_stock=None)
+        for i in range(10)
+        if f"s{i}" != without
+    ]
+
+
+def test_a_hand_restocked_product_leaves_with_its_row(db):
+    # MEH-4425 follow-up: «חזר למלאי» by hand, then the row is deleted from
+    # the sheet. The row going away is newer, so it is no longer on sale.
+    c = _conn(db)
+    ingest_snapshot(db, c, _sheet(), NOW)
+    _publish(db, c)
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    _hand_restock(db, c, "s1")
+    ingest_snapshot(db, c, _sheet(without="s1"), NOW + timedelta(hours=1))
+    got = _products(db, c)["s1"]
+    assert got.in_stock is False
+    assert "in_stock" not in (got.owner_edited_fields or [])
+
+
+def test_a_product_put_on_sale_after_it_left_the_sheet_stays(db):
+    # Already gone (no hash), and the owner sells it anyway: that is hers.
+    c = _conn(db)
+    ingest_snapshot(db, c, _sheet(), NOW)
+    _publish(db, c)
+    rest = _sheet(without="s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=1))
+    assert _products(db, c)["s1"].in_stock is False
+    _hand_restock(db, c, "s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=2))
+    assert _products(db, c)["s1"].in_stock is True
+
+
+def test_hand_restocked_after_the_row_left_stays_on_sale(db):
+    # Review of the first commit: sold out, then the row is deleted, then a
+    # sync, then «חזר למלאי». Her click is newer than the row going away.
+    c = _conn(db)
+    ingest_snapshot(db, c, _sheet(), NOW)
+    _publish(db, c)
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    rest = _sheet(without="s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=1))
+    _hand_restock(db, c, "s1")
+    ingest_snapshot(db, c, rest, NOW + timedelta(hours=2))
+    assert _products(db, c)["s1"].in_stock is True
+
+
+def _csv(rows):
+    return parse_csv(("מקט,שם,במלאי\n" + "".join(rows)).encode()).items
+
+
+def test_an_unknown_stock_word_keeps_a_sold_out_product_sold_out(db):
+    c = _conn(db)
+    sheet = [f"s{i},לחם {i},כן\n" for i in range(10)]
+    ingest_snapshot(db, c, _csv(sheet), NOW)
+    _publish(db, c)
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    sheet[1] = "s1,לחם 1,אולי\n"
+    ingest_snapshot(db, c, _csv(sheet), NOW + timedelta(hours=1))
+    got = _products(db, c)
+    assert got["s1"].in_stock is False and got["s0"].in_stock is True
+
+
+def test_an_unknown_stock_word_does_not_bring_a_gone_product_back(db):
+    c = _conn(db)
+    sheet = [f"s{i},לחם {i},כן\n" for i in range(10)]
+    ingest_snapshot(db, c, _csv(sheet), NOW)
+    _publish(db, c)
+    ingest_snapshot(db, c, _csv(sheet[:1] + sheet[2:]), NOW + timedelta(hours=1))
+    assert _products(db, c)["s1"].in_stock is False
+    sheet[1] = "s1,לחם 1,אולי\n"
+    ingest_snapshot(db, c, _csv(sheet), NOW + timedelta(hours=2))
+    assert _products(db, c)["s1"].in_stock is False
+
+
+def test_a_new_row_with_an_unknown_stock_word_is_not_on_sale(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _csv(["s0,לחם,אולי\n"]), NOW)
+    assert _products(db, c)["s0"].in_stock is False

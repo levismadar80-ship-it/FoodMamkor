@@ -26,11 +26,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from html import escape as html_escape
+from types import ModuleType
 from typing import NamedTuple
 
-from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE
+from app.services.buyer_language import (
+    booking_words,
+    email_language,
+    language_site_url,
+)
+from app.services.email_branding import BRAND, MUTED
 from app.services.email import send_email
-from app.services.email_layout import BRAND, button_table, frame, greeting_html
+from app.services.email_layout import button_table, frame, greeting_html
 
 
 class Mail(NamedTuple):
@@ -55,12 +62,12 @@ def _shell(heading: str, rows_html: str, button_html: str = "") -> str:
 # MEH-4467 (Fable's check, 24/12/2026): every email to a customer opens with
 # the same greeting, quotes a name in «…», and has at most one filled button,
 # named after where it goes.
-GREETING = "שלום,"
-
-
-def customer_shell(heading: str, rows_html: str, button_html: str = "") -> str:
-    """The shared frame with the greeting above the text."""
-    return frame(heading, greeting_html(GREETING) + rows_html, button_html)
+def customer_shell(
+    heading: str, rows_html: str, button_html: str = "", lang: str = DEFAULT_LANGUAGE
+) -> str:
+    """The shared frame with the greeting above the text, in the reader's language."""
+    hello = greeting_html(booking_words(lang).GREETING)
+    return frame(heading, hello + rows_html, button_html, lang=lang)
 
 
 def linked_name(sentence: str, name: str, url: str) -> str:
@@ -76,19 +83,14 @@ def linked_name(sentence: str, name: str, url: str) -> str:
     )
 
 
-# MEH-4337 (Sapir 06/12): a sign-up email does not invite a cancel. The link
-# stays (the page behind it only cancels), as a quiet line at the end, not a
-# button.
-CANCEL_LABEL = "ביטול ההרשמה"
-LEAVE_LABEL = "יציאה מרשימת ההמתנה"
 OWNER_LIST_LABEL = "לרשימת הנרשמים"
 
 
-def _quiet_link(url: str, label: str = CANCEL_LABEL) -> str:
+def _quiet_link(url: str, label: str) -> str:
     e = html_escape
     return (
         '<tr><td style="padding:6px 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(url)}" style="color:#4B4840;text-decoration:underline;">'
+        f'<a href="{e(url)}" style="color:{MUTED};text-decoration:underline;">'
         f"{e(label)}</a></td></tr>"
     )
 
@@ -105,24 +107,25 @@ def _is_event(item_url: str) -> bool:
     return "/events/" in item_url
 
 
-def _page_label(item_url: str) -> str:
-    """The words the cancel page uses (he.json registration.cancel.back_*)."""
-    return "לדף האירוע" if _is_event(item_url) else "לדף הסדנה"
+def _page_label(item_url: str, words: ModuleType) -> str:
+    label = words.TO_EVENT if _is_event(item_url) else words.TO_WORKSHOP
+    return str(label)
 
 
-COURSE_LABEL = "לדף הקורס"
+def _page_button(item_url: str, words: ModuleType) -> str:
+    return _button(item_url, _page_label(item_url, words)) if item_url else ""
 
 
-def _page_button(item_url: str) -> str:
-    return _button(item_url, _page_label(item_url), primary=True) if item_url else ""
+def _event_page_line(item_url: str, words: ModuleType) -> str:
+    return f"{_page_label(item_url, words)}: {item_url}\n" if item_url else ""
 
 
-def _more(item_url: str) -> tuple[str, str]:
+def _more(item_url: str, locale: str) -> tuple[str, str]:
     """Where to look next when the one she signed up for is off: (label, url)."""
-    base = settings.frontend_url
+    base, words = language_site_url(locale), booking_words(locale)
     if _is_event(item_url):
-        return "לאירועים נוספים", f"{base}/events"
-    return "לסדנאות נוספות", f"{base}/experiences"
+        return words.MORE_EVENTS, f"{base}/events"
+    return words.MORE_WORKSHOPS, f"{base}/experiences"
 
 
 @dataclass(frozen=True)
@@ -138,34 +141,30 @@ class VisitorEmail:
     cancel_url: str
     # MEH-4467: who sells, on a paid sign-up only (seller_details.seller_line).
     seller: str = ""
+    # MEH-4467: the language she reads. Every text above is already in it.
+    locale: str = DEFAULT_LANGUAGE
 
 
 def compose_visitor_confirmation(m: VisitorEmail) -> Mail:
-    title = _one_line(m.title)
-    subject = f"ההרשמה ל«{title}» נקלטה"
-    when = m.date_text + (f", {m.time_text}" if m.time_text else "")
-    lines = [
-        ("מתי", when),
-        ("איפה", m.place),
-        ("בית העסק", m.host_name),
-    ]
-    lines = [(k, v) for k, v in lines if v]
-
+    words = booking_words(m.locale)
+    subject = words.SIGNUP_RECEIVED_SUBJECT.format(title=_one_line(m.title))
+    rows = _rows(m, words)
     body = (
-        f"{subject}\n\n{GREETING}\n"
-        + "\n".join(f"{k}: {v}" for k, v in lines)
-        + f"\n\n{_page_label(m.item_url)}: {m.item_url}\n"
-        f"ביטול ההרשמה: {m.cancel_url}\n\n"
+        f"{subject}\n\n{words.GREETING}\n{_rows_text(rows)}\n\n"
+        f"{_event_page_line(m.item_url, words)}"
+        f"{words.SIGNUP_CANCEL}: {m.cancel_url}\n\n"
         + (f"{m.seller}\n\n" if m.seller else "")
-        + "צוות מהמקור"
+        + words.TEAM
     )
-
-    e = html_escape
-    rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
+    rows_html = _rows_html(rows)
     if m.seller:
-        rows_html += f"<br><br>\n{e(m.seller)}"
+        rows_html += f"<br><br>\n{html_escape(m.seller)}"
     html = customer_shell(
-        e(subject), rows_html, _page_button(m.item_url) + _quiet_link(m.cancel_url)
+        html_escape(subject),
+        rows_html,
+        _page_button(m.item_url, words)
+        + _quiet_link(m.cancel_url, words.SIGNUP_CANCEL),
+        lang=m.locale,
     )
     return Mail(subject, body, html)
 
@@ -298,33 +297,38 @@ class RegistrantEmail:
     was: str = ""  # MEH-4467: the day and hour before a move, for the «moved» email
     # MEH-4467: what else the same edit changed, as (label, «new (במקום old)»).
     changes: tuple[tuple[str, str], ...] = ()
+    # MEH-4467: the language she reads. Every text above is already in it.
+    locale: str = DEFAULT_LANGUAGE
 
 
-def _on(date_text: str, prefix: str) -> str:
+def _with_day(sentence: str, day: str) -> str:
     """« ביום שישי, 08.01.2027» — or nothing for a recurring item, whose stored date is its
     long-past first occasion (MEH-2871). Removes words, adds none."""
-    return f" {prefix}{date_text}" if date_text else ""
+    return sentence.format(day=day) if day else ""
 
 
 def send_registrant_delisted(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
     """The site took the business off, so its sign-ups were cancelled."""
+    words = booking_words(m.locale)
     title = _one_line(m.title)
-    host = _one_line(m.host_name)
-    subject = f"ההרשמה ל«{title}» בוטלה"
     lines = [
-        f"בית העסק {host} כבר לא מופיע במהמקור, ולכן ההרשמה שלכם "
-        f"ל«{title}»{_on(m.date_text, 'ב')} בוטלה.",
-        "אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.",
+        words.SIGNUP_DELISTED.format(
+            host=_one_line(m.host_name),
+            title=title,
+            on_day=_with_day(words.SIGNUP_ON_DAY, m.date_text),
+        ),
+        words.DELISTED_GO_ON,
     ]
     _send_lines(
         to,
-        subject,
+        words.SIGNUP_CANCELLED_SUBJECT.format(title=title),
         lines,
+        m.locale,
         kind="registration_dropped",
         test_cause=test_cause,
-        button=_more(m.item_url),
+        button=_more(m.item_url, m.locale),
     )
 
 
@@ -332,22 +336,26 @@ def send_registrant_cancelled(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
     """The business cancelled or deleted the event, so the sign-up went with it."""
+    words = booking_words(m.locale)
     title = _one_line(m.title)
     host = _one_line(m.host_name)
-    subject = f"«{title}» בוטל"
     lines = [
-        f"{host} ביטלו את «{title}»{_on(m.date_text, 'שתוכנן ל')}, ולכן ההרשמה שלכם "
-        "בוטלה. אין צורך להגיע.",
-        f"לשאלות אפשר לפנות ישירות ל{host}.",
+        words.ITEM_CANCELLED.format(
+            host=host,
+            title=title,
+            planned_for=_with_day(words.SIGNUP_PLANNED_FOR, m.date_text),
+        ),
+        words.ASK_HOST.format(host=host),
     ]
     _send_lines(
         to,
-        subject,
+        words.ITEM_CANCELLED_SUBJECT.format(title=title),
         lines,
+        m.locale,
         kind="registration_dropped",
         test_cause=test_cause,
         contact=(host, m.host_url),
-        button=_more(m.item_url),
+        button=_more(m.item_url, m.locale),
     )
 
 
@@ -355,32 +363,20 @@ def send_registrant_moved(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
     """The business moved the date or time; the sign-up stays."""
-    title = _one_line(m.title)
-    host = _one_line(m.host_name)
-    subject = f"המועד של «{title}» השתנה"
-    when = m.date_text + (f", {m.time_text}" if m.time_text else "")
-    when += f" (במקום {m.was})" if when and m.was else ""
-    facts = {"המועד החדש": when, "איפה": m.place} | dict(m.changes)
-    rows = [(k, _one_line(v)) for k, v in facts.items() if v]
-    intro = f"{host} שינו את המועד."
-    outro = "ההרשמה שלכם נשארת בתוקף."
-    body = (
-        f"{subject}\n\n{GREETING}\n{intro}\n"
-        + "\n".join(f"{k}: {v}" for k, v in rows)
-        + f"\n\n{outro}\n"
-        + (f"{_page_label(m.item_url)}: {m.item_url}\n" if m.item_url else "")
-        + f"{CANCEL_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
-    )
-    e = html_escape
-    rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
-        f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
-    )
-    rows_html += f"<br><br>\n{e(outro)}"
-    html = customer_shell(
-        e(subject), rows_html, _page_button(m.item_url) + _quiet_link(m.cancel_url)
-    )
-    send_email(
-        to, subject, body, html=html, test_cause=test_cause, kind="registration_moved"
+    words = booking_words(m.locale)
+    when = _event_when(m)
+    if when and m.was:
+        when = words.SIGNUP_INSTEAD.format(new=when, old=m.was)
+    facts = {words.ITEM_MOVED_WHEN: when, words.PLACE: m.place} | dict(m.changes)
+    _send_rows(
+        to,
+        words.ITEM_MOVED_SUBJECT.format(title=_one_line(m.title)),
+        m,
+        [(k, _one_line(v)) for k, v in facts.items() if v],
+        intro=words.ITEM_MOVED.format(host=_one_line(m.host_name)),
+        outro=words.SIGNUP_STANDS,
+        kind="registration_moved",
+        test_cause=test_cause,
     )
 
 
@@ -396,32 +392,36 @@ def send_registrant_course_changed(
     which ``send_registrant_moved`` covers); the sign-up for the whole course
     stays. ``meetings`` is the new list, already formatted, each changed line
     saying what it replaces; ``dropped`` the ones that are off (MEH-4467)."""
-    title = _one_line(m.title)
-    host = _one_line(m.host_name)
-    subject = f"המפגשים של «{title}» השתנו"
-    intro = f"{host} עדכנו את הקורס. אלה המפגשים עכשיו:"
-    rows = [f"מפגש {i}: {when}" for i, when in enumerate(meetings, 1)]
+    words = booking_words(m.locale)
+    subject = words.COURSE_CHANGED_SUBJECT.format(title=_one_line(m.title))
+    intro = words.COURSE_CHANGED.format(host=_one_line(m.host_name))
+    rows = [
+        words.COURSE_MEETING.format(number=i, when=when)
+        for i, when in enumerate(meetings, 1)
+    ]
     if dropped:
-        word = "מפגש שבוטל" if len(dropped) == 1 else "מפגשים שבוטלו"
+        one = len(dropped) == 1
+        word = words.COURSE_DROPPED_ONE if one else words.COURSE_DROPPED_MANY
         rows.append(f"{word}: {'; '.join(dropped)}")
-    facts = {"איפה": m.place} | dict(m.changes)
+    facts = {words.PLACE: m.place} | dict(m.changes)
     rows += [f"{k}: {_one_line(v)}" for k, v in facts.items() if v]
-    outro = "ההרשמה שלכם לקורס נשארת בתוקף."
+    outro = words.COURSE_SIGNUP_STANDS
     body = (
-        f"{subject}\n\n{GREETING}\n{intro}\n"
+        f"{subject}\n\n{words.GREETING}\n{intro}\n"
         + "\n".join(rows)
         + f"\n\n{outro}\n"
-        + (f"{COURSE_LABEL}: {m.item_url}\n" if m.item_url else "")
-        + f"{CANCEL_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
+        + (f"{words.TO_COURSE}: {m.item_url}\n" if m.item_url else "")
+        + f"{words.SIGNUP_CANCEL}: {m.cancel_url}\n\n{words.TEAM}"
     )
     e = html_escape
-    course_button = (
-        _button(m.item_url, COURSE_LABEL, primary=True) if m.item_url else ""
-    )
+    course_button = _button(m.item_url, words.TO_COURSE) if m.item_url else ""
     rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(e(r) for r in rows)
     rows_html += f"<br><br>\n{e(outro)}"
     html = customer_shell(
-        e(subject), rows_html, course_button + _quiet_link(m.cancel_url)
+        e(subject),
+        rows_html,
+        course_button + _quiet_link(m.cancel_url, words.SIGNUP_CANCEL),
+        lang=m.locale,
     )
     send_email(
         to, subject, body, html=html, test_cause=test_cause, kind="registration_moved"
@@ -433,34 +433,16 @@ def send_registration_reminder(
 ) -> None:
     """MEH-3312: the evening before, a reminder with the time, the place and
     the cancel link (MEH-4337: a quiet line, not an invitation)."""
+    words = booking_words(m.locale)
     title = _one_line(m.title)
-    host = _one_line(m.host_name)
-    subject = f"תזכורת: «{title}» מחר"
-    when = m.date_text + (f", {m.time_text}" if m.time_text else "")
-    rows = [("מתי", when), ("איפה", m.place), ("בית העסק", host)]
-    rows = [(k, v) for k, v in rows if v]
-    intro = f"מחכים לכם מחר ב«{title}»."
-    body = (
-        f"{subject}\n\n{GREETING}\n{intro}\n"
-        + "\n".join(f"{k}: {v}" for k, v in rows)
-        + "\n\n"
-        + (f"{_page_label(m.item_url)}: {m.item_url}\n" if m.item_url else "")
-        + f"{CANCEL_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
-    )
-    e = html_escape
-    rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
-        f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
-    )
-    html = customer_shell(
-        e(subject), rows_html, _page_button(m.item_url) + _quiet_link(m.cancel_url)
-    )
-    send_email(
+    _send_rows(
         to,
-        subject,
-        body,
-        html=html,
-        test_cause=test_cause,
+        words.ITEM_TOMORROW_SUBJECT.format(title=title),
+        m,
+        _rows(m, words),
+        intro=words.ITEM_TOMORROW.format(title=title),
         kind="registration_reminder",
+        test_cause=test_cause,
     )
 
 
@@ -468,23 +450,24 @@ def send_registrant_method_changed(
     to: str, m: RegistrantEmail, test_cause: bool = False
 ) -> None:
     """MEH-3310: the business stopped taking sign-ups on the site; hers stays."""
+    words = booking_words(m.locale)
     title = _one_line(m.title)
     host = _one_line(m.host_name)
-    subject = f"ההרשמה שלכם ל«{title}» בתוקף"
     lines = [
-        f"ההרשמות ל«{title}» אצל {host} כבר לא נעשות דרך מהמקור.",
-        "ההרשמה שלכם נשארת בתוקף, ובית העסק רואה אותה ברשימת הנרשמים.",
+        words.SIGNUPS_MOVED_AWAY.format(title=title, host=host),
+        words.SIGNUP_VALID,
         *(f"{k}: {_one_line(v)}" for k, v in m.changes),
-        f"לשאלות אפשר לפנות ישירות ל{host}.",
+        words.ASK_HOST.format(host=host),
     ]
     _send_lines(
         to,
-        subject,
+        words.SIGNUP_VALID_SUBJECT.format(title=title),
         lines,
+        m.locale,
         kind="registration_updated",
         test_cause=test_cause,
         contact=(host, m.host_url),
-        button=(_page_label(m.item_url), m.item_url),
+        button=(_page_label(m.item_url, words), m.item_url),
         cancel_url=m.cancel_url,
     )
 
@@ -494,21 +477,23 @@ def send_registrant_details_changed(
 ) -> None:
     """MEH-4467: the place, the price or the regular time changed; the sign-up
     stays. She decides if it still suits her, so the email says how to cancel."""
+    words = booking_words(m.locale)
     title = _one_line(m.title)
     host = _one_line(m.host_name)
     _send_lines(
         to,
-        f"הפרטים של «{title}» השתנו",
+        words.ITEM_DETAILS_SUBJECT.format(title=title),
         [
-            f"{host} עדכנו את הפרטים של «{title}»:",
+            words.ITEM_DETAILS_CHANGED.format(host=host, title=title),
             *(f"{k}: {_one_line(v)}" for k, v in m.changes),
-            "ההרשמה שלכם נשארת בתוקף. אם זה כבר לא מתאים, אפשר לבטל אותה כאן למטה.",
-            f"לשאלות אפשר לפנות ישירות ל{host}.",
+            words.SIGNUP_STANDS_OR_CANCEL,
+            words.ASK_HOST.format(host=host),
         ],
+        m.locale,
         kind="registration_updated",
         test_cause=test_cause,
         contact=(host, m.host_url),
-        button=(_page_label(m.item_url), m.item_url),
+        button=(_page_label(m.item_url, words), m.item_url),
         cancel_url=m.cancel_url,
     )
 
@@ -521,21 +506,58 @@ def send_pickup_updated(
     test_cause: bool = False,
 ) -> None:
     """MEH-4467: something about a pickup she is waiting for changed (the place,
-    or the allergens of a surprise bag). `what` = the order, bag or group."""
+    or the allergens of a surprise bag). `what` = the order, bag or group. The
+    texts are already in the language of `to` (a CustomerEmail)."""
+    locale = email_language(to)
     _send_lines(
         to,
-        f"עדכון על {_one_line(what)}",
+        booking_words(locale).PICKUP_UPDATED_SUBJECT.format(what=_one_line(what)),
         [_one_line(news)],
+        locale,
         kind="pickup_updated",
         test_cause=test_cause,
         button=button,
     )
 
 
+def _send_rows(  # noqa: PLR0913 — the parts of one email, all by name
+    to: str,
+    subject: str,
+    m: RegistrantEmail,
+    rows: list[tuple[str, str]],
+    *,
+    intro: str,
+    outro: str = "",
+    kind: str,
+    test_cause: bool,
+) -> None:
+    """A sentence, the facts, the item's page and a quiet cancel link."""
+    words = booking_words(m.locale)
+    body = (
+        f"{subject}\n\n{words.GREETING}\n{intro}\n{_rows_text(rows)}\n\n"
+        + (f"{outro}\n" if outro else "")
+        + _event_page_line(m.item_url, words)
+        + f"{words.SIGNUP_CANCEL}: {m.cancel_url}\n\n{words.TEAM}"
+    )
+    e = html_escape
+    rows_html = f"{e(intro)}<br>\n{_rows_html(rows)}"
+    if outro:
+        rows_html += f"<br><br>\n{e(outro)}"
+    html = customer_shell(
+        e(subject),
+        rows_html,
+        _page_button(m.item_url, words)
+        + _quiet_link(m.cancel_url, words.SIGNUP_CANCEL),
+        lang=m.locale,
+    )
+    send_email(to, subject, body, html=html, test_cause=test_cause, kind=kind)
+
+
 def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
     to: str,
     subject: str,
     lines: list[str],
+    locale: str,
     *,
     kind: str,
     test_cause: bool,
@@ -546,53 +568,69 @@ def _send_lines(  # noqa: PLR0913 — the parts of one email, all by name
     """Sentences, then one filled `button` (label, url) and a quiet cancel link.
     `contact` = (business, its page): the last line, which sends her to the
     business, links to it."""
+    words = booking_words(locale)
     label, url = button
     name, page = contact
-    links = [f"לדף של {name}: {page}"] if page else []
+    links = [words.PAGE_OF.format(name=name, url=page)] if page else []
     links += [f"{label}: {url}"] if url else []
-    links += [f"{CANCEL_LABEL}: {cancel_url}"] if cancel_url else []
+    links += [f"{words.SIGNUP_CANCEL}: {cancel_url}"] if cancel_url else []
     body = "\n\n".join(
-        [subject, "\n".join([GREETING, *lines]), "\n".join(links), "צוות מהמקור"]
+        [subject, "\n".join([words.GREETING, *lines]), "\n".join(links), words.TEAM]
     )
     e = html_escape
     sentences = [e(x) for x in lines[:-1]] + [linked_name(lines[-1], name, page)]
     html = customer_shell(
         e(subject),
         "<br>\n".join(sentences),
-        (_button(url, label, primary=True) if url else "")
-        + (_quiet_link(cancel_url) if cancel_url else ""),
+        (_button(url, label) if url else "")
+        + (_quiet_link(cancel_url, words.SIGNUP_CANCEL) if cancel_url else ""),
+        lang=locale,
     )
     send_email(to, subject, body, html=html, test_cause=test_cause, kind=kind)
+
+
+def _event_when(m: VisitorEmail | RegistrantEmail) -> str:
+    return m.date_text + (f", {m.time_text}" if m.time_text else "")
+
+
+def _rows(
+    m: VisitorEmail | RegistrantEmail, words: ModuleType, *, host: bool = True
+) -> list[tuple[str, str]]:
+    rows = [(words.WHEN, _event_when(m)), (words.PLACE, m.place)]
+    if host:
+        rows.append((words.HOST, _one_line(m.host_name)))
+    return [(k, v) for k, v in rows if v]
+
+
+def _rows_text(rows: list[tuple[str, str]]) -> str:
+    return "\n".join(f"{k}: {v}" for k, v in rows)
+
+
+def _rows_html(rows: list[tuple[str, str]]) -> str:
+    e = html_escape
+    return "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in rows)
 
 
 # ---------- MEH-3314: the waitlist ----------
 
 
-def _rows(m: VisitorEmail | RegistrantEmail) -> list[tuple[str, str]]:
-    when = m.date_text + (f", {m.time_text}" if m.time_text else "")
-    rows = [("מתי", when), ("איפה", m.place), ("בית העסק", m.host_name)]
-    return [(k, v) for k, v in rows if v]
-
-
 def compose_waitlist_confirmation(m: VisitorEmail) -> Mail:
     """She joined the waitlist of a full item. The link takes her off it."""
-    title = _one_line(m.title)
-    subject = f"נכנסתם לרשימת ההמתנה ל«{title}»"
-    rows = _rows(m)
-    note = "כרגע אין מקומות. אם יתפנה מקום, נשלח מייל לראשונים ברשימה עם קישור להרשמה."
+    words = booking_words(m.locale)
+    subject = words.WAITLIST_JOINED_SUBJECT.format(title=_one_line(m.title))
+    rows = _rows(m, words)
+    note = words.WAITLIST_JOINED
     body = (
-        f"{subject}\n\n{GREETING}\n"
-        + "\n".join(f"{k}: {v}" for k, v in rows)
-        + f"\n\n{note}\n\n{_page_label(m.item_url)}: {m.item_url}\n"
-        f"{LEAVE_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
+        f"{subject}\n\n{words.GREETING}\n{_rows_text(rows)}\n\n{note}\n\n"
+        f"{_event_page_line(m.item_url, words)}"
+        f"{words.WAITLIST_LEAVE}: {m.cancel_url}\n\n{words.TEAM}"
     )
-    e = html_escape
-    rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in rows)
-    rows_html += f"<br><br>\n{e(note)}"
     html = customer_shell(
-        e(subject),
-        rows_html,
-        _page_button(m.item_url) + _quiet_link(m.cancel_url, LEAVE_LABEL),
+        html_escape(subject),
+        f"{_rows_html(rows)}<br><br>\n{html_escape(note)}",
+        _page_button(m.item_url, words)
+        + _quiet_link(m.cancel_url, words.WAITLIST_LEAVE),
+        lang=m.locale,
     )
     return Mail(subject, body, html)
 
@@ -616,29 +654,24 @@ def send_waitlist_offer(
 ) -> None:
     """A sign-up was cancelled and she is first on the waitlist. The spot is
     not held: the page is open to everyone, so the email says so."""
-    title = _one_line(m.title)
-    host = _one_line(m.host_name)
-    subject = f"התפנה מקום ב«{title}»"
-    rows = [(k, v) for k, v in _rows(m) if k != "בית העסק"]
-    intro = f"המקום אצל {host}."
-    note = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
+    words = booking_words(m.locale)
+    subject = words.PLACE_FREED_SUBJECT.format(title=_one_line(m.title))
+    rows = _rows(m, words, host=False)
+    intro = words.PLACE_FREED.format(host=_one_line(m.host_name))
+    note = words.PLACE_FREED_NOT_HELD
     # MEH-4337: the way off the list stays, as a quiet line, not an invitation.
     body = (
-        f"{subject}\n\n{GREETING}\n{intro}\n"
-        + "\n".join(f"{k}: {v}" for k, v in rows)
-        + f"\n\n{note}\nלהרשמה: {item_url}\n\n"
-        f"{LEAVE_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
+        f"{subject}\n\n{words.GREETING}\n{intro}\n{_rows_text(rows)}"
+        f"\n\n{note}\n{words.SIGN_UP}: {item_url}\n\n"
+        f"{words.WAITLIST_LEAVE}: {m.cancel_url}\n\n{words.TEAM}"
     )
     e = html_escape
-    rows_html = f"{e(intro)}<br>\n" + "<br>\n".join(
-        f"<b>{e(k)}:</b> {e(v)}" for k, v in rows
-    )
-    rows_html += f"<br><br>\n{e(note)}"
     html = customer_shell(
         e(subject),
-        rows_html,
-        _button(item_url, "להרשמה", primary=True)
-        + _quiet_link(m.cancel_url, LEAVE_LABEL),
+        f"{e(intro)}<br>\n{_rows_html(rows)}<br><br>\n{e(note)}",
+        _button(item_url, words.SIGN_UP)
+        + _quiet_link(m.cancel_url, words.WAITLIST_LEAVE),
+        lang=m.locale,
     )
     send_email(
         to, subject, body, html=html, test_cause=test_cause, kind="waitlist_offer"

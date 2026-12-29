@@ -52,7 +52,7 @@ function CardBody({ card, textRow, href, add }) {
       {!textRow && <ProductThumb src={card.image_url} name={card.name} px={THUMB_PX} className="w-full aspect-square" decorative />}
       {textRow && card.image_url && <ProductThumb src={card.image_url} name={card.name} px={SMALL_THUMB_PX} className="w-16 h-16 shrink-0 rounded-md" decorative />}
       <div className={`flex flex-1 min-w-0 flex-col gap-0.5 ${textRow ? "self-stretch" : "p-3"}`}>
-        <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">
+        <span className="font-medium text-text line-clamp-2 transition-colors duration-fast ease-quart group-hover:text-primary" data-testid="search-product-name">
           {href ? (
             <BusinessLink href={href} className="focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
               {card.name}
@@ -120,7 +120,9 @@ export default function SearchProductCard({ card, demo = false, textRow }) {
     }
   };
   return (
-    <article className="relative flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden" data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
+    // MEH-4467: with a mouse the card answers like a business card (docs/DESIGN.md
+    // «Hover», LOCKED: name and border turn primary, no shadow); the demo is no link.
+    <article className={`relative flex h-full flex-col rounded-lg border border-border bg-surface overflow-hidden ${demo ? "" : "group transition-colors duration-fast ease-quart hover:border-primary"}`} data-testid="search-product-card" {...(demo ? {} : { "data-cart-fly": "" })}>
       <CardBody
         card={card}
         textRow={asText}

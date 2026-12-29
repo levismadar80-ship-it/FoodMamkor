@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any, Callable, Iterator
 from uuid import UUID
 
@@ -74,6 +74,7 @@ from app.services.owner_products import (
 )
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.product_options import _size_key
+from app.utils.money import agorot_from_shekels
 from app.utils.weekdays import days_of, mask_of
 
 _PRODUCTS_URL = "producer/dashboard/offer"
@@ -139,7 +140,7 @@ def _agorot_arg(arg: str, value: Any) -> int:
     amount = Decimal(str(value))
     if not amount.is_finite():
         raise ToolInputError(f"{arg} must be a number of shekels")
-    return int((amount * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return agorot_from_shekels(amount)
 
 
 def _object_rows(arguments: dict[str, Any], name: str, allowed: set[str]) -> list[Any]:

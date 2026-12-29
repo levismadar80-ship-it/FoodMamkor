@@ -64,6 +64,7 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.buyer_language import SiteLocale, known_language  # MEH-4467
 from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
@@ -303,6 +304,12 @@ def list_producers(
     # MEH-4360: «התאמה אישית» — repeatable ?allergen_free=peanuts&allergen_free=sesame.
     # At least one product declared free of ALL of them (allergens.py codes).
     allergen_free: list[str] | None = Query(None),
+    # MEH-4467: conditions in services/listing_extra_filters.py. Only `true`
+    # filters. price_up_to: a public product priced up to 30 or 50 shekels.
+    delivery_nationwide: bool | None = None,
+    accessible_entrance: bool | None = None,
+    well_rated: bool | None = None,
+    price_up_to: int | None = None,
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
@@ -403,6 +410,7 @@ def list_producers(
         delivery_day=delivery_day,
         delivery_days=delivery_days,
         allergen_free=allergen_free,
+        price_up_to=price_up_to,
     )
     validate_order_date(order_date)  # MEH-4074
     validate_order_date(available_on)
@@ -443,6 +451,10 @@ def list_producers(
         open_for_orders_now=open_for_orders_now,  # MEH-1881
         site_orders=site_orders,  # MEH-4000
         allergen_free=allergen_free,  # MEH-4360
+        delivery_nationwide=delivery_nationwide,  # MEH-4467
+        accessible_entrance=accessible_entrance,
+        well_rated=well_rated,
+        price_up_to=price_up_to,
         order_date=order_date,  # MEH-4074
         available_on=available_on,
         city=city,
@@ -865,6 +877,7 @@ def join_delivery_waitlist(
     background_tasks: BackgroundTasks,
     producer_id: UUID,
     data: DeliveryWaitlistIn,
+    locale: SiteLocale = None,
     db: Session = Depends(get_db),
     # MEH-1627: an ordinary form that can retry, so `_optional` (an expired
     # token is a 401 and the client refreshes), never `_lenient`.
@@ -885,7 +898,7 @@ def join_delivery_waitlist(
     require_human(request, "delivery_waitlist")
     # MEH-3537: the request's rules live in services/delivery_waitlist_requests.py.
     out, created = add_to_delivery_waitlist(
-        db, producer_id, data, current_user, background_tasks
+        db, producer_id, data, current_user, background_tasks, known_language(locale)
     )
     if not created:
         response.status_code = 200

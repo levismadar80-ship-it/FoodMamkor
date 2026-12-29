@@ -4,8 +4,10 @@ Purpose:  A buyer's weekly repeat of an order (MEH-3933): start one from her
           order, stop one (her, the business, or three skipped weeks in a
           row), and make next week's order once this week's slot has begun:
           seven days ahead, and never two orders ahead of the buyer. A product
-          asked for more than seven days ahead (MEH-4012) cannot repeat
-          weekly: next week's order would always be too soon.
+          asked for more than seven days ahead (MEH-4012), or a business that
+          asks for a week's notice (MEH-4467), cannot repeat weekly: next
+          week's order would always be too soon. A pickup point that is
+          deleted stops the repeats that go there.
 Touches:  DB tables product_order_repeats, product_orders (through
           create_order, which commits), email_outbox (a skipped week, a
           stop). A week's order has a fixed idempotency key, and the repeat row
@@ -23,14 +25,16 @@ History:  MEH-3933 (creation, 27/11/2026); review round 1: a logged-in buyer
           weeks missed while the job was off are passed over, not counted;
           MEH-4012 (no repeat for a product asked for over a week ahead);
           Refs MEH-4467 (24/12/2026: price_change, a week at a new price waits
-          for the business and both sides' emails say the old and new sum)
+          for the business and both sides' emails say the old and new sum);
+          26/12/2026: a deleted pickup point, a week moved onto the next one, a
+          business that asks for a week's notice
 """
 
 import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from types import ModuleType
 from typing import Any
 
@@ -38,7 +42,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, detail_code, detail_text
 from app.config import settings
 from app.data.site_languages import DEFAULT_LANGUAGE
 from app.limits import enforce_cap
@@ -88,24 +92,34 @@ MAX_REPEATS_PER_PHONE = 3
 # A clock week of the 1st of the namespace: the key of one week's order.
 _KEY_NS = uuid.UUID("0b2f7a4e-3933-4c1e-9a55-7e2a1c0d3933")
 
-TOO_MANY_FOR_PHONE_DETAIL = (
-    f"אפשר להחזיק עד {MAX_REPEATS_PER_PHONE} הזמנות קבועות אצל אותו בית עסק. "
-    "אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע."
+TOO_MANY_FOR_PHONE_DETAIL = api_error_detail(
+    "order_repeat_cap",
+    "אפשר להחזיק עד {max} הזמנות קבועות אצל אותו בית עסק. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
+    max=MAX_REPEATS_PER_PHONE,
 )
-NOT_REPEATING_DETAIL = "ההזמנה הזאת לא חוזרת כל שבוע"
-LOGIN_DETAIL = (
-    "כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה."
+NOT_REPEATING_DETAIL = api_error_detail(
+    "order_not_repeating", "ההזמנה הזאת לא חוזרת כל שבוע"
 )
-LONG_LEAD_DETAIL = (
-    "על הזמנה עם מוצר שמזמינים יותר משבוע מראש אי אפשר לחזור כל שבוע. "
-    "אפשר לשלוח אותה בלי לחזור עליה."
+LOGIN_DETAIL = api_error_detail(
+    "order_repeat_needs_login",
+    "כדי שההזמנה תחזור כל שבוע צריך להתחבר לחשבון. אפשר לשלוח אותה גם בלי לחזור עליה.",
 )
-SEASON_DETAIL = "מוצר שנמכר עד תאריך מסוים לא יכול לחזור כל שבוע. אפשר להזמין פעם אחת."
-ALCOHOL_DETAIL = (
-    "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה."
+LONG_LEAD_DETAIL = api_error_detail(
+    "order_repeat_long_lead",
+    "על הזמנה עם מוצר שמזמינים יותר משבוע מראש אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה.",
+)
+SEASON_DETAIL = api_error_detail(
+    "order_repeat_season",
+    "מוצר שנמכר עד תאריך מסוים לא יכול לחזור כל שבוע. אפשר להזמין פעם אחת.",
+)
+ALCOHOL_DETAIL = api_error_detail(
+    "order_repeat_alcohol",
+    "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה.",
 )
 # A week the business declined or let expire did not work either (review M3).
 _FAILED_WEEK_STATUSES = ("declined", "expired")
+# An order that is not going to happen, whoever closed it.
+_CLOSED_WITHOUT_ORDER = (*_FAILED_WEEK_STATUSES, "cancelled")
 # The weeks the business approved, at the price they had (price_change). A few
 # are enough: an older one is read only for a line the newer ones do not hold.
 _APPROVED_WEEK_STATUSES = ("confirmed", "ready", "handed", "no_show")
@@ -149,7 +163,7 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=LOGIN_DETAIL)
     if order.age_declared:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALCOHOL_DETAIL)
-    _refuse_long_lead(db, body)
+    _refuse_long_lead(db, order.producer_id, body)
     _refuse_dated(db, body)
     active = db.query(func.count(ProductOrderRepeat.id)).filter(
         ProductOrderRepeat.producer_id == order.producer_id,
@@ -199,12 +213,19 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
     order.repeat_id = repeat.id
 
 
-def _refuse_long_lead(db: Session, body: OrderCreateIn) -> None:
+def _refuse_long_lead(db: Session, producer_id: Any, body: OrderCreateIn) -> None:
     """MEH-4012: next week's order is made seven days ahead, so a line whose
-    product asks for more notice than that would be refused every week."""
+    product asks for more notice than that would be refused every week. The
+    business's own notice is counted in hours from the moment the order is
+    made, which is never before this week's slot begins, so a whole week is
+    already too much (canRepeatWeekly in frontend/lib/order-repeat.js)."""
     ids = [line.product_id for line in body.items]
     longest = db.query(func.max(Product.lead_days)).filter(Product.id.in_(ids)).scalar()
-    if longest is not None and int(longest) > REPEAT_LEAD_DAYS_MAX:
+    row = db.get(ProducerOrderSettings, producer_id)
+    notice = int(row.lead_time_hours) if row is not None else 0
+    if notice >= REPEAT_LEAD_DAYS_MAX * 24 or (
+        longest is not None and int(longest) > REPEAT_LEAD_DAYS_MAX
+    ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=LONG_LEAD_DETAIL
         )
@@ -220,10 +241,7 @@ def _refuse_dated(db: Session, body: OrderCreateIn) -> None:
         .first()
     )
     if dated is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=api_error_detail("order_repeat_season", SEASON_DETAIL),
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=SEASON_DETAIL)
 
 
 def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat:
@@ -438,6 +456,27 @@ def stop_blocked_buyer_repeats(db: Session, user_id: Any) -> int:
     for repeat in repeats:
         _stop(db, repeat, "system", utc_now(), blocked=True)
     return len(repeats)
+
+
+def stop_repeats_at_point(db: Session, location_id: Any) -> int:
+    """MEH-4467: the business is deleting this pickup point (no commit). Its
+    repeats stop as if she stopped each one, and the buyers are told. Without
+    this the column is emptied by the delete, and the next week's order goes to
+    whichever other point is open at that hour. Orders already made keep the
+    point's text."""
+    rows = (
+        db.query(ProductOrderRepeat)
+        .filter(
+            ProductOrderRepeat.pickup_location_id == location_id,
+            ProductOrderRepeat.state == "active",
+        )
+        .order_by(ProductOrderRepeat.id)
+        .with_for_update()
+        .all()
+    )
+    for repeat in rows:
+        _stop(db, repeat, "business", utc_now())
+    return len(rows)
 
 
 def _stop(
@@ -728,15 +767,37 @@ def _week_body(repeat: ProductOrderRepeat, start: datetime) -> OrderCreateIn:
 def _reason(exc: HTTPException) -> str:
     if exc.status_code == status.HTTP_404_NOT_FOUND:
         return _NOT_TAKING_REASON
-    if isinstance(exc.detail, dict):  # MEH-1943 shape: {code, message, params}
-        return str(exc.detail.get("message", ""))
-    return str(exc.detail)
+    return detail_text(exc.detail)
+
+
+def _moved_onto(db: Session, repeat: ProductOrderRepeat, start: datetime) -> str | None:
+    """An earlier week's order that the two sides moved onto the day of `start`
+    is that week's order (MEH-4467). "made" when there is one; "waiting" while
+    a proposal to move one there is still open; None when there is neither."""
+    day = start.astimezone(ISRAEL_TZ).date()
+    lo = datetime.combine(day, time(0), ISRAEL_TZ).astimezone(UTC)
+    hi = datetime.combine(day + timedelta(days=1), time(0), ISRAEL_TZ).astimezone(UTC)
+    mine = db.query(ProductOrder.id).filter(ProductOrder.repeat_id == repeat.id)
+    on_day = mine.filter(
+        ProductOrder.status.notin_(_CLOSED_WITHOUT_ORDER),
+        ProductOrder.slot_start >= lo,
+        ProductOrder.slot_start < hi,
+    )
+    if on_day.first() is not None:
+        return "made"
+    proposed = mine.filter(
+        ProductOrder.status == "change_proposed",
+        ProductOrder.proposed_slot_start >= lo,
+        ProductOrder.proposed_slot_start < hi,
+    )
+    return "waiting" if proposed.first() is not None else None
 
 
 def _make_week(db: Session, repeat_id: Any, start: datetime) -> str:
     """Make one week's order. Returns "made", "skipped", "stopped" or
-    "waiting" (Shabbat or a festival for an observant business: the next run
-    tries again, nothing is counted)."""
+    "waiting" (Shabbat or a festival for an observant business, or a proposal
+    to move an earlier week onto this one still open: the next run tries
+    again, nothing is counted)."""
     from app.services.product_order_create import RESTING_DETAIL, create_order
 
     repeat = db.get(ProductOrderRepeat, repeat_id)
@@ -744,17 +805,20 @@ def _make_week(db: Session, repeat_id: Any, start: datetime) -> str:
     last_failed = _last_week_failed(db, repeat)
     if last_failed and int(repeat.skipped_in_row) + 1 >= SKIP_LIMIT:
         return _advance(db, repeat_id, start, misses=1, reason=None)
+    moved = _moved_onto(db, repeat, start)
+    if moved == "waiting":
+        return moved
     key = str(week_key(repeat.id, start))
     done = db.query(ProductOrder.id).filter(ProductOrder.idempotency_key == key)
     reason = None
-    if done.first() is None:
+    if moved is None and done.first() is None:
         user = db.get(User, repeat.user_id) if repeat.user_id else None
         body, locale = _week_body(repeat, start), _locale(db, repeat)
         try:
             create_order(db, body, user, repeat_id=repeat.id, buyer_locale=locale)
         except HTTPException as exc:
             db.rollback()
-            if exc.detail == RESTING_DETAIL:
+            if detail_code(exc.detail) == RESTING_DETAIL["code"]:
                 return "waiting"
             reason = _reason(exc)
     misses = int(last_failed) + int(reason is not None)

@@ -6,13 +6,13 @@
  *           and gives back its URL; `useImageUpload` is that for a file input:
  *           busy while it goes up, one clear message when it fails, and the
  *           same photo can be picked again.
- * Touches:  POST /upload/* (Cloudinary, through the API).
+ * Touches:  POST /upload/* (Cloudinary, or our own bucket for people).
  * Does NOT: save the URL anywhere, or show the message: the caller holds the
  *           form and knows if it is a line under the field or a toast. Does not
  *           own the size cap (lib/upload-limits.js) or the shrinking of a big
  *           photo (lib/prepare-upload.js; lib/api.js runs it on every upload).
  * Related:  components/admin/useGalleryUpload.js and ImagesCard.jsx (several
- *           photos in one pick), ReviewPhotoPicker.jsx (its form also waits),
+ *           photos in one pick, `sendImages`), ReviewPhotoPicker.jsx (its form also waits),
  *           scripts/checks/one-owner-per-job.json (job `image-upload`).
  * History:  MEH-4467 (creation: 19 screens had their own copy).
  */
@@ -39,6 +39,9 @@ const ROUTES = {
   ownerPhotoOf: (/** @type {FormData} */ fd, /** @type {any} */ producerId) => api.post(`/upload/owner-photo/${producerId}`, fd),
   productImage: (/** @type {FormData} */ fd, /** @type {any} */ productId) => api.post(`/upload/product-image/${productId}`, fd),
   reviewPhoto: (/** @type {FormData} */ fd) => api.post("/upload/review-photo", fd),
+  /** Photos of people, kept in our own bucket (MEH-4839). */
+  orderPhoto: (/** @type {FormData} */ fd) => api.post("/upload/person-photo/orders", fd),
+  consentShot: (/** @type {FormData} */ fd) => api.post("/upload/person-photo/consent", fd),
   /** `config` is the robot check of lib/human-check.js: the sender has no account. */
   requestPhoto: (/** @type {FormData} */ fd, /** @type {any[]} */ ...config) => api.post("/upload/request-photo", fd, ...config),
 };
@@ -57,6 +60,38 @@ export async function sendImage(file, to = "image", ...args) {
   const url = (await /** @type {any} */ (ROUTES[to])(fd, ...args))?.data?.url;
   if (typeof url !== "string" || !url) throw Object.assign(new Error("upload answered without a url"), { reason: "no-url" });
   return url;
+}
+
+/** Past this answer every remaining file would get the same one. */
+const RATE_LIMITED = 429;
+
+/**
+ * Several photos up, one by one. Each URL is handed to `onEach` as soon as it
+ * is up, so a later failure never takes back the photos that made it
+ * (MEH-3915, MEH-4467).
+ * @param {File[]} files @param {(url: string) => void} onEach
+ * @param {(n: number) => void} [onStart] the number of the photo about to go up, from 1
+ * @returns {Promise<{ failed: number, error: any }>} how many did not go up, and the first error that says why
+ */
+export async function sendImages(files, onEach, onStart = undefined) {
+  let failed = 0;
+  /** @type {any} */
+  let error = null;
+  for (let i = 0; i < files.length; i += 1) {
+    onStart?.(i + 1);
+    try {
+      onEach(await sendImage(files[i]));
+    } catch (err) {
+      // An answer without a photo is not a reason to show: the general line.
+      if (/** @type {any} */ (err)?.reason !== "no-url") error ??= err;
+      if (/** @type {any} */ (err)?.response?.status === RATE_LIMITED) {
+        failed += files.length - i;
+        break;
+      }
+      failed += 1;
+    }
+  }
+  return { failed, error };
 }
 
 /**

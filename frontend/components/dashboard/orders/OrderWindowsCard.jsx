@@ -24,7 +24,7 @@
  *           per day)
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 import { CaretDown, Plus } from "@phosphor-icons/react";
@@ -65,6 +65,13 @@ function rowsFrom(windows, pointIds = null, zones = null) {
     start_time: String(row.start_time).slice(0, HHMM_LENGTH),
     end_time: String(row.end_time).slice(0, HHMM_LENGTH),
   }));
+}
+
+/** What a list of windows says, in any order. @param {any[]} rows */
+function windowsKey(rows) {
+  return JSON.stringify(
+    rows.map((r) => [r.weekday, String(r.start_time).slice(0, HHMM_LENGTH), String(r.end_time).slice(0, HHMM_LENGTH), r.fulfilment, r.location_id ?? null, r.zone_name ?? null].join("|")).sort(),
+  );
 }
 
 /** producers.order_window → pickup rows, to prefill an empty week. */
@@ -151,7 +158,7 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
 }
 
 /**
- * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null, deliveryZones?: string[] | null, timeMode?: string | null }} props
+ * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null, deliveryZones?: string[] | null, timeMode?: string | null, reportDirty?: (key: string, dirty: boolean) => void }} props
  *   collapsed: see OrderSettingsCard · onSaved: the week as saved · draft: an
  *   order-setup draft (MEH-3752); one with windows replaces the rows ·
  *   deliveryPriced: false when no city can be priced for a delivery
@@ -163,7 +170,7 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
  *   get its own hours · timeMode: "day" takes orders by the day, where a week
  *   with no pickup row still hands over by pickup, any day.
  */
-export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null, pickupPoints = null, deliveryZones = null, timeMode = null }) {
+export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null, pickupPoints = null, deliveryZones = null, timeMode = null, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.orders.windows");
   const cityLabel = useCityLabel();
   const tHours = useTranslations("dashboard.producer.order_window");
@@ -172,11 +179,18 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const pointIds = pickupPoints ? new Set(pickupPoints.map((p) => String(p.id))) : null;
   const zoneSet = deliveryZones ? new Set(deliveryZones) : null;
   const [rows, setRows] = useState(() => (prefilled.length ? prefilled : rowsFrom(windows, pointIds, zoneSet)));
+  // MEH-4467: the rows as last opened or saved; any other rows are unsaved.
+  const [baseline, setBaseline] = useState(() => JSON.stringify(rows));
+  const dirty = JSON.stringify(rows) !== baseline;
+  useEffect(() => {
+    reportDirty("orderWindows", dirty);
+    return () => reportDirty("orderWindows", false);
+  }, [dirty, reportDirty]);
   // MEH-3625: the week as it was opened, for another window that changed it.
   const seen = useSeen({ windows });
   // MEH-4467: the point and zone lists start open only when one has its own hours.
   const [ownAtStart] = useState(() => ({ points: rows.some((row) => row.location_id), zones: rows.some((row) => row.zone_name) }));
-  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
+  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: string }} */ ({}));
   // A new draft with windows replaces the rows while rendering, once per draft.
   const [applied, setApplied] = useState(/** @type {any} */ (null));
   if (draft && draft !== applied) {
@@ -244,12 +258,20 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const zoneSeedSize = Math.max(1, rows.filter((row) => isShared(row) && row.fulfilment === "delivery").length);
   const save = async () => {
     setState({ busy: true });
+    // MEH-4467: the answer replaces the rows only if they are still the ones
+    // sent; «נשמר» shows only while they are the saved ones.
+    const sent = JSON.stringify(rows);
     try {
       const saved = await saveWindows(rows, seen.add({ windows: rows }).seen?.windows);
       seen.open({ windows: saved });
-      setRows(rowsFrom(saved, pointIds, zoneSet));
+      const fresh = rowsFrom(saved, pointIds, zoneSet);
+      // Rows typed during the save stay only when the answer is what was sent;
+      // otherwise (another window saved too) the stored rows win, as `seen` does.
+      const asSent = windowsKey(fresh) === windowsKey(rows);
+      setRows((old) => (asSent && JSON.stringify(old) !== sent ? old : fresh));
+      setBaseline(JSON.stringify(fresh));
       onSaved?.(saved);
-      setState({ saved: true });
+      setState({ saved: JSON.stringify(fresh) });
     } catch (err) {
       setState({ error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tHours("save_error") });
     }
@@ -333,7 +355,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
         <Button size="sm" onClick={save} loading={state.busy} data-testid="order-windows-save">{tHours("save_cta")}</Button>
       </div>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
-      {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
+      {state.saved === JSON.stringify(rows) && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
     </Card>
   );
 }
