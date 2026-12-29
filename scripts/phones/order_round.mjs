@@ -10,7 +10,7 @@
 import fs from "node:fs";
 
 const { HUB, BASE, OUT, PHONE_NUMBER, DEMO_OWNER_PASSWORD, CAPS } = process.env;
-if (!/^https?:\/\/(localhost(:\d+)?|[a-z0-9-]+\.trycloudflare\.com)$/.test(BASE ?? "")) throw new Error("BASE must be the run's own site");
+if (!/^https?:\/\/(localhost|bs-local\.com)(:\d+)?$/.test(BASE ?? "")) throw new Error("BASE must be the run's own site");
 fs.mkdirSync(OUT, { recursive: true });
 const hub = new URL(HUB);
 const auth = hub.username ? { Authorization: `Basic ${Buffer.from(`${decodeURIComponent(hub.username)}:${decodeURIComponent(hub.password)}`).toString("base64")}` } : {};
