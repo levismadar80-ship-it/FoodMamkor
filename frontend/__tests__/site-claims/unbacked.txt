@@ -1300,8 +1300,6 @@ rescue_guide.setup_title 20ef0be2cbe4
 season_page.businesses_empty b2d06a5e266b
 season_page.businesses_heading 18c8a967ca41
 season_page.businesses_note 42d74cdab970
-season_page.holidays_heading 60e041e9b516
-season_page.intro 39321a22327f
 season_page.meta_description 61fd120e01bc
 season_page.meta_title c86ec61aace1
 season_page.owners_link 8caded331018

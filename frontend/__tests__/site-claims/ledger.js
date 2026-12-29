@@ -1347,4 +1347,12 @@ export const SITE_CLAIMS = {
       { says: "an owner with no number on file reads that it is missing", check: "vitest:__tests__/SellerDetails.test.jsx::no number yet (owner's preview): the same link, and «עוד לא הוזן» when open" },
     ],
   },
+  "season_page.intro": {
+    sha: "4baa942669f2",
+    claims: [
+      { says: "businesses whose produce is in season are listed", check: "vitest:__tests__/SeasonHubPage.test.jsx::draws one card per business in season, and says how many are left out" },
+      { says: "and businesses for the nearest holiday", check: "vitest:__tests__/SeasonHubPage.test.jsx::a business already above is not repeated, and the next one takes its place" },
+    ],
+  },
+  "season_page.holidays_heading": { sha: "733933e3a143", noClaim: "the heading over the list of holidays" },
 };
