@@ -207,7 +207,7 @@ jobs:
           "$RUNNER_TEMP/BrowserStackLocal" --key "$KEY" --local-identifier "$GITHUB_RUN_ID" --daemon start
 
       - name: Walk the order on both phones
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
           BS_USER: ${{ secrets.BROWSERSTACK_USERNAME }}
           BS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}

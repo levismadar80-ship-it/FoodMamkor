@@ -1,7 +1,8 @@
 // Module:   plain_proxy
 // Purpose:  The run's own site for the iPhone, over plain http. Safari on a real
 //           iPhone stops at a certificate of our own, and plain http lacks two
-//           things the site has everywhere else: Secure cookies are dropped and
+//           things the site has everywhere else: Secure cookies are dropped (a
+//           `__Secure-` name too, with or without the word) and
 //           crypto.randomUUID is missing. Both are given back here.
 // Does NOT: serve anyone but the run's own phones, or touch the site's code.
 import http from "node:http";
@@ -13,10 +14,11 @@ http.createServer((req, res) => {
   const chunk = /^\/_next\/static\/.*\.js(\?|$)/.test(req.url);
   const headers = { ...req.headers, "x-forwarded-proto": "http", "x-forwarded-host": req.headers.host };
   if (chunk) delete headers["accept-encoding"];
+  if (headers.cookie) headers.cookie = headers.cookie.replace(/(^|;\s*)plain-/g, "$1__Secure-");
   const up = http.request({ agent: false, host: "127.0.0.1", port: 3000, method: req.method, path: req.url, headers }, (answer) => {
     const given = { ...answer.headers };
     delete given["strict-transport-security"];
-    if (given["set-cookie"]) given["set-cookie"] = given["set-cookie"].map((c) => c.replace(/;\s*secure/i, ""));
+    if (given["set-cookie"]) given["set-cookie"] = given["set-cookie"].map((c) => c.replace(/;\s*secure/i, "").replace(/^__Secure-/, "plain-"));
     if (chunk) delete given["content-length"];
     res.writeHead(answer.statusCode, given);
     if (chunk && answer.statusCode === 200) res.write(UUID);

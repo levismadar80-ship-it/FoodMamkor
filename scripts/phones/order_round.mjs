@@ -72,7 +72,11 @@ async function finger(css) {
       return console.log(`touched «${spot.words}»`);
     }
     // By its name, as it stands now: the keyboard's own bar may have moved it since.
-    const own = await call("POST", `${S}/element`, { using: "xpath", value: `//android.widget.Button[contains(@text,'${spot.words}')]` }).catch(() => null);
+    let own = null; // the page's parts reach the phone's own tree a moment later
+    for (let i = 0; i < 10 && !own; i++) {
+      own = await call("POST", `${S}/element`, { using: "xpath", value: `//android.widget.Button[contains(@text,'${spot.words}') or contains(@content-desc,'${spot.words}')]` }).catch(() => null);
+      if (!own) await pause(700);
+    }
     if (own) {
       await call("POST", `${S}/element/${own[ELEMENT]}/click`, {});
       return console.log(`touched «${spot.words}»`);
@@ -126,125 +130,183 @@ async function look(name) {
 /** The send button on the live site in a few looks. Opens the form only, nothing is sent. */
 async function labelProbe(url) {
   const btn = at("order-sheet-send");
-  const looks = {
-    asis: "", btn: `${btn}{will-change:transform}`, fade: `${btn}{will-change:opacity}`, rel: `${btn}{position:relative}`,
-    foot: `${at("order-sheet-footer")}{position:static!important}`, asis2: "",
-  };
+  const bare = `${btn} span{will-change:auto!important}`;
+  const looks = { fixed: "", bare, solid: `${bare}${btn}{opacity:1!important}`, fixed2: "" };
   for (const [name, rule] of Object.entries(looks)) {
     await call("POST", `${S}/url`, { url });
-    await js("localStorage.setItem('cookieConsent', 'essential'); const s = new CSSStyleSheet(); s.replaceSync(arguments[0]); document.adoptedStyleSheets = [s]; window.__label = arguments[1]", rule, name);
+    await js("localStorage.setItem('cookieConsent', 'essential'); const s = new CSSStyleSheet(); s.replaceSync(arguments[0]); document.adoptedStyleSheets = [s]; 1", rule);
     await pause(2_000);
     if (!(await js("return !!document.querySelector(arguments[0])?.getClientRects().length", at("order-bar-open")))) await tap(at("order-add"));
     await tap(at("order-bar-open"));
     await seen(at("order-sheet"));
     await pause(3_000);
-    if (name === "foot") await js("document.querySelector(arguments[0]).scrollIntoView({ block: 'end', behavior: 'instant' })", btn);
     await look(`label-${name}`);
+    if (name !== "fixed2") continue; // the sum changes while the button is still grey
+    await tap(`${at("order-sheet-lines")} ${at("order-plus")}`).catch((e) => console.log("more:", e.message));
+    await pause(3_000);
+    await look("label-more");
   }
   await js("localStorage.clear(); sessionStorage.clear()"); // the round fills its own cart
 }
 
 const buyer = `אורחת ${Date.now()}`;
-let step = "open the site";
+let order = null;
+/** One part of the round. A part that stops is a problem, and the next ones still run. */
+async function part(name, work) {
+  try {
+    await work();
+  } catch (error) {
+    problems.push(`stopped at «${name}»: ${error.message}`);
+    await look("stopped").catch(() => {});
+    console.log("messages:", await js("return [...document.querySelectorAll('[role=alert], [role=status]')].map((e) => e.innerText.trim()).filter(Boolean).join(' | ')").catch(() => ""));
+  }
+}
+/** A number field under the finger: is it in sight above the keyboard, and did the page stay at its size? */
+async function numberField(name) {
+  const css = ":is(main, [role=dialog]) input:is([type=number], [inputmode=numeric], [inputmode=decimal]"
+    + (name === "products" ? ", [type=text]" : "") + ")"; // a price there is a text field
+  // A field inside a closed part has a place and cannot be touched.
+  const there = await js(`return [...document.querySelectorAll(arguments[0])].find((e) => {
+    if (e.disabled || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    e.scrollIntoView({ block: "center", behavior: "instant" });
+    const r = e.getBoundingClientRect();
+    return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) || !!e.closest("label, div")?.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  }) ?? null`, css);
+  if (!there) return console.log(`${name}: no open number field on this screen`);
+  await call("POST", `${S}/element/${there[ELEMENT]}/click`, {});
+  await pause(1_500);
+  const at = await js("const r = document.activeElement.getBoundingClientRect(), v = visualViewport; return { field: document.activeElement.tagName, top: Math.round(r.top - v.offsetTop), bottom: Math.round(r.bottom - v.offsetTop), sight: Math.round(v.height), scale: v.scale }");
+  console.log(`${name}: ${JSON.stringify(at)}`);
+  if (at.field !== "INPUT" || at.top < 0 || at.bottom > at.sight) problems.push(`${name}: the number field is out of sight`);
+  if (Math.abs(at.scale - 1) > 0.02) problems.push(`${name}: the page zoomed to ${at.scale}`);
+  await look(`${name}-number`);
+}
+
 try {
   if (process.env.LABEL_PROBE) await labelProbe(`${BASE}/order-journey-demo`).catch((e) => console.log("label probe:", e.message));
-  await go("/order-journey-demo");
-  await js("localStorage.setItem('cookieConsent', 'essential')");
-  await go("/order-journey-demo");
+  await part("the guest's order", async () => {
+    await go("/order-journey-demo");
+    await js("localStorage.setItem('cookieConsent', 'essential')");
+    await go("/order-journey-demo");
+    await tap(at("order-add"));
+    await seen(at("order-bar-open"));
+    await look("business-page");
+    await tap(at("order-bar-open"));
+    await seen(at("order-sheet"));
+    await pause(2_500); // the price arrives
+    await look("order-sheet");
+    await js(`[...document.querySelectorAll('[data-testid="order-sheet-day"] [role=radio]:not([disabled])')][2].click()`);
+    await tap(`${at("order-sheet-slot")} [role=radio]`);
+    await look("time-picked");
+    await type(at("order-sheet-name"), buyer);
+    await type(at("order-sheet-phone"), PHONE_NUMBER);
+    await look("typing");
+    await finger(at("order-sheet-send-code"));
+    await pause(2_500);
+    await look("code-sent");
+    await type(at("order-sheet-code"), "246810");
+    await pause(1_500);
+    await look("before-send");
+    await finger(at("order-sheet-send")); // the keyboard is open
+    const sent = "return /\\/order\\/[0-9a-f-]{36}/.test(location.pathname)";
+    await until("the order page after one touch", sent).catch(async (e) => {
+      problems.push(e.message); // said, and the rest of the round still gets its order
+      await look("touch-missed");
+      await tap(at("order-sheet-send"));
+      await until("the order page", sent);
+    });
+    await seen(at("order-status"));
+    await look("order-sent");
+    order = await js("return location.pathname + location.search + location.hash");
+  });
 
-  step = "fill the cart";
-  await tap(at("order-add"));
-  await seen(at("order-bar-open"));
-  await look("business-page");
-  await tap(at("order-bar-open"));
-  await seen(at("order-sheet"));
-  await pause(2_500); // the price arrives
-  await look("order-sheet");
+  await part("the owner signs in", async () => {
+    await go("/login");
+    await type(at("login-email"), "order-owner@example.com");
+    await type(at("login-password"), DEMO_OWNER_PASSWORD);
+    await look("login");
+    await tap(at("login-submit"));
+    await until("signed in", "return !location.pathname.endsWith('/login') && !!localStorage.getItem('token')");
+    await look("signed-in");
+  });
 
-  step = "pick a day and a time";
-  await js(`[...document.querySelectorAll('[data-testid="order-sheet-day"] [role=radio]:not([disabled])')][2].click()`);
-  await tap(`${at("order-sheet-slot")} [role=radio]`);
-  await look("time-picked");
+  if (order) await part("the owner confirms", async () => {
+    await go("/producer/dashboard/orders?tab=orders");
+    await until("the order on the board", "return document.body.innerText.includes(arguments[0])", buyer);
+    await look("board");
+    const mine = `const c = [...document.querySelectorAll('[data-testid="order-card"]')].find((e) => e.innerText.includes(arguments[0]));`;
+    // Another order may hold the open card, and past five the rest are folded.
+    await js(`document.querySelector('[data-testid="orders-waiting-all"][aria-expanded="false"]')?.click()`);
+    await js(`[...document.querySelectorAll('[data-testid="orders-waiting-row"]')].find((e) => e.innerText.includes(arguments[0]))?.click()`, buyer);
+    await until("the confirm button", `${mine} return !!c?.querySelector('[data-testid="order-action-confirm"]')`, buyer);
+    await look("order-open");
+    await js(`${mine} c.querySelector('[data-testid="order-action-confirm"]').click()`, buyer);
+    await look("confirmed-message");
+    await until("it left the waiting list", `return !document.querySelector('[data-testid="orders-waiting"]')?.innerText.includes(arguments[0])`, buyer);
+    await tap(at("orders-tab-confirmed"));
+    await until("it is confirmed", `${mine} return c?.dataset.status === "confirmed"`, buyer);
+    await look("confirmed-tab");
+  });
 
-  step = "name, phone and code";
-  await type(at("order-sheet-name"), buyer);
-  await type(at("order-sheet-phone"), PHONE_NUMBER);
-  await look("typing");
-  await finger(at("order-sheet-send-code"));
-  await pause(2_500);
-  await look("code-sent");
-  await type(at("order-sheet-code"), "246810");
-  await pause(1_500);
-  await look("before-send");
+  await part("save something", async () => {
+    await go("/producer/dashboard/edit#faq");
+    await seen(at("faq-card"));
+    await look("edit");
+    await js("document.querySelector('[data-testid=\"faq-add\"]')?.click()"); // open already when she has none
+    await type(at("faq-question"), `אפשר לבוא עם ילדים? ${Date.now() % 1000}`);
+    await type(at("faq-answer"), "כן, בשמחה.");
+    await look("question-typed");
+    await tap(at("faq-save"));
+    await seen(at("faq-saved"));
+    await look("question-saved");
+  });
 
-  step = "send the order";
-  await finger(at("order-sheet-send")); // the keyboard is open
-  await until("the order page", "return /\\/order\\/[0-9a-f-]{36}/.test(location.pathname)");
-  await seen(at("order-status"));
-  await look("order-sent");
-  const order = await js("return location.pathname + location.search + location.hash");
-
-  step = "the owner signs in";
-  await go("/login");
-  await type(at("login-email"), "order-owner@example.com");
-  await type(at("login-password"), DEMO_OWNER_PASSWORD);
-  await look("login");
-  await tap(at("login-submit"));
-  await until("signed in", "return !location.pathname.endsWith('/login') && !!localStorage.getItem('token')");
-  await look("signed-in");
-
-  step = "the owner confirms";
-  await go("/producer/dashboard/orders?tab=orders");
-  await until("the order on the board", "return document.body.innerText.includes(arguments[0])", buyer);
-  await look("board");
-  const mine = `const c = [...document.querySelectorAll('[data-testid="order-card"]')].find((e) => e.innerText.includes(arguments[0]));`;
-  // Another order may hold the open card, and past five the rest are folded.
-  await js(`document.querySelector('[data-testid="orders-waiting-all"][aria-expanded="false"]')?.click()`);
-  await js(`[...document.querySelectorAll('[data-testid="orders-waiting-row"]')].find((e) => e.innerText.includes(arguments[0]))?.click()`, buyer);
-  await until("the confirm button", `${mine} return !!c?.querySelector('[data-testid="order-action-confirm"]')`, buyer);
-  await look("order-open");
-  await js(`${mine} c.querySelector('[data-testid="order-action-confirm"]').click()`, buyer);
-  await look("confirmed-message");
-  await until("it left the waiting list", `return !document.querySelector('[data-testid="orders-waiting"]')?.innerText.includes(arguments[0])`, buyer);
-  await tap(at("orders-tab-confirmed"));
-  await until("it is confirmed", `${mine} return c?.dataset.status === "confirmed"`, buyer);
-  await look("confirmed-tab");
-
-  step = "save something";
-  await go("/producer/dashboard/edit#faq");
-  await seen(at("faq-card"));
-  await look("edit");
-  await js("document.querySelector('[data-testid=\"faq-add\"]')?.click()"); // open already when she has none
-  await type(at("faq-question"), `אפשר לבוא עם ילדים? ${Date.now() % 1000}`);
-  await type(at("faq-answer"), "כן, בשמחה.");
-  await look("question-typed");
-  await tap(at("faq-save"));
-  await seen(at("faq-saved"));
-  await look("question-saved");
-
-  step = "the owner's screens";
   for (const [name, path] of [
-    ["dashboard", "/producer/dashboard"], ["products", "/producer/dashboard/edit?group=products"],
+    ["dashboard", "/producer/dashboard"], ["products", "/producer/dashboard/edit?group=products"], ["edit", "/producer/dashboard/edit"],
+    ["rescue", "/producer/dashboard/rescue"], ["rescue-schedule", "/producer/dashboard/rescue/schedule"], ["order-settings", "/producer/dashboard/orders?tab=settings"],
     ["insights", "/producer/dashboard/insights"], ["billing", "/producer/dashboard/billing"],
     ["share", "/producer/dashboard/share"], ["tools", "/producer/dashboard/tools"],
-  ]) {
+  ]) await part(`owner: ${name}`, async () => {
     await go(path);
     await seen("main h1, main h2");
     await look(name);
-  }
+    if (name === "products") { // the price card starts closed
+      await js("[...document.querySelectorAll('main button[aria-expanded=false]')].find((b) => b.innerText.includes('מחיר התחלתי'))?.click()");
+      await pause(1_000);
+    }
+    if (["products", "rescue-schedule", "order-settings"].includes(name)) await numberField(name);
+  });
 
-  step = "the buyer cancels";
-  await go(order);
-  await tap(at("order-cancel"));
-  await seen(at("order-cancel-confirm"));
-  await look("cancel-question");
-  await tap(at("order-cancel-confirm"));
-  await until("cancelled", `return document.querySelector('[data-testid="order-status"]')?.dataset.status === "cancelled"`);
-  await look("cancelled");
-} catch (error) {
-  problems.push(`stopped at «${step}»: ${error.message}`);
-  await look("stopped").catch(() => {});
-  console.log("messages:", await js("return [...document.querySelectorAll('[role=alert], [role=status]')].map((e) => e.innerText.trim()).filter(Boolean).join(' | ')").catch(() => ""));
+  for (const [name, path] of [
+    ["home", "/"], ["map", "/map"], ["producers", "/producers"], ["cart", "/cart"], ["season", "/producers/season"],
+  ]) await part(name, async () => {
+    await go(path);
+    await seen(name === "map" ? "canvas, .leaflet-container, .maplibregl-map" : "main h1, main h2");
+    await look(name);
+  });
+
+  await part("the delivery guide", async () => {
+    await go("/about/for-businesses/guides/delivery-days");
+    await seen("main h1");
+    await look("guide");
+    const marked = "return document.querySelector('nav [aria-current]')?.innerText ?? null";
+    const first = "return document.querySelector('nav [aria-current]')?.closest('nav')?.querySelector('a, button')?.innerText ?? null";
+    await js("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })");
+    await look("guide-end");
+    await js("scrollTo({ top: 0, behavior: 'instant' })");
+    await look("guide-back-up");
+    console.log("guide tab marked after going back up:", await js(marked), "· first tab:", await js(first));
+  });
+
+  if (order) await part("the buyer cancels", async () => {
+    await go(order);
+    await tap(at("order-cancel"));
+    await seen(at("order-cancel-confirm"));
+    await look("cancel-question");
+    await tap(at("order-cancel-confirm"));
+    await until("cancelled", `return document.querySelector('[data-testid="order-status"]')?.dataset.status === "cancelled"`);
+    await look("cancelled");
+  });
 } finally {
   await call("DELETE", S).catch(() => {});
 }
