@@ -56,11 +56,12 @@ WHATSAPP_KINDS = (
     "late",
     "items_removed",
     "edited",
+    "change_answered",
     "closed",
     "shipped",
     "review_request",  # MEH-4467: a buyer with no email on file
 )
-_ABOUT_A_CHANGE = ("late", "items_removed", "edited")
+_ABOUT_A_CHANGE = ("late", "items_removed", "edited", "change_answered")
 _SAMPLE_LATE = timedelta(hours=1)
 _SAMPLE_PRODUCT = "שם המוצר"
 
@@ -118,6 +119,7 @@ def _with_the_news(order: ProductOrder) -> ProductOrder:
     order.handover_end = end + _SAMPLE_LATE  # type: ignore[assignment]
     removed: Any = [{"name": _SAMPLE_PRODUCT}]
     order.removed_items = removed
+    order.change_accepted = True  # type: ignore[assignment]
     return order
 
 

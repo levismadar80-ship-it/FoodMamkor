@@ -564,6 +564,21 @@ class ProductOrderUpdatedV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderChangeRequestV1(WhatsAppTemplate):
+    """To the business: the buyer asks to move an order it confirmed
+    (MEH-4467). Never the new address: it is in the email and on the card.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_change_request_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 29/12/2026
+    customer_name: str
+    order: str
+    request: str
+    link: str
+
+
 class ProductOrderReviewV1(WhatsAppTemplate):
     """To a buyer with no email on file: how was the order (MEH-4467).
 

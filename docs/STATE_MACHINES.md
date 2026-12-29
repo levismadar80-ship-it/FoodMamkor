@@ -101,6 +101,14 @@ when the line has moved.
   moves the hour of a `confirmed` order to a later one the same day and never
   its status; it writes one event row whose `from_status` equals `to_status`,
   with both hours in `note` (`backend/app/services/product_order_late.py`).
+  A request to move (30/12/2026, MEH-4467): `product_orders.change_asked_at` is
+  a timestamp beside the status, not a status. The buyer of a `confirmed` order
+  sets it (`POST /product-orders/status/ask-change`, three times at most), the
+  business clears it with a yes or a no
+  (`POST /producers/me/product-orders/{order_id}/change-request/answer`), and any
+  move out of `confirmed` drops it. A yes moves the slot or the address and
+  writes one event row whose `from_status` equals `to_status`
+  (`backend/app/services/product_order_move_request.py`).
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any

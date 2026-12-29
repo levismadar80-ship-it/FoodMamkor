@@ -21,15 +21,16 @@ Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
 History:  MEH-4424 (creation; ADR-045 phase 1) · MEH-4429 (an email copy
           carries an unsubscribe link and List-Unsubscribe headers; the link
           pauses the destination as `opted_out`, like a WhatsApp opt-out) ·
-          MEH-4467 (an accepted change and an expired order)
+          MEH-4467 (an accepted change, an expired order, and a buyer who asks
+          to move a confirmed order)
 
 What a destination gets (ADR-045 §2–§5):
 - step 1: `new_order` with the owner's, at once; step 2: `new_order` at the
   owner's 4-hour reminder, and only while the order is still `pending`;
 - a destination tied to a pickup point gets only that point's orders;
 - what became of the order (`buyer_cancelled`, `change_accepted`, `expired`,
-  `change_unanswered`) by email only (no approved business-side WhatsApp for
-  it), and only to a destination whose `new_order` went out;
+  `change_unanswered`, `change_asked`) by email only (no approved business-side
+  WhatsApp for it), and only to a destination whose `new_order` went out;
 - a custom request goes by email only, as on the owner's route.
 At send time the destination is read again: removed, paused or unverified
 ends the row `skipped`.
@@ -38,7 +39,8 @@ ends the row `skipped`.
 import logging
 from datetime import datetime
 from types import ModuleType
-from uuid import UUID
+from typing import Any
+from uuid import UUID, uuid4
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -108,19 +110,28 @@ def _live_destinations(
     return [dest for dest in live if scope_of(dest).covers_order(order)]
 
 
-def _owe_copy(
+def _owe_copy(  # noqa: PLR0913 — again: a copy that may already have gone out
     db: Session,
     order: ProductOrder,
     destination: ProducerOrderDestination,
     kind: str,
     when: datetime,
+    again: bool = False,
 ) -> None:
+    """again: as product_order_outbox._owe, for news that can happen twice."""
+    key = ["order_id", "kind", "destination_id"]
+    fresh: dict[str, Any] = {"outcome": "pending", "send_after": when, "attempts": 0}
+    fresh |= {"last_error": None, "sent_at": None}
+    row = pg_insert(ProductOrderDestinationDelivery).values(
+        order_id=order.id, destination_id=destination.id, kind=kind, **fresh
+    )
+    closed = ProductOrderDestinationDelivery.outcome != "pending"
     db.execute(
-        pg_insert(ProductOrderDestinationDelivery)
-        .values(
-            order_id=order.id, destination_id=destination.id, kind=kind, send_after=when
+        row.on_conflict_do_update(
+            index_elements=key, set_=fresh | {"id": uuid4()}, where=closed
         )
-        .on_conflict_do_nothing(index_elements=["order_id", "kind", "destination_id"])
+        if again
+        else row.on_conflict_do_nothing(index_elements=key)
     )
 
 
@@ -137,9 +148,11 @@ def owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         _owe_copy(db, order, destination, "new_order", when)
 
 
-def owe_news(db: Session, order: ProductOrder, kind: str, now: datetime) -> None:
-    """The buyer cancelled or accepted a change, or the order expired: every
-    email destination that was told of the order hears what became of it. A
+def owe_news(
+    db: Session, order: ProductOrder, kind: str, now: datetime, again: bool = False
+) -> None:
+    """The buyer cancelled or accepted a change, asked to move the order, or it
+    expired: every email destination told of the order hears what became of it. A
     WhatsApp destination cannot yet: there is no approved business-side
     template for it (ADR-045 §5)."""
     if scheduled_send_blocked():
@@ -161,7 +174,7 @@ def owe_news(db: Session, order: ProductOrder, kind: str, now: datetime) -> None
         .all()
     )
     for destination in told:
-        _owe_copy(db, order, destination, kind, now)
+        _owe_copy(db, order, destination, kind, now, again)
 
 
 def change_step(
@@ -223,7 +236,8 @@ def _skip_code(
         "new_order": ("cancelled", "declined", "expired"),
         "change_accepted": ("cancelled", "no_show"),
     }
-    if status in over.get(str(row.kind), ()):
+    answered = row.kind == "change_asked" and order.change_asked_at is None
+    if answered or status in over.get(str(row.kind), ()):
         return "not_relevant"
     return None
 

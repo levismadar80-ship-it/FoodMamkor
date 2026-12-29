@@ -174,6 +174,9 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "late",  # to the buyer, by WhatsApp: the business runs late (MEH-4467)
     "edited",  # to the buyer, by WhatsApp: the business edited the order
     "edited_email",  # to the buyer: the «edited» WhatsApp could not reach her
+    "change_asked",  # to the business: the buyer asks to move the order
+    "change_answered",  # to the buyer, by WhatsApp: what the business answered
+    "change_answered_email",  # to the buyer: that WhatsApp could not reach her
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -757,6 +760,20 @@ class ProductOrder(OrderBuyerColumns, Base):
     # The buyer sees it on her order page and in the «shipped» email. Written
     # only by services/product_order_parcel.py; erased with the buyer's details.
     tracking_number = Column(String(TRACKING_NUMBER_MAX), nullable=True)
+    # MEH-4467: the buyer asked, after the confirmation, for another time (in
+    # her site's slots) or another address in the same city. While
+    # change_asked_at is set the request waits; the order itself has not moved.
+    # Written only by services/product_order_move_request.py, and dropped when
+    # the order leaves «confirmed» (services/product_order_moved.py::forget).
+    asked_slot_start = Column(UtcDateTime, nullable=True)
+    asked_slot_end = Column(UtcDateTime, nullable=True)
+    asked_address = Column(String(300), nullable=True)
+    change_asked_at = Column(UtcDateTime, nullable=True)
+    # What the business answered to the last request; NULL = none yet.
+    change_accepted = Column(Boolean, nullable=True)
+    change_asks = Column(
+        SmallInteger, default=0, nullable=False, server_default=text("0")
+    )
     # MEH-4467: what «נגמר» took off this order, oldest first:
     # [{"name": str, "variant_name": str | None, "qty": int, "price_unit": str}].
     # NULL = nothing. Written only by services/product_order_sold_out.py; the

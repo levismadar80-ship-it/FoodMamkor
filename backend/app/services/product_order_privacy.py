@@ -68,6 +68,7 @@ def erase_gift_recipient(order: ProductOrder) -> None:
     order.gift_recipient_phone = None  # type: ignore[assignment]
     order.gift_message = None  # type: ignore[assignment]
     order.delivery_address = None  # type: ignore[assignment]
+    order.asked_address = None  # type: ignore[assignment]  # MEH-4467
 
 
 def erase_buyer_details(order: ProductOrder) -> None:

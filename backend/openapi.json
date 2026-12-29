@@ -2745,6 +2745,63 @@
         "title": "AppleAuthResponse",
         "type": "object"
       },
+      "AskChangeIn": {
+        "additionalProperties": false,
+        "description": "MEH-4467: another time (one of ChangeOptionsOut.slots), another address\nin the same city, or both.",
+        "properties": {
+          "delivery_address": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Start"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "title": "AskChangeIn",
+        "type": "object"
+      },
       "AuthorizeApproveIn": {
         "description": "The approve body: the authorize request, plus the passkey proof that an\nadmin connection needs (ignored for owner and customer connections).",
         "properties": {
@@ -4787,6 +4844,16 @@
             "title": "Can Mark Sold Out",
             "type": "boolean"
           },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -5501,6 +5568,11 @@
             ],
             "title": "Buyer Answer"
           },
+          "can_ask_change": {
+            "default": false,
+            "title": "Can Ask Change",
+            "type": "boolean"
+          },
           "can_cancel": {
             "title": "Can Cancel",
             "type": "boolean"
@@ -5531,6 +5603,16 @@
             "default": false,
             "title": "Cant Come",
             "type": "boolean"
+          },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "format": "date-time",
@@ -6653,6 +6735,118 @@
           "options"
         ],
         "title": "CeremonyOptions",
+        "type": "object"
+      },
+      "ChangeAnswerIn": {
+        "additionalProperties": false,
+        "description": "MEH-4467: the business's answer to the request it saw.",
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "asked_at": {
+            "format": "date-time",
+            "title": "Asked At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accept",
+          "asked_at"
+        ],
+        "title": "ChangeAnswerIn",
+        "type": "object"
+      },
+      "ChangeOptionsOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "boolean"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeSlotOut"
+            },
+            "title": "Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slots",
+          "address"
+        ],
+        "title": "ChangeOptionsOut",
+        "type": "object"
+      },
+      "ChangeRequestOut": {
+        "description": "MEH-4467: the buyer's request, for the business to answer. `asked_at`\ngoes back with the answer, so an old card cannot answer a newer request.",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "asked_at": {
+            "format": "date-time",
+            "title": "Asked At",
+            "type": "string"
+          },
+          "slot_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot End"
+          },
+          "slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Start"
+          }
+        },
+        "required": [
+          "asked_at"
+        ],
+        "title": "ChangeRequestOut",
+        "type": "object"
+      },
+      "ChangeSlotOut": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "ChangeSlotOut",
         "type": "object"
       },
       "ChatLink": {
@@ -16327,6 +16521,11 @@
             ],
             "title": "Buyer Answer"
           },
+          "can_ask_change": {
+            "default": false,
+            "title": "Can Ask Change",
+            "type": "boolean"
+          },
           "can_cancel": {
             "title": "Can Cancel",
             "type": "boolean"
@@ -16357,6 +16556,16 @@
             "default": false,
             "title": "Cant Come",
             "type": "boolean"
+          },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "format": "date-time",
@@ -17190,6 +17399,11 @@
           "late": {
             "default": false,
             "title": "Late",
+            "type": "boolean"
+          },
+          "moved": {
+            "default": false,
+            "title": "Moved",
             "type": "boolean"
           },
           "to_status": {
@@ -19424,6 +19638,54 @@
         "title": "OutreachPrefillResponse",
         "type": "object"
       },
+      "OwnChangeRequestOut": {
+        "description": "MEH-4467: the change this buyer asked for after the confirmation. The\naddress she typed is not repeated here: whoever holds the link sees the\npage.",
+        "properties": {
+          "address": {
+            "default": false,
+            "title": "Address",
+            "type": "boolean"
+          },
+          "slot_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot End"
+          },
+          "slot_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Start"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "accepted",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "OwnChangeRequestOut",
+        "type": "object"
+      },
       "OwnedMergeOut": {
         "properties": {
           "accounts_unlinked": {
@@ -20294,6 +20556,16 @@
             "default": false,
             "title": "Can Mark Sold Out",
             "type": "boolean"
+          },
+          "change_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChangeRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "format": "date-time",
@@ -62899,6 +63171,65 @@
         ]
       }
     },
+    "/producers/me/product-orders/{order_id}/change-request/answer": {
+      "post": {
+        "description": "Accept or decline what the buyer asked for; she is told either way.",
+        "operationId": "answer_change_request_producers_me_product_orders__order_id__change_request_answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Answer Change Request",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/{order_id}/confirm": {
       "post": {
         "operationId": "confirm_order_producers_me_product_orders__order_id__confirm_post",
@@ -67819,6 +68150,53 @@
         ]
       }
     },
+    "/product-orders/status/ask-change": {
+      "post": {
+        "description": "MEH-4467: the order stays as it is until the business answers.",
+        "operationId": "ask_to_change_own_order_product_orders_status_ask_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Ask To Change Own Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/product-orders/status/cancel": {
       "post": {
         "operationId": "cancel_own_order_product_orders_status_cancel_post",
@@ -67860,6 +68238,53 @@
           }
         ],
         "summary": "Cancel Own Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/change-options": {
+      "post": {
+        "description": "MEH-4467: what this buyer can ask to change in a confirmed order.",
+        "operationId": "own_change_options_product_orders_status_change_options_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerRefIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Own Change Options",
         "tags": [
           "product-orders"
         ]

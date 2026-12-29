@@ -44,6 +44,7 @@ def test_the_owner_sees_every_message_in_order(client, db, flag_on):
         ("late", "whatsapp"),  # MEH-4467, and the next two
         ("items_removed", "whatsapp"),
         ("edited", "whatsapp"),
+        ("change_answered", "whatsapp"),
         ("closed", "whatsapp"),
         # MEH-4345: ready_email / closed_email are a WhatsApp fallback, not listed
         ("review_request", "whatsapp"),  # MEH-4467: a buyer with no email on file

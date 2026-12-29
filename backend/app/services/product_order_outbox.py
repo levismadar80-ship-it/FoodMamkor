@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
 from importlib import import_module
 from types import ModuleType
+from uuid import uuid4
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -170,13 +171,15 @@ def _owe(  # noqa: PLR0913 — again: a row that may already have gone out
     key = ["order_id", "kind", "channel"]
     fresh: dict[str, Any] = {"outcome": "pending", "send_after": when, "attempts": 0}
     fresh |= {"last_error": None, "sent_at": None}
+    # A new id: Resend drops a second email with the same key (idempotent_send).
+    anew = fresh | {"id": uuid4()}
     for channel in channels:
         row = pg_insert(ProductOrderNotification).values(
             order_id=order.id, kind=kind, channel=channel, **fresh
         )
         closed = ProductOrderNotification.outcome != "pending"
         db.execute(
-            row.on_conflict_do_update(index_elements=key, set_=fresh, where=closed)
+            row.on_conflict_do_update(index_elements=key, set_=anew, where=closed)
             if again
             else row.on_conflict_do_nothing(index_elements=key)
         )
@@ -276,9 +279,11 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         _owe_closed(db, order, now)
 
 
-def _owe_reminders(db: Session, order: ProductOrder, now: datetime) -> None:
+def _owe_reminders(
+    db: Session, order: ProductOrder, now: datetime, again: bool = False
+) -> None:
     """The day-before reminder, and the pickup-day one for whoever does not
-    answer it (MEH-4772)."""
+    answer it (MEH-4772). again: the order moved to another time."""
     slot_start = _starts(order)  # MEH-4012: the agreed hour, if any
     if (
         not isinstance(slot_start, datetime)
@@ -287,10 +292,10 @@ def _owe_reminders(db: Session, order: ProductOrder, now: datetime) -> None:
         or _shipping(order)
     ):
         return
-    _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE)
+    _owe(db, order, "day_before", ("whatsapp",), slot_start - DAY_BEFORE, again)
     day_of = _day_of_at(order)
     if day_of is not None:
-        _owe(db, order, "day_of", ("whatsapp",), day_of)
+        _owe(db, order, "day_of", ("whatsapp",), day_of, again)
 
 
 def _buyer_cancelled(to_status: str, actor_kind: str) -> bool:
@@ -928,6 +933,7 @@ KINDS: dict[str, Kind] = {
     "expired": Kind(to_business=business_text.news("expired")),
     "change_unanswered": Kind(to_business=business_text.news("change_unanswered")),
     "buyer_thanks": Kind(to_business=business_text.news("buyer_thanks")),
+    "change_asked": Kind(to_business=business_text.change_asked),
     # To the buyer
     "confirmed": Kind(
         buyer_whatsapp=_confirmed, buyer_email=_confirmed_email, names_place=True
@@ -971,6 +977,11 @@ KINDS: dict[str, Kind] = {
         buyer_whatsapp=_written_in(_UPDATE, "edited"), email_instead="edited_email"
     ),
     "edited_email": Kind(buyer_email=_written_in(_UPDATE, "write_edited")),
+    "change_answered": Kind(
+        buyer_whatsapp=_written_in(_UPDATE, "answered"),
+        email_instead="change_answered_email",
+    ),
+    "change_answered_email": Kind(buyer_email=_written_in(_UPDATE, "write_answered")),
 }
 
 

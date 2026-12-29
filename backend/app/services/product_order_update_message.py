@@ -2,8 +2,8 @@
 """
 Module:   product_order_update_message
 Purpose:  The buyer hears that her confirmed order changed: the business runs
-          late, a product ran out and came off, or the business edited the
-          order. One WhatsApp template (product_order_updated_v1) with one
+          late, a product ran out and came off, the business edited the order,
+          or it answered her request to move it. One WhatsApp template (product_order_updated_v1) with one
           sentence per change, and the email of an edit for a buyer the
           WhatsApp cannot reach.
 Touches:  product_order_notifications (through product_order_outbox._owe).
@@ -33,6 +33,7 @@ from app.services.buyer_language import buyer_words
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_copy import PRICE_CHANGED_NOTE, _no_links
 from app.services.product_order_handover import agreed_end, agreed_start
+from app.services.product_order_moved import MOVED_NOTE
 from app.utils.clock import utc_now
 from app.utils.money import shekels_text
 
@@ -115,11 +116,12 @@ def _what_was_edited(order: ProductOrder) -> str:
     that moved with it, also when the price was set again a moment later."""
     from app.services.product_order_late import LATE_NOTE  # import cycle
 
+    said_already = (LATE_NOTE, MOVED_NOTE)
     edits = [
         (as_utc(cast(datetime, event.created_at)), str(event.note or ""))
         for event in order.events
         if event.from_status == event.to_status
-        and not str(event.note or "").startswith(LATE_NOTE)
+        and not str(event.note or "").startswith(said_already)
     ]
     if not edits:
         return "items"
@@ -154,3 +156,29 @@ def write_edited(
     )
     subject = words.EDITED_SUBJECT.format(business_name=name)
     return outbox._buyer_mail(order, address, (subject, body), test, "order_edited")
+
+
+def answered(
+    order: ProductOrder, name: str, link: str, _place: str | None, words: ModuleType
+) -> wt.WhatsAppTemplate:
+    update = words.ORDER_UPDATE_ANSWERED[bool(order.change_accepted)]
+    return wt.ProductOrderUpdatedV1(business_name=name, update=update, link=link)
+
+
+def write_answered(
+    db: Session, order: ProductOrder, producer: Producer, buyer: User | None, test: bool
+) -> outbox._Message | str:
+    """What the business answered to her request, and the order as it stands."""
+    address, link = outbox._buyer_address(buyer), facts.buyer_link(order)
+    if address is None or link is None:
+        return "no_address"
+    words, accepted = buyer_words(order), bool(order.change_accepted)
+    name = facts.wa_param(str(producer.name))
+    body = words.ANSWERED_BODY.format(
+        update=words.ORDER_UPDATE_ANSWERED[accepted],
+        facts=facts.order_facts(order, words=words),
+        cancel=outbox._cancel_line(db, order, words),
+        link=link,
+    )
+    subject = words.ANSWERED_SUBJECT[accepted].format(business_name=name)
+    return outbox._buyer_mail(order, address, (subject, body), test, "order_answered")

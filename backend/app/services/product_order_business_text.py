@@ -26,6 +26,12 @@ from app.services.product_order_copy import (
     BUYER_CANCELLED_SUBJECT,
     BUYER_CANT_COME_BODY,
     BUYER_CANT_COME_SUBJECT,
+    ASKED_ADDRESS,
+    ASKED_DAY,
+    ASKED_SHIP_ADDRESS,
+    CHANGE_ASKED_ADDRESS_LINE,
+    CHANGE_ASKED_BODY,
+    CHANGE_ASKED_SUBJECT,
     CUSTOM_NEW_BODY,
     CUSTOM_NEW_SUBJECT,
     CUSTOM_WAITING_BODY,
@@ -42,6 +48,7 @@ from app.services.product_order_copy import (
     _no_links,  # noqa: PLC2701
 )
 from app.services.product_order_facts import (
+    _coordinating,
     _day,
     _delivery_address_line,
     _ends,
@@ -49,12 +56,15 @@ from app.services.product_order_facts import (
     _hhmm,
     _hours_text,
     _phone_text,
+    _shipping,
     _to_pay,
     _when_day,
     business_link,
     items_block,
     wa_param,
 )
+from app.services.product_order_handover import agreed_end, agreed_start
+from app.services.product_order_moved import asked_window
 from app.services.product_order_news import starts_at as _starts
 from app.services.product_order_paid import cancelled_by_us
 from app.utils.money import shekels_text
@@ -220,6 +230,39 @@ def buyer_cant_come(order: ProductOrder, _place: str | None, _repeat: int) -> Te
         link=business_link(),
     )
     return _email_only(BUYER_CANT_COME_SUBJECT, body)
+
+
+def _at(order: ProductOrder, start: datetime, end: datetime) -> str:
+    """«יום חמישי 31.12, 10:00–11:00»; a day alone while no hour is agreed."""
+    if _shipping(order) or _coordinating(order):
+        return _day(start)
+    return f"{_day(start)}, {_hhmm(start)}–{_hhmm(end)}"
+
+
+def change_asked(order: ProductOrder, _place: str | None, _repeat: int) -> Text:
+    """MEH-4467: the buyer asks to move an order the business confirmed. The
+    new address goes in the email only, as the order's own address does."""
+    window, asked = asked_window(order), []
+    if window is not None:
+        asked.append(ASKED_DAY.format(day=_at(order, *window)))
+    if order.asked_address:
+        asked.append(ASKED_SHIP_ADDRESS if _shipping(order) else ASKED_ADDRESS)
+    customer, link = _customer(order), business_link()
+    planned = _at(order, agreed_start(order), agreed_end(order))
+    now = f"{planned}, {_FULFILMENT[str(order.fulfilment)]}"
+    request = ", ".join(asked)
+    template = wt.ProductOrderChangeRequestV1(
+        customer_name=customer, order=now, request=request, link=link
+    )
+    address = _no_links(str(order.asked_address or ""))
+    body = CHANGE_ASKED_BODY.format(
+        customer=customer,
+        order=now,
+        request=request,
+        address=CHANGE_ASKED_ADDRESS_LINE.format(address=address) if address else "",
+        link=link,
+    )
+    return template, CHANGE_ASKED_SUBJECT, body
 
 
 def _nameless_details(order: ProductOrder) -> str:

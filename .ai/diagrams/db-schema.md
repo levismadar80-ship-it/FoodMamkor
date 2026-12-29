@@ -318,6 +318,7 @@ erDiagram
         timestamp handover_end "MEH-4012: nullable"
         timestamp late_from_start "MEH-4035: nullable, the first agreed hour once the business runs late"
         string tracking_number "MEH-4467: nullable, a parcel's number, given by the business"
+        timestamp change_asked_at "MEH-4467: nullable, a buyer's request to move a confirmed order waits; asked_slot_start, asked_slot_end, asked_address say to what, change_accepted the last answer, change_asks how many"
         text note
         string gift_recipient_name "MEH-4876: whom a gift is for, NULL = not a gift"
         string gift_recipient_phone "MEH-4876: the phone to arrange the delivery on, never sent to"
@@ -474,7 +475,7 @@ erDiagram
         uuid id PK
         uuid order_id FK "CASCADE"
         uuid destination_id FK "CASCADE"
-        string kind "new_order buyer_cancelled change_accepted expired change_unanswered"
+        string kind "new_order buyer_cancelled change_accepted expired change_unanswered change_asked"
         string outcome "pending sent failed skipped"
         timestamp send_after
     }

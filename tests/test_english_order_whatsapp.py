@@ -13,6 +13,7 @@ History:  MEH-4467 (creation)
 """
 
 import re
+from datetime import timedelta
 
 import pytest
 
@@ -47,6 +48,7 @@ KINDS = {
     "late": "confirmed",
     "items_removed": "confirmed",
     "edited": "ready",
+    "change_answered": "confirmed",
     "shipped": "handed",
     "review_request": "handed",
 }
@@ -59,6 +61,12 @@ def _send(db, order, kind):
         order.removed_items = [
             {"name": "Pita", "variant_name": None, "qty": 1, "price_unit": "unit"}
         ]
+    if kind == "late":  # no first hour: the delay is over (MEH-4467)
+        order.late_from_start = order.slot_start
+        order.handover_start = order.slot_start + timedelta(hours=1)
+        order.handover_end = order.slot_end + timedelta(hours=1)
+    if kind == "change_answered":
+        order.change_accepted = True
     row = owe_now(db, order, kind, "whatsapp")
     outbox.dispatch_due(db)
     db.refresh(row)
