@@ -156,6 +156,8 @@ def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owne
         row.published_via = body.via  # type: ignore[assignment]
         row.published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
         row.post_url = body.post_url  # type: ignore[assignment]
+        # Not the publisher's work any more, so it never looks for its story.
+        row.publish_started_at = None  # type: ignore[assignment]
         row.error = None  # type: ignore[assignment]
     elif body.status == "failed":
         row.error = body.error.strip()  # type: ignore[assignment,union-attr]

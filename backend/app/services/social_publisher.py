@@ -302,6 +302,8 @@ def close_lost_stories(db: Session, *, now: datetime) -> int:
         .filter(
             SocialPost.status == "published",
             SocialPost.published_via == "meta",
+            # Empty on a post recorded by hand: nothing of it was lost.
+            SocialPost.publish_started_at.isnot(None),
             SocialPost.published_at < now - STUCK_AFTER,
             SocialPost.story_image_url.isnot(None),
             SocialPost.collaborator.isnot(None),
@@ -416,6 +418,13 @@ def _send_story(db: Session, row: SocialPost, producer: Producer) -> str | None:
         db.rollback()
         log.exception("[SOCIAL] story of post not recorded")
         error = f"{STORY_PREFIX}{STORY_UNKNOWN}"
+        try:
+            # Written, or close_lost_stories would send the same mails again.
+            _note_story_error(row, error)
+            db.commit()
+        except Exception:  # noqa: BLE001 — as above
+            db.rollback()
+            log.exception("[SOCIAL] unknown story of post not recorded")
     return error
 
 

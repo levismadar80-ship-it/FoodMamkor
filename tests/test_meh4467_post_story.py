@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import json
+from datetime import datetime, timezone
 
 import httpx
 import pytest
@@ -323,7 +324,7 @@ def test_a_restart_before_the_story_is_said_once_and_not_sent_again(
     meta = StoryMeta().install(monkeypatch)
     _p, row = _post(db, story=STORY)
     row.status, row.published_via = "published", "meta"
-    row.published_at = AFTER_NOON - pub.STUCK_AFTER * 2
+    row.published_at = row.publish_started_at = AFTER_NOON - pub.STUCK_AFTER * 2
     db.commit()
     pub.publish_due_posts(db, now=AFTER_NOON)
     pub.publish_due_posts(db, now=AFTER_NOON)
@@ -343,6 +344,34 @@ def test_a_story_whose_record_fails_still_sends_the_mails(db, monkeypatch, mails
     monkeypatch.setattr(pub, "publish_story", broken)
     assert pub.publish_due_posts(db, now=AFTER_NOON) == 1
     assert len(mails) == 2
+    later = datetime.now(timezone.utc) + pub.STUCK_AFTER * 2
+    assert pub.close_lost_stories(db, now=later) == 0
+    assert len(mails) == 2
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_a_post_recorded_by_hand_is_not_taken_for_a_lost_story(
+    client,
+    db,
+    mails,  # noqa: F811
+    started,
+):
+    """Started: the publisher stopped on it, and the admin found it live."""
+    admin = make_user(db, email="admin@example.com", role="admin")
+    _p, row = _post(db, story=STORY)
+    if started:
+        row.publish_started_at = AFTER_NOON
+        db.commit()
+    r = client.post(
+        f"{LIST}/{row.id}/outcome",
+        json={"status": "published", "via": "meta"},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 200
+    later = datetime.now(timezone.utc) + pub.STUCK_AFTER * 2
+    assert pub.close_lost_stories(db, now=later) == 0
+    assert len(mails) == 1
+    assert _read(db, row).error is None
 
 
 def test_a_post_recorded_by_hand_never_mentions_a_story(client, db, mails):  # noqa: F811
