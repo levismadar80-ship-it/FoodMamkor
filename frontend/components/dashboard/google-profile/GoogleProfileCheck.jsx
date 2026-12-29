@@ -88,7 +88,7 @@ export default function GoogleProfileCheck({ placeId }) {
             {result.hours_google.length > 0 ? (
               <ul className="text-sm text-fg-muted ps-4">
                 {result.hours_google.map((line) => (
-                  <li key={line} dir="auto">{line}</li>
+                  <li key={line}><bdi>{line}</bdi></li>
                 ))}
               </ul>
             ) : (
