@@ -26,7 +26,14 @@ from hypothesis.stateful import (
     run_state_machine_as_test,
 )
 
-from _sequences_common import RUNS, buyers, example, mails, reached  # noqa: F401 — a fixture
+from _sequences_common import (  # noqa: F401 — a fixture
+    RUNS,
+    buyers,
+    example,
+    mail_breaks,
+    mails,
+    reached,
+)
 from _test_group_buys_api__common import _make_group_buy, _producer_user
 from app.models.models import GroupBuyCommit, GroupBuyWaitlist, User
 from app.services.group_buy_expiry import expire_unfunded_group_buys
@@ -59,11 +66,12 @@ def _since(row):
 
 
 def machine_for(client, db, mails):
-    class OneGroup(RuleBasedStateMachine):
+    class OneGroup(mail_breaks(db, mails), RuleBasedStateMachine):
         """A group with a goal of two people, and room for two and four units."""
 
         def __init__(self):
             super().__init__()
+            mails.start(db)
             n = next(example)
             self.step = 0
             producer, self.owner = _producer_user(
@@ -276,7 +284,7 @@ def machine_for(client, db, mails):
         def _closed_now(self, members, closed):
             at = self.step
             self._after()
-            if closed:
+            if closed and not mails.down:
                 assert self.group.status == "cancelled"
                 deaf = [m for m in members if self.last_mail.get(m, -1) < at]
                 assert not deaf, f"the group closed and {deaf} heard nothing"
@@ -306,7 +314,7 @@ def machine_for(client, db, mails):
 
         @invariant()
         def whoever_is_in_knows_the_goal_was_reached(self):
-            if self.group.status == "funded":
+            if self.group.status == "funded" and not mails.down:
                 for email, _ in self._members():
                     assert self.told_goal.get(email), (
                         f"the group is at its goal and {email} was not told"
@@ -341,6 +349,8 @@ def machine_for(client, db, mails):
 
         @invariant()
         def whoever_joined_heard_of_the_change(self):
+            if mails.down:
+                return
             for email, _ in self._members():
                 if self.joined_at[email] < self.changed_at:
                     assert self.last_mail.get(email, -1) >= self.changed_at, (
@@ -365,6 +375,7 @@ MUST_REACH = {
     "group_buy_expired",
     "group_buy_allergens_changed",
     "group_buy_pickup_changed",
+    "sent late",
 }
 
 

@@ -359,4 +359,80 @@ BY_HAND: dict[str, str | No | Gap] = {
     "the sign-up was made by WhatsApp or by phone": No(
         "the business wrote it down; the site has no address"
     ),
+    # Found by a second reader who listed the events from the code alone,
+    # without seeing this file (30/12/2026).
+    "the first in line lets her offer of a place pass": Gap(
+        "a day later the place is still free, and the next in line hears only if something else happens"
+    ),
+    "the site asks for changes in a workshop people signed up to": Gap(
+        "its page is down and its reminder still goes out; nobody tells her it may change"
+    ),
+    "the business edits a workshop, and it waits for the site's yes": No(
+        "a new text does not call the day off (registration_reminders.py)"
+    ),
+    "a workshop does not reach its minimum": Gap(
+        "its page promises a minimum; no job tells the business or whoever signed up"
+    ),
+    "the evening before a later meeting of a course": Gap(
+        "only the first meeting has a reminder"
+    ),
+    "the host's account is parted from the business, or two pages are merged": Gap(
+        "her workshops leave with no email to whoever signed up"
+    ),
+    "a sign-up, a group or a delivery list moves to a merged page": No(
+        "the same business, whose second page was a duplicate"
+    ),
+    "the business goes on vacation with a bag, a group or an event ahead": No(
+        "it cancels what will not take place itself, and that has its email"
+    ),
+    "the site edits an event or a workshop for the business": No(
+        "done at its request; whoever signed up hears as of any edit"
+    ),
+    "she changes the address of her account": Gap(
+        "a sign-up keeps the address it was made with, so its emails go to the old one"
+    ),
+    "the site blocks her and leaves what she has": No("the admin chose to leave it"),
+    "a sign-up is erased a month after its date": No("the policy says so"),
+    "the weekly routine opens a bag": No(
+        "whoever follows the business chose what to hear of"
+    ),
+    "the weekly routine cannot open a bag": No(
+        "a point that is not approved has its own email"
+    ),
+    "the site cancels a bag of a business": Gap(
+        "the buyers hear, the business does not"
+    ),
+    "the codes of the day go to the business on WhatsApp": No(
+        "a second copy of the emails"
+    ),
+    "the price or the link for paying ahead changes": No(
+        "a bag keeps the terms it was kept under"
+    ),
+    "the words on how to find the pickup change": Gap(
+        "the email she has shows the old ones"
+    ),
+    "the pickup point moves": "pickup_updated",
+    "the pickup point of a group is deleted": Gap(
+        "the address in her email is gone, and she is not told"
+    ),
+    "a group with no point of its own, and the business moves": Gap(
+        "only a group with a chosen point is on the list of order_places.py"
+    ),
+    "a group ends with its price known": Gap(
+        "the members read the final price, the business does not"
+    ),
+    "a list is erased long after its group closed": No("the policy says so"),
+    "a town is taken off after she was told": No(
+        "the page says where the business delivers"
+    ),
+    "a town comes back, and she asked again in between": Gap(
+        "she was told once, so the page says she is on the list and no email will come"
+    ),
+    "the page with her on its delivery list is merged into another": Gap(
+        "the list is erased with the page"
+    ),
+    "she deletes her account, waiting for a delivery": No("she asked to be forgotten"),
+    "an email waited more than two days": No(
+        "too old to be of use (email_outbox.STALE_AFTER)"
+    ),
 }
