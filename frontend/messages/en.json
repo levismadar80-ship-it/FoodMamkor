@@ -6665,7 +6665,7 @@
         "design_option": "Design {number}"
       },
       "caption_from": "{name} from {city}",
-      "draw_error": "We couldn't prepare the picture."
+      "draw_error": "We couldn't prepare the card."
     }
   },
   "footer": {

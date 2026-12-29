@@ -6659,7 +6659,7 @@
         "design_option": "עיצוב {number}"
       },
       "caption_from": "{name} מ{city}",
-      "draw_error": "לא הצלחנו להכין את התמונה."
+      "draw_error": "לא הצלחנו להכין את הכרטיס."
     }
   },
   "footer": {
