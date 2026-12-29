@@ -5,19 +5,18 @@ Two terms a customer reads at the top of a shop were displayed and not held:
 minimum of a business that sends parcels to the whole country.
 """
 
-from datetime import date, datetime, time, timedelta
+from datetime import timedelta
 
 import pytest
 
 from app.models.catalog import DeliveryArea
 from app.models.product_orders import ProducerOrderSettings
-from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderQuoteIn
 from app.services import holiday_order_by, product_lead_days
 from app.services.order_date_filter import producer_ids_open_on
 from app.services.product_order_quote import quote_order
-from app.services.product_order_slots import ClosedDays, Slot, horizon_days
-from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
+from app.services.product_order_slots import horizon_days
+from app.utils.clock import israel_today, utc_now
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import Shop, code_for, valid_order_payload
 from tests.test_meh4293_shipping import FEE, _menu, _ship, _shipping_shop
@@ -222,79 +221,11 @@ def test_a_parcel_is_held_to_the_minimum_the_page_shows_for_that_city(
     assert _parcel_quote(client, shop, "חיפה").status_code == status  # 28 ₪
 
 
-# --- shorter hours on one date ---------------------------------------------------
-
-USUAL = {"open": "09:00", "close": "17:00"}
-
-
-def _short_day(db, shop, day, ranges, usual=USUAL):
-    shop.producer.order_window = {day.strftime("%A").lower(): [usual]}
-    shop.producer.special_hours = {day.isoformat(): {"ranges": ranges}}
+def test_before_a_city_is_typed_only_the_lowest_minimum_holds(client, db, flag_on):
+    shop = _shipping_shop(db)
+    _nationwide(db, shop, 100)
+    db.add(DeliveryArea(producer_id=shop.producer.id, city="חיפה", min_order=20))
     db.commit()
-
-
-def _hours_of(client, shop, day):
-    local = [
-        as_utc(datetime.fromisoformat(s["start"])).astimezone(ISRAEL_TZ)
-        for s in _menu(client, shop)["slots"]
-    ]
-    return [s.hour for s in local if s.date() == day]
-
-
-def _open_day(client, shop):
-    """A day a few days ahead with its full hours."""
-    starts = sorted(s["start"] for s in _menu(client, shop)["slots"])
-    first = as_utc(datetime.fromisoformat(starts[0])).astimezone(ISRAEL_TZ).date()
-    return first + timedelta(days=2)
-
-
-def test_an_order_after_the_shorter_hours_of_a_date_is_refused(
-    client, db, flag_on, sent
-):
-    shop = Shop(db)
-    day = _open_day(client, shop)
-    offered = [s["start"] for s in _menu(client, shop)["slots"]]
-    before = _hours_of(client, shop, day)
-    late = next(
-        s
-        for s in reversed(offered)
-        if as_utc(datetime.fromisoformat(s)).astimezone(ISRAEL_TZ).date() == day
-    )
-    noon = before[0] + 1  # open for its first hour only
-    code = code_for(client, shop, sent)
-    _short_day(
-        db,
-        shop,
-        day,
-        [{"open": "00:00", "close": f"{noon:02d}:00"}],
-        usual={"open": "00:00", "close": "23:59"},
-    )
-    # special_hours: the page says the business closes early on that date.
-    after = _hours_of(client, shop, day)
-    assert len(before) > 1 and after == before[:1]
-    assert _hours_of(client, shop, day + timedelta(days=1)), "other days stay"
-    refused = client.post("/product-orders", json=valid_order_payload(shop, late, code))
-    assert refused.status_code == 409
-
-
-def _slot(day, starts, ends):
-    at = lambda hour: datetime.combine(day, time(hour), tzinfo=ISRAEL_TZ)  # noqa: E731
-    return Slot(at(starts), at(ends), "pickup", True)
-
-
-@pytest.mark.parametrize(
-    ("that_day", "starts", "ends", "cut"),
-    [
-        ((9, 12), 10, 12, False),
-        ((9, 12), 11, 13, True),
-        ((9, 12), 16, 18, True),  # its usual part, 16 to 17, is closed
-        ((9, 12), 18, 20, False),  # evening round, never in the usual hours
-        ((9, 17), 16, 18, False),  # the usual hours, confirmed for the holiday
-        ((12, 17), 9, 10, True),
-    ],
-)
-def test_only_the_hours_the_date_lost_are_cut(that_day, starts, ends, cut):
-    day = date(2026, 12, 31)
-    hours = tuple(time(h) for h in that_day)
-    closed = ClosedDays(short={day: (((time(9), time(17)),), (hours,))})
-    assert closed.cuts(_slot(day, starts, ends)) is cut
+    # 28 ₪ is enough for חיפה: no refusal before the buyer says where.
+    assert _parcel_quote(client, shop, None).status_code == 200
+    assert _parcel_quote(client, shop, "אילת").status_code == 409

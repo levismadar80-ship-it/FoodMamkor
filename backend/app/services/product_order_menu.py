@@ -21,8 +21,7 @@ History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
           (home_pickup_clause: site orders collected at the main address)
 """
 
-from dataclasses import replace
-from datetime import date, datetime, time
+from datetime import date, datetime
 from types import SimpleNamespace
 from typing import Any
 
@@ -43,7 +42,6 @@ from app.services import product_lead_days
 from app.services import product_variants
 from app.pricing import billing_is_on
 from app.services.capabilities import orders_stopped, stopped_among
-from app.services.holiday_hours import _weekday_ranges
 from app.services.producer_listing import is_business_row
 from app.services import product_order_delivery as delivery
 from app.services import product_order_shipping as shipping  # MEH-4293
@@ -55,7 +53,6 @@ from app.services.product_order_guards import (
 from app.services.product_order_slots import (
     TIME_MODE_DAY,
     ClosedDays,
-    Hours,
     Slot,
     rules_of,
     windows_for,
@@ -102,41 +99,22 @@ def _without_zone(window: ProducerOrderWindow) -> SimpleNamespace:
     )
 
 
-def _range_times(ranges: list[dict[str, str]]) -> Hours:
-    return tuple(
-        (time.fromisoformat(r["open"]), time.fromisoformat(r["close"])) for r in ranges
-    )
-
-
 def closed_days(producer: Producer) -> ClosedDays:
-    """The owner's closed dates, shorter days and vacation, read from where
-    she already keeps them (producers.special_hours / availability_state /
-    vacation_until)."""
+    """The owner's closed dates and vacation, read from where she already
+    keeps them (producers.special_hours / availability_state / vacation_until)."""
     dates = set()
-    short = {}
     for key, entry in (producer.special_hours or {}).items():
-        if not isinstance(entry, dict):
-            continue
-        try:
-            day = date.fromisoformat(key)
-        except ValueError:
-            continue
-        if not entry.get("ranges"):
-            dates.add(day)
-            continue
-        # MEH-4467: the page shows these hours for that date.
-        usual = _weekday_ranges(producer.order_window, day)
-        try:
-            short[day] = (_range_times(usual), _range_times(entry["ranges"]))
-        except (KeyError, TypeError, ValueError):
-            continue  # an old row in another shape changes nothing
+        if isinstance(entry, dict) and not entry.get("ranges"):
+            try:
+                dates.add(date.fromisoformat(key))
+            except ValueError:
+                continue
     on_vacation = producer.availability_state == "on_vacation"
     until = producer.vacation_until if on_vacation else None
     return ClosedDays(
         dates=frozenset(dates),
         until=until,  # type: ignore[arg-type]
         open_ended=bool(on_vacation and until is None),
-        short=short,
     )
 
 
@@ -593,9 +571,6 @@ def open_and_full_slots(
     point_ids = [p.id for p in order_places.pickup_points(db, producer.id)]
     own = windows_for(rules, list(windows(db, producer.id)))  # MEH-4012
     closed = closed_days(producer)
-    if as_business:
-        # Its own order: it may agree an hour its page does not show.
-        closed = replace(closed, short={})
     longest = longest_leads(db, [(producer.id, bool(row.alcohol_licensed))])
     horizon = horizon_days(
         product_lead_days.lead_with_notice(longest.get(producer.id), notice),

@@ -21,11 +21,12 @@ from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import inspect
+from sqlalchemy import func, inspect
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
 from app.data.cities import canonical_city
+from app.models.catalog import DeliveryArea
 from app.models.models import Producer, Product
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_order_delivery as delivery
@@ -143,6 +144,14 @@ def hold_to_page(
     try:
         if known:
             delivery.refuse_unserved(facts, known)
+        elif minimum is not None:
+            # No city yet: only what holds everywhere.
+            lowest = (
+                db.query(func.min(DeliveryArea.min_order))
+                .filter(DeliveryArea.producer_id == producer.id)
+                .scalar()
+            )
+            minimum = min(minimum, minimum if lowest is None else int(lowest))
         if minimum is not None and subtotal_agorot < minimum * _AGOROT:
             raise delivery.DeliveryRefused(
                 delivery.minimum_detail(minimum, subtotal_agorot)
