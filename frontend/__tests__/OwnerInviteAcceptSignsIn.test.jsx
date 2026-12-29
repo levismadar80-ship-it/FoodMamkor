@@ -109,6 +109,7 @@ describe("owner invite — a successful accept signs the owner in", () => {
     await fillAndSubmit();
     expect(window.localStorage.getItem("token")).toBe("new-owner-token");
     expect(tokenSeenByRefresh).toBe("new-owner-token");
+    expect(refreshUser).toHaveBeenCalledWith({ roleChanged: true });
   });
 
   it("replaces another account's token that was already in this browser", async () => {

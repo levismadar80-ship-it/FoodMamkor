@@ -59,7 +59,8 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           no Google/Apple client_id is configured. */}
       <ProducerOAuthButtons
         onSuccess={async () => {
-          await refreshUser();
+          // She has an account from here on: a failed read must not go on as a guest.
+          await refreshUser({ roleChanged: true });
           setStep(STEP.DETAILS);
         }}
         onError={(msg, meta) => {
