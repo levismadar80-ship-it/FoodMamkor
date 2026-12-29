@@ -11,7 +11,8 @@ describe("ui/SearchField", () => {
     expect(input).toBe(screen.getByTestId("s"));
     expect(input).toHaveAttribute("autocomplete", "off");
     expect(input).toHaveAttribute("enterkeyhint", "search");
-    const [glass] = container.innerHTML.match(/<svg[^>]*>/);
+    const html = container.innerHTML;
+    const [glass] = html.match(/<svg[^>]*>/);
     expect(glass).toContain('aria-hidden="true"');
     expect(glass).toContain('width="18"');
   });
