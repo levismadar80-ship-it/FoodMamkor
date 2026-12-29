@@ -18,20 +18,23 @@ Related:  app/models/product_restock.py, app/routers/product_restock.py,
           take_due_all)
 History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
           «מאשרת כל מה שתחליט», 29/11 19:10); rule-5a review 30/11 (decide
-          by state, outbox, verified recipients only, neutral subject)
+          by state, outbox, verified recipients only, neutral subject);
+          MEH-4467 (the email in the language of the site she uses)
 """
 
 import logging
 from html import escape as html_escape
+from types import ModuleType
 from typing import Any
 
 from sqlalchemy import delete, func
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_restock import ProductRestockRequest
+from app.services.email_branding import MUTED, TEXT
+from app.services.buyer_language import notice_words, language_site_url, user_language
 from app.services.email_outbox import enqueue_email
 from app.services.email_layout import button, frame, note_row
 from app.services.product_order_guards import (
@@ -136,19 +139,21 @@ def take_due(db: Session, product: Product) -> int:
     business = str(producer.name) if producer is not None else ""
     test_cause = bool(getattr(producer, "is_test", False))
     users = db.query(User).filter(User.id.in_([uid for (uid,) in taken])).all()
-    link = _page_url(str(product.producer_id))
     name = str(product.name)
     owed = 0
     for buyer in users:
         if not buyer.email or not buyer.email_verified:
             continue
+        locale = user_language(buyer)
+        words = notice_words(locale)
+        link = _page_url(str(product.producer_id), locale)
         enqueue_email(
             db,
             "back_in_stock",
             str(buyer.email),
-            _restock_subject(name, business),
-            _restock_body(name, business, link),
-            html=_restock_html(name, business, link),
+            _restock_subject(name, business, words),
+            _restock_body(name, business, link, words),
+            html=_restock_html(name, business, link, locale),
             test_cause=test_cause or bool(getattr(buyer, "is_test", False)),
         )
         owed += 1
@@ -194,37 +199,36 @@ def take_due_all(db: Session) -> int:
     return _take_each(db, waited.all())
 
 
-# --- The email (copy approved by Sapir 29/11, «מאשרת כל מה שתחליט») ---------
+# --- The email (texts: services/notice_copy*.py) -----------------------------
 
 
-def _page_url(producer_id: str) -> str:
+def _page_url(producer_id: str, locale: str) -> str:
     # The UUID route, not the slug: it always resolves (REUSES:
     # app/services/delivery_waitlist.py:185).
-    return f"{settings.frontend_url}/producer/{producer_id}"
+    return f"{language_site_url(locale)}/producer/{producer_id}"
 
 
-def _restock_subject(product: str, business: str) -> str:
-    return f"{product} שוב במלאי אצל {business}"
+def _restock_subject(product: str, business: str, words: ModuleType) -> str:
+    return str(words.RESTOCK_TITLE.format(product=product, business=business))
 
 
-def _restock_body(product: str, business: str, link: str) -> str:
+def _restock_body(product: str, business: str, link: str, words: ModuleType) -> str:
     return (
-        f"אפשר להזמין את {product} בעמוד של בית העסק.\n\n"
-        f"[לעמוד של {business}]\n{link}\n\n"
-        "המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.\n\n"
-        "צוות מהמקור"
+        f"{words.RESTOCK_LEAD.format(product=product, business=business)}\n\n"
+        f"[{words.RESTOCK_BUTTON.format(business=business)}]\n{link}\n\n"
+        f"{words.RESTOCK_ONCE}\n\n{words.SIGN_OFF}"
     )
 
 
-def _restock_html(product: str, business: str, link: str) -> str:
+def _restock_html(product: str, business: str, link: str, locale: str) -> str:
+    words = notice_words(locale)
     p, b = html_escape(product), html_escape(business)
-    para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
-        f"{p} שוב במלאי אצל {b}",
-        f"<p {para}>אפשר להזמין את {p} בעמוד של בית העסק.</p>",
-        button(link, f"לעמוד של {business}")
-        + note_row(
-            f"<p {small}>המייל נשלח פעם אחת בלבד, לפי בקשה לעדכון על המוצר הזה.</p>"
-        ),
+        words.RESTOCK_TITLE.format(product=p, business=b),
+        f"<p {para}>{words.RESTOCK_LEAD.format(product=p, business=b)}</p>",
+        button(link, words.RESTOCK_BUTTON.format(business=business))
+        + note_row(f"<p {small}>{words.RESTOCK_ONCE}</p>"),
+        lang=locale,
     )

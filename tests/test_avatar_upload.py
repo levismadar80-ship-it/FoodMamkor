@@ -1,94 +1,110 @@
 """
-Tests for POST /upload/avatar (MEH-221).
+Tests for POST /upload/avatar (MEH-221, MEH-4837).
 
-Coverage:
-- Valid JPEG upload → 200, URL returned, avatar_url saved to users table
-- Valid PNG upload → 200
-- No file → 422
-- Non-image file (text) → 400
-- Oversized file → 400
-- Unauthenticated → 401
+Held here: the photo is stored in our own R2 bucket as a 400px square with no
+metadata and nowhere else, the photo it replaces is deleted, a failed store
+keeps the old photo, and a file we cannot open ourselves is refused.
 """
 import io
 from unittest.mock import patch
 
+import pytest
+from PIL import Image
+
 from conftest import auth_header, make_user
 from app.api_errors import detail_text
+from app.services import image_ownership, people_photos
 
-# Minimal valid JPEG magic bytes (+ padding to pass size check)
-JPEG_HEADER = b"\xff\xd8\xff\xe0" + b"\x00" * 20
-PNG_HEADER = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
-# MEH-1152: ISO-BMFF `ftyp` box (4-byte size + "ftyp" + brand) — iPhone HEIC.
+
+def _photo(fmt="JPEG", size=(900, 600), mode="RGB", color=(200, 30, 30)):
+    out = io.BytesIO()
+    Image.new(mode, size, color).save(out, format=fmt)
+    return out.getvalue()
+
+
+# MEH-1152: ISO-BMFF `ftyp` box (4-byte size + "ftyp" + brand) — iPhone HEIC,
+# and the `mif1` still-image brand (also emitted by iOS / Android).
 HEIC_HEADER = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 20
-# HEIF still-image brand (also emitted by iOS / Android).
 HEIF_MIF1_HEADER = b"\x00\x00\x00\x18ftypmif1" + b"\x00" * 20
 NOT_IMAGE = b"hello, this is not an image at all"
 
 
 def _upload(client, headers, data=None, filename="photo.jpg", content_type="image/jpeg"):
-    if data is None:
-        data = JPEG_HEADER
     return client.post(
         "/upload/avatar",
-        files={"file": (filename, io.BytesIO(data), content_type)},
+        files={"file": (filename, io.BytesIO(_photo() if data is None else data), content_type)},
         headers=headers,
     )
 
 
 class TestAvatarUpload:
-    def test_jpeg_returns_200_and_url(self, client, db):
+    def test_dev_without_storage_returns_a_placeholder_and_saves_it(self, client, db):
         user = make_user(db)
-        with patch("app.routers.upload.settings") as mock_settings:
-            mock_settings.cloudinary_cloud_name = None  # dev-mode: placeholder URL
-            resp = _upload(client, auth_header(user))
+        resp = _upload(client, auth_header(user))
         assert resp.status_code == 200
-        assert "url" in resp.json()
-        assert resp.json()["url"].startswith("/placeholder-image.png")
-
-    def test_avatar_url_saved_to_db(self, client, db):
-        user = make_user(db)
-        with patch("app.routers.upload.settings") as mock_settings:
-            mock_settings.cloudinary_cloud_name = None
-            _upload(client, auth_header(user))
+        assert resp.json()["url"].startswith("/placeholder-image.png?avatars=")
         db.refresh(user)
-        assert user.avatar_url is not None
-        assert "avatar" in user.avatar_url
+        assert user.avatar_url == resp.json()["url"]
 
-    def test_png_upload_accepted(self, client, db):
+    @pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP", "GIF"])
+    def test_stored_in_r2_as_a_400_square_under_her_key(self, client, db, people_r2, fmt):
         user = make_user(db)
-        with patch("app.routers.upload.settings") as mock_settings:
-            mock_settings.cloudinary_cloud_name = None
-            resp = _upload(client, auth_header(user), data=PNG_HEADER, filename="photo.png", content_type="image/png")
-        assert resp.status_code == 200
+        with patch("cloudinary.uploader.upload") as to_cloudinary:
+            resp = _upload(client, auth_header(user), data=_photo(fmt))
+        assert resp.status_code == 200, resp.text
+        to_cloudinary.assert_not_called()
+        url = resp.json()["url"]
+        pid = people_photos.photo_id(url)
+        assert pid is not None
+        assert pid.startswith(f"people/test/avatars/{image_ownership.owner_key(user.id)}/")
+        assert list(people_r2.objects) == [f"{pid}.jpg"]
+        put = people_r2.objects[f"{pid}.jpg"]
+        with Image.open(io.BytesIO(put["Body"])) as img:
+            assert (img.format, img.size, len(img.getexif())) == ("JPEG", (400, 400), 0)
+        db.refresh(user)
+        assert user.avatar_url == url
 
-    def test_heic_upload_accepted(self, client, db):
-        # MEH-1152: iPhone-default HEIC must pass the sniff gate (Cloudinary
-        # transcodes it natively via resource_type="image").
-        user = make_user(db)
-        with patch("app.routers.upload.settings") as mock_settings:
-            mock_settings.cloudinary_cloud_name = None
-            resp = _upload(
-                client,
-                auth_header(user),
-                data=HEIC_HEADER,
-                filename="photo.heic",
-                content_type="image/heic",
-            )
-        assert resp.status_code == 200
+    def test_a_transparent_photo_gets_a_white_ground(self, client, db, people_r2):
+        resp = _upload(client, auth_header(make_user(db)), data=_photo("PNG", mode="RGBA", color=(0, 0, 0, 0)))
+        assert resp.status_code == 200, resp.text
+        [put] = people_r2.objects.values()
+        with Image.open(io.BytesIO(put["Body"])) as img:
+            assert min(img.getpixel((200, 200))) > 250
 
-    def test_heif_mif1_brand_accepted(self, client, db):
-        # MEH-1152: the `mif1` HEIF brand is also a valid still-image container.
+    def test_a_new_photo_deletes_the_one_before(self, client, db, people_r2):
         user = make_user(db)
-        with patch("app.routers.upload.settings") as mock_settings:
-            mock_settings.cloudinary_cloud_name = None
-            resp = _upload(
-                client,
-                auth_header(user),
-                data=HEIF_MIF1_HEADER,
-                filename="photo.heif",
-                content_type="image/heif",
-            )
-        assert resp.status_code == 200
+        first = _upload(client, auth_header(user)).json()["url"]
+        second = _upload(client, auth_header(user)).json()["url"]
+        assert first != second
+        assert people_r2.deleted == [f"{people_photos.photo_id(first)}.jpg"]
+
+    def test_a_failed_store_is_an_error_and_keeps_the_old_photo(self, client, db, people_r2):
+        user = make_user(db)
+        old = _upload(client, auth_header(user)).json()["url"]
+        with (
+            patch.object(people_r2, "put_object", side_effect=RuntimeError("R2 down")),
+            patch("cloudinary.uploader.upload") as to_cloudinary,
+        ):
+            resp = _upload(client, auth_header(user))
+        assert resp.status_code == 500
+        to_cloudinary.assert_not_called()
+        assert people_r2.deleted == []
+        db.refresh(user)
+        assert user.avatar_url == old
+
+    def test_no_r2_on_a_server_with_cloudinary_fails_instead_of_falling_back(self, client, db, monkeypatch):
+        monkeypatch.setattr("app.routers.upload.settings.cloudinary_cloud_name", "demo")
+        with patch("cloudinary.uploader.upload") as to_cloudinary:
+            resp = _upload(client, auth_header(make_user(db)))
+        assert resp.status_code == 500
+        to_cloudinary.assert_not_called()
+
+    @pytest.mark.parametrize("data", [HEIC_HEADER, HEIF_MIF1_HEADER, b"\xff\xd8\xff\xe0" + b"\x00" * 20])
+    def test_a_file_we_cannot_open_is_refused(self, client, db, people_r2, data):
+        resp = _upload(client, auth_header(make_user(db)), data=data)
+        assert resp.status_code == 400
+        assert resp.json()["detail"]["code"] == "person_photo_format"
+        assert people_r2.objects == {}
 
     def test_non_image_rejected_400(self, client, db):
         user = make_user(db)
@@ -104,36 +120,3 @@ class TestAvatarUpload:
     def test_unauthenticated_rejected_401(self, client):
         resp = _upload(client, headers={})
         assert resp.status_code == 401
-
-    def test_cloudinary_upload_saves_real_url(self, client, db):
-        user = make_user(db)
-        fake_result = {"secure_url": "https://res.cloudinary.com/demo/image/upload/avatars/abc123.jpg"}
-        captured: dict = {}
-
-        def fake_upload(*args, **kwargs):
-            captured["args"] = args
-            captured["kwargs"] = kwargs
-            return fake_result
-
-        with patch("app.routers.upload.settings") as mock_settings, \
-             patch("cloudinary.uploader.upload", side_effect=fake_upload), \
-             patch("cloudinary.config"):
-            mock_settings.cloudinary_cloud_name = "demo"
-            mock_settings.cloudinary_api_key = "key"
-            mock_settings.cloudinary_api_secret = "secret"
-            resp = _upload(client, auth_header(user))
-        assert resp.status_code == 200
-        assert resp.json()["url"] == fake_result["secure_url"]
-        db.refresh(user)
-        assert user.avatar_url == fake_result["secure_url"]
-
-        # MEH-375 regression guard: orphan-avoidance contract for
-        # /upload/avatar. A re-upload by the same user MUST overwrite the
-        # same Cloudinary slot — public_id is derived from user.id, not a
-        # fresh UUID, and overwrite=True + invalidate=True are required
-        # so the new asset replaces the old one and CDN caches flush.
-        kwargs = captured["kwargs"]
-        assert kwargs["public_id"] == f"user_{user.id}"
-        assert kwargs["overwrite"] is True
-        assert kwargs["invalidate"] is True
-        assert kwargs["folder"] == "mehamakor/avatars"

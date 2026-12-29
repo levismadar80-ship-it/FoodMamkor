@@ -38,13 +38,14 @@ import { israelDay, isWeighedUnit, weighedAmount } from "@/lib/order-basics";
 import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
 import { languageOf } from "@/i18n/languages";
+import SHARED from "@/lib/server-constants.json";
 
 export { israelDay, weighedAmount };
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
 // answers 422 and the whole tab fails to load.
-export const PAGE_LIMIT = 50;
+export const PAGE_LIMIT = SHARED.order_list_page_max;
 // Fired after any order action, so the tab counter re-reads (use-orders-tab).
 export const ORDERS_CHANGED_EVENT = "product-orders-changed";
 // Accepted orders are read in full, page by page, up to this many pages each.
@@ -298,12 +299,13 @@ export function localPhone(digits) {
 /**
  * Shekels typed by the owner → agorot: null when empty, NaN when not an
  * amount. The one money-field reader of the dashboard (MEH-3962): «12,50» and
- * «1,250» read as the pricing calculator reads them, a third decimal or an
- * amount over `maxShekels` is refused rather than rounded or clipped.
+ * «1,250» read as the pricing calculator reads them, a typed currency sign is dropped,
+ * a third decimal or an amount over `maxShekels` is refused rather than
+ * rounded or clipped.
  * @param {unknown} text @param {number} [maxShekels]
  */
 export function agorotFromInput(text, maxShekels = Number.POSITIVE_INFINITY) {
-  const clean = String(text ?? "").trim();
+  const clean = String(text ?? "").replace(MARKET.currencySymbol, "").trim();
   if (clean === "") return null;
   const value = parseCostInput(clean);
   const decimals = (String(value).split(".")[1] || "").length;

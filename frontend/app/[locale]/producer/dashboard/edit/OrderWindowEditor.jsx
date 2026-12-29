@@ -17,7 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
-import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
@@ -59,10 +59,14 @@ export default function OrderWindowEditor({
   const seedPayload = useMemo(() => JSON.stringify(serializeOrderWindow(seedDays)), [seedDays]);
   // Re-seed when the parent profile changes under us (another card's save
   // patched it). Keyed on the stored value, so an unrelated re-render can't
-  // clobber in-progress edits.
-  const [days, setDays] = useSeededState(seed, () => daysFromOrderWindow(seed));
+  // clobber in-progress edits. MEH-4467: nor can the answer to a save wipe
+  // what she typed while it was on its way.
+  const [days, setDays, , send] = useSeededDraft(seed, {
+    make: () => daysFromOrderWindow(seed),
+    toKey: (d) => JSON.stringify(d),
+  });
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(/** @type {string | false} */ (false));
   const [errorMsg, setErrorMsg] = useState(null);
 
   const current = serializeOrderWindow(days);
@@ -154,9 +158,10 @@ export default function OrderWindowEditor({
     setErrorMsg(null);
     try {
       const payload = { order_window: current };
-      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
+      onSave(seen.saved(payload, await send(days, () => api.put(saveUrl, seen.add(payload)))));
       // MEH-1270 pattern: keep the ✓ until the next edit.
-      setSaved(true);
+      // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
+      setSaved(JSON.stringify(current));
     } catch (err) {
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
     } finally {
@@ -179,7 +184,7 @@ export default function OrderWindowEditor({
         </p>
       )}
 
-      <div className="[container:hours/inline-size] space-y-2.5">
+      <div className="space-y-2.5">
         {DAY_KEYS.map((key, i) => {
           const day = days[i];
           const issueReason = issueByDay.get(i);
@@ -205,7 +210,7 @@ export default function OrderWindowEditor({
                       {/* Time range is inherently LTR numeric (HH:MM–HH:MM);
                           dir="ltr" keeps the two inputs in reading order on the
                           RTL page. rtl-ok */}
-                      <div className="flex [@container_hours_(max-width:12rem)]:flex-wrap items-center gap-2" dir="ltr">
+                      <div className="flex flex-wrap items-center gap-2" dir="ltr">
                         <TimeOfDaySelect
                           value={range.from}
                           onChange={(v) => patchRange(i, rangeIdx, { from: v })}
@@ -301,7 +306,7 @@ export default function OrderWindowEditor({
       </div>
 
       {/* MEH-1270 persistent success confirmation (single live region). */}
-      {saved && !errorMsg && (
+      {saved === JSON.stringify(current) && !errorMsg && (
         <p
           className="mt-3 flex items-center gap-1.5 text-xs text-primary"
           role="status"

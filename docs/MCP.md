@@ -27,7 +27,7 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `free_delivery` (bool, MEH-4074), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). Words only: a `query` no word matches answers empty, with no fallback to meaning or Haiku as `/producers?q=` has. The assistant words the next search itself, and the daily AI share stays for the site (MEH-4900) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `free_delivery` (bool, MEH-4074), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `delivery_nationwide`, `accessible_entrance`, `well_rated`, `price_up_to` (30 or 50), `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). Words only: a `query` no word matches answers empty, with no fallback to meaning or Haiku as `/producers?q=` has. The assistant words the next search itself, and the daily AI share stays for the site (MEH-4900) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query` (title, kind, town, place, description, business name), `city`, `category` or `categories` (שוק / קטיף / טעימות / אחר), `business` (a slug), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
@@ -453,6 +453,8 @@ asks. The public server above is untouched and stays anonymous.
 | `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook, TikTok) |
 | `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
 | `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
+| `set_product_discount` | `business:write` | the one discount of a product: a sale until a date, several units for one price, or a percent off by quantity (`kind`). The dashboard's own rules (30 days at the regular price before a sale, 30 days at most); a second kind is refused |
+| `remove_product_discount` | `business:write` | end the sale or remove the quantity price of one product |
 | `get_product_settings` | `business:read` | one product's sizes with ids, ordering limits (days ahead, per day, sale days, shipping) and the add-on groups it uses |
 | `update_product_settings` | `business:write` | the same limits, for one or many products at once. A product with no price is not opened for ordering and alcohol is not shipped: both are refused at the preview |
 | `set_product_sizes` | `business:write` | a product's whole list of sizes, through `replace_variants` (the dashboard's own save) and the AI check of new names. A size sent without its id is matched by name; a field left out of a size she has stays |
@@ -553,7 +555,11 @@ The order tools answer only when ordering is switched on
   the exact arguments the token is bound to. Agorot must be whole numbers as
   sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
   because a bare time would be read as UTC and reach the customer two or three
-  hours off.
+  hours off. An event or a workshop runs its own save and undoes it
+  (`services/mcp_confirm_token.py`), so `after` is what the page will hold and `note`
+  names a value the save drops; a new group buy or rescue bag does the same
+  (the item's name beside its product's price, the page's town). No preview asks the AI text check: a text it turns
+  away is refused at the confirm. Guard: `tests/test_owner_mcp_truthful_preview.py`.
 - **The token is checked under the move's own locks** (business, then order),
   so the order cannot change between the check and the move. A failure inside
   the move rolls back and comes back as a tool error, never a 500.
@@ -658,6 +664,15 @@ same validation and duplicate checks run.
   Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
   fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
   logo (those two: `admin_set_draft_images`), categories and delivery rows.
+- **The preview is the save, undone (27/12/2026, refs MEH-4467).** A preview of
+  a draft's details, order settings, product (add, edit) or event (add, edit)
+  runs the save itself up to its commit, inside a savepoint that is rolled back
+  (`services/mcp_confirm_token.py`, the saves' `dry_run`). So `after` is the row as
+  it will be stored, a value the save drops or changes is named in `warning`
+  (a taken page address, a participant cap on an event with no sign-up), and
+  what the save refuses is refused at the preview. `admin_update_lead` refuses
+  a value the lead schema cannot read instead of clearing the stored one.
+  Guard: `tests/test_admin_mcp_truthful_preview.py`.
 - **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
   <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
   in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
@@ -700,6 +715,10 @@ same validation and duplicate checks run.
   upload is stored (`routers/upload.py`), so this server never opens the
   link; then `admin_update_producer_row` saves the list (cap 20) and deletes
   the removed pictures. A save that is refused deletes the copies it made.
+  The links are copied side by side within 12 s (`PICTURES_WITHIN_S`), under
+  the 20 s MCP deadline; past that nothing is saved, and a copy that ends later
+  is deleted. A link added to the same draft in the last 30 minutes is named in
+  the preview's `warning`, in case the first answer was lost.
   The remove and pictures tools say `destructiveHint`.
 - **The steps that reach someone (chunk 3b-2, 11/12/2026).** The owner
   invite, the claim link, the publish with consent and the thank-you to a

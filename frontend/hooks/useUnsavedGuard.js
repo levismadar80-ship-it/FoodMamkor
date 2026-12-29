@@ -11,7 +11,8 @@
  *           calls (the App Router exposes no route-change event, so only link
  *           clicks are caught).
  * Related:  app/[locale]/producer/dashboard/edit/page.js (the aggregate of
- *           every card) · app/[locale]/producer/dashboard/offer/page.js.
+ *           every card) · app/[locale]/producer/dashboard/offer/page.js ·
+ *           app/[locale]/producer/dashboard/orders/page.js (settings and hours, MEH-4467).
  * History:  MEH-1100 (both guards, written in edit/page.js); MEH-3785 (moved
  *           here so the offer page, which left the edit tab, keeps them).
  */

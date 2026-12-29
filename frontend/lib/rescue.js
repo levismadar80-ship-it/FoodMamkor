@@ -49,7 +49,7 @@ const HTTP_UNPROCESSABLE = 422;
 export const RESCUE_MAX_QTY = SHARED.rescue_max_qty_per_offer;
 
 // Days a business may skip ahead (SKIP_DAYS_AHEAD in schemas/rescue_schedule.py).
-export const RESCUE_SKIP_DAYS_AHEAD = 14;
+export const RESCUE_SKIP_DAYS_AHEAD = SHARED.rescue_skip_days_ahead;
 /** Minutes before pickup_start that free cancellation ends, and the
  *  `rescue.dashboard.field.cancel_*` key. Shared by the one-off publish form
  *  and the weekly routine (MEH-3703). */

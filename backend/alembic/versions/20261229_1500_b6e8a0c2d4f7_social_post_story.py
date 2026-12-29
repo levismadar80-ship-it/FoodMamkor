@@ -1,7 +1,7 @@
 """The story that goes up with a brand post
 
 Revision ID: b6e8a0c2d4f7
-Revises: a5d7f9b1c3e6
+Revises: c5b9e3a7f2d8
 Create Date: 2026-12-29 15:00:00.000000+00:00
 
 MEH-4467 (Sapir 29/12/2026: «אז תוסיף»). A brand post she approves also goes
@@ -22,7 +22,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b6e8a0c2d4f7"
-down_revision: Union[str, None] = "a5d7f9b1c3e6"
+down_revision: Union[str, None] = "c5b9e3a7f2d8"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

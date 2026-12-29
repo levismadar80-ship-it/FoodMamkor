@@ -392,6 +392,7 @@ describe("products that can no longer be ordered", () => {
     const at = Date.now() - 1000;
     saveCart(SHOP, { [BREAD]: 1 }, at);
     noteUnavailable(SHOP, {});
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
     expect(JSON.parse(localStorage.getItem(`meh_cart_${SHOP}`)).at).toBe(at);
   });
 
@@ -444,5 +445,59 @@ describe("products that can no longer be ordered", () => {
     stashOrderAgain(SHOP, [{ product_id: BREAD, variant_id: null, name: "חלה", variant_name: null, qty: 1 }]);
     await visit();
     expect(showToast.info).not.toHaveBeenCalled();
+  });
+});
+
+// MEH-4467: a price that moved while she was away — none / one / many, said once,
+// and in one message with a product that is gone.
+describe("prices that changed since the last visit", () => {
+  const priced = (id, name, agorot) => product(id, name, { price_min_agorot: agorot, price_max_agorot: agorot });
+  const visit = async (products) => {
+    showToast.info.mockClear();
+    menuRead.mockResolvedValue({ producer_id: SHOP, products });
+    const view = open();
+    await waitFor(() => expect(view.result.current.menu).not.toBeNull());
+    return view;
+  };
+  const said = () => showToast.info.mock.calls.map(([text]) => text.replace(/[\u2066-\u2069]/g, "").replaceAll("\u00a0", " "));
+  const fill = async (picks, products) => {
+    const view = await visit(products);
+    for (const [key, qty] of Object.entries(picks)) act(() => view.result.current.change(key, qty));
+    view.unmount();
+  };
+
+  it("none: nothing is said", async () => {
+    await fill({ [BREAD]: 2 }, [bread]);
+    await visit([bread]);
+    expect(said()).toEqual([]);
+  });
+
+  it("many, and a product that is gone: one message, and only once", async () => {
+    await fill({ [BREAD]: 1, [CHEESE]: 2, [JAM]: 1 }, [bread, cheese, jam]);
+    const dearer = [priced(BREAD, "חלה", 3000), priced(JAM, "ריבה", 2550)];
+    (await visit(dearer)).unmount();
+    expect(said()).toEqual([`${he.cart.some_gone} המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪), ריבה (עכשיו 25.50 ₪).`]);
+    await visit(dearer);
+    expect(said()).toEqual([]);
+  });
+
+  it("a product that comes back at another price is said then", async () => {
+    await fill({ [BREAD]: 1, [CHEESE]: 2 }, [bread, cheese]);
+    (await visit([bread])).unmount();
+    await visit([bread, priced(CHEESE, "גבינה", 3000)]);
+    expect(said()).toEqual(["המחיר השתנה מאז הביקור הקודם: גבינה (עכשיו 30 ₪)."]);
+  });
+
+  it("a cart saved before prices were kept: nothing is guessed", async () => {
+    saveCart(SHOP, { [BREAD]: 1 });
+    await visit([priced(BREAD, "חלה", 3000)]);
+    expect(said()).toEqual([]);
+  });
+
+  it("another writer (a search result) keeps what she saw of the other lines", async () => {
+    await fill({ [BREAD]: 1 }, [bread, cheese]);
+    saveCart(SHOP, { [BREAD]: 1, [CHEESE]: 1 });
+    await visit([priced(BREAD, "חלה", 3000), cheese]);
+    expect(said()).toEqual(["המחיר השתנה מאז הביקור הקודם: חלה (עכשיו 30 ₪)."]);
   });
 });

@@ -1163,6 +1163,18 @@
             ],
             "title": "By Arrangement"
           },
+          "cancels_people": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancels People"
+          },
           "category": {
             "anyOf": [
               {
@@ -4430,6 +4442,21 @@
         "title": "Body_upload_catalog_csv_producers_me_catalog_connections_csv_post",
         "type": "object"
       },
+      "Body_upload_consent_screenshot_upload_person_photo_consent_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_consent_screenshot_upload_person_photo_consent_post",
+        "type": "object"
+      },
       "Body_upload_image_upload_image_post": {
         "properties": {
           "file": {
@@ -4473,6 +4500,21 @@
           "file"
         ],
         "title": "Body_upload_my_testimonial_producers_me_testimonials_post",
+        "type": "object"
+      },
+      "Body_upload_order_photo_upload_person_photo_orders_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_order_photo_upload_person_photo_orders_post",
         "type": "object"
       },
       "Body_upload_owner_photo_upload_owner_photo_post": {
@@ -5759,6 +5801,14 @@
             "title": "Refund Note",
             "type": "boolean"
           },
+          "removed_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RemovedItemOut"
+            },
+            "title": "Removed Items",
+            "type": "array"
+          },
           "repeat": {
             "anyOf": [
               {
@@ -5977,6 +6027,89 @@
           "answer"
         ],
         "title": "BuyerReportIn",
+        "type": "object"
+      },
+      "CardProductOut": {
+        "description": "A product shown on a photo of its business's large card. The price\nfields are the product row's, so the card words a price as the page does.",
+        "properties": {
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "image_url"
+        ],
+        "title": "CardProductOut",
+        "type": "object"
+      },
+      "CardProductsOut": {
+        "description": "The products of one business's large card (GET /search/card-products).",
+        "properties": {
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/CardProductOut"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "producer_id",
+          "products"
+        ],
+        "title": "CardProductsOut",
         "type": "object"
       },
       "CartReminderOut": {
@@ -7002,7 +7135,6 @@
           },
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -10011,6 +10143,18 @@
               }
             ],
             "title": "By Arrangement"
+          },
+          "cancels_people": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancels People"
           },
           "category": {
             "anyOf": [
@@ -15840,6 +15984,20 @@
         "title": "OfferHit",
         "type": "object"
       },
+      "OpportunitiesTabOut": {
+        "description": "Whether «הזדמנויות» is in the phone's bottom bar (GET /opportunities-tab).",
+        "properties": {
+          "shown": {
+            "title": "Shown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shown"
+        ],
+        "title": "OpportunitiesTabOut",
+        "type": "object"
+      },
       "OptionGroupProductsIn": {
         "additionalProperties": false,
         "description": "Every dish that uses the group, from the group's side («להחיל על…»).",
@@ -16016,7 +16174,6 @@
           },
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -16431,6 +16588,14 @@
             "default": false,
             "title": "Refund Note",
             "type": "boolean"
+          },
+          "removed_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RemovedItemOut"
+            },
+            "title": "Removed Items",
+            "type": "array"
           },
           "repeat": {
             "anyOf": [
@@ -17325,6 +17490,18 @@
             },
             "title": "Products",
             "type": "array"
+          },
+          "resting_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Until"
           },
           "shipping": {
             "anyOf": [
@@ -19946,7 +20123,6 @@
           },
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -21115,7 +21291,7 @@
           "variants": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/ProductVariantOut"
+              "$ref": "#/components/schemas/OwnerVariantOut"
             },
             "title": "Variants",
             "type": "array"
@@ -21175,6 +21351,53 @@
           "reward"
         ],
         "title": "OwnerPunchCardOut",
+        "type": "object"
+      },
+      "OwnerVariantOut": {
+        "description": "The owner's own option, with what it costs her. Never on a public read\nor an admin's: both use ProductVariantOut, or leave the cost null.",
+        "properties": {
+          "cost_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Agorot"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Agorot"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "OwnerVariantOut",
         "type": "object"
       },
       "OwnerVideoOut": {
@@ -21593,7 +21816,6 @@
         "properties": {
           "phone": {
             "maxLength": 20,
-            "minLength": 9,
             "title": "Phone",
             "type": "string"
           },
@@ -24330,6 +24552,17 @@
             ],
             "title": "Short Description"
           },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
+          },
           "slug": {
             "anyOf": [
               {
@@ -26615,6 +26848,17 @@
             ],
             "title": "Short Description"
           },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
+          },
           "slug": {
             "anyOf": [
               {
@@ -27702,6 +27946,17 @@
               }
             ],
             "title": "Short Description"
+          },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
           },
           "slug": {
             "anyOf": [
@@ -30343,6 +30598,17 @@
               }
             ],
             "title": "Short Description"
+          },
+          "site_order_minimum_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Order Minimum Agorot"
           },
           "slug": {
             "anyOf": [
@@ -35040,6 +35306,19 @@
       "ProductVariantIn": {
         "additionalProperties": false,
         "properties": {
+          "cost_agorot": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Agorot"
+          },
           "id": {
             "anyOf": [
               {
@@ -35196,7 +35475,7 @@
           },
           "variants": {
             "items": {
-              "$ref": "#/components/schemas/ProductVariantOut"
+              "$ref": "#/components/schemas/OwnerVariantOut"
             },
             "title": "Variants",
             "type": "array"
@@ -36191,6 +36470,41 @@
           "label"
         ],
         "title": "RejectionPresetOut",
+        "type": "object"
+      },
+      "RemovedItemOut": {
+        "description": "MEH-4467: a line «נגמר» took off an order, as it was ordered.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_unit": {
+            "default": "unit",
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          }
+        },
+        "required": [
+          "name",
+          "qty"
+        ],
+        "title": "RemovedItemOut",
         "type": "object"
       },
       "ReportCreate": {
@@ -40820,7 +41134,7 @@
         "type": "object"
       },
       "SoldOutOut": {
-        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). asked: orders whose buyer asked for a replacement or a\nword first, left as they were (MEH-4875). marked: the product is now «אזל כרגע» (owner only).",
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). emailed: how many of `changed` the site emails the buyer of\n(MEH-4467). asked: orders whose buyer asked for a replacement or a word\nfirst, left as they were (MEH-4875). marked: the product is now\n«אזל כרגע» (owner only).",
         "properties": {
           "asked": {
             "default": [],
@@ -40843,6 +41157,11 @@
             },
             "title": "Closed",
             "type": "array"
+          },
+          "emailed": {
+            "default": 0,
+            "title": "Emailed",
+            "type": "integer"
           },
           "marked": {
             "title": "Marked",
@@ -41572,6 +41891,17 @@
             "default": false,
             "title": "Is Super Admin",
             "type": "boolean"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
           },
           "name": {
             "title": "Name",
@@ -51046,6 +51376,25 @@
       "post": {
         "description": "Authenticate with Apple ID token.",
         "operationId": "apple_auth_auth_apple_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -51142,6 +51491,25 @@
       "post": {
         "description": "Send a password-reset email. Always returns 200 to prevent email enumeration.",
         "operationId": "forgot_password_auth_forgot_password_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -51182,6 +51550,25 @@
       "post": {
         "description": "Authenticate with Google ID token.",
         "operationId": "google_auth_auth_google_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -51434,6 +51821,25 @@
       "post": {
         "description": "Delete user account and all associated data.\n\nMEH-3248: refused for admin accounts (account_guards.assert_deletable,\nchecked first), then the caller proves she owns the account: password, or\na fresh Google/Apple id_token for an account without one\n(account_guards.verify_deletion_credentials).\n\nRequired by Apple App Store Guidelines; also closes the GDPR /\nחוק הגנת הפרטיות gap in MEH-249 — before this fix, a producer who\ndeleted her account left the Producer row behind in the public\ndirectory (the /producers list, /map, and search), with reviews,\nfollowers, and page-view analytics still referencing her.\n\nNow, if the user owns a Producer, that Producer is hard-deleted\nbefore the user row. Producer-linked tables cascade via the FKs\ndefined in models.py (all have ondelete=CASCADE):\n  - ProducerCategory, DeliveryArea, Product\n  - ProducerReview, Favorite\n  - ProducerPageView, ProducerWhatsAppClick\n  - Report (on producer), Event, Experience\n\nMEH-1150: the user's ProducerReview rows on THIRD-PARTY businesses also\ncascade on the user delete. Those businesses' denormalized avg_rating /\nreviews_count (maintained only in reviews.py) are recomputed after the\ndeletion commits so they don't keep counting reviews that no longer exist.",
         "operationId": "delete_account_auth_me_delete_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -52257,7 +52663,7 @@
     },
     "/auth/refresh": {
       "post": {
-        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads the refresh cookie (app/auth.py). On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
+        "description": "MEH-326: rotate access + refresh tokens via the HttpOnly cookie.\n\nNo request body. Reads the refresh cookie (app/auth.py). On success:\nissues a new access token (returned in JSON body) AND rotates the\nrefresh cookie (new value, 14 days, never past SESSION_MAX_AGE from the\nsign-in, MEH-4865). Failures: 401 (cookie\nabsent / decode failure / user not found / token_version drift) or\n403 (user blocked).\n\nRefresh tokens are post-MEH-326 only — no in-the-wild tokens predate\nthis code, so we strictly require the `tv` claim (unlike access\ntokens which fail-open on missing `tv` for backward compat).",
         "operationId": "refresh_token_auth_refresh_post",
         "responses": {
           "200": {
@@ -52280,6 +52686,25 @@
     "/auth/register": {
       "post": {
         "operationId": "register_auth_register_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -52414,6 +52839,25 @@
       "post": {
         "description": "Re-send verification email. 3/hour per IP, plus 3/hour and 10/day\nper account (MEH-2906, services/resend_verify_cap.py).",
         "operationId": "resend_verify_auth_resend_verify_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -52422,6 +52866,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -52439,6 +52893,25 @@
       "post": {
         "description": "Consume a reset token and update the password. Token is single-use, expires 1 hour.",
         "operationId": "reset_password_auth_reset_password_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -53745,6 +54218,23 @@
               "title": "Event Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
           }
         ],
         "requestBody": {
@@ -54272,6 +54762,23 @@
               "format": "uuid",
               "title": "Experience Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
             }
           }
         ],
@@ -56085,6 +56592,28 @@
         ]
       }
     },
+    "/opportunities-tab": {
+      "get": {
+        "description": "Whether the phone's bottom bar has «הזדמנויות» (28/12/2026).",
+        "operationId": "get_opportunities_tab_opportunities_tab_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunitiesTabOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Opportunities Tab",
+        "tags": [
+          "marketing"
+        ]
+      }
+    },
     "/order-destinations/unsubscribe": {
       "post": {
         "description": "The page's POST. The token is the authorization; idempotent.",
@@ -57511,6 +58040,70 @@
                 }
               ],
               "title": "Allergen Free"
+            }
+          },
+          {
+            "in": "query",
+            "name": "delivery_nationwide",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Delivery Nationwide"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accessible_entrance",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accessible Entrance"
+            }
+          },
+          {
+            "in": "query",
+            "name": "well_rated",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Well Rated"
+            }
+          },
+          {
+            "in": "query",
+            "name": "price_up_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Up To"
             }
           },
           {
@@ -65771,6 +66364,23 @@
               "title": "Producer Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
           }
         ],
         "requestBody": {
@@ -66875,6 +67485,25 @@
       "post": {
         "description": "Send a six-digit code to the phone a buyer wants to order with.\n\nOnly for a business that takes orders now, so the route cannot be used to\nmessage phones at will. Fails closed: with WhatsApp not configured there\nis no way to prove a phone, so there is no order.",
         "operationId": "send_order_phone_code_product_orders_phone_code_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -68885,6 +69514,32 @@
         ]
       }
     },
+    "/search/card-products": {
+      "get": {
+        "description": "The products on the photos of the large card, by business (28/12/2026).",
+        "operationId": "list_card_products_search_card_products_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CardProductsOut"
+                  },
+                  "title": "Response List Card Products Search Card Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Card Products",
+        "tags": [
+          "search"
+        ]
+      }
+    },
     "/search/products": {
       "get": {
         "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.",
@@ -69111,7 +69766,7 @@
     },
     "/upload/avatar": {
       "post": {
-        "description": "Upload a profile photo to Cloudinary. Same magic-byte validation as\n/upload/image but no freemium gate, smaller crop (400px square), and\na dedicated avatars/ folder so producer gallery images stay separate.\nSaves avatar_url to users table atomically so the caller needs no\nseparate PATCH /users/me call.",
+        "description": "Store a profile photo in our own R2 bucket (MEH-4837), as a 400px\nsquare with no metadata, and save it on the user. Same size cap and\nmagic-byte check as /upload/image. Her previous photo is deleted.",
         "operationId": "upload_avatar_upload_avatar_post",
         "requestBody": {
           "content": {
@@ -69246,7 +69901,7 @@
     },
     "/upload/owner-photo": {
       "post": {
-        "description": "Upload the producer-owner's photo to Cloudinary (MEH-1335).\n\nMirrors /upload/avatar: same magic-byte validation, square 400px\nface-gravity crop, dedicated folder — but writes\n`producer.owner_photo_url` (the /avatar endpoint writes\n`users.avatar_url`, the wrong table for this field). Deliberately NO\nfreemium gate: the /upload/image 3-image cap is a GALLERY cap, and a\nfree-plan producer with a full gallery must still be able to upload\nher owner photo — that gap is the reason this endpoint exists.\nFixed public_id per producer + overwrite=True (MEH-375: a re-upload\nreuses the same Cloudinary slot, zero orphaned assets). Saves the URL\natomically so the dashboard needs no separate PUT /producers/me call.",
+        "description": "Store the business owner's photo in our R2 bucket (MEH-1335, MEH-4839).\n\nMirrors /upload/avatar: same magic-byte validation, square 400px\ncrop — but writes\n`producer.owner_photo_url` (the /avatar endpoint writes\n`users.avatar_url`, the wrong table for this field). Deliberately NO\nfreemium gate: the /upload/image 3-image cap is a GALLERY cap, and a\nfree-plan producer with a full gallery must still be able to upload\nher owner photo — that gap is the reason this endpoint exists.\nThe photo it replaces is deleted (MEH-375). Saves the URL\natomically so the dashboard needs no separate PUT /producers/me call.",
         "operationId": "upload_owner_photo_upload_owner_photo_post",
         "requestBody": {
           "content": {
@@ -69291,7 +69946,7 @@
     },
     "/upload/owner-photo/{producer_id}": {
       "post": {
-        "description": "MEH-3338: the admin uploads the owner photo for a business she builds\non the owner's behalf. Same validation, same fixed Cloudinary slot\n(`owner_{producer_id}`, overwrite) as the owner route — the business comes\nfrom the PATH, and only an admin reaches it (403 for anyone else, the owner\nincluded: she has her own route).",
+        "description": "MEH-3338: the admin uploads the owner photo for a business she builds\non the owner's behalf. Same validation and storage as the owner route — the business comes\nfrom the PATH, and only an admin reaches it (403 for anyone else, the owner\nincluded: she has her own route).",
         "operationId": "admin_upload_owner_photo_upload_owner_photo__producer_id__post",
         "parameters": [
           {
@@ -69341,6 +69996,96 @@
           }
         ],
         "summary": "Admin Upload Owner Photo",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
+    "/upload/person-photo/consent": {
+      "post": {
+        "description": "MEH-4839: the screenshot of an owner's written consent (MEH-3377), kept\nthe same way; only an admin uploads one.",
+        "operationId": "upload_consent_screenshot_upload_person_photo_consent_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_consent_screenshot_upload_person_photo_consent_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload Consent Screenshot",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
+    "/upload/person-photo/orders": {
+      "post": {
+        "description": "MEH-4839: the buyer's photo on a custom order, sent with the order right\nafter. Same size cap and magic-byte check as /upload/image, no metadata, our\nown R2 bucket. One that is never sent is deleted at night\n(people_photos_cleanup.py).",
+        "operationId": "upload_order_photo_upload_person_photo_orders_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_order_photo_upload_person_photo_orders_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload Order Photo",
         "tags": [
           "upload"
         ]
@@ -69445,7 +70190,7 @@
     },
     "/upload/review-photo": {
       "post": {
-        "description": "MEH-3034: one photo for the author's review, before the review is sent.\n\n1. The shared size cap and magic-byte sniff (read_validated_image).\n2. Metadata out: re-encoded as a JPEG with no EXIF / GPS\n   (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is\n   transcoded to JPEG by Cloudinary instead (format=\"jpg\"), and Cloudinary\n   strips metadata on any transformation.\n3. The AI check, before the photo is kept: REJECTED is a 422 and nothing\n   is stored (a HEIC, checked by its URL, is destroyed). No verdict\n   (no key, an outage) lets it through, like the review text.\n4. Stored in the author's reviews sub-folder; a review accepts only URLs\n   from there (review_photos.sync_photos), so this route is the only door.",
+        "description": "MEH-3034: one photo for the author's review, before the review is sent.\n\n1. The shared size cap and magic-byte sniff (read_validated_image).\n2. Metadata out: re-encoded as a JPEG with no EXIF / GPS\n   (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is\n   refused: the only way to open it was to send it to Cloudinary.\n3. The AI check, before the photo is kept: REJECTED is a 422 and nothing\n   is stored. No verdict (no key, an outage) lets it through, like the\n   review text.\n4. Stored in our own R2 bucket under the author's key (MEH-4837); a review\n   accepts only URLs from there (review_photos.sync_photos), so this route\n   is the only door.",
         "operationId": "upload_review_photo_upload_review_photo_post",
         "requestBody": {
           "content": {
@@ -69492,6 +70237,25 @@
       "patch": {
         "description": "Update the current user's name and/or email.\n\n- Name is trimmed and must be non-empty.\n- Email uniqueness is re-checked; collisions are rejected with 409.\n- MEH-3095: a changed email is an unproved one. The account goes back to\n  unverified and a fresh link is mailed to the NEW address.\n- MEH-3104: the OLD address gets a notice that the address changed.",
         "operationId": "update_profile_users_me_patch",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -69995,6 +70759,55 @@
         ]
       }
     },
+    "/users/me/locale": {
+      "put": {
+        "description": "The language of the page she is on, for the emails that come later\n(MEH-4467). DO NOT read a missing or unknown one as Hebrew: here it changes\nnothing, or a page newer than the server would reset her.",
+        "operationId": "keep_site_language_users_me_locale_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Keep Site Language",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/users/me/orders/any": {
       "get": {
         "description": "True when the caller has an order, a group buy or a bag to list.",
@@ -70026,6 +70839,25 @@
       "patch": {
         "description": "Change the current user's password.\n\nRejects OAuth-only accounts (no existing password_hash) with a\n400 so the frontend can render a \"you signed in with Google/Apple\"\nexplainer instead of a generic error.\n\nMEH-306: 204 body contract preserved. Set-Cookie headers re-issue\nthe refresh + fingerprint cookies so the same device can recover\nvia POST /auth/refresh — without these, the rotated\npassword_changed_at would invalidate the caller's existing refresh\ncookie (cookie.iat < password_changed_at → /auth/refresh 401),\nand the user would be forced to re-login. Other devices are still\nkicked because their refresh cookies are unchanged and pre-date\npassword_changed_at (MEH-305 iat gate).",
         "operationId": "change_password_users_me_password_patch",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Locale"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

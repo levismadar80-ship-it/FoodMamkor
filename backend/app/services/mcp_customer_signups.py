@@ -196,6 +196,20 @@ def _already_signed_up(
     return str(row.status)
 
 
+def _kept_language(
+    db: Session, column: Any, item_id: uuid.UUID, form: RegistrationCreate
+) -> str | None:
+    """MEH-4467: an app says nothing about the language, so who signed up for
+    this item on the English site before keeps her emails in English."""
+    row = (
+        db.query(Registration.buyer_locale)
+        .filter(column == item_id, Registration.email == str(form.email))
+        .order_by(Registration.created_at.desc())
+        .first()
+    )
+    return None if row is None else row.buyer_locale
+
+
 def _not_too_many(db: Session, email: str) -> None:
     for window, most in ((timedelta(hours=1), _HOURLY), (timedelta(days=1), _DAILY)):
         made = (
@@ -381,7 +395,12 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         arguments,
         shown,
         url,
-        lambda: sign_up_for_event(db, event_id, form),
+        lambda: sign_up_for_event(
+            db,
+            event_id,
+            form,
+            locale=_kept_language(db, Registration.event_id, event_id, form),
+        ),
         str(form.email),
     )
 
@@ -465,7 +484,12 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
         arguments,
         shown,
         url,
-        lambda: sign_up_for_experience(db, experience_id, form),
+        lambda: sign_up_for_experience(
+            db,
+            experience_id,
+            form,
+            locale=_kept_language(db, Registration.experience_id, experience_id, form),
+        ),
         str(form.email),
     )
 

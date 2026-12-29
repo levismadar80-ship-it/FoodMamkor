@@ -370,7 +370,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     expect(writes[0].url).toBe("/admin/producers");
     expect((writes[0].body as { producer_license_number: string; category_ids: number[] }).producer_license_number).toBe("");
     expect((writes[0].body as { category_ids: number[] }).category_ids).toEqual([3]);
-    await expect(page).toHaveURL(/\/admin(\?|$)/);
+    await expect(page).toHaveURL(/\/admin\/producers(\?|$)/);
   });
 
   test("a filled licence on «דגים»-class categories posts the number and lands on the queue", async ({ page }) => {
@@ -386,7 +386,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     await saveBtn(page).click();
     await expect.poll(() => writes.length).toBe(1);
     expect((writes[0].body as { producer_license_number: string }).producer_license_number).toBe("1234567");
-    await expect(page).toHaveURL(/\/admin(\?|$)/);
+    await expect(page).toHaveURL(/\/admin\/producers(\?|$)/);
   });
 
   // MT:MEH-530:8 — editing a producer that has a licence: the field is open with the value, no toggle.
@@ -549,7 +549,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
       delivery_excluded_cities: [],
       category_ids: [2],
     });
-    await expect(page).toHaveURL(/\/admin(\?|$)/);
+    await expect(page).toHaveURL(/\/admin\/producers(\?|$)/);
   });
 });
 

@@ -37,7 +37,8 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/components/CitySearch", () => ({
   default: ({ id, value, onChange }) => (
-    <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} />
+    // A whole town is «known», as CitySearch reports a town from its list.
+    <input id={id} value={value || ""} onChange={(e) => onChange(e.target.value, { known: e.target.value.length > 2 })} />
   ),
 }));
 vi.mock("@/components/AddressSearch", async () => {
@@ -291,6 +292,51 @@ describe("MEH-2932 · selection axis", () => {
     fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ location: "הגפן 3", city: "חיפה", lat: 32.2, lng: 34.9 }));
+  });
+
+  // MEH-4467 (R1): the pin belongs to the suggestion; a typed address or
+  // another town is another place.
+  it.each([
+    ["the address is retyped", () => fireEvent.change(addressInput(), { target: { value: "הגפן 30" } })],
+    ["the town is changed", () => fireEvent.change(cityInput(), { target: { value: "עכו" } })],
+  ])("a picked pin is not sent once %s", async (_what, retype) => {
+    mockLocations([]);
+    api.post.mockResolvedValue({ data: { id: 7 } });
+    renderForm();
+    fillRest("שוק גלם");
+    fireEvent.change(cityInput(), { target: { value: "חיפה" } });
+    fireEvent.click(screen.getByText("suggestion"));
+    retype();
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ lat: null, lng: null }));
+  });
+
+  // The pin stays when the town is only filled in, not changed.
+  it("a pin set before the town was filled in is sent with it", async () => {
+    mockLocations([]);
+    api.post.mockResolvedValue({ data: { id: 8 } });
+    renderForm();
+    fillRest("שוק גלם");
+    fireEvent.click(screen.getByText("suggestion"));
+    fireEvent.change(cityInput(), { target: { value: "ח" } });
+    fireEvent.change(cityInput(), { target: { value: "חיפה" } });
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ city: "חיפה", lat: 32.1, lng: 34.8 }));
+  });
+
+  it("a saved point with a pin and no town keeps its pin when the town is typed", async () => {
+    mockLocations([{ ...FARM, city: null }]);
+    api.post.mockResolvedValue({ data: { id: 9 } });
+    renderForm();
+    fillRest("שוק גלם");
+    await openPicker();
+    fireEvent.click(screen.getByTestId(`event-saved-location-${FARM.id}`));
+    fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post).toHaveBeenCalledWith("/events", expect.objectContaining({ lat: FARM.lat, lng: FARM.lng }));
   });
 
   it("nothing is pre-selected — the seller chooses, the form does not choose for her", async () => {

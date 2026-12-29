@@ -118,8 +118,10 @@ def test_a_driver_sees_name_phone_and_address_but_no_notes(client, db, flag_on):
     assert order["customer_phone"] == PHONE_STORED
     assert (order["delivery_address"], order["delivery_city"]) == ("הרצל 5", "חיפה")
     assert order["collect_agorot"] == 7600  # the goods and the delivery fee
-    assert order["pickup_code"] is None
-    for private in ("פרטית", "ותיקה", "אלרגיה", "4821"):
+    # Sapir 27/12: the buyer is told to give the code to whoever brings the
+    # order, so the driver can check it.
+    assert order["pickup_code"] == "4821"
+    for private in ("פרטית", "ותיקה", "אלרגיה"):
         assert private not in res.text, private
 
 

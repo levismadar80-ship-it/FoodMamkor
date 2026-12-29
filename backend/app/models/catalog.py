@@ -555,6 +555,10 @@ class ProductVariant(CreatedAt, UpdatedAt, Base):
             "daily_limit >= 1 AND daily_limit <= 999",
             name="product_variants_daily_limit_check",
         ),
+        CheckConstraint(
+            "cost_agorot IS NULL OR (cost_agorot >= 0 AND cost_agorot <= 1000000)",
+            name="product_variants_cost_check",
+        ),
         Index("ix_product_variants_product_id", "product_id"),
         # MEH-4422: a synced variant's id in its source (ADR-044 §7,
         # variant_external_id in docs/api/catalog-v1.openapi.yaml).
@@ -575,6 +579,9 @@ class ProductVariant(CreatedAt, UpdatedAt, Base):
     )
     name = Column(String(VARIANT_NAME_MAX), nullable=False)
     price_agorot = Column(Integer, nullable=True)
+    # What one costs the business, her own work included; NULL = not filled.
+    # Owner-only (schemas/product_variants.py OwnerVariantOut).
+    cost_agorot = Column(Integer, nullable=True)
     in_stock = Column(
         Boolean, default=True, nullable=False, server_default=text("true")
     )

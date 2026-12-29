@@ -9,6 +9,7 @@
 import type { Page } from "@playwright/test";
 import { openInfoRow } from "../_info-rows";
 import { expect, test } from "./_cloudinary-stub";
+import { layoutSettled } from "./_layout-settled";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
 import { readList } from "./_list-read";
@@ -75,6 +76,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
 
     // The worst place for the tap: the offer at the bottom of what the page's
     // own fixed controls leave free, so the answer opens underneath them.
+    // The two changes of width above must have ended first.
+    await layoutSettled(offer);
     await offer.evaluate((el) => {
       const free = innerHeight - parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
       scrollBy({ top: el.getBoundingClientRect().bottom - free, behavior: "instant" });
@@ -82,13 +85,17 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     await offer.click();
     const answer = checker.getByTestId("delivery-checker-result");
     await expect(answer).toHaveAttribute("data-result", "yes");
+    // What covers it is named, with the numbers: on 29/12 this was false for 20
+    // seconds, once, and the log said no more than that (MEH-4467).
     await expect
       .poll(() => answer.evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const top = document.elementFromPoint(box.left + box.width / 2, box.bottom - 2);
-        return el.contains(top);
+        const { left, width, top, bottom } = el.getBoundingClientRect();
+        const over = document.elementFromPoint(left + width / 2, bottom - 2);
+        if (el.contains(over)) return "in view";
+        const padding = getComputedStyle(document.documentElement).scrollPaddingBottom;
+        return `top ${top}, bottom ${bottom} of ${innerHeight}, padding ${padding}, under ${over?.outerHTML.slice(0, 160)}`;
       }), { message: "the whole answer is in view, not under a fixed bar" })
-      .toBe(true);
+      .toBe("in view");
     await expect(checker.getByRole("combobox")).toHaveValue(business.city);
     await expect(offer).toHaveCount(0);
   });

@@ -318,3 +318,49 @@ describe("«no places» on a row", () => {
     expect(Boolean(screen.queryByTestId("event-row-full"))).toBe(shown);
   });
 });
+
+// Sapir 28/12/2026: said on the row, as Eventbrite, Meetup and Luma do.
+describe("EventEntryRow — few places, and today or tomorrow", () => {
+  const TODAY = "2026-11-06";
+  const row = (over, tab = "events") =>
+    render(<EventEntryRow entry={toEventEntry({ ...(tab === "events" ? EVENT : EXPERIENCE), ...over }, tab, t, TODAY)} freeLabel="חינם" />);
+
+  it.each([
+    ["1 left", { max_participants: 10, spots_left: 1 }, true],
+    ["3 left", { max_participants: 10, spots_left: 3 }, true],
+    ["4 left", { max_participants: 10, spots_left: 4 }, false],
+    ["none left", { max_participants: 10, spots_left: 0 }, false],
+    ["no limit", { max_participants: null, spots_left: null }, false],
+    ["no sign-up", { max_participants: 10, spots_left: 2, registration_method: "none" }, false],
+    ["cancelled", { max_participants: 10, spots_left: 2, is_active: false }, false],
+  ])("few places: %s", (_, over, said) => {
+    row(over);
+    expect(Boolean(screen.queryByTestId("event-row-few"))).toBe(said);
+  });
+
+  it("a workshop with dates leaves the count to its page", () => {
+    row({ max_participants: 10, spots_left: 2, sessions: [{ event_date: "2026-11-10", spots_left: 2 }] }, "experiences");
+    expect(screen.queryByTestId("event-row-few")).toBeNull();
+  });
+
+  it.each([
+    ["2026-11-06", "list.when_today"],
+    ["2026-11-07", "list.when_tomorrow"],
+    ["2026-11-08", null],
+    ["2026-11-05", null],
+  ])("the day %s is named %s", (event_date, name) => {
+    row({ event_date });
+    const near = screen.queryByTestId("event-row-near");
+    expect(near?.textContent ?? null).toBe(name);
+  });
+
+  it("a recurring workshop with no dates keeps the weekday", () => {
+    row({ event_date: TODAY }, "experiences");
+    expect(screen.queryByTestId("event-row-near")).toBeNull();
+  });
+
+  it("a caller that gives no day (a page made on the server) keeps the weekday", () => {
+    render(<EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="חינם" />);
+    expect(screen.queryByTestId("event-row-near")).toBeNull();
+  });
+});

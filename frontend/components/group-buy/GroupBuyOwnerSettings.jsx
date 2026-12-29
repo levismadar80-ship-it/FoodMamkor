@@ -24,11 +24,12 @@ import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/gr
 import { pickupWindowFields } from "@/lib/group-buy-pickup";
 import Pressable from "@/components/ui/Pressable";
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
+import SHARED from "@/lib/server-constants.json";
 
 /** @param {number | string | null | undefined} v */
 const toField = (v) => (v == null ? "" : String(v));
 // The server takes a people cap of 2 or more (GroupBuySettingsUpdate, ge=2).
-const PEOPLE_MIN = 2;
+const PEOPLE_MIN = SHARED.field_range.GroupBuySettingsUpdate.max_participants.min;
 /** @param {string} v @param {number} floor */
 const toCap = (v, floor) => (String(v).trim() === "" ? null : Math.max(floor, Math.floor(Number(v)) || floor));
 

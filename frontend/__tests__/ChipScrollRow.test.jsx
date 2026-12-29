@@ -92,7 +92,7 @@ describe("ChipScrollRow — mask-image edge fades (MEH-1572)", () => {
     // ...and carries no colour of its own: a mask is colourless, so no caller
     // background can leak into it (this is what killed the fadeBg prop).
     const inlineStyle = getScroller(container).getAttribute("style") || "";
-    expect(inlineStyle).not.toMatch(/#F5F0E8|#ffffff/i);
+    expect(inlineStyle).not.toMatch(/#FBF8F2|#F5F0E8|#ffffff/i);
   });
 
   it("non-overflowing row → both stops 0px (fully opaque, no fade)", () => {

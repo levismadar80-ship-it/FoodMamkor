@@ -494,8 +494,11 @@ def test_out_of_stock_words_mean_out_of_stock(word):
 
 
 def test_an_unknown_stock_word_is_reported_not_guessed():
+    # The row stays, so the product is not hidden as «gone»; its stock is
+    # left as it was (None), and the owner is told which row to check.
     out = parse_csv("שם,במלאי\nלחם,אולי\n".encode())
-    assert out.items == [] and out.row_errors == [(2, "unknown_stock")]
+    assert [(i.name, i.in_stock) for i in out.items] == [("לחם", None)]
+    assert out.row_errors == [(2, "unknown_stock")]
 
 
 @pytest.mark.parametrize("price", ["לפי משקל", "25-30", "25 שקל לקילו"])
@@ -824,13 +827,16 @@ def test_semicolons_are_still_found_in_a_long_quoted_file():
     ]
 
 
-def test_an_unread_row_keeps_both_its_sku_and_its_name():
-    # A SKU column added in the same sync: the product is still stored under
-    # its name, so the unread row must keep that id too.
+def test_only_a_row_with_no_name_is_unread_and_keeps_its_sku():
+    # An unknown stock word leaves the row in (its stock says nothing); a row
+    # with a SKU and no name still names a product that is in the sheet.
     raw = "שם,מקט,במלאי\nלחם,A1,אולי\n,B2,כן\nחלה,C3,כן\n".encode()
     got = parse_csv(raw)
-    assert [i.external_id for i in got.items] == ["C3"]
-    assert got.unread_ids == {"A1", "name:לחם", "B2"}
+    assert [(i.external_id, i.stock_unread) for i in got.items] == [
+        ("A1", True),
+        ("C3", False),
+    ]
+    assert got.unread_ids == {"B2"}
 
 
 def test_an_unread_row_with_no_id_stops_the_gone_marking():

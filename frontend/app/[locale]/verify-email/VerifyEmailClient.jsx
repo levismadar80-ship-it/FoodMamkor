@@ -11,6 +11,8 @@ import { detailToMessage } from "@/lib/errors";
 import StatusPage from "@/components/StatusPage";
 import { clearReturnPath, peekReturnPath } from "@/lib/post-auth-return";
 import { takeClaimLanding } from "@/lib/claim-return";
+import { landingPath } from "@/lib/safe-redirect";
+import { routing } from "@/i18n/routing";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import BrandLoader from "@/components/BrandLoader";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -44,7 +46,14 @@ function landingAfterVerify(user) {
 // verification (an email change) does not reuse it.
 function leaveFor(landing) {
   clearReturnPath();
-  window.location.assign(landing);
+  window.location.assign(landingPath(landing)); // MEH-4467: on /en, the English page
+}
+
+// MEH-4467: the button's Link adds the page's language by itself, and a page
+// stored on the English site already carries its «/en»: once is enough.
+function linkHref(landing) {
+  const locale = routing.locales.find((code) => landing.split(/[/?#]/)[1] === code);
+  return locale ? landing.slice(locale.length + 1).replace(/^(?!\/)/, "/") : landing;
 }
 
 // MEH-3661: «כניסה להמשך» from another browser has no stored page; from the
@@ -172,7 +181,7 @@ function VerifyError({ t, message, user, authLoading }) {
   const { resendSent, resendError, handleResend } = useResendVerification();
   const canResend = !authLoading && Boolean(user) && !user.email_verified;
   const signedOut = !authLoading && !user;
-  const back = { href: claimLanding || "/", label: t("auth.verifyEmail.error_cta") }; // MEH-3975
+  const back = { href: linkHref(claimLanding || "/"), label: t("auth.verifyEmail.error_cta") }; // MEH-3975
   const action = canResend
     ? resendSent
       ? null
@@ -224,7 +233,7 @@ function VerifySuccess({ t, user, authLoading, linkLanding }) {
       }
       primary={
         loggedIn
-          ? { href: landing, label: t("auth.verifyEmail.success_cta"), testid: "verify-email-continue" }
+          ? { href: linkHref(landing), label: t("auth.verifyEmail.success_cta"), testid: "verify-email-continue" }
           : loggedOut
             ? { href: loginAfterVerifyHref(), label: t("auth.verifyEmail.success_login_cta"), testid: "verify-email-login" }
             : null

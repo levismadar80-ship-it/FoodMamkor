@@ -33,6 +33,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import { variantCostId } from "@/components/dashboard/ProductVariantsField";
 import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
 
@@ -68,13 +69,14 @@ export function hasMoreDetails(f, variants) {
  *   tErr?: (k: string) => string,
  *   saleProduct?: import("@/components/dashboard/ProductDiscountField").DiscountProduct,
  *   onSaleSaved?: (product: any) => void,
+ *   sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null,
  * }} props `saleProduct` = the saved product (edit form only). `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
  */
-export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr, saleProduct, onSaleSaved }) {
+export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr, saleProduct, onSaleSaved, sharePage }) {
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants) || Boolean(saleProduct && hasDiscount(saleProduct)));
   // A mask with no day blocks the save; never hide the field that says why.
   // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
-  const forced = weekdaysMissing(form.available_weekdays) || seasonBackwards(form) || hasCostError(form);
+  const forced = weekdaysMissing(form.available_weekdays) || seasonBackwards(form) || (!variants?.length && hasCostError(form));
   const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;
@@ -106,15 +108,25 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
           <ProductSeasonField idPrefix={idPrefix} form={form} set={set} />
-          <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />
+          {variants?.length
+            ? <p className="text-xs text-fg-muted" data-testid="product-cost-by-option">{tForm("cost_by_option")}</p>
+            : <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />}
           {saleProduct && onSaleSaved && (
-            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved}
-              onAddCost={() => document.getElementById(costFieldId(idPrefix))?.focus()} />
+            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved} sharePage={sharePage}
+              onAddCost={() => document.getElementById(addCostTarget(idPrefix, saleProduct))?.focus()} />
           )}
         </div>
       )}
     </div>
   );
+}
+
+/** The field «למלא עלות» leads to: the first option with no cost, or the product's own.
+ * @param {string} idPrefix @param {import("@/components/dashboard/ProductDiscountField").DiscountProduct} product */
+function addCostTarget(idPrefix, product) {
+  const variants = product.variants || [];
+  if (variants.length === 0) return costFieldId(idPrefix);
+  return variantCostId(product.id, (variants.find((v) => typeof v.cost_agorot !== "number") ?? variants[0]).id);
 }
 
 // MEH-1273 group (c) — diet flags as toggle chips. MEH-1934: no_added_sugar

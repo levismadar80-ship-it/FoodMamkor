@@ -1,6 +1,6 @@
 # Claude project instructions — the source Sapir pastes from
 
-**Last reviewed:** 2026-12-11 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
+**Last reviewed:** 2026-12-28 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
 
 The block below is the text of the Claude project's instructions. **Edit it here,
 in a PR, then paste it into the project.** Never edit the pasted copy first:
@@ -58,7 +58,7 @@ LOCK (שינוי רק ב-ADR חדש)
   בית עסק בלי רישיון, גם בישול, מאושר בלי תג «מאומת» (תיקון 21/11).
 - אסור בשיווק: «שכנות מבשלות מהבית» / «מהמטבח של השכן». («אוכל ביתי» מותר מ-27/11.)
 - בממשק: «בית עסק», לא «יצרן» (ADR-024). עברית RTL, start-/end- בלבד.
-- צבעים: #2e6853, רקע #F5F0E8. קוד/routes/DB באנגלית.
+- צבעים: #2e6853, רקע #FBF8F2. קוד/routes/DB באנגלית.
 
 עבודה עם קוד
 - ענף: feature/meh-<N>-slug מ-origin/staging. לא ענפי claude/* (חסומים).

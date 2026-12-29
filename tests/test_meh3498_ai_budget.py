@@ -125,7 +125,8 @@ def test_an_owner_tool_over_the_ceiling_is_a_hebrew_503_without_a_model_call(
     second = client.post(DESCRIBE_URL, json=DESCRIBE_BODY, headers=auth_header(user))
     assert second.status_code == 503
     assert (
-        detail_text(second.json()["detail"]) == "לא הצלחנו להציע תיאור הפעם. אפשר לכתוב אותו ידנית."
+        detail_text(second.json()["detail"])
+        == "לא הצלחנו להציע תיאור הפעם. אפשר לכתוב אותו ידנית."
     )
     assert len(calls) == 1  # the refused request never reached the model
 
@@ -172,17 +173,25 @@ def test_the_alert_still_fires_once_when_a_threshold_is_skipped(monkeypatch, cap
     ]
 
 
-def test_the_chat_intent_call_spends_its_own_unit(monkeypatch):
+def test_the_chat_intent_call_spends_its_own_unit(monkeypatch, db):
     _freeze_day(monkeypatch, date(2026, 11, 24))
     monkeypatch.setitem(ai_budget.DAILY_LIMITS, "fast", 0)
     called = []
     monkeypatch.setattr(
-        chat.chat_intent_router, "classify", lambda *a, **k: called.append(a)
+        chat.chat_intent_router, "choose_lookup", lambda *a, **k: called.append(a)
     )
-    req = Request({"type": "http", "method": "POST", "path": "/chat", "headers": [],
-                   "client": ("198.51.100.7", 40000), "query_string": b""})
+    req = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/chat",
+            "headers": [],
+            "client": ("198.51.100.7", 40000),
+            "query_string": b"",
+        }
+    )
     msgs = [{"role": "user", "content": "איפה יש לחם?"}]
-    assert chat._live_data_context(object(), req, msgs) is None
+    assert chat._live_data_context(object(), req, msgs, db) is None
     assert called == []  # refused before the second model call
 
 

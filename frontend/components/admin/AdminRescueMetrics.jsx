@@ -81,7 +81,9 @@ export default function AdminRescueMetrics() {
       <p className="text-xs text-muted mt-0.5 mb-4">{t("subtitle", { days: WINDOW_DAYS })}</p>
       <dl className="grid grid-cols-2 md:grid-cols-4 [@container_rescue-metrics_(max-width:12rem)]:grid-cols-1 gap-3">
         {tiles(state.data).map(([key, value]) => (
-          <div key={key} className="bg-bg-subtle border border-border rounded-md p-3">
+          // MEH-4467: the cream tint sets a tile apart inside the card; no frame of its own
+          // (bg-bg-subtle was no class at all, so the frame was all a tile had).
+          <div key={key} className="bg-background rounded-md p-3">
             <dt className="text-xs text-muted">{key === "donated" ? tBags("leftover_donated") : t(`tiles.${key}`)}</dt>
             <dd className="text-xl font-bold mt-1" data-testid={`rescue-metric-${key}`}>
               {value}

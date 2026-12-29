@@ -13,7 +13,6 @@ import { renderToString } from "react-dom/server";
 import { render, screen, cleanup } from "@testing-library/react";
 import { runFlagsScript } from "./helpers/run-flags-script";
 import { THEME_KEY, THEME_CHOICES, THEME_ATTRIBUTE_VALUES } from "@/lib/theme-choice";
-import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS } from "@/lib/home-near-me";
 import CookieBanner from "@/components/CookieBanner";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 
@@ -51,8 +50,6 @@ beforeEach(() => {
   html.removeAttribute("data-has-token");
   html.removeAttribute("data-from-map");
   html.removeAttribute("data-theme");
-  html.removeAttribute("data-saved-city");
-  html.style.removeProperty("--saved-city");
   auth.user = null;
   auth.loading = true;
 });
@@ -75,61 +72,6 @@ describe("the inline flags script", () => {
     } finally {
       window.history.replaceState(null, "", "/");
     }
-  });
-
-  // MEH-3080: home's search bar offers the earlier city from the first paint.
-  it("publishes the saved city as a CSS string; none without one, or when the URL names a city", () => {
-    runScript();
-    expect(html.hasAttribute("data-saved-city")).toBe(false);
-    localStorage.setItem("user_city", 'קריית "א"');
-    window.history.replaceState(null, "", "/?city=x");
-    try {
-      runScript();
-      expect(html.hasAttribute("data-saved-city")).toBe(false);
-    } finally {
-      window.history.replaceState(null, "", "/");
-    }
-    runScript();
-    expect(html.hasAttribute("data-saved-city")).toBe(true);
-    expect(html.style.getPropertyValue("--saved-city")).toBe(JSON.stringify('קריית "א"'));
-  });
-
-  // MEH-4467: the stored name is Hebrew; the English one comes with React.
-  it("does not publish the saved city on /en", () => {
-    localStorage.setItem("user_city", "חיפה");
-    const at = (path) => {
-      html.removeAttribute("data-saved-city");
-      window.history.replaceState(null, "", path);
-      runScript();
-      return html.hasAttribute("data-saved-city");
-    };
-    try {
-      expect(at("/en")).toBe(false);
-      expect(at("/en/producers")).toBe(false);
-      expect(at("/producers"), "control").toBe(true);
-      expect(at("/enav"), "control: a business address that starts with en").toBe(true);
-    } finally {
-      window.history.replaceState(null, "", "/");
-    }
-  });
-
-  it("does not offer the city while home will restore «קרוב אליי»", () => {
-    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 23, 8));
-    localStorage.setItem("user_city", "חיפה");
-    localStorage.setItem("user_location", '{"lat":32,"lng":35}');
-    localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
-    runScript();
-    expect(html.hasAttribute("data-saved-city")).toBe(false);
-    // Only home restores it: every other list offers the city as usual.
-    window.history.replaceState(null, "", "/producers");
-    runScript();
-    window.history.replaceState(null, "", "/");
-    expect(html.hasAttribute("data-saved-city")).toBe(true);
-    html.removeAttribute("data-saved-city");
-    localStorage.setItem(NEAR_ME_KEY, String(Date.now() - NEAR_ME_MAX_AGE_MS - 1000));
-    runScript();
-    expect(html.hasAttribute("data-saved-city")).toBe(true);
-    vi.restoreAllMocks();
   });
 
   it("flags an answered banner (either answer) and a stored token", () => {

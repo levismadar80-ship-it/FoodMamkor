@@ -806,6 +806,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
   "map-sort-select": { shell: "desktop", why: "the desktop list header; the phone's is map-sort-select-sheet, first in the «סינון» sheet, outside the shell (MEH-3080)" },
+  "map-matching-list": { shell: "desktop", why: "the way back to the list; the phone has it as the two list pictures of list-view-switch" },
   "map-desktop-row": { shell: "desktop", why: "the one-row bar's container (categories); the phone's is map-service-row" },
   // mobile
   "map-service-row": { shell: "phone", why: "the phone's chip row container; desktop's is map-desktop-row" },
@@ -815,6 +816,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-near-me-pill": { shell: "phone", why: "phone GPS control; desktop uses map-gps-button" },
   "map-mobile-bar": { shell: "phone", why: "the phone's top bar container" },
   "map-bottom-sheet": { shell: "phone", why: "the phone's card list container" },
+  "list-view-switch": { shell: "phone", why: "one or two cards in a row, or the map (BusinessListBar.jsx); desktop has room for one layout and links with map-matching-list" },
   "map-sheet-content": { shell: "phone", why: "inside map-bottom-sheet" },
   "map-sheet-handle": { shell: "phone", why: "the bottom sheet's handle (click toggles it, MEH-3119); desktop has no sheet" },
   "sheet-count": { shell: "phone", why: "phone count; desktop shows map-list-count" },

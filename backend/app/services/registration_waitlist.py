@@ -32,7 +32,6 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.models import Event, Experience, Producer, Registration
 from app.schemas.schemas import RegistrationCreatedOut
 from app.services import capabilities  # MEH-3180
@@ -176,11 +175,6 @@ def refuse_if_waitlist_full(
         raise HTTPException(status_code=409, detail=_WAITLIST_FULL)
 
 
-def item_url(item: Event | Experience) -> str:
-    kind = "events" if isinstance(item, Event) else "experiences"
-    return f"{settings.frontend_url}/{kind}/{item.id}"
-
-
 Offer = tuple[str, RegistrantEmail, str, bool]
 
 
@@ -243,7 +237,7 @@ def offer_next(
     reg.waitlist_offered_at = utc_now()  # type: ignore[assignment]
     db.flush()  # the session does not autoflush; offer_places asks again
     message = _message(reg, item, _host_name_for(item))
-    offer: Offer = (str(reg.email), message, item_url(item), is_test_item(item))
+    offer: Offer = (str(reg.email), message, message.item_url, is_test_item(item))
     return offer, int(reg.party_size or 1)
 
 

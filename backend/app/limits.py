@@ -23,6 +23,7 @@ DO NOT lower a cap without checking live data first — a business already above
 a new cap can no longer save its own form.
 """
 
+from decimal import Decimal
 from typing import Any
 from fastapi import HTTPException
 
@@ -34,6 +35,12 @@ OPENING_HOURS_MAX = 2000
 ID_TOKEN_MAX = 16_384  # Google's and Apple's sign-in tokens are 1–2 thousand
 SEARCH_TERM_IN_MAX = 500  # services/search_terms.py keeps far less
 TYPICAL_ITEM_MAX = 300
+
+# --- A product's price, in shekels -------------------------------------------
+# Every form that sets a price reads these: the products, the menu and the
+# admin's schemas here, and the site through scripts/shared_constants.py.
+PRODUCT_PRICE_MIN = Decimal(1)
+PRODUCT_PRICE_MAX = Decimal(10000)
 
 # --- Per-business caps (rows a business may own) -----------------------------
 
@@ -243,7 +250,7 @@ OWNED_TABLE_EXEMPT = {
     "users": "the owner's own account row(s)",
     "producer_order_settings": "one row per business (producer_id is the primary key; PUT replaces it)",
     "producer_order_windows": "written only as the whole-week list on PUT /producers/me/order-windows, capped at PRODUCT_ORDER_MAX_WINDOWS by OrderWindowsIn",
-    "product_orders": "open orders are capped at MAX_OPEN_ORDERS_PER_BUSINESS per business and three per phone (services/product_order_create.py; custom requests, MEH-4390, count toward the same caps through services/product_order_custom.py); closed orders are the business's ledger and are not capped",
+    "product_orders": "open orders are capped at MAX_OPEN_ORDERS_PER_BUSINESS per business and three per phone, counting only orders whose hour has not passed (services/product_order_create.py; custom requests, MEH-4390, count toward the same caps through services/product_order_custom.py); closed orders are the business's ledger and are not capped",
     "producer_reviews": "one review per user per business (upsert in reviews.py ~495), rate-limited",
     "favorites": "one row per user per business (existing-row check in favorites.py ~85), rate-limited",
     "favorite_alerts": "one row per favorite",

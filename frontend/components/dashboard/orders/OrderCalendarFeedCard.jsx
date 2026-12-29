@@ -26,13 +26,15 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { showErrorToast } from "@/lib/errors";
-import { createFeed, deleteFeed, googleHref, loadFeedState, webcalHref } from "@/lib/order-feed";
+import { googleHref, webcalHref } from "@/lib/calendar-links";
+import { createFeed, deleteFeed, loadFeedState } from "@/lib/order-feed";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
 
 /** @param {{ url: string }} props */
 function FreshLink({ url }) {
   const t = useTranslations("dashboard.producer.orders.feed");
+  const tCommon = useTranslations("common");
   const copy = async () => {
     if (await copyText(url)) showToast.success(t("copied"));
   };
@@ -46,10 +48,10 @@ function FreshLink({ url }) {
           {t("copy")}
         </Button>
         <Button variant="outlined" size="sm" onClick={() => window.open(googleHref(url), "_blank", "noopener")} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-google">
-          {t("google")}
+          {tCommon("add_to_google_calendar")}
         </Button>
         <Button variant="outlined" size="sm" onClick={() => { window.location.href = webcalHref(url); }} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-iphone">
-          {t("iphone")}
+          {tCommon("add_to_iphone_calendar")}
         </Button>
       </ActionRow>
       <p className="text-xs text-fg-muted">{t("private_note")}</p>

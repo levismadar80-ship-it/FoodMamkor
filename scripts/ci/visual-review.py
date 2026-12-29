@@ -83,7 +83,7 @@ Item 18 is the skill arrange.
    a user tell what is tappable; an empty, error or loading state that says
    nothing; generic «AI template» look that does not fit the site.
 10. design principles (the house design system): primary green #2e6853 and
-   background #F5F0E8; buttons, headings, cards and chips look like the
+   background #FBF8F2; buttons, headings, cards and chips look like the
    same kind of element elsewhere on the site; no new colour, radius or
    shadow that appears nowhere else.
 11. polish: things that should line up do; gaps between like items are

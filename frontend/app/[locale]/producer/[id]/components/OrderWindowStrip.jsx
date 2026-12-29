@@ -630,15 +630,15 @@ export function ProducerHoursSection({ producer }) {
   const upcoming = useUpcomingSpecialDates(specialHours);
 
   const storeHours = resolveStoreHours(producer);
-  // A map whose every range is malformed (the English grammar does not check
-  // close > open, e.g. an overnight «22:00-02:00») would render NO rows in the
-  // shared card, which then returns null and drops the visit set. Treat it as
-  // unreadable, so the MEH-2604 «as typed» fallback shows it.
+  // The shared card skips a range that ends at or before its start (the
+  // English grammar lets an overnight «22:00-02:00» through). A whole week of
+  // them drew no rows; one such day in a good week vanished, or read «סגור» in
+  // the table. Any one of them makes the text unreadable here, so the MEH-2604
+  // «as typed» fallback shows every day (same rule: lib/week-hours-text.js).
   const parsedStore = storeHours ? parseHours(storeHours) : null;
+  const storeRanges = Object.values(parsedStore ?? {}).flat();
   const storeMap =
-    parsedStore && getOrderWindowRanges(hoursMapAsOrderWindow(parsedStore)).length > 0
-      ? parsedStore
-      : null;
+    storeRanges.length > 0 && storeRanges.every((r) => r.close > r.open) ? parsedStore : null;
   const hasOrders = getOrderWindowRanges(orderWindow).length > 0 || upcoming.length > 0;
   // MEH-4563: a business whose only hours are a 24/7 fridge still gets «שעות».
   const hasExtra = extraHoursOf(producer).length > 0;

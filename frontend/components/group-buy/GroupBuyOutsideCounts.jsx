@@ -25,10 +25,11 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { groupBuyGoalReached } from "@/lib/group-buy-progress";
 import { showToast } from "@/lib/toast";
+import SHARED from "@/lib/server-constants.json";
 
 // The server's own ceilings (GroupBuySettingsUpdate), for a group with no cap.
-const PEOPLE_MAX = 10000;
-const UNITS_MAX = 100000;
+const PEOPLE_MAX = SHARED.field_range.GroupBuySettingsUpdate.outside_participants.max;
+const UNITS_MAX = SHARED.field_range.GroupBuySettingsUpdate.outside_units.max;
 
 /** @param {number | null | undefined} cap @param {number | null | undefined} taken */
 const freePlaces = (cap, taken) => Math.max(0, Number(cap) - (taken ?? 0));

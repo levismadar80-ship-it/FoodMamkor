@@ -10,14 +10,15 @@ Does NOT: check the caller is an admin — the router does (`require_admin`).
 Related:  backend/app/routers/admin_extra.py (the two handlers that call this)
 History:  MEH-3538 (moved here unchanged from routers/admin_extra.py);
           MEH-4098 (search_misses); refs MEH-2109, 20/12/2026 (site_orders:
-          were there real orders through the site)
+          were there real orders through the site); refs MEH-4896, 27/12/2026
+          (product_discounts: how many businesses use a discount)
 """
 
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 
-from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session, selectinload
 
 from app.market import MARKET  # MEH-4444
 from app.models.utc_datetime import market_wall_clock
@@ -30,6 +31,7 @@ from app.models import (
     Producer,
     ProducerLocation,
     ProducerPageView,
+    Product,
     Report,
     SearchQuery,
     User,
@@ -44,7 +46,7 @@ from app.models.models import (
 )
 
 from app.models.product_orders import NOT_A_SALE
-from app.services import agent_usage
+from app.services import agent_usage, product_multi_buy, product_sale
 from app.services.analytics import (
     count_by_town,
     israel_day_of,
@@ -223,6 +225,7 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "agent_usage": agent_usage.summary(db),
         # Refs MEH-2109 (20/12): real orders customers sent through the site.
         "site_orders": site_orders(db, now),
+        "product_discounts": product_discounts(db, now),
     }
 
 
@@ -262,6 +265,44 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
         "open": sum(1 for st, _, _ in rows if st in _OPEN),
         "not_done": sum(1 for st, _, _ in rows if st in NOT_A_SALE),
         "via_ai": sum(1 for _, _, via in rows if via),
+    }
+
+
+def product_discounts(db: Session, now: datetime) -> dict[str, int]:
+    """How many live businesses give a discount on a product right now.
+
+    A discount counts only while the page shows it (product_sale and
+    product_multi_buy decide, as they do for the buyer), so an ended sale or a
+    set the regular price has overtaken is not counted. A business with two
+    kinds is one business and is in both kinds.
+    """
+    products = (
+        db.query(Product)
+        .join(Producer, Producer.id == Product.producer_id)
+        .options(selectinload(Product.variants))
+        .filter(
+            is_business(),
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.is_(None),
+            or_(
+                Product.sale_ends_at > now,
+                Product.multi_buy_qty.isnot(None),
+                Product.qty_discounts.isnot(None),
+            ),
+        )
+        .all()
+    )
+    kinds: dict[str, set[Any]] = {
+        "sale": {p.producer_id for p in products if product_sale.sale_running(p, now)},
+        "set": {p.producer_id for p in products if product_multi_buy.deal_of(p, now)},
+        "percent": {
+            p.producer_id for p in products if product_multi_buy.public_steps(p, now)
+        },
+    }
+    return {
+        "live_businesses": _count_rows(db, Producer.id, is_business()),
+        "businesses": len(set().union(*kinds.values())),
+        **{kind: len(ids) for kind, ids in kinds.items()},
     }
 
 
