@@ -200,7 +200,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 125 | POST | `/admin/billing/statements/{statement_id}/lower` | `billing_statements.admin_lower_billing_statement` | admin | `tests/test_meh3180_monthly_summary.py:651` | GAP | — | 7 |
 | 126 | POST | `/admin/producers/{producer_id}/claim-link` | `producer_claim.create_claim_link` | admin | `tests/test_admin_mcp_outward.py:261` | `tests/test_meh2496_claim_link_sent_at.py:117` | — | 8 |
 | 127 | POST | `/producer-claim/preview` | `producer_claim.preview_claim` | anonymous (token in request) | `tests/test_meh3865_draft_twin_merge.py:662` | n/a | — | 7 |
-| 128 | POST | `/producer-claim/phone-code` | `producer_claim.send_claim_phone_code` | registered user · verified email | `tests/test_meh4370_preview_code_claims.py:81` | `tests/test_meh4370_preview_code_claims.py:307` | — | 7 |
+| 128 | POST | `/producer-claim/phone-code` | `producer_claim.send_claim_phone_code` | registered user · verified email | `tests/test_meh4370_preview_code_claims.py:81` | `tests/test_meh4370_preview_code_claims.py:310` | — | 7 |
 | 129 | POST | `/producer-claim/new-link-request` | `producer_claim.request_new_claim_link` | anonymous (token in request) | `tests/test_meh3122_claim_new_link.py:85` | n/a | — | 9 |
 | 130 | POST | `/producer-claim` | `producer_claim.claim_producer` | registered user · verified email | `tests/test_meh3258_review_conflicts.py:198` | `tests/test_meh4106_claim_verified_and_revoked.py:59` | — | 9 |
 | 131 | POST | `/admin/producers/{producer_id}/products` | `producer_claim.admin_create_draft_product` | admin | `tests/test_admin_draft_products.py:72` | `tests/test_admin_draft_products.py:168` | — | 5 |
@@ -871,7 +871,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producers/holiday/[holidaySlug]` | GAP | `frontend/__tests__/HolidayLandingPage.test.jsx:65` | covered |
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/EntityShareMetadata.test.js:59` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
-| `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
+| `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:44` | covered |
 | `/recommend` | `frontend/e2e/flows/88-focus-not-covered.spec.ts:199` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
 | `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:147` | `frontend/__tests__/NoindexPageMetadata.test.js:44` | covered |
@@ -1004,7 +1004,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 6 | edit via race branch | reviews.py:577 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:125` | — |
 | 6 | hide | reviews.py:708 | `GET /producers/{producer_id}/reviews`, `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:100` | — |
 | 6 | unhide | reviews.py:731 | `GET /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:100` | — |
-| 6 | delete (owner/admin) | reviews.py:581 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:125` | a delete transition reached no DELETE handler — audit line may be off; nearest function — audit line may have drifted |
+| 6 | delete (owner/admin) | reviews.py:581 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:125` | a delete transition reached no DELETE handler — audit line may be off |
 | 6 | user account deletion (DB cascade) | user_deletion.py:112 | — | weak `tests/test_meh3180_unmarked_bags_groups.py:292` (names release_reserved_bags) | — |
 | 7 | §7 — whole section | whatsapp_webhook.py:588 | `POST /webhook/whatsapp` | `tests/test_meh4432_order_destination_verify.py:72` | — |
 | 8 | §8 — whole section | home_products.py:177, router_registry.py:100, router_registry.py:66, home_products.py:228 … | `GET /producers/me/recipes/{recipe_id}`, `PUT /admin/categories/{category_id}`, `PUT /admin/users/{user_id}/role` | weak `tests/test_meh997_e2e_journeys.py:727` (only error-path calls) | a delete transition reached no DELETE handler — audit line may be off; nearest function — audit line may have drifted |
