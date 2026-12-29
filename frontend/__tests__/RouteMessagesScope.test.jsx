@@ -64,7 +64,9 @@ function walk(dir, out = []) {
 }
 
 const files = ["app", "components", "lib", "hooks"].flatMap((d) => walk(path.join(ROOT, d)));
-const src = new Map(files.map((f) => [f, readFileSync(f, "utf8")]));
+// Without comments: a sentence about `pricing.page` is not a read of it.
+const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const src = new Map(files.map((f) => [f, withoutComments(readFileSync(f, "utf8"))]));
 const NAMESPACES = Object.keys(he);
 const readRe = new Map(
   NAMESPACES.map((ns) => [ns, new RegExp(`(["'\`]${ns}\\.|useTranslations\\(\\s*["'\`]${ns}["'\`.])`)]),
@@ -230,8 +232,8 @@ describe("route message namespaces (MEH-4088)", () => {
     expect(readsBeyondSubtrees("auth", 'useTranslations("auth.passwordRecovery")')).toBe(true);
     expect(readsBeyondSubtrees("auth", 'useTranslations("auth.register")')).toBe(true);
     expect(readsBeyondSubtrees("auth", 'const k = "auth." + name')).toBe(true);
-    expect(readsBeyondSubtrees("terms_business", 't("terms_business.sections.pricing.title")')).toBe(false);
-    expect(readsBeyondSubtrees("terms_business", 't("terms_business.sections.licensing.title")')).toBe(true);
+    expect(readsBeyondSubtrees("pricing", 't("pricing.link_footer")')).toBe(false);
+    expect(readsBeyondSubtrees("pricing", 'useTranslations("pricing.page")')).toBe(true);
     const banner = src.get(path.join(ROOT, "components/VerifyBanner.jsx"));
     expect(readRe.get("auth").test(banner)).toBe(true);
     expect(readsBeyondSubtrees("auth", banner)).toBe(false);
@@ -409,12 +411,12 @@ describe("route message namespaces (MEH-4088)", () => {
       for (const [ns, kept] of Object.entries(CUSTOMER_PAGE_KEEPS)) {
         // A whole-namespace hook reads by the key alone.
         if (new RegExp(`useTranslations\\(\\s*["'\`]${ns}["'\`]`).test(text)) {
-          for (const k of Object.keys(he[ns]).filter((k) => !kept.some((p) => p.startsWith(`${k}.`)))) {
+          for (const k of Object.keys(he[ns]).filter((k) => !kept.some((p) => p === k || p.startsWith(`${k}.`)))) {
             if (new RegExp(`["'\`]${k}\\.`).test(text)) bad.push(`${path.relative(ROOT, f)}: ${ns}.${k}`);
           }
         }
         for (const [, p] of text.matchAll(new RegExp(`["'\`]${ns}\\.([A-Za-z_][A-Za-z0-9_.]*)`, "g"))) {
-          if (p.split(".")[0] in he[ns] && !kept.some((k) => p.startsWith(`${k}.`))) bad.push(`${path.relative(ROOT, f)}: ${ns}.${p}`);
+          if (p.split(".")[0] in he[ns] && !kept.some((k) => p === k || p.startsWith(`${k}.`))) bad.push(`${path.relative(ROOT, f)}: ${ns}.${p}`);
         }
       }
     }
