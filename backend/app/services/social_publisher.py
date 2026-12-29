@@ -380,7 +380,6 @@ def register_social_publisher(scheduler: Any) -> bool:
         replace_existing=True,
         max_instances=1,
         coalesce=True,
-        misfire_grace_time=10 * 60,
     )
     log.info("[SOCIAL-PUBLISH] job registered (%s %s)", PUBLISH_CRON, PUBLISH_TZ)
     return True
