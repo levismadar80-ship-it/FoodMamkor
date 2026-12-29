@@ -24,6 +24,8 @@
  *   }
  */
 
+import { isDefaultLocale } from "@/i18n/languages";
+import { hebrewLang } from "@/lib/hebrew-lang";
 import { guideHrefForCode } from "./api-error-help";
 import serverConstants from "./server-constants.json";
 import { showToast } from "./toast";
@@ -547,7 +549,7 @@ export function fieldRefusal(err) {
   const said = detailToMessage(detail);
   // With a code it is in the page's language. Without one the server has it in Hebrew only.
   const coded = detail.every((item) => item?.ctx?.code);
-  const ownLanguage = /[א-ת]/.test(said ?? "") && (document.documentElement.lang || "he") === "he";
+  const ownLanguage = hebrewLang(said) && isDefaultLocale(document.documentElement.lang);
   return coded || ownLanguage ? said : null;
 }
 
