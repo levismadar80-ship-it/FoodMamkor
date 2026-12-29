@@ -5,7 +5,7 @@
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, cleanup, fireEvent, within } from "@testing-library/react";
+import { render, screen, act, cleanup, fireEvent } from "@testing-library/react";
 
 const MESSAGES = {
   "group_buys.holiday_banner.eyebrow": "לקראת {name}",

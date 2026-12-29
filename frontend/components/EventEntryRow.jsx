@@ -144,7 +144,6 @@ function EntryRowCategory({ category, isExp, Icon, className }) {
 export default function EventEntryRow({ entry, freeLabel, compact = false, lead = false, underMonth = false }) {
   const locale = useLocale();
   const tUnit = useTranslations("price_unit");
-  const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;

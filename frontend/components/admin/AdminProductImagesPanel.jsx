@@ -19,7 +19,6 @@
  *           (AdminProductSourcePicker). MEH-4554: sizes per row.
  */
 
-import { useState } from "react";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useTranslations } from "next-intl";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";
