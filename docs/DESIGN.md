@@ -1282,11 +1282,17 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   photo or without, all the badges are one row under it, Sapir 28/12).
   - Takes orders on the site: a clock line from the first free slot («איסוף מחר,
     מ-08:00», `hooks/useNextHandover.js`; no slot, no line). 1–2 channels are
-    bare 48px circles beside it; from 3 they are the named grid with «עוד».
-    «להזמנה» is the floating pill alone, on screen from the start.
+    bare 48px circles beside it; from 3 they are the icon row below.
+    On a phone «להזמנה» is the floating pill alone, on screen from the start.
     The clock line has the look and the start edge of the facts above it, with
     no divider between them (Sapir 28/12).
-  - Does not: the contact button and the named grid, as in the desktop card.
+  - Does not: the contact button, and the icon row under it.
+  - The icon row, at every width (Sapir 28/12): known icons stand alone (44px to
+    tap, the name in `aria-label` and on hover), three and the word «עוד» from five up.
+    Names come back when «עוד» is open, or when a shown channel is not in
+    `KNOWN_ICONS` (`ContactCard.jsx`: an order form, a table booking, a group).
+  - The phone's photo is 60vw high (was 78vw), so that the products start on the
+    first screen. Measured on the live businesses at 390×664, 28/12.
   - The description is cut after two lines with «עוד» at their end, only when
     text is really hidden (`BusinessTagline.jsx`, Sapir 28/12).
 - **Business page from `md` (MEH-4467, Sapir 28/12/2026, «שם על תמונה
@@ -1294,8 +1300,10 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   and the name stand on it, over a black shade that is part of the text block, so
   the name stays at 4.1:1 or more even on a plain white photo (large text needs
   3:1). All other text is in the strip under it: on the photo it hid the picture
-  (Sapir 28/12). No «להזמנה» here:
-  the products are on the first screen. Heart, share and bell are circles on the
+  (Sapir 28/12). A business that takes orders on the site has «להזמנה» as the
+  one filled button of the contact column, with its channels as circles or icons
+  under it («אני מעדיפה שהפעולה הראשית תהיה להזמין באתר שלי», Sapir 28/12; it
+  replaces the same day's «no button from tablet up»). Heart, share and bell are circles on the
   photo at every width.
   - The text under the name, by importance, at every width (Sapir 28/12), 12px
     before the third group: (1) one row of tags, the badges and then the kosher
@@ -1437,14 +1445,12 @@ title, text, details and buttons look like one screen. Also a note. Before
 showing a screen for approval, ask it yourself with the old version out of
 sight: next to a worse one, a half-fitting screen looks finished.
 
-**Contact CTA colour per channel (MEH-2813).** One map,
-`components/ContactCtaVariants.jsx`, read by both the contact-card CTA and the
-sticky bar, so the two cannot drift. WhatsApp = its own darkened green fill
-(`btn-whatsapp`); phone = `bg-primary`; email = `bg-primary-dark`; website,
-Instagram, Facebook, external order = white outlined button. Instagram and
-Facebook carry their brand colour **in the logo only** (multicolour Instagram
-glyph, Facebook blue) — never as a fill: white text on the Instagram gradient's
-orange end is 2.6:1.
+**Contact CTA: one calm look (MEH-2813, Sapir 28/12/2026 «הירוק הבהיר
+הרגוע»).** `buttonLook("contact", "lg")` through `components/ContactCtaVariants.jsx`,
+read by the contact card, the sticky bar and the product sheet, so they cannot
+drift: light green, dark green words, the icon in the colour of the words, for
+WhatsApp too. The full green is kept for one thing, «להזמנה» on the site. The
+fill is opaque, because on a phone the button floats over photos.
 
 On the order page (`/order/[id]`) the business card's contact button is quiet
 (`<PrimaryContactButton quiet>`): white, neutral border, full width, only the

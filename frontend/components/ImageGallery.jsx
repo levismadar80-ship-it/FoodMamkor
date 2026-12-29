@@ -296,7 +296,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // MEH-2593: ~4:3 on phones (was a 208px band), square corners at the
       // screen edge. 28/12 (Sapir): from md one photo as wide as the
       // screen, with the name on it; the rest are behind «כל התמונות».
-      className="relative h-[min(78vw,340px)] md:h-[var(--cover-h,20rem)] overflow-hidden bg-background-alt"
+      className="relative h-[min(60vw,340px)] md:h-[var(--cover-h,20rem)] overflow-hidden bg-background-alt"
       style={landing.src && current === 0 ? photoBackground(landing.src) : previewBackground(images[current])}
       data-testid="gallery-carousel"
       {...swipe}

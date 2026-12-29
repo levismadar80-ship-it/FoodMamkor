@@ -837,7 +837,7 @@ export default function ProductSheet({
               // MEH-2999: a non-WhatsApp primary is recorded too (any channel
               // opens the server's review gate, MEH-2204).
               onClick={() => trackPrimaryCtaClick(producer?.id, primaryMethod)}
-              className={`${variant.className} flex min-h-touch items-center justify-center gap-2 rounded-md px-4 py-3 font-medium transition focus-visible:ring-2`}
+              className={`${variant.className} w-full text-center`}
             >
               <PrimaryIcon size={20} weight="fill" aria-hidden="true" />
               {waIsPrimary
