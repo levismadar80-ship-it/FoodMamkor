@@ -77,6 +77,7 @@ import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
+import OrderSharePickup from "./OrderSharePickup";  // MEH-4467
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
@@ -488,6 +489,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </Card>
       )}
+      {/* MEH-4467: someone else collects it: the code and the details, ready to send. */}
+      <OrderSharePickup order={order} />
       {/* MEH-3593: after the code, in the order she does it: says the code, then checks the bag. */}
       {view.check && <p className="text-fg-muted" data-testid="order-check">{t(view.check)}</p>}
       {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}

@@ -14012,6 +14012,11 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "share": {
+      "line_code_at": "Pickup code for the order at {business}: {code}",
+      "line_say": "Say the code at pickup",
+      "line_say_pay": "Say the code at pickup and pay ₪{price}"
+    },
     "gift": {
       "for": "A gift for {name}",
       "deliver_to": "Gift · Deliver to: {name}, {phone}",

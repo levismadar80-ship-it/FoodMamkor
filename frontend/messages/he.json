@@ -14002,6 +14002,11 @@
     "error_rate_limited": "יותר מדי ניסיונות. נסו שוב עוד מעט."
   },
   "order_status": {
+    "share": {
+      "line_code_at": "הקוד לאיסוף ההזמנה ב{business}: {code}",
+      "line_say": "אומרים את הקוד באיסוף",
+      "line_say_pay": "אומרים את הקוד באיסוף ומשלמים {price} ₪"
+    },
     "gift": {
       "for": "מתנה עבור {name}",
       "deliver_to": "מתנה · למסירה: {name}, {phone}",

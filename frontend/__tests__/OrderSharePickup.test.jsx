@@ -1,0 +1,97 @@
+/**
+ * MEH-4467 — «לשלוח לחבר שיאסוף» on the buyer's order page: when the button
+ * shows, and the exact message it sends (Sapir approved it 29/12/2026).
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
+vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
+
+import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
+
+const base = {
+  id: "0a000000-0000-4000-8000-00000000000a",
+  status: "confirmed",
+  fulfilment: "pickup",
+  slot_start: "2026-12-31T14:00:00Z",
+  slot_end: "2026-12-31T16:00:00Z",
+  items: [],
+  estimated_total_agorot: 9200,
+  final_total_agorot: null,
+  delivery_fee_agorot: 0,
+  due_at_pickup_agorot: 9200,
+  proposal: null,
+  expires_at: null,
+  producer_name: "מאפיית הדוגמה",
+  pickup_address: "הרצל 12, רעננה",
+  pickup_note: "הכניסה מהחצר",
+  pickup_code: "4821",
+  can_cancel: true,
+};
+
+const show = (over) =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderStatusView order={{ ...base, ...over }} onChange={() => {}} refOf={() => ({})} />
+    </NextIntlClientProvider>,
+  );
+
+/** What the phone's share sheet was given, without the direction marks. */
+const sentText = async (over) => {
+  const share = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "share", { configurable: true, value: share });
+  show(over);
+  fireEvent.click(screen.getByTestId("order-share-pickup"));
+  await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+  expect(Object.keys(share.mock.calls[0][0])).toEqual(["text"]);
+  return share.mock.calls[0][0].text.replace(/[\u2060-\u2069]/g, "");
+};
+
+afterEach(() => {
+  Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+});
+
+describe("«לשלוח לחבר שיאסוף» on an order (MEH-4467)", () => {
+  it.each(["confirmed", "ready"])("a %s pickup shows it right after the code", (status) => {
+    show({ status });
+    const button = screen.getByTestId("order-share-pickup");
+    expect(button.textContent).toContain("לשלוח לחבר שיאסוף");
+    expect(screen.getByTestId("order-code").nextElementSibling).toBe(button);
+  });
+
+  it.each([
+    ["pending", { status: "pending", pickup_code: null }],
+    ["handed", { status: "handed", pickup_code: null }],
+    ["cancelled", { status: "cancelled", pickup_code: null }],
+    ["a delivery", { fulfilment: "delivery" }],
+    ["a parcel", { fulfilment: "shipping" }],
+    ["she wrote that she can't come", { cant_come: true }],
+  ])("%s: no button", (_name, over) => {
+    show(over);
+    expect(screen.queryByTestId("order-share-pickup")).toBeNull();
+  });
+
+  it("sends the approved message, and no link", async () => {
+    expect(await sentText({})).toBe(
+      ["הקוד לאיסוף ההזמנה במאפיית הדוגמה: 4821", "יום חמישי 31.12, 16:00–18:00", "הרצל 12, רעננה", "הוראות איסוף: הכניסה מהחצר", "אומרים את הקוד באיסוף ומשלמים 92 ₪"].join("\n"),
+    );
+  });
+
+  it("no sum the server is not sure of, no note without its address, no hour not agreed yet", async () => {
+    expect(await sentText({ due_at_pickup_agorot: null, pickup_address: null, time_coordinated: true })).toBe(
+      ["הקוד לאיסוף ההזמנה במאפיית הדוגמה: 4821", "יום חמישי 31.12", "אומרים את הקוד באיסוף"].join("\n"),
+    );
+  });
+
+  it("no share sheet on this device: WhatsApp opens with the text", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    show({});
+    fireEvent.click(screen.getByTestId("order-share-pickup"));
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(decodeURIComponent(String(open.mock.calls[0][0]))).toContain("4821");
+    open.mockRestore();
+  });
+});

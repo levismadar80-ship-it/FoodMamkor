@@ -3,7 +3,8 @@
 
 /**
  * Module:   ShareCodeButton
- * Purpose:  «לשלוח לחבר שיאסוף» on a reserved bag (MEH-3704): the pickup code,
+ * Purpose:  «לשלוח לחבר שיאסוף» on a reserved bag (MEH-3704) and on a product
+ *           order (MEH-4467, OrderSharePickup.jsx): the pickup code,
  *           the business, the day and window, the address and what to say at
  *           the counter, through the phone's share sheet, else WhatsApp.
  * Does NOT: move the reservation to another person. The code belongs to the
@@ -11,7 +12,7 @@
  *           server needs no change (card scope: no friend accounts).
  * Related:  components/rescue/RescueConfirmation.jsx (renders it);
  *           lib/share-link.js `tryNativeShare`; lib/utils.js `getWhatsAppHref`
- * History:  MEH-3704 (creation)
+ * History:  MEH-3704 (creation); MEH-4467 (product orders)
  */
 
 import { useTranslations } from "next-intl";
@@ -48,9 +49,9 @@ export function shareCodeText({ code, business, when, address, price, pays = "pa
 }
 
 /**
- * @param {{ text: string }} props
+ * @param {{ text: string, size?: "sm" | "md", testId?: string }} props
  */
-export default function ShareCodeButton({ text }) {
+export default function ShareCodeButton({ text, size = "sm", testId = "rescue-share-code" }) {
   const t = useTranslations("rescue");
   const onClick = async () => {
     // The sheet where the phone has one; elsewhere WhatsApp with the text
@@ -62,10 +63,10 @@ export default function ShareCodeButton({ text }) {
   return (
     <Button
       variant="outlined"
-      size="sm"
+      size={size}
       onClick={onClick}
       leadingIcon={<ShareNetwork aria-hidden="true" />}
-      data-testid="rescue-share-code"
+      data-testid={testId}
     >
       {t("share.button")}
     </Button>

@@ -5544,6 +5544,17 @@
             "title": "Delivery Fee Agorot",
             "type": "integer"
           },
+          "due_at_pickup_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At Pickup Agorot"
+          },
           "estimated_total_agorot": {
             "title": "Estimated Total Agorot",
             "type": "integer"
@@ -16331,6 +16342,17 @@
           "delivery_fee_agorot": {
             "title": "Delivery Fee Agorot",
             "type": "integer"
+          },
+          "due_at_pickup_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At Pickup Agorot"
           },
           "estimated_total_agorot": {
             "title": "Estimated Total Agorot",
