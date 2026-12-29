@@ -56,7 +56,9 @@ const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{u
 // The newest release WITH lines: a patch with items: 0 (1.5.2) is never shown.
 const newest = visibleReleases()[0];
 const news = he.dashboard.producer.whats_new;
-const lines = (key) => Object.values(news.releases[key]);
+// The matchers read a page's no-break space (before «₪») as a plain one.
+const plain = (text) => text.replace(/\u00A0/g, " ");
+const lines = (key) => Object.values(news.releases[key]).map(plain);
 const at = (bag, id) => id.split(".").reduce((o, k) => o?.[k], bag);
 
 const R = (version, items) => ({ version, key: `v${version.replaceAll(".", "_")}`, date: "2026-11-15", items });
@@ -171,7 +173,7 @@ describe("WhatsNewCard (placement א׳)", () => {
     expect(items).toHaveLength(3);
     items.forEach((li, i) => {
       expect(li).toHaveTextContent(at(news.titles, top[i].id));
-      expect(li).toHaveTextContent(at(news.releases, top[i].id));
+      expect(li).toHaveTextContent(plain(at(news.releases, top[i].id)));
     });
     expect(within(card).getByRole("link", { name: "לכל העדכונים" })).toHaveAttribute("href", "/producer/dashboard/whats-new");
   });
@@ -240,7 +242,7 @@ describe("WhatsNewRow (placement ג׳)", () => {
 });
 
 describe("links", () => {
-  const r = (over) => ({ ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["deals"], ...over });
+  const r = (over) => ({ ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["deals"], links: undefined, ...over });
 
   it("the two that open a section carry its anchor", () => {
     expect(UPDATE_LINKS.staff).toBe("/producer/dashboard/tools#staff");
@@ -271,7 +273,7 @@ describe("archive page", () => {
     expect(items).toHaveLength(TOP_UPDATES);
     items.forEach((li, i) => {
       expect(within(li).getByRole("heading", { level: 2 })).toHaveTextContent(at(news.titles, all[i].id));
-      expect(li).toHaveTextContent(at(news.releases, all[i].id));
+      expect(li).toHaveTextContent(plain(at(news.releases, all[i].id)));
       expect(within(li).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(all[i].links.map((l) => UPDATE_LINKS[l]));
     });
     expect(screen.getAllByTestId("whats-new-latest")).toHaveLength(1);
@@ -284,15 +286,15 @@ describe("archive page", () => {
     wrap(<WhatsNewPage />);
     const all = Object.values(news.releases).flatMap((r) => Object.values(r));
     expect(all.length).toBeGreaterThan(TOP_UPDATES);
-    for (const line of all) expect(screen.getAllByText(line), line).toHaveLength(1);
+    for (const line of all) expect(screen.getAllByText(plain(line)), line).toHaveLength(1);
     const listed = screen.getAllByTestId("whats-new-month").flatMap((m) => within(m).getAllByRole("listitem", { hidden: true }));
     expect(listed).toHaveLength(all.length - TOP_UPDATES);
   });
 
   it("many: months start closed with a count, and open on a click", () => {
     releasesMock.list = [
-      { ...newest, key: "v1_5_49", items: 6, date: "2026-12-22", areas: ["page", "orders", "page", "orders", "products", "insights"] },
-      { ...newest, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["products"] },
+      { ...newest, links: undefined, key: "v1_5_49", items: 6, date: "2026-12-22", areas: ["page", "orders", "page", "orders", "products", "insights"] },
+      { ...newest, links: undefined, key: "v1_5_24", items: 1, date: "2026-11-30", areas: ["products"] },
     ];
     wrap(<WhatsNewPage />);
     const [dec, nov] = screen.getAllByTestId("whats-new-month");

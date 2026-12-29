@@ -91,6 +91,11 @@ MAX_TESTIMONIAL_IMAGES = 10
 # MEH-4569: live updates a business shows on its page at once. Expired ones are
 # not counted; the retention purge deletes them 90 days after they expire.
 MAX_LIVE_POSTS = 10
+# MEH-3034: photos on one review. The table does not cap positions: a photo the
+# admin hid keeps its row (and its position) and must not take one of the
+# author's three visible places. Here and not in services/review_photos.py: the
+# schema reads it, and that module brings the AI and the products with it.
+MAX_REVIEW_PHOTOS = 3
 # MEH-3506: questions and answers a business writes for its page and the chat.
 MAX_FAQS = 10
 # MEH-4229: the caps the owner's dashboard, the admin form and registration
