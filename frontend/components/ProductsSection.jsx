@@ -68,6 +68,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { sharePageFor } from "@/lib/discount-share";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
@@ -224,10 +225,18 @@ export default function ProductsSection({
     setErrorAt(at);
     setError(text);
   };
+  /** What the edit form or the list was told is over; the add form keeps its own. */
+  const clearEdit = () => {
+    if (!errorAt.startsWith("new")) setError("");
+  };
   const errorLine = (/** @type {string} */ at, className = "") =>
     error && errorAt === at && <InlineMessage ref={revealOnMount} className={className}>{error}</InlineMessage>;
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [editingId, setEditingId] = useState(null);
+  const openForms = useLatestRef({ new: adding, edit: editingId });
+  // She closed the form, or opened another product's, before the answer came: a toast.
+  const failSave = (/** @type {"new" | "edit"} */ at, /** @type {unknown} */ form, /** @type {string} */ text) =>
+    openForms.current[at] === form ? fail(at, text) : showToast.error(text);
   const seen = useSeen(null); // MEH-3625: the product as it was when its edit form opened
   const [editForm, setEditForm] = useState(/** @type {Partial<ProductForm>} */ ({}));
   const [editFormErrors, setEditFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -437,7 +446,7 @@ export default function ProductsSection({
       // MEH-3022: the per-business cap answers 409 with the approved Hebrew
       // sentence — show it instead of the generic "save failed".
       // MEH-3261: so does the AI check's 422 (REJECTED) on an approved business.
-      fail("new", serverSentence(err) || tErr("save_failed"));
+      failSave("new", true, serverSentence(err) || tErr("save_failed"));
     } finally {
       setSaving(false);
     }
@@ -473,7 +482,7 @@ export default function ProductsSection({
       ...seasonPayload(product),
       ...costFormFields(product), // MEH-3962
     });
-    setError("");
+    clearEdit();
     setEditFormErrors({});
   };
 
@@ -483,7 +492,7 @@ export default function ProductsSection({
 
   const cancelEdit = () => {
     setEditingId(null);
-    setError("");
+    clearEdit();
     setEditFormErrors({});
   };
 
@@ -561,10 +570,11 @@ export default function ProductsSection({
       };
       const r = await api.put(`/producers/me/products/${productId}`, seen.add(body));
       setProducts((p) => p.map((x) => (x.id === productId ? r.data : x)));
-      setEditingId(null);
+      // Another product's form may have been opened since: it is not this one's to close.
+      setEditingId((open) => (open === productId ? null : open));
       showToast.success(t("toast_updated")); // MEH-1446
     } catch (err) {
-      fail("edit", serverSentence(err) || tErr("save_failed")); // MEH-3261
+      failSave("edit", productId, serverSentence(err) || tErr("save_failed")); // MEH-3261
     } finally {
       setSavingEdit(false);
     }
