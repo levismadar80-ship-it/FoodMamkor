@@ -1,5 +1,5 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 import { openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
@@ -231,6 +231,20 @@ function catalogFromCards(pairs: CardPair[]): CatalogRow[] {
   return pairs.map((c) => ({ id: c.id, name: c.name, slug: c.link.replace(/^link \//, "") }));
 }
 
+// A business page folds a long product list: six rows on a phone, eight on a
+// computer (ProducerSections.jsx, held by 47-products-show-all). Open it at both
+// widths, so the whole list is what is compared. Which business comes first in
+// the catalog changes, and since MEH-4878 one of them is a shop with 16+ rows.
+async function openAllProducts(page: Page): Promise<void> {
+  const toggle = page.getByTestId("products-toggle").filter({ visible: true });
+  if (!(await toggle.count())) return;
+  // A tap before the page hydrated does nothing, so tap until it reads open.
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 async function readKeys(browser: Browser, path: string, side: Side): Promise<PageSample> {
   const ctx = await freshContext(
     browser,
@@ -271,6 +285,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
     let height = -1;
     let still = 0;
     let more = true;
+    await openAllProducts(page);
     for (let round = 0; round < 40 && (more || still < 3); round++) {
       const now = await page.evaluate(async () => {
         const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -455,6 +470,14 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
       .find((s): s is string => !!s);
     expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
     await expectSamePage(browser, `/${slug}`, "/[slug]");
+  });
+
+  // The test above opens whichever business the catalog puts first, and a fresh
+  // database draws that by lot (rows that tie are sorted by a random id). This
+  // one always opens the seeded shop with a long list (seed_type_demos.py T7).
+  test("a business with a long product list: nothing is on one width only", async ({ browser }) => {
+    test.setTimeout(120_000);
+    await expectSamePage(browser, "/maadaniyat-hapina", "/[slug]");
   });
 
   // The shapes that shipped, drawn by hand, so the check is shown to fail
