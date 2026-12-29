@@ -37,7 +37,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 | Topic | Out of date | Current |
 |---|---|---|
 | Plan before code | a plan and «go» for every task | workflow rule 4: a queue card is the approved spec; other work, a plan and «go» |
-| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below), after workflow rule 38's self-check: once 1.5.54 is live each small PR enters alone when it is ready, and only PRs that conflict with each other are joined, about 10 at most (Sapir 29/12, skill `merge-train`). A `do-not-merge` label or copy she has not approved still waits for her; so does an Alembic revision that deletes or changes existing data, while an addition waits only for its two CI checks (24/12, db.md); `main` only with her word |
+| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below), after workflow rule 38's self-check. A `do-not-merge` label or copy she has not approved still waits for her; so does an Alembic revision that deletes or changes existing data, while an addition waits only for its two CI checks (24/12, db.md); `main` only with her word |
 | A business without a licence | «licensed businesses only», «home cooking without a licence stays out» | listed, approved, no «מאומת» badge (ADR-022 amendments 21/11 and 24/11; Sapir 17/11, 24/11, MEH-3743) |
 | Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
 | «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
@@ -182,7 +182,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   flagged ones. VRT covers the key pages.
 - **Token efficiency (18/11, 02/12, 09/12):** don't poll CI; end the turn and
   come back, one CI check at the time the run should end. Green PRs go into the
-  merge queue (below), not merged one by one. Open PRs as drafts with the full
+  merge queue (below). Open PRs as drafts with the full
   body and labels, mark ready once (workflow rule 46). A light model (Haiku)
   reads CI logs and collects files, and hands back the conclusion. Only the tests
   the change touches, then one full run before the PR.
@@ -203,9 +203,9 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
      side, while the session does the next step.
   7. Build locally with the env CI uses (`NEXT_PUBLIC_API_URL`, see
      `pr-checks.yml`), or the run fails on env validation.
-- **Merge queue (MEH-4440; Sapir 13/12, 16/12):** prepare fixes in parallel.
-  Group only dependent changes in a small integration PR and record its member
-  PRs and heads. The `merge-queue` label goes on last, after rule 38's
+- **Merge queue (MEH-4440; Sapir 13/12, 16/12, 29/12):** each ready PR enters alone.
+  Join only PRs that conflict or depend, about 10 (skill `merge-train`); record
+  members and heads. Prepare fixes in parallel. The `merge-queue` label goes on last, after rule 38's
   self-check and with the PR's required checks green on its head. Mergify tests
   up to 10 queued PRs together (`.mergify.yml`; ci-and-merge.md rules 38 and 40). A red batch is split until the PR that broke it leaves the queue; that
   thread quotes the failing run and fixes it. On a conflict the owning thread
