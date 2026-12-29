@@ -32,6 +32,7 @@ import { addedInSheet } from "@/lib/dish-choice"; // MEH-4692
 import { hasNumericPrice } from "@/lib/product-price";
 import { pickedOf } from "@/lib/product-variants";
 import { hasOptions } from "@/lib/dish-choice";
+import { useDialogEscape } from "@/hooks/useDialogFocus";
 import { keepTabInside } from "@/lib/tab-stops";
 import {
   getWhatsAppHref,
@@ -265,6 +266,7 @@ export default function ProductSheet({
     else if (!forward && canPrev) onPrev();
   };
 
+  useDialogEscape(true, onClose); // from the first moment: the sheet loads on demand
   useEffect(() => {
     // Focus moves to the close button on open and RETURNS to whatever opened
     // the sheet on close (the grid row / signature card button).
@@ -273,10 +275,6 @@ export default function ProductSheet({
     const releaseScroll = acquireScrollLock(document.body);
 
     const onKey = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
       if (e.key === "Tab") keepTabInside(e, dialogRef.current);
     };
     window.addEventListener("keydown", onKey);

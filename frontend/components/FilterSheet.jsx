@@ -3,6 +3,7 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useDialogEscape } from "@/hooks/useDialogFocus";
 import { createPortal, flushSync } from "react-dom";
 import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
@@ -312,16 +313,18 @@ export default function FilterSheet({
     };
   }, [open]);
 
-  // Escape closes, Tab is trapped inside the panel.
+  // Heard from the first moment: this sheet loads on demand, so its passive
+  // effects run after it is on screen, and an Escape in between was lost.
+  useDialogEscape(Boolean(open), onClose);
+  // Tab is trapped inside the panel.
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape") return onClose();
       if (e.key === "Tab") keepTabInside(e, panelRef.current, focusables());
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   // MEH-2837: while the MOBILE sheet is open the page behind does not scroll
   // (the panel also has overscroll-contain, so its own scroll never chains to
