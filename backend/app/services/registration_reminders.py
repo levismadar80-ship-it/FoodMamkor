@@ -66,7 +66,8 @@ def _due(db: Session, tomorrow: date) -> list[tuple[Registration, Event | Experi
             Registration.reminder_sent_at.is_(None),
             Experience.event_date == tomorrow,
             Experience.is_active.is_(True),
-            Experience.status == "approved",
+            # MEH-4467 (24): an edit in review does not call the day off.
+            Experience.status != "rejected",
             Experience.is_recurring.isnot(True),
         )
         .with_for_update(of=Registration, skip_locked=True)
@@ -82,7 +83,8 @@ def _due(db: Session, tomorrow: date) -> list[tuple[Registration, Event | Experi
             Registration.reminder_sent_at.is_(None),
             Registration.session_date == tomorrow,
             Experience.is_active.is_(True),
-            Experience.status == "approved",
+            # MEH-4467 (24): an edit in review does not call the day off.
+            Experience.status != "rejected",
             Experience.is_recurring.is_(True),
         )
         .with_for_update(of=Registration, skip_locked=True)

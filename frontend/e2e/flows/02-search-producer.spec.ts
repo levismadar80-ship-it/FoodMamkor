@@ -97,10 +97,11 @@ test.describe("Search", () => {
         await page.route("**/api/users/me/saved/ids", (route) => route.fulfill({ json: [] }));
         // The account menu asks once whether there are orders to list (use-my-orders-nav-gate).
         await page.route("**/api/users/me/orders/any", (route) => route.fulfill({ json: { any: false } }));
-        // Public reads on the business page (its reviews, its events) carry the
-        // token too; the fake one 401s there and ends the session. Send them on
-        // without it, so they still answer from the seeded backend.
-        for (const url of ["**/api/producers/*/reviews**", "**/api/events**"]) {
+        // Public reads on the business page (its reviews, its events, the menu
+        // of one that takes orders) carry the token too; the fake one 401s there
+        // and ends the session. Send them on without it, so they still answer
+        // from the seeded backend.
+        for (const url of ["**/api/producers/*/reviews**", "**/api/producers/*/order-menu", "**/api/events**"]) {
           await page.route(url, (route) => {
             const headers = { ...route.request().headers() };
             delete headers.authorization;

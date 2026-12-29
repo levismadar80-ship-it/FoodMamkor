@@ -220,6 +220,17 @@ class TestWaitlistPerDate:
         assert res.json()["event_date"] == D1.isoformat()
         assert [to for k, to, _ in mail if k == "offer"] == ["w1@example.com"]
 
+    def test_a_sign_up_from_before_the_dates_frees_no_place(self, client, db, mail):
+        """MEH-4467: the form takes only a date, so there is nothing to offer
+        to someone who waits without one."""
+        _host, ex = _workshop(db)
+        old = _reg(db, ex, "old@example.com", None)
+        _reg(db, ex, "waits@example.com", None, status="waitlisted")
+        mail.clear()
+        res = client.post(f"/registrations/{old.cancel_token}/cancel")
+        assert res.status_code == 200
+        assert [to for k, to, _ in mail if k == "offer"] == []
+
 
 # ---------- what is read back ----------
 
