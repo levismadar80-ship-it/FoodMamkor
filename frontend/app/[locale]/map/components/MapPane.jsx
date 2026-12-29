@@ -33,12 +33,12 @@ const NEAR_ME_STACK_OFFSET_PX = 68;
 // A ride measured from the pane's bottom would count the strip twice. Measured
 // at 375x667 before this: the column climbed to y=240, the key circle sat on
 // «סינון», and axe target-size failed on both Leaflet zoom buttons. So the
-// reserve is subtracted, and the result is floored at the slot the control
-// would hold with NearMePill out of the column, because with the banner up the
-// pill is behind the banner. With no banner the reserve is 0 and the floor
-// never wins (sheet height + offset > offset - 56), so nothing moves.
+// reserve is subtracted, and the result is floored at the control's place
+// above NearMePill, which with the banner up stands on the pane's bottom edge
+// (the strip holds 16px of air above the banner). With no
+// banner the reserve is 0 and the floor never wins, so nothing moves.
 const sheetRide = (offsetPx) =>
-  `max(calc(var(--map-sheet-h, 14vh) + ${offsetPx}px - var(--map-pane-reserve, 0px)), ${offsetPx - NEAR_ME_STACK_OFFSET_PX + 12}px)`;
+  `max(calc(var(--map-sheet-h, 14vh) + ${offsetPx}px - var(--map-pane-reserve, 0px)), ${offsetPx - 12}px)`;
 
 // MEH-473: extracted to a real component so useTranslations() works.
 // next/dynamic's loading callback runs outside any component's render
