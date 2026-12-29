@@ -73,6 +73,8 @@ colorsDark:
   control: "#8F8779"
   green-50: "#1F2E26"
   green-100: "#21322A"
+  # The fill of the contact button, under `primary-dark` ink: 5.66:1, pressed 4.53:1.
+  green-300: "#44705A"
   green-500: "#337259"
   green-700: "#2E6853"
   surface-card: "#26231F"
@@ -92,6 +94,7 @@ colorsDarkInk:
   # ink stays light while the fill turns into a dark tint (MEH-4353).
   green-50: "#EAF3DE"
   green-100: "#C8DCB3"
+  green-300: "#6FA284"
   # `text-background` / `text-surface` are the cream and white text on a green
   # band, a photo scrim or a map pin: they stay light too. A border or ring in
   # `background` is a cut-out on the page and follows the fill instead

@@ -14,7 +14,7 @@ const VARIANT_CLASSES = {
   // floats over photos; from green-300, because a tint of `primary` this light
   // comes out grey and reads as a disabled button.
   contact:
-    "bg-[color-mix(in_srgb,theme(colors.green-300)_35%,white)] hover:bg-[color-mix(in_srgb,theme(colors.green-300)_48%,white)] active:bg-[color-mix(in_srgb,theme(colors.green-300)_56%,white)] text-primary-dark border border-transparent",
+    "bg-[color-mix(in_srgb,theme(colors.green-300)_35%,theme(colors.surface))] hover:bg-[color-mix(in_srgb,theme(colors.green-300)_48%,theme(colors.surface))] active:bg-[color-mix(in_srgb,theme(colors.green-300)_56%,theme(colors.surface))] text-primary-dark border border-transparent",
   outlined:
     "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-action-primary border border-action-primary",
   ghost:
