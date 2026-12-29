@@ -73,7 +73,7 @@ const breadBasket = (x, b, s, t) => [...[-0.2, 0.02, 0.22].flatMap((at) => stamp
 /** @type {Thing} */
 const jar = (x, b, s, t) => pickleJar(x, b, s * 0.8, t);
 /** @type {Thing} */
-const squash = (x, b, s, t) => pumpkin(x, b - s * 0.3, s * 0.5, t);
+const bigPumpkin = (x, b, s, t) => pumpkin(x, b - s * 0.3, s * 0.5, t);
 /** At sunset there is no green ink. In the fields that is the hour; food has to
  * look like food, so here green is made of yellow and indigo.
  * @param {Tools} t @returns {Tools} */
@@ -84,7 +84,7 @@ const withGreens = (t) => (t.c.leaf.green ? t : { ...t, c: { ...t.c, leaf: { yel
 const TABLES = {
   bread: { cloth: boards, back: [breadBasket, thing("bread", 0.8)], front: [thing("bread", 0.95), thing("croissant"), thing("croissant", 0.9)] },
   cakes: { cloth: ({ c }) => checks(soft(0.5, c.pale), soft(0.42, c.red)), back: [cake, thing("cupcake", 0.8)], front: [thing("cupcake", 0.85), thing("strawberry"), cake] },
-  kitchen: { cloth: ({ c }) => checks(soft(0.6, c.crumb), soft(0.4, c.warm)), back: [pot, squash], front: [thing("lemon"), thing("tomato"), thing("pottedPlant", 0.95)] },
+  kitchen: { cloth: ({ c }) => checks(soft(0.6, c.crumb), soft(0.4, c.warm)), back: [pot, bigPumpkin], front: [thing("lemon"), thing("tomato"), thing("pottedPlant", 0.95)] },
   pickles: { cloth: boards, back: [jar, thing("pottedPlant", 0.8)], front: [thing("tomato", 0.85), thing("lemon"), jar] },
   drinks: { cloth: boards, back: [bottle, bottle], front: [thing("grapes", 0.9), thing("lemon"), thing("wineGlass")] },
   care: { cloth: ({ c }) => checks(soft(0.4, c.purpleLight), soft(0.4, c.purple)), back: [thing("pottedPlant", 0.9), thing("lotionBottle", 0.9)], front: [thing("candle", 0.8), thing("soap"), thing("candle")] },
