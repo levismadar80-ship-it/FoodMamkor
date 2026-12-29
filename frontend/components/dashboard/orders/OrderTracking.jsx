@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import OptionalMark from "@/components/ui/OptionalMark";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
 import { PARCEL_LEFT, saveTracking, statusWord } from "@/lib/parcel";
@@ -42,7 +43,7 @@ function TrackingDialog({ order, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-tracking-dialog" title={t(order.tracking_number ? "tracking.change" : "tracking.add")} submitLabel={t("edit.save")} busy={busy} error={error} onClose={onClose} onSubmit={save}>
-      <Input label={t("tracking.label")} dir="ltr" autoComplete="off" spellCheck={false} value={number} onChange={(/** @type {any} */ e) => setNumber(e.target.value)} />
+      <Input label={<>{t("tracking.label")} <OptionalMark /></>} dir="ltr" autoComplete="off" spellCheck={false} value={number} onChange={(/** @type {any} */ e) => setNumber(e.target.value)} />
       {order.source !== "owner" && <p className="text-sm text-fg-muted">{t("tracking.help")}</p>}
     </FormDialog>
   );

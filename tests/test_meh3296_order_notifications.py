@@ -157,7 +157,7 @@ def owed(db, order_id=None):
     return sorted((n.kind, n.channel) for n in q)
 
 
-def test_a_new_order_owes_the_business_a_message_and_a_reminder_and_the_buyer_a_word(
+def test_a_new_order_owes_the_business_a_message_and_a_reminder(
     client, db, flag_on, sent
 ):
     shop = Shop(db)

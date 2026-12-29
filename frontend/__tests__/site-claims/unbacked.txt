@@ -987,7 +987,6 @@ orders_guide.after_steps.day_before.title b47c394216be
 orders_guide.after_steps.handed.body dc1716044771
 orders_guide.after_steps.handed.title e163092967e9
 orders_guide.after_steps.ready.title 40f6f138fee5
-orders_guide.after_steps.review.body e3e392265dc5
 orders_guide.after_steps.review.title aa6ddf7ca816
 orders_guide.after_title d60846bed37e
 orders_guide.answers_label 82f16b9ba084
