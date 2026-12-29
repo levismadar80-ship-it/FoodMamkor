@@ -1,6 +1,6 @@
 ---
 name: merge-train
-description: "Land PRs on staging: queue the clean ones, join only the conflicting ones, watch staging, up to the release PR. Use for «תמזג», «רכבת», or a red staging. For CONFLICT markers, see resolve-conflicts."
+description: "Land PRs on staging: queue the clean ones, join only conflicting ones, watch staging, release. Use for «תמזג», «רכבת», or a red staging. For CONFLICT markers: resolve-conflicts."
 ---
 
 # Merge train
