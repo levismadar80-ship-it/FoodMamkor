@@ -274,6 +274,25 @@ class TestDateOpened:
         assert _put(client, host, ex, sessions=[_s(D1), _s(D2)]).status_code == 200
         assert len(_mails(db, "interest_date_opened")) == 2
 
+    def test_one_date_of_its_own_opens_a_date_too(self, client, db):
+        """MEH-4467 (7): only a workshop that listed dates mailed them."""
+        host, ex = _workshop(db, max_participants=5)
+        assert _join(client, ex, "a@example.com").status_code == 201
+        res = _put(
+            client,
+            host,
+            ex,
+            by_arrangement=False,
+            is_recurring=False,
+            event_date=D1.isoformat(),
+            event_time="10:00",
+        )
+        assert res.status_code == 200, res.text
+        got = _mails(db, "interest_date_opened")
+        assert got == [("a@example.com", f"נפתח מועד ל«{ex.title}»")]
+        body = db.query(EmailOutbox).filter_by(kind="interest_date_opened").one()
+        assert D1.strftime("%d.%m.%Y") in body.body
+
     def test_removed_and_added_again_mails_nobody_twice(self, client, db):
         host, ex = _workshop(db)
         assert _join(client, ex, "a@example.com").status_code == 201

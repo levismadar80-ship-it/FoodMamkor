@@ -90,7 +90,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
         data-testid="producers-empty-clear"
         variant="primary" size="lg"
       >
-        {t("empty.clear_all_show_all")}
+        {t("filters.clear_all")}
       </Button>
       {searchQ && (
         <div className="mt-4">

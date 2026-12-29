@@ -69,3 +69,22 @@ def test_bad_bearer_is_401_not_anonymous(client, db, path):
     url = path.format(pid=producer.id)
     assert client.get(url).status_code == 200
     assert client.get(url, headers={"Authorization": "Bearer not-a-jwt"}).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("google_id", "expected"),
+    [
+        # auth.py fills a missing Google name with the start of the address.
+        ("g-1", None),
+        # She typed it herself in the sign-up form, so it is her name to show.
+        (None, "dana1985"),
+    ],
+)
+def test_the_start_of_an_email_is_not_shown_as_a_name(client, db, google_id, expected):
+    author = make_user(db, email="dana1985@test.com", name="dana1985")
+    author.google_id = google_id
+    producer = make_producer(db)
+    db.add(ProducerReview(producer_id=producer.id, user_id=author.id, stars=5, body="טעים מאוד באמת"))
+    db.commit()
+    row = client.get(f"/producers/{producer.id}/reviews").json()["reviews"][0]
+    assert row["user_name"] == expected

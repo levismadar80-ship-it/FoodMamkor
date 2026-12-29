@@ -105,7 +105,7 @@ const VISITOR: FormEntry[] = [
 const OWNER: FormEntry[] = [
   { file: `${CARDS}/DescriptionCard.jsx`, role: "producer", at: `${EDIT}#bio`, send: "שמרו", optional: "nothing in it is required" },
   { file: `${CARDS}/OwnerStoryCard.jsx`, role: "producer", at: `${EDIT}#owner-story`, send: "שמרו", values: { "שנת הקמה": "2015" }, optional: "nothing in it is required" },
-  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "שליחת בקשה לשינוי שם", notSeen: "it goes to the team" },
+  { file: `${CARDS}/BusinessNameCard.jsx`, role: "producer", at: `${EDIT}#business-name`, send: "בקשת שינוי שם", notSeen: "it goes to the team" },
   { file: `${CARDS}/VideoCard.jsx`, role: "producer", at: `${EDIT}#images`, send: "שליחה לאישור", values: { "video-link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
   { file: `${CARDS}/CategoriesCard.jsx`, role: "producer", at: `${EDIT}#categories`, send: "שמירת קטגוריות", choose: ["#category-chip-4"], locked: "nothing changed yet" },
   { file: `${CARDS}/ContactChannelsCard.jsx`, role: "producer", at: `${EDIT}#contact-channels`, send: "שמירת ערוצי קשר", values: { "עדכונים בוואטסאפ": "https://chat.whatsapp.com/FormCheck", "טיקטוק": "https://www.tiktok.com/@formcheck" } },
@@ -175,7 +175,7 @@ const TEAM: FormEntry[] = [
   { file: `${ADMIN}/outreach/page.jsx`, role: "admin", at: "/admin/outreach", open: ["+ ליד חדש"], send: "הוספה", seenAt: "/admin/outreach" },
   { file: `${ADMIN}/settings/ChecklistSettings.jsx`, which: "edit", role: "admin", at: "/admin/settings", open: ["עריכה: «פרטים בסיסיים תקינים»"], send: "שמירת הרשימה", turn: "the checklist", again: [] },
   { file: `${ADMIN}/settings/ChecklistSettings.jsx`, which: "new", role: "admin", at: "/admin/settings", open: ["הוספת סעיף"], send: "שמירת הרשימה", turn: "the checklist", again: [] },
-  { file: "components/admin/ProducerForm.jsx", which: "new", role: "admin", at: "/admin/producers/new", send: "צרי עסק", values: { ...BUSINESS, "Slug (URL)": "form-check-new", "טלפון": "0529000001", "אתר": "https://form-check-new.example.com", "אינסטגרם": "formchecknew" }, seenAt: "/admin/producers", again: [`${FIND}=בדיקה של טופס`] },
+  { file: "components/admin/ProducerForm.jsx", which: "new", role: "admin", at: "/admin/producers/new", send: "צרי עסק", choose: ["בתיאום מראש"], values: { ...BUSINESS, "Slug (URL)": "form-check-new", "טלפון": "0529000001", "אתר": "https://form-check-new.example.com", "אינסטגרם": "formchecknew" }, seenAt: "/admin/producers", again: [`${FIND}=בדיקה של טופס`] },
   { file: "components/admin/ProducerForm.jsx", which: "edit", role: "admin", at: EDIT_PAGE, send: "שמרו שינויים", values: { ...BUSINESS, "Slug (URL)": "form-check-edit" } },
   { file: `${ADMIN}/producers/ProducerDecisionModal.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=משק הזיתים של נועה`, "בקשת השלמה"], send: "#decision-submit", choose: ["מסמכים חסרים"], locked: "nothing chosen yet", notSeen: SENT },
   { file: `${ADMIN}/producers/SlugConfirmDialog.jsx`, role: "admin", at: "/admin/producers", open: [`${FIND}=מאפייה לאישור (דמו)`, "✓ אשר", "?אשרי בכל זאת"], send: "אישור ופרסום", values: { "slug": "form-check-approved" }, complete: "the address is suggested from the start", notSeen: "the business is published" },
