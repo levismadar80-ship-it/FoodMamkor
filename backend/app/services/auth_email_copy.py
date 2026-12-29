@@ -43,7 +43,7 @@ WELCOME_QUESTION = "יש שאלה? אפשר פשוט להשיב למייל הז�
 WELCOME_BUTTON = "גלו בתי עסק"
 
 TRIED_SUBJECT = "ניסיון רישום במהמקור: כבר יש חשבון"
-TRIED_PASSWORD_BODY = (
+TRIED_SIGN_IN_BODY = (
     "{greeting}\n\n"
     "מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
     "כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
@@ -82,13 +82,13 @@ EMAIL_CHANGED_BODY = (
     "{sign_off}"
 )
 
-PASSWORD_CHANGED_SUBJECT = "מהמקור - הסיסמה בחשבון שונתה"
+SIGN_IN_CHANGED_SUBJECT = "מהמקור - הסיסמה בחשבון שונתה"
 PASSKEYS_STILL_IN = (
     "עדיין אפשר להיכנס לחשבון בלי סיסמה ממכשירים שהוספתם. "
     "מספר המכשירים ברשימה: {passkeys}.\n"
     "לרשימת המכשירים ולהסרה: {settings_url}\n\n"
 )
-PASSWORD_CHANGED_BODY = (
+SIGN_IN_CHANGED_BODY = (
     "{greeting}\n\n"
     "הסיסמה בחשבון במהמקור שונתה עכשיו, "
     "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו.\n\n"

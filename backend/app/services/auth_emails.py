@@ -365,7 +365,7 @@ def send_duplicate_attempt_email(  # noqa: PLR0913 — +locale (MEH-4467)
         return
     words = account_words(locale)
     template = (
-        words.TRIED_PASSWORD_BODY
+        words.TRIED_SIGN_IN_BODY
         if provider == "password"
         else words.TRIED_PROVIDER_BODY
     )
@@ -477,7 +477,7 @@ def send_password_changed_notice(
         if passkeys
         else ""
     )
-    body = words.PASSWORD_CHANGED_BODY.format(
+    body = words.SIGN_IN_CHANGED_BODY.format(
         greeting=words.GREETING_NO_NAME,
         still_in=still_in,
         forgot_url=f"{base}/forgot-password",
@@ -486,9 +486,9 @@ def send_password_changed_notice(
     )
     send_email(
         email,
-        words.PASSWORD_CHANGED_SUBJECT,
+        words.SIGN_IN_CHANGED_SUBJECT,
         body,
-        html=_html_in(locale, words.PASSWORD_CHANGED_SUBJECT, body),
+        html=_html_in(locale, words.SIGN_IN_CHANGED_SUBJECT, body),
         test_cause=test_cause,
         kind="password_changed",
     )

@@ -47,7 +47,7 @@ WELCOME_QUESTION = "Have a question? Just reply to this email."
 WELCOME_BUTTON = "Find businesses"
 
 TRIED_SUBJECT = "Sign-up attempt on Mehamakor: you already have an account"
-TRIED_PASSWORD_BODY = (
+TRIED_SIGN_IN_BODY = (
     "{greeting}\n\n"
     "Someone tried to sign up for Mehamakor with this email address.\n"
     "There is already an account here with a password. If it was you, you can sign in.\n\n"
@@ -88,13 +88,13 @@ EMAIL_CHANGED_BODY = (
     "{sign_off}"
 )
 
-PASSWORD_CHANGED_SUBJECT = "The password of your Mehamakor account was changed"
+SIGN_IN_CHANGED_SUBJECT = "The password of your Mehamakor account was changed"
 PASSKEYS_STILL_IN = (
     "You can still sign in without a password from devices you added. "
     "Devices on the list: {passkeys}.\n"
     "See or remove devices: {settings_url}\n\n"
 )
-PASSWORD_CHANGED_BODY = (
+SIGN_IN_CHANGED_BODY = (
     "{greeting}\n\n"
     "The password of your Mehamakor account was just changed, "
     "and every other device that was signed in was signed out.\n\n"

@@ -11,6 +11,7 @@ and test_meh3034_review_photos.py.
 import io
 import json
 from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
 import pytest
 from PIL import Image
@@ -178,7 +179,7 @@ def web(monkeypatch, people_r2):
         state["asked"].append(url)
         if url in state["bad"]:
             return _Answer(None)
-        if "res.cloudinary.com" in url:
+        if urlsplit(url).hostname == "res.cloudinary.com":
             return _Answer(_jpeg())
         key = url.split(".co.il/", 1)[1]
         held = people_r2.objects.get(key)
