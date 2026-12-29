@@ -49,6 +49,8 @@ import frankRuhlLibreHebrewUrl from "@/app/fonts/frank-ruhl-libre-hebrew.woff2";
 import frankRuhlLibreLatinUrl from "@/app/fonts/frank-ruhl-libre-latin.woff2";
 import heeboHebrewUrl from "@/app/fonts/heebo-hebrew.woff2";
 import heeboLatinUrl from "@/app/fonts/heebo-latin.woff2";
+import rubikHebrewUrl from "@/app/fonts/rubik-hebrew.woff2";
+import rubikLatinUrl from "@/app/fonts/rubik-latin.woff2";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import useCopied from "@/lib/use-copied";
@@ -106,7 +108,7 @@ const LATIN_RANGE =
 // the same type system. Named exports off this component rather than a shared
 // utils module: there is exactly one other consumer, and the font/mark setup
 // belongs to the story-card family, not to the app at large.
-export async function loadFonts() {
+export async function loadFonts({ rubik = false } = {}) {
   // Each FontFace carries an explicit `unicodeRange` descriptor (3rd
   // constructor arg): without one it defaults to the full codespace, so BOTH
   // same-named faces would claim every character and which one wins for a
@@ -117,6 +119,8 @@ export async function loadFonts() {
     ["Frank Ruhl Libre", frankRuhlLibreLatinUrl, LATIN_RANGE],
     ["Heebo", heeboHebrewUrl, HEBREW_RANGE],
     ["Heebo", heeboLatinUrl, LATIN_RANGE],
+    // The site's face since 15/12/2026; only our own tagged story asks for it.
+    ...(rubik ? [["Rubik", rubikHebrewUrl, HEBREW_RANGE], ["Rubik", rubikLatinUrl, LATIN_RANGE]] : []),
   ];
   for (const [name, url, unicodeRange] of faces) {
     try {
@@ -177,16 +181,15 @@ export function wrapText(ctx, text, maxWidth) {
 // with no line wider than maxWidth; at `min` anything past line two is cut and
 // the second line ends with «…». A single word too wide for the line is cut by
 // characters as the last resort.
-function fitName(ctx, text, maxWidth) {
-  const max = 120;
-  const min = 76;
+export function fitName(ctx, text, maxWidth, { max = 120, min = 76, face = `900 {size}px ${SERIF}` } = {}) {
+  const font = (size) => face.replace("{size}", String(size));
   const fits = (l) => ctx.measureText(l).width <= maxWidth;
   for (let size = max; size >= min; size -= 4) {
-    ctx.font = `900 ${size}px ${SERIF}`;
+    ctx.font = font(size);
     const lines = wrapText(ctx, text, maxWidth);
     if (lines.length <= 2 && lines.every(fits)) return { size, lines };
   }
-  ctx.font = `900 ${min}px ${SERIF}`;
+  ctx.font = font(min);
   const all = wrapText(ctx, text, maxWidth);
   const lines = all.slice(0, 2);
   const cutChars = (line) => {
@@ -205,7 +208,7 @@ function fitName(ctx, text, maxWidth) {
   return { size: min, lines };
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -215,14 +218,15 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Draws the mark centred on (cx, cy), `size` px square.
-export function drawMark(ctx, cx, cy, size) {
+// Draws the mark centred on (cx, cy), `size` px square. `petals`: the colours
+// for another ground (the default is for brand green).
+export function drawMark(ctx, cx, cy, size, petals = MARK_PETALS) {
   if (typeof Path2D === "undefined") return;
   const petal = new Path2D(MARK_PETAL_D);
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(size / 120, size / 120);
-  for (const [deg, alpha, fill, seed, seedAlpha] of MARK_PETALS) {
+  for (const [deg, alpha, fill, seed, seedAlpha] of petals) {
     ctx.save();
     ctx.rotate((deg * Math.PI) / 180);
     ctx.globalAlpha = alpha;

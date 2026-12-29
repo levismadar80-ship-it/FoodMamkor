@@ -262,10 +262,12 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
     page_path: str,
     test_cause: bool = False,
     on_facebook: bool = True,
+    tagged_in_story: bool = False,
 ) -> None:
     """The post about the business is live (Sapir 10/12): the link, the Collab
     invite to accept when there is one, and the page link. on_facebook=False
-    when only Instagram took it (MEH-3327, 16/12)."""
+    when only Instagram took it (MEH-3327, 16/12). tagged_in_story only when
+    Instagram confirmed the story (MEH-4467; the sentence is Sapir's, 29/12)."""
     name = _one_line(producer_name)
     subject = f"מהמקור: הפוסט על {name} עלה"
     parts = [
@@ -281,6 +283,11 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
             "לשתף את הפוסט (Collab). ההזמנה מחכה בהתראות של אינסטגרם. אחרי "
             "שתאשרו אותה, הפוסט יופיע גם בפרופיל שלכם."
         )
+    if tagged_in_story:
+        parts.append(
+            "תייגנו אתכם גם בסטורי, ואפשר להעלות את הסטורי גם אצלכם. "
+            "הסטורי נעלם אחרי 24 שעות."
+        )
     parts.append(f"החנות שלכם: {_link(page_path)}")
     parts.append("בברכה,\nצוות מהמקור")
     send_email(
@@ -293,15 +300,27 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
 
 
 def notify_admin_brand_post_failed(
-    producer_name: str, error: str, live_on_instagram: bool = False
+    producer_name: str,
+    error: str,
+    live_on_instagram: bool = False,
+    on_facebook: bool = False,
+    story_failed: bool = False,
 ) -> None:
     """MEH-3327 (16/12): an approved brand post did not fully go out. Sapir
     hears at once; the row on /admin/social-posts carries the reason. Nothing
-    retries by itself. live_on_instagram: only the Facebook half failed."""
+    retries by itself. live_on_instagram: the post is up, and only Facebook,
+    the story (MEH-4467) or both are missing."""
     if not settings.admin_email:
         return
     name = _one_line(producer_name)
-    if live_on_instagram:
+    if live_on_instagram and story_failed:
+        subject = f"מהמקור: הסטורי על {name} לא עלה"
+        first = (
+            f"הפוסט על {name} עלה באינסטגרם ובפייסבוק, אבל הסטורי לא."
+            if on_facebook
+            else f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק, וגם הסטורי לא עלה."
+        )
+    elif live_on_instagram:
         subject = f"מהמקור: הפוסט על {name} עלה רק באינסטגרם"
         first = f"הפוסט על {name} עלה באינסטגרם, אבל לא בפייסבוק."
     else:

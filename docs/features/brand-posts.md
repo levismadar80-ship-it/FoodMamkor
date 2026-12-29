@@ -10,19 +10,22 @@
 
 **המייל לבעלים (ספיר 10/12).** כשהפוסט מסומן «עלה», נשלח לבעל העסק מייל (`notify_owner_brand_post` ב-`backend/app/services/content_notifications.py`) עם הקישור לפוסט, בקשה לאשר את הזמנת ה-Collab כשיש תיוג, וקישור לעמוד. לא נשלח כשפוסט שבוטל מסומן «עלה» מאוחר (בית העסק יצא או ביטל הסכמה), ולא לעסק בדיקה.
 
+**הסטורי (MEH-4467, ספיר 29/12).** מיד אחרי שהפוסט עלה באינסטגרם ונשמר, עולה סטורי אחד שמתייג את בית העסק, תחת אותו אישור ואף פעם לא בלי הפוסט. מסך האדמין מצייר אותו בדפדפן (שלושה עיצובים שמתחלפים לפי יום הפרסום), והאישור שולח ושומר את התמונה שספיר ראתה. התיוג יושב היכן שהתמונה מדפיסה את ה-@ (`STORY_TAG` ב-`backend/app/models/social_posts.py`). אין חשבון לתייג: אין סטורי. סטורי שנכשל: הפוסט נשאר «עלה», הסיבה ב-`error`, ונשלח מייל לספיר; אין ניסיון חוזר. המייל לבעלים מזכיר את הסטורי רק כשאינסטגרם אישר שהוא עלה. קישור לא נכנס לסטורי: ה-API של Meta לא תומך במדבקת קישור.
+
 **מצב.** חלקים א (טבלה, MEH-3325), ב (הסכמה, MEH-3326) וג (תור ומסך אדמין, MEH-3327). מ-16/12 (ספיר: «כמו הגדולים: כפתור אישור ו-Meta») ספיר מאשרת פוסט בלחיצה במסך האדמין, והאתר מפרסם אותו בעצמו ב-12:00 דרך Meta Graph API: אינסטגרם עם הזמנת Collab לבית העסק, ואז העמוד בפייסבוק (`backend/app/services/social_publisher.py`, משימת `social-publish-noon` ב-`backend/app/startup.py`, רק ב-production ורק עם `META_PUBLISH_TOKEN`). אינסטגרם שסירב: הפוסט מסומן «שגיאה» וספיר מקבלת מייל; פייסבוק שסירב אחרי אינסטגרם: הפוסט «עלה» עם הערה. אין ניסיון חוזר. הפוסט «נתפס» (`publish_started_at`, נשמר לפני הפנייה ל-Meta), כך שקריסה באמצע לא שולחת אותו פעמיים; תפיסה שלא הסתיימה תוך 30 דקות נסגרת כ«שגיאה» עם «לא ידוע אם הפוסט עלה». אין פרסום בשבת, בחג או ביום שאינו היום של הפוסט. אין «ביטול אישור»: הדרך חזרה היא «לא לפרסם». פוסט שעוד לא אושר מופיע במייל הבוקר של 08:00 תחת «ממתינים לאישור שלך» (`todays_post_lines` ב-`backend/app/services/social_post_queue.py`, נקרא מ-`backend/app/services/admin_digest.py`), ופוסט שעבר יומו בלי שיצא עובר ליום הפנוי הבא (`slide_overdue`, מ-`backend/app/services/admin_pending_reminder.py`). פוסט שלא אושר לא עולה.
 
 **Routes**
 * `GET` / `PUT /producers/me/social-consent` — הבעלים (`backend/app/routers/producer_social.py`).
 * `PUT /admin/producers/{producer_id}/social-consent` — אדמין, מקור «whatsapp_admin».
 * `POST /auth/register/producer` ו-`POST /producer-claim` מקבלים `social_consent`.
-* `GET /admin/social-posts` ו-`POST /admin/social-posts/{post_id}/outcome` — המסך «פוסטים לרשתות» (`backend/app/routers/admin_social_posts.py`).
+* `GET /admin/social-posts`, ‏`POST /admin/social-posts/{post_id}/approve` ו-`POST /admin/social-posts/{post_id}/outcome` — המסך «פוסטים לרשתות» (`backend/app/routers/admin_social_posts.py`).
 
 **קבצים מרכזיים**
 * `backend/app/models/social_posts.py` — הטבלה `social_posts` והאילוצים שלה.
 * `backend/app/services/social_consent.py` — הדלקה, כיבוי וביטול הפוסט שבתור. המקום היחיד שכותב את עמודות ההסכמה.
 * `backend/app/services/social_post_queue.py` — הכנסה לתור (מועד, נוסח, תמונה, תיוג) וביטול. נקרא מ-`backend/app/routers/admin_decisions.py`, `backend/app/routers/admin.py` ו-`backend/app/services/booking_cancellations.py`.
 * `frontend/app/[locale]/admin/social-posts/page.jsx` — מסך האדמין.
+* `frontend/components/admin/PostStory.jsx` — התצוגה המקדימה של הסטורי ליד כפתור האישור; `frontend/components/admin/tagged-story-draw.js` — הציור.
 * `frontend/components/SocialConsentCheckbox.jsx` — התיבה בהרשמה (`frontend/app/[locale]/register/producer/steps/ConsentSubmit.jsx`) ובשיוך (`frontend/app/[locale]/claim/ClaimClient.jsx`).
 * `frontend/components/SocialConsentToggle.jsx` — המתג בעריכת העמוד (`frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx`).
 * `frontend/components/admin/AdminSocialConsentToggle.jsx` — המתג במסך העריכה של האדמין.
@@ -36,6 +39,8 @@
 * `frontend/__tests__/SocialConsent.test.jsx` — התיבה, המתג והמתג באדמין, עם הנוסח המאושר.
 * `tests/test_meh3327_social_post_queue.py` — **השומר** של התור: מועד, אחד ביום, דילוג על שבת וחגים (שעון ישראל מוקפא), מי לא מקבל פוסט, אישור, השהיה, דחייה, הסכמה, מסך האדמין והמייל לבעלים.
 * `tests/test_meh3327_social_publisher.py` — **השומר** של הפרסום: אישור (אדמין בלבד, רק פוסט בתור), ופרסום דרך Meta מזויף: רק מאושר ורק בשעה, רק ב-production עם טוקן, אינסטגרם ואז פייסבוק, שגיאה ומייל, בית עסק שירד, ושתי ריצות שמפרסמות פעם אחת.
+* `tests/test_meh4467_post_story.py` — **השומר** של הסטורי: נשמר עם האישור, עולה פעם אחת אחרי הפוסט עם תיוג, ולא נוגע בפוסט כשהוא נכשל.
 * `frontend/__tests__/AdminSocialPostsPage.test.jsx` — מסך האדמין.
+* `frontend/__tests__/TaggedStoryDraw.test.jsx` — שלושת עיצובי הסטורי: טקסט לא עולה על טקסט, והתיוג על ה-@.
 
 **מזהי רישום שזה מכסה.** אין. זה שירות של מהמקור לבית העסק, לא כלי בתוך העמוד.

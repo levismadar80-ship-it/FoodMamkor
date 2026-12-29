@@ -4392,7 +4392,7 @@
       }
     },
     "social_posts": {
-      "subtitle": "An Instagram and Facebook post for every business on the site that agreed, one a day at 12:00. A post approved here goes out on its own; one not approved moves to the next day.",
+      "subtitle": "An Instagram and Facebook post for every business on the site that agreed, one a day at 12:00. A post approved here goes out on its own, followed by an Instagram story that tags the business. One not approved moves to the next day.",
       "tabs": {
         "open": "Queued",
         "done": "Past posts"
@@ -4432,6 +4432,16 @@
         "via": "Via",
         "post_url": "Link to the post (optional)",
         "error": "What went wrong"
+      },
+      "story": {
+        "title": "The story that goes up after the post",
+        "alt": "The story about {name}",
+        "drawing": "Preparing the story…",
+        "other_design": "Another design",
+        "failed": "We could not prepare the story. If you approve now, only the post goes up.",
+        "none": "No story: the business has no Instagram account to tag.",
+        "approved_without": "Approved without a story.",
+        "published": "The story went up too."
       },
       "approved": "Approved. Goes out on its own at its time.",
       "approved_off": "Approved, but it will not go out on its own: automatic publishing is off (no Meta connection). You can post it by hand and mark it as posted."
@@ -4845,7 +4855,7 @@
           "steps": [
             "When a business that agreed to be posted is approved, a post with its main photo and the fixed text joins the list. One post a day, at 12:00, from the day after approval.",
             "If the business withdraws its consent, is hidden or is rejected before the post goes out, the post is cancelled on its own.",
-            "Press «Approve» and the site publishes the post on its own at its time, on Instagram and Facebook. A post sent by hand is marked here: published, failed or not to be published."
+            "Press «Approve» and the site publishes the post on its own at its time, on Instagram and Facebook, followed by the story shown beside the button. A post sent by hand is marked here: published, failed or not to be published."
           ]
         },
         "copy": {

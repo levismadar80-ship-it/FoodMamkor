@@ -67,6 +67,7 @@
 - [ ] **הכתובות הנפרדות (MEH-4467):** רק אחרי שנוספו ב-Cloudflare וב-Vercel. ה-thread מריץ `curl -sI https://business.mehamakor.co.il/` ומצפה ל-307 אל `/join`, ו-`curl -sI https://admin.mehamakor.co.il/` ומצפה ל-307 אל `/admin`.
 - [ ] **יומן ההזמנות (MEH-3962):** אחרי ה-deploy ל-main, ה-thread יוצר קישור בעסק בדיקה, מוסיף אותו ל-Google Calendar ב-«מכתובת URL» בחשבון בדיקה, ומחכה שהזמנת בדיקה תופיע (Google מושך כל כמה שעות; staging לא נגיש ל-Google בגלל ה-Deployment Protection). אחר כך «הפסקת הקישור»
 - [ ] **תמונת HEIC בביקורת (MEH-3034):** ה-thread מעלה ב-staging תמונת HEIC מאייפון עם מיקום ב-`/upload/review-photo`, מוריד את ה-JPEG ש-Cloudinary מגיש ובודק ב-`exiftool` שאין בו GPS ו-EXIF. רק כשהאזור השתנה
+- [ ] **הסטורי הראשון שמתייג בית עסק (MEH-4467):** אחרי הפוסט המאושר הראשון ב-production ה-thread בודק ש-`story_published_at` מלא, שהתיוג יושב על ה-@ בסטורי, ושבית העסק קיבל התראה ויכול להעלות אותו אצלו (Meta לא מתעדת את זה לסטורי שעלה דרך ה-API). אם לא: מורידים את המשפט על הסטורי מהמייל לבעלים
 
 **סיכון שנותר — לא נבדק בשום כלי** (נכתב ב-PR הגרסה כ«לא נבדק», ולא חוסם):
 

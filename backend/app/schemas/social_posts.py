@@ -25,6 +25,10 @@ _POST_HOSTS = (
 )
 
 
+# A 1080×1920 JPEG is well under 1 MB; base64 adds a third.
+STORY_IMAGE_MAX_CHARS = 4_000_000
+
+
 class SocialPostOut(BaseModel):
     id: UUID
     status: str
@@ -39,6 +43,9 @@ class SocialPostOut(BaseModel):
     published_at: datetime | None = None
     error: str | None = None
     approved_at: datetime | None = None
+    # MEH-4467: the story that goes up after the post, and when it did.
+    story_image_url: str | None = None
+    story_published_at: datetime | None = None
     # Whether the site can publish at all (production + META_PUBLISH_TOKEN);
     # an approved post with this False never goes out (fresh reviewer 16/12).
     publisher_on: bool = False
@@ -47,6 +54,16 @@ class SocialPostOut(BaseModel):
     producer_name: str | None = None
     producer_slug: str | None = None
     producer_status: str | None = None
+    # For the story card the admin screen draws (MEH-4467).
+    producer_city: str | None = None
+    producer_categories: list[str] = []
+
+
+class SocialPostApproveIn(BaseModel):
+    """story_image: the story as the admin saw it beside the button, a base64
+    JPEG (data: prefix allowed). None = the post goes up with no story."""
+
+    story_image: str | None = Field(default=None, max_length=STORY_IMAGE_MAX_CHARS)
 
 
 class SocialPostOutcomeIn(BaseModel):

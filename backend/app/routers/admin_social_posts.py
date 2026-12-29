@@ -6,17 +6,20 @@ Purpose:  The admin list «פוסטים לרשתות»: the posts queued for Meh
           post here (16/12); the site publishes it at its slot through the
           Meta Graph API (services/social_publisher.py). A post sent by hand
           (Metricool) is recorded here with its outcome.
-Touches:  social_posts (approved_at; queued → published|failed|skipped; cancelled →
+Touches:  Cloudinary (the approved story image, MEH-4467); social_posts
+          (approved_at, story_image_url; queued → published|failed|skipped; cancelled →
           published when the post went out before the cancel).
 Does NOT: publish, call Metricool or Meta, or queue posts
           (services/social_post_queue.py does, on approval and consent).
 Related:  backend/app/models/social_posts.py · docs/STATE_MACHINES.md
           «Social post» · frontend/app/[locale]/admin/social-posts/page.jsx.
-History:  MEH-3327 (creation, 10/12/2026).
+History:  MEH-3327 (creation, 10/12/2026); MEH-4467 (story, 29/12/2026).
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
 from datetime import datetime, timezone
 from typing import Literal
@@ -24,16 +27,23 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail
 from app.auth import require_admin
+from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary
+from app.config import settings
 from app.database import get_db
 from app.models import Producer, User
 from app.models.social_posts import SocialPost
 from app.rate_limit import limiter
-from app.schemas.social_posts import SocialPostOut, SocialPostOutcomeIn
+from app.schemas.social_posts import (
+    SocialPostApproveIn,
+    SocialPostOut,
+    SocialPostOutcomeIn,
+)
 from app.services.content_notifications import notify_owner_brand_post
+from app.services.image_mirror import schedule_mirror
 from app.services.social_post_queue import owner_mail_args
 from app.services.social_publisher import is_enabled
 
@@ -64,11 +74,15 @@ def _post_out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
         published_at=row.published_at,
         error=row.error,
         approved_at=row.approved_at,
+        story_image_url=row.story_image_url,
+        story_published_at=row.story_published_at,
         publisher_on=is_enabled(),
         producer_id=row.producer_id,
         producer_name=producer.name if producer else None,
         producer_slug=producer.slug if producer else None,
         producer_status=producer.status if producer else None,
+        producer_city=producer.city if producer else None,
+        producer_categories=[c.name for c in producer.categories] if producer else [],
     )
 
 
@@ -81,8 +95,10 @@ def list_social_posts(
     db: Session = Depends(get_db),
 ) -> list[SocialPostOut]:
     """open: queued, soonest first. done: the rest, newest first."""
-    q = db.query(SocialPost, Producer).outerjoin(
-        Producer, Producer.id == SocialPost.producer_id
+    q = (
+        db.query(SocialPost, Producer)
+        .outerjoin(Producer, Producer.id == SocialPost.producer_id)
+        .options(selectinload(Producer.categories))
     )
     if view == "open":
         q = q.filter(SocialPost.status.in_(_OPEN_STATUSES)).order_by(
@@ -172,20 +188,7 @@ def _queue_owner_mail(
         )
 
 
-@router.post("/{post_id}/approve", response_model=SocialPostOut)
-@limiter.limit("60/minute")
-def approve_social_post(
-    request: Request,
-    post_id: UUID,
-    user: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> SocialPostOut:
-    """Sapir's tap (16/12): the site publishes this post at its slot through
-    Meta (services/social_publisher.py). Only a queued post; approving twice
-    keeps the first time."""
-    row = (
-        db.query(SocialPost).filter(SocialPost.id == post_id).with_for_update().first()
-    )
+def _queued_or_error(row: SocialPost | None) -> SocialPost:
     if row is None:
         raise HTTPException(
             status_code=404,
@@ -198,8 +201,83 @@ def approve_social_post(
                 "social_post_not_queued", "הפוסט כבר לא בתור. רעננו את הרשימה"
             ),
         )
+    return row
+
+
+def _store_story(post_id: UUID, image: str) -> str | None:
+    """The story JPEG on our Cloudinary, under a name of its own: the picture
+    she approved is never overwritten. None only where Cloudinary is not set
+    up (dev)."""
+    try:
+        raw = base64.b64decode(image.split(",", 1)[-1], validate=True)
+    except (binascii.Error, ValueError):
+        raw = b""
+    # Meta takes a story image as JPEG only.
+    if not raw.startswith(b"\xff\xd8\xff"):
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "admin_image_data_invalid", "נתוני תמונה לא תקינים"
+            ),
+        )
+    if not settings.cloudinary_cloud_name:
+        return None
+    try:
+        import cloudinary.uploader
+
+        configure_cloudinary()
+        url = str(
+            cloudinary.uploader.upload(
+                raw,
+                timeout=CLOUDINARY_TIMEOUT_S,  # MEH-4443
+                folder="mehamakor/social-stories",
+                resource_type="image",
+                format="jpg",
+            )["secure_url"]
+        )
+    except Exception:
+        # MEH-2375: Cloudinary's error text stays in the log. The post is not
+        # approved either, so it never goes up without the story she saw.
+        log.exception("[SOCIAL] story upload failed for post %s", post_id)
+        raise HTTPException(
+            status_code=500,
+            detail=api_error_detail("admin_image_upload_failed", "העלאת התמונה נכשלה"),
+        ) from None
+    schedule_mirror(url)  # MEH-4190
+    return url
+
+
+@router.post("/{post_id}/approve", response_model=SocialPostOut)
+@limiter.limit("60/minute")
+def approve_social_post(
+    request: Request,
+    post_id: UUID,
+    body: SocialPostApproveIn | None = None,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> SocialPostOut:
+    """Sapir's tap (16/12): the site publishes this post at its slot through
+    Meta (services/social_publisher.py), and right after it the story she saw
+    beside the button (MEH-4467). Only a queued post; approving twice keeps the
+    first time and the first story."""
+    story_url = None
+    if body is not None and body.story_image:
+        # Uploaded before the row is locked: Cloudinary can take a minute.
+        seen = _queued_or_error(
+            db.query(SocialPost).filter(SocialPost.id == post_id).first()
+        )
+        if seen.approved_at is None and seen.collaborator:
+            story_url = _store_story(post_id, body.story_image)
+    row = _queued_or_error(
+        db.query(SocialPost)
+        .filter(SocialPost.id == post_id)
+        .with_for_update()
+        .populate_existing()
+        .first()
+    )
     if row.approved_at is None:
-        row.approved_at = datetime.now(timezone.utc)
+        row.approved_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        row.story_image_url = story_url  # type: ignore[assignment]
         db.commit()
         log.info("[SOCIAL] post %s approved by %s", post_id, user.id)
     producer = (

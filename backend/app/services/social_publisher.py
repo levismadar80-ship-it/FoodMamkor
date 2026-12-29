@@ -5,7 +5,8 @@ Purpose:  Publish the approved brand post of the day (MEH-3327, Sapir 16/12:
           approved on /admin/social-posts goes out at its 12:00 slot to
           Mehamakor's Instagram (with a Collab invite to the business) and
           Facebook Page, through the Meta Graph API, the way Buffer or
-          Metricool publish after an approval.
+          Metricool publish after an approval. Then the story approved with
+          it, tagging the business (MEH-4467), once and never in its place.
 Touches:  social_posts (queued → published | failed); Meta Graph API
           (graph.facebook.com); the owner mail and an admin mail on failure.
 Does NOT: publish an unapproved post, publish twice, retry a failure (a failed
@@ -19,7 +20,7 @@ Does NOT: publish an unapproved post, publish twice, retry a failure (a failed
           holiday_campaigns._claim_campaign shape).
 Related:  app/routers/admin_social_posts.py (approve) · app/startup.py (the
           job) · docs/features/brand-posts.md · docs/STATE_MACHINES.md.
-History:  MEH-3327 (creation, 16/12/2026).
+History:  MEH-3327 (creation, 16/12/2026); MEH-4467 (story, 29/12/2026).
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.market import MARKET
 from app.models import Producer
-from app.models.social_posts import SocialPost
+from app.models.social_posts import STORY_TAG, SocialPost
 from app.services.hebrew_calendar import is_rest_day
 from app.services.rescue_emails import israel_date
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
@@ -69,6 +70,8 @@ NO_ANSWER = "Meta לא ענתה"
 UNKNOWN_OUTCOME = "לא ידוע אם הפוסט עלה. בדקו באינסטגרם לפני שמפרסמים שוב."
 IMAGE_NOT_READY = "אינסטגרם לא סיים לעבד את התמונה"
 FACEBOOK_PREFIX = "פייסבוק: "
+STORY_PREFIX = "סטורי: "
+STORY_UNKNOWN = "לא ידוע אם הסטורי עלה. בדקו באינסטגרם."
 
 
 class PublishError(Exception):
@@ -142,6 +145,42 @@ def _wait_ready(container_id: str) -> None:
     raise PublishError(IMAGE_NOT_READY)
 
 
+def _publish_on_instagram(unknown: str, **params: Any) -> str:
+    """Container, wait, media_publish; the media id. `unknown` is what the row
+    says when Meta may have published before the connection dropped."""
+    container = _id(_call("POST", f"{IG_USER_ID}/media", **params), "media")
+    _wait_ready(container)
+    try:
+        return _id(
+            _call("POST", f"{IG_USER_ID}/media_publish", creation_id=container),
+            "media_publish",
+        )
+    except PublishError as exc:
+        if NO_ANSWER in str(exc):
+            raise PublishError(f"{exc}. {unknown}") from None
+        raise
+
+
+def publish_story(row: SocialPost) -> str | None:
+    """The approved story, tagging the business where the image prints its
+    @handle (MEH-4467). Called once, after the post is live and committed.
+    Returns what went wrong, or None when the story is up; never raises. A
+    story takes no caption and no Collab, only user_tags."""
+    try:
+        media_id = _publish_on_instagram(
+            STORY_UNKNOWN,
+            media_type="STORIES",
+            image_url=row.story_image_url,
+            user_tags=json.dumps([{"username": row.collaborator, **STORY_TAG}]),
+        )
+    except Exception as exc:  # noqa: BLE001 — the post is live; never raise now
+        reason = str(exc) if isinstance(exc, PublishError) else type(exc).__name__
+        log.warning("[SOCIAL] story of post %s failed: %s", row.id, reason)
+        return f"{STORY_PREFIX}{reason}"[:2000]
+    log.info("[SOCIAL] story of post %s published (%s)", row.id, media_id)
+    return None
+
+
 def publish_to_meta(row: SocialPost) -> Published:
     """Instagram first (the main channel, with the Collab invite), then the
     Facebook Page. Before media_publish nothing is live, so an error fails
@@ -150,18 +189,7 @@ def publish_to_meta(row: SocialPost) -> Published:
     params: dict[str, Any] = {"image_url": row.image_url, "caption": row.caption}
     if row.collaborator:
         params["collaborators"] = json.dumps([row.collaborator])
-    container = _id(_call("POST", f"{IG_USER_ID}/media", **params), "media")
-    _wait_ready(container)
-    try:
-        media_id = _id(
-            _call("POST", f"{IG_USER_ID}/media_publish", creation_id=container),
-            "media_publish",
-        )
-    except PublishError as exc:
-        if NO_ANSWER in str(exc):
-            # Meta may have published before the connection dropped.
-            raise PublishError(f"{exc}. {UNKNOWN_OUTCOME}") from None
-        raise
+    media_id = _publish_on_instagram(UNKNOWN_OUTCOME, **params)
     permalink: str | None = None
     try:
         permalink = _call("GET", media_id, fields="permalink").get("permalink")
@@ -303,10 +331,31 @@ def publish_due_posts(db: Session, *, now: datetime | None = None) -> int:
         db.commit()
         sent += 1
         log.info("[SOCIAL] post %s published (%s)", row.id, out.media_id)
+        story_error = _send_story(db, row)
         _tell_owner(db, row, producer, on_facebook=out.facebook_error is None)
-        if out.facebook_error:
-            _tell_admin(producer, out.facebook_error, live=True)
+        if out.facebook_error or story_error:
+            _tell_admin(
+                producer,
+                " · ".join(e for e in (out.facebook_error, story_error) if e),
+                live=True,
+                on_facebook=out.facebook_error is None,
+                story_failed=story_error is not None,
+            )
     return sent
+
+
+def _send_story(db: Session, row: SocialPost) -> str | None:
+    """Publish the row's story when it has one, and record how it went beside
+    the post (a Facebook note stays). Returns the error, or None."""
+    if not row.story_image_url or not row.collaborator:
+        return None
+    error = publish_story(row)
+    if error is None:
+        row.story_published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+    else:
+        row.error = "\n".join(e for e in (row.error, error) if e)  # type: ignore[assignment]
+    db.commit()
+    return error
 
 
 def _tell_owner(
@@ -327,17 +376,31 @@ def _tell_owner(
                 path,
                 test_cause=test_cause,
                 on_facebook=on_facebook,
+                tagged_in_story=row.story_published_at is not None,
             )
     except Exception:  # noqa: BLE001 — the post is out; a mail never undoes it
         log.exception("[SOCIAL] owner mail failed for post %s", row.id)
 
 
-def _tell_admin(producer: Producer | None, error: str, *, live: bool) -> None:
+def _tell_admin(
+    producer: Producer | None,
+    error: str,
+    *,
+    live: bool,
+    on_facebook: bool = False,
+    story_failed: bool = False,
+) -> None:
     from app.services.content_notifications import notify_admin_brand_post_failed
 
     name = str(producer.name) if producer is not None else "בית עסק שנמחק"
     try:
-        notify_admin_brand_post_failed(name, error, live_on_instagram=live)
+        notify_admin_brand_post_failed(
+            name,
+            error,
+            live_on_instagram=live,
+            on_facebook=on_facebook,
+            story_failed=story_failed,
+        )
     except Exception:  # noqa: BLE001 — logged; the row already says what happened
         log.exception("[SOCIAL] admin mail failed")
 

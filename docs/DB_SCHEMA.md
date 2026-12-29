@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1472 columns.
+113 tables, 1474 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -128,7 +128,7 @@
 | `saved_items` | 6 | users |
 | `search_queries` | 7 | — |
 | `share_links` | 8 | producers, users |
-| `social_posts` | 17 | producers |
+| `social_posts` | 19 | producers |
 | `static_pages` | 5 | — |
 | `user_phone_otp_tokens` | 10 | users |
 | `users` | 31 | producers |
@@ -3101,6 +3101,8 @@
 | `error` | `TEXT` | yes |  |  | business |
 | `approved_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
 | `publish_started_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
+| `story_image_url` | `VARCHAR(500)` | yes |  |  | business |
+| `story_published_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>on update: `now()` |  | business |
 

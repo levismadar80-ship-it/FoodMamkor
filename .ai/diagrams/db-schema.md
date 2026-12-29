@@ -631,6 +631,8 @@ erDiagram
         timestamptz consent_at "copy of the consent the post was made under"
         string published_via "metricool, meta; set with published_at"
         timestamptz approved_at "MEH-3327: Sapir's tap; only an approved post is published by the site"
+        string story_image_url "MEH-4467: the story approved with it; NULL = no story"
+        timestamptz story_published_at "MEH-4467: when Instagram confirmed the story"
     }
 
     catalog_sync_runs {

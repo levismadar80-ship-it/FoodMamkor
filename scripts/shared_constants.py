@@ -55,6 +55,7 @@ def build() -> dict[str, object]:
         product_orders,
         rescue,
         saved_carts,
+        social_posts,
     )
     from app.routers import alerts, google_rating
     from app.schemas import (
@@ -196,6 +197,8 @@ def build() -> dict[str, object]:
         # The wording of the cart-reminder opt-in this build shows (MEH-4467):
         # the page sends the key back, the server records only a current one.
         "cart_reminder_consent_versions": saved_carts.CART_REMINDER_CONSENT_VERSIONS,
+        # Where our own story tags the business; the card prints the handle there.
+        "story_tag": social_posts.STORY_TAG,
         # Contact-form topics, in picker order.
         "contact_topics": list(site.CONTACT_TOPIC_LABELS),
         # The submit gate: what a business / an organizer still needs.

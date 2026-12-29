@@ -7,7 +7,8 @@
  * The posts queued for Mehamakor's own Instagram and Facebook, one per newly
  * approved business that agreed (12:00 Israel time, one a day). Sapir
  * approves a queued post here (Sapir 16/12) and the site publishes it at its
- * slot through Meta; a post sent by hand is recorded with «סימון: עלה».
+ * slot through Meta, and after it a story that tags the business (MEH-4467,
+ * components/admin/PostStory.jsx); a post sent by hand is recorded with «סימון: עלה».
  * Reads GET /admin/social-posts?view=open|done; writes
  * POST /admin/social-posts/{id}/approve and /outcome. Table shape:
  * whatsapp-failures/page.jsx.
@@ -36,6 +37,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
 import AdminEmpty from "@/components/admin/AdminEmpty";
+import PostStory, { usePostStory } from "@/components/admin/PostStory";
 
 const TABS = "social-posts";
 
@@ -146,42 +148,49 @@ function OutcomeForm({ row, onDone }) {
 }
 
 /** @param {{ row: any, onApproved: (row: any) => void }} props */
-function ApproveButton({ row, onApproved }) {
+function ApprovePost({ row, onApproved }) {
   const t = useTranslations("admin");
   const tError = useTranslations("error");
   const [busy, setBusy] = useState(false);
+  const story = usePostStory(row);
   if (row.approved_at) {
     return (
-      <p
-        className={`text-xs font-medium ${row.publisher_on ? "text-green-700" : "text-danger-800"}`}
-        data-testid="social-post-approved"
-      >
-        {t(row.publisher_on ? "social_posts.approved" : "social_posts.approved_off")}
-      </p>
+      <>
+        <p
+          className={`text-xs font-medium ${row.publisher_on ? "text-green-700" : "text-danger-800"}`}
+          data-testid="social-post-approved"
+        >
+          {t(row.publisher_on ? "social_posts.approved" : "social_posts.approved_off")}
+        </p>
+        <PostStory row={row} story={story} />
+      </>
     );
   }
   return (
-    <Button
-      type="button"
-      variant="primary"
-      size="sm"
-      loading={busy}
-      disabled={busy}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          const r = await api.post(`/admin/social-posts/${row.id}/approve`);
-          showToast.success(t("common.saved_check"));
-          onApproved(r.data);
-        } catch (err) {
-          showToast.error(errorMessage(err, tError));
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      {t("social_posts.actions.approve")}
-    </Button>
+    <>
+      <PostStory row={row} story={story} />
+      <Button
+        type="button"
+        variant="primary"
+        size="sm"
+        loading={busy}
+        disabled={busy || story.status === "drawing"}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const r = await api.post(`/admin/social-posts/${row.id}/approve`, { story_image: story.image });
+            showToast.success(t("common.saved_check"));
+            onApproved(r.data);
+          } catch (err) {
+            showToast.error(errorMessage(err, tError));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {t("social_posts.actions.approve")}
+      </Button>
+    </>
   );
 }
 
@@ -306,10 +315,13 @@ export default function AdminSocialPostsPage() {
                               {t("social_posts.view_post")}
                             </ExternalLink>
                           )}
-                          {row.status !== "queued" && row.error && (
-                            <p className="text-xs text-fg-muted">{row.error}</p>
+                          {row.story_published_at && (
+                            <p className="text-xs text-fg-muted">{t("social_posts.story.published")}</p>
                           )}
-                          {row.status === "queued" && <ApproveButton row={row} onApproved={onApproved} />}
+                          {row.status !== "queued" && row.error && (
+                            <p className="text-xs text-fg-muted whitespace-pre-line">{row.error}</p>
+                          )}
+                          {row.status === "queued" && <ApprovePost row={row} onApproved={onApproved} />}
                           {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
                         </td>
                       </tr>

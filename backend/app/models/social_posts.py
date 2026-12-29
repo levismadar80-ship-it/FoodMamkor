@@ -28,6 +28,10 @@ from app.database import Base
 SOCIAL_POST_STATUSES = ("queued", "published", "cancelled", "failed", "skipped")
 SOCIAL_POST_CHANNELS = ("metricool", "meta")
 SOCIAL_CONSENT_SOURCES = ("register", "claim", "dashboard", "whatsapp_admin")
+# Where on the story image the business is tagged, as shares of its width and
+# height from the top left (Meta's user_tags). The card prints the @handle on
+# this spot (frontend/components/admin/tagged-story-draw.js reads it).
+STORY_TAG = {"x": 0.8, "y": 0.8}
 
 
 class SocialPost(Base):
@@ -115,6 +119,12 @@ class SocialPost(Base):
     # Set, and committed, before the publisher calls Meta: the claim that
     # stops a second send after a crash (social_publisher._claim).
     publish_started_at = Column(DateTime(timezone=True), nullable=True)
+    # MEH-4467 (Sapir 29/12): the 9:16 story that goes up right after the post
+    # and tags `collaborator`, saved with her approval. NULL = no story (no
+    # handle to tag, or approved before stories existed).
+    story_image_url = Column(String(500), nullable=True)
+    # When Instagram confirmed the story; it is gone from there a day later.
+    story_published_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

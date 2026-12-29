@@ -40494,6 +40494,25 @@
         "title": "SocialConsentOut",
         "type": "object"
       },
+      "SocialPostApproveIn": {
+        "description": "story_image: the story as the admin saw it beside the button, a base64\nJPEG (data: prefix allowed). None = the post goes up with no story.",
+        "properties": {
+          "story_image": {
+            "anyOf": [
+              {
+                "maxLength": 4000000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Image"
+          }
+        },
+        "title": "SocialPostApproveIn",
+        "type": "object"
+      },
       "SocialPostOut": {
         "properties": {
           "approved_at": {
@@ -40569,6 +40588,25 @@
               }
             ],
             "title": "Post Url"
+          },
+          "producer_categories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Producer Categories",
+            "type": "array"
+          },
+          "producer_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer City"
           },
           "producer_id": {
             "anyOf": [
@@ -40651,6 +40689,29 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "story_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Image Url"
+          },
+          "story_published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Published At"
           }
         },
         "required": [
@@ -50269,7 +50330,7 @@
     },
     "/admin/social-posts/{post_id}/approve": {
       "post": {
-        "description": "Sapir's tap (16/12): the site publishes this post at its slot through\nMeta (services/social_publisher.py). Only a queued post; approving twice\nkeeps the first time.",
+        "description": "Sapir's tap (16/12): the site publishes this post at its slot through\nMeta (services/social_publisher.py), and right after it the story she saw\nbeside the button (MEH-4467). Only a queued post; approving twice keeps the\nfirst time and the first story.",
         "operationId": "approve_social_post_admin_social_posts__post_id__approve_post",
         "parameters": [
           {
@@ -50283,6 +50344,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SocialPostApproveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
