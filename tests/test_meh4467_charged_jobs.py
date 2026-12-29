@@ -18,6 +18,7 @@ from sqlalchemy import text
 from app import pricing
 from app.database import SessionLocal
 from app.models.billing import BusinessBilling
+from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.services import (
     billing_bills,
@@ -28,6 +29,7 @@ from app.services import (
     billing_payments,
     billing_price_change,
     billing_provider,
+    billing_report,
     billing_track,
     billing_unmarked_orders,
 )
@@ -343,3 +345,38 @@ def test_a_daily_run_is_planned_once_in_israel_time(module, register, job, job_i
     now = datetime(2027, 4, 11, tzinfo=timezone.utc)
     assert trigger.get_next_fire_time(None, now) == wanted.get_next_fire_time(None, now)
     assert str(trigger.timezone) == "Asia/Jerusalem"
+
+
+def is_free(db, row):
+    """Could another connection change this row now, before we are done?"""
+    model = type(row)
+    key = [
+        column == getattr(row, column.name) for column in model.__table__.primary_key
+    ]
+    with SessionLocal() as other:
+        same = other.query(model).filter(*key)
+        return same.with_for_update(skip_locked=True).first() is not None
+
+
+@pytest.mark.parametrize("lock", [False, True])
+def test_a_summary_is_held_only_for_the_one_who_changes_it(db, sent, lock):  # noqa: F811
+    month, _ = sent
+    kwargs = {"lock": True} if lock else {}
+    found = billing_report.own_statement(db, month.producer_id, month.id, **kwargs)
+    assert found.id == month.id
+    assert is_free(db, month) is not lock
+
+
+def test_a_business_that_changes_its_state_is_held_from_the_read(db, owner):  # noqa: F811
+    """Before the change is written, so two changes at once can't cross."""
+    account = db.get(BusinessBilling, owner.producer_id)
+    assert is_free(db, account)
+    billing_track.move_state(db, owner.producer_id, "stopped", "x", 1)
+    assert not is_free(db, account)
+
+
+def test_a_notice_that_ends_is_held_until_its_answer_is_read(db, owner):  # noqa: F811
+    notice = billing_track.last_notice(db, owner.producer_id)
+    assert is_free(db, notice)
+    billing_track.end_notice(db, notice, db.get(Producer, owner.producer_id))
+    assert not is_free(db, notice)

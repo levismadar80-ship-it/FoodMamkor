@@ -431,6 +431,20 @@ def test_every_charged_month_with_a_cancelled_booking_is_credited_and_counted(
     )
 
 
+def test_a_month_that_may_still_be_reported_gets_no_credit(
+    db,
+    owner,  # noqa: F811
+    open_bills,  # noqa: F811
+):
+    """Nothing was charged for it yet: the booking comes off when it closes."""
+    booking = book(db, owner, 1500)
+    run()
+    cancel(db, booking, CLOSED_ON)
+    assert statement(db, owner).status == "sent"
+    assert billing_month.credit_cancelled(db) == 0
+    assert owes(db, owner) == 0
+
+
 @pytest.mark.parametrize(
     "moment",
     [
@@ -495,9 +509,11 @@ def test_every_summary_that_came_back_is_counted_and_one_does_not_hide_another(
     db,
     owner,  # noqa: F811
     switched_on,  # noqa: F811
+    monkeypatch,
 ):
     """The first is closed and stands. The next, with a report on another
     business's month and an amount the admin took off, goes again."""
+    monkeypatch.setattr(billing_mail, "israel_today", lambda: APRIL)
     other, third = neighbour(db), billed(db, name="מאפייה", email="b@farm.co.il")
     event = book(db, third, 1500)
     book(db, owner, 1500)
