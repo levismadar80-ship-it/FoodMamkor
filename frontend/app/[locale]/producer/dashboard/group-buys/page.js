@@ -61,6 +61,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
 import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821: the ⋮ holds every move but the next step
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
+import { countLetters } from "@/lib/count-letters";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
@@ -74,13 +75,9 @@ const STATUS_TONE = {
 };
 
 // MEH-2453: the server's floor for the fulfillment note (GroupBuyCreate,
-// MEH-555 pattern): at least 3 letters once stripped, counted over the same
-// scripts as _LETTER_REGEX (Hebrew, Latin, Arabic). "." or "כן" is not an
-// answer to "how do I get this". GroupBuyNoteLetterContract.test.js pins the
-// class below to _LETTER_REGEX, so the two cannot drift apart.
+// MEH-555 pattern): at least 3 letters once stripped. "." or "כן" is not an
+// answer to "how do I get this" (lib/count-letters.js).
 const NOTE_MIN_LETTERS = 3;
-const NOTE_LETTER = /[\u05d0-\u05eaa-zA-Z\u0621-\u063f\u0641-\u064a\u066e-\u066f\u0671-\u06d3]/g;
-const countLetters = (text) => (text.match(NOTE_LETTER) || []).length;
 
 // MEH-2918: emailUnverified → the verify notice opens the form, before any field.
 function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {

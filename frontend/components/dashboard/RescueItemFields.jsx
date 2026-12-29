@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import useMyProducts from "@/hooks/useMyProducts";
 import useImageUpload from "@/lib/image-upload";
 import { agorotFromInput } from "@/lib/product-orders";
+import { countLetters } from "@/lib/count-letters";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -191,5 +192,5 @@ export default function RescueItemFields({ value, onChange }) {
  */
 export function itemIncomplete(item) {
   if (item.kind !== "item" || item.productId !== OTHER) return false;
-  return (item.name.match(/[א-תa-zA-Z]/g) || []).length < 3;
+  return countLetters(item.name) < 3;
 }

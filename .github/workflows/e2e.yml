@@ -92,6 +92,11 @@ concurrency:
   group: e2e-${{ github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, (github.event.action == 'labeled' && github.event.label.name == 'merge-queue') && 'mq-label' || (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && 'other-label' || 'code') || (github.event_name == 'push' && 'staging-push') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The site draws its WhatsApp links only when the support number is set (lib/support-chat.js).
+# Not a real number: the tests never open it.
+env:
+  NEXT_PUBLIC_SUPPORT_PHONE: "972500000000"
+
 jobs:
   filter:
       name: Paths filter
