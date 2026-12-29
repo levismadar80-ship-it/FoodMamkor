@@ -26,3 +26,12 @@
 
 - Posting: no other Chrome-driven Instagram actions (Meta restricted the account for "automation" on 22/11).
 - Reels need a cover frame (they open on an empty frame).
+
+## Events in the draft, before outreach (moved here 29/12/2026)
+
+So that the business approves its page and its event together, once.
+
+## The managed settings file proves nothing (moved here 29/12/2026)
+
+On a fresh container the setup script can write it after Claude has read its
+settings. Hence the probe in security.md before a guarded step.

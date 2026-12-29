@@ -239,40 +239,41 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **The setup script of a cloud environment** (each account has its own; set it
   once per account):
   `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
-  A session that starts and finds no
+  A session that finds no
   `/etc/claude-code/managed-settings.json` proposes the line itself with
-  `update_environment` (she only taps approve), and says so in one line. The file
-  alone proves nothing: before a guarded step a thread runs the probe in
-  security.md, and guarded steps run in a thread on her PC.
+  `update_environment` (she only taps approve), and says so in one line. Guarded
+  steps and the probe before them: security.md.
 
 ## Messages to businesses
 
 The approved wordings, banned phrases, fact sheet and channels are in
 `.agents/skills/mehamakor-daily-outreach/references/messages.md` (the skill's
 `SKILL.md` holds the workflow); they win over this list.
-These are the cross-cutting rules:
+The cross-cutting rules:
 
 - **No «פרסומת» anywhere, no «פרסומת · מהמקור» header (02/12, 03/12).** The
   removal line goes only at the end of the first message, never after the
   business has replied.
-- **No emoji, ever (01/12)**, even where a skill allows one.
-- **No «!» either (29/11).**
-- **Sign as ספיר (30/11).** Messages sent in her name are signed ספיר.
-- **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
+- **No emoji (01/12) and no «!» (29/11), ever**, even where a skill allows one.
+- **Messages in her name are signed ספיר (30/11).**
+- **Never state link validity** (or any expiry) (30/11), except the 30 days in
+  wording 12 (29/12).
+- **29/12, details in the skill:** the ready shop goes in the first message;
+  nothing is sent on Holocaust Day, Memorial Day or their eves; a yes by phone
+  or voice is not enough, only a written «מאשרים»; which shop fixes need no
+  question.
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
-  mehamakor (meha_makor until 18/12), Facebook page «מהמקור») (02/12).
+  mehamakor, Facebook page «מהמקור») (02/12).
 - **Daily cap of new contacts, shared across all threads (03/12):** up to 10
   a day on Instagram and 10 on Facebook, counted per channel; WhatsApp keeps
   the skill's limit. Ramp up gradually; stop at the first Meta warning.
 - **Asking consent for a post: send the post itself (09/12).** The message
-  that asks a business to OK a post about it carries the draft post (its
-  photos and the caption), not only the question. Sapir approves both first.
+  carries the draft post (photos and caption), not only the question. Sapir approves both first.
 - **Open the preview before every offer (01/12):** business name (not a
   person's), food/product main photo (no selfies), a description, no emoji,
   no «שכנות מבשלות מהבית» / «מהמטבח של השכן», no home street address, city + category set.
-- **Events go into the draft before outreach (02/12)**, so the business
-  approves page and event together. Publishing only after written consent.
+- **Events go into the draft before outreach (02/12)**. Publishing only after written consent.
 - **A business that asks for more:** do it, then send the claim link (draft)
   or dashboard link (owned page) and say they can edit it themselves (03/12).
 - **Never delete a business draft (02/12)**, even after a no. Hide it, mark
