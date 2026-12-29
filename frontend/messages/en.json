@@ -10,7 +10,6 @@
   },
   "nav": {
     "discover": "Discover",
-    "add_business_short": "Add a business",
     "map": "Map",
     "experiences": "Experiences",
     "events": "Events",
@@ -19,7 +18,6 @@
     "admin": "Admin",
     "login": "Sign in",
     "register": "Sign up",
-    "add_business": "Add your business",
     "business_question": "Run a food business?",
     "mobile_label": "Mobile navigation",
     "profile": "Profile",
@@ -28,11 +26,8 @@
     "main_label": "Main navigation",
     "search_label": "Search",
     "menu_close": "Close menu",
-    "menu_open": "Open menu",
     "lang_switch_to_en": "Switch to English",
     "lang_switch_to_he": "Switch to Hebrew",
-    "lang_he": "Hebrew",
-    "lang_en": "EN",
     "footer": {
       "events": "Events",
       "experiences": "Experiences",
@@ -56,8 +51,6 @@
       "contact": "Contact us",
       "recommend": "Recommend a business",
       "how_it_works": "What you can do on the site",
-      "cta_pitch": "Do you have a local food business?",
-      "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor, home page",
       "brand_line": "Food from local businesses we've chosen, close to you, without searching for hours.",
       "instagram_aria": "Mehamakor's Instagram page (opens in new tab)",
@@ -65,7 +58,6 @@
       "tiktok_aria": "Mehamakor's TikTok page (opens in new tab)",
       "youtube_aria": "Mehamakor's YouTube channel (opens in new tab)",
       "nav_aria": "Footer navigation",
-      "nav_heading": "Navigation",
       "group_discover_heading": "Discover",
       "group_about_heading": "About us",
       "group_business_heading": "For businesses",
@@ -271,7 +263,6 @@
           "item_story": "A short story about your business",
           "item_photos": "2–3 photos of your business or products",
           "item_license": "Producer license, if you have one. Without it the shop goes live without the \"verified\" badge, and you can add it later",
-          "duration": "The whole process takes about 3 minutes",
           "after_title": "What happens next",
           "after_body": "After signing up you complete your shop in the dashboard and send it for review. We approve every business before it goes live, usually within 3 business days of you sending it.",
           "after_link": "How the acceptance process works",
@@ -1255,9 +1246,6 @@
       "kg": "{kg} kg {name}",
       "grams": "{grams} g {name}"
     },
-    "cta": {
-      "more_info": "More info"
-    },
     "aria": {
       "close": "Close"
     },
@@ -1684,7 +1672,6 @@
       "header": {
         "review_count": "{count, plural, =0 {No reviews} one {1 review} other {# reviews}}",
         "review_excerpt_aria": "Go to all reviews",
-        "behind": "Behind the business: {name}",
         "attr": {
           "kosher": "Kosher"
         },
@@ -1693,9 +1680,6 @@
           "dedicated": "No gluten in the production facility, as declared by the business."
         },
         "vacation": "This business is on break right now",
-        "vacation_return": "{label}. You can leave a message",
-        "vacation_back": "Back on {date}",
-        "vacation_back_soon": "Back soon",
         "since_prefix": "Since",
         "status": {
           "closed": "Not taking orders right now",
@@ -1717,9 +1701,6 @@
       },
       "owner_card": {
         "heading": "Behind the business"
-      },
-      "contact_sidebar": {
-        "join_whatsapp_group": "Join WhatsApp group"
       },
       "whatsapp_updates": {
         "full": "WhatsApp updates from the business"
@@ -1754,7 +1735,6 @@
         },
         "email_fallback_toast": "We couldn't open your email app, so the address was copied",
         "email_copy_failed_toast": "We couldn't open your email app or copy. Please try again",
-        "reveal_phone": "Show phone number",
         "report_info_link": "Wrong info? Let us know",
         "secondary_phone_default_label": "Second phone",
         "more": "More",
@@ -2333,7 +2313,6 @@
       "loading": "Loading…",
       "not_found_title": "Group buy not found",
       "back_to_list": "Back to group buys",
-      "back_to_list_arrow": "← Back to group buys",
       "funded_title": "Price unlocked!",
       "funded_subtitle": "The group reached its goal! To arrange your order, contact {name}",
       "cancelled": "This group buy was cancelled.",
@@ -2368,7 +2347,6 @@
       "cancel_dismiss": "No, keep it",
       "deadline_passed": "The deadline has passed, and joining is no longer possible",
       "full": "This group is full",
-      "share_wa": "Share with friends",
       "share_text": "Join me in a group buy: {title} in {city}\nhttps://mehamakor.co.il/group-buys/{id}",
       "share_default_region": "Israel",
       "errors": {
@@ -2572,9 +2550,6 @@
         "on_vacation": "On break"
       },
       "card_label": {
-        "open_orders": "Open for orders",
-        "available_today": "Available today",
-        "busy_week": "Busy this week",
         "on_vacation": "On break"
       }
     },
@@ -2720,9 +2695,6 @@
       "radius_too_small": "The map is zoomed in too far. Zoom out a little and search again.",
       "radius_too_large": "Area too large. Zoom in to search"
     },
-    "popup": {
-      "whatsapp_greeting": "Hi {name}! I found you on Mehamakor"
-    },
     "filter": {
       "aria": {
         "remove": "Remove filter {label}"
@@ -2776,13 +2748,10 @@
     "component": {
       "geo_invalid": "We couldn't work out your location. Try again, or search for a city.",
       "geo_failure": "We couldn't get your location. Check that location is on in your browser and try again.",
-      "marker_singular": "business",
-      "marker_plural": "businesses"
+      "marker_singular": "business"
     },
     "producer_card": {
       "verified": "✓ Verified",
-      "distance_prefix": "·",
-      "wa_message": "Hi {name}! I found you on Mehamakor",
       "full_profile": "Full profile",
       "open_until": "Open now · until {time}",
       "closing_soon": "Closing soon · at {time}",
@@ -2896,7 +2865,6 @@
       "back_home": "Back to site",
       "error_loading": "We could not load the data.",
       "error_generic": "Something went wrong. Try again in a moment.",
-      "no_data": "No data yet",
       "no_results": "No data yet",
       "items_pending_label": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
       "items_pending_title": "{count, plural, one {# item awaiting approval} other {# items awaiting approval}}",
@@ -4032,7 +4000,6 @@
         "dismiss_confirm": "Dismiss all reports for {name}?",
         "dismissing": "Dismissing…"
       },
-      "remove_reason_prompt": "Removal reason (will be sent to the seller)",
       "page_hidden": "The page is already hidden",
       "item_deleted": "The item was deleted",
       "suspended_toast": "Business paused and reports closed",
@@ -5330,7 +5297,6 @@
       "breadcrumb_events": "Events",
       "breadcrumb_experiences": "Experiences",
       "tab_events": "Events",
-      "tab_experiences": "Workshops & experiences",
       "add_event": "Add event",
       "when_today": "Today",
       "when_tomorrow": "Tomorrow",
@@ -5395,7 +5361,6 @@
       "not_found": "We couldn't find this event",
       "back_to_all": "← Back to all events",
       "register": "Register →",
-      "contact_producer": "Contact the business",
       "all_events": "All events →",
       "organized_by": "Organized by",
       "participants_limit": "Up to {n, plural, one {# participant} other {# participants}}",
@@ -5477,7 +5442,6 @@
       "team_notes": "Notes from the Mehamakor team:",
       "reason": "Reason:",
       "requirements_title": "What to bring",
-      "whatsapp_cta": "Contact host on WhatsApp",
       "whatsapp_message": "Hi! I'd like to register for \"{title}\"",
       "host_label": "Host:",
       "free": "Free entry",
@@ -5486,7 +5450,6 @@
       "min_reached": "This workshop is going ahead",
       "waitlist_cta": "Join the waitlist on WhatsApp",
       "waitlist_message": "Hi! I'd like to join the waitlist for \"{title}\"",
-      "spots_count": "{spots} of {max}",
       "breadcrumb_experiences": "Experiences",
       "duration_minutes": "{count, plural, one {# min} other {# min}}",
       "duration_minutes_mcp": "{count} min",
@@ -5754,8 +5717,7 @@
         "message_placeholder": "Tell us what you'd like to talk about…",
         "submit": "Send message",
         "submit_loading": "Sending…",
-        "success_toast": "Thanks! We'll get back to you within 3 business days",
-        "email_direct": "Or reach us directly by email:"
+        "success_toast": "Thanks! We'll get back to you within 3 business days"
       }
     }
   },
@@ -5918,9 +5880,6 @@
   "opening_hours": {
     "heading": "Opening hours",
     "open_now": "Open now",
-    "closes_at": "· closes at {time}",
-    "closed_now": "Closed",
-    "opens_at": "· opens {day} {time}",
     "closed_day": "Closed",
     "today": "Today",
     "tomorrow": "tomorrow",
@@ -6159,7 +6118,6 @@
     "anonymous_fallback": "Customer",
     "star_aria": "{value, plural, one {1 star} other {{value} stars}}",
     "ordered_here": "Ordered through Mehamakor",
-    "summary_based_on": "{total, plural, one {Based on 1 review} other {Based on {total} reviews}}",
     "summary_count": "{count, plural, one {1 review} other {{count} reviews}}",
     "write_cta": "Write a review",
     "form_heading": "Write a review",
@@ -6167,7 +6125,6 @@
     "body_label": "Your experience",
     "body_placeholder": "How was your experience?",
     "submit": "Publish review",
-    "submit_update": "Update review",
     "cancel": "Cancel",
     "reply_heading": "Business reply",
     "reply_add": "Add reply",
@@ -6541,7 +6498,6 @@
     "copy": "Copy link",
     "copy_toast": "Link copied",
     "copy_failed_toast": "We couldn't copy. Select the text and copy it manually",
-    "native": "More ways to share",
     "email": "Share by email",
     "email_subject": "Have you heard of Mehamakor?",
     "email_fallback_toast": "We couldn't open your email app. The message was copied, paste it into your email.",
@@ -6589,7 +6545,6 @@
       },
       "delivery_to_my_area": "Delivery to my area?",
       "city_placeholder": "[city]",
-      "ask_us": "Ask us",
       "common_questions": "Common questions",
       "greeting_template": "Hi {name}, {q}",
       "source_line": "I found you on Mehamakor",
@@ -8569,7 +8524,6 @@
         "hint": "Put the link in your bio, on Google and on WhatsApp.",
         "copied": "Copied!",
         "copy_cta": "Copy link",
-        "share_cta": "Share on WhatsApp",
         "wa_text_template": "My shop on Mehamakor: {url}",
         "why_title": "Why share the link?",
         "why_body": "Google finds pages through links. When your shop is linked from another site you have or from your Instagram bio, more people can find you in search.",
@@ -8763,8 +8717,7 @@
           "view": "Shop view"
         },
         "cta": "Open WhatsApp",
-        "title": "Recent activity",
-        "zero_state": "New clicks and views will appear here. We will update you as soon as customers engage"
+        "title": "Recent activity"
       },
       "analytics": {
         "kpi": {
@@ -8777,15 +8730,9 @@
         },
         "hero": {
           "views_week_label": "Views this week",
-          "views_week_sub": "Last 7 days",
           "whatsapp_clicks_label": "WhatsApp clicks",
-          "whatsapp_clicks_sub": "Last 7 days",
           "conversion_label": "Conversion %",
-          "conversion_tooltip": "Share of views that turned into a WhatsApp click in the last 30 days. The higher it goes, the more persuasive your shop is.",
-          "conversion_sub": "View → WhatsApp in the last 30 days",
-          "rank_label": "City rank",
-          "rank_tooltip": "Your rank in the city by views in the last 30 days. Updates automatically.",
-          "rank_sub": "By views in the last 30 days"
+          "rank_label": "City rank"
         },
         "windowed": {
           "profile_views": "Shop views",
@@ -9080,10 +9027,6 @@
         "hidden": "The list is hidden"
       },
       "completeness": {
-        "red_headline": "A few key details left before you're live",
-        "red_sub": "Location and contact details help customers find and reach you",
-        "yellow_low_sub": "A few more details and you can start getting customers",
-        "yellow_high_sub": "Just {count, plural, one {# more detail} other {# more details}} until your shop is complete",
         "green_headline": "Shop complete",
         "cta": "Complete shop",
         "checklist_aria": "Shop completion progress",
@@ -9125,10 +9068,6 @@
       "strength": {
         "heading": "How complete your shop is",
         "tooltip": "Score across 6 criteria: photo, description, active product, delivery area, first review, verified phone. Above 80%, customers trust more.",
-        "label_weak": "Your shop is missing details, so it's harder to find you",
-        "label_ok": "OK, but there's room to improve",
-        "label_strong": "Almost complete",
-        "label_perfect": "Complete shop",
         "items": {
           "image": "Profile photo",
           "desc": "Business description (50+ chars)",
@@ -9153,15 +9092,12 @@
         "channel_reservation": "Table booking",
         "categories_summary": "{count, plural, =0 {No categories selected yet} one {1 category} other {# categories}}",
         "images_summary": "{count, plural, =0 {No photos yet} one {1 photo} other {# photos}}",
-        "location_missing": "No location set yet",
         "pricing_summary_empty": "Optional. Price and signature product appear in your shop once set",
         "delivery_mode_store": "Physical store",
         "delivery_mode_arranged": "By arrangement",
         "delivery_mode_delivery": "Delivery",
         "delivery_none": "Not set yet",
-        "hours_empty": "No hours set yet",
         "products_summary": "{count, plural, =0 {No products yet} one {1 product} other {# products}}",
-        "more_group": "More options",
         "next_step_aria": "Next step to complete",
         "owner_present": "Owner story added",
         "owner_missing": "No photo and story yet",
@@ -11066,11 +11002,8 @@
       "loading": "Loading…",
       "empty_title": "No one has saved you yet, and that's okay",
       "empty_description": "Copy the link to your shop and share it with customers.",
-      "share_cta": "Copy share link",
-      "share_cta_copied": "Copied! ✓",
       "share_toast": "Link copied!",
       "share_error": "Couldn't copy the link. Please try again.",
-      "share_locked": "Your share link will be available once your business is approved and published.",
       "followers_label": "Saved you to favorites",
       "share_hint": "Share your shop to reach more customers."
     },
@@ -13646,8 +13579,7 @@
       }
     },
     "more_tools": "{count, plural, one {# more tool} other {# more tools}}",
-    "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see its tools.",
-    "note_line": "Most of the tools do not need switching on. You fill in the details, and they work by themselves."
+    "total_line": "{count, plural, one {# tool, free} other {# tools, all of them free}} during the launch period. Tap a card to see its tools."
   },
   "owner_invite": {
     "loading": "Loading the invite…",
@@ -13700,7 +13632,6 @@
       "launch": "The shop is free. There are also extra tools, like orders through Mehamakor. You turn them on only if you want, and they are free during the launch period. Before any charge starts, we will tell you in writing {noticeDays} days ahead.",
       "billing": "The shop is free, with no time limit. You pay only for paid orders and sign-ups that come through Mehamakor, and only on what is above ₪{threshold} a month."
     },
-    "link_short": "Price list",
     "link_footer": "Price list",
     "page": {
       "eyebrow": "Price list for businesses",

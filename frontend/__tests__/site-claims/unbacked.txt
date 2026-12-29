@@ -14,7 +14,6 @@ about.consumer.badges_link.label 8001d148c3e7
 about.consumer.community_leader.body_1 cd9a539de693
 about.consumer.community_leader.body_2 e7bdb2de31e5
 about.consumer.community_leader.heading a2d8da1c0a1b
-about.consumer.contact.email_direct 9c27cc83c6cd
 about.consumer.contact.email_label 28f4a9ee6715
 about.consumer.contact.email_placeholder 53e6cdc30765
 about.consumer.contact.message_label 0bfccd5451bd
@@ -295,7 +294,6 @@ business_features.items.wa_group.label 7459b72525f4
 business_features.items.wa_prefill.tile_line 3bc25f30e03b
 business_features.items.wa_prefill.tile_title eef96bbc1524
 business_features.items.waitlist.label 46e5131440b1
-business_features.note_line 1c53c30398a4
 categories_page.count f05d8692493e
 categories_page.empty 366c5ceaeb5b
 categories_page.meta_description ee944a44a47d
@@ -1109,7 +1107,6 @@ presence_check.start 19e12b72a16b
 presence_check.why 8c0add12847a
 pricing.link_footer 5be1635b96bb
 pricing.link_full 66ab8451a7be
-pricing.link_short 8d07b1d1be62
 pricing.page.as_of dfb8fd753fdb
 pricing.page.back_link 43389b0ddb00
 pricing.page.cancel_title 7083d437f717

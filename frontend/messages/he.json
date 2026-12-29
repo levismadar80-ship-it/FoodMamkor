@@ -10,7 +10,6 @@
   },
   "nav": {
     "discover": "גלו",
-    "add_business_short": "הוסיפו עסק",
     "map": "מפה",
     "experiences": "חוויות",
     "events": "אירועים",
@@ -19,7 +18,6 @@
     "admin": "אדמין",
     "login": "כניסה",
     "register": "הרשמה",
-    "add_business": "הוסיפו את העסק שלכם",
     "business_question": "יש לכם עסק?",
     "mobile_label": "ניווט מובייל",
     "profile": "פרופיל",
@@ -28,11 +26,8 @@
     "main_label": "ניווט ראשי",
     "search_label": "חיפוש",
     "menu_close": "סגירת התפריט",
-    "menu_open": "פתיחת התפריט",
     "lang_switch_to_en": "מעבר לאנגלית",
     "lang_switch_to_he": "מעבר לעברית",
-    "lang_he": "עברית",
-    "lang_en": "EN",
     "footer": {
       "events": "אירועים",
       "experiences": "חוויות",
@@ -56,8 +51,6 @@
       "contact": "צרו קשר",
       "recommend": "המליצו על בית עסק",
       "how_it_works": "מה אפשר לעשות באתר",
-      "cta_pitch": "יש לכם עסק מזון מקומי?",
-      "cta_subpitch": "הצטרפו לקהילה הראשונה של בתי עסק מקומיים בישראל",
       "brand_aria": "מהמקור, דף הבית",
       "brand_line": "אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.",
       "instagram_aria": "עמוד האינסטגרם של מהמקור (נפתח בחלון חדש)",
@@ -65,7 +58,6 @@
       "tiktok_aria": "עמוד הטיקטוק של מהמקור (נפתח בחלון חדש)",
       "youtube_aria": "ערוץ היוטיוב של מהמקור (נפתח בחלון חדש)",
       "nav_aria": "ניווט ראשי בפוטר",
-      "nav_heading": "ניווט",
       "group_discover_heading": "גלו",
       "group_about_heading": "עלינו",
       "group_business_heading": "לבתי עסק",
@@ -271,7 +263,6 @@
           "item_story": "סיפור קצר על העסק",
           "item_photos": "⁦2–3⁩ תמונות של העסק או המוצרים",
           "item_license": "רישיון ייצור, אם יש לכם. בלי רישיון החנות שלכם עולה בלי תג «מאומת», ואפשר להוסיף אותו גם אחר כך",
-          "duration": "כל התהליך לוקח כ־3 דקות",
           "after_title": "מה קורה אחרי",
           "after_body": "אחרי ההרשמה משלימים את החנות בלוח הבקרה ושולחים לבדיקה. אנחנו מאשרות כל בית עסק לפני שהוא עולה, בדרך כלל תוך 3 ימי עסקים מהשליחה.",
           "after_link": "איך תהליך הקבלה עובד",
@@ -1251,9 +1242,6 @@
       "kg": "{kg} ק״ג {name}",
       "grams": "{grams} גרם {name}"
     },
-    "cta": {
-      "more_info": "לפרופיל המלא"
-    },
     "aria": {
       "close": "סגירה"
     },
@@ -1684,7 +1672,6 @@
       "header": {
         "review_count": "{count, plural, =0 {אין ביקורות} one {ביקורת אחת} two {שתי ביקורות} other {# ביקורות}}",
         "review_excerpt_aria": "מעבר לכל הביקורות",
-        "behind": "מאחורי העסק: {name}",
         "attr": {
           "kosher": "כשר"
         },
@@ -1693,9 +1680,6 @@
           "dedicated": "אין גלוטן במקום הייצור, לפי הצהרת בית העסק."
         },
         "vacation": "בית העסק בחופשה כרגע",
-        "vacation_return": "{label}. אפשר להשאיר הודעה",
-        "vacation_back": "חוזרים ב-{date}",
-        "vacation_back_soon": "חוזרים בקרוב",
         "since_prefix": "מאז",
         "status": {
           "closed": "לא מקבל הזמנות כרגע",
@@ -1717,9 +1701,6 @@
       },
       "owner_card": {
         "heading": "מאחורי העסק"
-      },
-      "contact_sidebar": {
-        "join_whatsapp_group": "הצטרפו לקבוצת וואטסאפ"
       },
       "whatsapp_updates": {
         "full": "עדכונים מבית העסק בוואטסאפ"
@@ -1754,7 +1735,6 @@
         },
         "email_fallback_toast": "לא הצלחנו לפתוח אפליקציית מייל, אז הכתובת הועתקה",
         "email_copy_failed_toast": "לא הצלחנו לפתוח אפליקציית מייל, וגם ההעתקה לא הצליחה. נסו שוב",
-        "reveal_phone": "הצגת מספר הטלפון",
         "report_info_link": "טעות בפרטים? עדכנו אותנו",
         "secondary_phone_default_label": "טלפון נוסף",
         "more": "עוד",
@@ -2333,7 +2313,6 @@
       "loading": "בטעינה…",
       "not_found_title": "קבוצת הרכישה לא נמצאה",
       "back_to_list": "חזרה לקבוצות הרכישה",
-      "back_to_list_arrow": "→ חזרה לקבוצות הרכישה",
       "funded_title": "הקבוצה הגיעה ליעד",
       "funded_subtitle": "לתיאום ההזמנה צרו קשר עם {name}",
       "cancelled": "קבוצת הרכישה בוטלה.",
@@ -2368,7 +2347,6 @@
       "cancel_dismiss": "לא, להשאיר",
       "deadline_passed": "המועד האחרון חלף ואי אפשר להצטרף",
       "full": "הקבוצה מלאה",
-      "share_wa": "שתפו בוואטסאפ",
       "share_text": "בואו להצטרף איתי לקבוצת רכישה: {title} ב{city}\nhttps://mehamakor.co.il/group-buys/{id}",
       "share_default_region": "ישראל",
       "errors": {
@@ -2572,9 +2550,6 @@
         "on_vacation": "בהפסקה"
       },
       "card_label": {
-        "open_orders": "פתוח להזמנות",
-        "available_today": "זמינה היום",
-        "busy_week": "עמוסה השבוע",
         "on_vacation": "בהפסקה"
       }
     },
@@ -2720,9 +2695,6 @@
       "radius_too_small": "המפה מוגדלת מדי. התרחקו מעט וחפשו שוב.",
       "radius_too_large": "האזור גדול מדי. הקטינו את מרחק החיפוש"
     },
-    "popup": {
-      "whatsapp_greeting": "היי {name}, הגעתי דרך מהמקור"
-    },
     "filter": {
       "aria": {
         "remove": "הסירו סינון {label}"
@@ -2776,13 +2748,10 @@
     "component": {
       "geo_invalid": "לא הצלחנו לזהות את המיקום שלכם. נסו שוב או חפשו עיר.",
       "geo_failure": "לא הצלחנו לאתר אתכם. בדקו שהמיקום פעיל בדפדפן ונסו שוב.",
-      "marker_singular": "בית עסק",
-      "marker_plural": "בתי עסק"
+      "marker_singular": "בית עסק"
     },
     "producer_card": {
       "verified": "מאומת",
-      "distance_prefix": "ל",
-      "wa_message": "היי {name}, הגעתי דרך מהמקור",
       "full_profile": "פרופיל מלא",
       "open_until": "פתוח עכשיו · עד {time}",
       "closing_soon": "נסגר בקרוב · ב־{time}",
@@ -2896,7 +2865,6 @@
       "back_home": "חזרה לאתר",
       "error_loading": "לא הצלחנו לטעון את המידע.",
       "error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
-      "no_data": "אין נתונים עדיין",
       "no_results": "אין נתונים עדיין",
       "items_pending_label": "{count, plural, one {פריט אחד לאישור} two {שני פריטים לאישור} other {{count} פריטים לאישור}}",
       "items_pending_title": "{count, plural, one {פריט אחד ממתין לאישור} two {שני פריטים ממתינים לאישור} other {{count} פריטים ממתינים לאישור}}",
@@ -4032,7 +4000,6 @@
         "dismiss_confirm": "להתעלם מכל הדיווחים על {name}?",
         "dismissing": "מתעלמת…"
       },
-      "remove_reason_prompt": "סיבת ההסרה (תישלח למוכר)",
       "page_hidden": "הדף כבר מוסתר",
       "item_deleted": "הפריט נמחק",
       "suspended_toast": "בית העסק הושהה והדיווחים נסגרו",
@@ -5330,7 +5297,6 @@
       "breadcrumb_events": "אירועים",
       "breadcrumb_experiences": "חוויות",
       "tab_events": "אירועים",
-      "tab_experiences": "חוויות וסדנאות",
       "add_event": "הוסיפו אירוע",
       "when_today": "היום",
       "when_tomorrow": "מחר",
@@ -5395,7 +5361,6 @@
       "not_found": "לא מצאנו את האירוע הזה",
       "back_to_all": "→ חזרה לכל האירועים",
       "register": "להרשמה ←",
-      "contact_producer": "יצירת קשר עם בית העסק",
       "all_events": "כל האירועים ←",
       "organized_by": "מאורגן על ידי",
       "participants_limit": "עד {n, plural, one {משתתף אחד} two {שני משתתפים} other {{n} משתתפים}}",
@@ -5477,7 +5442,6 @@
       "team_notes": "הערות מצוות מהמקור:",
       "reason": "סיבה:",
       "requirements_title": "מה להביא",
-      "whatsapp_cta": "שליחת הודעה בוואטסאפ",
       "whatsapp_message": "היי, אני רוצה להירשם ל-\"{title}\"",
       "host_label": "אירוח:",
       "free": "כניסה חופשית",
@@ -5486,7 +5450,6 @@
       "min_reached": "הסדנה יוצאת לפועל",
       "waitlist_cta": "לרשימת ההמתנה בוואטסאפ",
       "waitlist_message": "היי, אשמח להיכנס לרשימת ההמתנה של \"{title}\"",
-      "spots_count": "{spots} מתוך {max}",
       "breadcrumb_experiences": "חוויות",
       "duration_minutes": "{count, plural, one {דקה אחת} two {שתי דקות} other {{count} דקות}}",
       "duration_minutes_mcp": "{count} דקות",
@@ -5754,8 +5717,7 @@
         "message_placeholder": "ספרו לנו על מה אתם רוצים לדבר…",
         "submit": "שליחת הפנייה",
         "submit_loading": "בשליחה…",
-        "success_toast": "תודה, נחזור אליכם תוך 3 ימי עסקים",
-        "email_direct": "אפשר גם ישירות במייל:"
+        "success_toast": "תודה, נחזור אליכם תוך 3 ימי עסקים"
       }
     }
   },
@@ -5916,9 +5878,6 @@
   "opening_hours": {
     "heading": "שעות פעילות",
     "open_now": "פתוח עכשיו",
-    "closes_at": "· סוגר ב-{time}",
-    "closed_now": "סגור",
-    "opens_at": "· פותח ב-{day} {time}",
     "closed_day": "סגור",
     "today": "היום",
     "tomorrow": "מחר",
@@ -6157,7 +6116,6 @@
     "anonymous_fallback": "לקוח",
     "star_aria": "{value, plural, one {כוכב אחד} two {{value} כוכבים} other {{value} כוכבים}}",
     "ordered_here": "הזמנה דרך מהמקור",
-    "summary_based_on": "{total, plural, one {מבוסס על ביקורת אחת} two {מבוסס על {total} ביקורות} other {מבוסס על {total} ביקורות}}",
     "summary_count": "{count, plural, one {ביקורת אחת} two {{count} ביקורות} other {{count} ביקורות}}",
     "write_cta": "כתבו ביקורת",
     "form_heading": "כתבו ביקורת",
@@ -6165,7 +6123,6 @@
     "body_label": "החוויה",
     "body_placeholder": "איך הייתה החוויה?",
     "submit": "פרסמו ביקורת",
-    "submit_update": "עדכנו ביקורת",
     "cancel": "ביטול",
     "reply_heading": "תגובת בית העסק",
     "reply_add": "הוספת תגובה",
@@ -6535,7 +6492,6 @@
     "copy": "העתקת הקישור",
     "copy_toast": "הקישור הועתק",
     "copy_failed_toast": "לא הצלחנו להעתיק. סמנו את הטקסט והעתיקו ידנית",
-    "native": "עוד דרכים לשתף",
     "email": "שתפו במייל",
     "email_subject": "מכירים את מהמקור?",
     "email_fallback_toast": "לא הצלחנו לפתוח אפליקציית מייל, אז ההודעה הועתקה. הדביקו אותה במייל",
@@ -6583,7 +6539,6 @@
       },
       "delivery_to_my_area": "אפשר משלוח לאזור שלי?",
       "city_placeholder": "[עיר]",
-      "ask_us": "שאלו אותנו",
       "common_questions": "שאלות נפוצות",
       "greeting_template": "שלום {name}, {q}",
       "source_line": "הגעתי דרך מהמקור",
@@ -8536,7 +8491,6 @@
         "hint": "שימו את הקישור בביו, בגוגל ובוואטסאפ.",
         "copied": "הועתק",
         "copy_cta": "העתקת הקישור",
-        "share_cta": "שתפו בוואטסאפ",
         "wa_text_template": "החנות שלי במהמקור: {url}",
         "why_title": "למה כדאי לשתף את הקישור?",
         "why_body": "גוגל מוצא עמודים דרך קישורים. כשמקשרים לחנות מהביו או מאתר אחר שלכם, יותר אנשים יכולים למצוא אתכם בחיפוש.",
@@ -8730,8 +8684,7 @@
           "view": "צפייה בחנות שלכם"
         },
         "cta": "פתחו וואטסאפ",
-        "title": "פעילות אחרונה",
-        "zero_state": "כאן יופיעו קליקים וצפיות חדשות. נעדכן ברגע שלקוחות יתחילו להגיב"
+        "title": "פעילות אחרונה"
       },
       "analytics": {
         "kpi": {
@@ -8744,15 +8697,9 @@
         },
         "hero": {
           "views_week_label": "צפיות השבוע",
-          "views_week_sub": "7 הימים האחרונים",
           "whatsapp_clicks_label": "קליקים בוואטסאפ",
-          "whatsapp_clicks_sub": "7 הימים האחרונים",
           "conversion_label": "המרה %",
-          "conversion_tooltip": "אחוז הצפיות שהפכו ללחיצה על וואטסאפ ב-30 הימים האחרונים. ככל שהוא גבוה יותר, החנות שלכם משכנעת יותר.",
-          "conversion_sub": "צפייה ← וואטסאפ ב-30 הימים האחרונים",
-          "rank_label": "דירוג בעיר",
-          "rank_tooltip": "המיקום של העסק בעיר לפי צפיות ב-30 הימים האחרונים. מתעדכן אוטומטית.",
-          "rank_sub": "לפי צפיות ב-30 הימים האחרונים"
+          "rank_label": "דירוג בעיר"
         },
         "windowed": {
           "profile_views": "צפיות בחנות שלכם",
@@ -9047,10 +8994,6 @@
         "hidden": "הרשימה הוסתרה"
       },
       "completeness": {
-        "red_headline": "עוד כמה פרטים חשובים ואתם באוויר",
-        "red_sub": "מיקום ופרטי קשר עוזרים ללקוחות למצוא אתכם ולפנות אליכם",
-        "yellow_low_sub": "עוד כמה פרטים ותוכלו להתחיל לקבל לקוחות",
-        "yellow_high_sub": "רק {count, plural, one {פרט אחד} two {שני פרטים} other {# פרטים}} עד שהחנות שלכם מלאה",
         "green_headline": "החנות שלכם מלאה",
         "cta": "להשלמת החנות שלכם",
         "checklist_aria": "התקדמות השלמת החנות שלכם",
@@ -9092,10 +9035,6 @@
       "strength": {
         "heading": "כמה החנות שלכם מלאה",
         "tooltip": "ציון לפי 6 קריטריונים: תמונה, תיאור, מוצר פעיל, אזור משלוח, ביקורת ראשונה, טלפון מאומת. כשהציון מעל 80%, לקוחות סומכות יותר.",
-        "label_weak": "בחנות שלכם חסרים פרטים, ולכן קשה יותר למצוא אתכם",
-        "label_ok": "בסדר, אבל יש מה לשפר",
-        "label_strong": "החנות כמעט מלאה",
-        "label_perfect": "החנות מלאה",
         "items": {
           "image": "תמונת פרופיל",
           "desc": "תיאור עסק (50+ תווים)",
@@ -9120,15 +9059,12 @@
         "channel_reservation": "הזמנת מקום",
         "categories_summary": "{count, plural, =0 {עוד לא נבחרו קטגוריות} one {קטגוריה אחת} two {שתי קטגוריות} other {# קטגוריות}}",
         "images_summary": "{count, plural, =0 {עוד אין תמונות} one {תמונה אחת} two {שתי תמונות} other {# תמונות}}",
-        "location_missing": "עוד לא הוגדר מיקום",
         "pricing_summary_empty": "לא חובה. מחיר ומוצר מוביל יוצגו בחנות שלכם כשיוגדרו",
         "delivery_mode_store": "חנות פיזית",
         "delivery_mode_arranged": "הגעה בתיאום מראש",
         "delivery_mode_delivery": "משלוחים",
         "delivery_none": "עוד לא הוגדר",
-        "hours_empty": "עוד לא הוגדרו שעות",
         "products_summary": "{count, plural, =0 {עוד אין מוצרים} one {מוצר אחד} two {שני מוצרים} other {# מוצרים}}",
-        "more_group": "עוד אפשרויות",
         "next_step_aria": "השלב הבא להשלמה",
         "owner_present": "יש סיפור מאחורי העסק",
         "owner_missing": "עוד אין תמונה וסיפור",
@@ -11060,11 +10996,8 @@
       "loading": "בטעינה…",
       "empty_title": "עוד אף אחד לא הוסיף אתכם למועדפים, וזה בסדר",
       "empty_description": "העתיקו את הקישור לחנות שלכם ושתפו אותו עם לקוחות.",
-      "share_cta": "העתיקו קישור לשיתוף",
-      "share_cta_copied": "הועתק",
       "share_toast": "הקישור הועתק",
       "share_error": "העתקת הקישור נכשלה. נסו שוב.",
-      "share_locked": "קישור השיתוף יהיה זמין ברגע שהעסק יאושר ויפורסם.",
       "followers_label": "שמרו אתכם במועדפים",
       "share_hint": "שתפו את החנות שלכם כדי להגיע ליותר לקוחות."
     },
@@ -13636,8 +13569,7 @@
       }
     },
     "more_tools": "{count, plural, one {עוד כלי אחד} two {עוד שני כלים} other {עוד {count} כלים}}",
-    "total_line": "{count, plural, one {כלי אחד, חינם} two {שני כלים, שניהם חינם} other {{count} כלים, כולם חינם}} בתקופת ההשקה. לוחצים על כרטיס ורואים את הכלים שבו.",
-    "note_line": "את רוב הכלים לא צריך להפעיל. ממלאים את הפרטים, והם עובדים לבד."
+    "total_line": "{count, plural, one {כלי אחד, חינם} two {שני כלים, שניהם חינם} other {{count} כלים, כולם חינם}} בתקופת ההשקה. לוחצים על כרטיס ורואים את הכלים שבו."
   },
   "owner_invite": {
     "loading": "טוענים את ההזמנה…",
@@ -13690,7 +13622,6 @@
       "launch": "החנות בחינם. יש גם כלים נוספים, כמו הזמנות דרך מהמקור. מפעילים אותם רק אם רוצים, ובתקופת ההשקה הם בחינם. לפני שיתחיל תשלום, נודיע {noticeDays} יום מראש ובכתב.",
       "billing": "החנות חינם, בלי הגבלת זמן. משלמים רק על הזמנות והרשמות בתשלום שמגיעות דרך מהמקור, ורק על מה שמעבר ל-{threshold} ₪ בחודש."
     },
-    "link_short": "למחירון",
     "link_footer": "מחירון",
     "page": {
       "eyebrow": "מחירון לבתי עסק",
