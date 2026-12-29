@@ -11,9 +11,8 @@ import pytest
 
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderQuoteIn
-from app.services.holiday_order_by import site_lead_hours as holiday_reader
+from app.services import holiday_order_by, product_lead_days
 from app.services.order_date_filter import producer_ids_open_on
-from app.services.product_lead_days import lead_with_notice, site_lead_hours
 from app.services.product_order_quote import quote_order
 from app.services.product_order_slots import horizon_days
 from app.utils.clock import israel_today, utc_now
@@ -78,7 +77,7 @@ def test_the_notice_a_buyer_is_held_to(db, days, hours, held):
     shop = Shop(db, lead_time_hours=hours)
     _states(db, shop, days)
     row = db.get(ProducerOrderSettings, shop.producer.id)
-    assert site_lead_hours(shop.producer, row) == held
+    assert product_lead_days.site_lead_hours(shop.producer, row) == held
 
 
 def test_the_date_search_agrees_with_the_order_sheet(db, flag_on):
@@ -91,12 +90,12 @@ def test_the_date_search_agrees_with_the_order_sheet(db, flag_on):
 
 
 def test_the_holiday_page_reads_the_same_notice():
-    assert holiday_reader is site_lead_hours
+    assert holiday_order_by.site_lead_hours is product_lead_days.site_lead_hours
 
 
 def test_a_month_ahead_still_leaves_a_week_to_choose():
-    assert horizon_days(lead_with_notice(None, 30 * 24), 14) == 37
-    assert horizon_days(lead_with_notice(21, 48), 14) == 28
+    assert horizon_days(product_lead_days.lead_with_notice(None, 30 * 24), 14) == 37
+    assert horizon_days(product_lead_days.lead_with_notice(21, 48), 14) == 28
 
 
 # --- the delivery minimum of a parcel --------------------------------------------
