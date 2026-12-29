@@ -25,7 +25,7 @@ def day_he(day: date | None) -> str:
     return f"יום {_DAYS[day.weekday()]}, {day:%d.%m.%Y}"
 
 
-_MONTHS = (
+HEBREW_MONTHS = (
     "ינואר",
     "פברואר",
     "מרץ",
@@ -44,7 +44,7 @@ _MONTHS = (
 def in_sentence_he(day: date, at: time | None) -> str:
     """A near day inside a sentence, as Sapir approved it on 29/12/2026:
     «ביום שלישי, 5 בינואר, בשעה 18:00»; no hour, no «בשעה»."""
-    text = f"ביום {_DAYS[day.weekday()]}, {day.day} ב{_MONTHS[day.month - 1]}"
+    text = f"ביום {_DAYS[day.weekday()]}, {day.day} ב{HEBREW_MONTHS[day.month - 1]}"
     return text + (f", בשעה {at:%H:%M}" if at else "")
 
 
