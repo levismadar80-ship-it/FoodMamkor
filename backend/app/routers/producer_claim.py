@@ -49,6 +49,7 @@ import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import (
     PRODUCER_CLAIM_RENEW_GRACE_DAYS,
     PRODUCER_CLAIM_TTL_DAYS,
@@ -57,35 +58,32 @@ from app.auth import (
     require_admin,
     require_verified_email,
 )
-from app.api_errors import api_error_detail
 from app.config import settings
 from app.constants import DECLARATION_VERSION, TERMS_VERSION
 from app.database import get_db
 from app.limits import enforce_cap
 from app.models import Producer, Product, User
 from app.rate_limit import limiter
+
+# REUSES: the admin's product lookup scoped to the business in the path (IDOR:
+# another business's product is a 404). MEH-4286.
+from app.routers.admin_product_organize import _scoped_product
 from app.schemas.schemas import (
+    AdminProductRenameIn,
     ProducerClaimLinkOut,
     ProducerClaimNewLinkOut,
     ProducerClaimOut,
     ProducerClaimPreviewOut,
     ProducerClaimPreviewRequest,
     ProducerClaimRequest,
-    AdminProductRenameIn,
     ProductCreate,
     ProductOut,
 )
-
-# REUSES: the admin's product lookup scoped to the business in the path (IDOR:
-# another business's product is a 404). MEH-4286.
-from app.routers.admin_product_organize import _scoped_product
-from app.services.social_consent import consent_if_ticked
 from app.services.admin_producer_emails import (
     _producer_approved_body,
     _producer_approved_html,
 )
 from app.services.auth_emails import send_welcome_email
-from app.services.email import send_email
 from app.services.auth_notifications import (
     notify_admin_claim_link_requested,
     notify_admin_draft_claimed,  # MEH-3410
@@ -99,7 +97,9 @@ from app.services.claim_phone_code import (  # MEH-4370
     phone_hint,
     spend_claim_code,
 )
+from app.services.email import send_email
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
+from app.services.owner_products import clear_featured, product_count
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_risk import score_producer
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -109,6 +109,7 @@ from app.services.share_links import (
     resolve_share_code,  # MEH-4370
     revoke_share_codes,  # MEH-4106
 )
+from app.services.social_consent import consent_if_ticked
 from app.services.staff_membership import end_staff_membership
 
 logger = structlog.get_logger(__name__)
@@ -446,6 +447,18 @@ def request_new_claim_link(
         decode_lapsed_producer_claim_token,
         grace=timedelta(days=PRODUCER_CLAIM_RENEW_GRACE_DAYS),
     )
+    # MEH-4467: the preview link claims too (MEH-4370), so its owner gets here
+    # once it lapses; before, she read «בדרך למייל» and nobody was told. Only
+    # once it lapsed: a preview link that still works is passed around freely.
+    via_preview = False
+    if producer_id is None and not resolve_share_code(db, body.token, "draft_preview"):
+        producer_id = resolve_share_code(
+            db,
+            body.token,
+            "draft_preview",
+            grace=timedelta(days=PRODUCER_CLAIM_RENEW_GRACE_DAYS),
+        )
+        via_preview = producer_id is not None
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).first()
         if producer_id
@@ -462,7 +475,7 @@ def request_new_claim_link(
     # costs the admin one message.
     if (
         producer
-        and _claim_link_usable(db, producer)
+        and _link_can_claim(db, producer, via_preview=via_preview)
         and _new_link_notice_due(producer.id)  # type: ignore[arg-type]
     ):
         # The cooldown is stamped when the notice is queued, not when it is
@@ -733,13 +746,16 @@ def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
     return producer
 
 
-def add_admin_product(db: Session, producer_id: UUID, data: ProductCreate) -> Product:
+def add_admin_product(
+    db: Session, producer_id: UUID, data: ProductCreate, *, dry_run: bool = False
+) -> Product:
     """Add one product to a page no account owns yet, and commit. The one
     insert for the admin's product: this route and the admin MCP tool
-    (services/mcp_admin_draft_sections.py) both call it."""
+    (services/mcp_admin_draft_sections.py) both call it. `dry_run`: flushed and
+    not committed; the caller rolls back (services/mcp_confirm_token.py)."""
     producer = _admin_products_editable(db, producer_id)
     enforce_cap(  # MEH-3022: the same cap the owner's create has
-        db.query(Product).filter(Product.producer_id == producer.id).count(),
+        product_count(db, producer.id),
         "products",
     )
     # The diet flags are a self-declared claim (.claude/rules/labels.md): the
@@ -749,6 +765,9 @@ def add_admin_product(db: Session, producer_id: UUID, data: ProductCreate) -> Pr
         producer_id=producer.id, **data.model_dump(exclude=_OWNER_DECLARED_FLAGS)
     )
     db.add(product)
+    if dry_run:
+        db.flush()
+        return product
     db.commit()
     db.refresh(product)
     return product
@@ -789,6 +808,7 @@ def remove_admin_product(db: Session, producer_id: UUID, product_id: UUID) -> No
     # Same external-cleanup order as producer_me.delete_my_product (MEH-375):
     # capture the image before the delete, destroy it after the commit.
     old_image_url = product.image_url
+    clear_featured(product.producer, product)
     db.delete(product)
     db.commit()
     if old_image_url:

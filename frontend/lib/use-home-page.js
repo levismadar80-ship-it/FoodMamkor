@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
 import { fetchRecentBusinesses } from "@/lib/recent-businesses";
 import { getRecentlyViewedIds, recentLayout } from "@/lib/recently-viewed";
-// eslint-disable-next-line structural/saved-city-render -- the Friday strip keeps the height the server drew, the bags block comes after the businesses, and the search bar offers it from the first frame through the inline script (spec 49)
+// eslint-disable-next-line structural/saved-city-render -- the Friday strip keeps the height the server drew, the bags block comes after the businesses, and the city window is closed until she taps
 import { useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { israelToday } from "@/lib/israel-date";
 import { readOrderDate } from "@/lib/order-date";
@@ -55,6 +55,7 @@ import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // server only as client references).
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { splitLocale } from "@/i18n/languages";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
 const PAGE_SIZE = HOME_FIRST_PAGE;
@@ -516,7 +517,7 @@ export function useHomePage({
     const stashOnLink = (e) => {
       if (!isListDepartureClick(e)) return;
       const link = e.target instanceof Element ? e.target.closest('[data-testid="home-minimap"] a[href]') : null;
-      const opensMap = link instanceof HTMLAnchorElement && /^\/(?:en\/)?map\/?$/.test(link.pathname);
+      const opensMap = link instanceof HTMLAnchorElement && /^\/map\/?$/.test(splitLocale(link.pathname).bare);
       stashHomeReturnPosition(opensMap ? "map" : null);
     };
     document.addEventListener("click", stashOnLink, true);
@@ -795,12 +796,15 @@ export function useHomePage({
         // Sapir 13/12 (Wolt / Airbnb never leave an empty page): «כולם», but
         // the nearest first (sort=distance has no radius, MEH-1829), so the
         // top of the list is still the best answer to «קרוב אליי».
-        loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
+        const everyone = loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
         // A remembered «קרוב אליי» (mount, quiet) pops no toast on load.
         if (!quiet) showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
         setGeoEmptyNotice(true);
+        // Still loading until «כולם» lands: ending here showed the default list
+        // for a moment, then swapped it (MEH-3887).
+        return everyone;
       })
       .catch(() => {
         if (read !== feedRead.current) return;

@@ -1,9 +1,10 @@
 // @ts-check
 "use client";
 
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe } from "@phosphor-icons/react";
+import { LANGUAGES, LOCALES } from "@/i18n/languages";
 import { useRouter, usePathname } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 
@@ -47,16 +48,29 @@ import Pressable from "@/components/ui/Pressable";
  * MEH-4315: `role` + `tabIndex` let the desktop account menu make the toggle
  * one of its menu items (APG roving tab stop); `onAfterToggle` closes it.
  *
- * @param {{ variant?: string, className?: string, children?: import("react").ReactNode, role?: string, tabIndex?: number, onAfterToggle?: () => void }} props
+ * MEH-4467: the languages come from i18n/languages.js. With two there is one
+ * button, to the other one. With more there is a button to each other language,
+ * named in its own script. `to` asks for one language only.
+ *
+ * @param {{ variant?: string, className?: string, children?: import("react").ReactNode, role?: string, tabIndex?: number, onAfterToggle?: () => void, to?: import("@/i18n/languages").Locale }} props
  */
-function LanguageToggleInner({ variant = "default", className = "", children, role, tabIndex, onAfterToggle }) {
+function LanguageToggleInner({ to, ...props }) {
+  const locale = useLocale();
+  const others = to ? [to] : LOCALES.filter((l) => l !== locale);
+  if (others.length === 1) return <SwitchTo {...props} next={others[0]} />;
+  return others.map((l) => (
+    <SwitchTo key={l} {...props} next={l}>
+      {props.variant === "text" ? null : <LanguageName code={l} />}
+    </SwitchTo>
+  ));
+}
+
+/** @param {any} props */
+function SwitchTo({ next, variant = "default", className = "", children, role, tabIndex, onAfterToggle }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-
-  const nextLocale = locale === "he" ? "en" : "he";
-  const ariaLabel = locale === "he" ? t("lang_switch_to_en") : t("lang_switch_to_he");
 
   const onToggle = () => {
     // Preserve query params + hash on locale flip. Reading window.location
@@ -69,7 +83,7 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
     const search = typeof window !== "undefined" ? window.location.search : "";
     const hash = typeof window !== "undefined" ? window.location.hash : "";
     const href = `${pathname}${search}${hash}`;
-    router.replace(href, { locale: nextLocale });
+    router.replace(href, { locale: next });
     onAfterToggle?.();
   };
 
@@ -97,15 +111,13 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
       // MEH-4317: the text variant is named by its visible word (WCAG 2.5.3
       // label-in-name — a voice user says «English»), so no aria-label there.
       // The menu rows show their own words (`children`), so the same holds there.
-      aria-label={text || children ? undefined : ariaLabel}
+      aria-label={text || children ? undefined : t(`lang_switch_to_${next}`)}
       data-testid="language-toggle"
       data-current-locale={locale}
       className={`${shellCls} ${className}`.trim()}
     >
       {text ? (
-        <span lang={nextLocale}>
-          {t("lang_switch_target_name")}
-        </span>
+        <LanguageName code={next} />
       ) : (
         <Globe size={20} weight="regular" aria-hidden="true" />
       )}
@@ -114,6 +126,10 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
   );
 }
 
+/** A language named in its own script, in its own voice. @param {{ code: import("@/i18n/languages").Locale }} props */
+function LanguageName({ code }) {
+  return <span lang={code}>{LANGUAGES[code].name}</span>;
+}
 
 /**
  * The row label both account menus show beside the globe (MEH-4315): each
@@ -124,7 +140,12 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
 export function LanguageNames() {
   return (
     <span className="font-english" dir="ltr">
-      <span lang="he">עברית</span> / <span lang="en">English</span>
+      {LOCALES.map((l, i) => (
+        <Fragment key={l}>
+          {i > 0 && " / "}
+          <LanguageName code={l} />
+        </Fragment>
+      ))}
     </span>
   );
 }

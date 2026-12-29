@@ -18,6 +18,7 @@ import { mergeGuestFavorites } from "./guest-favorites-merge"; // MEH-4785
 import { resetSavedCache } from "./saved-cache"; // MEH-2558
 import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעדכן אותי» is per account
 import { useLaunchCohortTag } from "./launch-cohort";
+import { useAccountLocale } from "./account-locale"; // MEH-4467
 import { loginLinkBackHere } from "./safe-redirect"; // MEH-4467
 import { getPasskeyAssertion } from "./webauthn"; // MEH-3305
 import { dropUnknownPasskey, forgetPasskeyDevice, passkeyWasNotLast, rememberPasskeyDevice } from "./owner-passkey"; // MEH-4467
@@ -37,10 +38,12 @@ import {
 } from "./use-user-city";
 import { forgetPersonalStorage, forgetWhoLeft, lastSignOut, leftOpen, markLeftOpen, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
+import { currentPushEndpoint } from "./push"; // MEH-4650
 import { runSignOutCleanups } from "./sign-out-cleanup";
 import { endOrderPushHere, settleOrderPushHere } from "./order-push-sign-out";
 import { setViewer } from "./viewer"; // MEH-4467
 import { forgetPageUse, pageInUse, pausePage, watchPageUse } from "./page-in-use"; // MEH-4467
+import { splitLocale } from "@/i18n/languages";
 
 const AuthContext = createContext(null);
 
@@ -80,6 +83,7 @@ export function AuthProvider({ children }) {
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
   // user (derived client-side from user.created_at). Observability only.
   useLaunchCohortTag(user);
+  useAccountLocale(user);
 
   // MEH-3828: every update here lands while the page may still be hydrating
   // (a dynamic chunk not yet loaded). An urgent context update that reaches a
@@ -468,8 +472,7 @@ export function AuthProvider({ children }) {
     resetSavedCache();
     resetRestockRequests();
     await api.post("/auth/logout").catch(() => {});
-    const onEnglish = /^\/en(\/|$)/.test(window.location.pathname);
-    window.location.replace(`${onEnglish ? "/en" : ""}/account-deleted`);
+    window.location.replace(`${splitLocale(window.location.pathname).prefix}/account-deleted`);
   };
 
   const logout = () => {
@@ -522,7 +525,9 @@ export function AuthProvider({ children }) {
   // MEH-206 — invalidate all other sessions; backend increments
   // token_version and returns a fresh token for the current device.
   const logoutAllDevices = async () => {
-    const res = await api.post("/auth/logout-all-devices");
+    // MEH-4650: the other devices stop hearing new orders; this one keeps its own.
+    const keep = await currentPushEndpoint();
+    const res = await api.post("/auth/logout-all-devices", keep ? { keep_endpoint: keep } : undefined);
     localStorage.setItem("token", res.data.access_token);
     // MEH-4467: the other devices are out already. A failed re-read of the
     // profile must not come back to the card as «it did not work».

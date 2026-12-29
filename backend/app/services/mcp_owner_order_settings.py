@@ -10,8 +10,7 @@ Touches:  producer_order_settings (one row a business, the dashboard's own
           write: same schema, same restock follow-up) · reads
           producer_order_windows · the rate-limit store (the owner tools'
           shared write budget, mcp_owner_page_writes).
-Does NOT: change the hand-over windows (the dashboard's «מועדי מסירה» card;
-          pickup points and delivery zones make that a separate tool), the
+Does NOT: change the hand-over windows (mcp_owner_schedule.py), the
           alcohol mark (admin only), or take a producer_id (the business
           comes from the connection).
 Related:  routers/product_orders.py `put_my_order_settings` (the same save) ·
@@ -42,8 +41,9 @@ from app.schemas.product_orders import (
     MAX_MIN_ORDER_AGOROT,
     ProducerOrderSettingsIn,
 )
-from app.services import product_lead_days, product_restock
+from app.services import order_places, product_lead_days, product_restock
 from app.services.capabilities import orders_stopped
+from app.services.delivery_zones import zone_names
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import _READ, _require
@@ -139,6 +139,8 @@ def _windows(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "start": row.start_time.strftime("%H:%M"),
             "end": row.end_time.strftime("%H:%M"),
             "fulfilment": row.fulfilment,
+            "location_id": str(row.location_id) if row.location_id else None,
+            "zone_name": row.zone_name,
         }
         for row in rows
     ]
@@ -161,7 +163,7 @@ def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> lis
     if not windows:
         reasons.append(
             "No hand-over times yet: customers have no time to pick. Set them "
-            "in the dashboard, under orders."
+            "with set_order_times."
         )
     if orders_stopped(ctx.db, producer.id):
         reasons.append(
@@ -189,6 +191,11 @@ def tool_get_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     return {
         "settings": _settings_view(stored),
         "hand_over_times": windows,
+        "pickup_points": [
+            {"location_id": str(p.id), "label": p.label, "city": p.city}
+            for p in order_places.pickup_points(db, producer_id)
+        ],
+        "delivery_zones": sorted(zone_names(ctx.session.producer)),
         "customers_can_order": not reasons,
         "why_not": reasons,
         "dashboard_url": site_url(_ORDERS_URL),
@@ -277,7 +284,7 @@ def _add_consequences(
     if switches_on and not _windows(ctx.db, ctx.session.producer.id):
         preview["warning"] = (
             "There are no hand-over times yet, so customers will not be "
-            "able to pick a time until she sets them in the dashboard."
+            "able to pick a time until they are set (set_order_times)."
         )
 
 

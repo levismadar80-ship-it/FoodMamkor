@@ -130,13 +130,13 @@ const ROUTES = {
   "/[slug]/recipes/[recipe_id]": { kind: "family", sitemap: "/recipes/${recipe.id}", linkedFrom: ["components/public/RecipeCard.jsx", "/recipes/${recipe.id}"] },
   "/events/[id]": { kind: "family", sitemap: "`/events/${e.id}`", linkedFrom: ["lib/event-entry.js", "`/events/${row.id}`"] },
   "/experiences/[id]": { kind: "family", sitemap: "`/experiences/${x.id}`", linkedFrom: ["lib/event-entry.js", "`/experiences/${row.id}`"] },
-  "/group-buys/[id]": { kind: "family", sitemap: "`/group-buys/${g.id}`", linkedFrom: ["app/[locale]/group-buys/GroupBuysClient.jsx", "`/group-buys/${gb.id}`"] },
+  "/group-buys/[id]": { kind: "family", sitemap: "`/group-buys/${g.id}`", linkedFrom: ["components/group-buy/GroupBuyListRow.jsx", "`/group-buys/${gb.id}`"] },
   // MEH-3994: published stories only; the home card links to each.
   "/stories/[slug]": { kind: "family", sitemap: "storySitemapPages()", linkedFrom: ["app/[locale]/home/HomeHolidayStory.jsx", "storyPath(story)"] },
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },
   "/producers/diet/[dietSlug]": { kind: "family", sitemap: "dietPagePath(", linkedFrom: ["app/[locale]/producers/diet/[dietSlug]/page.js", "dietPagePath("] },
   // MEH-4285: indexable from 3 businesses; the homepage holiday shelf links in.
-  "/producers/season": { kind: "indexed", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "SEASON_PAGE_PATH"] },
+  "/producers/season": { kind: "indexed", linkedFrom: ["app/[locale]/home/HomeSeasonalNow.jsx", "SEASON_PAGE_PATH"] },
   "/producers/holiday/[holidaySlug]": { kind: "family", sitemap: "holidayPagePath(", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "holidayPageHref("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },
   // MEH-4406: a category across the country, and a region (located in it).

@@ -21,6 +21,7 @@ the field's absence can never read as "enabled".
 """
 
 import re
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -29,7 +30,7 @@ from sqlalchemy import event
 
 from app.config import settings
 from app.database import engine
-from app.models.models import ProducerLocation, RescueOffer, RescueOrder
+from app.models.models import ProducerLocation, RescueOffer, RescueOrder, RescueReview
 from app.routers import rescue as rescue_module
 from app.services import rescue_reads
 from app.services import rescue_notify
@@ -670,10 +671,18 @@ class TestReview:
         )
         first = client.post(
             f"/rescue/orders/{order['id']}/review",
-            json={"rating": 4, "contents_tags": ["לחם", "חלה"]},
+            json={
+                "rating": 4,
+                "contents_tags": ["לחם", "חלה"],
+                "highlight_tags": ["טרי"],
+            },
             headers=auth_header(buyer),
         )
         assert first.status_code == 201
+        saved = db.get(RescueReview, uuid.UUID(first.json()["id"]))
+        assert saved.contents_tags == ["לחם", "חלה"]
+        # MEH-4856: retired input, ignored when an old caller still sends it.
+        assert saved.highlight_tags is None
         second = client.post(
             f"/rescue/orders/{order['id']}/review",
             json={"rating": 1},

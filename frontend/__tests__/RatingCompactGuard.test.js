@@ -69,7 +69,7 @@ describe("RatingCompactGuard (MEH-3071)", () => {
   });
 
   it("both listing cards use RatingCompact and hasCardRating", () => {
-    for (const rel of ["components/ProducerCard.jsx", "components/MapProducerCard.jsx"]) {
+    for (const rel of ["components/CardWords.jsx", "components/MapProducerCard.jsx"]) {
       const src = files.find((f) => f.rel === rel).src;
       expect(src, rel).toMatch(/<RatingCompact\b/);
       expect(src, rel).toMatch(/hasCardRating\(/);
@@ -81,7 +81,7 @@ describe("RatingCompactGuard (MEH-3071)", () => {
   // Sapir 26/12: at 1–2 reviews the list card and the map card say nothing;
   // every other place says how many.
   it("every file that shows the rating asks hasCardRating, and only the two business cards hide a bare count", () => {
-    const silent = ["components/ProducerCard.jsx", "components/MapProducerCard.jsx"];
+    const silent = ["components/CardWords.jsx", "components/MapProducerCard.jsx"];
     const users = files.filter((f) => f.rel !== OWNER && /<RatingCompact\b/.test(f.src));
     expect(users.map((f) => f.rel)).toEqual(expect.arrayContaining([...silent, "components/rescue/BagRow.jsx"]));
     for (const { rel, src } of users) {

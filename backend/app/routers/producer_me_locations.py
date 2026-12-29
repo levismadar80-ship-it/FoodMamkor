@@ -23,6 +23,8 @@ from app.services.producer_approval import (  # MEH-4467
     assert_still_says_how,
     live_and_says_how,
 )
+from app.services.order_places import pickup_spots, tell_pickups_moved  # MEH-4467
+from app.services.product_order_repeat import stop_repeats_at_point  # MEH-4467
 from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
@@ -89,7 +91,7 @@ def _get_owned_location(
 # settings.locations.errors.last_market_stand; `message` is the fallback.
 LAST_MARKET_STAND_DETAIL = {
     "code": "last_market_stand",
-    "message": "זה הדוכן היחיד של העסק. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
+    "message": "אי אפשר להוריד את הדוכן היחיד. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
     "params": {},
 }
 
@@ -362,7 +364,7 @@ def _maybe_fire_location_signal(
     _fire_sensitive_edit(background_tasks, producer, changed)
 
 
-def _check_location_text(
+def check_location_text(
     db: Session,
     user: User,
     loc: ProducerLocation | None,
@@ -401,7 +403,10 @@ def locations_of(db: Session, producer_id: UUID) -> list[ProducerLocation]:
 
 
 def add_location(
-    db: Session, producer_id: UUID, data: ProducerLocationCreate
+    db: Session,
+    producer_id: UUID,
+    data: ProducerLocationCreate,
+    background_tasks: BackgroundTasks,
 ) -> ProducerLocation:
     reject_same_city_without_label(db, producer_id, data.city, data.label)
     existing_count = (
@@ -410,6 +415,7 @@ def add_location(
         .count()
     )
     enforce_cap(existing_count, "locations")  # MEH-3022
+    spots = pickup_spots(db, producer_id)  # MEH-4467
     loc = ProducerLocation(producer_id=producer_id, **data.model_dump())
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)
@@ -448,6 +454,8 @@ def add_location(
         # than run unconditionally: adding a SECOND, non-primary pickup point
         # says nothing about where the business is.
         _sync_producer_city_from_primary(db, producer_id)
+        # A new main branch moves every order that names no point (MEH-4467).
+        tell_pickups_moved(db, loc.producer, spots, background_tasks)
     db.commit()
     db.refresh(loc)
     return loc
@@ -457,6 +465,7 @@ def edit_location(
     db: Session,
     loc: ProducerLocation,
     data: ProducerLocationUpdate,
+    background_tasks: BackgroundTasks,
     *,
     check_text: Callable[[dict[str, Any]], None] | None = None,
 ) -> ProducerLocation:
@@ -467,6 +476,8 @@ def edit_location(
     data = merge_row_edit(  # MEH-3625
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
     )
+    # Read after the merge locked the row, or two equal saves both see a move.
+    spots = pickup_spots(db, producer_id)  # MEH-4467
     patch = data.model_dump(exclude_unset=True)
     if check_text is not None:
         check_text(patch)
@@ -558,15 +569,16 @@ def edit_location(
         _sync_producer_city_from_primary(db, producer_id)
 
     assert_still_says_how(db, loc.producer, says_how)  # MEH-4467
+    tell_pickups_moved(db, loc.producer, spots, background_tasks)  # MEH-4467
     db.commit()
     db.refresh(loc)
     return loc
 
 
-def remove_location(db: Session, loc: ProducerLocation) -> None:
+def refuse_delete(db: Session, loc: ProducerLocation) -> None:
+    """Every reason a place may not be deleted, as the answer she gets. The
+    owner MCP tool asks it for its preview too."""
     producer_id = cast(UUID, loc.producer_id)
-    producer = loc.producer
-    says_how = live_and_says_how(db, producer)  # MEH-4467
     _reject_last_market_stand(db, producer_id, loc)  # MEH-4423
     _reject_point_with_reserved_bags(db, loc)  # MEH-4467
 
@@ -595,6 +607,14 @@ def remove_location(db: Session, loc: ProducerLocation) -> None:
         if others_remain:
             raise HTTPException(status_code=422, detail=ONE_PRIMARY_REQUIRED_DETAIL)
 
+
+def drop_location(db: Session, loc: ProducerLocation) -> None:
+    """Every check and the delete itself, with no commit: the owner MCP tool
+    runs it for its preview and rolls back, so the preview refuses whatever
+    the save would."""
+    producer = loc.producer
+    says_how = live_and_says_how(db, producer)  # MEH-4467
+    refuse_delete(db, loc)
     # Deleting the LAST remaining location is allowed and leaves no primary.
     # The business stays approved but is unpinned and cannot submit — STRICT
     # makes that visible rather than papering over it. `Producer.city` KEEPS
@@ -608,8 +628,13 @@ def remove_location(db: Session, loc: ProducerLocation) -> None:
     # rejected delete promotes nothing and moves no city, so it must ping
     # nothing either. That is asserted, not assumed.
     forget_point(db, loc.id)
+    stop_repeats_at_point(db, loc.id)  # MEH-4467
     db.delete(loc)
     assert_still_says_how(db, producer, says_how)  # MEH-4467
+
+
+def remove_location(db: Session, loc: ProducerLocation) -> None:
+    drop_location(db, loc)
     db.commit()
 
 
@@ -621,6 +646,28 @@ def list_my_locations(
     return locations_of(db, user.producer_id)  # type: ignore[arg-type]
 
 
+def create_owner_location(
+    db: Session,
+    user: User,
+    data: ProducerLocationCreate,
+    background_tasks: BackgroundTasks,
+    text_checked: bool = False,
+) -> ProducerLocation:
+    """POST /producers/me/locations, end to end, so the owner MCP tool
+    (services/mcp_owner_places.py) adds a place through the same checks (refs
+    MEH-2109, 27/12/2026). `text_checked`: the tool ran check_location_text
+    already, before it took a lock."""
+    # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
+    # becomes primary re-derives Producer.city, which is an identity change the
+    # admin hears about when the business is already approved.
+    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    if not text_checked:
+        check_location_text(db, user, None, data.model_dump(), background_tasks)
+    loc = add_location(db, user.producer_id, data, background_tasks)  # type: ignore[arg-type]
+    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+    return loc
+
+
 @router.post("/locations", response_model=ProducerLocationOwnerOut, status_code=201)
 @limiter.limit("60/hour")
 def create_my_location(
@@ -630,22 +677,16 @@ def create_my_location(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProducerLocationOwnerOut | ProducerLocation:
-    # MEH-2073 chunk 2: snapshot before any mutation — adding a location that
-    # becomes primary re-derives Producer.city, which is an identity change the
-    # admin hears about when the business is already approved.
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    _check_location_text(db, user, None, data.model_dump(), background_tasks)
-    loc = add_location(db, user.producer_id, data)  # type: ignore[arg-type]
-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
-    return loc
+    return create_owner_location(db, user, data, background_tasks)
 
 
-def update_owner_location(
+def update_owner_location(  # noqa: PLR0913 — the PUT's inputs, plus text_checked
     db: Session,
     user: User,
     location_id: UUID,
     data: ProducerLocationUpdate,
     background_tasks: BackgroundTasks,
+    text_checked: bool = False,
 ) -> ProducerLocation:
     """PUT /producers/me/locations/{id}, end to end. Moved verbatim out of the
     route so the owner MCP tool (services/mcp_owner_hours.py) saves opening
@@ -658,9 +699,10 @@ def update_owner_location(
         db,
         loc,
         data,
-        check_text=lambda patch: _check_location_text(
-            db, user, loc, patch, background_tasks
-        ),
+        background_tasks,
+        check_text=None
+        if text_checked
+        else lambda patch: check_location_text(db, user, loc, patch, background_tasks),
     )
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
     return loc
@@ -681,6 +723,21 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
     return update_owner_location(db, user, location_id, data, background_tasks)
 
 
+def delete_owner_location(
+    db: Session, user: User, location_id: UUID, background_tasks: BackgroundTasks
+) -> None:
+    """DELETE /producers/me/locations/{id}, end to end (see
+    create_owner_location)."""
+    # MEH-2073 chunk 2: deleting the last remaining row is ALLOWED and leaves
+    # the business approved with no primary location — no pin on the map, and
+    # nothing to submit. Snapshot here so the post-commit check can see the
+    # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
+    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    remove_location(db, loc)
+    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+
+
 @router.delete("/locations/{location_id}", status_code=204)
 @limiter.limit("60/hour")  # MEH-3022
 def delete_my_location(
@@ -690,11 +747,4 @@ def delete_my_location(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> None:
-    # MEH-2073 chunk 2: deleting the last remaining row is ALLOWED and leaves
-    # the business approved with no primary location — no pin on the map, and
-    # nothing to submit. Snapshot here so the post-commit check can see the
-    # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
-    signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
-    loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
-    remove_location(db, loc)
-    _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]
+    delete_owner_location(db, user, location_id, background_tasks)

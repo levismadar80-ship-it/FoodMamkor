@@ -93,9 +93,10 @@ const supplyTimeoutMs = () =>
 /**
  * One supply read: the parsed body, or null on any failure.
  * @param {string} path
+ * @param {AbortSignal} [signal] the caller's own time limit
  * @returns {Promise<unknown>}
  */
-async function readSupply(path) {
+async function readSupply(path, signal) {
   if (performance.now() < (pausedUntil.get(path) ?? 0)) return null;
   try {
     // Short timeout, no retry: this read sits in front of each hub's
@@ -104,22 +105,24 @@ async function readSupply(path) {
     // a safe answer.
     const res = await serverFetch(
       `${API_URL}${path}`,
-      { next: { revalidate: 3600 } },
+      { next: { revalidate: 3600 }, signal },
       { timeoutMs: supplyTimeoutMs(), retries: 0 },
     );
     if (res.ok) return (await res.json()) ?? null;
     console.warn(`[listing-supply] ${path} answered ${res.status}; unknown for ${SUPPLY_PAUSE_MS / 1000}s`);
   } catch (error) {
+    // The caller ran out of time; that says nothing about the feed, so no pause.
+    if (signal?.aborted) return null;
     console.warn(`[listing-supply] ${path} failed (${error?.name ?? "error"}); unknown for ${SUPPLY_PAUSE_MS / 1000}s`);
   }
   pausedUntil.set(path, performance.now() + SUPPLY_PAUSE_MS);
   return null;
 }
 
-async function fetchCount(hubKey) {
+async function fetchCount(hubKey, signal) {
   const { enabled, endpoint } = HUBS[hubKey];
   if (enabled && !enabled()) return null;
-  const body = await readSupply(endpoint);
+  const body = await readSupply(endpoint, signal);
   return body === null ? null : countFromBody(hubKey, body);
 }
 
@@ -128,10 +131,13 @@ export function getHubCount(hubKey) {
   return fetchCount(hubKey);
 }
 
-/** @returns {Promise<{events: number|null, experiences: number|null, groupBuys: number|null, rescue: number|null}>} */
-export async function getAllHubCounts() {
+/**
+ * @param {{ signal?: AbortSignal }} [options] the caller's own time limit
+ * @returns {Promise<{events: number|null, experiences: number|null, groupBuys: number|null, rescue: number|null}>}
+ */
+export async function getAllHubCounts({ signal } = {}) {
   const keys = Object.keys(HUBS);
-  const counts = await Promise.all(keys.map(fetchCount));
+  const counts = await Promise.all(keys.map((key) => fetchCount(key, signal)));
   return /** @type {{events: number|null, experiences: number|null, groupBuys: number|null, rescue: number|null}} */ (
     Object.fromEntries(keys.map((k, i) => [k, counts[i]]))
   );
@@ -160,13 +166,15 @@ async function fetchUpcomingEventsCapped() {
  */
 export async function getNavSupply() {
   const rescueOn = HUBS.rescue.enabled();
-  const [eventsUpcoming, experiences, groupBuys, rescue] = await Promise.all([
+  const [eventsUpcoming, experiences, groupBuys, rescue, tab] = await Promise.all([
     fetchUpcomingEventsCapped(),
     fetchCount("experiences"),
     fetchCount("groupBuys"),
     rescueOn ? fetchCount("rescue") : Promise.resolve(0),
+    /** @type {Promise<{ shown?: unknown } | null>} */ (readSupply("/opportunities-tab")),
   ]);
-  return supplyFromCounts({ eventsUpcoming, experiences, groupBuys, rescue });
+  const opportunitiesTab = typeof tab?.shown === "boolean" ? tab.shown : null;
+  return { ...supplyFromCounts({ eventsUpcoming, experiences, groupBuys, rescue }), opportunitiesTab };
 }
 
 /** Sitemap rule: list a hub only when it is known to have at least one item. */

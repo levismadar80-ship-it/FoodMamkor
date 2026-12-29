@@ -104,7 +104,7 @@ class TestFundedNotificationDispatch:
             assert f"/producer/{producer.id}" in m["body"], m["body"]
         assert f"/producer/{producer.id}" not in owner_msg["body"]
 
-    def test_flap_around_threshold_is_told_once_and_never_again(
+    def test_flap_around_threshold_is_told_once_per_join(
         self, client, db, monkeypatch
     ):
         sends = self._capture_sends(monkeypatch)
@@ -162,8 +162,9 @@ class TestFundedNotificationDispatch:
             ]
         )
 
-        # A second flap: nothing to the participants (every stamp is one-way),
-        # and the business, which prepares by the count, hears both ways again.
+        # A second flap: nothing to b1, who stayed and heard it all. b2 joined
+        # anew, so she is told once that this order goes ahead (MEH-4467). The
+        # business, which prepares by the count, hears both ways again.
         after_one_flap = len(sends)
         client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(b2))
         again = client.post(
@@ -172,7 +173,9 @@ class TestFundedNotificationDispatch:
             headers=auth_header(b2),
         )
         assert again.json()["status"] == "funded"
-        assert [(m["to"], m["subject"]) for m in sends[after_one_flap:]] == to_business
+        assert sorted((m["to"], m["subject"]) for m in sends[after_one_flap:]) == (
+            sorted([("flap_b2@test.com", back), *to_business])
+        )
 
         db.expire_all()
         refreshed = db.query(GroupBuy).filter(GroupBuy.id == gb.id).first()

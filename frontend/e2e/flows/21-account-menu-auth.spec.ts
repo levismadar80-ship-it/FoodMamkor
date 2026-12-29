@@ -32,9 +32,9 @@ const isLocal = /localhost|127\.0\.0\.1/.test(baseURL);
 const skipReason = "auth storageState is provisioned against staging only (global-setup no-ops on localhost)";
 
 // The visible account trigger — Header UserMenu on desktop (hidden md:block),
-// BottomNav account tab on mobile (md:hidden). Both carry aria-label
-// "תפריט של {name}"; :visible resolves to the one shown at the current viewport.
-const accountTrigger = 'button[aria-label^="תפריט"]:visible';
+// BottomNav account tab on mobile (md:hidden). Both are named
+// "תפריט של {name}"; the role engine sees only the one shown at this viewport.
+const accountTrigger = "role=button[name=/^תפריט של /]";
 
 /**
  * MEH-4503: the whole panel is on the screen. toBeVisible() passes for a panel

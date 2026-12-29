@@ -3,7 +3,7 @@
 // not in the visible text, «not a party» is. Open: the full seller line and
 // the law line. The same control on the order page, after the order.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 import api from "@/lib/api";
 import NotAPartyLine from "@/components/public/NotAPartyLine";
 import SellerDetails from "@/components/public/SellerDetails";
-import { loadBagSeller, loadGroupBuySeller, loadSignupSeller } from "@/lib/seller-details";
+import { loadBagSeller, loadGroupBuySeller, loadOrderSeller, loadSignupSeller } from "@/lib/seller-details";
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 
@@ -49,7 +49,7 @@ describe("SellerDetails", () => {
     const details = screen.getByTestId("order-sheet-seller-details");
     expect(details).toBeVisible();
     expect(screen.getByTestId("order-sheet-seller-toggle").getAttribute("aria-expanded")).toBe("true");
-    expect(details.textContent).toBe(`המוכר: המאפייה של רותימס׳ עוסק / ת״ז ${NUMBER}רחובות${LAW}${he.directory.seller.law_source} (${he.a11y.new_window})`);
+    expect(details.textContent).toBe(`המוכר: המאפייה של רותימס׳ עוסק ${NUMBER}רחובות${LAW}${he.directory.seller.law_source} (${he.a11y.new_window})`);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     expect(details).not.toBeVisible();
   });
@@ -58,7 +58,7 @@ describe("SellerDetails", () => {
     wrap(<SellerDetails name="המאפייה של רותי" number={NUMBER} city=" " />);
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     expect(screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent).toBe(
-      `המוכר: המאפייה של רותימס׳ עוסק / ת״ז ${NUMBER}`,
+      `המוכר: המאפייה של רותימס׳ עוסק ${NUMBER}`,
     );
   });
 
@@ -67,7 +67,7 @@ describe("SellerDetails", () => {
     expect(screen.getByTestId("order-sheet-seller-toggle").textContent).toBe("פרטי המוכר");
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
     expect(screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent).toBe(
-      "המוכר: מאפייהמס׳ עוסק / ת״ז: עוד לא הוזןחיפה",
+      "המוכר: מאפייהמס׳ עוסק: עוד לא הוזןחיפה",
     );
   });
 });
@@ -92,7 +92,7 @@ describe("the buyer's order page", () => {
     const box = screen.getByTestId("order-seller");
     expect(visibleText(box)).not.toContain(NUMBER);
     fireEvent.click(screen.getByTestId("order-seller-toggle"));
-    expect(screen.getByTestId("order-seller-details").textContent).toContain(`המוכר: המאפייהמס׳ עוסק / ת״ז ${NUMBER}`);
+    expect(screen.getByTestId("order-seller-details").textContent).toContain(`המוכר: המאפייהמס׳ עוסק ${NUMBER}`);
   });
 
   it("an order with no number on file shows no seller block", () => {
@@ -122,10 +122,10 @@ describe("SellerDetails that load on opening", () => {
   it("asks for nothing until it is opened, once, and then shows the seller and the law", async () => {
     get.mockResolvedValue({ data: { name: "מאפיית שקד", number: NUMBER, city: "רחובות" } });
     bag();
-    expect(visibleText(screen.getByTestId("line"))).toBe(`את העסקה עושים ישירות מול מאפיית שקד. ${NOT_A_PARTY}פרטי המוכר`);
+    expect(visibleText(screen.getByTestId("line"))).toBe("העסקה היא מול מאפיית שקד, לא מול מהמקור.פרטי המוכר");
     expect(get).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("line-toggle"));
-    await waitFor(() => expect(details().textContent).toContain(`המוכר: מאפיית שקדמס׳ עוסק / ת״ז ${NUMBER}רחובות${LAW}`));
+    await waitFor(() => expect(details().textContent).toContain(`המוכר: מאפיית שקדמס׳ עוסק ${NUMBER}רחובות${LAW}`));
     fireEvent.click(screen.getByTestId("line-toggle"));
     fireEvent.click(screen.getByTestId("line-toggle"));
     expect(get.mock.calls).toEqual([["/rescue/offers/b1/seller"]]);
@@ -148,6 +148,27 @@ describe("SellerDetails that load on opening", () => {
     fireEvent.click(retry);
     await waitFor(() => expect(details().textContent).toContain(NUMBER));
     expect(screen.queryByTestId("line-error")).toBeNull();
+  });
+
+  // What the order form does: one instance per business (`key`), so a slow
+  // answer about the last business never fills the next one's panel.
+  it("another business while a read is on its way: the late answer is dropped", async () => {
+    let answerFirst = (/** @type {unknown} */ _value) => {};
+    get.mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }));
+    const form = (/** @type {string} */ id) => (
+      <NextIntlClientProvider locale="he" messages={he}>
+        <SellerDetails key={id} load={() => loadOrderSeller(id)} testId="line" />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(form("p1"));
+    fireEvent.click(screen.getByTestId("line-toggle"));
+    rerender(form("p2"));
+    get.mockResolvedValueOnce({ data: { name: "חוות הדס", number: null, city: null } });
+    fireEvent.click(screen.getByTestId("line-toggle"));
+    await waitFor(() => expect(details().textContent).toBe("המוכר: חוות הדס"));
+    await act(async () => answerFirst({ data: { name: "מאפיית שקד", number: NUMBER, city: null } }));
+    expect(details().textContent).toBe("המוכר: חוות הדס");
+    expect(get.mock.calls.flat()).toEqual(["/producers/p1/seller", "/producers/p2/seller"]);
   });
 
   it("each kind of sale reads its own address", async () => {

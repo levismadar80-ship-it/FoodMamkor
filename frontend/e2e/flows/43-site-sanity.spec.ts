@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { sweepPages } from "../sweep-pages";
 
 /**
  * Spec:     site-sanity (MEH-2493)
@@ -44,34 +45,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
  *           deterministic. Both projects (375 mobile, 1440 desktop) run it.
  */
 
-const ROUTES = [
-  "/about",
-  "/help",
-  "/help/cancel",
-  "/about/process",
-  "/about/why-local",
-  "/about/for-businesses",
-  "/about/for-businesses/guides",
-  "/about/for-businesses/guides/business-story",
-  "/about/for-businesses/guides/customer-messages",
-  "/about/for-businesses/guides/product-photography",
-  "/about/for-businesses/guides/asking-for-reviews",
-  "/about/for-businesses/guides/product-pricing",
-  "/about/for-businesses/guides/getting-found",
-  "/about/for-businesses/guides/seasonal-calendar",
-  "/about/for-businesses/guides/delivery-days",
-  "/about/for-businesses/guides/whatsapp-replies",
-  "/about/for-businesses/guides/events-workshops",
-  "/about/for-businesses/guides/getting-paid",
-  "/about/for-businesses/guides/self-check",
-  "/accessibility",
-  "/privacy",
-  "/terms",
-  "/join",
-  "/join/tools",
-  "/join/compare",
-  "/register/producer",
-];
+const ROUTES = sweepPages("type-and-overflow");
 
 // Faces allowed to render text in a Hebrew-bearing element: Rubik (the site's
 // type since MEH-3080, 15/12), and the older faces that the English lockup,

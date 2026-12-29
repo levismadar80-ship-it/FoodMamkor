@@ -9,7 +9,7 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn() } }));
 vi.mock("@phosphor-icons/react", async (importOriginal) => ({ ...(await importOriginal()), ArrowUp: () => <span />, ArrowDown: () => <span />, Trash: () => <span /> }));
 
 import api from "@/lib/api";
-import ProductVariantsField, { MAX_VARIANTS, bodyFrom, hasBadPrice, rowsFrom } from "@/components/dashboard/ProductVariantsField";
+import ProductVariantsField, { MAX_VARIANTS, bodyFrom, hasBadPrice, rowsAfterSave, rowsFrom, variantCostId } from "@/components/dashboard/ProductVariantsField";
 import { buildJsonLd } from "@/lib/seo";
 
 const S = "05000000-0000-4000-8000-000000000005";
@@ -56,6 +56,38 @@ describe("ProductVariantsField (MEH-3617)", () => {
     expect(second.seen).toEqual({ variants: stored });
   });
 
+  describe("what each option costs the owner", () => {
+    const one = { id: S, name: "קטנה", price_agorot: 4500, in_stock: true };
+    const costOf = (i) => screen.queryAllByLabelText(/^cost_label/)[i];
+
+    it("the admin's editor has no cost field and sends none", () => {
+      render(<ProductVariantsField productId={P} variants={[one]} onSaved={() => {}} />);
+      expect(costOf(0)).toBeUndefined();
+      fireEvent.click(screen.getByTestId("product-variant-save"));
+      expect(api.put.mock.calls[0][1].variants[0]).not.toHaveProperty("cost_agorot");
+    });
+
+    it("the owner's: saved in agorot, blank clears it, and the profit shows as she types", () => {
+      render(<ProductVariantsField productId={P} variants={[{ ...one, cost_agorot: 1250 }, { id: L, name: "גדולה", price_agorot: null, cost_agorot: null, in_stock: true }]} withCost productPrice={7000} onSaved={() => {}} />);
+      expect(costOf(0).value).toBe("12.50");
+      expect([0, 1].map((i) => costOf(i).id)).toEqual([S, L].map((id) => variantCostId(P, id))); // the reminder jumps to it by id
+      expect(screen.getAllByTestId("option-left")).toHaveLength(1);
+      fireEvent.change(costOf(1), { target: { value: "70" } }); // sold at the product's price
+      expect(screen.getByTestId("option-loss").textContent).toBe("cost_nothing");
+      fireEvent.change(costOf(0), { target: { value: "" } });
+      fireEvent.click(screen.getByTestId("product-variant-save"));
+      expect(api.put.mock.calls[0][1].variants.map((v) => v.cost_agorot)).toEqual([null, 7000]);
+    });
+
+    it("a cost that is not a number is not sent", () => {
+      render(<ProductVariantsField productId={P} variants={[one]} withCost onSaved={() => {}} />);
+      fireEvent.change(costOf(0), { target: { value: "abc" } });
+      fireEvent.click(screen.getByTestId("product-variant-save"));
+      expect(api.put).not.toHaveBeenCalled();
+      expect(screen.getByText("cost_invalid")).toBeTruthy();
+    });
+  });
+
   it("many: moves a row down and keeps the ids", () => {
     const variants = [
       { id: S, name: "קטנה", price_agorot: null, in_stock: true },
@@ -95,6 +127,24 @@ describe("ProductVariantsField (MEH-3617)", () => {
     render(<ProductVariantsField productId={P} variants={variants} onSaved={() => {}} />);
     expect(screen.queryByTestId("product-variant-add")).toBeNull();
     expect(screen.getByTestId("product-variant-cap")).toBeTruthy();
+  });
+
+  // MEH-4467 (R7): she typed while the save was on its way.
+  it("after a save, rows typed meanwhile stay, and a new row sent gets its stored id", () => {
+    const sent = [{ key: "new-1", id: null, name: "קטנה", price: "45", in_stock: true }];
+    const now = [{ ...sent[0], name: "קטנה מאוד" }, { key: "new-2", id: null, name: "", price: "", in_stock: true }];
+    const stored = [{ id: S, name: "קטנה", price_agorot: 4500, in_stock: true }];
+    expect(rowsAfterSave(now, { sent, stored })).toEqual([{ ...now[0], id: S }, now[1]]);
+    expect(rowsAfterSave(sent, { sent, stored })).toEqual(rowsFrom(stored));
+  });
+
+  // MEH-4467: another window added a size during her save: the stored list
+  // wins, or her next save would delete that size with no conflict.
+  it("after a save that came back with a size she never saw, the stored rows win", () => {
+    const sent = [{ key: "new-1", id: null, name: "קטנה", price: "45", in_stock: true }];
+    const now = [{ ...sent[0], name: "קטנה מאוד" }];
+    const stored = [{ id: S, name: "קטנה", price_agorot: 4500, in_stock: true }, { id: L, name: "גדולה", price_agorot: 9000, in_stock: true }];
+    expect(rowsAfterSave(now, { sent, stored })).toEqual(rowsFrom(stored));
   });
 
   it("bodyFrom drops a blank row; an empty price is null", () => {

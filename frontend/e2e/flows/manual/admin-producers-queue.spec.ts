@@ -1,12 +1,8 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
 import { signInAs } from "../_real-session";
-// The colour map the chips are painted from, imported rather than remembered (the
-// MEH-2168 lesson flows/33 records). Plain-JS module, no .d.ts — same import
-// flows/33 carries; the expect-error keeps this file at zero e2e-tsc errors.
 import fs from "node:fs";
 import path from "node:path";
-// @ts-expect-error TS7016 — untyped JS module
 import { PRODUCER_STATUS_COLORS, UNKNOWN_STATUS_COLOR } from "../../../lib/producer-status.js";
 
 // MEH-3170: the status labels moved from lib/producer-status.js to
@@ -354,7 +350,11 @@ test.describe("approvals queue — status chips", () => {
       await openQueue(page);
       const chip = rowOf(page, name).getByText(PRODUCER_STATUS_LABELS[status], { exact: true });
       await expect(chip).toBeVisible();
-      for (const token of classTokens(PRODUCER_STATUS_COLORS[status])) {
+      // MEH-4467: most rows are approved, so that state is plain text and only
+      // the others keep a coloured pill (AdminProducersTable.jsx StatusBadge).
+      const look = status === "approved" ? "text-fg-muted" : PRODUCER_STATUS_COLORS[status];
+      await expect(chip).toHaveCSS("border-top-left-radius", status === "approved" ? "0px" : /[1-9]/);
+      for (const token of classTokens(look)) {
         await expect(chip).toHaveClass(new RegExp(`(^|\\s)${token.replace("/", "\\/")}(\\s|$)`));
       }
       await expect(rowOf(page, name).getByText(status, { exact: true })).toHaveCount(0);

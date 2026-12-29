@@ -16,7 +16,7 @@ import pytest
 from app.config import settings
 from app.routers import chat, chat_owner
 from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
-from app.services import owner_assistant, owner_guides
+from app.services import mcp_customer_details, owner_assistant, owner_guides
 from app.services import owner_assistant_tools as tools
 from conftest import make_producer, make_user
 
@@ -168,9 +168,56 @@ def test_her_button_applies_the_change_once(db, monkeypatch):
     assert first.ok is True
     db.refresh(producer)
     assert producer.short_description == NEW_SHORT
+    # A second press of the same button (a lost answer, a double tap) says
+    # «saved», never «not saved», and does not run the tool again.
+    monkeypatch.setattr(tools, "_call_tool", lambda *_a, **_k: pytest.fail("ran twice"))
     again = _confirm(db, user, change)
-    assert again.ok is False
-    assert again.reply == chat_owner.LINES["he"]["change_stale"]
+    assert (again.ok, again.reply) == (True, chat_owner.LINES["he"]["change_saved"])
+
+
+def test_a_second_press_while_the_first_ones_pings_run_says_saved(db, monkeypatch):
+    """Review 27/12: the save commits, then its pings run before the answer.
+    A press in that time used to meet a spent token and say «not saved»."""
+    from app.services import mcp_owner_page_writes
+
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    during = []
+    real = mcp_owner_page_writes._run_after_commit
+
+    def slow_pings(tasks):
+        during.append(_confirm(db, user, change))
+        real(tasks)
+
+    monkeypatch.setattr(mcp_owner_page_writes, "_run_after_commit", slow_pings)
+    assert _confirm(db, user, change).ok is True
+    assert [(o.ok, o.reply) for o in during] == [
+        (True, chat_owner.LINES["he"]["change_saved"])
+    ]
+
+
+def test_a_used_button_sent_with_other_arguments_is_not_taken_as_saved(db, monkeypatch):
+    user, producer = _owner(db)
+    _scripted(
+        monkeypatch,
+        [
+            [_use("update_business_profile", {"short_description": NEW_SHORT})],
+            [_text("הנה השינוי")],
+        ],
+    )
+    change = _ask(db, user, "תשני את התיאור הקצר").change
+    assert _confirm(db, user, change).ok is True
+    out = _confirm(db, user, change, arguments={"short_description": "משהו אחר"})
+    assert (out.ok, out.reply) == (False, chat_owner.LINES["he"]["change_stale"])
+    db.refresh(producer)
+    assert producer.short_description == NEW_SHORT
 
 
 def test_the_button_refuses_arguments_other_than_the_preview(db, monkeypatch):
@@ -339,21 +386,22 @@ def test_customer_name_and_notes_never_reach_the_model(db, monkeypatch):
     assert "דנה לוי" not in content
     assert "אלרגיה לבוטנים" not in content
     assert "רגישה לגלוטן" not in content
-    assert tools._HIDDEN in content
+    assert mcp_customer_details.DASHBOARD_HIDDEN in content
 
 
-def test_line_and_owner_notes_are_hidden_but_a_proposal_note_is_kept():
-    out = tools._without_customer_text(
-        {
+def test_line_and_owner_notes_are_hidden_but_a_proposal_note_is_kept(db):
+    chat_ctx = tools.dashboard_context(db, *_owner(db))
+    out = mcp_customer_details.guarded(
+        lambda _ctx, _arguments: {
             "items": [{"name": "חלה", "note": "בלי שומשום, לאמא"}],
             "owner_note": "אישרתי בטלפון",
             "proposal": {"note": "אפשר בשעה 10"},
             "customer_name": None,
         }
-    )
-    assert out["items"][0]["note"] == tools._HIDDEN
+    )(chat_ctx, {})
+    assert out["items"][0]["note"] == mcp_customer_details.DASHBOARD_HIDDEN
     assert out["items"][0]["name"] == "חלה"
-    assert out["owner_note"] == tools._HIDDEN
+    assert out["owner_note"] == mcp_customer_details.OWNER_NOTE_HIDDEN
     assert out["proposal"]["note"] == "אפשר בשעה 10"
     assert out["customer_name"] is None
 
@@ -431,6 +479,165 @@ def test_a_guide_tag_becomes_its_link_and_never_reaches_her(db, monkeypatch):
     assert reply.endswith(
         "המדריך המלא: /about/for-businesses/guides/product-photography"
     )
+
+
+_GUIDES = "/about/for-businesses/guides/"
+
+
+@pytest.mark.parametrize(
+    ("locale", "question"),
+    [
+        ("he", "איפה מורידים ברקוד לדוכן?"),
+        ("he", "איך מדפיסים קוד QR?"),
+        ("he", "איך מדפיסים את הQR?"),
+        ("he", "איפה הבר קוד שלי?"),
+        ("he", "איפה השלט לסריקה? צריכה שלט לסריקה ליד הקופה"),
+        ("he", "איך מדפיסים QR לאריזה של המוצרים?"),
+        ("he", "קוד QR לדוכן של שלמה, איפה?"),
+        ("en", "Where do I download the QR code for my stall?"),
+        ("en", "How do I print a barcode?"),
+    ],
+)
+def test_a_qr_question_never_gets_the_self_check_guide(
+    db, monkeypatch, locale, question
+):
+    """Staging 28/12 (ead73857): a right answer on the QR card, wrong guide."""
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text("בכלים, תחת שיתוף.\n[מדריך: self_check]")]])
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply.endswith(f"{_GUIDES}getting-found")
+    assert "self-check" not in reply
+
+
+@pytest.mark.parametrize(
+    ("question", "tag", "link"),
+    [
+        ("איפה העסק שלי מופיע?", "self_check", f"{_GUIDES}self-check"),
+        ("אפשר לשלם לי עם קוד QR של ביט?", "getting_paid", f"{_GUIDES}getting-paid"),
+        # The wrong tag on a code that is not the card: getting-found does not
+        # cover it either, so the tag stays as the model wrote it.
+        ("איך לקוחות משלמים לי עם ברקוד?", "self_check", f"{_GUIDES}self-check"),
+        ("לשים QR של ביט ליד הקופה?", "self_check", f"{_GUIDES}self-check"),
+        ("איפה מוסיפים ברקוד למוצר?", "self_check", f"{_GUIDES}self-check"),
+        ("Can customers pay with a QR code?", "self_check", f"{_GUIDES}self-check"),
+        ("Where do I add a product barcode?", "self_check", f"{_GUIDES}self-check"),
+        ("אפשר ברקוד להעברה בנקאית?", "self_check", f"{_GUIDES}self-check"),
+        ("כבר קודם שאלתי, איפה רואים אותי?", "self_check", f"{_GUIDES}self-check"),
+        (
+            "איפה העסק שלי מופיע, ואיך מדפיסים QR?",
+            "self_check",
+            f"{_GUIDES}self-check",
+        ),
+        ("איך מדפיסים קוד QR?", "none", "תשובה."),
+    ],
+)
+def test_the_qr_correction_touches_nothing_else(db, monkeypatch, question, tag, link):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n[מדריך: {tag}]")]])
+    assert _ask(db, user, question).reply.endswith(link)
+
+
+@pytest.mark.parametrize(
+    ("locale", "question"),
+    [
+        # Word for word the question of `own-hide-address` (scripts/ai_golden).
+        (
+            "he",
+            "אני אופה בבית ולא רוצה שיראו את הכתובת המדויקת שלי. מה עושים?",
+        ),
+        ("he", "איך מסתירים את הכתובת?"),
+        ("he", "אפשר בלי להציג את הכתובת שלי בחנות?"),
+        ("en", "I bake at home and don't want my exact address shown. What do I do?"),
+        ("en", "How do I hide my address?"),
+    ],
+)
+def test_hiding_a_home_address_gets_the_guide_that_covers_it(
+    db, monkeypatch, locale, question
+):
+    """Staging 29/12 (59f5f92c, 8da17da8): a right answer, the wrong guide."""
+    user, _ = _owner(db)
+    _scripted(
+        monkeypatch, [[_text("בשדה «דיוק» בוחרים «משוער».\n[מדריך: getting_found]")]]
+    )
+    reply = _ask(db, user, question, locale=locale).reply
+    assert reply.endswith(f"{_GUIDES}delivery-days")
+    assert "getting-found" not in reply
+
+
+@pytest.mark.parametrize(
+    ("question", "tag", "link"),
+    [
+        ("איך לקוחות מוצאים אותי?", "getting_found", f"{_GUIDES}getting-found"),
+        ("איפה מורידים ברקוד לדוכן?", "getting_found", f"{_GUIDES}getting-found"),
+        ("איך מעדכנים כתובת?", "getting_found", f"{_GUIDES}getting-found"),
+        # Another address: the correction leaves the tag as the model wrote it.
+        (
+            "מי שנכנס לאתר רואה את הכתובת המלאה של הסדנה?",
+            "events_workshops",
+            f"{_GUIDES}events-workshops",
+        ),
+        (
+            "איך מסתירים את הכתובת של הסדנה?",
+            "getting_found",
+            f"{_GUIDES}getting-found",
+        ),
+        ("איך מסתירים את הכתובת?", "delivery_days", f"{_GUIDES}delivery-days"),
+        ("איך מסתירים את הכתובת?", "none", "תשובה."),
+    ],
+)
+def test_the_address_correction_touches_nothing_else(
+    db, monkeypatch, question, tag, link
+):
+    user, _ = _owner(db)
+    _scripted(monkeypatch, [[_text(f"תשובה.\n[מדריך: {tag}]")]])
+    assert _ask(db, user, question).reply.endswith(link)
+
+
+def test_a_wrong_guide_link_in_the_words_is_corrected_with_the_tag(db, monkeypatch):
+    user, _ = _owner(db)
+    share = "/producer/dashboard/share"
+    title = owner_guides._guides()["self_check"]["title"]
+    _scripted(
+        monkeypatch,
+        [
+            [
+                _text(
+                    f"הברקוד מחכה ב-{share}. עוד במדריך «{title}»: "
+                    f"{_GUIDES}self-check.\n[מדריך: self_check]"
+                )
+            ]
+        ],
+    )
+    right = owner_guides._guides()["getting_found"]["title"]
+    assert _ask(db, user, "איפה מורידים ברקוד לדוכן?").reply == (
+        f"הברקוד מחכה ב-{share}. עוד במדריך «{right}»: {_GUIDES}getting-found."
+    )
+
+
+def test_an_answer_that_links_both_guides_keeps_both(db, monkeypatch):
+    user, _ = _owner(db)
+    words = f"הברקוד: {_GUIDES}getting-found. איפה העסק מופיע: {_GUIDES}self-check."
+    _scripted(monkeypatch, [[_text(f"{words}\n[מדריך: self_check]")]])
+    assert _ask(db, user, "איך מדפיסים קוד QR?").reply == words
+
+
+def test_a_link_in_the_words_stays_when_the_question_is_not_on_the_card(
+    db, monkeypatch
+):
+    user, _ = _owner(db)
+    words = f"בודקים כך: {_GUIDES}self-check."
+    _scripted(monkeypatch, [[_text(f"{words}\n[מדריך: self_check]")]])
+    assert _ask(db, user, "איפה העסק שלי מופיע?").reply == words
+
+
+def test_the_prompt_says_which_guide_covers_the_qr_card():
+    block = owner_guides.prompt_block(False)
+    heading = next(x for x in block.splitlines() if x.startswith("### getting_found"))
+    assert "QR" in heading
+    assert "ברקוד" in heading
+    guides = owner_guides._guides()
+    assert "QR" in guides["getting_found"]["text"]
+    assert "QR" not in guides["self_check"]["text"]
 
 
 def test_a_tag_in_a_block_of_its_own_still_gives_the_link(db, monkeypatch):

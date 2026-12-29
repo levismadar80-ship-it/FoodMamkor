@@ -89,9 +89,15 @@ type Known = { page: RegExp; side: "phone" | "desktop" | "both"; label: RegExp; 
 /** Intended differences. A new difference gets a fix, or a row that says why. */
 const KNOWN: readonly Known[] = [
   {
+    page: /^\/(producers)?$/,
+    side: "phone",
+    label: /^(בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
+    reason: "Not a filter: how many cards stand in a row, which only a phone has to choose (BusinessListBar.jsx).",
+  },
+  {
     page: /^\/$/,
     side: "phone",
-    label: /^כל הקטגוריות$/,
+    label: /^הכול$/,
     reason:
       "The reset chip of home's phone category row. Desktop shows the whole catalog until a category tile is picked, so it has nothing to reset (ADR-046 row 5).",
   },
@@ -115,6 +121,13 @@ const KNOWN: readonly Known[] = [
     label: /^(משלוח|איסוף עצמי)$/,
     reason:
       "/map keeps its phone row below lg (768): the same shortcut chips as the phone rail. From lg the desktop shell picks them in the city dialog.",
+  },
+  {
+    page: /^\/(events|experiences)$/,
+    side: "desktop",
+    label: /^רשימה$/,
+    reason:
+      "The view already on screen. The phone has one button, named for the other view (Sapir 28/12/2026); it reads «רשימה» once the calendar is open (spec 08).",
   },
 ];
 
@@ -155,7 +168,7 @@ async function choicesIn(page: Page, root: string): Promise<string[]> {
     const out = new Set<string>();
     for (const root of document.querySelectorAll(rootSel)) {
       const sel =
-        "[aria-pressed], [role=tab], [role=radio], [role=checkbox], [role=switch], input[type=checkbox], input[type=radio], [data-key]";
+        "[aria-pressed], [role=tab], [role=radio], [role=checkbox], [role=switch], input[type=checkbox], input[type=radio], [data-key], [data-testid=events-view-other]";
       for (const el of root.querySelectorAll<HTMLElement>(sel)) {
         if (el.closest("[aria-hidden='true'], .leaflet-container")) continue;
         // «מיון» is not a filter; where it sits and its options have their own test below.
@@ -234,6 +247,9 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
       // every choice, then dropped the ones that leave nothing). The first
       // choices it shows are its final ones.
       await expect(page.locator(`${SHEET} [data-testid="filter-sheet-choices-pending"]`)).toHaveCount(0);
+      // The panel fades in from opacity 0, and choicesIn skips what is fully
+      // transparent: a read on the very first frame found no choices at all.
+      await expect(page.locator(SHEET)).not.toHaveCSS("opacity", "0");
       const first = await choicesIn(page, SHEET);
       sheet = await stableChoices(page, SHEET);
       if (COUNTED.includes(route)) {
@@ -318,6 +334,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
           if (!NO_BAR[route]?.(width)) expect(rows.length, `${route} @${width}: a DiscoveryBar is painted`).toBeGreaterThan(0);
           for (const bar of rows) {
+            expect(bar.slots.length, `${route} @${width} ${bar.id}: a painted bar holds its controls`).toBeGreaterThan(0);
             const mids = bar.slots.map((s) => s.mid);
             const spread = Math.max(...mids) - Math.min(...mids);
             expect(spread, `${route} @${width} ${bar.id}: slots ${JSON.stringify(bar.slots)} stand in one row`).toBeLessThanOrEqual(ROW_PX);
@@ -391,7 +408,8 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                 id: bar.dataset.testid || "(bar)",
                 controls: [
                   bar.querySelector<HTMLElement>(':is([data-discovery-slot="chipRow"], [data-testid="producers-category-row"]) [aria-pressed]'),
-                  // The end slot too («רשימה / לוח שנה»): left out until 23/12, so it
+                  bar.querySelector<HTMLElement>("[data-testid=events-view-other]"),
+                  // The end slot too («רשימה / לוח שנה» stood there): left out until 23/12, so it
                   // stood 46px high beside 38px chips and this test was green.
                   bar.querySelector<HTMLElement>('[data-discovery-slot="end"] :is([role=tablist], button)'),
                 ]
@@ -570,15 +588,20 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await trigger.click();
         const panel = page.locator(SHEET);
         await expect(panel).toBeVisible();
+        // Empty choices can look stable while the count request is pending.
+        await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+        await expect(panel.locator("h3:visible").first()).toBeVisible();
         await stableChoices(page, SHEET);
         const size = await panel.evaluate((el) => ({
           // The whole panel as if nothing in it were scrolled away: only its body scrolls.
           height: (el as HTMLElement).offsetHeight + [...el.querySelectorAll('[data-testid="filter-sheet-body"]')]
             .reduce((hidden, body) => hidden + body.scrollHeight - body.clientHeight, 0),
-          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility()).length,
+          // Topics that stand open. A folded one is a single row (Sapir 28/12),
+          // and the height below still counts it.
+          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility() && !h.querySelector('[aria-expanded="false"]')).length,
         }));
         expect(size.groups, `${route}: the panel names its groups in h3`).toBeGreaterThan(0);
-        expect(size.groups, `${route}: groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
+        expect(size.groups, `${route}: open groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
         expect(size.height, `${route}: height of the panel's content`).toBeLessThanOrEqual(PANEL_MAX_PX);
         await expect(panel.getByTestId("filter-sheet-apply-footer"), `${route}: the button counts`).toContainText(/\d|אחד|אחת|שני|שתי/);
       } finally {
@@ -604,7 +627,10 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await expect(panel).toBeVisible();
       // The choices scroll; the panel's title and buttons stay (26/12).
       const body = panel.getByTestId("filter-sheet-body");
-      // On a window this low the open panel first moves the page to make room.
+      // Wait for real content and a scrollable body before sending the wheel.
+      await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+      await expect.poll(() => body.evaluate((el) => el.scrollHeight - el.clientHeight),
+        { message: "the choices have more than 50px to scroll" }).toBeGreaterThan(50);
       let start = -1;
       await expect.poll(async () => {
         const now = await page.evaluate(() => Math.round(scrollY));
@@ -619,6 +645,37 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       await expect.poll(() => body.evaluate((el) => el.scrollTop), { message: "the panel's choices scrolled" }).toBeGreaterThan(50);
       expect(await page.evaluate(() => Math.round(scrollY)), "the page stayed").toBe(start);
     } finally {
+      await ctx.close();
+    }
+  });
+
+  // 27/12: opened before its counts came, the panel took the focus and the
+  // browser scrolled the page to it. Held on purpose, so no fast server hides it.
+  test("a desktop «סינון» that waits for its counts never moves the page", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 500 } });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    try {
+      const page = await ctx.newPage();
+      await page.route(/[?&]facets=true/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto("/producers");
+      const trigger = page.locator('[data-testid="header-filters-button"]:visible');
+      await hydrated(trigger, "«סינון»");
+      await expect(trigger).toBeInViewport();
+      await trigger.click();
+      const panel = page.locator(SHEET);
+      await expect(panel).toBeFocused();
+      const top = () => page.evaluate(() => Math.round(scrollY));
+      expect(await top(), "the page while the panel waits").toBe(0);
+      release();
+      await expect(panel.getByTestId("filter-sheet-choices-pending")).toHaveCount(0);
+      await expect(panel).not.toBeFocused();
+      expect(await top(), "the page once the choices are in").toBe(0);
+    } finally {
+      release();
       await ctx.close();
     }
   });

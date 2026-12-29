@@ -83,7 +83,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
     <>
     <ExternalLink
       href={isPreview ? undefined : href}
-      {...(isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {})}
+      {...(isPreview ? { role: "link", "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {})}
       // MEH-2999: the button records its own click, every channel, so no
       // mount site can forget it again (the recipe page recorded nothing,
       // and a non-WhatsApp primary never unlocked the review form).
@@ -105,7 +105,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
       data-testid="primary-contact-button"
       data-inline-cta=""
       data-method={method}
-      className={quiet ? QUIET_ROW_CTA : `flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl transition font-semibold mb-2.5 focus-visible:ring-2 ${variant.className}`}
+      className={quiet ? QUIET_ROW_CTA : `${variant.className} w-full text-center mb-2.5`}
     >
       {quiet ? (
         <span className={`shrink-0 ${method === "whatsapp" ? "text-whatsapp" : "text-primary"}`}>

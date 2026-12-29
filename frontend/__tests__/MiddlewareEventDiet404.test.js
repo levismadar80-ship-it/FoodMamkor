@@ -65,12 +65,12 @@ describe("/events/<id> (MEH-2706)", () => {
     backend({ status: 404 });
     expect(wasNotFound(await middleware(requestFor("/en/events/00000000-0000-0000-0000-000000000000")))).toBe(true);
   });
-  it("?preview=1 does not skip the check — the events page has no preview branch", async () => {
+  it("an owner preview (?preview=1) is left to the page (MEH-4316)", async () => {
     backend({ status: 404 });
     const req = requestFor(EVENT);
     req.nextUrl.searchParams = new URLSearchParams("preview=1");
-    expect(wasNotFound(await middleware(req))).toBe(true);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(wasNotFound(await middleware(req))).toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
   it("control: existing event passes through", async () => {
     backend({ status: 200 });

@@ -1,7 +1,5 @@
 import type { Page } from "@playwright/test";
-// @ts-expect-error TS7016 — untyped JS module
 import { israelToday } from "../../lib/israel-date";
-// @ts-expect-error TS7016 — untyped JS module
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "../../lib/event-categories";
 
 /**

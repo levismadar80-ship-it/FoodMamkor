@@ -401,6 +401,15 @@ class TestPublicRead:
         assert resp.status_code == 200
         assert resp.json()["id"] == str(recipe.id)
 
+    def test_reviewer_note_is_not_public(self, client, db):
+        # MEH-4467: what the reviewer wrote to the owner stays with her.
+        producer, recipe = self._setup(db)
+        recipe.moderation_notes = "note to the owner"
+        db.commit()
+        base = f"/producers/{producer.slug}/recipes"
+        assert client.get(base).json()[0]["moderation_notes"] is None
+        assert client.get(f"{base}/{recipe.id}").json()["moderation_notes"] is None
+
     def test_detail_unpublished_404(self, client, db):
         producer, recipe = self._setup(db, published=False)
         resp = client.get(f"/producers/{producer.slug}/recipes/{recipe.id}")

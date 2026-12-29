@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, renderHook, act } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import HomeFilterPanel from "@/app/[locale]/home/HomeFilterPanel";
+import { showReal } from "./helpers/real-dynamic";
 import { useHomePage } from "@/lib/use-home-page";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
@@ -31,6 +33,10 @@ import api from "@/lib/api";
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
+// The panel's code loads when it is opened; here it is there at once.
+vi.mock("next/dynamic", async () => ({ default: (await import("./helpers/real-dynamic")).realDynamic() }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
+showReal({ HomeFilterPanel });
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/lib/use-chip-copy", async () => (await import("./helpers/he-chip-copy")).chipCopyMock);

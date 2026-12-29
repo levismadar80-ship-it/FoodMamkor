@@ -15,7 +15,7 @@
 **מהמקור הוא מגזין, לא marketplace.**
 
 - Brand voice: עברית RTL, נקבה, "בית עסק" (לא "יצרן")
-- Brand locks: `#2e6853` primary · `#F5F0E8` bg · `#8B6914` gold
+- Brand locks: `#2e6853` primary · `#FBF8F2` bg · `#8B6914` gold
 - Fonts: Frank Ruhl Libre 900 · DM Sans · Cormorant italic
 - Stack: Next.js + FastAPI + PostgreSQL + Cloudinary + Leaflet
 

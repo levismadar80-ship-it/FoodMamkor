@@ -2,7 +2,8 @@
 "use client";
 
 import { useState } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -278,7 +279,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
           ≥44×44 hit area (§V). MEH-938: CaretRight + rtl:rotate-180 = forward in he.
           MEH-1296: border-s hairline divider separates it from the text; softer
           CaretRight glyph. Recolors to the pin color when selected (🔒 §1). */}
-      <Link
+      <BusinessLink
         href={baseHref}
         onClick={(e) => e.stopPropagation()}
         aria-label={t("full_profile")}
@@ -287,7 +288,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
         style={active ? catInk(categoryInk) : undefined}
       >
         <CaretRight size={18} weight="regular" aria-hidden="true" className="rtl:rotate-180" />
-      </Link>
+      </BusinessLink>
     </article>
   );
 }

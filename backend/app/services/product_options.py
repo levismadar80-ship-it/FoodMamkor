@@ -24,6 +24,7 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail, detail_text
 from app.limits import enforce_cap
 from app.models.catalog import (
     Product,
@@ -40,15 +41,22 @@ from app.schemas.product_options import (
     ProductOptionGroupIn,
     ProductOptionIn,
 )
+from app.services.owner_products import mark_owner_edits
 from app.services.edit_conflict import (  # MEH-3625
     OPTION_GROUP_LINKED,
     merge_with_newer,
 )
 
 # Hebrew for the buyer and the owner (routers/CLAUDE.md: detail= in Hebrew).
-OPTION_REQUIRED_DETAIL = "צריך לבחור בתוספות של המנה"
-OPTION_GONE_DETAIL = "תוספת שנבחרה כבר לא זמינה. צריך לעדכן את ההזמנה"
-OPTION_TOO_MANY_DETAIL = "נבחרו יותר תוספות ממה שאפשר במנה הזאת"
+OPTION_REQUIRED_DETAIL = api_error_detail(
+    "order_option_required", "צריך לבחור תוספות למנה"
+)
+OPTION_GONE_DETAIL = api_error_detail(
+    "order_option_gone", "תוספת שנבחרה כבר לא זמינה. צריך לעדכן את ההזמנה"
+)
+OPTION_TOO_MANY_DETAIL = api_error_detail(
+    "order_option_too_many", "נבחרו יותר תוספות ממה שאפשר במנה הזאת"
+)
 GROUP_NOT_FOUND_DETAIL = "קבוצת התוספות לא נמצאה"
 OPTION_NOT_FOUND_DETAIL = "התוספת לא נמצאה"
 PRODUCT_NOT_FOUND_DETAIL = "המוצר לא נמצא"
@@ -58,8 +66,8 @@ TOO_MANY_REQUIRED_DETAIL = (
 
 
 class OptionRefused(Exception):
-    def __init__(self, detail: str, status_code: int) -> None:
-        super().__init__(detail)
+    def __init__(self, detail: str | dict[str, Any], status_code: int) -> None:
+        super().__init__(detail_text(detail))
         self.detail = detail
         self.status_code = status_code
 
@@ -415,6 +423,8 @@ def mark_order_sold_out(
             .all()
         )
         for row in rows:
+            # MEH-4467: the owner's «אזל», so a sheet sync does not undo it.
+            mark_owner_edits(row, {"in_stock": False})
             row.in_stock = False  # type: ignore[assignment]
     picked = {
         str(o.get("id"))
@@ -483,7 +493,9 @@ def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]
             Product.is_draft.is_(False),
         )
         .order_by(Product.id)
-        .with_for_update(of=Product)
+        # key_share: an order line being added to one of them does not wait
+        # for this lock, nor deadlock with it.
+        .with_for_update(of=Product, key_share=True)
         .all()
     )
     return {p.id for p in rows}  # type: ignore[misc]

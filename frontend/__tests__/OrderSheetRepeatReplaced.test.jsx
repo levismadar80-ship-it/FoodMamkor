@@ -24,10 +24,10 @@ const product = { id: BREAD, name: "חלה", image_url: null, price_min_agorot: 
 const slot = { start: "2026-11-20T08:00:00Z", end: "2026-11-20T08:00:00Z", fulfilment: "pickup", alcohol_ok: true, location_id: null, zone_name: null };
 const menu = { producer_id: "a", min_order_agorot: null, cancel_cutoff_hours: 12, lead_time_hours: 0, business_id_number: "512345678", products: [product], pickup_points: [], slots: [slot] };
 
-const open = () =>
+const open = (over = {}) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheet producer={{ id: "a", locations: [], delivery_areas: [] }} menu={menu} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+      <OrderSheet producer={{ id: "a", locations: [], delivery_areas: [] }} menu={{ ...menu, ...over }} picks={{ [BREAD]: 1 }} onClose={() => {}} />
     </NextIntlClientProvider>,
   );
 const box = () => screen.getByRole("checkbox", { name: he.order_repeat.sheet_label });
@@ -74,6 +74,12 @@ describe("the order that replaces a weekly one", () => {
     auth.user = null;
     open();
     expect(screen.queryByRole("checkbox", { name: he.order_repeat.sheet_label })).toBeNull();
+  });
+
+  // MEH-4467: next week's order would always be made too late; the server refuses it.
+  it.each([[168, false], [144, true]])("the business asks for %i hours' notice: a box to tick is %s", (hours, shown) => {
+    open({ lead_time_hours: hours });
+    expect(screen.queryByRole("checkbox", { name: he.order_repeat.sheet_label }) !== null).toBe(shown);
   });
 
   it("an order the owner adds: not a weekly one", () => {

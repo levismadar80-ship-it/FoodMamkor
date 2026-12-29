@@ -10,7 +10,7 @@
  * formula guard in csvCell → the injection case goes red; drop the BOM → the
  * CSV case goes red.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -19,7 +19,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 import api from "@/lib/api";
 import OrderCustomersCard, { FIRST_ROWS } from "@/components/dashboard/orders/OrderCustomersCard";
-import { csvCell, customersCsv } from "@/lib/order-customers";
+import { LAPSED_DAYS, csvCell, customersCsv, lapsedCustomers } from "@/lib/order-customers";
 
 const customer = (i, over = {}) => ({
   name: `לקוח ${i}`,
@@ -37,6 +37,61 @@ function renderCard(rows) {
     </NextIntlClientProvider>,
   );
 }
+
+const DAY_MS = 86_400_000;
+const daysAgo = (days) => new Date(Date.now() - days * DAY_MS).toISOString();
+const lapsedOne = (i, over = {}) => customer(i, { order_count: 3, last_order_at: daysAgo(90), ...over });
+
+describe("«לא הזמינו מזמן» (Refs MEH-3962)", () => {
+  beforeEach(() => {
+    api.get.mockReset();
+    // Date alone: the 60 days are counted from now.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T10:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+  const VIEWS = ["everyone", "lapsed"];
+  const pick = (value) => fireEvent.click(screen.getAllByRole("radio")[VIEWS.indexOf(value)]);
+
+  it("two orders or more, and 60 days since the last one", () => {
+    const names = lapsedCustomers([
+      lapsedOne(1, { last_order_at: daysAgo(LAPSED_DAYS) }), lapsedOne(2, { last_order_at: daysAgo(LAPSED_DAYS - 1) }),
+      lapsedOne(3, { order_count: 1 }), lapsedOne(4, { order_count: 2 }),
+    ]).map((c) => c.name);
+    expect(names).toEqual(["לקוח 1", "לקוח 4"]);
+  });
+
+  it("0: no choice at all, and the whole list", async () => {
+    renderCard([customer(1, { last_order_at: daysAgo(3) })]);
+    expect(await screen.findAllByTestId("orders-customers-row")).toHaveLength(1);
+    expect(screen.queryByTestId("orders-customers-view")).toBeNull();
+  });
+
+  it("1: the choice narrows the list and opens it again", async () => {
+    renderCard([customer(1, { last_order_at: daysAgo(3) }), lapsedOne(2)]);
+    await screen.findByTestId("orders-customers-view");
+    expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(2);
+    expect(screen.queryByTestId("orders-customers-lapsed-help")).toBeNull();
+    pick("lapsed");
+    expect(screen.getByTestId("orders-customers-lapsed-help").textContent).toContain(String(LAPSED_DAYS));
+    expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(1);
+    expect(screen.getByTestId("orders-customers").textContent).toContain(he.dashboard.producer.orders.customers.note);
+    pick("everyone");
+    expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(2);
+  });
+
+  it("many: closed shows the first rows of the narrowed list, open shows the rest, and a switch closes it", async () => {
+    const extra = 2;
+    renderCard([customer(99, { last_order_at: daysAgo(1) }), ...Array.from({ length: FIRST_ROWS + extra }, (_, i) => lapsedOne(i + 1))]);
+    await screen.findByTestId("orders-customers-view");
+    pick("lapsed");
+    expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(FIRST_ROWS);
+    fireEvent.click(screen.getByTestId("orders-customers-more"));
+    expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(FIRST_ROWS + extra);
+    pick("everyone");
+    expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(FIRST_ROWS);
+  });
+});
 
 describe("OrderCustomersCard", () => {
   beforeEach(() => api.get.mockReset());

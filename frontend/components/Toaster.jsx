@@ -18,6 +18,8 @@ const DEFAULT_ICONS = {
   info: <Info size={ICON_SIZE} weight="fill" />,
 };
 
+const windowIsOpen = () => document.querySelector('[role="dialog"][aria-modal="true"]') !== null;
+
 /**
  * Renders the toast queue fixed to the bottom-center of the viewport.
  * Listens to the module-level toast store. Mount once in layout.js.
@@ -32,8 +34,11 @@ export default function Toaster() {
 
   useEffect(() => {
     const update = () => {
-      setToasts([...getToasts()]);
-      setOverWindow(document.querySelector('[role="dialog"][aria-modal="true"]') !== null);
+      const now = [...getToasts()];
+      setToasts(now);
+      // Up once, up until the stack is empty: moving it back would take a message
+      // away from the pointer or the focus that is on it.
+      setOverWindow((up) => now.length > 0 && (up || windowIsOpen()));
     };
     update();
     const unsubscribe = subscribe(update);
@@ -42,10 +47,32 @@ export default function Toaster() {
     };
   }, []);
 
+  // A window that opens while a message is up would cover it: the store says
+  // nothing then, so the page is watched, only while there is such a message.
+  // A window that closes moves nothing: a message does not jump while it is read.
+  const watching = toasts.length > 0 && !overWindow;
+  useEffect(() => {
+    if (!watching) return undefined;
+    const observer = new MutationObserver(() => {
+      if (windowIsOpen()) setOverWindow(true);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [watching]);
+
+  // The move draws the stack anew (its `key`), so a pointer or a focus that was
+  // holding a message is gone without saying so: every message gets its time.
+  useEffect(() => {
+    if (overWindow) getToasts().forEach((t) => releaseToast(t.key));
+  }, [overWindow]);
+
   if (toasts.length === 0) return null;
 
   return (
     <div
+      // A stack that jumps from the bottom to the top is a layout shift (0.18
+      // on a phone, 29/12); a stack drawn anew at the top is not.
+      key={overWindow ? "over-window" : "page"}
       // MEH-1499: the mobile bottom offset consumes CookieBanner's
       // `--cookie-banner-h` (published on <html> via ResizeObserver, MEH-850) so a
       // toast stacks ABOVE the consent banner while it's mounted and returns to

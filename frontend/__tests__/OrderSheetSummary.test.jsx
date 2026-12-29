@@ -16,9 +16,10 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { OrderTotals } from "@/components/public/OrderSheetSummary"; // MEH-4857
+import { OrderRecap, OrderTotals } from "@/components/public/OrderSheetSummary"; // MEH-4857
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderByDeadline } from "@/lib/order-sheet";
+import { slotCutoffs } from "@/lib/order-delivery-days";
 
 const t = he.producer.detail.order_sheet;
 const onStale = () => {};
@@ -69,6 +70,12 @@ describe("OrderSheet summary (MEH-4004)", () => {
     unmount();
     renderSheet({ producer: { id: PRODUCER, name: "" } });
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(t.title);
+  });
+
+  it("MEH-4467: the allergy line is said under the products, before how to receive the order", () => {
+    renderSheet();
+    const line = screen.getByTestId("order-sheet-allergy");
+    expect(line.compareDocumentPosition(screen.getAllByTestId(/^order-sheet-fulfilment/)[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("says why the send button is grey: no time picked, then the total on its way, then nothing", async () => {
@@ -311,6 +318,27 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(orderByDeadline("not a date", { leadHours: 12, now })).toBeNull();
   });
 
+  it("the order-by time is the place's own «מקבלים הזמנות עד» when it comes first (MEH-4467)", () => {
+    // Orders for Friday close on Thursday 21:00 in Israel, before the 12 hours' notice.
+    const cut = { order_cutoff_day: "חמישי", order_cutoff_time: "21:00" };
+    const shop = { locations: [{ id: "p1", ...cut }, { id: "p2" }], delivery_areas: [{ city: "חיפה", ...cut }] };
+    const at = (over, city) => slotCutoffs({ ...FRI_10, ...over }, shop, city);
+    expect(at({ location_id: "p1" })).toEqual(["2026-11-19T19:00:00.000Z"]);
+    expect(at({ fulfilment: "delivery" }, "חיפה")).toEqual(["2026-11-19T19:00:00.000Z"]);
+    expect(at({ location_id: "p2" })).toEqual([]);
+    expect(at({ fulfilment: "delivery" }, "עכו")).toEqual([]);
+    expect(at({ fulfilment: "shipping" }, "חיפה")).toEqual([]);
+    const now = Date.parse("2026-11-19T18:00:00Z");
+    const by = (leadHours) => orderByDeadline(FRI_10.start, { leadHours, now, closesAt: at({ location_id: "p1" }) });
+    expect(by(12)).toBe("2026-11-19T19:00:00.000Z"); // the cutoff, not 20:00
+    expect(by(0)).toBe("2026-11-19T19:00:00.000Z"); // no notice: the cutoff still holds
+    expect(by(13.5)).toBe("2026-11-19T18:30:00.000Z"); // the notice comes first
+    // A cutoff on the day itself, after the hour: it never names a time past the slot.
+    const late = slotCutoffs({ ...FRI_10, location_id: "p" }, { locations: [{ id: "p", order_cutoff_day: "שישי", order_cutoff_time: "12:00" }] }, "");
+    expect(late).toEqual(["2026-11-20T10:00:00.000Z"]);
+    expect(orderByDeadline(FRI_10.start, { leadHours: 0, now, closesAt: late })).toBeNull();
+  });
+
   it("slots: the days as a row, then the times of the day in view; each button still carries the full day and time", () => {
     renderSheet();
     const days = [...screen.getByTestId("order-sheet-day").querySelectorAll("[role=radio]")];
@@ -323,9 +351,9 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(within(group).queryAllByTestId("order-sheet-slot-day")).toHaveLength(0);
     const radios = () => [...screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")];
     // rangeEnds wraps each time in a bidi isolate (MEH-3978).
-    const text = (el) => el.textContent.replace(/[\u2066-\u2069]/g, "");
+    const text = (el) => el.textContent.replace(/[\u2060-\u2069]/g, "");
     expect(radios().map(text)).toEqual(["10:00–11:00", "12:00–13:00"]);
-    const name = (el) => el.getAttribute("aria-label").replace(/[\u2066-\u2069]/g, "");
+    const name = (el) => el.getAttribute("aria-label").replace(/[\u2060-\u2069]/g, "");
     expect(name(radios()[0])).toBe("יום שישי 20.11, 10:00–11:00");
     // Saturday has one time: tapping the day picks it.
     fireEvent.click(days[1]);
@@ -437,5 +465,53 @@ describe("OrderTotals free delivery (MEH-4857)", () => {
   ])("draws nothing for %s", (...[, quote, delivery, manual]) => {
     draw(quote, delivery, manual);
     expect(screen.queryByTestId("order-sheet-free-delivery")).toBeNull();
+  });
+});
+
+// MEH-4467 — one line above the sum. Way (pickup / delivery / parcel) ×
+// hours / day only × a place to name or none; nothing before a time is picked.
+describe("OrderRecap", () => {
+  const recap = (props) => render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderRecap slot={FRI_10} way="pickup" dayOnly={false} place="" {...props} />
+    </NextIntlClientProvider>,
+  );
+  const text = () => screen.getByTestId("order-sheet-recap").textContent.replace(/[\u2060-\u2069]/g, "");
+
+  it.each([
+    ["a pickup at a named point", { place: "החנות, רחובות" }, /^איסוף עצמי · .*20\.11.*10:00–11:00 · החנות, רחובות$/],
+    ["a pickup with nowhere to name", {}, /^איסוף עצמי · .*10:00–11:00$/],
+    ["a delivery", { way: "delivery", place: "הרצל 1, חיפה" }, /^משלוח · .*10:00–11:00 · הרצל 1, חיפה$/],
+    ["a day with no hour", { dayOnly: true }, /^איסוף עצמי · [^:]*20\.11$/],
+    ["a parcel", { way: "shipping", dayOnly: true, place: "הרצל 1, חיפה" }, /^משלוח לכל הארץ · [^:]*20\.11 · הרצל 1, חיפה$/],
+  ])("%s", (_name, props, words) => {
+    recap(props);
+    expect(text()).toMatch(words);
+  });
+
+  it("draws nothing before a time is picked", () => {
+    recap({ slot: undefined });
+    expect(screen.queryByTestId("order-sheet-recap")).toBeNull();
+  });
+});
+
+describe("what the form says before sending (MEH-4467)", () => {
+  beforeEach(() => vi.mocked(api.post).mockResolvedValue({ data: QUOTE }));
+
+  it("follows the picked time, and links to the terms", () => {
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-recap")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === FRI_12.start));
+    expect(screen.getByTestId("order-sheet-recap").textContent).toContain("12:00");
+    expect(within(screen.getByTestId("order-sheet-site-terms")).getByRole("link").getAttribute("href")).toMatch(/\/terms$/);
+  });
+
+  it.each([["1", true], ["   ", true], ["דנה", false], ["", false]])("a name of «%s» shows the error under the field: %s", (name, bad) => {
+    renderSheet();
+    const field = screen.getByTestId("order-sheet-name");
+    fireEvent.change(field, { target: { value: name } });
+    expect(screen.queryByText(t.name_short)).toBeNull(); // not while she types
+    fireEvent.blur(field);
+    expect(Boolean(screen.queryByText(t.name_short))).toBe(bad);
   });
 });

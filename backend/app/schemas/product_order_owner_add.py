@@ -7,9 +7,10 @@ Does NOT: price a free line from the DB (there is no product), or let a buyer
           send one: the buyer's schemas (product_order_buy.py) forbid the
           field. The lines are built in services/product_order_free_lines.py.
 Related:  app/routers/product_order_owner_add.py (the two routes that take it)
-History:  MEH-4518 (creation, stage B)
+History:  MEH-4518 (creation, stage B); MEH-4467 (the hour of a day order)
 """
 
+from datetime import time
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -20,7 +21,6 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_order_buy import (
-    _LETTER,
     TOO_MANY_LINES_DETAIL,
     OrderCreateIn,
     OrderLineIn,
@@ -28,6 +28,7 @@ from app.schemas.product_order_buy import (
     _clean,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.schemas.identity_check import count_letters
 
 FREE_NAME_MIN = 2
 FREE_NAME_MAX = 80
@@ -49,7 +50,7 @@ class FreeLineIn(BaseModel):
     @classmethod
     def _real_name(cls, value: str) -> str:
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < FREE_NAME_MIN:
+        if count_letters(cleaned) < FREE_NAME_MIN:
             raise ValueError(FREE_NAME_DETAIL)
         return cleaned
 
@@ -76,6 +77,9 @@ class OwnerOrderCreateIn(OrderCreateIn):
     free_items: list[FreeLineIn] = Field(
         default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES
     )
+    # The hour agreed for a day order (Israel clock), as in ConfirmIn: the
+    # order is born confirmed. Required for a day order, ignored otherwise.
+    handover_from: time | None = None
 
     @field_validator("free_items", mode="before")
     @classmethod

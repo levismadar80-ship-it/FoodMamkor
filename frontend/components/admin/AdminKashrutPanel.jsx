@@ -150,6 +150,7 @@ function GrantForm({ form, t, tOwner, producerId }) {
   const labelOf = useBadgeCodeLabel();
   const tApprove = useTranslations("admin.kashrut.approve_modal");
   const tSupervisors = useTranslations("dashboard.producer.supervisors");
+  const tFilters = useTranslations("filters.sheet");
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
       <Select
@@ -161,7 +162,7 @@ function GrantForm({ form, t, tOwner, producerId }) {
         disabled={form.busy}
       >
         <option value="">{t("badge_placeholder")}</option>
-        <optgroup label={t("group_kashrut")}>
+        <optgroup label={tFilters("group_kashrut")}>
           {KASHRUT_CODES.map((c) => <option key={c} value={c}>{labelOf(c)}</option>)}
         </optgroup>
         <optgroup label={t("group_certificates")}>

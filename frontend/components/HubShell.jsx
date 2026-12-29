@@ -20,7 +20,11 @@
  *           event 662→536px at 375, 703→543px at 1440, measured; scrim
  *           kept ≥ 0.6 alpha to the top edge) · 24/12/2026 (the photo band and
  *           the small label above the title are gone: four pages opened with
- *           the same dimmed trees, and the real photos came after them).
+ *           the same dimmed trees, and the real photos came after them) ·
+ *           MEH-4467 27/12/2026 (Sapir: «למה הם לא בנויים על אותם רכיבים»):
+ *           one help link, «איך זה עובד?», on every tab · 28/12/2026 (Sapir's
+ *           card): it ends the subtitle's sentence. On a line of its own under
+ *           the tabs it stood between them and the filters.
  */
 
 import ListingHubTabs from "@/components/ListingHubTabs";
@@ -32,13 +36,13 @@ import { HUB_CONTENT_CLASS } from "@/lib/hub-layout";
  * @param {string} props.active        HUB_TABS[].value of the tab showing
  * @param {string} props.title         the page's only H1
  * @param {string} props.subtitle
- * @param {React.ReactNode} [props.subtitleAction] optional inline action at the end of the subtitle
+ * @param {React.ReactNode} [props.help] optional link that ends the subtitle's line (the FAQ link, «איך זה עובד?»), the same place on every tab (Sapir 28/12)
  * @param {function} [props.onSelect]  passed through to ListingHubTabs
  * @param {React.ReactNode} [props.toolbar] Events discovery controls for the responsive tab row
  * @param {React.ReactNode} [props.action] passed through to ListingHubTabs
  * @param {{ groupBuys?: number | null, rescue?: number | null }} [props.serverSupply] passed through to ListingHubTabs (MEH-3076)
  */
-export default function HubShell({ active, title, subtitle, subtitleAction = null, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
+export default function HubShell({ active, title, subtitle, help = null, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   return (
     <>
       {/* Plain type on the page's own cream: the first picture on the screen is
@@ -47,13 +51,10 @@ export default function HubShell({ active, title, subtitle, subtitleAction = nul
         {/* The same box as the tab row and the list, so all three start on one line. */}
         <div className={HUB_CONTENT_CLASS}>
           <PageTitle kind="page">{title}</PageTitle>
-          {subtitleAction ? (
-            <div className="mt-1 text-sm leading-snug text-fg-muted md:mt-2 md:text-lg">
-              <span data-testid="hub-head-subtitle">{subtitle}</span>{" "}{subtitleAction}
-            </div>
-          ) : (
-            <p data-testid="hub-head-subtitle" className="mt-1 text-sm leading-snug text-fg-muted md:mt-2 md:text-lg">{subtitle}</p>
-          )}
+          <p data-testid="hub-head-subtitle" className="mt-1 text-sm leading-snug text-fg-muted md:mt-2 md:text-lg">
+            {subtitle}
+            {help ? <> {help}</> : null}
+          </p>
         </div>
       </header>
 

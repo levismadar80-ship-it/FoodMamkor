@@ -241,7 +241,7 @@ export default function ChecklistSettings({ preload } = {}) {
             are the closed rows' (114 px on a phone, 90 px from md). */}
         <div key="loading" className="space-y-3" data-testid="checklist-settings-loading">
           {Array.from({ length: LOADING_ROWS }, (_, i) => (
-            <SkeletonBlock key={i} className="block h-[114px] md:h-[90px] rounded-lg" />
+            <SkeletonBlock key={i} watch={i === 0} className="block h-[114px] md:h-[90px] rounded-lg" />
           ))}
           <SkeletonBlock className="!mt-4 block h-11 rounded-md" />
         </div>

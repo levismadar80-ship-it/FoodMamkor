@@ -115,6 +115,7 @@ export function CustomQuestionsCard({
     deliveryQuestion: tChips("delivery_to_my_area"),
     orderingQuestion: tChips("ordering_q"),
     paymentQuestion: tChips("payment_q"),
+    cancelQuestion: tChips("cancel_q"),
   });
 
   // Nothing to save when every input is blank AND nothing is stored — the save
@@ -205,7 +206,7 @@ export function CustomQuestionsCard({
           />
         ))}
       </div>
-      <CardSaveButton t={t} saving={saving} saved={saved} savedText={tChrome("saved")} onClick={handleSave} disabled={nothingToSave} data-testid="questions-save" className="mt-4" />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} savedText={tChrome("saved")} onClick={handleSave} disabled={nothingToSave} data-testid="questions-save" className="mt-4" />
     </div>
   );
 }

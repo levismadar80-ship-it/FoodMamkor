@@ -43,7 +43,7 @@ import {
 } from "@/lib/generated/api.zod";
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024; // catalog_sources.MAX_SOURCE_BYTES
-const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "duplicate", "too_many_rows"]);
+const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "duplicate", "too_many_rows", "unknown_price"]);
 
 /** @typedef {{ id: string, kind: string, source_url: string, status: string, is_primary: boolean, last_run_at?: string | null, last_ok_at?: string | null }} Connection */
 /** @typedef {{ outcome: string, items_seen: number, items_created: number, items_updated: number, items_skipped: number, row_errors: {row: number, reason: string}[], row_errors_truncated: boolean, connection: Connection }} Run */
@@ -67,13 +67,33 @@ function toConnections(data) {
 }
 
 /**
+ * Not connected, panel closed: the entry button, or only the last result when
+ * the host's import list is folded (no empty gap when there is none).
+ * @param {{ folded: boolean, hasResult: boolean, label: string, onOpen: () => void, children: import("react").ReactNode }} props
+ */
+function CatalogEntry({ folded, hasResult, label, onOpen, children }) {
+  if (folded) return <div className={hasResult ? "mb-4" : undefined}>{children}</div>;
+  return (
+    <div data-testid="catalog-button" className="mb-4">
+      <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
+        className="w-full sm:w-auto" onClick={onOpen}>
+        {label}
+      </Button>
+      {children}
+    </div>
+  );
+}
+
+/**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
+ * `folded`: the host's «ייבוא מוצרים» is closed (MEH-4821): only the entry
+ * button steps aside; a connected sheet, a result and a load error stay.
  * `beforeWrite`: called when the panel opens and when a run starts (a delete that
  * waits for its undo goes first, MEH-4467).
- * @param {{ onSynced: () => void, hidden?: boolean, beforeWrite?: () => unknown }} props
+ * @param {{ onSynced: () => void, hidden?: boolean, folded?: boolean, beforeWrite?: () => unknown }} props
  */
-export default function CatalogSync({ onSynced, hidden = false, beforeWrite = undefined }) {
+export default function CatalogSync({ onSynced, hidden = false, folded = false, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
   const tErr = useTranslations("error");
@@ -321,14 +341,10 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
   if (!open) {
     if (hidden || connections === null) return null;
     return (
-      <div data-testid="catalog-button" className="mb-4">
-        <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
-          className="w-full sm:w-auto"
-          onClick={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
-          {t("button")}
-        </Button>
+      <CatalogEntry folded={folded} hasResult={result !== null} label={t("button")}
+        onOpen={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
         {resultBlock}
-      </div>
+      </CatalogEntry>
     );
   }
 

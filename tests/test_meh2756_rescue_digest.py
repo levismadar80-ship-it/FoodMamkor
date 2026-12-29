@@ -10,12 +10,8 @@ has, so every skip path has to be deliberate about it:
 Getting that backwards either spams a business every 5 minutes for the length
 of its pickup window, or silently loses the codes it needs at the counter.
 
-The other subject is the AlertLog cap. Its key is
-(user_id, producer_id, channel, sent_at) and `alert_type` is deliberately NOT
-part of it, so a digest on channel "whatsapp" would collapse with a consumer
-favorite-alert about the same business. `test_the_cap_is_disjoint_from_the_
-consumer_channel` is the test that pins the separate channel; it fails if
-someone "simplifies" CHANNEL_DIGEST back to "whatsapp".
+There is no per-business cap on top of it (bug 8, 27/12): a second offer
+the same day, or the next day's offer, gets its own digest.
 """
 
 from datetime import timedelta
@@ -374,15 +370,15 @@ class TestTheWindow:
 
 
 # --------------------------------------------------------------------------
-class TestTheAlertLogCap:
-    def test_the_cap_suppresses_a_second_digest_within_24h(
-        self, db, shop, gates_on, sent
-    ):
-        first = _offer(db, shop)
-        _order(db, first, shop, code="0431")
-        assert send_rescue_digests(db)["sent"] == 1
+class TestEveryOfferGetsItsCodes:
+    """Bug 8 (27/12): a 24h (owner, business) cap sat in front of the send. A
+    business that publishes every day at the same hour had the next day's
+    digest capped and stamped (the log row of yesterday was a few seconds
+    younger than 24h), so its codes went out every other day, and a second
+    pickup point the same day never got its codes. `codes_sent_at` is the one
+    duplicate guard: one digest per offer."""
 
-        # A SECOND offer the same day — e.g. a second pickup point.
+    def _second(self, db, shop):
         second = RescueOffer(
             producer_location_id=shop["location"].id,
             date=israel_today(),
@@ -397,48 +393,48 @@ class TestTheAlertLogCap:
         db.add(second)
         db.commit()
         db.refresh(second)
-        _order(db, second, shop, code="0888", email="second@example.com")
+        return second
 
-        counts = send_rescue_digests(db)
-
-        assert counts["skipped_capped"] == 1
-        assert counts["sent"] == 0
-        assert len(sent) == 1, "the cap is what stops the second send"
-        db.refresh(second)
-        # STAMPED, unlike the other skips: the cap is a decision about this
-        # offer. Leaving it NULL would re-evaluate and re-log it every 5
-        # minutes for the rest of the window.
-        assert second.codes_sent_at is not None
-
-    def test_the_cap_is_disjoint_from_the_consumer_channel(
+    def test_a_second_pickup_point_the_same_day_gets_its_codes(
         self, db, shop, gates_on, sent
     ):
-        """A consumer favorite-alert must NOT eat the business's digest.
+        first = _offer(db, shop)
+        _order(db, first, shop, code="0431")
+        assert send_rescue_digests(db)["sent"] == 1
 
-        This is the test that fails if CHANNEL_DIGEST is "simplified" back to
-        "whatsapp": AlertLog's cap key excludes `alert_type`
-        (models.py:1590-1606), so one shared channel makes these two unrelated
-        messages share a 24h budget.
-        """
+        second = self._second(db, shop)
+        _order(db, second, shop, code="0888", email="second@example.com")
+
+        assert send_rescue_digests(db)["sent"] == 1
+        assert len(sent) == 2
+        assert "0888" in sent[1][1].codes
+
+    def test_yesterdays_digest_does_not_hold_back_todays(
+        self, db, shop, gates_on, sent
+    ):
+        # Yesterday's send, logged a few seconds less than 24h before this tick.
         db.add(
             AlertLog(
                 user_id=shop["owner"].id,
                 producer_id=shop["producer"].id,
-                channel="whatsapp",  # the CONSUMER channel
-                alert_type="new_product",
+                channel=CHANNEL_DIGEST,
+                alert_type="rescue_codes_digest",
+                sent_at=utc_now() - timedelta(hours=24) + timedelta(seconds=5),
             )
         )
         db.commit()
-
         offer = _offer(db, shop)
         _order(db, offer, shop)
 
-        counts = send_rescue_digests(db)
+        assert send_rescue_digests(db)["sent"] == 1
+        assert len(sent) == 1
 
-        assert counts["sent"] == 1, (
-            "a consumer-channel alert_log row must not cap the business digest"
-        )
-        assert counts["skipped_capped"] == 0
+    def test_one_offer_is_still_sent_once(self, db, shop, gates_on, sent):
+        offer = _offer(db, shop)
+        _order(db, offer, shop)
+        assert send_rescue_digests(db)["sent"] == 1
+        assert send_rescue_digests(db)["sent"] == 0
+        assert len(sent) == 1
 
 
 # --------------------------------------------------------------------------

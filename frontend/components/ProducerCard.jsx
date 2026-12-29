@@ -10,23 +10,23 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import Image from "next/image";
-import { Clock, MapPin } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
 import TrustBadge from "./TrustBadge";
-import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
+import CardWords from "./CardWords";
+import CardPhotoStatus from "./CardPhotoStatus";
+import OfferBadge, { freeDeliveryThreshold, isPhotoOffer } from "./OfferBadge";
 import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
-import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // MEH-1880: imported from the producer PAGE's lib on purpose. The card shows
 // the same status, in the same words, as the page header — a second copy here
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
-import { humanTime } from "@/lib/time-format";
-import { israelDayKey, israelTime, orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
-// 10/12: the vacation line uses the header's return-date format (same reuse).
-import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // + MEH-4571
+import { resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+import { getOpeningSoonDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // + MEH-4571
 import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
@@ -40,22 +40,20 @@ import Popover from "@/components/ui/Popover";
 import Avatar from "@/components/ui/Avatar";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
-import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
-import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
 import { PHOTO_FLIGHT_CLASS, usePhotoFlight } from "@/lib/use-photo-flight";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { addsCardFact } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
+import { useIsLargeCard } from "@/lib/card-view";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
-import { useCityLabel } from "@/lib/place-names-context";
-import { hebrewLang } from "@/lib/hebrew-lang";
-import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+
+// Only the large card on a phone turns its photos, so its code comes with it.
+const CardPhotoSwipe = dynamic(optionalChunk(() => import("./CardPhotoSwipe"), "CardPhotoSwipe"), { ssr: false });
 
 /**
  * @param {object} props
@@ -84,12 +82,14 @@ const PREVIEW_SIZES = "32px";
  * overflows (scrollWidth past its own capped width). «+N» is inside the group,
  * so its width is in the measurement: when a badge moves into «+N» the chip
  * appears and the check runs again. Never below 1 — a single badge that is
- * still too wide breaks inside itself (MEH-2849) instead. When the card's
+ * still too wide breaks inside itself (MEH-2849) instead. Beside an offer
+ * (`hasLead`) one badge at most, and none while the offer is cut. When the card's
  * width changes (rotation, grid change, text zoom reflow) the count resets to
  * the cap and settles again.
  */
-function useBadgesThatFit(lineRef, earned) {
-  const cap = Math.min(BADGE_STRIP_MAX, earned);
+function useBadgesThatFit(lineRef, earned, hasLead) {
+  const cap = Math.min(hasLead ? 1 : BADGE_STRIP_MAX, earned);
+  const least = hasLead ? 0 : 1;
   const [fit, setFit] = useState({ cap, shown: cap });
   // A different badge set (new producer prop) starts over from the cap —
   // reset during render, so the layout effect below measures the new set
@@ -99,7 +99,10 @@ function useBadgesThatFit(lineRef, earned) {
   useIsomorphicLayoutEffect(() => {
     const el = lineRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    if (shown > 1 && el.scrollWidth > el.clientWidth + 1) {
+    const lead = el.querySelector("[data-photo-lead]");
+    // An offer that needs its second line gets the width: the badges go into «+N».
+    const leadWraps = lead !== null && lead.clientHeight > parseFloat(getComputedStyle(lead).lineHeight) * 1.5;
+    if (shown > least && (leadWraps || el.scrollWidth > el.clientWidth + 1)) {
       // Idempotent step (from the count this render measured, not "one less
       // than whatever is queued"): StrictMode runs this effect twice against
       // the same DOM, and a relative step took 2 → 1 → 0 pills.
@@ -139,11 +142,14 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
+/**
+ * MEH-4870: «הזמנה עד» on the holiday pages; no other list passes it.
+ * @param {{ line: { text: string, closed: boolean } | null }} props
+ */
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", orderByLine?: { text: string, closed: boolean } | null, statedBadges?: string[] }} props `statedBadges`: badge keys the list's title already says, left off its cards (lib/badges.js cardBadges) */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, orderByLine = null, statedBadges = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
-  const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
@@ -174,10 +180,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const tKashrut = useTranslations("kashrut");
   const withBadgeCopy = useBadgeCopy();
   const router = useRouter();
-  // MEH-1592: collision boundary handed to the +N Popover and the badge
-  // tooltips. Since MEH-3508 the badge strip's own popovers use
-  // badgeStripRef below; this one serves the body's TrustBadge.
-  const cardBodyRef = useRef(null);
   // MEH-3508: no plate lift (MEH-2584 stripLift stays gone) — the photo
   // strip is one line, and the no-photo plate's pb-12/sm:pb-14 clears it.
   // MEH-2856: the badge pills + «+N» sit in this one-line group.
@@ -189,16 +191,17 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3987: a dated badge (kashrut) is judged by the shared "now", never by
   // the clock read in render.
   const now = useNow();
-  const earnedBadges = badgeCount(producer, now);
-  const shownBadges = useBadgesThatFit(badgeLineRef, earnedBadges);
+  const earnedBadges = badgeCount(producer, now, statedBadges);
+  // The offer is the first pill on the photo (Sapir 28/12). The recognition
+  // tier (4) stands there when there is none; the business page has it always.
+  const showsOffer = isPhotoOffer(producer.active_offer, today);
+  const showTrust = !showsOffer && producer.trust_tier === 4;
+  const hasLead = showsOffer || showTrust;
+  const shownBadges = useBadgesThatFit(badgeLineRef, earnedBadges, hasLead);
   const hiddenBadges = earnedBadges - shownBadges;
   const hiddenBadgesLabel = hiddenBadges > 0
     ? t("producer.card.badges.overflow_aria", { count: hiddenBadges })
     : "";
-  // MEH-3321/3508: neither strip renders empty — the body's pill row would
-  // still cost a gap in its flex column.
-  const showTrust = (producer.trust_tier ?? 1) >= 4;
-  const hasMetaPills = showTrust;
   // MEH-2010: an explicit width, because the c_fill path is deliberately NOT
   // covered by DEFAULT_MAX_WIDTH (cloudinary.js:58-66) — c_fill + w_1200 would
   // UPSCALE every original narrower than 1200px and spend more bandwidth, not
@@ -224,6 +227,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // probed only there. Probing it on every card downloaded a logo nobody saw
   // (10 on the home page, 16 on /producers, each the 320px R2 copy).
   const showsPhoto = Boolean(imgSrc) && !imgError;
+  const large = useIsLargeCard();
+  const allPhotos = [...new Set((producer.images ?? []).filter(Boolean))];
   const logoSrc = useImageLoads(!showsPhoto && producer.logo_url ? optimizeCloudinary(producer.logo_url, { width: 112 }) : null);
   // A small blurred copy of the same photo under it while it loads, instead
   // of an empty sand box (LQIP; lib/cloudinary.js previewPhotoUrl: our 320px
@@ -278,9 +283,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       : null;
   const distanceLabel = distanceKm != null ? t("producers.distance_approx", { n: distanceKm }) : null;
 
-  // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
-  const hasRating = hasCardRating(producer);
-
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
   const descriptionText =
@@ -301,29 +303,22 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // the category or the city gives way to the category, so no fact is said
   // twice. The category joins the place line from sm, where there is room.
   const leadText = addsCardFact(descriptionText, producer, category) ? descriptionText : "";
-  const showsContext = Boolean((leadText && category) || producer.city || distanceLabel || hasRating);
 
   // MEH-1880 — derived "open for orders" line.
   //
   // Time-derived, so it reads `now` from useNow (line above): the server
   // render and the hydration use the moment the page was rendered, and the
-  // visitor's own clock right after. MEH-4452 follow-up: it used to wait for
-  // mount, so an open card gained this line after the paint and pushed what
-  // was below it (spec 68: the business page footer moved 24px at 09:00).
+  // visitor's own clock right after.
   // MEH-2264: today's special_hours override (if any) wins over the weekly day
   // — a card must not say "open" on a date the owner marked closed.
   const orderStatus = getOrderWindowStatus(producer.order_window, now, producer.special_hours);
 
-  // 09/12, Sapir's decision card: a card with order hours always shows a
-  // line, open or closed, in the words the business page header uses
-  // (resolveHeaderStatus + orderStatusLabel, one owner). Why always: the
-  // status is decided from the render moment, which the layout caches for up
-  // to an hour; near a boundary the visitor's clock can flip it right after
-  // hydration. With a line in both states only the text changes, so the card
-  // never grows or shrinks (Wolt and Google Maps also keep a closed line:
-  // «סגור · נפתח ב…»). No window → no line (MEH-4052).
+  // Shown on the photo (CardPhotoStatus), and only when something is open or
+  // different (Sapir 28/12). A closed line was kept under the photo since 09/12
+  // so that the card would not change its height near the hour; on the photo
+  // nothing moves, and the business page says when it opens.
   //
-  // Vacation wins: no order line, the vacation line below instead.
+  // Vacation wins over the order hours.
   // `isOnVacation` is the one owner of it on this card.
   // `takes_site_orders` is set per page by GET /producers with the same test
   // as the business page (product_order_menu.attach_takes_site_orders_list),
@@ -336,55 +331,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     // MEH-4571: «נפתח ב־…» replaces the order-hours line until the opening day.
     openingDate: getOpeningSoonDate(producer, locale, israelToday(now)),
   });
-  // `nextChange` is checked on the open branch, not assumed (MEH-1546 found
-  // a null one on the closed branch rendering the epoch).
-  const orderLineOpen = orderLineStatus?.branch === "orders_open";
-  const orderLineLabel =
-    orderLineStatus?.branch === "vacation" || (orderLineOpen && orderLineStatus.nextChange == null)
-      ? null
-      : orderStatusLabel(orderLineStatus, t, { compact: true });
-
-  // 10/12 card-states review: a business on vacation stays in the list, and
-  // until now its card said nothing about it (the order line is suppressed
-  // and the old pill left with MEH-2759). The header's words and tone:
-  // «בחופשה · חוזרים ב־{date}» or «בחופשה», gold-deep.
-  const vacationDate = orderLineStatus?.branch === "vacation" ? getVacationReturnDate(producer, locale) : null;
-  const vacationLabel =
-    orderLineStatus?.branch !== "vacation"
-      ? null
-      : vacationDate
-        ? t("producer.detail.header.status.vacation", { date: vacationDate })
-        : t("producer.detail.header.status.vacation_no_date");
-  // MEH-4563: the business is closed but a service of its «שעות נוספות» is
-  // open (a 24/7 fridge) → «המקרר פתוח עכשיו», then after a dot when ORDERS
-  // open again («ההזמנות נפתחות …»): nextChange is the order window's, so the
-  // line says orders, not «העסק». For the fridge, keep only the short status
-  // here; reopening details still belong to the business page. Other extra
-  // services retain their existing scheduling copy. The whole closed line was three clauses,
-  // four lines at 390. A pre-order business keeps its «הזמנה מראש» line, so
-  // the card still says site orders are possible. Vacation already wins
-  // inside openExtraService. Same render moment as the order line.
-  const extraOpen = orderLineOpen ? null : openExtraService(producer, now);
-  const fridgeOpen = extraOpen?.kind === "self_service";
-  const reopenDay =
-    extraOpen && !fridgeOpen && orderLineStatus?.branch === "orders_closed" && orderLineStatus.nextChange
-      ? israelDayKey(orderLineStatus.nextChange)
-      : null;
-  const extraSecond = reopenDay
-    ? t("producer.detail.header.status.orders_closed_short", {
-        day: t(`opening_hours.weekdays.${reopenDay}`),
-        time: humanTime(israelTime(orderLineStatus.nextChange)),
-      })
-    : orderLineStatus?.branch?.startsWith("preorder")
-      ? orderLineLabel
-      : null;
-  const statusText = fridgeOpen
-    ? t("producer.extra_hours.fridge_open_card")
-    : extraOpen
-    ? [t(`producer.extra_hours.open_now_card.${extraOpen.kind}`), extraSecond].filter(Boolean).join(" · ")
-    : orderLineLabel;
-  const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
-
   // REUSES: lib/use-card-prefetch.js. This router
   // is next/navigation's, which adds no locale, so the path carries it the
   // way the i18n Link does (prefix only off the default locale, "as-needed"):
@@ -465,7 +411,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 alt={producer.name}
                 fill
                 className="object-cover object-center transition-transform duration-300 ease-quart group-hover:scale-[1.02]"
-                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                sizes={`(max-width: 768px) ${large ? 100 : 50}vw, (max-width: 1200px) 33vw, 25vw`}
                 // MEH-2233: a card in the first screen of a grid can be the
                 // page's LCP element; lazy makes the browser wait for layout
                 // before it asks for the file. The grid decides per position
@@ -519,18 +465,20 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </div>
             )}
+            {large && showsPhoto && <CardPhotoSwipe producerId={producer.id} images={allPhotos} name={producer.name} aboveBadges={hasLead || earnedBadges > 0} />}
           </BusinessCardPhoto>
           </ViewTransition>
         </Link>
 
         <CardHeart producer={producer} />
 
+        <CardPhotoStatus producer={producer} now={now} status={orderLineStatus} orderByLine={orderByLine} underControl={Boolean(startCornerControl)} />
+
         {/* MEH-3508 (Sapir 20/11): the badges are back ON the photo, bottom-start,
             where they sat before MEH-3321 — under the name they pushed the card
             into extra rows. What MEH-3321 fixed (three pills stacked over a
             third of the photo) does not come back: the photo strip holds ONLY
-            the one-line badge group (max 2 + «+N»), never wraps, and TrustBadge
-            and «משלוחים בלבד» stay in the card body (card-meta-pills). */}
+            the one-line group (max 2 + «+N») and never wraps. */}
         {/* MEH-3321 (15/11) had moved the row to the body; MEH-3508 reverses the
             placement and keeps its other fixes (no empty strip, one line).
             Badge row — bottom-start over the image (Assembly v2), max 2.
@@ -553,17 +501,17 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             on the photo link and took taps meant for the business page. */}
         {/* MEH-2856 (Sapir 09/11): the badges sit on ONE line. The pills and
             «+N» are a no-wrap group (data-badge-line) capped at the strip's
-            width: the photo minus the 12px start inset and an 8px end inset
-            (the pre-2856 strip had none, and a 12px one dropped pills that
-            fit on staging);
+            width: the photo minus its insets (8px each on a phone, 4px under
+            360px of screen, where a long badge was cut; 12px and 8px from sm);
             useBadgesThatFit() shows as many of the first 2 badges as fit and
             moves the rest into «+N». Two long pills used to stack (ערוגות נועם
-            at 390). TrustBadge and the delivery-only pill are not in this
-            strip (MEH-3508): they sit in card-meta-pills in the body. */}
-        {earnedBadges > 0 && (
+            at 390). An offer, or the recognition tier, is the first pill on
+            the same line (Sapir 28/12). */}
+        {(hasLead || earnedBadges > 0) && (
         <div
           ref={badgeStripRef}
-          className="absolute bottom-3 start-3 flex items-center max-w-[calc(100%-1.25rem)]"
+          // The large card's photo dots stand at the other end of this line.
+          className={`absolute flex items-center ${large ? "bottom-3 start-3 max-w-[calc(100%-6.5rem)]" : "bottom-2 start-2 max-w-[calc(100%-1rem)] max-[359px]:start-1 max-[359px]:max-w-[calc(100%-0.5rem)] sm:bottom-3 sm:start-3 sm:max-w-[calc(100%-1.25rem)]"}`}
           data-testid="card-badge-strip"
           // How many pills fit depends on the card's width, and the rest are
           // one «+N» away at every width: the phone↔desktop parity read
@@ -575,7 +523,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             data-badge-line
             className="flex flex-nowrap items-center gap-x-1 min-w-0 max-w-full"
           >
-          <BadgeRow producer={producer} limit={shownBadges} surface="card" avoidRef={badgeStripRef} nowrap />
+          {showsOffer && <OfferBadge offer={producer.active_offer} variant="photo" />}
+          {showTrust && <TrustBadge tier={producer.trust_tier} compact avoidRef={badgeStripRef} />}
+          {shownBadges > 0 && <BadgeRow producer={producer} limit={shownBadges} surface="card" avoidRef={badgeStripRef} nowrap stated={statedBadges} />}
           {hiddenBadges > 0 && (
             // MEH-991 (CARD-09): v4 LOCK — third badge collapses to +N.
             // MEH-1547: the +N counter becomes a Popover trigger listing the
@@ -670,7 +620,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   visible cap, the MEH-1714 heading and the MEH-1593 overlay
                   behaviour are all unaffected. */}
               <span className="flex flex-col gap-2" role="list">
-                {cardBadges(producer, now)
+                {cardBadges(producer, now, statedBadges)
                   .slice(shownBadges)
                   .map((b) => withBadgeCopy(b, { producer, now }))
                   .map((b) => {
@@ -698,180 +648,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
       </BusinessCardActionSurface>
 
-      {/* Name, description down to the place line, practical details: each starts
-          level with the next card's (globals.css «Align within each row only»).
-          A shorter name leaves a line under it only beside a longer one. */}
-      <div ref={cardBodyRef} className="min-w-0 p-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-1.5" data-testid="card-body" data-row-card-body="">
-        <div className="min-w-0 flex flex-col gap-1" data-testid="card-identity" data-row-card-words="">
-        {/* The name alone in its shared row, up to two lines, never cut. */}
-        <Link prefetch={false} {...intent} href={producerHref} className="block min-w-0 focus-ring">
-          {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
-          <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-fast ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
-            {highlightQuery
-              ? highlightMatch(producer.name, highlightQuery)
-              : producer.name}
-          </h3>
-        </Link>
-
-        <div className="min-w-0 flex flex-1 flex-col gap-1" data-testid="card-context-zone">
-        {leadText ? (
-          // Two lines are kept even for a short text, so the town below is level.
-          // One line cut 21 of 24 descriptions after three words (26/12). MEH-2487: line-clamp works
-          // only on display:-webkit-box; never add a display utility here.
-          <p className="min-h-[2lh] text-sm leading-snug text-fg-muted line-clamp-2 [overflow-wrap:anywhere]" data-testid="card-description" lang={hebrewLang(leadText)}>
-            {/* bdi: on /en a Hebrew sentence keeps its full stop at its own end. */}
-            <bdi>{keepNumbersWhole(leadText)}</bdi>
-          </p>
-        ) : category ? (
-          <p className="min-h-[2lh] text-sm leading-snug text-fg-muted line-clamp-2" data-testid="location-line">{category}</p>
-        ) : (
-          // Nothing to say: the line is kept, so the town stays level.
-          <span aria-hidden="true" className="block h-[2lh] text-sm leading-snug" />
-        )}
-        {showsContext && (
-          // One line, like every card line on Wolt and Airbnb (measured
-          // 15/12): the category gives way with «…», and the place keeps
-          // its room, so a city never drops to a line of its own.
-          // On /en names are longer («Pardes Hanna-Karkur»): what does not fit
-          // side by side takes a second line, so neither is cut (MEH-4467).
-          // Sapir 26/12: town first and never cut, rating at the far end. What
-          // does not fit beside a long town goes under it, so the town itself
-          // stays at one height across a row (the description above always takes two lines).
-          <div
-            className={`min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs font-medium leading-snug text-fg-muted ${producer.city || distanceLabel || hasRating ? "flex" : "hidden sm:flex"}`}
-            data-testid="card-context"
-          >
-            {/* me-auto here, not ms-auto on the rating: a rating that drops
-                to its own line then starts at the line's start. */}
-            <span className={`me-auto flex min-w-0 max-w-full items-baseline ${locale === "en" ? "flex-wrap" : ""} ${producer.city || distanceLabel ? "" : "max-sm:hidden"}`}>
-            {leadText && category && (
-              <span className="flex min-w-0 max-w-full items-baseline">
-                <span className="min-w-0 truncate max-sm:hidden" data-testid="location-line">{category}</span>
-                {/* The dot sits outside the truncating text, so «…» never
-                    swallows it: «לחמים וא… · בנימינה». */}
-                {(producer.city || distanceLabel) && (
-                  <span aria-hidden="true" className="shrink-0 max-sm:hidden">{"\u00a0·\u00a0"}</span>
-                )}
-              </span>
-            )}
-            {producer.city ? (
-              // No percentage cap: the line shrink-wraps the town, so a cap of
-              // its own width cut «ירושלים» to «ירו…» on a wide card (VRT 27/12).
-              // «…» only when the town is wider than the whole line.
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate"}`}>
-                {/* From sm the category opens the line, so the pin would stand mid-line. */}
-                <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />
-                <bdi>{cityLabel(producer.city)}</bdi>
-                {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
-              </span>
-            ) : distanceLabel ? (
-              <span className="shrink-0" data-testid="distance-pill">{distanceLabel}</span>
-            ) : null}
-            </span>
-            {hasRating && (
-              // MEH-1243 (🔒 §7) Google format ★ X.X (N) — the shared RatingCompact (MEH-3071).
-              <RatingCompact
-                avg={producer.avg_rating}
-                count={producer.reviews_count}
-                size="xs"
-                className="shrink-0"
-                data-testid="card-rating"
-              />
-            )}
-            {/* One or two reviews say nothing here (Sapir 26/12): a count without
-                an average helps no one choose. The business page has them. */}
-          </div>
-        )}
-        {/* MEH-3508: the recognition tier (a business fact, not a BADGE_CONFIG
-            badge) stays in the body, so the photo strip is always one line.
-            After the place line, so it never moves the town. MEH-1120: only the
-            recognition tiers (4 community-leader, 5 ambassador); verification
-            tiers belong to the BadgeRow seal above (ADR-022). */}
-        {hasMetaPills && (
-          <div
-            className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-2.5 max-w-full"
-            data-testid="card-meta-pills"
-          >
-            {showTrust && (
-              <TrustBadge tier={producer.trust_tier} compact avoidRef={cardBodyRef} />
-            )}
-          </div>
-        )}
-
+      {/* Sapir 28/12: six text lines on every card, so all cards on a page are one
+          size: three for the name and the description, one for the place, one for
+          how you receive, one for ordering. A line with nothing to say stays
+          blank (docs/DESIGN.md «Business cards are one size»). No price here
+          (MEH-1210). */}
+      <div className="min-w-0 px-2.5 py-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-1.5" data-testid="card-body" data-row-card-body="">
+        <CardWords producer={producer} href={producerHref} linkProps={intent} leadText={leadText} distanceLabel={distanceLabel} highlightQuery={highlightQuery} />
+        <div className="border-t border-border pt-1.5 empty:border-transparent [container-type:inline-size]" data-testid="card-logistics" data-card-details="">
+          <CardFulfillmentLine producer={producer} t={t} tMap={tMap} fee={cardFee} freeAbove={freeAbove} />
         </div>
-        </div>
-
-        <div className="flex flex-col gap-1 border-t border-border pt-1.5 empty:border-transparent" data-testid="card-logistics">
-        {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
-            card's facts (the fee kept on the delivery word, MEH-1678/2602/
-            2744), and «הזמנה במהמקור» in green when she can order here.
-            Replaces MEH-3508's truck row and «משלוחים בלבד». */}
-        <CardFulfillmentLine
-          producer={producer}
-          t={t}
-          tMap={tMap}
-          fee={cardFee}
-          freeAbove={freeAbove}
-        />
-
-        {vacationLabel && (
-          <p
-            className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
-            data-testid="card-vacation"
-          >
-            <Clock size={14} weight="bold" className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">{vacationLabel}</span>
-          </p>
-        )}
-
-        {/* MEH-1880 + 09/12: one line whenever the business declares order
-            hours, open or closed; no window, or vacation → no node. Decided
-            from the render moment (useNow), so it is in the server HTML and
-            never arrives after the paint. Copy and tone come from the
-            business page's status mapper — zero new keys in either locale. */}
-        {statusText && (
-          // Tone from the mapper: `text-primary` open, `text-muted` closed —
-          // the colours the page header uses. No new colour token.
-          //
-          // NOT `truncate`, and that is a measured decision. At 375px the card
-          // body is 132px wide and the open string needs 138. In RTL the
-          // ellipsis lands at the visual left, which is exactly where the
-          // time sits, so truncating drops the ONE datum the line carries.
-          // Wrapping keeps the time.
-          // MEH-3508: a fact line like delivery — 12px, 14px icon, same gap.
-          <p
-            className={`flex items-start gap-1 text-xs ${statusTone}`}
-            data-testid={orderLineStatus?.branch === "opening_soon" ? "card-opening-soon" : extraOpen ? "card-extra-open" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
-          >
-            <Clock size={14} weight="bold" className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">{statusText}</span>
-          </p>
-        )}
-
-
-        {/* MEH-3508: order — what (category, description), then logistics
-            (delivery, order window), then extras (offer, favourites). */}
-        {/* MEH-2759: the Friday «מגיעה היום» pill (fridayMode + available_today)
-            is gone with the state; the Friday strip now lists businesses that
-            deliver on Friday. */}
-
-        {/* MEH-1823: the active offer, as a short chip. OfferBadge returns null
-            when active_offer is absent, so a business without an offer renders
-            byte-identically to before — no wrapper, no gap, no flow change. */}
-        {/* MEH-2676: a thresholded free-delivery offer renders in the
-            delivery row below instead — one delivery item, amount visible. */}
-        {/* First-order promos stay on the business page; delivery cost stays here. */}
-        {!offerFreeAbove && /** @type {{ offer_type?: string } | null | undefined} */ (producer.active_offer)?.offer_type !== "first_order" && (
-          <OfferBadge offer={producer.active_offer} variant="chip" />
-        )}
-        {/* /MEH-1823 */}
-        </div>
-
-        {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
-            — exact prices are a marketplace signal; they stay at product level
-            inside /producer. The quantity price for a business buyer (MEH-4698)
-            left the card on 26/12 (Sapir); the group-buy row says it. The prior MEH-1142 price-only footer (mt-auto span)
-            is gone; p-4 supplies the card's bottom padding. */}
       </div>
     </article>
   );

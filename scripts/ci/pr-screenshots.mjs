@@ -121,6 +121,12 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   span: a sample order that is "pending" is then
 //                                   code, not a claim about missing evidence
 //                                   (pr-evidence-guard.sh skips code spans).
+//   pretend <path> header X-<name> with <json>   GET <path> keeps the server's own
+//                                   answer, and this header is added to it. For a
+//                                   screen that waits for a header the staging
+//                                   server does not send before the merge (#8195,
+//                                   28/12: the numbers that bring a new filter into
+//                                   the panel). X- headers only: never a cookie.
 //   fail <path>                     the site gets no answer from this path, read or
 //                                   send, as with no connection: what a page says
 //                                   when it did not load, or when an order may not
@@ -170,6 +176,7 @@ const STEPS = [
   [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
   [`^answer\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
   [`^pretend\\s+(/\\S+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
+  [`^pretend\\s+(/\\S+)\\s+header\\s+(X-[A-Za-z0-9-]+)\\s+with\\s+\`?(\\{.*?\\}|\\[.*?\\])\`?${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], header: m[2], json: m[3], always: true })],
   [`^fail\\s+(/\\S+)${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { fail: m[1] })],
   [`^built\\s+with\\s+(NEXT_PUBLIC_[A-Z0-9_]+)=([\\w.-]+)${NEXT}`, (m) => ({ built: m[1], value: m[2] })],
   [`^crash\\s+frame${NEXT}`, () => ({ crash: true })],
@@ -190,7 +197,7 @@ function stepText(s) {
   if (s.fill) return `fill ${s.fill} with "${s.value}"`;
   if (s.type) return `type "${s.value}" into ${s.type}`;
   if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
-  if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer} with ${s.json}`;
+  if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer}${s.header ? ` header ${s.header}` : ""} with ${s.json}`;
   if (s.fail) return `fail ${s.fail}`;
   if (s.built) return `built with ${s.built}=${s.value}`;
   if (s.crash) return "crash frame";
@@ -463,12 +470,16 @@ async function holdRequests(page, path) {
 // of the address (lib/buyer-order.js readStatus), and the price of a cart, which saves
 // nothing (MEH-4857: a free-delivery sum no business on staging has). A path here must only read.
 const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote"]);
-async function answerRequests(page, { answer, json, always }) {
-  JSON.parse(json);
+async function answerRequests(page, { answer, header, json, always }) {
+  const oneLine = JSON.stringify(JSON.parse(json));
   const asked = (url) => url.pathname === answer;
   await page.route(asked, async (route) => {
     const read = always && READS_BY_POST.has(answer) ? ["GET", "POST"] : ["GET"];
     if (!read.includes(route.request().method())) return route.fallback();
+    if (header) {
+      const response = await route.fetch();
+      return route.fulfill({ response, headers: { ...response.headers(), [header.toLowerCase()]: oneLine } });
+    }
     if (!always) {
       const response = await route.fetch();
       if (response.status() !== 404) return route.fulfill({ response });

@@ -8,7 +8,7 @@
  *           (lib/product-orders.js loadAcceptedOrders).
  * Does NOT: count what to pack for the full day (the server's prep list
  *           does, lib/daily-stock-owner.js) or build a navigation link
- *           (lib/nav-links.js addressNavLinks).
+ *           (lib/nav-links.js deliveryNavLinks).
  * Related:  components/dashboard/orders/OrderDaySheet.jsx,
  *           app/[locale]/producer/dashboard/orders/day/page.js
  * History:  MEH-4201 (creation; delivery days stage 3b)
@@ -156,6 +156,18 @@ export function filterToGroup(day, scope) {
 /** How many separately printable groups the day splits into. */
 export function placeCount(/** @type {ReturnType<typeof groupDay>} */ day) {
   return day.pickups.length + day.deliveries.length;
+}
+
+/** MEH-4467: the one place of a day that has only one, as a named scope, so
+ * its list can be handed over without first splitting a day that has nothing
+ * to split; null when the day has none or several.
+ * @param {ReturnType<typeof groupDay>} day
+ * @returns {DayPlace | null}
+ */
+export function onlyPlace(day) {
+  if (placeCount(day) !== 1) return null;
+  const [pickup] = day.pickups;
+  return pickup ? dayGroupScope("point", pickup.label) : dayGroupScope("zone", day.deliveries[0].label);
 }
 
 /**

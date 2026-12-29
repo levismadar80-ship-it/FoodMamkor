@@ -83,6 +83,21 @@ describe("the order card", () => {
     expect(href).toContain("56\u00A0₪");
   });
 
+  it("a logged deposit: the reminder asks for what is left (MEH-4467)", () => {
+    wrap(<ul><OrderCard order={owed({ estimated_total_agorot: 32000, paid_agorot: 10000 })} onChanged={vi.fn()} /></ul>);
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    fireEvent.click(screen.getByTestId("order-paid-remind"));
+    const text = decodeURIComponent(open.mock.calls[0][0]);
+    open.mockRestore();
+    expect(text).toContain("על סך 220\u00A0₪");
+    expect(text).not.toContain("320");
+  });
+
+  it("owed on paper with nothing left to pay (the mark was taken back): no reminder", () => {
+    wrap(<ul><OrderCard order={owed({ paid_agorot: 5600 })} onChanged={vi.fn()} /></ul>);
+    expect(screen.queryByTestId("order-paid-remind")).toBeNull();
+  });
+
   it("marking sends paid: true and shows the server's order", async () => {
     const onChanged = vi.fn();
     const o = owed();

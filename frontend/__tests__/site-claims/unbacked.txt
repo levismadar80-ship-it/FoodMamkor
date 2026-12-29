@@ -21,7 +21,6 @@ about.consumer.contact.message_label 0bfccd5451bd
 about.consumer.contact.message_placeholder 33cb37e64618
 about.consumer.contact.name_label e56d15c5e409
 about.consumer.contact.name_placeholder df798b0c3e50
-about.consumer.contact.submit 9e2cb6c4f06b
 about.consumer.contact.submit_loading b2d034212f93
 about.consumer.cta.explore 32a155dbed81
 about.consumer.cta.heading 95131c910465
@@ -57,7 +56,6 @@ about.consumer.verification.heading 3fc3027bda5d
 about.img.story_alt 39db6dbb80f1
 about.updated_at a59898b4e65c
 about_badges.groups.admin-verified.heading d6ea8c7e7b11
-about_badges.groups.admin-verified.intro 04a849296886
 about_badges.groups.editorial.heading 8b56211b43cf
 about_badges.groups.editorial.intro 89da511c3046
 about_badges.groups.self-declared.heading cb25472a9a44
@@ -206,7 +204,6 @@ business_features.groups.contact.card_line 18257d6adf18
 business_features.groups.contact.card_title 38afd025674b
 business_features.groups.contact.label 38afd025674b
 business_features.groups.contact.lead 8c4a6cc4795a
-business_features.groups.found.card_line db3095b7c5e5
 business_features.groups.found.card_title 571f4f13a6c9
 business_features.groups.found.label 571f4f13a6c9
 business_features.groups.insights.card_line 5c933749ff28
@@ -216,7 +213,6 @@ business_features.groups.return.card_line 4fb2224672ad
 business_features.groups.return.card_line_no_rescue cd82f76f4bae
 business_features.groups.return.card_title 0b2fe94c497c
 business_features.groups.return.label 0b2fe94c497c
-business_features.groups.return.lead 9da50121e4a6
 business_features.groups.trust.card_line 5c4fac335289
 business_features.groups.trust.card_title c56d6a6bc322
 business_features.groups.trust.label c56d6a6bc322
@@ -232,8 +228,6 @@ business_features.items.delivery_checker.tile_title 805a45846634
 business_features.items.demand_cities.label 6773835e85fc
 business_features.items.demand_cities.tile_line 914a5a4368c2
 business_features.items.demand_cities.tile_title e50bff2dec5b
-business_features.items.discovery.label 7c56a1c4c150
-business_features.items.discovery.tile_line 5b183fb02a2c
 business_features.items.discovery.tile_title 546b64643479
 business_features.items.drop_point_hosts.label 6b85f37cd832
 business_features.items.drop_point_hosts.tip 59d29519c47e
@@ -251,11 +245,9 @@ business_features.items.gallery_story.tile_line 8c6a5f48c503
 business_features.items.gallery_story.tile_title 46749301314b
 business_features.items.google_profile.label c4e205d0dd74
 business_features.items.group_buys.label 11040f365569
-business_features.items.group_buys.tile_line 75b73de1c06c
 business_features.items.group_buys.tile_title 11040f365569
 business_features.items.group_buys.tip 0a352d923fb3
 business_features.items.guides.label a56082f0ac84
-business_features.items.hours.label a95931296cee
 business_features.items.hours.tile_line 833545d65bdb
 business_features.items.hours.tile_title 9ecc9adadbf6
 business_features.items.kashrut_verified.label ee635b36ebf6
@@ -273,13 +265,11 @@ business_features.items.product_details.tile_line 9a31355c0029
 business_features.items.product_details.tile_title 98cb6a34dbcc
 business_features.items.product_wa.label 853ec72132dc
 business_features.items.qr_code.label ce98a9ef4309
-business_features.items.qr_code.tile_line 561983573077
 business_features.items.qr_code.tile_title 7dfff1ccff3c
 business_features.items.recipes.label 6965c7c494a4
 business_features.items.recipes.tile_line 04e09e4bfa80
 business_features.items.recipes.tile_title 708cc4baae62
 business_features.items.rescue_bags.label cf64f0eab0cd
-business_features.items.rescue_bags.tile_line 716ae4881f16
 business_features.items.rescue_bags.tile_title 3ff893443f30
 business_features.items.rescue_bags.tip bffb2e8b134d
 business_features.items.rescue_schedule.label 7e58736426dc
@@ -287,8 +277,6 @@ business_features.items.rescue_schedule.tip 0335111b7a5e
 business_features.items.reservist_diet_tags.label d6f43096f1c0
 business_features.items.review_request.label 18bd0a2c1af6
 business_features.items.reviews_contacted.label ff969184bf80
-business_features.items.reviews_contacted.tile_line a94fa2603f4d
-business_features.items.reviews_contacted.tile_title d1de71d08603
 business_features.items.share_cards.label 84a67f0536f4
 business_features.items.share_cards.tile_line 85cb4e0b92a6
 business_features.items.share_cards.tile_title bb5a4bea9e2a
@@ -304,7 +292,6 @@ business_features.items.verified_badge.tile_title de1db812db3d
 business_features.items.views.tile_line 9000c34aac26
 business_features.items.views.tile_title 00234768001a
 business_features.items.wa_group.label 7459b72525f4
-business_features.items.wa_prefill.label 8f91e013c57e
 business_features.items.wa_prefill.tile_line 3bc25f30e03b
 business_features.items.wa_prefill.tile_title eef96bbc1524
 business_features.items.waitlist.label 46e5131440b1
@@ -323,7 +310,6 @@ diet_pages.honesty 9fc0dda53f75
 diet_pages.meta_title 114cb4f378ff
 diet_pages.pages.gluten_free.faq.0.answer 2fef1dd2d1eb
 diet_pages.pages.gluten_free.faq.0.question d515a4915859
-diet_pages.pages.gluten_free.faq.1.answer 090a757eccbb
 diet_pages.pages.gluten_free.faq.1.question 5c0f8ae666f9
 diet_pages.pages.gluten_free.intro 2b1f9ba0ecc8
 diet_pages.pages.gluten_free.intro_types 710c5cab9af5
@@ -331,7 +317,6 @@ diet_pages.pages.gluten_free.meta_description a98e287cc16e
 diet_pages.pages.gluten_free.meta_description_types 93b22fa17dee
 diet_pages.pages.lactose_free.faq.0.answer c71507f3fd5f
 diet_pages.pages.lactose_free.faq.0.question 91ba90caf7f3
-diet_pages.pages.lactose_free.faq.1.answer 090a757eccbb
 diet_pages.pages.lactose_free.faq.1.question 5c0f8ae666f9
 diet_pages.pages.lactose_free.intro 443b8b1d9f99
 diet_pages.pages.lactose_free.intro_types 86ed85aa943f
@@ -339,13 +324,11 @@ diet_pages.pages.lactose_free.meta_description 7e6c4a100ab3
 diet_pages.pages.lactose_free.meta_description_types 72f2c71d4f24
 diet_pages.pages.no_added_sugar.faq.0.answer b4ec7b62060d
 diet_pages.pages.no_added_sugar.faq.0.question a3c237dcb47b
-diet_pages.pages.no_added_sugar.faq.1.answer 090a757eccbb
 diet_pages.pages.no_added_sugar.faq.1.question 5c0f8ae666f9
 diet_pages.pages.no_added_sugar.intro d9be2c142c9b
 diet_pages.pages.no_added_sugar.meta_description 16993bdfcb9b
 diet_pages.pages.vegan.faq.0.answer 6f0b1f32a594
 diet_pages.pages.vegan.faq.0.question 4181d1ceafca
-diet_pages.pages.vegan.faq.1.answer 090a757eccbb
 diet_pages.pages.vegan.faq.1.question 5c0f8ae666f9
 diet_pages.pages.vegan.intro fd083c93270a
 diet_pages.pages.vegan.intro_types 8a31780f3556
@@ -353,7 +336,6 @@ diet_pages.pages.vegan.meta_description b9d1e1a0ece6
 diet_pages.pages.vegan.meta_description_types 04585b0de9eb
 diet_pages.pages.vegetarian.faq.0.answer 643d0efa518c
 diet_pages.pages.vegetarian.faq.0.question 271249b68b7a
-diet_pages.pages.vegetarian.faq.1.answer 090a757eccbb
 diet_pages.pages.vegetarian.faq.1.question 5c0f8ae666f9
 diet_pages.pages.vegetarian.intro 05019438a49a
 diet_pages.pages.vegetarian.intro_types 7a7301481954
@@ -362,16 +344,12 @@ diet_pages.pages.vegetarian.meta_description_types 42dd32d2c9b9
 diet_pages.siblings_aria 05a24e9b0f70
 directory.disclaimer.body 42cdefd8f147
 directory.disclaimer.terms_link 795a64889d55
-directory.not_a_party.named 2b5044a0794e
-directory.not_a_party.unnamed 9b418c6cd518
 directory.seller.failed cae1e1ef0a69
 directory.seller.law 159ce3cd2965
 directory.seller.law_source fb25fe02bd42
 directory.seller.link 78480cbfc5a3
 directory.seller.name 0a7da5a9a344
-directory.seller.no_number_yet b4894bd18252
 directory.seller.not_a_party 5d2399da0cd8
-directory.seller.number a6e9511c4e99
 group_buys.faq.items.cancel.a eef7f5a6dfde
 group_buys.faq.items.mine.a d35b0f9e0755
 group_buys.faq.items.miss.a 018f87c86c23
@@ -381,7 +359,6 @@ group_buys.faq.items.pickup.a e472962991bd
 group_buys.faq.items.what.a 05c270b624d0
 group_buys_guide.answer_cost_a ed525062d6f4
 group_buys_guide.answer_no_goal_q 0178570acaa0
-group_buys_guide.answer_too_many_a b364e3f2f37a
 group_buys_guide.answer_too_many_q b5b2f105cc73
 group_buys_guide.chip_2 c6a82c4506c7
 group_buys_guide.chip_3 4578aebb3810
@@ -401,7 +378,6 @@ group_buys_guide.faq_no_show_q 3f4d0cf921cc
 group_buys_guide.faq_stop_a 6aaadd18f109
 group_buys_guide.faq_stop_q dbb68821e78c
 group_buys_guide.h1 0e4c1ec1e7a3
-group_buys_guide.lead 817ea99e8414
 group_buys_guide.owner_codes_body fc111b4e5fd6
 group_buys_guide.owner_codes_title 24b2ed1bc5f0
 group_buys_guide.owner_email_title c4a69b610e3b
@@ -448,7 +424,6 @@ guides.business_story.body.s4.i2 0e5b2d555331
 guides.business_story.body.s5 dc9e765a82e3
 guides.business_story.body.s6.i0 5f0ca778278a
 guides.business_story.body.s6.i1 15a0f9c1d0ae
-guides.business_story.body.s6.i2 7fea14ac3f1b
 guides.business_story.body.s7 ca7bce6d1e3a
 guides.business_story.body.s8 648ec53bcd38
 guides.business_story.subtitle 126a4410b164
@@ -525,7 +500,6 @@ guides.events_workshops.body.s4.i0 09efb4592873
 guides.events_workshops.body.s4.i1 9214c306d661
 guides.events_workshops.body.s5 4a40cf91860c
 guides.events_workshops.body.s6.i1 8d8f77bf515e
-guides.events_workshops.body.s6.i3 4f24aec4c3dc
 guides.events_workshops.title dd954ea3f37d
 guides.getting_found.body.b10 3c42c54bf717
 guides.getting_found.body.s0.i0 41cdbf3b4262
@@ -578,30 +552,21 @@ guides.pricing_calculator.fields.delivery.helper 1bb9e83cc945
 guides.pricing_calculator.fields.delivery.label 3ab15db5552b
 guides.pricing_calculator.fields.feePct.helper 7668eda30b6e
 guides.pricing_calculator.fields.feePct.label 32fa9540ad9d
-guides.pricing_calculator.fields.hourlyRate.helper c152b5cceb55
-guides.pricing_calculator.fields.hourlyRate.label 561b4cbf0cda
 guides.pricing_calculator.fields.ingredients.helper da759ed2b10d
-guides.pricing_calculator.fields.ingredients.label b7a0346781ed
-guides.pricing_calculator.fields.minutes.label 3339158ad3c9
 guides.pricing_calculator.fields.overheadPct.helper cb219d02bcdb
 guides.pricing_calculator.fields.overheadPct.label 49d72ce46d46
 guides.pricing_calculator.fields.packSize.helper 0ac73dadaea2
 guides.pricing_calculator.fields.packSize.label 5bcb6afc2e84
 guides.pricing_calculator.fields.packaging.helper 34209e716d40
-guides.pricing_calculator.fields.packaging.label acf68af9bcd9
 guides.pricing_calculator.fields.profitPct.helper 62de8625fc26
 guides.pricing_calculator.fields.profitPct.label 834c08aba563
 guides.pricing_calculator.fields.quantity.helper 71f847bb8d97
 guides.pricing_calculator.fields.quantity.label bb51e092b212
-guides.pricing_calculator.fields.units.helper 1d4fbe55cf2f
 guides.pricing_calculator.fields.wastePct.helper 0b0ad8c69b8e
 guides.pricing_calculator.fields.wastePct.label 673cf83920a3
 guides.pricing_calculator.fields_kg.packaging.helper 1bc821bb276f
-guides.pricing_calculator.fields_kg.packaging.label a1a6a8ac7565
 guides.pricing_calculator.fields_kg.quantity.helper 103394a255ad
 guides.pricing_calculator.fields_kg.quantity.label f2f9a71a6513
-guides.pricing_calculator.fields_kg.units.helper 16a97d904577
-guides.pricing_calculator.fields_kg.units.label 8d27572a77c3
 guides.pricing_calculator.fields_kg.wastePct.helper 7d5db14c8b1e
 guides.pricing_calculator.fields_kg.wastePct.label 3311a724f91b
 guides.pricing_calculator.fields_pack.packaging.helper 870d61f88034
@@ -686,7 +651,6 @@ guides.product_photography.preview 1ea2b90f83cf
 guides.product_photography.title 2a7e63821df7
 guides.product_pricing.body.s0.i0 e8936926ec79
 guides.product_pricing.body.s0.i1 fb397e66887a
-guides.product_pricing.body.s0.i2 924c73749428
 guides.product_pricing.body.s0.i3 ce32730e3452
 guides.product_pricing.body.s0.i5 e6b142373bab
 guides.product_pricing.body.s1 b1330049e4bc
@@ -717,7 +681,6 @@ guides.self_check.body.b13 dd47d26b43dc
 guides.self_check.body.b14 b25bc785580d
 guides.self_check.body.b15 5b86cb58b425
 guides.self_check.body.b16.i6 2fdad8e12aa1
-guides.self_check.body.b17 cfd12dc80dbd
 guides.self_check.body.b2 9029030384cf
 guides.self_check.body.b3 220c0c9cd0f0
 guides.self_check.body.b4 8ae6a0f2ca3b
@@ -762,8 +725,6 @@ help.cancel.group_buy_body 779348d60d89
 help.cancel.intro 604119a48777
 help.cancel.meta_description 94914383defe
 help.cancel.meta_title cfae45df6d1a
-help.cancel.order_body 3e4474d65dfe
-help.cancel.other_body 4e3e336e3fb1
 help.cancel.other_title e81843ac1dee
 help.cancel.registration_body f7c1f4ba6921
 help.cancel.registration_title 2649d6b49b4e
@@ -929,7 +890,6 @@ join.how.eyebrow 46d3eaad713f
 join.how.process_link b0e1b07b1f59
 join.how.step1_text b7a3e39fd314
 join.how.step1_title 20dee322bc3f
-join.how.step4_title 5d034ae241b2
 join.prepare.item_story 6229270d5f10
 join.prepare.title 31c29081fc57
 join.recent.heading 5ea2c94e64cc
@@ -940,7 +900,6 @@ kashrut.badges.chalak.tooltip 17b45a08866d
 kashrut.badges.kilayim.label fcbf01dff48f
 kashrut.badges.kilayim.tooltip cfd93f691f51
 kashrut.badges.mehadrin.label 1fdf18053e5b
-kashrut.badges.mehadrin.tooltip 6ec3ee97cb4c
 kashrut.badges.rabanut.label 9d70a2f91bb1
 kashrut.badges.rabanut.tooltip 20d00b99bb80
 kashrut.badges.shmitta.label 48759a8921a4
@@ -990,13 +949,9 @@ mcp_docs.sections.business.item_rescue b5404c230a08
 mcp_docs.sections.business.item_reviews beb0fc698cda
 mcp_docs.sections.business.item_stats 316558ed7d24
 mcp_docs.sections.business.item_vacation e83b9d23a08e
-mcp_docs.sections.business.limits 5e13000bd765
 mcp_docs.sections.business.safety 1b147edbb580
 mcp_docs.sections.business.title c881aaa5d4c4
 mcp_docs.sections.connect.copy 21ff9efeb37d
-mcp_docs.sections.connect.item_chatgpt 4c9795fdf71a
-mcp_docs.sections.connect.item_chatgpt_settings 914640b8b33a
-mcp_docs.sections.connect.item_claude 9e2170b2dd35
 mcp_docs.sections.connect.item_custom 4edd946dcbb3
 mcp_docs.sections.connect.item_other a230a209e9f0
 mcp_docs.sections.connect.sign_in c013dfbb0069
@@ -1031,7 +986,6 @@ orders_guide.after_steps.approved.title c84bb274caa8
 orders_guide.after_steps.day_before.title b47c394216be
 orders_guide.after_steps.handed.body dc1716044771
 orders_guide.after_steps.handed.title e163092967e9
-orders_guide.after_steps.ready.body 7de7fc74297c
 orders_guide.after_steps.ready.title 40f6f138fee5
 orders_guide.after_steps.review.body e3e392265dc5
 orders_guide.after_steps.review.title aa6ddf7ca816
@@ -1058,7 +1012,6 @@ orders_guide.faq_shabbat_q c150193e666d
 orders_guide.faq_staff_q bd1baf723cf0
 orders_guide.faq_title 1799615dc8b3
 orders_guide.faq_whatsapp_a 9f149639385a
-orders_guide.faq_whatsapp_q b210ab157a94
 orders_guide.faq_wolt_q 07f2f66667e6
 orders_guide.h1 5595de9a6073
 orders_guide.late_title 1bbaac417291
@@ -1087,7 +1040,6 @@ orders_guide.setup_3_alt ae910bf84433
 orders_guide.setup_3_body ffedf849b71c
 orders_guide.setup_4 434fb21b043d
 orders_guide.setup_4_alt 87482bdac258
-orders_guide.setup_4_body 93efa4256ab1
 orders_guide.setup_5 22498aa642ab
 orders_guide.setup_5_alt 5f8d11153379
 orders_guide.setup_5_body 05f32bb170d4
@@ -1268,7 +1220,6 @@ recommend.own.field_photos_hint 855a15cdc406
 recommend.own.field_photos_label 3d5940de809f
 recommend.own.field_website_label ac97b8fe4e75
 recommend.own.submit bab4e0bb0407
-recommend.own.subtitle 1778cd9a87b2
 recommend.own.success 69f467e9f8b0
 recommend.own.success_title 426284e4dc3e
 recommend.own.title d9e489a8f9df
@@ -1278,7 +1229,6 @@ recommend.submit ab5ddb168f12
 recommend.subtitle 6f394c9adef6
 recommend.success 239477f6e93e
 recommend.success_title 4cf4ca7c7c6c
-recommend.success_wants_update c18cc73f665e
 recommend.title 65f014db2ca1
 recommend.wants_update_label 55dc6e24f19c
 region_only_pages.chips_categories dfda795a8a24
@@ -1350,7 +1300,6 @@ rescue_guide.setup_title 20ef0be2cbe4
 season_page.businesses_empty b2d06a5e266b
 season_page.businesses_heading 18c8a967ca41
 season_page.businesses_note 42d74cdab970
-season_page.heading 3f348ed9ec26
 season_page.holidays_heading 60e041e9b516
 season_page.intro 39321a22327f
 season_page.meta_description 61fd120e01bc
@@ -1397,7 +1346,6 @@ seo.group_buys.og_description 916dcf480ae8
 seo.group_buys.og_title 11040f365569
 seo.group_buys.title 11040f365569
 seo.group_buys_guide.description cf4eb20307fb
-seo.group_buys_guide.og_description 471d8fbb2de2
 seo.group_buys_guide.og_title 6c94fee26256
 seo.group_buys_guide.title 378addfce953
 seo.help.description 158acb781761

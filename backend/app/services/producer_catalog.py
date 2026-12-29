@@ -25,11 +25,13 @@ from app.api_errors import api_error_detail
 from app.models import Producer
 from app.schemas.schemas import DELIVERY_DAYS, ProducerRandomOut
 from app.services.listing_delivery_filters import MAX_CITIES_PER_QUERY
+from app.services.listing_extra_filters import PRICE_LIMITS
 from app.services.producer_listing import (
     catalog_default_availability_condition,
     is_business,
 )
 from app.services.producer_queries import SORT_DAILY
+from app.validation_messages import NOT_IN_LIST
 
 
 def validate_listing_sort(
@@ -61,6 +63,7 @@ def validate_listing_filters(
     delivery_day: str | None,
     delivery_days: list[str] | None,
     allergen_free: list[str] | None = None,
+    price_up_to: int | None = None,
 ) -> None:
     """The filter 422s of GET /producers; called right after the sort check."""
     # MEH-4360: a closed list of 15 codes. An unknown code is a 422, not a
@@ -74,6 +77,8 @@ def validate_listing_filters(
                 status_code=422,
                 detail=api_error_detail("allergen_code_unknown", "קוד אלרגן לא מוכר"),
             )
+    if price_up_to is not None and price_up_to not in PRICE_LIMITS:
+        raise HTTPException(status_code=422, detail=NOT_IN_LIST)
     # MEH-2790: the region list is bounded. The largest region in
     # frontend/data/regions.js is ~18 cities, so 40 is generous headroom while
     # still bounding a hostile caller — the same number and the same reasoning

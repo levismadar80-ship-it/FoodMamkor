@@ -24,7 +24,7 @@
  *           Refs MEH-4467 (the parcel moved to the shop editor's delivery card)
  */
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
@@ -68,8 +68,8 @@ const ADVANCED_DRAFT_KEYS = ["slot_cap", "cancel_cutoff_hours", "min_order", "sl
 
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
-const BUSINESS_ID_DIGITS = 9;
-const BUSINESS_ID_SHORT = 8;
+const BUSINESS_ID_DIGITS = SHARED.business_id_digits;
+const BUSINESS_ID_SHORT = SHARED.business_id_short;
 
 /** What she typed → nine digits, null when blank, or NaN when it is not a number. */
 export function businessIdFromInput(typed) {
@@ -123,7 +123,7 @@ export function toBody(form) {
 }
 
 /**
- * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any, page?: any }} props
+ * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any, page?: any, reportDirty?: (key: string, dirty: boolean) => void }} props
  *   collapsed: start closed — the page closes it once ordering is set up,
  *   so the tab opens on the orders and the one-time settings wait a tap away.
  *   draft: an order-setup draft (MEH-3752); each new one fills the numbers,
@@ -132,7 +132,7 @@ export function toBody(form) {
  *   each new one fills the timings and auto-confirm, which she then saves.
  *   page: the delivery terms on the business page (lib/order-delivery-terms.js).
  */
-export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null, page = null }) {
+export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null, page = null, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const tDelivery = useTranslations("dashboard.producer.delivery");
@@ -142,7 +142,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
   const opened = useSeen(settings); // MEH-3625: two windows on the same settings
-  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
+  const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: string }} */ ({}));
   const [advanced, setAdvanced] = useState(false);
   // A new draft fills the form while rendering (React's "adjust state on a
   // prop change"), once per draft.
@@ -162,6 +162,13 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
     setState({});
   }
   const set = (/** @type {string} */ key, /** @type {any} */ value) => setForm((old) => ({ ...old, [key]: value }));
+  // MEH-4467: an edit not saved yet keeps her on the page (hooks/useUnsavedGuard.js).
+  const [baseline, setBaseline] = useState(() => JSON.stringify(form));
+  const dirty = JSON.stringify(form) !== baseline;
+  useEffect(() => {
+    reportDirty("orderSettings", dirty);
+    return () => reportDirty("orderSettings", false);
+  }, [dirty, reportDirty]);
 
   const save = async () => {
     const { body, problem } = toBody(form);
@@ -170,11 +177,14 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       return setState({ error: t(problem) });
     }
     setState({ busy: true });
+    // MEH-4467: «נשמר» is said about this form; an edit after the tap hides it.
+    const sent = JSON.stringify(form);
     try {
       const stored = await saveSettings(opened.add(body));
       opened.saved(body, { data: stored });
       onSaved(stored);
-      return setState({ saved: true });
+      setBaseline(sent);
+      return setState({ saved: sent });
     } catch (err) {
       setAdvanced(true); // the server's refusal may concern a field in there
       return setState({ error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed") });
@@ -236,7 +246,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       ) : null}
       <OrderSettingsAdvanced form={form} set={set} minimums={page?.minimums} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
       {state.error && <InlineMessage ref={revealOnMount} tone="error">{state.error}</InlineMessage>}
-      {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
+      {state.saved === JSON.stringify(form) && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
       <Button onClick={save} loading={state.busy} data-testid="orders-settings-save">{t("save")}</Button>
     </Card>
   );

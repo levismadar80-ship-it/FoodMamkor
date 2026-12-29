@@ -38,6 +38,7 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import { shrinkMenuImage } from "@/lib/menu-image"; // REUSES: the menu photo's shrink (Vercel body cap)
 import {
   FillMyFormProducersMeAiFillFormPostResponse as FormFillOut,
@@ -46,7 +47,7 @@ import {
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 
-const TEXT_MIN = 20;
+const TEXT_MIN = SHARED.page_text_min;
 const TEXT_MAX = SHARED.field_max.PageFillIn.text;
 // REUSES: MenuImport.jsx ACCEPT — what the server's magic-byte check takes.
 const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
@@ -200,6 +201,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`} className="w-full sm:w-auto">
               {t("photo")}
             </Button>
+            {photoReading && <LongWaitNote className="mt-2" />}
           </div>
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}

@@ -127,7 +127,7 @@ describe("FavoriteButton", () => {
     expect(btn.textContent).toContain("שמור");
   });
 
-  it("guest: when the browser keeps nothing, clicking opens the login modal", () => {
+  it("guest: when the browser keeps nothing, clicking opens the login modal", async () => {
     const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<FavoriteButton producerId={1} />);
     // Modal not rendered initially
@@ -135,8 +135,8 @@ describe("FavoriteButton", () => {
     // Click the heart
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
     blocked.mockRestore();
-    // Modal appears with the spec message
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // Modal appears with the spec message (its code is downloaded on the press)
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(
       screen.getByText("כדי לשמור עסקים אוהבים — היכנסו"),
     ).toBeInTheDocument();

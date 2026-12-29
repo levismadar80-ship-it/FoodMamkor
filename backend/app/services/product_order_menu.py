@@ -28,6 +28,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
 from sqlalchemy.orm import Session, object_session
 
+from app.api_errors import api_error_detail
 from app.models.catalog import Product, ProducerLocation
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -37,6 +38,7 @@ from app.models.product_orders import (
 )
 from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
+from app.services import product_variants
 from app.pricing import billing_is_on
 from app.services.capabilities import orders_stopped, stopped_among
 from app.services.producer_listing import is_business_row
@@ -57,6 +59,8 @@ from app.services.product_order_slots import (
     horizon_days,
 )
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.models.utc_datetime import as_utc
+from app.utils.clock import ISRAEL_TZ
 
 
 def windows(db: Session, producer_id: Any) -> list[Any]:
@@ -159,6 +163,25 @@ def takes_orders(
     return db is None or not orders_stopped(db, producer.id)
 
 
+# MEH-4467 bug 19: the copy lives in he.json error.api.orders_not_taking.
+ORDERS_OFF_DETAIL = api_error_detail(
+    "orders_not_taking", "בית העסק לא מקבל כרגע הזמנות באתר"
+)
+
+
+def not_taking_detail(producer: Producer | None, buyer: User | None, plain: Any) -> Any:
+    """What a refused order, quote or code request answers when
+    takes_orders() said no. A business on the site says it is not taking
+    orders (it switched them off, it opens soon, billing stopped them), so a
+    form left open explains itself; any other «no» stays `plain`, the bare
+    not found, with no hint that a hidden business exists."""
+    if producer is not None and is_business_row(
+        producer, include_test=is_test_run(producer, buyer)
+    ):
+        return ORDERS_OFF_DETAIL
+    return plain
+
+
 def auto_confirms(row: ProducerOrderSettings) -> bool:
     """The business confirms by itself: the switch on with her cap per slot,
     and hours to pick (a day order waits for her to agree an hour, MEH-4012).
@@ -202,10 +225,9 @@ def menu_product_clause(
     else:
         alcohol_ok = or_(alcohol_licensed, Product.contains_alcohol.is_(False))
     return and_(
-        Product.is_draft.is_(False),
-        Product.hidden_by_admin_at.is_(None),  # MEH-3926
+        Product.on_public_page(),  # MEH-2312, MEH-3926, season not over
         Product.is_orderable.is_(True),
-        Product.price_min.isnot(None),
+        product_variants.priced_clause(),  # MEH-4467: a price, or one on every size
         alcohol_ok,
     )
 
@@ -423,10 +445,15 @@ def attach_takes_site_orders(
     db: Session, result: Any, producer: Producer, viewer: User | None = None
 ) -> None:
     """Set `takes_site_orders` on a business page payload (takes_site_orders).
-    Left at its default while the site flag is off."""
+    Left at its default while the site flag is off.
+
+    With it, the hours before the handover an agreed order can still be
+    cancelled, for the page's «עד מתי אפשר לבטל הזמנה?»; None when no orders are taken."""
     if not product_orders_enabled():
         return
     result.takes_site_orders = takes_site_orders(db, producer, viewer)
+    row = order_settings(db, producer.id) if result.takes_site_orders else None
+    result.order_cancel_cutoff_hours = row.cancel_cutoff_hours if row else None
 
 
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
@@ -439,6 +466,7 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     """
     for p in producers:
         p.takes_site_orders = False
+        p.site_order_minimum_agorot = None
     if not producers or not product_orders_enabled():
         return producers
     ids = [p.id for p in producers]
@@ -459,6 +487,8 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
     for p in producers:
         p.takes_site_orders = p.id in ready
+        if p.id in ready:
+            p.site_order_minimum_agorot = by_producer[p.id].min_order_agorot
     attach_home_pickup(db, producers)  # MEH-4786
     return producers
 
@@ -577,6 +607,21 @@ def open_and_full_slots(
         [slot for slot, free in zip(slots, room, strict=True) if free],
         [slot for slot, free in zip(slots, room, strict=True) if not free],
     )
+
+
+def on_break_with_no_dates(db: Session, producer: Producer, now_utc: datetime) -> bool:
+    """A vacation with no date a buyer can order for: no return date, or one
+    so far that the menu offers nothing after it. For emails that invite her
+    to order (cart reminder, «שוב במלאי»): takes_orders stays true through a
+    vacation. A vacation with open dates after it takes orders now."""
+    closed = closed_days(producer)
+    if closed.open_ended:
+        return True
+    today = as_utc(now_utc).astimezone(ISRAEL_TZ).date()
+    if closed.until is None or closed.until < today:
+        return False
+    row = order_settings(db, producer.id)
+    return row is None or not offered_slots(db, producer, row, now_utc)
 
 
 def _slot_load(

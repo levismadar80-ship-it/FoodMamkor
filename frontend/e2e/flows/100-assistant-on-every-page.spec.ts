@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sweepPages } from "../sweep-pages";
 import { assistantEntry, openAndCloseAssistant } from "./_assistant";
 
 /**
@@ -8,13 +9,14 @@ import { assistantEntry, openAndCloseAssistant } from "./_assistant";
  *
  * Each of these was found by eye, one page at a time: the round button covered
  * content (23/12), /map and /favorites had no way in on a computer, the search
- * row showed only on a phone. A page that is added to the list below is checked
- * at every width at once.
+ * row showed only on a phone. The pages come
+ * from ../sweep-pages.ts, so a new page is checked at every width by itself.
  *
  * The business page is not here: it has its own entry, about that business
  * (02-search-producer.spec.ts).
  */
-const PAGES = ["/", "/producers", "/map", "/favorites", "/group-buys", "/events", "/experiences", "/help", "/about", "/join"];
+// /favorites is on the signed-in list of the site's pages, and opens for a guest too.
+const PAGES = [...sweepPages("assistant"), "/favorites"];
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },
   { name: "tablet", width: 820, height: 1180 },

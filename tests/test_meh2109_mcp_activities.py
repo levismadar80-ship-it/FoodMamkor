@@ -7,11 +7,14 @@ site hides (an unapproved business, a draft, a past date), so a tool that
 forgot the site's public filter goes red.
 """
 
-from datetime import timedelta
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from app.config import settings
+from app.listing_filters import RESCUE_PICKUP_HOURS
 from app.models import Event, Experience
 from app.models.events import GroupBuy
 from app.models.models import (
@@ -21,6 +24,8 @@ from app.models.models import (
     RescueOffer,
 )
 from app.models.recipes import ProducerRecipe
+from app.services.mcp_listing_args import filter_bags
+from app.services.rescue_emails import israel_date
 from app.utils.clock import israel_today, utc_now
 from tests.conftest import make_producer, make_user
 
@@ -359,13 +364,16 @@ def test_search_experiences_shows_a_recurring_workshops_next_date(client, db):
     assert found[1]["start_time"] == "09:00:00"
 
 
-def test_search_experiences_finds_the_hosts_own_name(client, db):
+def test_search_experiences_finds_the_business_not_the_account_name(client, db):
+    """MEH-4467: the name on the host's account is on no screen, so a search for
+    it must not answer «this is her workshop»."""
     host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
     host.name = "רותם"
     db.commit()
     _experience(db, host, "סדנת פסטה")
 
-    assert _ok(client, "search_experiences", {"query": "רותם"})["total"] == 1
+    assert _ok(client, "search_experiences", {"query": "רותם"})["total"] == 0
+    assert _ok(client, "search_experiences", {"query": "הגליל"})["total"] == 1
 
 
 # ---------- rescue bags ----------
@@ -505,7 +513,35 @@ def test_search_rescue_bags_filters_and_sorts_as_the_page_does(client, db, rescu
     assert urls(sort="cheap") == [cheese_url, bread_url]
     assert urls(day="tomorrow") == []
     assert set(urls(day="today")) == {bread_url, cheese_url}
+    # Every range together is every bag; a value off the list is refused.
+    assert set(urls(pickup_hours=list(RESCUE_PICKUP_HOURS))) == {bread_url, cheese_url}
+    assert _call(client, "search_rescue_bags", {"pickup_hours": ["night"]})["isError"]
     assert _call(client, "search_rescue_bags", {"sort": "near"})["isError"]
+
+
+PICKUP_HOURS_CASES = json.loads(
+    (Path(__file__).parent / "fixtures/rescue_pickup_hours_cases.json").read_text()
+)
+
+
+@pytest.mark.parametrize("case", PICKUP_HOURS_CASES, ids=lambda c: c["name"])
+def test_a_bag_is_in_the_hours_the_page_shows_it_in(case, monkeypatch):
+    """The page is held to the same cases (rescue-filters.test.js)."""
+    now = datetime.fromisoformat(case["now"])
+    monkeypatch.setattr("app.services.mcp_listing_args.utc_now", lambda: now)
+    row = {
+        "producer": {},
+        "date": israel_date(datetime.fromisoformat(case["start"])),
+        "pickup_start": datetime.fromisoformat(case["start"]),
+        "pickup_end": datetime.fromisoformat(case["end"]),
+    }
+    asked = {"day": case["days"]} if case["days"] else {}
+    shown = [
+        k
+        for k in RESCUE_PICKUP_HOURS
+        if filter_bags([row], {**asked, "pickup_hours": [k]})
+    ]
+    assert shown == case["ranges"]
 
 
 # ---------- recipes ----------
@@ -543,6 +579,20 @@ def test_search_recipes_lists_published_approved_recipes(client, db):
     assert found[0]["url"] == f"{SITE}/spelt-bakery/recipes/{shown.id}"
     assert found[0]["business"]["url"] == f"{SITE}/spelt-bakery"
     assert found[0]["total_time_min"] == 65
+
+
+def test_recipes_of_the_same_moment_keep_their_page(client, db):
+    """Refs MEH-4467: rows equal in the sort could repeat on the next page."""
+    bakery = _business(db, "מאפיית הכוסמין", "spelt-bakery")
+    recipes = [_recipe(db, bakery, f"לחם {n}") for n in range(5)]
+    for recipe in recipes:
+        recipe.created_at = recipes[0].created_at
+    db.commit()
+    seen = []
+    for offset in (0, 2, 4):
+        page = _ok(client, "search_recipes", {"limit": 2, "offset": offset})
+        seen += [row["url"].rsplit("/", 1)[1] for row in page["results"]]
+    assert seen == sorted(str(recipe.id) for recipe in recipes)
 
 
 def test_search_recipes_matches_ingredients_and_business(client, db):

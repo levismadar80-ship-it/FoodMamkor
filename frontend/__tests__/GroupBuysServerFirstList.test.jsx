@@ -127,7 +127,7 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     api.get.mockImplementation((url) =>
       url === "/group-buys/counts" ? Promise.resolve({ data: COUNTS }) : Promise.reject(new Error("down")),
     );
-    const { container } = render(<GroupBuysClient initialItems={null} initialCounts={null} />, { wrapper: FreshSwr });
+    render(<GroupBuysClient initialItems={null} initialCounts={null} />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("group-buys-error")).toBeInTheDocument();
     api.get.mockImplementation((url) =>
       url === "/group-buys/counts"
@@ -136,7 +136,7 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     );
     fireEvent.click(screen.getByText("errors.boundary.retry"));
     await waitFor(() => expect(screen.queryByTestId("group-buys-error")).not.toBeInTheDocument());
-    expect(container.querySelectorAll(".h-64").length).toBe(3); // the skeleton
+    expect(screen.getByTestId("group-buys-loading")).toBeInTheDocument(); // the skeleton
     answer({ data: [GB] });
     expect(await screen.findByTestId("group-buy-card")).toBeInTheDocument();
   });

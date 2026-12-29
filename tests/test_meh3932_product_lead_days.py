@@ -156,9 +156,9 @@ def test_days_are_counted_on_the_israel_clock():
 
 
 def test_the_reason_reads_one_two_and_many_days():
-    assert "יום אחד מראש" in ld.too_soon_detail("חלה", 1)
-    assert "יומיים מראש" in ld.too_soon_detail("חלה", 2)
-    assert "3 ימים מראש" in ld.too_soon_detail("חלה", 3)
+    assert "יום אחד מראש" in detail_text(ld.too_soon_detail("חלה", 1))
+    assert "יומיים מראש" in detail_text(ld.too_soon_detail("חלה", 2))
+    assert "3 ימים מראש" in detail_text(ld.too_soon_detail("חלה", 3))
 
 
 # --- the owner's switch -------------------------------------------------------

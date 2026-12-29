@@ -50,7 +50,7 @@ def test_renaming_a_licensed_category_is_rejected(db, client):
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": "שם חדש לגמרי", "emoji": "🥩"},
+        json={"name": "שם חדש לגמרי"},
         headers=auth_header(admin),
     )
 
@@ -69,22 +69,34 @@ def test_renaming_a_licensed_category_is_rejected(db, client):
     )
 
 
-def test_emoji_only_edit_on_a_licensed_category_succeeds(db, client):
+def test_a_rename_keeps_the_stored_emoji(db, client):
+    """MEH-4856: the content screen sends only the name, and every rename used
+    to blank the stored emoji. An old caller's `emoji` key is ignored too."""
+    admin = _admin(db)
+    cat = make_category(db, name=UNLICENSED_NAME, emoji="🍓")
+
+    for body in ({"name": "שם חדש"}, {"name": "שם אחר", "emoji": "🍇"}):
+        resp = client.put(
+            f"/admin/categories/{cat.id}", json=body, headers=auth_header(admin)
+        )
+        assert resp.status_code == 200, resp.text
+        db.expire_all()
+        row = db.get(Category, cat.id)
+        assert (row.name, row.emoji) == (body["name"], "🍓")
+
+
+def test_saving_a_licensed_category_under_its_own_name_succeeds(db, client):
     """The guard must key on a NAME change, not on the row being licensed."""
     admin = _admin(db)
     cat = make_category(db, name=LICENSED_NAME, emoji="🥩")
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": LICENSED_NAME, "emoji": "🍖"},
+        json={"name": LICENSED_NAME},
         headers=auth_header(admin),
     )
 
     assert resp.status_code == 200, resp.text
-    db.expire_all()
-    row = db.get(Category, cat.id)
-    assert row.emoji == "🍖"
-    assert row.name == LICENSED_NAME
 
 
 def test_renaming_onto_an_existing_name_returns_422_not_500(db):
@@ -97,7 +109,7 @@ def test_renaming_onto_an_existing_name_returns_422_not_500(db):
 
     resp = collision_client.put(
         f"/admin/categories/{target.id}",
-        json={"name": occupied.name, "emoji": "🍓"},
+        json={"name": occupied.name},
         headers=auth_header(admin),
     )
 
@@ -116,7 +128,7 @@ def test_ordinary_rename_still_works(db, client):
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": "שם חדש ותקין", "emoji": "🍇"},
+        json={"name": "שם חדש ותקין"},
         headers=auth_header(admin),
     )
 
@@ -124,7 +136,6 @@ def test_ordinary_rename_still_works(db, client):
     db.expire_all()
     row = db.get(Category, cat.id)
     assert row.name == "שם חדש ותקין"
-    assert row.emoji == "🍇"
 
 
 def test_resaving_a_row_under_its_own_name_is_not_a_collision(db, client):
@@ -135,7 +146,7 @@ def test_resaving_a_row_under_its_own_name_is_not_a_collision(db, client):
 
     resp = client.put(
         f"/admin/categories/{cat.id}",
-        json={"name": UNLICENSED_NAME, "emoji": "🍓"},
+        json={"name": UNLICENSED_NAME},
         headers=auth_header(admin),
     )
 

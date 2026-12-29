@@ -17,7 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
-import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
 import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
@@ -77,8 +77,8 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
  *   - MEH-4467 (Sapir 23/12): from md: up the link groups sit side by side,
- *     so the footer is half as tall from xl:, a third shorter at md:. «גלו» (at most 7 links) is always
- *     shorter than its neighbours (8 each), so a gated link that arrives late
+ *     so the footer is half as tall from xl:, a third shorter at md:. «גלו» (at most 9 links) is never
+ *     taller than its neighbours (9 and 8), so a gated link that arrives late
  *     no longer moves anything and MEH-3847's height hold (discoverReserve)
  *     is gone.
  *   - MEH-4467 (Sapir 23/12): on a phone the empty bands shrink, same links,
@@ -98,7 +98,7 @@ export default function Footer({ year }) {
   const t = useTranslations();
   // MEH-4380: the brand column's name follows the site language, like the
   // header lockup («Mehamakor» on /en).
-  const brandName = useLocale() === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+  const brandName = brandNameFor(useLocale());
   // MEH-4420 (small delight 15): five quick taps on the logo → seed rain.
   const seedRain = useSeedRainTaps();
   // MEH-3059: prefetch on intent (the footer was first; /producers renders per
@@ -172,6 +172,13 @@ export default function Footer({ year }) {
     // skeleton — and only for someone about to tap. prefetch={false} stays.
     { href: "/producers", label: t("nav.footer.producers"), intentPrefetch: true },
     { href: "/map", label: t("nav.map") },
+    // Sapir 26/12: the season hub (MEH-4406) and the category index (MEH-4615)
+    // were reachable only from one home section and the category pages. The
+    // labels are each page's approved heading (nav.footer.season, which the
+    // season page's H1 reads too; producers.filters.category_all). Every page offered to Google has a
+    // footer decision in FooterCoverageGuard.test.js (NOT_IN_FOOTER).
+    { href: "/categories", label: t("producers.filters.category_all") },
+    { href: "/producers/season", label: t("nav.footer.season") },
     // MEH-4785: a guest on a computer has no account menu, so this is her way
     // back to what she saved.
     { href: "/favorites", label: t("nav.favorites") },
@@ -185,15 +192,17 @@ export default function Footer({ year }) {
       : []),
     ...(showGroupBuys ? [{ href: "/group-buys", label: t("nav.footer.group_buys") }] : []),
     ...(showRescue ? [{ href: "/rescue", label: t("nav.footer.rescue") }] : []),
-    // MEH-2109: customers search and order through their own assistant
-    // (customer MCP); the business twin sits in «לבתי עסק».
-    { href: "/mcp#customers", label: t("nav.footer.ai_order") },
   ];
   const aboutLinks = [
     { href: "/about", label: t("nav.footer.about") },
     // MEH-4506: what a customer can do beyond searching (alerts, orders,
     // restock, waitlist), the /about block of components/about/WhatYouCanDo.jsx.
     { href: `/about#${WHAT_YOU_CAN_DO_ID}`, label: t("nav.footer.how_it_works") },
+    // MEH-2109: customers search and order through their own assistant
+    // (customer MCP); the business twin sits in «לבתי עסק». Next to «מה אפשר
+    // לעשות כאן» since 26/12: with the season and category links «גלו» would
+    // outgrow its neighbours once the hubs arrive (FooterLinkColumns.test.jsx).
+    { href: "/mcp#customers", label: t("nav.footer.ai_order") },
     // MEH-1289: reader-facing "why local" editorial page.
     { href: "/about/why-local", label: t("nav.footer.why_local") },
     // MEH-3265: the badges explainer was linked only from /about and the badge
@@ -408,7 +417,7 @@ export default function Footer({ year }) {
               </h3>
               {/* MEH-4467 (Sapir 26/12): what a subscriber gets, before the field.
                   True to holiday_campaign_auto.py, a week before a holiday. */}
-              <p className="text-sm text-green-50">{t("nav.footer.newsletter_benefit")}</p>
+              <p className="text-sm text-green-50 text-balance">{t("nav.footer.newsletter_benefit")}</p>
             </div>
             <div>
               <form onSubmit={handleSubscribe}>
@@ -442,7 +451,7 @@ export default function Footer({ year }) {
                   ref={revealOnMount}
                   role="status"
                   aria-live="polite"
-                  className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
+                  className={`text-sm mt-3 text-balance ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
                 >
                   {message}
                 </p>

@@ -54,6 +54,7 @@ export function useDecisionFlow(loadAllProducers, run) {
   const [freeText, setFreeText] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [focusGroup, setFocusGroup] = useState("");
+  const [note, setNote] = useState("");
 
   // Fetched once on mount, not per-open: five static strings, and a failure
   // here must be visible in the modal (presetsError) rather than as an empty
@@ -75,6 +76,7 @@ export function useDecisionFlow(loadAllProducers, run) {
   }, [retryPresets]);
 
   // One opener for all three entry points (use-admin-producers.js wires them).
+  // `note` is one line at the top of the window: why it opened by itself.
   // `preselect` preselects a radio, `text` prefills the free text, `focus`
   // only moves focus — the approve-422 path uses the first two so one click
   // still sends, the row button uses the third so the admin still chooses.
@@ -83,6 +85,7 @@ export function useDecisionFlow(loadAllProducers, run) {
     setValue(options.preselect || "");
     setFreeText(options.text || "");
     setFocusGroup(options.focus || "");
+    setNote(options.note || "");
     setConfirming(false);
   };
   const closeDecision = () => {
@@ -174,7 +177,7 @@ export function useDecisionFlow(loadAllProducers, run) {
     decisionProducer, presets, presetsError, retryPresets,
     value, setValue,
     freeText, setFreeText,
-    focusGroup, confirming,
+    focusGroup, confirming, note,
     openDecision, closeDecision, submitDecision,
     requestDecisionConfirm: () => setConfirming(true),
     cancelDecisionConfirm: () => setConfirming(false),

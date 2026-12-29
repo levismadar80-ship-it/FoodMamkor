@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.market import MARKET
 from app.models.product_order_feeds import ProducerOrderFeed
 from app.models.product_orders import ProductOrder
+from app.services.product_order_gift import for_recipient  # MEH-4876
 from app.services.one_time_secret import new_token, token_hash
 
 from app.services.product_order_copy import _no_links, order_item_text  # noqa: PLC2701
@@ -126,11 +127,12 @@ def items_text(order: ProductOrder) -> str:
 
 
 def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
-    # MEH-4012: a day order whose hour was agreed shows that hour.
-    if order.time_coordinated and order.handover_start is not None:
+    # MEH-4012: a day order whose hour was agreed shows that hour; MEH-4035:
+    # so does any order whose business said it runs late.
+    if order.handover_start is not None:
         end = order.handover_end or order.handover_start
         return order.handover_start, end  # type: ignore[return-value]
-    return order.slot_start, order.slot_end  # type: ignore[return-value]
+    return order.slot_start, order.slot_end
 
 
 def _event_times(order: ProductOrder) -> list[str]:
@@ -147,7 +149,14 @@ def _event_times(order: ProductOrder) -> list[str]:
 
 
 def _event(order: ProductOrder, now: datetime) -> list[str]:
-    summary = SEPARATOR.join(p for p in (first_name(order), items_text(order)) if p)
+    summary = SEPARATOR.join(
+        p
+        for p in (
+            first_name(order) + for_recipient(order, _no_links),
+            items_text(order),
+        )
+        if p
+    )
     return [
         "BEGIN:VEVENT",
         f"UID:{order.id}@mehamakor",

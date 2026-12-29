@@ -33,7 +33,10 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
 }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => ({ user: { id: "u1" } }),
+  useAuth: () => ({ user: null, loading: false }), // the heart of the row
+}));
 vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), post: vi.fn(), put: vi.fn() },
 }));

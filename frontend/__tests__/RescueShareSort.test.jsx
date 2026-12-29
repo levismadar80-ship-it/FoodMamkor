@@ -26,13 +26,18 @@ const show = withTopBar("/rescue", HeIntl);
 const fetchOffers = vi.fn();
 
 vi.mock("@/i18n/navigation", () => ({
+  // A business card prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
     </a>
   ),
 }));
-vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => ({ user: { id: "u1" } }),
+  useAuth: () => ({ user: null, loading: false }), // the heart of the row
+}));
 vi.mock("@/lib/rescue", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, rescueBagsEnabled: () => true, fetchOffers: (...a) => fetchOffers(...a) };

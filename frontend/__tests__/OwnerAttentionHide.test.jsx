@@ -70,6 +70,19 @@ describe("OwnerAttentionCard «הסתרה» (MEH-4467)", () => {
     expect(screen.getByTestId("owner-attention-allergens")).toBeTruthy();
   });
 
+  it.each([
+    ["all fixed: the hide is forgotten", 0, { key: "attention:allergens:3", dismissed: false }],
+    ["some fixed: the hide keeps the new count", 1, { key: "attention:allergens:1", dismissed: true }],
+    ["nothing fixed", 3, null],
+    ["a count the server could not read", -1, null],
+  ])("a hidden row returns when products are added after a fix: %s", (_name, count, sent) => {
+    put.mockReset();
+    put.mockResolvedValue(ok([]));
+    renderCard({ ...none, unreplied_reviews: 1, products: 4, products_no_allergens: count }, ["attention:allergens:3"]);
+    // render() flushes the effect that syncs the hides.
+    expect(put.mock.calls).toEqual(sent ? [["/producers/me/dismissed-hints", sent]] : []);
+  });
+
   it("a hidden menu row stays hidden; with nothing else waiting the card is not rendered", () => {
     const { container } = renderCard({ ...none, products: 0 }, ["attention:menu"]);
     expect(container.innerHTML).toBe("");

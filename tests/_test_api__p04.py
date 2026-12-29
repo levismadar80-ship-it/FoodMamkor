@@ -8,6 +8,8 @@ their node ids stay `tests/test_api.py::...`. Run them with
 
 from sqlalchemy import text
 
+from app.services import people_photos
+from app.services.image_ownership import owner_key
 from app.models.models import ProducerReview
 from app.models.models import ProducerWhatsAppClick
 from app.models.models import User
@@ -197,16 +199,50 @@ class TestProducerReviews:
 # ---------- Avatar upload ----------
 
 class TestAvatarUpload:
-    def test_patch_profile_saves_avatar_url(self, client, db):
-        """PATCH /users/me with avatar_url persists it and returns it in UserOut."""
+    _PHOTO = "https://res.cloudinary.com/test/image/upload/v1/mehamakor/avatars/abc.jpg"
+
+    def _user_with_photo(self, db):
         user = make_user(db, email="avatar@test.com")
+        user.avatar_url = self._PHOTO
+        db.commit()
+        return user
+
+    def test_patch_null_removes_the_photo(self, client, db, monkeypatch):
+        """MEH-4856: null clears the column, and the stored file is destroyed."""
+        destroyed = []
+        monkeypatch.setattr(
+            "app.cloudinary_utils.destroy_image",
+            lambda url, **_kw: destroyed.append(url),
+        )
+        user = self._user_with_photo(db)
+        resp = client.patch(
+            "/users/me", json={"avatar_url": None}, headers=auth_header(user)
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["avatar_url"] is None
+        db.refresh(user)
+        assert user.avatar_url is None
+        assert destroyed == [self._PHOTO]
+
+    def test_patch_without_the_field_keeps_the_photo(self, client, db):
+        user = self._user_with_photo(db)
+        resp = client.patch(
+            "/users/me", json={"city": "חיפה"}, headers=auth_header(user)
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["avatar_url"] == self._PHOTO
+
+    def test_patch_refuses_an_address(self, client, db):
+        """MEH-4856: a new photo is a file for POST /upload/avatar."""
+        user = self._user_with_photo(db)
         resp = client.patch(
             "/users/me",
-            json={"avatar_url": "https://res.cloudinary.com/test/image/upload/avatars/abc.jpg"},
+            json={"avatar_url": "https://example.com/other.jpg"},
             headers=auth_header(user),
         )
-        assert resp.status_code == 200
-        assert resp.json()["avatar_url"] == "https://res.cloudinary.com/test/image/upload/avatars/abc.jpg"
+        assert resp.status_code == 422, resp.text
+        db.refresh(user)
+        assert user.avatar_url == self._PHOTO
 
     def test_upload_avatar_requires_auth(self, client, db):
         """POST /upload/avatar without JWT → 401."""
@@ -551,11 +587,15 @@ class TestOwnerStoryFields:
         """Owner PUT writes both fields; the PUBLIC detail GET returns them —
         they are deliberately public, unlike address (MEH-829)."""
         user, producer = self._producer_user(db)
+        # MEH-4839: a new photo of a person is hers and in our own bucket.
+        photo = people_photos.url_of(
+            people_photos.new_id(people_photos.OWNERS, owner_key(user.id))
+        )
         resp = client.put(
             "/producers/me",
             json={
                 "owner_bio": "גדלתי בין העיזים.",
-                "owner_photo_url": "https://res.cloudinary.com/test/image/upload/owner/noa.jpg",
+                "owner_photo_url": photo,
             },
             headers=auth_header(user),
         )
@@ -564,10 +604,7 @@ class TestOwnerStoryFields:
         assert public.status_code == 200
         body = public.json()
         assert body["owner_bio"] == "גדלתי בין העיזים."
-        assert (
-            body["owner_photo_url"]
-            == "https://res.cloudinary.com/test/image/upload/owner/noa.jpg"
-        )
+        assert body["owner_photo_url"] == photo
         # MEH-829 regression guard: the same public payload still must NOT
         # carry the street address.
         assert "address" not in body

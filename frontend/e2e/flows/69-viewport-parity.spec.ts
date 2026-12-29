@@ -1,9 +1,11 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
-import { openAllInfoRows } from "../_info-rows";
+import { openAllContactChannels, openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
 import { readList } from "./_list-read";
+import { SYNTHETIC, longListProducer, serveLongList } from "./_long-product-list";
+import type { FeedProducer } from "./_producer-fixture";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -54,6 +56,34 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
  *  or a row here that says why the other width does not need it. */
 const KNOWN: readonly Known[] = [
   {
+    page: /^\/(producers)?$/,
+    side: "phone",
+    key: /^button (בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
+    reason: "The phone chooses one or two cards in a row; a computer always has room for several (BusinessListBar.jsx).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/map$/,
+    side: "phone",
+    key: /^link \/producers$/,
+    reason: "The same switch above the phone's card list, as the way back to the list. A computer shows the same list beside the map.",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/producers$/,
+    side: "phone",
+    key: /^link \/map$/,
+    reason: "«מפה» in the same switch. A computer has the floating «מפה» over the list, and the footer, which this spec leaves out.",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/events$/,
+    side: "desktop",
+    key: /^link https:\/\/calendar\.google\.com$/,
+    reason: "Google adds a calendar by its address only on a computer; the phone has the note that says so (EventsCalendarCard.jsx).",
+    card: "MEH-4467",
+  },
+  {
     page: /^\/map$/,
     side: "desktop",
     key: /^button (תצוגה 50\/50|תצוגה 25\/75)$/,
@@ -73,6 +103,20 @@ const KNOWN: readonly Known[] = [
     key: /^button הצגת בתי עסק קרובים למיקום שלי$/,
     reason: "The phone's «קרוב אליי» pill; desktop centres from the map control above.",
     card: "MEH-4547",
+  },
+  {
+    page: /^\/group-buys\/\[id\]$/,
+    side: "phone",
+    key: /^button אני רוצה להצטרף$/,
+    reason: "The phone's bar repeats the form's button while the form is below the screen; a computer shows the form beside the text from the start (GroupBuyDetailClient.jsx barLabel).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "phone",
+    key: /^button עברו לתמונה \d+$/,
+    reason: "The small photos over the phone's one photo (Sapir 28/12). A computer has «כל התמונות», which opens all of them (ImageGallery.jsx).",
+    card: "MEH-4467",
   },
   {
     page: /^\/\[slug\]$/,
@@ -186,8 +230,15 @@ const KNOWN: readonly Known[] = [
 
 type Side = "phone" | "desktop";
 type CatalogRow = { id: string; name: string; slug: string };
+type Listed = { id: string; name?: string; slug?: string; categories?: { id: number }[] };
 type CardPair = { id: string; name: string; heading: string; link: string };
 type PageSample = { keys: string[]; pairs: CardPair[]; catalog: CatalogRow[] | null };
+
+/** How many other listed businesses share the first category of `one`, which is what its «similar» row reads. */
+const sameCategory = (listed: Listed[], one: Listed) => {
+  const first = one.categories?.[0]?.id;
+  return first === undefined ? 0 : listed.filter((p) => p.id !== one.id && p.categories?.some((c) => c.id === first)).length;
+};
 
 // The backend, not the viewport, can change between the two real page reads.
 // Only a tagged, disappearing test record with BOTH of its own painted card
@@ -224,7 +275,21 @@ function catalogFromCards(pairs: CardPair[]): CatalogRow[] {
   return pairs.map((c) => ({ id: c.id, name: c.name, slug: c.link.replace(/^link \//, "") }));
 }
 
-async function readKeys(browser: Browser, path: string, side: Side): Promise<PageSample> {
+// A business page folds a long product list: six rows on a phone, eight on a
+// computer (ProducerSections.jsx, held by 47-products-show-all). Open it at both
+// widths, so the whole list is what is compared. Which business comes first in
+// the catalog changes, and since MEH-4878 one of them is a shop with 16+ rows.
+async function openAllProducts(page: Page): Promise<void> {
+  const toggle = page.getByTestId("products-toggle").filter({ visible: true });
+  if (!(await toggle.count())) return;
+  // A tap before the page hydrated does nothing, so tap until it reads open.
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
+async function readKeys(browser: Browser, path: string, side: Side, long?: FeedProducer): Promise<PageSample> {
   const ctx = await freshContext(
     browser,
     side === "phone"
@@ -251,12 +316,21 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
         }).catch(() => null));
       });
     }
+    if (long) await serveLongList(page, long);
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
+    if (long) {
+      // The list is known to be long: it must be there and folded. This page
+      // reads its business in the browser, so before this there is no row to open.
+      const toggle = page.getByTestId("products-toggle");
+      await expect(toggle).toBeVisible({ timeout: 20_000 });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    }
     // The phone's closed rows on a business page hold what desktop shows open
     // (MEH-4467): open them, then compare.
     await openAllInfoRows(page);
+    await openAllContactChannels(page);
     // Lazy parts mount when scrolled into view, and a list loads more as its
     // end comes near: walk down a screen at a time, and stop once no list
     // says it has more ([data-has-more], ProducersClient.jsx) and the page
@@ -264,6 +338,8 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
     let height = -1;
     let still = 0;
     let more = true;
+    await openAllProducts(page);
+    if (long) expect(await page.getByTestId("product-row").count()).toBeGreaterThanOrEqual(SYNTHETIC);
     for (let round = 0; round < 40 && (more || still < 3); round++) {
       const now = await page.evaluate(async () => {
         const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -285,7 +361,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
       await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
     }
     expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
-    const rendered = await page.evaluate(() => {
+    const read = () => page.evaluate(() => {
       const fullName = (s: string | null) => (s || "").replace(/\s+/g, " ").trim();
       const norm = (s: string | null) => fullName(s).slice(0, 60);
       const keys = new Set<string>();
@@ -364,6 +440,21 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
       }
       return { keys: [...keys].sort(), pairs };
     });
+    // Read at the end of the page and again at its top: scrolled down, the
+    // phone's control bar steps out of the way (opacity 0), and at the top a
+    // buy bar has not come in yet. What shows at either place is on the page.
+    const rendered = await read();
+    // The bar hears the scroll a few frames later; then its fade must end. An
+    // animation tied to the scroll (home's search row) never ends: not waited for.
+    await page.evaluate(async () => {
+      scrollTo({ top: 0, behavior: "instant" });
+      for (let f = 0; f < 8; f++) await new Promise((r) => requestAnimationFrame(() => r(null)));
+    });
+    await page.waitForFunction(() => scrollY === 0 && !document.getAnimations().some((a) => {
+      const el = a.playState === "running" && a.timeline === document.timeline && (a.effect as KeyframeEffect | null)?.target;
+      return el && getComputedStyle(el).position === "sticky";
+    }));
+    rendered.keys = [...new Set([...rendered.keys, ...(await read()).keys])].sort();
     // A second eligible response makes this sample ambiguous; never wait for
     // its body and never suppress a parity difference on an ambiguous sample.
     if (path === "/producers") return { ...rendered, catalog: catalogFromCards(rendered.pairs) };
@@ -378,9 +469,9 @@ function unexplained(keys: string[], knownAs: string, side: Side) {
   return keys.filter((k) => !KNOWN.some((r) => r.side === side && r.page.test(knownAs) && r.key.test(k)));
 }
 
-async function expectSamePage(browser: Browser, path: string, knownAs = path) {
-  const phoneSample = await readKeys(browser, path, "phone");
-  const desktopSample = await readKeys(browser, path, "desktop");
+async function expectSamePage(browser: Browser, path: string, knownAs = path, long?: FeedProducer) {
+  const phoneSample = await readKeys(browser, path, "phone", long);
+  const desktopSample = await readKeys(browser, path, "desktop", long);
   const phone = phoneSample.keys;
   const desktop = desktopSample.keys;
   // Control for the probe: a dead selector reads nothing at both widths and
@@ -450,6 +541,16 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
     await expectSamePage(browser, `/${slug}`, "/[slug]");
   });
 
+  // The test above opens whichever business the catalog puts first, and a fresh
+  // database draws that by lot (rows that tie are sorted by a random id). This
+  // one always has a long list, on staging too: a slug that only the fresh
+  // database had answered 404 there (run 52516864318).
+  test("a business with a long product list: nothing is on one width only", async ({ browser, request }) => {
+    test.setTimeout(120_000);
+    const producer = await longListProducer(request);
+    await expectSamePage(browser, `/producer/${producer.id}?preview=1`, "/[slug]", producer);
+  });
+
   // The shapes that shipped, drawn by hand, so the check is shown to fail
   // whatever the catalog holds today.
   test("the row check reports a second line and a missing card, and passes one row", async ({ page }) => {
@@ -470,8 +571,13 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
     test.setTimeout(120_000);
     const res = await readList(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
-    const slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
-      .map((p) => p.slug).filter((s): s is string => !!s).slice(0, 3);
+    const listed = stableCatalog((await res.json()) as Listed[]).filter((p) => !!p.slug);
+    // The newest three may have no row at all (28/12, batch #8247), so the
+    // first page is one that must have «עוד בתי עסק»: it needs three others in
+    // its category (OtherBusinesses.jsx, MIN_SIMILAR_BUSINESSES).
+    const withRow = listed.find((p) => sameCategory(listed, p) >= 3);
+    expect(withRow, "no category of the seeded catalog holds four businesses").toBeTruthy();
+    const slugs = [...new Set([withRow!, ...listed.slice(0, 2)].map((p) => p.slug))];
     const ctx = await freshContext(browser, { viewport: { width: 390, height: 844 } });
     const found: string[] = [];
     let seen = 0;

@@ -4,9 +4,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  clearBand,
   computeMenuInlineEnd,
   computeMenuTop,
   MENU_GAP_PX,
+  MENU_PAD_PX,
 } from "@/lib/panel-position";
 import { DotsThreeVertical } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
@@ -43,12 +45,14 @@ import { useDismiss } from "@/lib/use-dismiss";
  *           navigation with wrap, Tab closes and returns focus to the trigger);
  *           MEH-2587 (inline-axis viewport fit — the panel ran off the right
  *           edge of a phone in the stacked-card layout);
+ *           MEH-4821 (fits between the pinned bars: it opened under the cookie
+ *           notice on a low row);
  *           MEH-3260 (`touch` prop — second consumer, the public review card)
  */
 
 /**
  * @param {object} props
- * @param {Array<{key: string, label: string, onSelect: () => void, tone?: "default"|"danger", disabled?: boolean}>} props.items
+ * @param {Array<{key: string, label: string, onSelect: () => void, tone?: "default"|"danger", disabled?: boolean, testId?: string}>} props.items
  *   Menu entries. Empty array → the whole menu (kebab included) renders nothing.
  *   `disabled` mirrors an in-flight busy state — the item renders but can't fire.
  * @param {string} props.ariaLabel — accessible name for the kebab trigger.
@@ -179,10 +183,16 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
     if (!open || !coords || !menuRef.current) return;
     const { height, width } = menuRef.current.getBoundingClientRect();
     if (!height) return;
+    // MEH-4821: the cookie notice, the bottom bar and the header are drawn over
+    // the menu, so it fits between them, not in the whole window.
+    const band = clearBand();
     const next = computeMenuTop(
       { top: coords.triggerTop, bottom: coords.triggerBottom },
       height,
-      window.innerHeight,
+      band.bottom,
+      MENU_GAP_PX,
+      MENU_PAD_PX,
+      band.top,
     );
     // MEH-2587 — same fix on the inline axis: keep the whole panel on screen.
     const nextEnd = computeMenuInlineEnd(
@@ -270,6 +280,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
           key={it.key}
           type="button"
           role="menuitem"
+          data-testid={it.testId}
           // MEH-1027 Ch.B: aria-disabled + click-guard instead of native
           // disabled (WAI-ARIA APG) — a busy item stays focusable so
           // keyboard/screen-reader users perceive it instead of silently

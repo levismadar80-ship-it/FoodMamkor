@@ -25,8 +25,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
-import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
+import { useLocale, useTranslations } from "next-intl";
+import { CaretDown, Package, Plus, Star, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
@@ -34,11 +34,15 @@ import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 // MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
+import { ownPrice } from "@/components/dashboard/ProductDiscountField";
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import { costErrors, costFormFields, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import { seasonBackwards, seasonOver, seasonPayload } from "@/components/dashboard/ProductSeasonField";
+import { formatEventDate } from "@/lib/format-date";
+import useIsraelToday from "@/lib/use-israel-today";
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -46,7 +50,8 @@ import Heading from "@/components/ui/Heading";
 import { Link } from "@/i18n/navigation";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
-import MenuImport from "@/components/MenuImport";
+import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821
+import MenuImport, { STRIP_UNTIL } from "@/components/MenuImport";
 import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
 import ProductOrganizer from "@/components/ProductOrganizer";
@@ -59,13 +64,16 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { sharePageFor } from "@/lib/discount-share";
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
+import SHARED from "@/lib/server-constants.json";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -84,12 +92,12 @@ function validateProductForm(f, tErr) {
     if (f.price_max !== "") errors.price_min = tErr("price_required");
   } else {
     const minNum = Number(f.price_min);
-    if (minNum < 1) errors.price_min = tErr("price_min_too_low");
-    else if (minNum > 10000) errors.price_min = tErr("price_too_high");
+    if (minNum < SHARED.product_price_min) errors.price_min = tErr("price_min_too_low");
+    else if (minNum > SHARED.product_price_max) errors.price_min = tErr("price_too_high");
   }
   if (f.price_max !== "") {
     const maxNum = Number(f.price_max);
-    if (maxNum > 10000) errors.price_max = tErr("price_too_high");
+    if (maxNum > SHARED.product_price_max) errors.price_max = tErr("price_too_high");
     else if (f.price_min !== "" && maxNum < Number(f.price_min)) errors.price_max = tErr("price_max_below_min");
   }
   return { ...errors, ...costErrors(f, tErr) }; // MEH-3962: the field shows its own message
@@ -138,6 +146,8 @@ function serverSentence(err) {
  *   ingredients: string, allergens: string[], may_contain: string[], storage_info: string,
  *   gluten_detail: string, nuts_detail: string, no_allergens: boolean,
  *   available_weekdays: number | null,
+ *   available_from: string | null,
+ *   available_until: string | null,
  *   packaging_supervisor: string, packaging_stamp_url: string,
  *   packaging_stamp_status: "pending" | "approved" | "rejected" | null,
  * }} ProductForm
@@ -155,6 +165,7 @@ function serverSentence(err) {
  *   onOpenDelivery?: (() => void) | null,
  *   accountEmail?: string | null,
  *   hasWorkshops?: boolean,
+ *   sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null,
  * }} [props]
  */
 export default function ProductsSection({
@@ -176,12 +187,17 @@ export default function ProductsSection({
   onOpenDelivery = null,
   accountEmail = null,
   hasWorkshops = false, // MEH-4467: she already found the other way to start
+  sharePage = null, // MEH-4896: the public page a message about a discount links to
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
   const tCommon = useTranslations("a11y");
+  const tNav = useTranslations("dashboard.producer.nav"); // «עריכה»
+  const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
   const tPrice = useTranslations("product_price"); // MEH-2924
+  const locale = useLocale();
+  const today = useIsraelToday();
   // MEH-4467: every row the server has; a deleted one is only hidden until its
   // DELETE is sent, so a list that loads meanwhile cannot bring it back.
   const [rows, setProducts] = useState(null);
@@ -194,10 +210,22 @@ export default function ProductsSection({
   const [cameFromSignup, setCameFromSignup] = useState(false);
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
+  // MEH-4821: past the first products the ways to import are closed until asked for.
+  const [importOpen, setImportOpen] = useState(false);
+  const manyProducts = (products?.length ?? 0) > STRIP_UNTIL;
   const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
-  const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
+  const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Where the error is written: beside what failed. Above the list it moved an
+  // owner with many products a long way from the photo or the button she pressed.
+  const [errorAt, setErrorAt] = useState("list");
+  const fail = (/** @type {string} */ at, /** @type {string} */ text) => {
+    setErrorAt(at);
+    setError(text);
+  };
+  const errorLine = (/** @type {string} */ at, className = "") =>
+    error && errorAt === at && <InlineMessage ref={revealOnMount} className={className}>{error}</InlineMessage>;
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [editingId, setEditingId] = useState(null);
   const seen = useSeen(null); // MEH-3625: the product as it was when its edit form opened
@@ -290,7 +318,7 @@ export default function ProductsSection({
         top_product_id: previousId,
         top_product_name: previousName,
       });
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("top_product_failed"));
+      fail("list", detailToMessage(err?.response?.data?.detail) || tErr("top_product_failed"));
     } finally {
       setTopSavingId(null);
     }
@@ -322,13 +350,13 @@ export default function ProductsSection({
     if (products !== null) onCountChange?.(products.length);
   }, [products, onCountChange]);
 
-  const uploadOptions = {
+  const uploadOptions = (/** @type {string} */ at) => ({
     words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
     // The form was left meanwhile: a toast, so the line of another product's form stays clean.
-    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? setError(m ?? "") : showToast.error(m)),
-  };
-  const { uploading, pick } = useImageUpload({ ...uploadOptions, form: adding });
-  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions, form: editingId });
+    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? fail(at, m ?? "") : showToast.error(m)),
+  });
+  const { uploading, pick } = useImageUpload({ ...uploadOptions("new photo"), form: adding });
+  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions("edit photo"), form: editingId });
 
   // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
   // doesn't exist yet, so there is nothing to PUT until the Add submit
@@ -344,7 +372,7 @@ export default function ProductsSection({
       return;
     }
     setFormErrors({});
-    if (weekdaysMissing(form.available_weekdays)) return; // MEH-3618: the field already says why, beside the chips
+    if (weekdaysMissing(form.available_weekdays) || seasonBackwards(form)) return; // MEH-3618: the field already says why, beside the chips
 
     // MEH-2137 chunk 3: SOFT duplicate-name confirm. Two products may
     // legitimately share a name (מחמצת and כוסמין can both be «לחם»), which is
@@ -395,20 +423,21 @@ export default function ProductsSection({
         ...detailPayload(form), // MEH-3442
         no_allergens: !!form.no_allergens, // MEH-3445
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
+        ...seasonPayload(form),
       };
       const deleting = undoDelete.flush(); // the server counts the row until then
       if (deleting) await deleting;
       const r = await api.post("/producers/me/products", body);
       setProducts((p) => [...(p || []), r.data]);
       setJustAddedId(r.data.id);
-      setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
+      setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null, available_from: null, available_until: null });
       setAdding(false);
       showToast.success(t("toast_added")); // MEH-1446
     } catch (err) {
       // MEH-3022: the per-business cap answers 409 with the approved Hebrew
       // sentence — show it instead of the generic "save failed".
       // MEH-3261: so does the AI check's 422 (REJECTED) on an approved business.
-      setError(serverSentence(err) || tErr("save_failed"));
+      fail("new", serverSentence(err) || tErr("save_failed"));
     } finally {
       setSaving(false);
     }
@@ -441,6 +470,7 @@ export default function ProductsSection({
       nuts_detail: product.nuts_detail || "",
       no_allergens: !!product.no_allergens, // MEH-3445
       available_weekdays: product.available_weekdays ?? null, // MEH-3618
+      ...seasonPayload(product),
       ...costFormFields(product), // MEH-3962
     });
     setError("");
@@ -477,15 +507,17 @@ export default function ProductsSection({
       } catch {
         // Uploaded to Cloudinary but the product save failed — the form still
         // holds the image (dirty), so the explicit Save can retry. Never silent.
-        if (stillOpen()) setError(tErr("image_autosave_failed"));
+        if (stillOpen()) fail("edit photo", tErr("image_autosave_failed"));
         else showToast.error(tErr("upload_failed_fallback")); // no «שמירה» to press any more
       }
     });
 
   const handleEdit = async (productId, e) => {
     e.preventDefault();
+    // With options the cost is on each of them: the product's own two fields are not on the screen.
+    const hasOptions = Boolean(products.find((x) => x.id === productId)?.variants?.length);
     const errors = validateProductForm(
-      { ...editForm, name: editForm.name || "", price_min: editForm.price_min ?? "", price_max: editForm.price_max ?? "" },
+      { ...editForm, ...(hasOptions && { cost_materials: "", cost_labour: "" }), name: editForm.name || "", price_min: editForm.price_min ?? "", price_max: editForm.price_max ?? "" },
       tErr,
     );
     if (Object.keys(errors).length > 0) {
@@ -498,7 +530,7 @@ export default function ProductsSection({
     const minNum =
       editForm.price_min === "" || editForm.price_min === null || editForm.price_min === undefined ? null : Number(editForm.price_min);
     const maxNum = editForm.price_max === "" ? null : Number(editForm.price_max);
-    if (weekdaysMissing(editForm.available_weekdays)) return; // MEH-3618: the field already says why, beside the chips
+    if (weekdaysMissing(editForm.available_weekdays) || seasonBackwards(editForm)) return; // MEH-3618: the field already says why, beside the chips
     setSavingEdit(true);
     setError("");
     try {
@@ -525,13 +557,14 @@ export default function ProductsSection({
         ...detailPayload(editForm), // MEH-3442
         no_allergens: !!editForm.no_allergens, // MEH-3445
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
+        ...seasonPayload(editForm),
       };
       const r = await api.put(`/producers/me/products/${productId}`, seen.add(body));
       setProducts((p) => p.map((x) => (x.id === productId ? r.data : x)));
       setEditingId(null);
       showToast.success(t("toast_updated")); // MEH-1446
     } catch (err) {
-      setError(serverSentence(err) || tErr("save_failed")); // MEH-3261
+      fail("edit", serverSentence(err) || tErr("save_failed")); // MEH-3261
     } finally {
       setSavingEdit(false);
     }
@@ -546,6 +579,7 @@ export default function ProductsSection({
     if (!removed) return;
     setGoneIds((g) => [...g, id]);
     undoDelete.start({
+      key: `product:${id}`,
       send: () => api.delete(`/producers/me/products/${id}`, { keepalive: true }).catch((err) => {
         if (err?.response?.status !== 404) throw err; // 404: deleted elsewhere, nothing to bring back
       }),
@@ -555,7 +589,7 @@ export default function ProductsSection({
         setProducts((p) => (p.some((x) => x.id === id) ? p : [...p.slice(0, at), removed, ...p.slice(at)]));
       },
       focusBack: () => sectionRef.current?.focus({ preventScroll: true }),
-      failed: () => showToast.error(tErr("delete_failed")),
+      failed: (toast) => showToast.error(tErr("delete_failed"), toast),
       message: t("toast_deleted"), // MEH-1446
       label: t("toast_deleted_undo"),
     });
@@ -585,22 +619,28 @@ export default function ProductsSection({
             while empty — show it only once products exist (or restores after the
             first add). Empty state → the EmptyState CTA is the single button. */}
         {!adding && products?.length > 0 && (
-          // The one filled action here; the ways to import are outlined (Sapir 23/12/2026).
-          <Button type="submit" size="sm" leadingIcon={<Plus size={14} />}
-            // On a phone it fills the row, as the import buttons under it do.
-            className={embedded ? "w-full sm:w-auto" : ""}
-            onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
-          >
-            {t("add_cta")}
-          </Button>
+          <ActionRow className="w-full sm:w-fit">
+            {/* The one filled action here; the ways to import are outlined (Sapir 23/12/2026). */}
+            <Button type="submit" size="sm" leadingIcon={<Plus size={14} />}
+              onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
+            >
+              {t("add_cta")}
+            </Button>
+            {manyProducts && editingId === null && (
+              // MEH-4821: the four ways to import wait behind one button (Sapir 26/12/2026).
+              <Button type="button" variant="outlined" size="sm" data-testid="products-import-toggle"
+                aria-expanded={importOpen} aria-controls="products-import"
+                onClick={() => setImportOpen((o) => !o)}
+              >
+                {t("import_cta")}
+                <CaretDown size={14} weight="bold" aria-hidden="true" className={`transition-transform ${importOpen ? "rotate-180" : ""}`} />
+              </Button>
+            )}
+          </ActionRow>
         )}
       </div>
 
-      {/* MEH-1597: card-level "where it appears" line. The MEH-1539 standard
-          allows one per card when it covers every field, which it does here —
-          name, description and price all surface in the same public list. */}
-      <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
-
+      <div id="products-import">
       {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
           Steps aside while a product form is open; a review in progress stays. */}
       {products && !loadError && (
@@ -612,6 +652,7 @@ export default function ProductsSection({
           key={cameFromSignup ? "signup" : "own"}
           productCount={products.length}
           hidden={adding || editingId !== null}
+          folded={manyProducts && !importOpen}
           initialRows={signupRows}
           initialSource={signupImport?.source ?? null}
           initialReadInfo={signupImport?.readInfo ?? null}
@@ -628,10 +669,17 @@ export default function ProductsSection({
       {products && !loadError && (
         <CatalogSync
           hidden={adding || editingId !== null}
+          folded={manyProducts && !importOpen}
           beforeWrite={undoDelete.flush}
           onSynced={() => setReloadKey((k) => k + 1)}
         />
       )}
+      </div>
+
+      {/* MEH-1597: card-level "where it appears" line. The MEH-1539 standard
+          allows one per card when it covers every field, which it does here —
+          name, description and price all surface in the same public list. */}
+      <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
 
       {/* MEH-2094: the toggle's own guidance line (MEH-1539 principle 4 — a
           dashboard field states what it is AND where it appears). With zero
@@ -643,25 +691,14 @@ export default function ProductsSection({
         </p>
       )}
 
-      {error && <InlineMessage ref={revealOnMount} className="mb-3">{error}</InlineMessage>}
+      {errorLine("list", "mb-3")}
 
       {/* MEH-1261 F1: load failure gets its own state — never the EmptyState
           (which invites adding a product to a catalog that may already exist). */}
+      {/* MEH-4467: the shared «did not load» box (ui/ListLoadError), not a
+          bordered box of its own inside the edit card's frame. */}
       {loadError && (
-        <div
-          role="alert"
-          data-testid="products-load-error"
-          className="border border-border rounded-md p-4 bg-danger-50 text-center"
-        >
-          <p className="text-sm text-text mb-2">{tErr("load_failed")}</p>
-          <Pressable
-            type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
-            className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-          >
-            {t("load_retry_cta")}
-          </Pressable>
-        </div>
+        <ListLoadError inline message={tErr("load_failed")} onRetry={() => setReloadKey((k) => k + 1)} testId="products-load-error" />
       )}
 
       {products?.length === 0 && !adding && (
@@ -733,6 +770,7 @@ export default function ProductsSection({
                   onRemove={() => setEditForm((f) => ({ ...f, image_url: "" }))}
                   tForm={tForm}
                 />
+                {errorLine("edit photo", "mt-2")}
               </div>
               {/* MEH-1273 group (a) — details: name + description (tight spacing within, wider between groups). */}
               <div className="space-y-3">
@@ -789,15 +827,18 @@ export default function ProductsSection({
               </div>
               <PriceVatHint />
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
-              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}>
+              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}
+                sharePage={sharePageFor(product, sharePage)}
+                saleProduct={product} onSaleSaved={(saved) => setProducts((p) => p.map((x) => (x.id === saved.id ? saved : x)))}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
-                <ProductVariantsField productId={product.id} variants={product.variants}
-                  onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
+                <ProductVariantsField productId={product.id} variants={product.variants} withCost productPrice={ownPrice(product)}
+                  onSaved={(_, saved) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, ...saved } : x)))} />
                 {takesOrders && (
                   <ProductOptionGroupsField productId={product.id} linked={product.option_groups}
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
                 )}
               </ProductMoreFields>
+              {errorLine("edit")}
               <ActionRow>
                 <Button
                   type="submit"
@@ -824,10 +865,10 @@ export default function ProductsSection({
               // MEH-2094: the marked row is distinguishable AT REST (ring +
               // tinted fill), not only on hover — a hover-only cue is invisible
               // on touch, which is the primary surface here.
-              className={`flex items-center gap-3 p-3 rounded-md ${
+              className={`relative flex flex-wrap items-center gap-3 p-3 rounded-md transition-colors ${
                 isTopProduct(product)
-                  ? "bg-primary/5 ring-2 ring-primary"
-                  : "bg-green-50"
+                  ? "bg-primary/5 ring-2 ring-primary hover:bg-primary/10"
+                  : "bg-green-50 hover:bg-green-100"
               }`}
             >
               {product.image_url && failedThumbs[product.id] !== product.image_url ? (
@@ -851,8 +892,15 @@ export default function ProductsSection({
                   <Package size={20} className="text-fg-muted/60" aria-hidden="true" />
                 </div>
               )}
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm text-text truncate own-direction">{product.name}</p>
+              <div className="flex-1 min-w-16">
+                {/* MEH-4821: a tap anywhere on the row edits; the star and the ⋮ sit above it. */}
+                <Pressable
+                  onClick={() => startEdit(product)}
+                  aria-label={t("card.edit_aria_template", { name: product.name })}
+                  className="block max-w-full text-start font-medium text-sm text-text truncate own-direction focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+                >
+                  {product.name}
+                </Pressable>
                 {isTopProduct(product) && (
                   <p className="text-xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}
@@ -860,6 +908,12 @@ export default function ProductsSection({
                 {product.hidden_by_admin_at && (
                   <p className="text-xs font-medium text-error" data-testid="product-hidden-by-admin">
                     {t("card.hidden_by_admin")}
+                  </p>
+                )}
+                {/* Its last day passed: off the page, kept here for next time. */}
+                {seasonOver(product, today) && (
+                  <p className="text-xs font-medium text-fg-muted" data-testid="product-season-over">
+                    {t("card.season_over", { date: formatEventDate(product.available_until, locale, { day: "numeric", month: "long" }) })}
                   </p>
                 )}
                 {(() => {
@@ -908,20 +962,14 @@ export default function ProductsSection({
                   />
                 </Pressable>
               )}
-              <Pressable type="submit"
-                onClick={() => startEdit(product)}
-                aria-label={t("card.edit_aria_template", { name: product.name })}
-                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-primary hover:bg-primary/5 transition"
-              >
-                <Pencil size={16} aria-hidden="true" />
-              </Pressable>
-              <Pressable type="submit"
-                onClick={() => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); }}
-                aria-label={t("card.delete_aria_template", { name: product.name })}
-                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-error hover:bg-danger-50 transition disabled:opacity-50"
-              >
-                <Trash size={16} aria-hidden="true" />
-              </Pressable>
+              <AdminRowMenu
+                touch
+                ariaLabel={tQ("menu_aria", { item: product.name })}
+                items={[
+                  { key: "edit", label: tNav("edit"), onSelect: () => startEdit(product) },
+                  { key: "delete", label: t("delete_confirm.confirm"), tone: "danger", onSelect: () => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); } },
+                ]}
+              />
             </div>
           )
         ))}
@@ -956,6 +1004,7 @@ export default function ProductsSection({
               onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
               tForm={tForm}
             />
+            {errorLine("new photo", "mt-2")}
           </div>
           {/* MEH-1273 group (a) — details: name + description. */}
           <div className="space-y-3">
@@ -1022,6 +1071,7 @@ export default function ProductsSection({
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
           <ProductMoreFields idPrefix="new-product" form={form} setForm={setForm} tForm={tForm} tErr={tErr} />
+          {errorLine("new")}
           <div className="flex gap-2">
             <Button
               type="submit"
@@ -1128,8 +1178,8 @@ function PriceField({ id, label, optionalSuffix, value, onChange, placeholder, r
       }
       required={required}
       type="number"
-      min={1}
-      max={10000}
+      min={SHARED.product_price_min}
+      max={SHARED.product_price_max}
       step={0.5}
       value={value}
       onChange={onChange}

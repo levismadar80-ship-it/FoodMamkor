@@ -217,6 +217,10 @@ describe("new tools («חדש» pill)", () => {
     ];
     const page = files.map((f) => readFileSync(path.resolve(__dirname, f), "utf8")).join("\n");
     const pilled = new Set([...page.matchAll(/<NewToolPill href="([^"]+)"/g)].map((m) => m[1]));
+    // A row of «כלים» puts the pill on its own address by itself (ToolGroupCard.jsx).
+    const row = readFileSync(path.resolve(__dirname, "../components/producer/ToolGroupCard.jsx"), "utf8");
+    expect(row).toMatch(/function ToolRow\([\s\S]*?pill=\{href\}[\s\S]*?\n\}/);
+    for (const m of page.matchAll(/<ToolRow\s+href="([^"]+)"/g)) pilled.add(m[1]);
     expect(pilled.size).toBeGreaterThan(0);
     for (const r of WHATS_NEW_RELEASES) for (const href of r.tools ?? []) expect(pilled).toContain(href);
   });

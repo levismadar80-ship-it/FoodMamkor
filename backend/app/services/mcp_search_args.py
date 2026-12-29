@@ -27,6 +27,7 @@ from app.allergens import ALLERGEN_CODES
 from app.cuisine_styles import CUISINE_STYLES
 from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.diet_tags import DIET_TAGS
+from app.services.listing_extra_filters import PRICE_LIMITS
 from app.services.offer_supply import OFFER_KEYS
 from app.services.order_date_filter import validate_order_date
 
@@ -145,6 +146,25 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
     "grass_fed": {
         "type": "boolean",
         "description": "true: only businesses that declare grass-fed animals.",
+    },
+    "delivery_nationwide": {
+        "type": "boolean",
+        "description": "true: only businesses that say they deliver to the whole country. Some leave out a few towns: get_business says which.",
+    },
+    "accessible_entrance": {
+        "type": "boolean",
+        "description": "true: only businesses that marked a step-free entrance at one of their places. A business that marked nothing is left out, which does not mean it is not accessible.",
+    },
+    "well_rated": {
+        "type": "boolean",
+        "description": "true: only businesses rated 4 or more on average, from at least 3 reviews.",
+    },
+    "price_up_to": {
+        "type": "integer",
+        "enum": list(PRICE_LIMITS),
+        "minimum": min(PRICE_LIMITS),
+        "maximum": max(PRICE_LIMITS),
+        "description": "Only businesses with at least one product at up to this price in shekels, by the price as listed: for an item, or for a kilo. Not a price level of the business.",
     },
     "sort": {
         "type": "string",
@@ -270,6 +290,18 @@ def _allergen_free(a: dict[str, Any]) -> dict[str, Any]:
     return {"allergen_free": codes} if codes else {}
 
 
+def _price_up_to(a: dict[str, Any]) -> dict[str, Any]:
+    from app.services.mcp_directory import ToolInputError  # noqa: PLC0415 — cycle
+
+    limit = a.get("price_up_to")
+    if limit is None:
+        return {}
+    if isinstance(limit, bool) or limit not in PRICE_LIMITS:
+        one_of = ", ".join(map(str, PRICE_LIMITS))
+        raise ToolInputError(f"price_up_to must be one of: {one_of}.")
+    return {"price_up_to": limit}
+
+
 def _cuisine(a: dict[str, Any]) -> dict[str, Any]:
     codes = _list_arg(a, "cuisine", CUISINE_STYLES)
     return {"cuisine": codes} if codes else {}
@@ -315,6 +347,11 @@ PARSERS: dict[str, tuple[Parser, frozenset[str]]] = {
     "verified": (_flag("verified", "verified"), frozenset({"verified"})),
     "in_season": (_flag("in_season", "in_season"), frozenset({"in_season"})),
     "grass_fed": (_flag("grass_fed", "grass_fed"), frozenset({"grass_fed"})),
+    **{
+        key: (_flag(key, key), frozenset({key}))
+        for key in ("delivery_nationwide", "accessible_entrance", "well_rated")
+    },
+    "price_up_to": (_price_up_to, frozenset({"price_up_to"})),
     "sort": (_one_of("sort", "sort", SORTS), frozenset({"sort"})),
 }
 

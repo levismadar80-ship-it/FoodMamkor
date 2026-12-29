@@ -55,7 +55,7 @@ export function SupervisionSentence({ supervision }) {
 }
 
 /**
- * The line beside the «מי משגיח» choices and beside a picked one.
+ * The line about the «השגחה של בד״ץ או רב» choices, and beside a picked one.
  * @param {{ id?: string, className?: string }} props
  */
 export function SupervisorFilterNote({ id, className = "" }) {

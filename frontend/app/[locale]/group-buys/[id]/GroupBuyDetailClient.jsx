@@ -14,7 +14,7 @@ import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useTranslations, useLocale } from "next-intl";
-import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
+import { groupBuyPrepay, payLineKey } from "@/lib/payment-info";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import { useAuth } from "@/lib/auth-context";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -62,7 +62,7 @@ import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH
 import { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
-import { addressLine } from "@/lib/address-line"; // MEH-3959
+import { pickupPointLine } from "@/lib/pickup-point-name";
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 
 // MEH-975: schema bounds for GroupBuyCommitRequest.quantity
@@ -141,7 +141,8 @@ function groupBuyWhere(gb, producer, { t, locale, cityLabel }) {
   // MEH-3610: the time moved under the title (as the bag's); the branch, when
   // the business chose one, leads the rows and is the one pin on the map.
   const place = deliveryOnly ? null : gb.pickup_location;
-  const placeText = place && [place.label, addressLine(place.address, place.address ? place.city : cityLabel(place.city))].filter(Boolean).join(", ");
+  // MEH-4467: the city is left out when the branch's own name says it.
+  const placeText = place && pickupPointLine(place, cityLabel);
   if (placeText) whereRows.unshift({ key: "place", Icon: Storefront, label: t("pickup_place_label"), text: placeText, testId: "group-buy-pickup-place" });
   const placePin = place && typeof place.lat === "number" && typeof place.lng === "number";
   const whereMap = placePin
@@ -371,6 +372,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
 
   const doCancel = async () => {
     setConfirmCancelOpen(false);
+    setError("");
     setCancelling(true);
     try {
       await api.delete(`/group-buys/${id}/commit`);
@@ -391,7 +393,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
 
   if (loading || (authLoading && !gb)) {
     return (
-      <SkeletonDetail hero={false} width="max-w-6xl" label={t("loading")} />
+      <SkeletonDetail hero={false} width="max-w-7xl" label={t("loading")} />
     );
   }
 
@@ -587,7 +589,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
             {/* MEH-4320: a business with a prepay link asks for payment once the
                 group is funded; say so before she joins, not after. */}
             <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">
-              {t(prepayLink(producer?.payment_info) ? "pay_line_prepay" : "pay_line")}
+              {t(payLineKey(gb, producer?.payment_info))}
             </p>
             {/* MEH-4467: the page's last line already says who is not a party. */}
             <SellerDetails intro={null} load={() => loadGroupBuySeller(gb.id)} className="text-xs text-fg-muted text-center" testId="group-buy-seller" />
@@ -597,7 +599,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
         {/* Already committed — MEH-3592: quantity edit + the last-day leave rule. */}
         {gb.user_committed && (
           <GroupBuyMemberPanel
-            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} onChanged={load} justJoined={justJoined}
+            gb={gb} joinable={joinable} full={full} cancelling={cancelling} onCancel={handleCancel} cancelError={error} onChanged={load} justJoined={justJoined}
             // MEH-3895: the business's own prepay link, once the group is
             // funded — never while it can still fail.
             prepay={groupBuyPrepay(gb, producer?.payment_info)}
@@ -647,7 +649,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
           deadline, action, share) on the end side from lg, sticky. It renders
           ONCE: on a phone, source order puts it right after the title; from lg
           the grid moves it to column 2 across both rows. */}
-      <div className="max-w-6xl mx-auto px-4 py-6 md:py-8">
+      <div className="max-w-7xl mx-auto px-4 py-6 md:py-8">
         <Breadcrumb
           items={[
             { href: "/group-buys", label: tList("hero_title") },
@@ -690,7 +692,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null, initi
                   alt=""
                   fill
                   priority
-                  sizes="(max-width: 1023px) calc(100vw - 32px), 700px"
+                  sizes="(max-width: 1023px) calc(100vw - 32px), 828px"
                   className="object-cover"
                   onError={() => setFailedHero(heroSrc)}
                 />

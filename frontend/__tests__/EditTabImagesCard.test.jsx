@@ -119,6 +119,21 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     });
   });
 
+  // MEH-4467 (R6): one of three photos fails; the two that went up are kept and saved.
+  it("keeps and saves the photos that went up when one of several fails", async () => {
+    api.post
+      .mockResolvedValueOnce({ data: { url: "https://cdn/1.jpg" } })
+      .mockRejectedValueOnce(Object.assign(new Error("x"), { response: { status: 500 } }))
+      .mockResolvedValueOnce({ data: { url: "https://cdn/3.jpg" } });
+    const { onSave } = renderCard(["https://cdn/a.jpg"]);
+    const input = screen.getByLabelText(I.add_cta);
+    const files = ["1", "2", "3"].map((n) => new File(["x"], `${n}.png`, { type: "image/png" }));
+    fireEvent.change(input, { target: { files } });
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ images: ["https://cdn/a.jpg", "https://cdn/1.jpg", "https://cdn/3.jpg"] }));
+    expect(await screen.findByText(I.upload_error)).toBeInTheDocument();
+  });
+
   // A removal must NOT auto-persist — the explicit Save intent guards against a
   // mis-click silently wiping a photo. api.put fires only on the Save click.
   it("does not auto-save on remove — only on the explicit Save click", async () => {

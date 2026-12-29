@@ -7,13 +7,14 @@
 #                             their own namespace; moving them to one `common` key is a
 #                             cross-cutting refactor, not done before launch.
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
+duplicate	10	איסוף עצמי
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	חוויות
 duplicate	10	קבוצות רכישה
-duplicate	11	הכול
 duplicate	11	מוצרים
 duplicate	11	פייסבוק
+duplicate	12	הכול
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
 duplicate	12	חזרה לדף הבית
@@ -51,8 +52,10 @@ duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור
 duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
+duplicate	2	אמצעי תשלום
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
+duplicate	2	אפשר לבטל עד {cutoff}.
 duplicate	2	אפשר לשריין עד שני סלים.
 duplicate	2	אשראי
 duplicate	2	באימות…
@@ -90,6 +93,7 @@ duplicate	2	האירועים שלכם
 duplicate	2	הבא ←
 duplicate	2	הגעה ומיקום
 duplicate	2	ההודעה הועתקה
+duplicate	2	ההזמנה לא נמצאה
 duplicate	2	ההזמנה מוכנה
 duplicate	2	ההזמנה מוכנה לאיסוף
 duplicate	2	ההזמנה שלכם
@@ -99,6 +103,7 @@ duplicate	2	הוספה ליומן
 duplicate	2	הוספת מוצר
 duplicate	2	הוסרתם מרשימת ההמתנה
 duplicate	2	הועתק ✓
+duplicate	2	הוראות איסוף: {note}
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנה קבועה
 duplicate	2	הזמנת מקום (קישור)
@@ -178,6 +183,7 @@ duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
+duplicate	2	ימי משלוח
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יצירת קישור לרשימה
 duplicate	2	יש להזין מספר שלם
@@ -199,6 +205,7 @@ duplicate	2	לא הצלחנו לטעון את ההודעות.
 duplicate	2	לא הצלחנו לטעון את המוצרים
 duplicate	2	לא הצלחנו ליצור קישור. נסו שוב.
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל, וגם ההעתקה לא הצליחה. נסו שוב
+duplicate	2	לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע. נסו שוב בעוד כמה דקות.
 duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
 duplicate	2	לא מקבלים הזמנות
 duplicate	2	לא נמצאו תוצאות בגוגל
@@ -209,6 +216,7 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
+duplicate	2	להסיר
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
@@ -217,6 +225,7 @@ duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
 duplicate	2	לכל בתי העסק ←
 duplicate	2	למה לבחור אוכל מקומי?
+duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף
@@ -258,6 +267,7 @@ duplicate	2	מחיר
 duplicate	2	מחירים
 duplicate	2	מחפשת…
 duplicate	2	מחקי
+duplicate	2	מי משגיח
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
 duplicate	2	מייל (לא חובה)
@@ -332,7 +342,6 @@ duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטי קשר
 duplicate	2	פרטיות
-duplicate	2	פרטים
 duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
@@ -371,15 +380,20 @@ duplicate	2	שיפנו אליכם
 duplicate	2	שישי
 duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
+duplicate	2	שליחה
 duplicate	2	שליחה בוואטסאפ
+duplicate	2	שליחה חוזרת
 duplicate	2	שליחה לבדיקה
+duplicate	2	שליחת הדיווח
 duplicate	2	שליחת הודעה בוואטסאפ
+duplicate	2	שליחת הפנייה
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
 duplicate	2	שם העסק
 duplicate	2	שמירת הסיסמה
 duplicate	2	שמרו הגדרות
 duplicate	2	שמרו שינויים
+duplicate	2	שנת הקמה
 duplicate	2	שעות
 duplicate	2	שעות פעילות
 duplicate	2	שריינתם הרבה סלים בזמן קצר. אפשר לנסות שוב מחר.
@@ -395,6 +409,7 @@ duplicate	2	תמונה הבאה
 duplicate	2	תמונה קודמת
 duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
+duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	20	בשמירה…
@@ -422,6 +437,7 @@ duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
 duplicate	3	הסתירו סיסמה
 duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
+duplicate	3	העתקת הקישור
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
 duplicate	3	הצגת פחות
 duplicate	3	הציגו סיסמה
@@ -439,7 +455,6 @@ duplicate	3	כל הכלים לבתי עסק
 duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
-duplicate	3	כשרות
 duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
 duplicate	3	לדף של {name}
@@ -459,7 +474,6 @@ duplicate	3	מועדפים
 duplicate	3	מחיר בשקלים
 duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
-duplicate	3	מי משגיח
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
@@ -486,6 +500,7 @@ duplicate	3	פרופיל
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
+duplicate	3	שאלות נפוצות
 duplicate	3	שומרת…
 duplicate	3	שיתוף
 duplicate	3	שמרו אתכם במועדפים
@@ -500,7 +515,6 @@ duplicate	3	תנאים לבתי עסק
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
-duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
 duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
@@ -514,7 +528,6 @@ duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
 duplicate	4	הסרה
 duplicate	4	הסרת תמונה
-duplicate	4	העתקת הקישור
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
@@ -525,10 +538,12 @@ duplicate	4	טעימות
 duplicate	4	כותרת
 duplicate	4	כניסה
 duplicate	4	כניסה חופשית
+duplicate	4	כשרות
 duplicate	4	כתבו לנו
 duplicate	4	לכל בתי העסק
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
+duplicate	4	למשלוחים
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
@@ -542,12 +557,12 @@ duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	רכיבים
-duplicate	4	שאלות נפוצות
 duplicate	4	שאלות נפוצות לבתי עסק
 duplicate	4	שולחים…
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
+duplicate	5	אלרגנים
 duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
@@ -562,7 +577,6 @@ duplicate	5	נדחה
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
-duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אודות
@@ -588,11 +602,9 @@ duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה
 duplicate	8	שמרו
-duplicate	9	איסוף עצמי
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct
-unused	admin.common.no_data
 unused	admin.reports.remove_reason_prompt
 unused	auth.register.producer.preflight.duration
 unused	business_features.note_line
@@ -622,7 +634,6 @@ unused	experiences.detail.all_experiences
 unused	experiences.detail.duration_minutes_mcp
 unused	experiences.detail.spots_count
 unused	experiences.detail.whatsapp_cta
-unused	gallery.thumb_aria
 unused	group_buys.availability.card_label.available_today
 unused	group_buys.availability.card_label.busy_week
 unused	group_buys.availability.card_label.open_orders

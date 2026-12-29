@@ -24,6 +24,7 @@ vi.mock("next-intl", () => ({ useTranslations: (ns) => (key) => `${ns}.${key}` }
 vi.mock("@/i18n/navigation", () => ({
   // A stand-in that keeps the target in data-href, so the test reads where each link goes.
   Link: ({ children, href, ...props }) => <span role="link" data-href={href} {...props}>{children}</span>,
+  useRouter: () => ({ prefetch: () => {} }),
 }));
 vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, trackPlacement, hideForProducer, href, ...p }) => <span role="link" data-href={href} {...p}>{children}</span> }));
 vi.mock("@/components/ClosingCtaBand", () => ({ default: () => <section data-testid="join-type-closing" /> }));

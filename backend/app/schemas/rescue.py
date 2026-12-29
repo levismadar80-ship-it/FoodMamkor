@@ -119,7 +119,7 @@ class RescueOfferCreate(BaseModel):
             and self.value_max_agorot is not None
             and self.value_min_agorot > self.value_max_agorot
         ):
-            raise ValueError("הערך המינימלי גדול מהערך המקסימלי")
+            raise ValueError("השווי הנמוך של הסל לא יכול להיות גדול מהשווי הגבוה")
         if (self.item_description or self.item_image_url) and not (
             self.item_name or self.product_id
         ):
@@ -233,9 +233,6 @@ class RescueReviewCreate(BaseModel):
     contents_tags: list[Annotated[str, Field(max_length=100)]] | None = Field(
         None, max_length=MAX_TAG_LIST
     )
-    highlight_tags: list[Annotated[str, Field(max_length=100)]] | None = Field(
-        None, max_length=MAX_TAG_LIST
-    )
     photo_url: str | None = Field(default=None, max_length=500)
     # MEH-4242: the same 500 as the review form, so the business review never
     # cuts it; a shorter-than-10 comment stays with the bag (reviews.py).
@@ -250,7 +247,6 @@ class RescueReviewOut(BaseModel):
     order_id: UUID
     rating: int
     contents_tags: list[str] | None = None
-    highlight_tags: list[str] | None = None
     photo_url: str | None = None
     comment: str | None = None
     created_at: UtcDatetimeOut

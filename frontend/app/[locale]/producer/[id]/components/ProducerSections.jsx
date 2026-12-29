@@ -58,7 +58,7 @@ import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3
 import MostOrderedMark from "@/components/public/MostOrderedMark";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
-import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
+import { rowEstimateAgorot, rowEstimateKey, sharedEstimateKeys } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -132,6 +132,22 @@ function ProductDietPills({ product, t }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// Right under its tab, 12px of the gap are inside the section (ProductsHeading),
+// so «להזמנה» does not scroll the first card up against the tab line.
+const productsGap = (namedByTab) => (namedByTab ? "mt-2 lg:mt-3" : "mt-6 lg:mt-12");
+
+// Sapir 28/12: the tab right above already says «מוצרים», so the heading is
+// for screen readers only.
+function ProductsHeading({ namedByTab, producerId }) {
+  const t = useTranslations();
+  return (
+    <div className={`flex items-center gap-2 ${namedByTab ? "pt-3" : "mb-4"}`}>
+      <SectionHeading size="content" className={namedByTab ? "sr-only" : ""}>{t("producer.detail.sections.products.heading")}</SectionHeading>
+      <OwnerSectionEditLink producerId={producerId} anchor="products" sectionKey="products" />
+    </div>
   );
 }
 
@@ -408,7 +424,14 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
-  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview, mostOrdered };
+  // With an update between the tabs and the products, the heading is seen again.
+  const namedByTab = !producer.posts?.length;
+  // Said once when two or more share it (Sapir 28/12), and after the list:
+  // nothing to read stands between «מוצרים» and the products (27/12).
+  const sharedEstimates = sharedEstimateKeys(
+    (producer.products ?? []).flatMap((/** @type {any} */ p) => orderCart?.byId.get(String(p.id)) ?? []),
+  );
+  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview, mostOrdered, sharedEstimates };
 
   return (
     <>
@@ -421,12 +444,9 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className={`mt-6 lg:mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] ${showChips ? "[--list-bar-h:4.5rem]" : ""}`} ref={productsSectionRef}>
+        <section id="section-products" className={`${productsGap(namedByTab)} focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] ${showChips ? "[--list-bar-h:4.5rem]" : ""}`} ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
-          <div className="flex items-center gap-2 mb-4">
-            <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
-            <OwnerSectionEditLink producerId={producer.id} anchor="products" sectionKey="products" />
-          </div>
+          <ProductsHeading namedByTab={namedByTab} producerId={producer.id} />
           {orderCart?.failed && <MenuFailed onRetry={orderCart.reload} />}
 
           {/* Signature product — moved from ProducerHeader (MEH-1146 chunk B).
@@ -633,7 +653,7 @@ export default function ProducerSections({
                           carry them. Each row now names its own flags — icon +
                           the same label as the sheet (MEH-2584 icon+word). */}
                       <ProductDietPills product={product} t={t} />
-                      {orderable && typeof rowEstimateAgorot(orderable) === "number" && (
+                      {orderable && typeof rowEstimateAgorot(orderable) === "number" && !sharedEstimates.includes(rowEstimateKey(orderable)) && (
                         <p className="text-xs text-fg-muted mt-1" data-testid="order-estimate">
                           {t(rowEstimateKey(orderable), { price: shekelsText(rowEstimateAgorot(orderable)) })}
                         </p>
@@ -699,6 +719,11 @@ export default function ProducerSections({
             />
           )}
 
+          {sharedEstimates.map((key) => (
+            <p key={key} className="text-xs text-fg-muted leading-relaxed max-w-read mt-3" data-testid="order-estimate-note">
+              {t(`${key}_note`)}
+            </p>
+          ))}
           {/* MEH-3585: said ONCE for the list, not on every product sheet,
               and only while at least one product has no allergen answer.
               Sapir 27/12: after the list, with the other food notes, not
@@ -786,7 +811,13 @@ export default function ProducerSections({
           delivery, pickup, hours and getting there as one list of rows. Until
           then they closed the page, five to six phone screens down (MEH-2592
           had put the reviews ahead of them). */}
-      <BusinessInfo producer={producer} />
+      <BusinessInfo
+        producer={producer}
+        underTabs={
+          namedByTab && !(producer.products?.length > 0 || hasSignature) &&
+          producer.custom_request_lead_days == null && !producer.testimonial_images?.length
+        }
+      />
 
       {/* «אודות» comes after «מוצרים» (Sapir 22/12), below the praise and
           question blocks that sit right under «מוצרים» (MEH-4271, MEH-3489,
@@ -893,7 +924,7 @@ export default function ProducerSections({
           <DirectoryDisclaimer />
         </div>
         <div
-          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted"
+          className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 text-xs text-fg-muted"
           data-testid="producer-fine-print-meta"
         >
           {/* MEH-1291: last-updated freshness signal. Renders ONLY when a real
@@ -913,14 +944,14 @@ export default function ProducerSections({
           <Pressable
             type="button"
             onClick={() => setReportOpen(true)}
-            // MEH-3195: the text link was 16px tall; the hit area is now 44px
-            // without moving the line (negative block margin absorbs it).
-            className="inline-flex items-center min-h-11 -my-3.5 underline hover:text-text transition"
+            // MEH-3195: 44px to press on a 16px line. tap-area stays 44px at 200%
+            // text; min-h-11 grew to 88 and reached into the line below it.
+            className="tap-area underline hover:text-text transition"
           >
             {t("producer.detail.contact_card.report_info_link")}
           </Pressable>
-          {/* Signed-in only (ReportButton returns null for a guest), so it
-              carries its own leading separator. */}
+          {/* Nothing for a guest on a preview, so it carries its own leading
+              separator. */}
           <ReportButton producerId={producer.id} quiet />
         </div>
       </div>

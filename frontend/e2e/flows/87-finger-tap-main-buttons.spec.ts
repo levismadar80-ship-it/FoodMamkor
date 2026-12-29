@@ -96,14 +96,15 @@ for (const { name, route, button, opens } of BUTTONS) {
   });
 }
 
-// The button reads «חיפה?» from the first frame, so an early tap applies חיפה.
+// A city of an earlier visit waits inside the window: an early tap opens it and
+// filters by nothing (Sapir 28/12).
 for (const [route, button] of [["/", "home-entry-location"], ["/producers", "header-discovery-location"]]) {
-  test(`${route}: an early finger tap on the offered city applies it, with no dialog`, async ({ page }) => {
+  test(`${route}: an early finger tap with a saved city opens the window that offers it`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("user_city", "חיפה"));
     const release = await tapBeforeScripts(page, route, `[data-testid="${button}"]`);
     release();
-    await expect.poll(() => new URL(page.url()).searchParams.get("city"), { timeout: 15_000 }).toBe("חיפה");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog").getByText("חיפה").first()).toBeVisible({ timeout: 15_000 });
+    expect(new URL(page.url()).searchParams.get("city")).toBeNull();
   });
 }
 

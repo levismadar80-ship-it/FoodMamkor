@@ -166,6 +166,78 @@ BAD_ROWS = [
 ]
 
 
+def speeds(new_ms, count=600):
+    return [
+        {"release": "old", "count()": 7000, rc.READINESS_MS: 30.0},
+        {"release": "new", "count()": count, rc.READINESS_MS: new_ms},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("rows", "suspect"),
+    [
+        (speeds(48.8), True),  # 28/12, release 1.5.52
+        (speeds(45), True),
+        (speeds(44), False),
+        (speeds(48.8, count=49), False),
+        (speeds(48.8)[1:], False),
+        ([], False),
+    ],
+)
+def test_a_much_slower_readiness_check_points_at_the_machine(rows, suspect):
+    assert bool(rc.slow_machine(rows, "new", "old")) is suspect
+
+
+def sentry(monkeypatch, counts, readiness):
+    """Sentry answers the counts first, then the readiness times. Returns the queries it got."""
+    asked = []
+
+    def fetch(_token, _fields, query):
+        asked.append(query)
+        answer = counts if query == rc.BASE else readiness
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(rc, "fetch", fetch)
+    return asked
+
+
+def rows_of(*releases):
+    return [
+        {"release": r.sha, **dict(zip(rc.COUNT_FIELDS, r.counts, strict=True)), rc.FIRST: r.first, rc.LAST: r.last}
+        for r in releases
+    ]
+
+
+SLOW = rows_of(OLD, release("new", 1, 0, 1920, 0, 200))
+FAILING = rows_of(OLD, release("new", 1, 0, 1920, 50, 200))
+
+
+@pytest.mark.parametrize(
+    ("counts", "readiness", "redeploy", "asked"),
+    [
+        (SLOW, speeds(48.8), True, 2),
+        (SLOW, speeds(31), False, 2),
+        (SLOW, rc.CheckError("503"), False, 2),
+        (FAILING, speeds(48.8), False, 1),
+    ],
+    ids=["slow machine", "slow code", "no answer about the machine", "failures too"],
+)
+def test_a_slow_machine_gets_a_redeploy_first_and_the_rest_a_roll_back(
+    monkeypatch, github, counts, readiness, redeploy, asked
+):
+    monkeypatch.setattr(rc.time, "time", lambda: NOW)
+    monkeypatch.setenv("SENTRY_RELEASE_READ_TOKEN", TOKEN)
+    monkeypatch.setattr(sys, "argv", ["release_check.py"])
+    queries = sentry(monkeypatch, counts, readiness)
+    assert rc.main() == 0
+    assert len(queries) == asked
+    body = github[1][0]["body"]
+    assert "ROLLBACK.md" in body
+    assert ("להפעיל מחדש" in body) is redeploy
+
+
 def test_a_bad_release_goes_from_sentry_to_an_issue(monkeypatch, github):
     assert run_main(monkeypatch, BAD_ROWS) == (0, 1)
     assert verbs(github[0]) == ["create"]

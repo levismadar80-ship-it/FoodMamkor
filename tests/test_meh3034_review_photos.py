@@ -13,19 +13,34 @@ What is held here:
 import io
 import uuid
 
+import pytest
 from PIL import Image
 
 from conftest import auth_header, make_producer, make_user
 from app.models.models import ProducerReview, ProducerWhatsAppClick, ReviewPhoto
-from app.services import image_ownership, review_photos
+from app.services import (
+    image_ownership,
+    people_photos,
+    review_photos,
+)
 
 BODY = "הלחם עדיין היה חם כשאספתי, נחזור."
 
 
-def _photo_url(user, folder="reviews"):
-    key = image_ownership.owner_key(user.id)
-    sub = f"{folder}/" if folder else ""
-    return f"https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/{key}/{sub}{uuid.uuid4().hex}.jpg"
+def _photo_url(user, kind="reviews"):
+    return people_photos.url_of(
+        people_photos.new_id(kind, image_ownership.owner_key(user.id))
+    )
+
+
+def _old_photo(client, db, producer, author):
+    """A photo from before MEH-4837: its row still has a Cloudinary address."""
+    key = image_ownership.owner_key(author.id)
+    url = f"https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/{key}/reviews/{uuid.uuid4().hex}.jpg"
+    _post(client, producer, author, photo_urls=[_photo_url(author)])
+    db.query(ReviewPhoto).update({"url": url})
+    db.commit()
+    return url
 
 
 def _reviewer(db, email="photos@example.com"):
@@ -73,8 +88,8 @@ def test_strip_metadata_drops_exif_and_gps_and_keeps_orientation():
 
 
 def test_strip_metadata_returns_none_for_heic():
-    # A HEIC header passes the sniff; Pillow cannot open it, Cloudinary
-    # transcodes it instead (upload.py format="jpg").
+    # A HEIC header passes the sniff; Pillow cannot open it; the caller
+    # decides (a photo of a person is refused, MEH-4837).
     heic = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64
     assert review_photos.strip_metadata(heic, "heic") is None
 
@@ -117,75 +132,51 @@ def _upload(client, user):
     )
 
 
-def test_upload_rejected_by_ai_stores_nothing(client, db, monkeypatch):
-    from app.routers import upload
-
-    stored = []
-
-    async def _store(contents, user):
-        stored.append(contents)
-        return "https://example.invalid/x.jpg"
-
-    monkeypatch.setattr(upload, "_store_review_photo", _store)
+def test_upload_rejected_by_ai_stores_nothing(client, db, monkeypatch, people_r2):
     monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: "REJECTED")
-    user = make_user(db, email="up1@example.com")
-    r = _upload(client, user)
+    r = _upload(client, make_user(db, email="up1@example.com"))
     assert r.status_code == 422, r.text
     assert r.json()["detail"]["code"] == "review_photo_rejected"
-    assert stored == []
+    assert people_r2.objects == {}
 
 
-def test_upload_fail_open_stores_cleaned_jpeg(client, db, monkeypatch):
-    from app.routers import upload
-
-    stored = []
-
-    async def _store(contents, user):
-        stored.append(contents)
-        return "https://example.invalid/x.jpg"
-
-    monkeypatch.setattr(upload, "_store_review_photo", _store)
+def test_upload_fail_open_stores_a_clean_photo_and_its_small_copy(
+    client, db, monkeypatch, people_r2
+):
     monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: None)
     user = make_user(db, email="up2@example.com")
-    r = _upload(client, user)
-    assert r.status_code == 200, r.text
-    assert len(stored) == 1 and stored[0][:3] == b"\xff\xd8\xff"  # re-encoded JPEG
-
-
-def _heic_upload(client, user):
-    heic = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64
-    return client.post(
+    big = io.BytesIO()
+    Image.new("RGB", (900, 600), (10, 120, 60)).save(big, format="PNG")
+    r = client.post(
         "/upload/review-photo",
-        files={"file": ("p.heic", heic, "image/heic")},
+        files={"file": ("p.png", big.getvalue(), "image/png")},
         headers=auth_header(user),
     )
-
-
-def test_rejected_heic_is_destroyed_and_never_mirrored(client, db, monkeypatch):
-    from app import cloudinary_utils
-    from app.routers import upload
-
-    mirrored, destroyed = [], []
-
-    async def _store(contents, user):
-        return "https://res.cloudinary.com/demo/image/upload/v1/x.jpg"
-
-    monkeypatch.setattr(upload, "_store_review_photo", _store)
-    monkeypatch.setattr(upload, "schedule_mirror", mirrored.append)
-    monkeypatch.setattr(
-        cloudinary_utils,
-        "destroy_image",
-        lambda url, **k: destroyed.append(url) or True,
-    )
-    monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: "REJECTED")
-    r = _heic_upload(client, make_user(db, email="heic1@example.com"))
-    assert r.status_code == 422, r.text
-    assert len(destroyed) == 1 and mirrored == []
-
-    monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: "APPROVED")
-    r = _heic_upload(client, make_user(db, email="heic2@example.com"))
     assert r.status_code == 200, r.text
-    assert mirrored == [r.json()["url"]]
+    pid = people_photos.photo_id(r.json()["url"])
+    assert pid is not None
+    assert pid.startswith(f"people/test/reviews/{image_ownership.owner_key(user.id)}/")
+    # The photo itself last: nothing answers under its address before all is in.
+    assert list(people_r2.objects) == [f"{pid}-320.jpg", f"{pid}.jpg"]
+    sizes = [Image.open(io.BytesIO(p["Body"])).size for p in people_r2.objects.values()]
+    assert sizes == [(320, 213), (900, 600)]
+    assert {p["CacheControl"] for p in people_r2.objects.values()} == {"public, max-age=86400"}
+
+
+def test_a_heic_is_refused_and_never_leaves_our_server(client, db, monkeypatch, people_r2):
+    asked = []
+    monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: asked.append(a))
+    monkeypatch.setattr("app.routers.upload.settings.cloudinary_cloud_name", "demo")
+    monkeypatch.setattr("cloudinary.uploader.upload", lambda *a, **k: asked.append(a))
+    heic = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64
+    r = client.post(
+        "/upload/review-photo",
+        files={"file": ("p.heic", heic, "image/heic")},
+        headers=auth_header(make_user(db, email="heic1@example.com")),
+    )
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "person_photo_format"
+    assert asked == [] and people_r2.objects == {}
 
 
 def test_upload_requires_login(client):
@@ -208,10 +199,10 @@ def test_review_with_own_photos_shows_them_in_order(client, db):
     assert public[0]["photos"] == urls
 
 
-def test_photo_outside_reviews_folder_is_refused_and_text_not_saved(client, db):
+def test_a_photo_that_is_not_a_review_upload_is_refused_and_text_not_saved(client, db):
     # Her own upload, but through /upload/image: never cleaned, never checked.
     author, producer = _reviewer(db, email="other-folder@example.com")
-    r = _post(client, producer, author, photo_urls=[_photo_url(author, folder="")])
+    r = _post(client, producer, author, photo_urls=[_photo_url(author, "avatars")])
     assert r.status_code == 403, r.text
     assert db.query(ProducerReview).filter_by(user_id=author.id).count() == 0
 
@@ -302,8 +293,7 @@ def _hide(client, db, url):
 
 def test_hidden_photo_does_not_come_back_under_another_url_spelling(client, db):
     author, producer = _reviewer(db, email="spell@example.com")
-    url = _photo_url(author)
-    _post(client, producer, author, photo_urls=[url])
+    url = _old_photo(client, db, producer, author)
     _hide(client, db, url)
     # Same asset: another version segment and another extension.
     respelled = url.replace("/v1/", "/v2/").replace(".jpg", ".png")
@@ -442,53 +432,55 @@ class _Client:
 def test_moderate_photo_reads_every_answer_shape():
     jpeg = b"\xff\xd8\xff" + b"0" * 10
     ok = _Client(_Msg('```json\n{"status": "rejected", "reason": "x"}\n```'))
-    assert review_photos.moderate_photo(ok, jpeg, None) == "REJECTED"
+    assert review_photos.moderate_photo(ok, jpeg) == "REJECTED"
     image = ok.sent[0]["messages"][0]["content"][0]
     assert image["source"]["type"] == "base64"
     assert (
-        review_photos.moderate_photo(_Client(_Msg(stop="refusal")), jpeg, None)
+        review_photos.moderate_photo(_Client(_Msg(stop="refusal")), jpeg)
         == "REJECTED"
     )
     assert (
-        review_photos.moderate_photo(_Client(_Msg('{"status": "maybe"}')), jpeg, None)
+        review_photos.moderate_photo(_Client(_Msg('{"status": "maybe"}')), jpeg)
         is None
     )
     assert (
-        review_photos.moderate_photo(_Client(exc=RuntimeError("down")), jpeg, None)
+        review_photos.moderate_photo(_Client(exc=RuntimeError("down")), jpeg)
         is None
     )
-    assert review_photos.moderate_photo(None, jpeg, None) is None
-    by_url = _Client(_Msg('{"status": "APPROVED"}'))
-    assert (
-        review_photos.moderate_photo(by_url, None, "https://res.cloudinary.com/x.jpg")
-        == "APPROVED"
-    )
-    assert by_url.sent[0]["messages"][0]["content"][0]["source"] == {
-        "type": "url",
-        "url": "https://res.cloudinary.com/x.jpg",
-    }
+    assert review_photos.moderate_photo(None, jpeg) is None
 
 
-def test_store_goes_to_her_reviews_folder_as_jpeg(db, monkeypatch):
-    import asyncio
+def test_a_review_takes_her_own_r2_photo_and_nobody_elses(client, db):
+    author, producer = _reviewer(db, email="r2own@example.com")
+    other = make_user(db, email="r2other@example.com")
+    for bad in (
+        _photo_url(other),
+        _photo_url(author, "avatars"),  # not checked by the AI
+        _photo_url(author) + "?x=1",
+        _photo_url(author).replace(".jpg", "-320.jpg"),
+        _photo_url(author).replace("img.", "IMG."),
+        _photo_url(author).replace(people_photos.url_of("x")[:-5], "https://a.example/"),
+        # Her own upload from before: a hidden photo that moved must not
+        # come back under its old address.
+        "https://res.cloudinary.com/demo/image/upload/v1/mehamakor/u/"
+        f"{image_ownership.owner_key(author.id)}/reviews/{'a' * 32}.jpg",
+    ):
+        r = _post(client, producer, author, photo_urls=[bad])
+        assert r.status_code in (403, 422), (bad, r.text)
+    mine = _photo_url(author)
+    r = _post(client, producer, author, photo_urls=[mine])
+    assert r.status_code in (200, 201), r.text
+    assert [p.url for p in db.query(ReviewPhoto).all()] == [mine]
 
-    import cloudinary.uploader
 
-    from app.routers import upload
-
-    calls = []
-
-    def fake_upload(contents, **kw):
-        calls.append(kw)
-        return {"secure_url": "https://res.cloudinary.com/demo/image/upload/v1/x.jpg"}
-
-    monkeypatch.setattr(upload.settings, "cloudinary_cloud_name", "demo")
-    monkeypatch.setattr(cloudinary.uploader, "upload", fake_upload)
-    user = make_user(db, email="store@example.com")
-    asyncio.run(upload._store_review_photo(b"x", user))
-    assert calls[0]["folder"] == review_photos.folder_for(user)
-    assert calls[0]["folder"].endswith("/reviews")
-    assert calls[0]["format"] == "jpg"
+def test_a_removed_r2_photo_is_deleted_with_its_small_copy(client, db, people_r2):
+    author, producer = _reviewer(db, email="r2gone@example.com")
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    r = _post(client, producer, author, photo_urls=[])
+    assert r.status_code in (200, 201), r.text
+    pid = people_photos.photo_id(url)
+    assert people_r2.deleted == [f"{pid}.jpg", f"{pid}-320.jpg"]
 
 
 def test_hiding_a_photo_hides_it_on_her_other_review_too(client, db):
@@ -550,8 +542,7 @@ def test_a_kept_photo_is_stored_under_our_url_not_the_one_sent(client, db):
     # Same asset id, but another cloud, or a transformation segment that
     # could overlay any other asset: the stored URL must stay ours.
     author, producer = _reviewer(db, email="swap@example.com")
-    url = _photo_url(author)
-    _post(client, producer, author, photo_urls=[url])
+    url = _old_photo(client, db, producer, author)
     foreign = url.replace("/demo/", "/attacker-cloud/")
     overlay = url.replace("/upload/", "/upload/l_mehamakor:other,w_1600/")
     for sent in (foreign, overlay):

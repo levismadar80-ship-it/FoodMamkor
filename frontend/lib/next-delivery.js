@@ -27,6 +27,7 @@
  */
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getSingleOrderCutoff, israelNowParts, toMinutes } from "@/lib/order-window-status";
+import { israelWallClockToIso } from "@/lib/dates";
 import { israelToday } from "@/lib/israel-date";
 import { addDays } from "@/lib/order-date";
 
@@ -84,6 +85,24 @@ export function sharedCutoff(rows) {
   return same ? first : null;
 }
 
+/** The Israel date of the latest cutoff on or before the day of `start`.
+ * @param {string} start @param {{ dayIndex: number }} cutoff */
+function cutoffDate(start, cutoff) {
+  const day = new Date(start);
+  const back = (israelNowParts(day).dayIndex - cutoff.dayIndex + DAYS_IN_WEEK) % DAYS_IN_WEEK;
+  return addDays(israelToday(day), -back);
+}
+
+/**
+ * The moment orders for the day of `start` close, or null with no cutoff.
+ * @param {string} start @param {{ dayIndex: number, close: string } | null} cutoff
+ * @returns {string | null}
+ */
+export function cutoffMoment(start, cutoff) {
+  if (!cutoff || toMinutes(cutoff.close) === null) return null;
+  return israelWallClockToIso(`${cutoffDate(start, cutoff)}T${cutoff.close}`);
+}
+
 /**
  * Whether orders for the day of `start` closed already: the latest cutoff on
  * or before that day has passed (backend services/order_cutoffs.py).
@@ -92,9 +111,7 @@ export function sharedCutoff(rows) {
 export function cutoffPassed(start, cutoff, now) {
   const close = cutoff ? toMinutes(cutoff.close) : null;
   if (!cutoff || close === null) return false;
-  const day = new Date(start);
-  const back = (israelNowParts(day).dayIndex - cutoff.dayIndex + DAYS_IN_WEEK) % DAYS_IN_WEEK;
-  const closesOn = addDays(israelToday(day), -back);
+  const closesOn = cutoffDate(start, cutoff);
   const today = israelToday(now);
   return today > closesOn || (today === closesOn && israelNowParts(now).minutes >= close);
 }

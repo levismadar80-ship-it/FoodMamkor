@@ -24,7 +24,7 @@ const html = document.documentElement;
 const show = (props = {}, locale = "he") =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === "he" ? he : en} timeZone="Asia/Jerusalem">
-      <BottomNavCart current={false} labelClassName="" {...props} />
+      <BottomNavCart current={false} {...props} />
     </NextIntlClientProvider>,
   );
 const link = () => screen.getByTestId("bottom-nav-cart");
@@ -39,7 +39,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("BottomNavCart", () => {
-  it("0 items: the word «עגלה», no number, not filled", () => {
+  it("0 items: an icon named «עגלה», no number, not filled", () => {
     show();
     expect(screen.getByRole("link", { name: "עגלה" })).toHaveAttribute("href", "/cart");
     expect(screen.queryByTestId("bottom-nav-cart-count")).toBeNull();
@@ -79,8 +79,10 @@ describe("the fill before the first paint (data-has-cart)", () => {
     ["a cart saved now", { age: 0, picks: { x: 1 } }, true],
     ["a cart past its age", { age: SAVED_CART_MAX_AGE_MS + 1000, picks: { x: 1 } }, false],
     ["a cart with nothing in it", { age: 0, picks: {} }, false],
-  ])("%s", (_name, { age, picks }, flagged) => {
-    localStorage.setItem("meh_cart_a", JSON.stringify({ at: Date.now() - age, picks }));
+    ["a cart whose every product is gone", { age: 0, picks: { x: 1 }, off: ["x"] }, false],
+    ["a cart with one product gone of two", { age: 0, picks: { x: 1, y: 1 }, off: ["x"] }, true],
+  ])("%s", (_name, { age, picks, off }, flagged) => {
+    localStorage.setItem("meh_cart_a", JSON.stringify({ at: Date.now() - age, picks, off }));
     runFlagsScript();
     expect(html.hasAttribute("data-has-cart")).toBe(flagged);
   });
@@ -101,7 +103,7 @@ describe("the fill before the first paint (data-has-cart)", () => {
 
 it.each([
   ["/", true], ["/producers", true], ["/cart", true], ["/map", true],
-  ["/some-farm", false], ["/admin/producers", false], ["/producer/dashboard", false], ["/register/producer", false],
+  ["/some-farm", false], ["/v/abc123def456", false], ["/draft-preview/a.b.c", false], ["/v", true], ["/admin/producers", false], ["/producer/dashboard", false], ["/register/producer", false],
 ])("hasBottomNav(%s) is %s", (path, shown) => {
   expect(hasBottomNav(path)).toBe(shown);
 });

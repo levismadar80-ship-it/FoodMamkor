@@ -1,0 +1,94 @@
+# What was open («todo» / «partial») on 26/12/2026, in agent_actions.tsv and
+# agent_action_fields.tsv (route, then field). Only delete lines; never add one.
+DELETE /group-buys/{group_buy_id}/commit
+DELETE /group-buys/{group_buy_id}/waitlist
+DELETE /producers/me/catalog-connections/{connection_id}
+DELETE /producers/me/product-orders/{order_id}/payments/{payment_id}
+DELETE /producers/me/rescue/locations/{location_id}/schedule
+DELETE /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
+DELETE /producers/{producer_id}/slot-alert
+DELETE /products/{product_id}/restock-request
+DELETE /users/me/favorites/{producer_id}
+DELETE /users/me/saved/{item_type}/{item_id}
+GET /producers/me/alert-reach
+GET /producers/me/catalog-connections
+GET /producers/me/google-profile
+GET /producers/me/google-profile/candidates
+GET /producers/me/google-profile/check
+GET /producers/me/group-buys/{group_buy_id}/pickups
+GET /producers/me/kashrut-requests
+GET /producers/me/name-change-requests
+GET /producers/me/order-menu/preview
+GET /producers/me/product-orders/customers
+GET /producers/me/product-orders/export
+GET /producers/me/product-orders/{order_id}/history
+GET /producers/me/rescue/history
+GET /producers/me/rescue/pilot-locations
+GET /producers/me/rescue/schedules
+GET /producers/me/rescue/typical-items
+GET /producers/me/review-link
+GET /producers/{producer_id}/restock-requests/mine
+GET /producers/{producer_id}/slot-alerts/mine
+GET /rescue/orders/history
+GET /rescue/orders/mine
+GET /users/me/favorites
+GET /users/me/group-buys
+GET /users/me/saved
+PATCH /group-buys/{group_buy_id}/commit
+PATCH /group-buys/{group_buy_id}/settings
+POST /events/{event_id}/registrations
+POST /experiences course_meetings
+POST /experiences/{experience_id}/registrations
+POST /group-buys bulk_min_units
+POST /group-buys bulk_price_per_unit
+POST /group-buys pickup_location_id
+POST /group-buys price_tiers
+POST /group-buys/{group_buy_id}/commit
+POST /group-buys/{group_buy_id}/commits/{commit_id}/handed
+POST /group-buys/{group_buy_id}/commits/{commit_id}/no-show
+POST /group-buys/{group_buy_id}/waitlist
+POST /producers/me/availability-confirm
+POST /producers/me/catalog-connections/csv
+POST /producers/me/catalog-connections/sheet
+POST /producers/me/catalog-connections/{connection_id}/run
+POST /producers/me/name-change-requests
+POST /producers/me/product-orders/bulk
+POST /producers/me/product-orders/bulk order_ids
+POST /producers/me/product-orders/{order_id}/decline sold_out_option_ids
+POST /producers/me/product-orders/{order_id}/decline sold_out_product_ids
+POST /producers/me/request-review
+POST /producers/me/submit-for-review
+POST /producers/{producer_id}/delivery-waitlist
+POST /product-orders repeat_weekly
+POST /product-orders/custom
+POST /product-orders/status/repeat/stop
+POST /product-orders/status/report
+POST /registrations/{token}/cancel
+POST /rescue/orders
+POST /rescue/orders/{order_id}/cancel
+POST /rescue/orders/{order_id}/handed
+POST /rescue/orders/{order_id}/no-show
+POST /rescue/orders/{order_id}/no_show
+POST /rescue/orders/{order_id}/paid
+POST /upload/image
+POST /upload/owner-photo
+POST /users/me/favorites/{producer_id}
+POST /users/me/saved/{item_type}/{item_id}
+PUT /experiences/{experience_id} course_meetings
+PUT /experiences/{experience_id} is_recurring
+PUT /experiences/{experience_id} location_type
+PUT /producers/me
+PUT /producers/me/google-profile
+PUT /producers/me/kashrut-none
+PUT /producers/me/order-settings shipping_enabled
+PUT /producers/me/order-settings shipping_fee_agorot
+PUT /producers/me/order-settings shipping_free_above_agorot
+PUT /producers/me/order-settings shipping_transit_days
+PUT /producers/me/product-orders/{order_id}/owner-note
+PUT /producers/me/rescue/locations/{location_id}/schedule
+PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}
+PUT /producers/me/rescue/offers/{offer_id}/donated
+PUT /producers/me/rescue/schedules/skip-range
+PUT /producers/me/rescue/typical-items
+PUT /producers/{producer_id}/slot-alert
+PUT /products/{product_id}/restock-request

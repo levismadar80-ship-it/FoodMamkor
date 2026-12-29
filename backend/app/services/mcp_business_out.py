@@ -25,9 +25,9 @@ from app.diet_tags import DIET_TAGS
 from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.utils.money import AGOROT_PER_SHEKEL
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
-
-AGOROT_PER_SHEKEL = 100
+from app.utils.clock import israel_iso
 
 # MEH-4467: goes wherever a supervising body is named without a checked «כשר».
 NO_RABBINATE_NOTE = (
@@ -208,7 +208,26 @@ def _product_allergens(p: Any) -> list[str] | None:
     return [] if p.no_allergens else None
 
 
+def sale_by_size(p: Any) -> dict[Any, Any]:
+    """Both prices of each size during a percent sale, by size id; {} else."""
+    sale = getattr(p, "sale", None)
+    return {size.id: size for size in getattr(sale, "sizes", None) or []}
+
+
+def _size_out(v: Any, on_sale: Any) -> dict[str, Any]:
+    price = v.price_agorot if on_sale is None else on_sale.price_agorot
+    out = {
+        "name": v.name,
+        "price_ils": None if price is None else price / AGOROT_PER_SHEKEL,
+        "in_stock": v.in_stock,
+    }
+    if on_sale is not None:  # price_ils is what is charged now
+        out["instead_of_ils"] = on_sale.regular_agorot / AGOROT_PER_SHEKEL
+    return out
+
+
 def product_extra(p: Any) -> dict[str, Any]:
+    on_sale = sale_by_size(p)
     return {
         "diet": product_diet(p),
         "allergens": _product_allergens(p),
@@ -219,20 +238,35 @@ def product_extra(p: Any) -> dict[str, Any]:
         "storage": p.storage_info,
         "available_days": _weekday_names(p.available_weekdays),
         "lead_days": p.lead_days,
-        "variants": [
-            {
-                "name": v.name,
-                "price_ils": v.price_agorot / AGOROT_PER_SHEKEL
-                if v.price_agorot is not None
-                else None,
-                "in_stock": v.in_stock,
-            }
-            for v in p.variants
-        ],
+        "sold_from": israel_iso(p.available_from),
+        "sold_until": israel_iso(p.available_until),
+        "min_order_qty": p.min_order_qty,
+        "order_qty_step": p.order_qty_step,
+        "variants": [_size_out(v, on_sale.get(v.id)) for v in p.variants],
         "made_by": {"name": p.source_producer.name, "slug": p.source_producer.slug}
         if p.source_producer
         else None,
         "kosher_stamp": p.packaging_stamp.supervisor if p.packaging_stamp else None,
+        # A running sale: the price now, and the regular price it replaces.
+        "sale": {
+            "price_ils": p.sale.price_agorot / AGOROT_PER_SHEKEL,
+            "instead_of_ils": p.sale.regular_agorot / AGOROT_PER_SHEKEL,
+            "ends_at": p.sale.ends_at.isoformat(),
+            "percent": getattr(p.sale, "percent", None),
+        }
+        if getattr(p, "sale", None)
+        else None,
+        # «3 ב-100»: this many cost price_ils together.
+        "deal": {
+            "qty": p.multi_buy.qty,
+            "price_ils": p.multi_buy.price_agorot / AGOROT_PER_SHEKEL,
+        }
+        if getattr(p, "multi_buy", None)
+        else None,
+        # Percent off every unit once the order has min_qty of the product.
+        "quantity_discounts": [step.model_dump() for step in p.qty_discounts]
+        if getattr(p, "qty_discounts", None)
+        else None,
     }
 
 
@@ -347,6 +381,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "sells_at_markets": "Signup flag for businesses that sell only at market stands (MEH-4423); the page shows their stands.",
     "plan": "Internal billing plan.",
     "bulk_offer": "MEH-4698: set on GET /producers cards only (None on the business page); an agent reads quantity prices from the group buys themselves.",
+    "site_order_minimum_agorot": "Set on list cards only (None on the business page); get_order_menu gives the minimum.",
     "trust_tier": "Internal ranking; verification is the public answer.",
     "is_recommended": "Editorial ranking signal, not a fact about the business.",
     "ambassador": "Internal programme flag.",
@@ -400,6 +435,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "top_product_name": "products lists them.",
     "products_count": "products_total counts them.",
     "product_groups": "Menu sections; each product is listed on its own.",
+    "order_cancel_cutoff_hours": "In get_order_menu, as cancel_cutoff_hours.",
     "custom_questions": "Questions asked at order time; the site order form shows them.",
     "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
     # MEH-4271: screenshots the business chose; the site does not verify them.
@@ -428,10 +464,17 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "ingredients",
         "storage_info",
         "available_weekdays",
+        "available_from",
+        "available_until",
+        "min_order_qty",
+        "order_qty_step",
         "lead_days",
         "variants",
         "source_producer",
         "packaging_stamp",
+        "sale",
+        "multi_buy",
+        "qty_discounts",
     }
 )
 

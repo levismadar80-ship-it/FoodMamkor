@@ -10,9 +10,9 @@
  *           confirm request again, remove) via lib/order-destinations.js.
  * Does NOT: confirm an address (the person does, from their own phone or
  *           inbox: backend/app/services/order_destination_verify.py), or
- *           resume one paused for failures (admin only).
- * Related:  OrderDestinationForm.jsx (the form and the next step);
- *           backend/app/routers/admin_order_destinations.py (the admin twin)
+ *           resume one paused for failures (the owner removes it and adds it
+ *           again, and the person confirms again).
+ * Related:  OrderDestinationForm.jsx (the form and the next step)
  * History:  MEH-4432 (creation, 08/12/2026) · MEH-4467 (a branch gets only its own
  *           orders, a courier deliveries only, or a backup only what she left
  *           unanswered, 26/12)
@@ -22,14 +22,15 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "@phosphor-icons/react";
 
+import { PrivateName } from "@/components/PrivateScreen";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StatePill from "@/components/ui/StatePill";
-import { Link } from "@/i18n/navigation";
 import { BACKUP_STEP, changeDestination, destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { isolate } from "@/lib/bidi";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -113,14 +114,17 @@ function DestinationRow({ dest, groups, started, onStarted, onChanged }) {
       )}
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
       {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}
+      {status === "waiting" && <PrivateName id={`${dest.id}-resend`}>{`${t(resendLabel)}: ${who}`}</PrivateName>}
+      {status === "live" && <PrivateName id={`${dest.id}-sample`}>{`${t("sample")}: ${who}`}</PrivateName>}
+      <PrivateName id={`${dest.id}-remove`}>{t("remove_aria", { who })}</PrivateName>
       <ActionRow>
         {status === "waiting" && (
-          <Button variant="outlined" size="sm" busy={busy} aria-label={`${t(resendLabel)}: ${who}`} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
+          <Button variant="outlined" size="sm" busy={busy} aria-labelledby={`${dest.id}-resend`} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
             {t(resendLabel)}
           </Button>
         )}
         {status === "live" && (
-          <Button variant="outlined" size="sm" busy={busy} aria-label={`${t("sample")}: ${who}`} onClick={() => run(() => sendSampleOrder(dest.id).then(
+          <Button variant="outlined" size="sm" busy={busy} aria-labelledby={`${dest.id}-sample`} onClick={() => run(() => sendSampleOrder(dest.id).then(
             (sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); },
             // One sample per address per 10 minutes: that 429 (Retry-After up to
             // 600 s) is «in a few minutes», not the daily «tomorrow» line run()
@@ -130,7 +134,7 @@ function DestinationRow({ dest, groups, started, onStarted, onChanged }) {
             {t("sample")}
           </Button>
         )}
-        <Button variant="outlined" size="sm" busy={busy} aria-label={t("remove_aria", { who })} onClick={() => ask({ title: tAsk("destination.title", { who: isolate(who) }), body: tAsk("destination.body"), confirm: tStaff("remove"), run: () => run(() => removeDestination(dest.id).then(onChanged)) })} data-testid="destinations-remove">
+        <Button variant="outlined" size="sm" busy={busy} aria-labelledby={`${dest.id}-remove`} onClick={() => ask({ title: tAsk("destination.title", { who: isolate(who) }), body: tAsk("destination.body"), confirm: tStaff("remove"), run: () => run(() => removeDestination(dest.id).then(onChanged)) })} data-testid="destinations-remove">
           {tStaff("remove")}
         </Button>
       </ActionRow>
@@ -202,9 +206,9 @@ export default function OrderDestinationsCard({ active, groups = orderGroups({})
     <Card as="section" className="space-y-3" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
-      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
-        {t("guide_link")}
-      </Link>
+      <div>
+        <ToolGuideLink href={`${ORDERS_GUIDE_PATH}#more`} label={t("guide_link")} testId="destinations-guide" className="md:min-h-8" />
+      </div>
       {failed && (
         // A text button: «הוספת מישהו» under it is the card's one outlined action.
         <InlineMessage data-testid="destinations-load-error">

@@ -84,7 +84,7 @@ class TestNameChangeRequest:
 
         client.patch(
             f"/admin/name-change-requests/{req_id}",
-            json={"status": "rejected", "admin_notes": "לא מתאים"},
+            json={"status": "rejected", "reason_for_business": "לא מתאים"},
             headers=auth_header(admin),
         )
 
@@ -285,11 +285,13 @@ class TestTheOwnerHearsTheDecision:
         assert "הסיבה: השם כבר שייך לעסק אחר" in mail["body"]
         assert row["admin_notes"] == "השם כבר שייך לעסק אחר"
 
-    def test_a_team_note_is_never_mailed(self, client, db, mails):
+    def test_a_team_note_is_neither_kept_nor_mailed(self, client, db, mails):
+        """MEH-4856: the review route no longer takes `admin_notes`."""
         producer = make_producer(db, name="שם ישן")
-        _decide(
+        _, row = _decide(
             client, db, producer, status="rejected", admin_notes="הערה פנימית"
         )
+        assert row["admin_notes"] is None
         [mail] = mails
         assert "הערה פנימית" not in mail["body"]
         assert "הסיבה" not in mail["body"]

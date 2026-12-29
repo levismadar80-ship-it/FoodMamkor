@@ -47,6 +47,7 @@ export function useUndoRows(items) {
     let refused = /** @type {any} */ (null);
     setGone((ids) => [...ids, id]);
     undo.start({
+      key: url,
       message,
       label: tProducts("toast_deleted_undo"),
       send: async () => {
@@ -63,7 +64,7 @@ export function useUndoRows(items) {
         setGone((ids) => ids.filter((other) => other !== id));
         if (!refused) reveal(id); // a refusal comes later, and must not move her
       },
-      failed: () => showToast.error(detailToMessage(refused?.response?.data?.detail) || failed),
+      failed: (toast) => showToast.error(detailToMessage(refused?.response?.data?.detail) || failed, toast),
       focusBack: focusMain,
     });
   };

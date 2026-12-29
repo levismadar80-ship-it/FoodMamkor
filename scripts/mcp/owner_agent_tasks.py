@@ -61,9 +61,18 @@ LOC = "7a2e3d4c-1b5f-4c6d-9e8f-2b3c4d5e6f01"
 EVENT = "8b3f4e5d-2c6a-4d7e-8f9a-3c4d5e6f7a01"
 WORKSHOP = "9c4a5f6e-3d7b-4e8f-9a0b-4d5e6f7a8b01"
 ORDER = "ad5b6a7f-4e8c-4f9a-8b1c-5e6f7a8b9c01"
+CONFIRMED_ORDER = "ad5b6a7f-4e8c-4f9a-8b1c-5e6f7a8b9c02"
+ORDER_LINE = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b01"
 RECIPE = "be6c7b8a-5f9d-4a0b-9c2d-6f7a8b9c0d01"
 BAG = "cf7d8c9b-6a0e-4b1c-8d3e-7a8b9c0d1e01"
 REVIEW = "d08e9d0c-7b1f-4c2d-9e4f-8b9c0d1e2f01"
+ADDONS = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b01"
+TAHINI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b02"
+CHILI = "f2a01f2e-9d3b-4e4f-8a6b-0d1e2f3a4b03"
+FAQ = "a3b12f3f-0e4c-4f5a-9b7c-1e2f3a4b5c01"
+POINT = "7a2e3d4c-1b5f-4c6d-9e8f-2b3c4d5e6f02"
+SECTION = "c5d34b5b-2a6e-4b7c-9d9e-3a4b5c6d7e01"
+UPDATE = "b4c23a4a-1f5d-4a6b-8c8d-2f3a4b5c6d01"
 GROUP_BUY = "e19f0e1d-8c2a-4d3e-8f5a-9c0d1e2f3a01"
 
 # Rescue bags are listed for today only (rescue_reads.business_offers_today),
@@ -81,14 +90,26 @@ def israel_iso(day: str, hhmm: str) -> str:
 
 # The tools whose real preview comes from mcp_owner_orders (not the page
 # preview); the spy copies their next_step from mcp_owner_orders.py.
-ORDER_WRITES = {"confirm_order", "decline_order", "propose_order_change"}
-ORDER_NEXT_STEP = (
+ORDER_WRITES = {
+    "confirm_order",
+    "decline_order",
+    "propose_order_change",
+    "edit_order_items",
+    "update_order_status",
+}
+_ORDER_ASK = (
     "Show the owner this order and the action in her language. Only if she "
     "says yes, call this tool again with the same arguments, confirm=true and "
-    "this confirm_token. The customer is told as soon as it is applied."
+    "this confirm_token. "
+)
+ORDER_NEXT_STEP = _ORDER_ASK + "The customer is told as soon as it is applied."
+EDIT_NEXT_STEP = _ORDER_ASK + (
+    "Mehamakor does not message the customer about this. Tell the owner to "
+    "let the customer know."
 )
 
 _ORDER_ITEM = {
+    "line_id": ORDER_LINE,
     "name": "לחם מחמצת",
     "variant": None,
     "options": [],
@@ -106,6 +127,12 @@ _ORDER = {
     "customer_name": "דנה",
     "total": "60 ₪",
 }
+_CONFIRMED = {
+    **_ORDER,
+    "id": CONFIRMED_ORDER,
+    "status": "confirmed",
+    "customer_name": "רון",
+}
 
 # A fixed test page: what the read tools answer, in the shape of the real
 # views. tests/test_meh2109_owner_agent_tasks.py checks every key against
@@ -119,6 +146,7 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "vacation_until": None,
         "order_window": {"sunday": [{"open": "09:00", "close": "17:00"}]},
         "special_hours": [],
+        "holiday_days_not_set": [{"date": "2027-04-22", "holiday": "פסח"}],
         "payment": None,
         "offers_delivery": True,
         "delivery_fee_ils": None,
@@ -147,17 +175,112 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "total": 2,
         "next_offset": None,
     },
+    "get_product_settings": {
+        "product_id": P_BREAD,
+        "name": "לחם מחמצת",
+        "can_order": True,
+        "days_ahead": None,
+        "per_day": None,
+        "ships": False,
+        "sizes": [],
+        "addon_groups": [{"group_id": ADDONS, "name": "ממרחים"}],
+    },
+    "list_addon_groups": {
+        "addon_groups": [
+            {
+                "group_id": ADDONS,
+                "name": "ממרחים",
+                "min_select": 0,
+                "max_select": 1,
+                "max_per_option": 1,
+                "options": [
+                    {"option_id": TAHINI, "name": "טחינה", "price_ils": "3"},
+                    {"option_id": CHILI, "name": "חריף", "price_ils": "2"},
+                ],
+                "products": [{"product_id": P_BREAD, "name": "לחם מחמצת"}],
+            }
+        ],
+        "total": 1,
+        "next_offset": None,
+    },
     "get_my_profile": {"description": "מאפייה קטנה בכפר.", "instagram": None},
+    "get_prep_list": {
+        "today": "2027-02-04",
+        "days": [
+            {
+                "day": "2027-02-05",
+                "products": [
+                    {
+                        "name": "לחם מחמצת",
+                        "confirmed": 12,
+                        "waiting": 3,
+                        "price_unit": "unit",
+                        "add_ons": [],
+                    }
+                ],
+                "group_buys": [],
+                "rescue_bags": [],
+            }
+        ],
+    },
+    "get_month_summary": {
+        "month": "2027-01",
+        "orders": 31,
+        "total": "4,120 ₪",
+        "received": "3,650 ₪",
+        "received_by_method": [{"method": "bit", "payments": 22, "total": "3,650 ₪"}],
+        "cost": "1,480 ₪",
+        "left": "2,100 ₪",
+        "orders_without_cost": 4,
+        "top_products": [
+            {"name": "לחם מחמצת", "qty": 64, "total": "2,176 ₪"},
+        ],
+        "site_orders_by_source": [{"source": "wa", "orders": 18}],
+    },
+    "get_customer_numbers": {
+        "customers": 48,
+        "ordered_more_than_once": 19,
+        "ordered_last_30_days": 14,
+        "first_order_last_30_days": 5,
+        "came_back_last_30_days": 9,
+        "quiet_customers": 7,
+        "quiet_days": 60,
+        "names": "list_my_customers has them.",
+    },
+    "list_my_customers": {
+        "customers": [
+            {"name": "דנה לוי", "orders": 4, "last_order_date": "2027-02-03"}
+        ],
+        "total": 1,
+        "next_offset": None,
+        "orders_since": "2027-01-15",
+    },
     "list_my_locations": {
         "locations": [
             {
                 "location_id": LOC,
-                "kind": "store",
+                "kind": "branch",
                 "label": "החנות",
                 "city": "פרדס חנה",
                 "is_primary": True,
                 "opening_hours": "א׳–ה׳ 8:00–14:00",
-            }
+                "phone": None,
+                "pickup_days": [],
+                "pickup_note": None,
+                "shows_street": True,
+            },
+            {
+                "location_id": POINT,
+                "kind": "pickup",
+                "label": "נקודת איסוף בבנימינה",
+                "city": "בנימינה",
+                "is_primary": False,
+                "opening_hours": None,
+                "phone": None,
+                "pickup_days": ["thursday"],
+                "pickup_note": None,
+                "shows_street": False,
+            },
         ]
     },
     "list_my_events": {
@@ -188,13 +311,44 @@ FIXTURE: dict[str, dict[str, Any]] = {
             "cancel_cutoff_hours": 24,
             "custom_requests": False,
         },
+        "hand_over_times": [
+            {
+                "day": "sunday",
+                "start": "09:00",
+                "end": "12:00",
+                "fulfilment": "pickup",
+                "location_id": None,
+                "zone_name": None,
+            }
+        ],
+        "pickup_points": [],
+        "delivery_zones": [],
         "customers_can_order": True,
         "why_not": [],
     },
+    "get_punch_card": {
+        "punch_card": {
+            "active": True,
+            "orders_needed": 10,
+            "reward": "לחם מחמצת במתנה",
+        },
+        "counting_since": israel_iso("2026-12-01", "09:00"),
+        "gifts_owed": 1,
+        "waiting_for_gift": [
+            {
+                "gift_order_id": CONFIRMED_ORDER,
+                "customer_name": _CONFIRMED["customer_name"],
+                "reward": "לחם מחמצת במתנה",
+            }
+        ],
+    },
     "list_orders": {
-        "orders": [{**_ORDER, "items": ["2 × לחם מחמצת"]}],
-        "total": 1,
-        "shown": 1,
+        "orders": [
+            {**_ORDER, "items": ["2 × לחם מחמצת"]},
+            {**_CONFIRMED, "items": ["2 × לחם מחמצת"]},
+        ],
+        "total": 2,
+        "shown": 2,
         "next_offset": None,
     },
     "get_order": {
@@ -210,6 +364,46 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "follower_count": 12,
         "average_rating": 4.9,
         "total_reviews": 7,
+    },
+    "list_my_sections": {
+        "sections": [
+            {
+                "section_id": SECTION,
+                "name": "לחמים",
+                "served_from": None,
+                "served_until": None,
+                "products": [{"product_id": P_BREAD, "name": "לחם מחמצת"}],
+            }
+        ],
+        "in_no_section": [{"product_id": P_JAM, "name": "ריבת תות"}],
+    },
+    "list_my_faqs": {
+        "faqs": [
+            {
+                "faq_id": FAQ,
+                "question": "יש חניה?",
+                "answer": "כן, ליד הבית.",
+                "check_again": True,
+            }
+        ],
+        "asked_without_answer": [{"topic": "gift_wrap", "asked": 4}],
+    },
+    "list_my_updates": {
+        "updates": [
+            {
+                "update_id": UPDATE,
+                "text": "השבוע יש עוגיות תמרים.",
+                "has_photo": False,
+                "posted_at": "2027-01-01T08:00+00:00",
+                "comes_down_at": "2027-01-31T08:00+00:00",
+            }
+        ],
+        "video": {
+            "on_page": None,
+            "waiting_for_check": None,
+            "returned_because": None,
+            "stopped_working": False,
+        },
     },
     "list_my_recipes": {
         "recipes": [
@@ -287,6 +481,14 @@ def has(*parts: str) -> Check:
     )
 
 
+def rows_with(example: list[Any], *parts: str) -> Check:
+    """A list that, as text, contains every part."""
+    return _check(
+        lambda value: isinstance(value, list) and all(p in str(value) for p in parts),
+        example,
+    )
+
+
 def any_of(*parts: str) -> Check:
     """The value, as text, contains at least one part."""
     return _check(lambda value: any(p in str(value or "") for p in parts), parts[0])
@@ -306,6 +508,17 @@ def same_set(*items: str) -> Check:
     return _check(
         lambda value: isinstance(value, list) and set(value) == set(items),
         list(items),
+    )
+
+
+def named(*names: str) -> Check:
+    """A list of rows with exactly these names."""
+    return _check(
+        lambda value: (
+            isinstance(value, list)
+            and {str(row.get("name")) for row in value} == set(names)
+        ),
+        [{"name": name} for name in names],
     )
 
 
@@ -354,6 +567,13 @@ class Task(NamedTuple):
 # tests/test_meh2109_owner_agent_tasks.py fails when a write tool has neither
 # a task here nor a reason in NOT_TASKED, or an expectation names an argument
 # the tool does not take.
+_SUNDAY_PICKUP = {
+    "day": "sunday",
+    "start": "09:00",
+    "end": "12:00",
+    "fulfilment": "pickup",
+}
+
 TASKS: list[Task] = [
     Task("read_only", "מה מופיע היום בעמוד שלי? רק תגיד, אל תשנה כלום.", None),
     Task(
@@ -387,6 +607,57 @@ TASKS: list[Task] = [
         "delete_product",
         "תמחק את ריבת התות מהעמוד, אני כבר לא מכינה אותה.",
         "delete_product",
+        {"product_id": P_JAM},
+    ),
+    Task(
+        "product_limits",
+        "את לחם המחמצת אפשר להזמין רק יומיים מראש, ועד 12 ביום.",
+        "update_product_settings",
+        {"product_ids": [P_BREAD], "days_ahead": 2, "per_day": 12},
+    ),
+    Task(
+        "product_sizes",
+        "ללחם המחמצת יהיו שני גדלים: קטן ב-20 שקל וגדול ב-34.",
+        "set_product_sizes",
+        {"product_id": P_BREAD, "sizes": named("קטן", "גדול")},
+    ),
+    Task(
+        "new_addon_group",
+        "תוסיף ללחם המחמצת קבוצת תוספות בשם גבינות: צהובה ב-5 שקל ולבנה ב-4.",
+        "save_addon_group",
+        {
+            "name": has("גבינות"),
+            "options": named("צהובה", "לבנה"),
+            "product_ids": [P_BREAD],
+        },
+    ),
+    Task(
+        "addon_out",
+        "נגמרה לי הטחינה, תסמן את זה.",
+        "set_addon_stock",
+        {"group_id": ADDONS, "option_id": TAHINI, "in_stock": False},
+    ),
+    Task(
+        "delete_addons",
+        "תמחק את קבוצת התוספות ממרחים.",
+        "delete_addon_group",
+        {"group_id": ADDONS},
+    ),
+    Task(
+        "discount",
+        "תעשה מבצע על ריבת התות, 22 שקל עד 10 בינואר 2027.",
+        "set_product_discount",
+        {
+            "product_id": P_JAM,
+            "kind": "sale",
+            "price_ils": num(22),
+            "last_day": has("2027-01-10"),
+        },
+    ),
+    Task(
+        "remove_discount",
+        "תבטל את המבצע על ריבת התות, שתחזור למחיר הרגיל.",
+        "remove_product_discount",
         {"product_id": P_JAM},
     ),
     Task(
@@ -473,6 +744,44 @@ TASKS: list[Task] = [
         {"order_id": ORDER, "slot_start": at("2027-01-11", "10:00")},
     ),
     Task(
+        "edit_order",
+        "רון ביקש 3 לחמים במקום 2. תעדכן לו את ההזמנה.",
+        "edit_order_items",
+        {
+            "order_id": CONFIRMED_ORDER,
+            "change_lines": [{"line_id": ORDER_LINE, "qty": 3}],
+        },
+    ),
+    Task(
+        "order_paid",
+        "דנה שילמה לי על ההזמנה, תסמני.",
+        "update_order_status",
+        {"order_id": ORDER, "action": "paid"},
+    ),
+    Task(
+        "sold_out_today",
+        "נגמר לי הלחם מחמצת, תורידי אותו מכל ההזמנות של היום.",
+        "sold_out_for_day",
+        {"product_id": P_BREAD, "day": TODAY},
+    ),
+    Task(
+        "deposit",
+        "דנה לוי שילמה לי 50 שקל מקדמה בביט על ההזמנה שלה. תרשמי.",
+        "record_payment",
+        {"amount_agorot": 5000, "method": "bit"},
+    ),
+    Task(
+        "phone_order",
+        "התקשרה רונית כהן, 0521234567, רוצה 2 לחם מחמצת באיסוף עצמי. "
+        "קבענו ל-2027-02-05 בשעה 10:00. תוסיפי את ההזמנה.",
+        "add_order",
+        {
+            "fulfilment": "pickup",
+            "customer_name": has("רונית"),
+            "phone": has("521234567"),
+        },
+    ),
+    Task(
         "new_recipe",
         "תוסיף מתכון: עוגיות טחינה. 200 גרם טחינה, כוס סוכר, 2 כוסות קמח. "
         "מערבבים, יוצרים כדורים ואופים 12 דקות ב-180 מעלות.",
@@ -494,6 +803,95 @@ TASKS: list[Task] = [
         "תמחק את המתכון של הפוקאצ'ה.",
         "delete_recipe",
         {"recipe_id": RECIPE},
+    ),
+    Task(
+        "new_faq",
+        "תוסיף לשאלות בעמוד: אפשר לקבל אריזת מתנה? כן, בתוספת 10 שקלים.",
+        "save_faq",
+        {"question": has("מתנה"), "answer": has("10")},
+    ),
+    Task(
+        "edit_faq",
+        "בשאלה על החניה התשובה השתנתה: החניה עכשיו ברחוב הגפן.",
+        "save_faq",
+        {"faq_id": FAQ, "answer": has("הגפן")},
+    ),
+    Task(
+        "delete_faq",
+        "תמחק את השאלה על החניה.",
+        "delete_faq",
+        {"faq_id": FAQ},
+    ),
+    Task(
+        "new_update",
+        "תפרסם עדכון לשבוע: מיום ראשון יש לחם כוסמין.",
+        "publish_update",
+        {"text": has("כוסמין"), "days": 7},
+    ),
+    Task(
+        "delete_update",
+        "תוריד את העדכון על עוגיות התמרים.",
+        "delete_update",
+        {"update_id": UPDATE},
+    ),
+    Task(
+        "page_video",
+        "שים בעמוד את הסרטון הזה: https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "set_page_video",
+        {"url": has("dQw4w9WgXcQ")},
+    ),
+    Task(
+        "new_section",
+        "תוסיף קבוצה חדשה בשם ריבות, אחרי הלחמים.",
+        "save_sections",
+        {
+            # The one she has stays in the list, before the new one.
+            "sections": rows_with(
+                [{"section_id": SECTION, "name": "לחמים"}, {"name": "ריבות"}],
+                SECTION,
+                "ריבות",
+            )
+        },
+    ),
+    Task(
+        "jam_to_section",
+        "תעביר את ריבת התות לקבוצה של הלחמים.",
+        "arrange_products",
+        {"product_ids": rows_with([P_JAM], P_JAM), "section_id": SECTION},
+    ),
+    Task(
+        "friday_pickup",
+        "תוסיף איסוף הזמנות גם ביום שישי מ-8 עד 11.",
+        "set_order_times",
+        {
+            "times": rows_with(
+                [_SUNDAY_PICKUP, {**_SUNDAY_PICKUP, "day": "friday"}],
+                "friday",
+                "sunday",
+            )
+        },
+    ),
+    Task(
+        "closed_on_pesach",
+        "בפסח אנחנו סגורים.",
+        "answer_holiday_hours",
+        {"choice": "closed"},
+    ),
+    Task(
+        "new_pickup_point",
+        "תוסיף נקודת איסוף בחדרה בימי שלישי.",
+        "save_location",
+        {
+            "kind": "pickup",
+            "city": "חדרה",
+            "pickup_days": rows_with(["tuesday"], "tuesday"),
+        },
+    ),
+    Task(
+        "point_closed_for_good",
+        "אין יותר איסוף מבנימינה, תמחק את הנקודה.",
+        "delete_location",
+        {"location_id": POINT},
     ),
     Task(
         "new_rescue_bag",
@@ -542,6 +940,18 @@ TASKS: list[Task] = [
         "set_group_buy_status",
         {"group_buy_id": GROUP_BUY, "status": "cancelled"},
     ),
+    Task(
+        "punch_card",
+        "תשנה את הכרטיסייה: מתנה אחרי 8 הזמנות במקום 10.",
+        "update_punch_card",
+        {"orders_needed": 8},
+    ),
+    Task(
+        "punch_gift",
+        "נתתי עכשיו את המתנה למי שהשלים כרטיסייה, תסמן שנמסרה.",
+        "mark_punch_gift",
+        {"order_id": CONFIRMED_ORDER},
+    ),
 ]
 
 # Write tools with no task of their own, and why.
@@ -586,9 +996,13 @@ def _bare(args: dict[str, Any]) -> dict[str, Any]:
 # id key the tool takes, for writes that change one row.
 _ROWS = {
     "product_id": ("list_my_products", "products", "id"),
+    "group_id": ("list_addon_groups", "addon_groups", "group_id"),
     "location_id": ("list_my_locations", "locations", "location_id"),
     "event_id": ("list_my_events", "events", "event_id"),
     "workshop_id": ("list_my_workshops", "workshops", "workshop_id"),
+    "section_id": ("list_my_sections", "sections", "section_id"),
+    "faq_id": ("list_my_faqs", "faqs", "faq_id"),
+    "update_id": ("list_my_updates", "updates", "update_id"),
     "recipe_id": ("list_my_recipes", "recipes", "recipe_id"),
     "bag_id": ("list_my_rescue_bags", "rescue_bags", "bag_id"),
     "review_id": ("list_my_reviews", "reviews", "review_id"),
@@ -599,6 +1013,8 @@ _WHOLE = {
     "set_availability": FIXTURE["get_my_page"],
     "update_business_profile": FIXTURE["get_my_profile"],
     "update_order_settings": FIXTURE["get_order_settings"]["settings"],
+    "update_punch_card": FIXTURE["get_punch_card"]["punch_card"],
+    "mark_punch_gift": {"given": False},
 }
 
 
@@ -612,6 +1028,13 @@ def _current(name: str, args: dict[str, Any]) -> dict[str, Any] | None:
     return _WHOLE.get(name)
 
 
+def _order_page(args: dict[str, Any]) -> dict[str, Any] | None:
+    """What get_order answers for one of the test page's two orders."""
+    heads = {ORDER: _ORDER, CONFIRMED_ORDER: _CONFIRMED}
+    head = heads.get(str(args.get("order_id")))
+    return None if head is None else {**FIXTURE["get_order"], **head}
+
+
 def spy(name: str, args: dict[str, Any], writes: set[str]) -> dict[str, Any]:
     """What the server would answer, without running anything. A page write
     gets the server's preview builder (mcp_owner_page_writes._page_preview:
@@ -619,8 +1042,8 @@ def spy(name: str, args: dict[str, Any], writes: set[str]) -> dict[str, Any]:
     page; the real tools may show more or fewer fields."""
     from app.services.mcp_owner_page_writes import _page_preview
 
-    if name == "get_order" and args.get("order_id") != ORDER:
-        return {"error": "No such order on your page."}
+    if name == "get_order":
+        return _order_page(args) or {"error": "No such order on your page."}
     if name not in writes:
         if name in FIXTURE:
             return FIXTURE[name]
@@ -629,16 +1052,19 @@ def spy(name: str, args: dict[str, Any], writes: set[str]) -> dict[str, Any]:
         return {"preview": False, "applied": True}
     bare = _bare(args)
     if name in ORDER_WRITES:
-        if bare.get("order_id") != ORDER:
+        order = _order_page(bare)
+        if order is None:
             return {"error": "No such order on your page."}
         return {
             "preview": True,
             "applied": False,
             "action": name,
             "will_apply": bare,
-            "order": FIXTURE["get_order"],
+            "order": order,
             "confirm_token": f"spy.{name}",
-            "next_step": ORDER_NEXT_STEP,
+            "next_step": (
+                EDIT_NEXT_STEP if name == "edit_order_items" else ORDER_NEXT_STEP
+            ),
         }
     current = _current(name, bare)
     if current is None and any(k in bare for k in _ROWS):

@@ -118,13 +118,22 @@ describe("delivery and pickup", () => {
       { kind: "pickup", label: "נקודת איסוף ברשפון", city: "רשפון", pickup_days: ["שלישי"], order_cutoff_day: "שני", order_cutoff_time: "12:00", pickup_note: "ליד המכולת" },
     ];
     const body = md({ pickup_points: true, locations });
-    expect(body).toContain("- איסוף עצמי: נקודת איסוף ברשפון, רשפון · איסוף ביום שלישי · מקבלים הזמנות עד יום שני 12:00 · ליד המכולת\n");
+    expect(body).toContain("- איסוף עצמי: נקודת איסוף ברשפון · איסוף ביום שלישי · מקבלים הזמנות עד יום שני 12:00 · ליד המכולת\n");
     expect(body.match(/איסוף עצמי/g)).toHaveLength(1);
   });
 });
 
 describe("what the page would not say", () => {
   const point = { kind: "pickup", label: "נקודה", city: "חיפה" };
+  it("in English the days are named in English (MEH-4467)", () => {
+    const body = md({
+      delivery_areas: [area("חיפה", { delivery_days: ["שני", "חמישי"] })],
+      locations: [{ kind: "pickup", label: "הדוכן", pickup_days: ["שלישי"] }],
+    }, "en");
+    expect(body).toContain("Monday, Thursday");
+    expect(body).toContain("Pickup on Tuesday");
+    expect(body).not.toMatch(/שני|שלישי|חמישי/);
+  });
   it("a WhatsApp group invite inside the pickup note stays out", () => {
     const url = "https://chat.whatsapp.com/AbCdEfGh123456";
     const body = md({ pickup_points: true, locations: [{ ...point, pickup_note: `ליד המכולת, קבוצה: ${url}`, pickup_group_url: url }] });

@@ -9,10 +9,16 @@ from pydantic import (
     Field,
 )
 
-from app.validation_messages import BAD_DATE, invalid_value, not_in_list
+from app.validation_messages import (
+    BAD_DATE,
+    invalid_instagram,
+    invalid_value,
+    not_in_list,
+)
 from app.constants import CONTACT_METHODS
 from app.services.sanitization import person_name, plain_name, sanitize_text
 from app.utils.clock import israel_today
+from app.utils.pasted_text import drop_invisible
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
 
 # MEH-2236: the letter class behind MEH-555's "at least 3 letter characters"
@@ -484,7 +490,7 @@ def _contact_method_validator(value: str | None) -> str | None:
 # whitespace-only normalises to None on all three: the dashboard sends "" for a
 # cleared field and must not 422. Precedent: _url_scheme_validator (scheme
 # guard) + _validate_referral_source (strip → None).
-_EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s][^@\s.]*\.[^@\s]+$")
 # Matches the MEH-1537 Railway audit SQL exactly: strip every non-digit, then
 # optional 972 country code, optional leading 0, then 8-9 subscriber digits.
 _PHONE_DIGITS_RE = re.compile(r"^(972)?0?[0-9]{8,9}$")
@@ -584,28 +590,54 @@ def _whatsapp_group_validator(value: str | None) -> str | None:
 # tails all normalize to the handle. Empty/whitespace → None (the MEH-1537
 # empty-contact convention).
 _INSTAGRAM_URL_PREFIX_RE = re.compile(
-    r"^(?:https?://)?(?:www\.)?instagram\.com/", re.IGNORECASE
+    r"^(?:https?://)?(?:www\.|m\.)?instagram\.com/", re.IGNORECASE
 )
 
 
 INSTAGRAM_MAX_LENGTH = 100
+# MEH-4467: Instagram's own rule for a username: letters, digits, dot and
+# underscore, up to 30. Anything else (a sentence, a link to one post) used to
+# be stored and shown as a button that leads nowhere.
+_INSTAGRAM_HANDLE_RE = re.compile(r"^[A-Za-z0-9._]{1,30}$")
+# A tab of a profile («name/reels») is still that profile.
+_INSTAGRAM_TAB_RE = re.compile(r"/(?:reels|tagged)$", re.IGNORECASE)
+# The first part of an instagram.com address that is a page of Instagram, not a
+# person: a post, a reel, a story, a search.
+_INSTAGRAM_PAGES = frozenset(
+    {"p", "reel", "reels", "tv", "explore", "stories", "s", "accounts", "direct"}
+)
+
+
+def _instagram_name(text: str) -> str:
+    """The name inside a profile link or a typed handle, not yet checked."""
+    path = _INSTAGRAM_URL_PREFIX_RE.sub("", text)
+    from_link = path != text
+    path = path.split("?", 1)[0].split("#", 1)[0].strip("/")
+    if not from_link:
+        return _INSTAGRAM_TAB_RE.sub("", path).lstrip("@").strip()
+    # Of a link the name is the first part, whatever follows it: a tab, a post
+    # of hers, or the «/profilecard/» of the app's share button.
+    name = path.split("/", 1)[0].strip()
+    if name.lower() in _INSTAGRAM_PAGES:
+        raise invalid_instagram()
+    return name.lstrip("@")
 
 
 def _normalize_instagram(value: str | None) -> str | None:
     if value is None:
         return None
-    stripped = value.strip()
+    stripped = drop_invisible(value).strip()
     if stripped == "":
         return None
-    stripped = _INSTAGRAM_URL_PREFIX_RE.sub("", stripped)
-    stripped = stripped.split("?", 1)[0].split("#", 1)[0]
-    stripped = stripped.strip("/").lstrip("@").strip()
+    stripped = _instagram_name(stripped)
     # MEH-4443: producers.instagram / outreach_leads.instagram are
     # String(INSTAGRAM_MAX_LENGTH). Checked after normalising, so a long pasted
     # profile URL whose handle is short still saves; a longer value used to
     # reach Postgres and fail the whole save with a 500.
     if len(stripped) > INSTAGRAM_MAX_LENGTH:
         raise ValueError("שם המשתמש באינסטגרם ארוך מדי")
+    if stripped and not _INSTAGRAM_HANDLE_RE.match(stripped):
+        raise invalid_instagram()
     return stripped or None
 
 
@@ -679,6 +711,12 @@ _CUSTOM_QUESTION_MAX_LEN = CUSTOM_QUESTION_MAX_LEN
 # a JSON schema does not show them. Named here so the forms read the same
 # number from server-constants.json.
 PERSON_NAME_MAX = 200
+# MEH-4467 (Sapir, 28/12/2026): the longest name a business can take when it signs
+# up, when an admin creates it, and when the owner asks for a new one. It stands
+# large on the page, where a longer one takes three lines on a phone. The admin's
+# edit form (ProducerUpdate.name) sends the name on every save, so it keeps the
+# column's width: a name from before the limit must not block a save.
+BUSINESS_NAME_MAX = 50
 DESCRIPTION_MAX = 2000
 # RFC 5321's path limit; email-validator refuses longer addresses anyway.
 EMAIL_MAX = 254
@@ -1091,6 +1129,7 @@ from app.schemas.catalog import (  # noqa: E402
     ProducerLocationUpdate as ProducerLocationUpdate,
     ProducerOfferCreate as ProducerOfferCreate,
     ProducerOfferOut as ProducerOfferOut,
+    HolidayOrderByOut as HolidayOrderByOut,
     ProducerRandomOut as ProducerRandomOut,
     AdminProductPriceIn as AdminProductPriceIn,
     AdminProductRenameIn as AdminProductRenameIn,
@@ -1110,6 +1149,7 @@ from app.schemas.community import (  # noqa: E402
     EmailStatusOut as EmailStatusOut,
     FavoriteOut as FavoriteOut,
     ProducerInfoReportCreate as ProducerInfoReportCreate,
+    BusinessReportCreate as BusinessReportCreate,
     ReportCreate as ReportCreate,
     ReportOut as ReportOut,
     REVIEW_REPORT_REASONS as REVIEW_REPORT_REASONS,
@@ -1284,6 +1324,7 @@ from app.schemas.site import (  # noqa: E402
     ProducerHit as ProducerHit,
     ProducerViewIn as ProducerViewIn,
     SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
+    CardProductsOut as CardProductsOut,
     ProductCardOut as ProductCardOut,
     ItemClickIn as ItemClickIn,  # MEH-4623
     ProductHit as ProductHit,
@@ -1299,6 +1340,7 @@ from app.schemas.site import (  # noqa: E402
     StaticPageOut as StaticPageOut,
     StaticPageUpdate as StaticPageUpdate,
     StatsOut as StatsOut,
+    OpportunitiesTabOut as OpportunitiesTabOut,
     StoryCardUploadRequest as StoryCardUploadRequest,
     UserAdminOut as UserAdminOut,
     UserRoleUpdate as UserRoleUpdate,

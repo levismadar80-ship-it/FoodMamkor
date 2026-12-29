@@ -27,6 +27,7 @@ import { TEMPLATE_WIDTH } from "@/components/ui/DashboardPage";
 import PageTitle from "@/components/ui/PageTitle";
 import { SkeletonList } from "@/components/Skeleton";
 import { isolate } from "@/lib/bidi";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
 import HandoverLinkCard from "@/components/dashboard/orders/HandoverLinkCard";
@@ -36,7 +37,7 @@ import { loadAcceptedOrders } from "@/lib/product-orders";
 import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
 import { useAuth } from "@/lib/auth-context";
 import { handoverListOf } from "@/lib/order-handover";
-import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
+import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, onlyPlace, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
@@ -133,7 +134,9 @@ export default function DaySheetClient() {
   // MEH-4232: one list can be sent to whoever hands it over. The owner only:
   // the link opens buyers' details without an account, and the route refuses staff.
   const { user } = useAuth();
-  const handover = groups && groups.count > 0 && user?.role === "producer" ? handoverListOf(day, scope) : null;
+  // MEH-4467: a day with one place hands that place's list over as it is.
+  const listScope = !filtered && whole ? onlyPlace(whole) : scope;
+  const handover = groups && groups.count > 0 && listScope && user?.role === "producer" ? handoverListOf(day, listScope) : null;
   const hasWork = Boolean(groups && (groups.count > 0 || withTools));
   return (
     <div className={`${TEMPLATE_WIDTH.day} mx-auto px-4 py-10 print:p-0 space-y-4`} data-testid="order-day-page">
@@ -168,7 +171,7 @@ export default function DaySheetClient() {
       {scope.kind !== "invalid" && <DayChips days={days} day={day} placeQuery={placeQuery} />}
       {filtered && (
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-text" data-testid="order-day-filtered">
-          {placeLabel && <span className="font-semibold">{t("day.only_shown", { label: isolate(placeLabel) })}</span>}
+          {placeLabel && <span className="font-semibold">{t("day.only_shown", { label: isolate(placeOnce(placeLabel)) })}</span>}
           <Link href={dayHref} className="inline-flex items-center min-h-touch font-semibold print:hidden" data-testid="order-day-show-all">
             {t("day.show_all")}
           </Link>

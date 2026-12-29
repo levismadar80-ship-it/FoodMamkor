@@ -16,11 +16,12 @@
  * History:  Refs MEH-4467 (creation; then one place instead of a comparison).
  */
 import { DELIVERY_DAYS } from "./delivery-days";
+import { agorotToShekels, shekelsToAgorot } from "./money";
 import { agorotFromInput, shekelsPlain } from "./product-orders";
+import SHARED from "@/lib/server-constants.json";
 
-const AGOROT = 100;
 // The server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX).
-const TRANSIT_MAX = 14;
+const TRANSIT_MAX = SHARED.shipping_transit_days_max;
 
 /** @param {any} value @returns {number | null} */
 const amount = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
@@ -68,11 +69,11 @@ export function shippingForm(settings) {
 export function shippingGap(parcel, page) {
   const fee = agorotFromInput(parcel.shippingFee);
   if (!page.nationwide || page.fee === null || fee === null || Number.isNaN(fee)) return null;
-  if (fee !== page.fee * AGOROT) return { key: "fee_differs", page: page.fee, here: fee / AGOROT };
+  if (fee !== shekelsToAgorot(page.fee)) return { key: "fee_differs", page: page.fee, here: agorotToShekels(fee) };
   const freeAbove = agorotFromInput(parcel.shippingFreeAbove);
   // A free parcel has no «free above» to compare.
   if (fee === 0 || Number.isNaN(freeAbove)) return null;
-  return (freeAbove ?? 0) === (page.freeAbove ?? 0) * AGOROT ? null : { key: "free_differs" };
+  return (freeAbove ?? 0) === shekelsToAgorot(page.freeAbove ?? 0) ? null : { key: "free_differs" };
 }
 
 /**
@@ -117,8 +118,8 @@ export function shippingBody(parcel, shared) {
     return {
       body: {
         shipping_enabled: true,
-        shipping_fee_agorot: Number(shared.fee) * AGOROT,
-        shipping_free_above_agorot: shared.freeAbove ? shared.freeAbove * AGOROT : null,
+        shipping_fee_agorot: shekelsToAgorot(Number(shared.fee)),
+        shipping_free_above_agorot: shared.freeAbove ? shekelsToAgorot(shared.freeAbove) : null,
         shipping_transit_days: pageTransit(shared) ?? parcel.shipping_transit_days ?? null,
       },
     };
