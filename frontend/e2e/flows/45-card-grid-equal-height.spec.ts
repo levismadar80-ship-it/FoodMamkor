@@ -190,9 +190,12 @@ test.describe("Business cards on a phone with enlarged text", () => {
           town: Math.abs(name.top - line.top) < 1.5,
         };
       };
-      return { short: read("לוד"), long: read("מודיעין-מכבים-רעות, ליד הכניסה הצפונית") };
+      // The length that was seen cut: it has room without the pin, not beside it.
+      let grown = "כפר ";
+      while (read(grown).pin && grown.length < 60) grown += "ס";
+      return { short: read("לוד"), between: read(grown), long: read("מודיעין-מכבים-רעות, ליד הכניסה הצפונית") };
     });
-    expect(seen).toEqual({ short: { cut: false, pin: true, town: true }, long: { cut: true, pin: false, town: true } });
+    expect(seen).toEqual({ between: { cut: false, pin: false, town: true }, short: { cut: false, pin: true, town: true }, long: { cut: true, pin: false, town: true } });
   });
 
   for (const { path, grid } of [

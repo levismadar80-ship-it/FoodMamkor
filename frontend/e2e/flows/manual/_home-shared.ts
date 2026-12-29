@@ -495,6 +495,11 @@ export async function mockApi(
   // order, so the specific `/producers/<id>` handler below wins over this one.
   await page.route("**/api/producers**", (route: Route) => {
     const url = new URL(route.request().url());
+    // A business page opened from a card asks for its own reviews. The list below
+    // is no answer to that: the page read it as no reviews and took its rating
+    // away, a 134px move (CLS 0.101, PR 8337, 29/12).
+    const reviewsOf = /\/api\/producers\/([^/]+)\/reviews$/.exec(url.pathname)?.[1];
+    if (reviewsOf && !PRODUCERS.some((p) => p.id === reviewsOf)) return route.continue();
     seen.producers.push(url);
     const body = typeof list === "function" ? list(url) : list;
     return route.fulfill({ json: body, headers: {
