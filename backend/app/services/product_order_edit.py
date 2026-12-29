@@ -275,7 +275,7 @@ def _put_back(order: ProductOrder, added: list[ProductOrderItem]) -> None:
         if (item["name"], item.get("variant_name")) not in names
     ]
     if len(still_off) != len(order.removed_items or []):
-        order.removed_items = still_off or None
+        order.removed_items = still_off or None  # type: ignore[assignment]
 
 
 def _reprice_deals(db: Session, order: ProductOrder, changed: set[Any]) -> None:
