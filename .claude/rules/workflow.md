@@ -165,9 +165,9 @@ The reviewer is rule 5a.
 2. **Verify key components after refactor.** ProducerCard, Header, BottomNav
    still import and render.
 3. **One PR = one change.** Never bundle refactor + feature or docs + code.
-4. **Mobile evidence before merging UI changes.** CC captures and reads a
-   phone (375 or 390) and a desktop (1280 or 1440) screenshot of the
-   most-affected pages (rules 23, 38).
+4. **Mobile evidence before merging UI changes.** CC designs, captures,
+   reads phone, tablet, desktop (390/768/1440; rules 23, 38).
+   PR line `Screens:` (`three-screens-guard.sh`).
 5. **RTL logical properties.** See [rtl.md](./rtl.md).
 6. **Guard tests (401/403/409) must send schema-valid payloads.** A 422 proves
    nothing; use the `valid_*_payload()` fixtures in `tests/conftest.py`.
