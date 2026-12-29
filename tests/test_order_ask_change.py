@@ -370,8 +370,8 @@ def test_a_day_order_keeps_its_agreed_hour_on_the_new_day(db):
 def test_a_new_address_is_the_business_s_to_read_and_nobody_else_s(
     client,
     db,
-    flag_on,
-    sent,
+    flag_on,  # noqa: F811
+    sent,  # noqa: F811
     monkeypatch,  # noqa: F811
 ):
     wire = Wire(monkeypatch)

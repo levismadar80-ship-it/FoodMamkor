@@ -14063,7 +14063,7 @@
       "address": "Another address",
       "hour_kept": "The hour you agreed on stays.",
       "same_city": "The address has to be in {city}. For another town, contact the business.",
-      "send": "Send",
+      "send": "Send request",
       "waiting": "Your request was sent to the business. Your order stays as it is until they answer.",
       "asked_time": "You asked for: {when}",
       "asked_address": "You asked for another address",

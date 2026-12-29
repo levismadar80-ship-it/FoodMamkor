@@ -28,13 +28,13 @@ MOVED_NOTE = "לבקשת הלקוח:"
 MAX_ASKS = 3
 
 
-def forget(order: ProductOrder) -> None:
+def forget_request(order: ProductOrder) -> None:
     """The order left «confirmed», so nobody will answer the request."""
     if str(order.status) != "confirmed":
-        clear(order)
+        clear_request(order)
 
 
-def clear(order: ProductOrder) -> None:
+def clear_request(order: ProductOrder) -> None:
     order.change_asked_at = None  # type: ignore[assignment]
     order.asked_slot_start = None  # type: ignore[assignment]
     order.asked_slot_end = None  # type: ignore[assignment]
@@ -93,7 +93,7 @@ def asked_window(order: ProductOrder) -> tuple[datetime, datetime] | None:
     return window_on(order, order.asked_slot_start, order.asked_slot_end)  # type: ignore[arg-type]
 
 
-def _window(order: ProductOrder) -> dict[str, datetime | None]:
+def _window_fields(order: ProductOrder) -> dict[str, datetime | None]:
     start, end = asked_window(order) or (None, None)
     return {"slot_start": start, "slot_end": end}
 
@@ -101,7 +101,7 @@ def _window(order: ProductOrder) -> dict[str, datetime | None]:
 def for_buyer(order: ProductOrder) -> dict[str, Any] | None:
     if order.change_asked_at is not None:
         address = order.asked_address is not None
-        return {"status": "waiting", **_window(order), "address": address}
+        return {"status": "waiting", **_window_fields(order), "address": address}
     if order.change_accepted is None or str(order.status) not in ("confirmed", "ready"):
         return None
     return {"status": "accepted" if order.change_accepted else "declined"}
@@ -112,6 +112,6 @@ def for_business(order: ProductOrder) -> dict[str, Any] | None:
         return None
     return {
         "asked_at": as_utc(order.change_asked_at),  # type: ignore[arg-type]
-        **_window(order),
+        **_window_fields(order),
         "address": order.asked_address,
     }

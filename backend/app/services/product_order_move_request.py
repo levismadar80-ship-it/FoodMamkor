@@ -77,7 +77,7 @@ REQUEST_PASSED_DETAIL = api_error_detail(
 _REMINDERS = ("day_before", "day_of")
 
 
-def _refused(code: int, detail: dict[str, Any]) -> HTTPException:
+def _ask_error(code: int, detail: dict[str, Any]) -> HTTPException:
     return HTTPException(status_code=code, detail=detail)
 
 
@@ -127,7 +127,7 @@ def _refuse_hour(
     refuse_bad_hour(order, start, end, bool(row.shabbat_observant))
 
 
-def _candidates(
+def _open_slots(
     db: Session,
     business: tuple[Producer, ProducerOrderSettings],
     order: ProductOrder,
@@ -164,10 +164,10 @@ def change_options(db: Session, order: ProductOrder) -> dict[str, Any]:
     now = utc_now()
     business = _business(db, order)
     if business is None or not moved.can_ask(order, now):
-        raise _refused(status.HTTP_409_CONFLICT, NOT_POSSIBLE_DETAIL)
+        raise _ask_error(status.HTTP_409_CONFLICT, NOT_POSSIBLE_DETAIL)
     open_day: dict[Any, bool] = {}
     slots = []
-    for slot in _candidates(db, business, order, now):
+    for slot in _open_slots(db, business, order, now):
         day = as_utc(slot.start).astimezone(ISRAEL_TZ).date()
         if day not in open_day:
             open_day[day] = _fits(_refuse_day, db, business[0], order, slot, now)
@@ -194,23 +194,23 @@ def ask_change(
     now = utc_now()
     business = _business(db, order)
     if business is None or not moved.can_ask(order, now):
-        raise _refused(status.HTTP_409_CONFLICT, NOT_POSSIBLE_DETAIL)
+        raise _ask_error(status.HTTP_409_CONFLICT, NOT_POSSIBLE_DETAIL)
     if not moved.may_move_address(order) or address == order.delivery_address:
         address = None
     if slot_start is None and address is None:
-        raise _refused(status.HTTP_422_UNPROCESSABLE_CONTENT, NOTHING_ASKED_DETAIL)
+        raise _ask_error(status.HTTP_422_UNPROCESSABLE_CONTENT, NOTHING_ASKED_DETAIL)
     if slot_start is not None:
         wanted = as_utc(slot_start)
         slot = next(
             (
                 s
-                for s in _candidates(db, business, order, now)
+                for s in _open_slots(db, business, order, now)
                 if as_utc(s.start) == wanted
             ),
             None,
         )
         if slot is None:
-            raise _refused(status.HTTP_409_CONFLICT, SLOT_GONE_DETAIL)
+            raise _ask_error(status.HTTP_409_CONFLICT, SLOT_GONE_DETAIL)
         _refuse_day(db, business[0], order, slot, now)
         _refuse_hour(db, business, order, slot)
         order.asked_slot_start = slot.start  # type: ignore[assignment]
@@ -231,7 +231,7 @@ def _move_to(db: Session, order: ProductOrder, now: datetime) -> str:
     window = moved.asked_window(order)
     assert window is not None
     if window[0] <= now:
-        raise _refused(status.HTTP_409_CONFLICT, REQUEST_PASSED_DETAIL)
+        raise _ask_error(status.HTTP_409_CONFLICT, REQUEST_PASSED_DETAIL)
     # The day may have sold out since she asked.
     product_daily_stock.refuse_over_limit(
         db,
@@ -240,7 +240,7 @@ def _move_to(db: Session, order: ProductOrder, now: datetime) -> str:
         order.asked_slot_start,  # type: ignore[arg-type]
         exclude_order=order.id,
     )
-    was = _said(agreed_start(order), agreed_end(order))
+    was = _when_text(agreed_start(order), agreed_end(order))
     timed = order.time_coordinated and order.handover_start is not None
     order.slot_start = order.asked_slot_start
     order.slot_end = order.asked_slot_end
@@ -251,10 +251,10 @@ def _move_to(db: Session, order: ProductOrder, now: datetime) -> str:
     order.arrival_confirmed_at = None  # type: ignore[assignment]
     order.arrival_cant_at = None  # type: ignore[assignment]
     _remind_anew(db, order, now)
-    return f"המועד החדש {_said(*window)}, במקום {was}"
+    return f"המועד החדש {_when_text(*window)}, במקום {was}"
 
 
-def _said(start: datetime, end: datetime) -> str:
+def _when_text(start: datetime, end: datetime) -> str:
     # The marks keep start before end inside Hebrew text, as in the emails.
     return f"{_day(start)} {_hhmm(start)}\u200e–\u200e{_hhmm(end)}"
 
@@ -289,7 +289,7 @@ def answer_change(
         or asked is None
         or as_utc(asked) != as_utc(asked_at)  # type: ignore[arg-type]
     ):
-        raise _refused(status.HTTP_409_CONFLICT, REQUEST_GONE_DETAIL)
+        raise _ask_error(status.HTTP_409_CONFLICT, REQUEST_GONE_DETAIL)
     now = utc_now()
     if accept:
         said = []
@@ -309,7 +309,7 @@ def answer_change(
                 note=f"{moved.MOVED_NOTE} {', '.join(said)}",
             )
         )
-    moved.clear(order)
+    moved.clear_request(order)
     order.change_accepted = accept  # type: ignore[assignment]
     order.updated_at = now  # type: ignore[assignment]
     update_message.owe_update(db, order, "change_answered", timedelta())

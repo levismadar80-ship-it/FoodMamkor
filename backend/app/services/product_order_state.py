@@ -203,7 +203,9 @@ def apply_transition(
     _stamp(order, to_status)
     if to_status == "confirmed":
         _keep_payment_terms(db, order)
-    moved.forget(order)  # MEH-4467: a request to move it waits only while confirmed
+    moved.forget_request(
+        order
+    )  # MEH-4467: a request to move it waits only while confirmed
     event = ProductOrderEvent(
         order_id=order.id,
         from_status=from_status,
