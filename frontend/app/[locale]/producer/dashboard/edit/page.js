@@ -234,6 +234,22 @@ function useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey }) 
     }, () => {});
 }
 
+/** The page before the shop's details are here: loading, or a failed read. */
+function ProfileNotReady({ failed, onRetry }) {
+  const t = useTranslations("dashboard.producer");
+  if (!failed) return <SkeletonDashboardPage label={t("loading_data")} />;
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-16">
+      <Card padding="lg" data-testid="edit-load-error" className="text-center">
+        <InlineMessage className="mb-3">{t("section_errors.profile")}</InlineMessage>
+        <Button variant="primary" size="sm" onClick={onRetry}>
+          {t("section_errors.retry_cta")}
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
 function EditPageInner() {
   const router = useRouter();
   const pathname = usePathname();
@@ -472,29 +488,15 @@ function EditPageInner() {
 
   if (authLoading || !user || user.role !== "producer") return null;
 
-  if (!profile && loadFailed) {
-    return (
-      <div className="max-w-5xl mx-auto px-4 py-16">
-        <Card padding="lg" data-testid="edit-load-error" className="text-center">
-          <InlineMessage className="mb-3">{t("section_errors.profile")}</InlineMessage>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setLoadFailed(false);
-              setLoadAttempt((n) => n + 1);
-            }}
-          >
-            {t("section_errors.retry_cta")}
-          </Button>
-        </Card>
-      </div>
-    );
-  }
-
   if (!profile) {
     return (
-      <SkeletonDashboardPage label={t("loading_data")} />
+      <ProfileNotReady
+        failed={loadFailed}
+        onRetry={() => {
+          setLoadFailed(false);
+          setLoadAttempt((attempt) => attempt + 1);
+        }}
+      />
     );
   }
 

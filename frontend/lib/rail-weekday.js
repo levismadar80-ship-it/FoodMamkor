@@ -1,4 +1,6 @@
 // @ts-check
+import { isDefaultLocale } from "@/i18n/languages";
+
 /**
  * The weekday style of a list row's narrow date rail: «Wednesday» is wider than
  * the rail and runs into the title, «יום רביעי» fits.
@@ -6,5 +8,5 @@
  * @returns {"long" | "short"}
  */
 export function railWeekday(locale) {
-  return locale === "he" ? "long" : "short";
+  return isDefaultLocale(locale) ? "long" : "short";
 }
