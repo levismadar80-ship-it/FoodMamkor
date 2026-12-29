@@ -154,22 +154,23 @@ describe("season hub", () => {
 
   it("Pesach has no page: its name and date, and no link", async () => {
     backend({ total: 0 });
-    const html = await render();
-    const row = html.slice(html.lastIndexOf("<li", html.indexOf("holidays.pesach.name"))).split("</li>")[0];
-    expect(row).toMatch(/22.*2027/);
+    const view = await render();
+    const row = view.slice(view.lastIndexOf("<li", view.indexOf("holidays.pesach.name"))).split("</li>")[0];
+    expect(row).toContain("22 ");
+    expect(row).toContain("2027");
     expect(row).not.toContain("<a");
     expect(row).not.toContain("<svg");
-    expect(html).not.toContain("/producers/holiday/pesach");
+    expect(view).not.toContain("/producers/holiday/pesach");
   });
 
   it("when Pesach is the nearest holiday it is drawn large, still with no link", async () => {
     clock.today = "2027-04-01";
     backend({ total: 0 });
-    const html = await render();
-    const next = html.slice(html.indexOf('data-testid="season-next-holiday"')).split("<ul")[0];
+    const view = await render();
+    const next = view.slice(view.indexOf('data-testid="season-next-holiday"')).split("<ul")[0];
     expect(next).toContain("holidays.pesach.name");
     expect(next).not.toContain("<svg");
-    expect(html).not.toContain("/producers/holiday/pesach");
+    expect(view).not.toContain("/producers/holiday/pesach");
   });
 
   it("a holiday in next year says the year; one this year does not (MEH-4406)", async () => {
