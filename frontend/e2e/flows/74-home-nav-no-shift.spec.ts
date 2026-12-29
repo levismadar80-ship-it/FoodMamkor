@@ -23,6 +23,8 @@ import type { Page } from "@playwright/test";
  * (its tab highlight slid by inset-inline-start, one small shift per frame).
  *
  * The bar's mark stands on the tapped tab during the hold, and the bar keeps its size when the page opens.
+ * A finger that lands on the bar takes the mark with it, in Hebrew and in
+ * English, and the tab it is lifted from opens.
  *
  * NOT COVERED: WebKit (layout-shift entries are Chromium-only); desktop (the
  * header has the same height on every route there);
@@ -159,5 +161,41 @@ for (const [prefix, from, to, link] of [
     await expect.poll(async () => Math.abs(centre(await mark.boundingBox()) - centre(await tab.boundingBox())), {
       message: "bottom bar highlight centre vs the current tab's centre",
     }).toBeLessThan(2);
+  });
+}
+
+// Sapir 29/12: as Framework7's bar, whose mark runs out of the bar in Hebrew.
+for (const prefix of ["", "/en"]) {
+  test(`the mark follows a finger along the bar on ${prefix || "/"}`, async ({ page, context }) => {
+    await page.goto(prefix || "/", { waitUntil: "load" });
+    const nav = page.getByTestId("bottom-nav");
+    const mark = nav.locator("[data-bottom-nav-indicator]");
+    const middle = async (at: ReturnType<Page["locator"]>) => {
+      const box = (await at.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    // Laid out before React runs; the finger needs React, so wait for its answer.
+    const from = await middle(nav.getByTestId("bottom-nav-tab-home"));
+    const target = await middle(nav.getByTestId("bottom-nav-tab-map"));
+    const cdp = await context.newCDPSession(page);
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: from.y }] });
+    await expect(async () => {
+      await finger("touchStart", from.x);
+      try {
+        await expect(nav.locator("[data-held]")).toBeAttached({ timeout: 500 });
+      } catch (error) {
+        await finger("touchEnd");
+        throw error;
+      }
+    }).toPass({ timeout: 10_000 });
+    for (const x of [(from.x + target.x) / 2, target.x]) {
+      await finger("touchMove", x);
+      // The bar itself grows by 3% under the finger, so a few px of play.
+      await expect.poll(async () => Math.abs((await middle(mark)).x - x), { message: "px between the mark and the finger" }).toBeLessThan(5);
+    }
+    await finger("touchEnd");
+    await expect(page).toHaveURL(new RegExp(`${prefix}/map$`));
+    await expect(nav.locator("[data-held]")).toHaveCount(0);
   });
 }
