@@ -95,7 +95,7 @@ const ALL_DONE = {
   instagram: null,
   short_description: "מאפייה שכונתית",
   description: "מאפייה שכונתית קטנה בלב חיפה",
-  images: [{ id: 1, url: IMG }],
+  images: [IMG],
   products: [{ id: 1, name: "חלה" }],
   categories: [{ id: 2, name: "לחמים ואפייה" }],
   // hours.js:177-183 reads opening_hours off the PRIMARY location (MEH-2142).
