@@ -3,14 +3,19 @@
 Module:   similar_code
 Purpose:  Find code written again in other words. `pr`: warn when a PR adds a
           function with the structure of one that exists. `weekly`: list pairs
-          of functions that do the same job, for someone to read.
+          of functions that do the same job, for someone to read: only pairs
+          with a function written or changed in the last DAYS days, so nobody
+          reads the same pair twice.
 Touches:  runs jscpd (MIT, pinned below) with npx; writes one report file.
 Does NOT: fail a PR, change code, or send code anywhere. The weekly model runs
           on the runner itself.
 Related:  scripts/checks/clone-ratchet.sh (copied lines, blocks a PR),
           .github/workflows/similar-code.yml (`pr`),
           .github/workflows/recurring-checks.yml, job similar_code (`weekly`).
-History:  MEH-4467 (creation, Sapir 25/12/2026).
+History:  MEH-4467 (creation, Sapir 25/12/2026); 29/12: the first weekly run
+          found 1,734 pairs and showed the top 40, of which 37 were Playwright
+          tests. Test files left the weekly list (scripts/code_index.py covers
+          them) and old pairs too.
 
 Usage:
     python3 scripts/ci/similar_code.py pr <base ref>
@@ -20,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,7 +37,11 @@ PATHS = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "
 # 60 nodes most pairs are two-line wrappers.
 SIMILAR = ["--similarity=0.85", "--kind", "similar", "--min-nodes", "60"]
 SEMANTIC = ["--semantic", "--semantic-download", "--semantic-scope", "same", "--kind", "semantic", "--min-nodes", "60"]
-TOP = 40
+# frontend/e2e is out: its helpers repeat by design and filled the whole list.
+WEEKLY_PATHS = [p for p in PATHS if p != "frontend/e2e"]
+DAYS = 8  # the job runs weekly; one day over, for a late run
+LOW = 0.80  # below it, the 26/12 reading found no real copies
+TOP = 300  # the issue holds 60,000 characters
 
 
 def scan(args: list[str], cwd: Path, paths: list[str]) -> list[dict]:
@@ -68,14 +78,53 @@ def pr(base: str) -> int:
     return 0
 
 
+def git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+
+
+def changed_lines(base: str, cwd: Path, paths: list[str]) -> dict[str, list[range]]:
+    """The lines added or changed since `base`, per file."""
+    found: dict[str, list[range]] = {}
+    name = ""
+    for line in git(cwd, "-c", "core.quotePath=false", "diff", "-M", "-U0", "--no-ext-diff", base, "--", *paths).splitlines():
+        if line.startswith("+++ "):
+            name = line.removeprefix("+++ ").removeprefix("b/").rstrip("\t")
+        elif hunk := re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line):
+            start, count = int(hunk[1]), int(hunk[2] or 1)
+            found.setdefault(name, []).append(range(start, start + count))
+    return found
+
+
+def is_changed(side: dict, changed: dict[str, list[range]]) -> bool:
+    return any(r.start <= side["end"] and side["start"] < r.stop for r in changed.get(side["name"], []))
+
+
+def week_ago(cwd: Path) -> str | None:
+    """The commit of DAYS days ago. CI clones one commit, so the history is
+    fetched first; None when that fails, and then every pair is listed."""
+    try:
+        if git(cwd, "rev-parse", "--is-shallow-repository") == "true":
+            git(cwd, "fetch", "-q", "--shallow-since=21 days ago", "origin", git(cwd, "rev-parse", "HEAD"))
+        return git(cwd, "rev-list", "-1", f"--before={DAYS} days ago", "HEAD") or None
+    except subprocess.CalledProcessError:
+        return None
+
+
 def weekly(report: str) -> int:
-    pairs = sorted(scan(SEMANTIC, Path.cwd(), PATHS), key=lambda d: -d.get("similarity", 0))
-    lines = [f"נמצאו {len(pairs)} זוגות של פונקציות שנראה שעושות אותו דבר. אלה {min(TOP, len(pairs))} הקרובים ביותר.",
+    cwd = Path.cwd()
+    base = week_ago(cwd)
+    changed = changed_lines(base, cwd, WEEKLY_PATHS) if base else {}
+    found = [d for d in scan(SEMANTIC, cwd, WEEKLY_PATHS) if d.get("similarity", 0) >= LOW]
+    pairs = [d for d in found if not base or is_changed(d["firstFile"], changed) or is_changed(d["secondFile"], changed)]
+    pairs.sort(key=lambda d: -d.get("similarity", 0))
+    what = f"שבהם פונקציה נכתבה או השתנתה ב-{DAYS} הימים האחרונים" if base else "(ההיסטוריה לא נטענה, ולכן אלה כל הזוגות, גם ישנים)"
+    lines = [f"נמצאו {len(pairs)} זוגות של פונקציות שנראה שעושות אותו דבר, {what}. בסך הכול יש באתר {len(found)} זוגות כאלה.",
+             *([f"מוצגים {TOP} הקרובים ביותר."] if len(pairs) > TOP else []),
              "זו רשימה לקריאה: לפני שמאחדים, פותחים את שתי הפונקציות ובודקים שהן באמת עושות אותו דבר.", "",
              "| קרבה | פונקציה | דומה לה |", "|---|---|---|"]
     lines += [f"| {round(d.get('similarity', 0) * 100)}% | `{place(d['firstFile'])}` | `{place(d['secondFile'])}` |" for d in pairs[:TOP]]
     Path(report).write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"similar-code: {len(pairs)} pairs, report in {report}")
+    print(f"similar-code: {len(pairs)} pairs changed since {base}, of {len(found)}; report in {report}")
     return 0
 
 
@@ -91,17 +140,22 @@ def self_test() -> int:
              "  return words.map((w) => w[0].toUpperCase()).join('') || '?';\n}\n")
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
-        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+        run = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
         (root / "src").mkdir()
         (root / "src/a.js").write_text(first, encoding="utf-8")
         for step in (["init", "-q"], ["add", "."], ["commit", "-qm", "base"]):
-            subprocess.run([*git, *step], cwd=root, check=True)
+            subprocess.run([*run, *step], cwd=root, check=True)
         (root / "src/b.js").write_text(other, encoding="utf-8")
         quiet = new_pairs("HEAD", root, ["src"])
         (root / "src/c.js").write_text(again, encoding="utf-8")
         found = new_pairs("HEAD", root, ["src"])
-    ok = not quiet and len(found) == 1
-    print(f"similar-code self-test: {'OK' if ok else 'FAILED'} (unrelated: {len(quiet)}, written again: {len(found)})")
+        # The weekly list: a changed line counts for the function that holds it.
+        (root / "src/a.js").write_text("// one\n// two\n" + first.replace("let sum = 0", "let sum = 1"), encoding="utf-8")
+        changed = changed_lines("HEAD", root, ["src"])
+        hit, miss = ({"name": "src/a.js", "start": start, "end": end} for start, end in ((3, 14), (6, 14)))
+        by_line = is_changed(hit, changed) and not is_changed(miss, changed) and not is_changed({**hit, "name": "src/b.js"}, changed)
+    ok = not quiet and len(found) == 1 and by_line
+    print(f"similar-code self-test: {'OK' if ok else 'FAILED'} (unrelated: {len(quiet)}, written again: {len(found)}, changed lines: {'OK' if by_line else 'wrong'})")
     return 0 if ok else 1
 
 
