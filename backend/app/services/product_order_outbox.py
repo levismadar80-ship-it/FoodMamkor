@@ -193,9 +193,16 @@ def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None
     sent (she took it back in time): then it is owed again. Order destinations
     (MEH-4424) are not told: Remaining on the PR."""
     _owe(db, order, "buyer_cant_come", ("email",), now)
+    _owe_unsent_again(db, order, "buyer_cant_come", now)
+
+
+def _owe_unsent_again(
+    db: Session, order: ProductOrder, kind: str, now: datetime
+) -> None:
+    """A message dropped because it stopped being true, and is true again."""
     db.query(ProductOrderNotification).filter(
         ProductOrderNotification.order_id == order.id,
-        ProductOrderNotification.kind == "buyer_cant_come",
+        ProductOrderNotification.kind == kind,
         ProductOrderNotification.last_error == "not_relevant",
     ).update(
         {
