@@ -208,6 +208,8 @@ const APPLY_KEY = {
 // controls/BottomNav (1000) and the cookie banner (1100), below chat (9999).
 // A stable default: a fresh [] per render would change on every render.
 const NO_RAIL_KEYS = [];
+// The two choices of a page's own city dialog.
+const AREA_KEYS = ["has_delivery", "pickup_points"];
 
 /**
  * `beforeGroups` waits for as long as it takes: unlike the numbers, there is
@@ -452,6 +454,10 @@ export default function FilterSheet({
   const edge = barAnchor ? "end" : align;
 
   const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
+  const ownsNoArea = phoneHasAreaPicker || areaPickerOutside;
+
+  /** @param {string} key a choice the page offers beside this panel */
+  const shownOutside = (key) => (ownsNoArea && AREA_KEYS.includes(key)) || (phoneHasAreaPicker && railKeys.includes(key));
 
   // Every choice in the panel is the same row (MEH-3080, 22/12), with an ⓘ
   // after its words when it carries an explaining line.
@@ -556,8 +562,7 @@ export default function FilterSheet({
           <div aria-busy="true" data-testid="filter-sheet-choices-pending" className="min-h-48" />
         ) : GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips)
-            .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
-            .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))
+            .filter(chip => !shownOutside(chip.key))
             .filter(leavesSome)
             .map(withChipCopy);
           // MEH-1862 (5-state rule, 0 items): a group with no chips renders
@@ -660,7 +665,7 @@ export default function FilterSheet({
           </Button>
           <Pressable
             type="button"
-            onClick={(phoneHasAreaPicker || areaPickerOutside) && onClearAllPhone ? onClearAllPhone : onClearAll}
+            onClick={(ownsNoArea && onClearAllPhone) || onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
             {clearLabel ?? t("filters.sheet.clear")}

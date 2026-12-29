@@ -171,6 +171,50 @@ function headerSearchLabels(pathname, mobileToolbar, t, user) {
 }
 
 /**
+ * What the bar holds on this path.
+ * @param {string} pathname @param {ReturnType<typeof useHeaderDiscoveryToolbar>} mobileToolbar
+ */
+function headerPartsOf(pathname, mobileToolbar) {
+  // One search per screen: the page shows its own, so the header has none.
+  const ownSearch = pageHasOwnSearch(pathname);
+  // The admin panel is a management tool: no shopper search or cart in it.
+  const inAdmin = pathname === "/admin" || Boolean(pathname?.startsWith("/admin/"));
+  const noShopperSearch = ownSearch || inAdmin;
+  // Every discovery page that hands the bar a city action shows the same
+  // city button (MEH-3080, 66-discovery-city-parity): events, experiences and
+  // group buys too, not only the business lists.
+  // Decided by the path, not by the page's registration, so the server HTML
+  // already holds the button and the search slot does not shrink when the
+  // page hydrates (58 «same search slot», MEH-3080).
+  const hasDiscoveryArea = pathname === "/" || ["/producers", "/map", "/events", "/experiences", "/group-buys"].includes(pathname)
+    || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
+  // Events, experiences and group buys pick a city only (no delivery or
+  // pickup), so the button is named the way their desktop row is.
+  const locationName = ["/events", "/experiences", "/group-buys"].includes(pathname) ? "home.location.choose_locality" : "home.location.fulfillment_and_area";
+  // Route-owned controls reserve their width even before their client lists register.
+  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/rescue"].includes(pathname);
+  return { inAdmin, noShopperSearch, hasDiscoveryArea, locationName, reserveFilter };
+}
+
+/** A bare "/" pressed outside a field. @param {KeyboardEvent} e */
+function asksForSearch(e) {
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return false;
+  // Not over another open modal (two focus traps on one page).
+  if (document.querySelector('[aria-modal="true"]')) return false;
+  const active = document.activeElement;
+  if (["input", "textarea", "select"].includes(active?.tagName?.toLowerCase() ?? "")) return false;
+  return !(active instanceof HTMLElement && active.isContentEditable);
+}
+
+/** The logo's side and the actions' side. @param {boolean} askBusiness @param {boolean} assistantOnDesktop */
+function sideWidths(askBusiness, assistantOnDesktop) {
+  // The two sides keep one width, so the search stays on the page's axis
+  // (spec 76). On a business page the search gives way instead.
+  if (askBusiness) return ["md:min-w-32", "md:min-w-max"];
+  return assistantOnDesktop ? ["md:min-w-[12.5rem]", "md:min-w-[12.5rem]"] : ["md:min-w-32", "md:min-w-32"];
+}
+
+/**
  * Header — MEH-643 (S3 chunk 4) floating-pill navbar. Global chrome,
  * mounted once in app/[locale]/layout.js. Replaces the MEH-29 full-width
  * sticky bar with a centered floating pill, while preserving every
@@ -268,27 +312,10 @@ export default function Header() {
   const locale = useLocale();
   const pathname = useHistoryChromePath(usePathname());
   const fromHome = pathname === "/";
-  // One search per screen: the page shows its own, so the header has none.
-  const ownSearch = pageHasOwnSearch(pathname);
-  // The admin panel is a management tool: no shopper search or cart in it.
-  const inAdmin = pathname === "/admin" || Boolean(pathname?.startsWith("/admin/"));
-  const noShopperSearch = ownSearch || inAdmin;
   // One mobile shell. Routes can supply search scope and optional actions,
   // never a second logo, pill shape or header geometry.
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
-  // Every discovery page that hands the bar a city action shows the same
-  // city button (MEH-3080, 66-discovery-city-parity): events, experiences and
-  // group buys too, not only the business lists.
-  // Decided by the path, not by the page's registration, so the server HTML
-  // already holds the button and the search slot does not shrink when the
-  // page hydrates (58 «same search slot», MEH-3080).
-  const hasDiscoveryArea = fromHome || ["/producers", "/map", "/events", "/experiences", "/group-buys"].includes(pathname)
-    || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
-  // Events, experiences and group buys pick a city only (no delivery or
-  // pickup), so the button is named the way their desktop row is.
-  const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);
-  // Route-owned controls reserve their width even before their client lists register.
-  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/rescue"].includes(pathname);
+  const { inAdmin, noShopperSearch, hasDiscoveryArea, locationName, reserveFilter } = headerPartsOf(pathname, mobileToolbar);
   const {
     offerSearchKey,
     searchLabel,
@@ -306,10 +333,7 @@ export default function Header() {
   const askBusiness = mobileToolbar?.askBusiness;
   const showAssistant = askBusiness || (!inWorkArea && !fromHome);
   const assistantOnDesktop = !!askBusiness || assistantInHeaderOnly(pathname);
-  // The two sides keep one width, so the search stays on the page's axis
-  // (spec 76). On a business page the search gives way instead.
-  const [logoSide, actionSide] = askBusiness ? ["md:min-w-32", "md:min-w-max"]
-    : assistantOnDesktop ? ["md:min-w-[12.5rem]", "md:min-w-[12.5rem]"] : ["md:min-w-32", "md:min-w-32"];
+  const [logoSide, actionSide] = sideWidths(Boolean(askBusiness), assistantOnDesktop);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -418,13 +442,7 @@ export default function Header() {
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-      // Not over another open modal (two focus traps on one page).
-      if (document.querySelector('[aria-modal="true"]')) return;
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && active.isContentEditable) return;
+      if (!asksForSearch(e)) return;
       e.preventDefault();
       // The page's own field, where it has one (home opens the shared sheet).
       const own = noShopperSearch ? document.querySelector('main input[type="search"]') : null;
@@ -455,7 +473,7 @@ export default function Header() {
   const listBar = {
     showLocation: hasDiscoveryArea,
     locationLabel: mobileToolbar?.locationLabel,
-    locationAriaName: t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area"),
+    locationAriaName: t(locationName),
     onLocation: () => requestDiscoveryLocation(pathname ?? "/"),
     onSearch: (/** @type {HTMLElement} */ target) => openSearch(target),
     toolbar: mobileToolbar, reserveFilter,
@@ -664,21 +682,7 @@ export default function Header() {
             {/* Where the page's «סינון» panel opens from lg up (FilterSheet). */}
             <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
           </> :
-          <Pressable
-            onClick={(e) => openSearch(e.currentTarget)}
-            aria-label={searchActionLabel}
-            aria-haspopup="dialog"
-            // On a page with its own search (home, whose bar docks here, and
-            // /help) this one keeps its box so the row does not move, but is
-            // not painted or reachable.
-            className={`flex ${DESKTOP_SEARCH_CLASS} ${noShopperSearch ? "invisible" : ""}`}
-            aria-hidden={noShopperSearch || undefined}
-            tabIndex={noShopperSearch ? -1 : undefined}
-            disabled={!searchReady}
-            data-testid="header-search"
-          >
-            <SearchPillContent label={desktopSearchLabel} iconEnd />
-          </Pressable>}
+          <SearchButton hidden={noShopperSearch} ready={searchReady} name={searchActionLabel} label={desktopSearchLabel} onOpen={openSearch} />}
           </div>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
@@ -769,19 +773,64 @@ export default function Header() {
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <SearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
-        initialQuery={fromHome ? homeSearchSeed ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
-        onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
-        scopedSearch={mobileToolbar?.scopedSearch}
-        scopeSearchLabel={offerSearchKey || isOwnerDashboardRoute(pathname) ? searchLabel : undefined}
-        ownerTools={isOwnerDashboardRoute(pathname)}
-        onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
-        // The row sits in the search of the whole site, so it opens the chat
-        // about the whole site, on a business page too.
-        onAskAssistant={inWorkArea ? undefined : openSiteChat}
+      <PageSearchSheet pathname={pathname} toolbar={mobileToolbar} homeSeed={homeSearchSeed}
+        onHomeDraft={(query) => { homeSearchDraft.current = query; }}
+        scopeLabel={offerSearchKey || isOwnerDashboardRoute(pathname) ? searchLabel : undefined}
         onClose={() => setSearchOpen(false)} />
     )}
     </>
+  );
+}
+
+/**
+ * The search button of the bar from md up.
+ * @param {{ hidden: boolean, ready: boolean, name: string, label: string, onOpen: (opener: HTMLElement) => void }} props
+ */
+function SearchButton({ hidden, ready, name, label, onOpen }) {
+  return (
+    <Pressable
+      onClick={(e) => onOpen(e.currentTarget)}
+      aria-label={name}
+      aria-haspopup="dialog"
+      // On a page with its own search (home, whose bar docks here, and
+      // /help) this one keeps its box so the row does not move, but is
+      // not painted or reachable.
+      className={`flex ${DESKTOP_SEARCH_CLASS} ${hidden ? "invisible" : ""}`}
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : undefined}
+      disabled={!ready}
+      data-testid="header-search"
+    >
+      <SearchPillContent label={label} iconEnd />
+    </Pressable>
+  );
+}
+
+/**
+ * The shared search sheet, set to the page it opens on.
+ * @param {{
+ *   pathname: string,
+ *   toolbar: ReturnType<typeof useHeaderDiscoveryToolbar>,
+ *   homeSeed?: string,
+ *   onHomeDraft: (query: string) => void,
+ *   scopeLabel?: string,
+ *   onClose: () => void,
+ * }} props
+ */
+function PageSearchSheet({ pathname, toolbar, homeSeed, onHomeDraft, scopeLabel, onClose }) {
+  const fromHome = pathname === "/";
+  return (
+    <SearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
+      initialQuery={fromHome ? homeSeed ?? toolbar?.searchQuery : toolbar?.searchQuery}
+      onDraftChange={fromHome ? onHomeDraft : undefined}
+      scopedSearch={toolbar?.scopedSearch}
+      scopeSearchLabel={scopeLabel}
+      ownerTools={isOwnerDashboardRoute(pathname)}
+      onSearch={toolbar?.onSearch ? (query) => { toolbar.onSearch?.(query); onClose(); } : undefined}
+      // The row sits in the search of the whole site, so it opens the chat
+      // about the whole site, on a business page too.
+      onAskAssistant={isWorkArea(pathname) ? undefined : openSiteChat}
+      onClose={onClose} />
   );
 }
 

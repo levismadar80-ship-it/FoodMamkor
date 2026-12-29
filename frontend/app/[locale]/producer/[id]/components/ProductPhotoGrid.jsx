@@ -55,6 +55,51 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
   return Boolean(producer.top_product_name) || (Boolean(priceLabel) && !priced);
 }
 
+/** @param {{ product: any, fallbackPrice?: string | null }} props */
+function PriceText({ product, fallbackPrice }) {
+  const t = useTranslations();
+  if (hasNumericPrice(product)) return <ProductPrice product={product} />;
+  return priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies");
+}
+
+/** @param {{ product: any, lead: boolean }} props */
+function CardPhoto({ product, lead }) {
+  return (
+    <ProductThumb
+      src={product.image_url}
+      name={product.name}
+      px={lead ? 420 : 260}
+      ratio={lead ? IMAGE_RATIOS.card : IMAGE_RATIOS.square}
+      initialClassName="text-5xl"
+      className={`w-full rounded-lg ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
+    />
+  );
+}
+
+/** @param {{ product: any }} props */
+function DietLine({ product }) {
+  const t = useTranslations();
+  const diet = productDietKeys(product);
+  if (!diet.length) return null;
+  return (
+    <p className="mt-0.5 text-xs text-fg-muted" data-testid="product-row-diet">
+      {diet.map((key) => t(`producer.detail.sections.products.diet.${key}`)).join(" · ")}
+    </p>
+  );
+}
+
+/** What one of a product sold by weight comes to, about; not when the list says it once for all. @param {{ orderable: any, sharedEstimates: string[] }} props */
+function EstimateLine({ orderable, sharedEstimates }) {
+  const t = useTranslations();
+  const estimate = orderable ? rowEstimateAgorot(orderable) : null;
+  if (typeof estimate !== "number" || sharedEstimates.includes(rowEstimateKey(orderable))) return null;
+  return (
+    <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-estimate">
+      {t(rowEstimateKey(orderable), { price: shekelsText(estimate) })}
+    </p>
+  );
+}
+
 /**
  * @param {{
  *   product: any,
@@ -73,8 +118,6 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
 function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered, sharedEstimates = [] }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
-  const estimate = orderable ? rowEstimateAgorot(orderable) : null;
-  const diet = productDietKeys(product);
   return (
     <li
       className={`relative min-w-0 ${lead ? "col-span-full" : ""} ${desktopOnly ? "max-md:!hidden" : ""}`}
@@ -89,14 +132,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
         data-row-card={lead ? undefined : ""}
         className={`block w-full rounded-lg text-start focus-ring ${lead ? "md:flex md:items-center md:gap-6" : ""}`}
       >
-        <ProductThumb
-          src={product.image_url}
-          name={product.name}
-          px={lead ? 420 : 260}
-          ratio={lead ? IMAGE_RATIOS.card : IMAGE_RATIOS.square}
-          initialClassName="text-5xl"
-          className={`w-full rounded-lg ${lead ? "aspect-[4/3] md:w-1/2" : "aspect-square"}`}
-        />
+        <CardPhoto product={product} lead={lead} />
         <div className={`min-w-0 ${lead ? "pt-3 md:flex-1 md:pt-0" : "pt-2"}`} data-row-card-body={lead ? undefined : ""}>
           {/* Two shared rows (globals.css «Align within each row only»): the
               name, then the price and the rest, level across a row. */}
@@ -116,22 +152,12 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           </div>
           <div>
           <p className={lead ? "mt-1 font-bold text-text" : "mt-0.5 font-medium text-text"}>
-            {hasNumericPrice(product)
-              ? <ProductPrice product={product} />
-              : priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies")}
+            <PriceText product={product} fallbackPrice={fallbackPrice} />
           </p>
-          {typeof estimate === "number" && !sharedEstimates.includes(rowEstimateKey(orderable)) && (
-            <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-estimate">
-              {t(rowEstimateKey(orderable), { price: shekelsText(estimate) })}
-            </p>
-          )}
+          <EstimateLine orderable={orderable} sharedEstimates={sharedEstimates} />
           <ProductWeekdaysLine product={product} />
           <ProductStampLine product={product} variant="row" />
-          {diet.length > 0 && (
-            <p className="mt-0.5 text-xs text-fg-muted" data-testid="product-row-diet">
-              {diet.map((key) => t(`producer.detail.sections.products.diet.${key}`)).join(" · ")}
-            </p>
-          )}
+          <DietLine product={product} />
           {orderable?.contains_alcohol && (
             <p className="mt-0.5 text-xs text-fg-muted" data-testid="order-alcohol">
               {t("producer.detail.order_cart.alcohol")}
