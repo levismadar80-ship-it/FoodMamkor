@@ -42,8 +42,9 @@ from app.market import MARKET
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.rate_limit import within_mailbox_budget
 from app.sentry import capture_background_exception
+from app.services.email_branding import MUTED
 from app.services.email import send_email
-from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
+from app.services.email_layout import MAX_LABEL, frame, greeting_html
 from app.services.registration_emails import _button
 from app.services.listing_delivery_filters import _delivery_city_condition
 from app.services.job_heartbeat import cron_monitor_config, heartbeat

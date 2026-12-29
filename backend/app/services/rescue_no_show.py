@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import RescueNoShowTombstone, RescueOffer, RescueOrder, User
+from app.services.email_branding import BRAND
 from app.services.email import send_email
 from app.services.registration_emails import GREETING, customer_shell
 from app.models.utc_datetime import as_utc
@@ -239,7 +240,7 @@ def send_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks ma
         f'<p style="margin:0 0 12px;">{html_escape(line)}</p>' for line in lines[:-1]
     ) + (
         f'<p style="margin:0 0 12px;">אם זו טעות, '
-        f'<a href="{html_escape(contact)}" style="color:#2e6853;">כתבו לנו</a> ונבדוק.</p>'
+        f'<a href="{html_escape(contact)}" style="color:{BRAND};">כתבו לנו</a> ונבדוק.</p>'
     )
     html = customer_shell(f"הסל ב{html_escape(name)} לא נאסף", body_html)
     send_email(

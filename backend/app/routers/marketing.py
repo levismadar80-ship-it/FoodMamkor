@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.utils.clock import utc_now
+from app.services.email_branding import CARD_BORDER, MUTED, TEXT
 from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
 from app.services import admin_digest, day_cap  # MEH-4900
 from app.services.whatsapp_templates import flatten_wa_param
@@ -334,13 +335,13 @@ def _send_newsletter_confirm(email: str) -> None:
     html_body = frame(
         subject,
         f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 24px;">{body}</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 24px;">{body}</p>
         """,
         button(confirm_url, "להמשך לאישור")
         + note_row(
-            """\
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
+            f"""\
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 20px;">
+            <p style="color:{MUTED};font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
             </p>
             """
@@ -361,14 +362,14 @@ def _send_newsletter_welcome(email: str) -> None:
     html_body = frame(
         "ברוכים הבאים למהמקור",
         f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 20px;">תודה שהצטרפתם.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 24px;">
+            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 20px;">תודה שהצטרפתם.</p>
+            <p style="color:{TEXT};font-size:15px;line-height:1.8;margin:0 0 24px;">
             נכתוב כשיש משהו ששווה לספר: בית עסק חדש, אירוע קרוב או מתכון של העונה. בלי ספאם, ואפשר לבטל בכל רגע.
             </p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:0 0 20px;">
+            <p style="color:{MUTED};font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
-            <a href="{unsubscribe_url}" style="color:#4B4840;text-decoration:underline;">לבטל הרשמה</a>
+            <a href="{unsubscribe_url}" style="color:{MUTED};text-decoration:underline;">לבטל הרשמה</a>
             </p>
         """,
     )
