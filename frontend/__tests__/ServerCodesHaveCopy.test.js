@@ -7,7 +7,6 @@
  */
 import { describe, it, expect } from "vitest";
 import SHARED from "@/lib/server-constants.json";
-import FORM_SHARED from "@/lib/server-form-constants.json";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
