@@ -49,15 +49,19 @@ test("Hebrew mobile: no results explains the state and clears the search", async
   // up). That nothing is found for gibberish is pinned in
   // tests/test_meh4369_semantic_search.py. This test is about the screen.
   const query = "קךגחכךלחגכטצפזקסטגחצרכזפטקגצחסכרטזפק";
-  await page.route(/\/producers\?/, (route) =>
-    route.request().resourceType() === "xhr" && new URL(route.request().url()).searchParams.has("q")
-      ? route.fulfill({ json: [], headers: { "x-total-count": "0", "access-control-expose-headers": "x-total-count" } })
-      : route.fallback(),
-  );
+  const answered: (string | null)[] = [];
+  await page.route(/\/producers\?/, (route) => {
+    const asked = new URL(route.request().url()).searchParams;
+    // Only the list: not the page itself, nor Next's own data for a page.
+    if (route.request().resourceType() === "document" || asked.has("_rsc") || !asked.has("q")) return route.fallback();
+    answered.push(asked.get("q"));
+    return route.fulfill({ json: [], headers: { "x-total-count": "0", "access-control-expose-headers": "x-total-count" } });
+  });
   await page.goto(`/producers?q=${encodeURIComponent(query)}`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const empty = page.getByTestId("producers-filter-empty");
   await expect(empty.getByRole("status").getByRole("heading")).toContainText(query);
+  expect(answered, "the empty answer came from this test").toContain(query);
   const recover = empty.getByRole("button", { name: "ניקוי הכול" });
   await expect(recover).toBeEnabled();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
