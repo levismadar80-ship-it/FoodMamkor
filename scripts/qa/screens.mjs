@@ -24,7 +24,7 @@
 //           say a page was checked (docs/checks/rows does), open a page, or
 //           follow a backend change: it names one, and the reader decides.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, extname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,13 +59,35 @@ export function parseIndex(text) {
 
 export const formatIndex = (rows) => [COLUMNS, ...rows.map((r) => COLUMNS.map((c) => String(r[c] ?? "").replace(/[\t\n]/g, " ")))].map((r) => r.join("\t")).join("\n") + "\n";
 
-/** Every row of every folder whose picture exists, oldest first. */
+/**
+ * The file looks like a whole JPEG or PNG: right first bytes and right last ones.
+ * A cheap look at the ends only; the sweep also draws a file before it relies on it.
+ */
+export function isPicture(file) {
+  let fd;
+  try {
+    fd = openSync(file, "r");
+    const size = fstatSync(fd).size;
+    if (size < 16) return false;
+    const [head, tail] = [Buffer.alloc(8), Buffer.alloc(8)];
+    readSync(fd, head, 0, 8, 0);
+    readSync(fd, tail, 0, 8, size - 8);
+    const [first, last] = [head.toString("hex"), tail.toString("hex")];
+    return (first.startsWith("ffd8ff") && last.endsWith("ffd9")) || (first === "89504e470d0a1a0a" && last === "49454e44ae426082");
+  } catch {
+    return false; // no such file
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+/** Every row of every folder whose picture is a whole file, oldest first. */
 export function readStore(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((d) => existsSync(join(dir, d, "index.tsv")))
     .flatMap((d) => parseIndex(readFileSync(join(dir, d, "index.tsv"), "utf8")).map((r) => ({ ...r, abs: join(dir, d, r.file) })))
-    .filter((r) => r.route.startsWith("/") && r.file && existsSync(r.abs))
+    .filter((r) => r.route.startsWith("/") && r.file && isPicture(r.abs))
     .sort((a, b) => a.taken.localeCompare(b.taken));
 }
 
