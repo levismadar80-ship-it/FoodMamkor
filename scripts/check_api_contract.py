@@ -559,23 +559,42 @@ def run_probe(base_url: str, static_result):
     if len(unanswered) <= MAX_ASKED_AGAIN:
         for i in unanswered:
             method, path, first, *_ = rows[i]
+            if not _only_reads(method, path):
+                continue
             rows[i] = _ask(session, base_url, method, path)
-            print(f"asked again: {method} {path}: {first}, then {rows[i][2]}", file=sys.stderr)
+            # The second answer says the route is served, not that it is fast:
+            # the first loss stays on the run's page as a warning of its own.
+            print(
+                f"::warning title=Slow or lost first answer::{method} {path}: "
+                f"{first}, then {rows[i][2]}"
+            )
     return rows
 
 
 # The probe asks whether a route is served and how it answers. A timeout or a
 # gateway error is no answer to that: on 29/12 one route of 493 took 10.6 s
 # behind a browser run on staging's one process, and answered 422, as it should.
-# So a few routes with no answer are asked once more, after the pass, and the
-# log says so. An answer outside the contract (404, 405, 500) is never re-asked.
-# More than a few unanswered routes is the server's own trouble, and stays red.
+# So a few routes with no answer are asked once more, after the pass.
+# - Only routes that read. No answer does not mean the server did nothing, so a
+#   route that writes is never sent twice.
+# - Only a lost connection. Any other exception is a fault of this script.
+# - Never an answer outside the contract (404, 405, 500).
+# - Not more than a few: that is the server's own trouble, and stays red.
 MAX_ASKED_AGAIN = 5
 GATEWAY_STATUSES = frozenset({502, 503, 504})
+LOST_CONNECTION = frozenset({
+    "ERR:ReadTimeout", "ERR:ConnectTimeout", "ERR:ConnectionError", "ERR:ChunkedEncodingError",
+})
+# POST routes that only read: the token travels in the body, not in the address.
+READING_POSTS = frozenset({"/producer-claim/preview"})
 
 
 def _no_answer(status: object) -> bool:
-    return not isinstance(status, int) or status in GATEWAY_STATUSES
+    return status in GATEWAY_STATUSES or status in LOST_CONNECTION
+
+
+def _only_reads(method: str, path: str) -> bool:
+    return method == "GET" or (method == "POST" and path in READING_POSTS)
 
 
 def _ask(session, base_url: str, method: str, path: str) -> tuple:
