@@ -151,6 +151,13 @@
       ]
     },
     {
+      "id": "email-shape",
+      "what": "decide whether a typed text looks like an email address",
+      "owner": "frontend/lib/validators.js",
+      "signal": "\\[\\^[^\\]]{0,6}@[^\\]]{0,6}\\]\\+@",
+      "known": []
+    },
+    {
       "id": "copied-state",
       "what": "the «הועתק» flip after copying",
       "owner": "frontend/lib/use-copied.js",
