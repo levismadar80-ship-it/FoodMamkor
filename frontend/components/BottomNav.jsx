@@ -403,6 +403,7 @@ export default function BottomNav() {
             return (
               <div
                 key={tab.id}
+                data-testid={`bottom-nav-tab-${tab.id}`}
                 className="relative flex-1 flex"
               >
                 <Link prefetch={false}

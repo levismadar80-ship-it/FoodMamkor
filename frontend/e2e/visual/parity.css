@@ -46,6 +46,15 @@
   }
 }
 
+/* The bottom bar's «הזדמנויות» tab joins once three businesses have something
+ * open at the same time, and the server says so in the page's HTML
+ * (lib/use-opportunities-tab.js), where no route stub reaches it. Presence varies
+ * by the backend's data, and with it the width of every other tab → HIDE. The
+ * tab itself is held by BottomNav's own tests. */
+[data-testid="bottom-nav-tab-opportunities"] {
+  display: none !important;
+}
+
 /* Cookie-consent banner overlays the bottom of the viewport until it gets a
  * localStorage flag; the spec pre-seeds consent, this is belt-and-braces. */
 .cookie-banner {
