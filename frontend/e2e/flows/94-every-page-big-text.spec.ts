@@ -14,7 +14,7 @@ import {
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 import { readList } from "./_list-read";
-import { expectLooks } from "./_page-looks";
+import { cutAt, expectLooks, PHONE_WIDTHS } from "./_page-looks";
 import { unevenFields } from "./_uneven-fields";
 import { iconAlone } from "./_icon-alone";
 
@@ -299,5 +299,27 @@ test("200% text on the page of a business with no photo keeps the words of its n
   for (const { id } of bare) {
     await expectFits(page, { route: `/producer/${id}` });
     await expect(page.getByTestId("masthead-name-block"), `${id} draws its name on the panel`).toBeVisible();
+  }
+});
+
+/**
+ * The same panel at the normal size: at 320px the ornament beside the name left
+ * it narrower than a word (30/12/2026). The names with the longest words are
+ * measured, so the check does not wait for one of them to be the first by id.
+ */
+test("the name of a business with no photo is never cut inside a word, on any phone", async ({ page }) => {
+  const longest = (name: string) => Math.max(...name.split(/\s+/).map((word) => word.length));
+  const res = await readList(page.request, "/api/producers?limit=100");
+  const rows = stableCatalog((await res.json()) as Array<{ id: string; name: string; images?: unknown[] }>);
+  const bare = rows
+    .filter((row) => !row.images?.length)
+    .sort((a, b) => longest(b.name) - longest(a.name))
+    .slice(0, MOST_BUSINESSES);
+  expect(bare.length, "a seeded business has no photo").toBeGreaterThan(0);
+  for (const { id, name } of bare) {
+    await open(page, { route: `/producer/${id}` });
+    await expect(page.getByTestId("masthead-name-block"), `${name} is drawn on the panel`).toBeVisible();
+    const { cut } = await cutAt(page, PHONE_WIDTHS);
+    expect.soft(cut.filter((row) => row.includes(": h1 ")), name).toEqual([]);
   }
 });
