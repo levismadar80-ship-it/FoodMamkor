@@ -16,7 +16,7 @@ vi.mock("next-intl", () => {
 });
 vi.mock("@/components/admin/tagged-story-draw", async (original) => ({ ...(await original()), ...drawing }));
 
-import OwnerStoryCard, { OWNER_DESIGNS } from "@/components/producer/OwnerStoryCard";
+import StoryDesignPicker, { OWNER_DESIGNS } from "@/components/producer/StoryDesignPicker";
 import { STORY_DESIGNS, STORY_DESIGN_AT } from "@/components/admin/tagged-story-draw";
 
 const business = {
@@ -32,9 +32,9 @@ beforeEach(() => {
   HTMLCanvasElement.prototype.getContext = () => ctx;
 });
 
-describe("OwnerStoryCard", () => {
+describe("StoryDesignPicker", () => {
   it("offers every design with its small picture, and draws the first one", async () => {
-    render(<OwnerStoryCard producer={business} />);
+    render(<StoryDesignPicker producer={business} />);
     expect(screen.getAllByRole("radio")).toHaveLength(OWNER_DESIGNS.length);
     expect(screen.getAllByRole("radio")[0]).toHaveAttribute("aria-checked", "true");
     await waitFor(() => expect(screen.getByTestId("story-card-share")).toBeEnabled());
@@ -53,7 +53,7 @@ describe("OwnerStoryCard", () => {
     /** @type {(ok: boolean) => void} */
     let endFirst = () => {};
     drawing.drawTaggedStory.mockImplementationOnce(() => new Promise((resolve) => { endFirst = resolve; }));
-    render(<OwnerStoryCard producer={business} />);
+    render(<StoryDesignPicker producer={business} />);
     await waitFor(() => expect(drawing.drawTaggedStory).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getAllByRole("radio")[1]);
     await waitFor(() => expect(screen.getByTestId("story-card-download")).toBeEnabled());
@@ -65,7 +65,7 @@ describe("OwnerStoryCard", () => {
   });
 
   it("without a photo there is nothing to choose, and the first card is still offered", async () => {
-    render(<OwnerStoryCard producer={{ ...business, images: [] }} />);
+    render(<StoryDesignPicker producer={{ ...business, images: [] }} />);
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("story-card-download")).toBeEnabled());
     expect(drawing.drawTaggedStory).not.toHaveBeenCalled();
@@ -73,7 +73,7 @@ describe("OwnerStoryCard", () => {
 
   it("a drawing that failed says so, keeps the buttons off, and can be tried again", async () => {
     drawing.drawTaggedStory.mockResolvedValueOnce(false);
-    render(<OwnerStoryCard producer={business} />);
+    render(<StoryDesignPicker producer={business} />);
     await screen.findByTestId("story-card-error");
     expect(screen.getByTestId("story-card-share")).toBeDisabled();
     fireEvent.click(screen.getByTestId("story-card-error-retry"));
@@ -82,7 +82,7 @@ describe("OwnerStoryCard", () => {
   });
 
   it.each([null, "", "linktr.ee/bakery"])("prints our name when there is no Instagram name to print (%s)", async (instagram) => {
-    render(<OwnerStoryCard producer={{ ...business, instagram }} />);
+    render(<StoryDesignPicker producer={{ ...business, instagram }} />);
     await waitFor(() => expect(drawing.drawTaggedStory).toHaveBeenCalled());
     expect(lastStory().handle).toMatch(/^mehamakor/);
   });
@@ -92,7 +92,7 @@ describe("OwnerStoryCard", () => {
     [{ vegan_scope: "unknown", short_description: "מטבח טבעוני" }, true],
     [{ vegan_scope: "some", short_description: "גם טבעוני" }, false],
   ])("a vegan business gets no animals: %o", async (fields, vegan) => {
-    render(<OwnerStoryCard producer={{ ...business, ...fields }} />);
+    render(<StoryDesignPicker producer={{ ...business, ...fields }} />);
     await waitFor(() => expect(drawing.drawTaggedStory).toHaveBeenCalled());
     expect(lastStory().vegan).toBe(vegan);
   });

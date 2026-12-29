@@ -1,7 +1,7 @@
 # Small pictures of the story designs (MEH-4467)
 
 What a business picks from on «שיתוף» → «פוסטים מוכנים»
-(`components/producer/OwnerStoryCard.jsx`): one 216×384 WebP for each id in
+(`components/producer/StoryDesignPicker.jsx`): one 216×384 WebP for each id in
 `OWNER_DESIGNS`. They show a sample bakery, not the business, so the row costs
 no drawing on a phone.
 

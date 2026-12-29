@@ -2,7 +2,7 @@
 "use client";
 
 /**
- * Module:   OwnerStoryCard
+ * Module:   StoryDesignPicker
  * Purpose:  The owner's story on «שיתוף» → «פוסטים מוכנים» (MEH-4467, Sapir
  *           29/12: the business picks among the designs of our own story): a
  *           row of small pictures, and under it its story in the picked design,
@@ -40,7 +40,7 @@ function isVegan({ vegan_scope: scope, name, short_description: about }) {
 }
 
 /** @param {{ producer: any }} props */
-export default function OwnerStoryCard({ producer }) {
+export default function StoryDesignPicker({ producer }) {
   const t = useTranslations("story.canvas.owner");
   const [picked, setPicked] = useState(OWNER_DESIGNS[0]);
   const photo = producer.images?.[0];

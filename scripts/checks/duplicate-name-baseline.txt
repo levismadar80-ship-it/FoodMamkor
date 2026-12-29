@@ -47,7 +47,6 @@ js:noSubscribe 2
 js:notify 2
 js:num 2
 js:pad2 2
-js:photoSrc 2
 js:prefersReducedMotion 2
 js:readCache 4
 js:readRaw 2
