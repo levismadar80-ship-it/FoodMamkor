@@ -23,7 +23,6 @@ const DASHBOARD = {
     total_group_buys: 7,
     open_reports: 0,
     pending_kashrut_requests: 3,
-    pending_packaging_stamps: 0,
     pending_category_requests: 0,
     pending_name_change_requests: 1,
     pending_testimonials: 0,

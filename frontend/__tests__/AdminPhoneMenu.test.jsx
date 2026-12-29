@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import { QUEUES } from "@/app/[locale]/admin/queues";
 
-const ZERO = Object.fromEntries(QUEUES.flatMap((q) => [q.stat, q.alsoStat]).filter(Boolean).map((key) => [key, 0]));
+const ZERO = Object.fromEntries(QUEUES.map((q) => [q.stat, 0]));
 const MORE_HREFS = [
   "/admin/users", "/admin/content", "/admin/copy", "/admin/outreach", "/admin/reviews",
   "/admin/analytics", "/admin/ai-visibility", "/admin/billing", "/admin/audit-log",

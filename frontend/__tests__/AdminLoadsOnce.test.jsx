@@ -91,7 +91,7 @@ describe("MEH-3818 — the admin phone menu button", () => {
     expect(badge()).toBeNull();
     expect(logout()).toBeNull();
 
-    await act(async () => release({ data: { stats: { ...Object.fromEntries(QUEUES.flatMap((q) => [q.stat, q.alsoStat]).filter(Boolean).map((key) => [key, 0])), pending_kashrut_requests: 1 } } }));
+    await act(async () => release({ data: { stats: { ...Object.fromEntries(QUEUES.map((q) => [q.stat, 0])), pending_kashrut_requests: 1 } } }));
     expect(badge()).not.toBeNull();
     expect(logout()).not.toBeNull();
   });
