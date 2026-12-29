@@ -5,6 +5,8 @@ paths:
 
 # File edits — preservation protocol
 
+Legal papers and account details: Drive, not this repo ([why](../../docs/legal/README.md)).
+
 When editing any existing file (code, docs, config):
 
 1. **Read first** — view the full file or the exact region being changed.

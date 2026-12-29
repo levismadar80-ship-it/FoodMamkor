@@ -91,3 +91,8 @@ tests/screenshots/
 # MEH-3693: built from the code by frontend/scripts/build-copy-screens.mjs on
 # npm install / dev / build — never committed, so it cannot go stale on a branch.
 frontend/lib/copy-screens.json
+
+# Legal, compliance and account papers live in a private Drive folder (docs/legal/README.md)
+/docs/legal/*
+!/docs/legal/README.md
+/docs/compliance/

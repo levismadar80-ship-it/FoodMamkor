@@ -240,7 +240,7 @@ MEH-3026) יושב ב-`admin_decisions.py::approve_producer` ולא נגענו �
 עסק שאושר כך מוצג **בלי תג ובלי «מוצהר»** (`verification_tier = None`,
 `schemas.py::_compute_verification_tier`): ההסבר של «מוצהר» אומר שהקטגוריה פטורה
 מרישיון, וזה לא נכון לגביו. ההצהרה בהרשמה וסעיף 2 בתנאי השימוש אומרים את זה מאז
-גרסה `2026-11-v3`. הבסיס המשפטי: [legal/2026-11-not-a-marketer.md](./legal/2026-11-not-a-marketer.md).
+גרסה `2026-11-v3`. הבסיס המשפטי: [בתיקייה הפרטית](./legal/README.md).
 
 **אי אפשר למחוק סעיף — רק להפסיק את השימוש בו.** זו לא נימוס כלפי הדאטה: המפתח
 הזר מ-`producer_review_checks.item_id` הוא `ON DELETE RESTRICT`, כך שמחיקת סעיף
