@@ -4535,6 +4535,8 @@
       "ready_yes": "כן, הגיע הזמן",
       "ready_rule": "מתחילים לגבות כש-{goal} בתי עסק מקבלים דרך האתר הזמנות בתשלום של <amount></amount> ומעלה בחודש, {months, plural, one {חודש אחד} two {חודשיים ברצף} other {# חודשים ברצף}}.",
       "ready_progress": "כרגע: {count} מתוך {goal} בתי עסק",
+      "ready_expected": "העמלה הצפויה החודש מכל בתי העסק: <amount></amount>. למי שהצטרפו בתקופת ההשקה חושבה עמלה מופחתת.",
+      "ready_least": "צריך להגיע גם לעמלה צפויה של <amount></amount> לפחות.",
       "month_title": "החודש: {month}",
       "month_over_label": "בתי עסק שקיבלו החודש הזמנות בתשלום של <amount></amount> ומעלה",
       "month_would_label": "כמה הם היו משלמים לאתר החודש, אילו החיוב היה פעיל",

@@ -63,7 +63,7 @@ function ReadyCard({ data, charging }) {
   const t = useTranslations("admin.billing");
   const count = data.businesses_over_two_months;
   const goal = data.start_billing_businesses;
-  const ready = count >= goal;
+  const least = data.start_billing_min_commission_agorot;
   return (
     <section
       className="mb-8"
@@ -77,7 +77,7 @@ function ReadyCard({ data, charging }) {
         className="mt-1 text-3xl font-bold text-text"
         data-testid="admin-billing-ready-answer"
       >
-        {ready ? t("ready_yes") : t("ready_no")}
+        {data.start_ready ? t("ready_yes") : t("ready_no")}
       </p>
       <p
         className="mt-2 text-sm text-text"
@@ -103,6 +103,10 @@ function ReadyCard({ data, charging }) {
         data-testid="admin-billing-two-months"
       >
         {t("ready_progress", { count, goal })}
+      </p>
+      <p className="mt-2 text-sm text-text" data-testid="admin-billing-expected">
+        {t.rich("ready_expected", { amount: amountOf(data.expected_commission_agorot) })}
+        {least !== null && <> {t.rich("ready_least", { amount: amountOf(least) })}</>}
       </p>
       <p className="mt-4 text-sm text-fg-muted" role="status" data-testid="admin-billing-switch">
         <span className="font-semibold text-text">{charging ? t("switch_on_title") : t("switch_off_title")}</span>{" "}

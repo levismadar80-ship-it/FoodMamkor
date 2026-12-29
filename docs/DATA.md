@@ -780,14 +780,18 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
 - 🔒 `GET /admin/billing/overview` (60/minute) — every real business (test
   businesses excluded) with a counted booking that month, highest value first:
   `{month, threshold_agorot, businesses_over_threshold, businesses_over_two_months,
-  start_billing_businesses, start_billing_months, would_pay_total_agorot, phase,
-  year{year, income_agorot, ceiling_agorot, ceiling_year, percent, alert_percent},
+  start_billing_businesses, start_billing_months,
+  start_billing_min_commission_agorot, expected_commission_agorot, start_ready,
+  would_pay_total_agorot, phase, year{year, income_agorot, ceiling_agorot, ceiling_year, percent, alert_percent},
   history[{month, businesses, businesses_over_threshold, value_agorot,
   would_pay_total_agorot}],
   rows[{producer_id, name, bookings, value_agorot, over_threshold,
-  months_over_in_a_row, would_pay_agorot, billing_state, notice_ends_on}],
-  notices_open, notice_days}` (the last two and the two row fields: MEH-3180, the
-  notice button and what already happened). `year` (MEH-3189) sums the same
+  months_over_in_a_row, would_pay_agorot}], notices_open, notice_days}`.
+  `start_ready` is the one answer to «is it time to charge» (MEH-3180): enough
+  businesses, and an expected commission of at least
+  `START_BILLING_MIN_COMMISSION_AGOROT` (300 shekels; None = not asked).
+  `expected_commission_agorot` is at the rate each business would really pay, so
+  a launch joiner's is the reduced one. `year` (MEH-3189) sums the same
   would-pay rule from January to the month, against the exempt-dealer ceiling in
   `app/pricing.py` for that year (`EXEMPT_DEALER_CEILINGS_AGOROT`); `alert_percent` is 0, 70 or 90.
   `months_over_in_a_row` looks back at

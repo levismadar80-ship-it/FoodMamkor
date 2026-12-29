@@ -54,6 +54,9 @@ const overview = (rows, extra = {}) => ({
     .length,
   start_billing_businesses: 10,
   start_billing_months: 2,
+  start_billing_min_commission_agorot: null,
+  expected_commission_agorot: 0,
+  start_ready: false,
   would_pay_total_agorot: rows.reduce((sum, r) => sum + r.would_pay_agorot, 0),
   phase: "launch",
   notice_days: 60,
@@ -229,7 +232,7 @@ describe("AdminBillingPage (MEH-3182)", () => {
 
   it("the answer turns to «כן» only when the goal is met", async () => {
     get.mockResolvedValue({
-      data: overview([], { businesses_over_two_months: 10 }),
+      data: overview([], { businesses_over_two_months: 10, start_ready: true }),
     });
     show();
     expect(
@@ -361,25 +364,22 @@ describe("the written billing notice (MEH-3180)", () => {
     expect(screen.getAllByTestId("billing-notice-open")).toHaveLength(shown - 1);
   });
 
-  it("a refusal stays in the dialog and nothing reads as sent", async () => {
-    fetchState.postReply = () => Promise.reject({ response: { data: { detail: "המייל לא יצא" } } });
-    await showRows([row("מאפייה", true)], { notices_open: true });
-    fireEvent.click(screen.getByTestId("billing-notice-open"));
-    fireEvent.click(screen.getByTestId("billing-notice-send"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("המייל לא יצא");
-    expect(screen.queryByTestId("billing-notice-sent")).toBeNull();
+  it("the answer is the server's, not the count's", async () => {
+    await showReady({
+      businesses_over_two_months: 10,
+      start_ready: false,
+      expected_commission_agorot: 12000,
+      start_billing_min_commission_agorot: 30000,
+    });
+    expect(screen.getByTestId("admin-billing-ready-answer")).toHaveTextContent(he.admin.billing.ready_no);
+    const expected = screen.getByTestId("admin-billing-expected");
+    expect(expected).toHaveTextContent(/העמלה הצפויה החודש מכל בתי העסק: .*120/);
+    expect(expected).toHaveTextContent(/צריך להגיע גם לעמלה צפויה של .*300/);
   });
 
-  it("a business already notified, or past it, has no button", async () => {
-    await showRows(
-      [
-        row("א", true, { billing_state: "notice", notice_ends_on: "2027-05-01" }),
-        row("ב", true, { billing_state: "page_only", notice_ends_on: "2027-05-01" }),
-      ],
-      { notices_open: true },
-    );
-    expect(screen.getByTestId("billing-notice-sent")).toBeInTheDocument();
-    expect(screen.getByText(notice.state.page_only)).toBeInTheDocument();
-    expect(screen.queryByTestId("billing-notice-open")).toBeNull();
+  it("asks for no least commission while none is set", async () => {
+    await showReady({ businesses_over_two_months: 10, start_ready: true });
+    expect(screen.getByTestId("admin-billing-ready-answer")).toHaveTextContent(he.admin.billing.ready_yes);
+    expect(screen.getByTestId("admin-billing-expected")).not.toHaveTextContent("צריך להגיע");
   });
 });

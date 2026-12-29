@@ -3,8 +3,7 @@ Module:   billing_summary
 Purpose:  Read the billable-events ledger: what one business got through the
           site in a month, and — for the admin — which businesses passed the
           results threshold and for how many months in a row.
-Touches:  billable_events, producers, business_billing, billing_notices (read
-          only).
+Touches:  billable_events, producers, billing_notices (read only).
 Does NOT: write, charge or notify. A month is an ISRAEL calendar month.
           Voided rows are never counted.
 Related:  app/services/billing_ledger.py (the writer) · app/pricing.py ·
@@ -19,14 +18,12 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import and_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
-from app.models.billing import BILLABLE_KINDS, BillableEvent, BusinessBilling
-from app.models.billing_accounts import BillingNotice
+from app.models.billing import BILLABLE_KINDS, BillableEvent
 from app import pricing
 from app.models.models import Producer
 from app.pricing import PriceList, subscriber_fee_agorot
@@ -45,6 +42,11 @@ HISTORY_MONTHS = STREAK_LOOKBACK_MONTHS
 # two months in a row (her standing ask, 14/11/2026). A signal, not a switch.
 START_BILLING_BUSINESSES = 10
 START_BILLING_MONTHS = 2
+# ...and when the month's expected commission reaches this much. A business at
+# exactly the free amount is «over» and pays nothing, so ten of them can bring
+# in 0. 300 shekels: decided 29/12/2026 on Sapir's word («מאשרת מה שהוא יחליט»).
+# The provider's costs come off it once a provider is chosen. None = not asked.
+START_BILLING_MIN_COMMISSION_AGOROT: int | None = 30_000
 
 # The ledger starts in 2026; the upper bound only keeps datetime() in range.
 MIN_YEAR = 2020
@@ -111,6 +113,20 @@ def _bookings(kind: str, quantity: int) -> int:
     return quantity if kind == "rescue_bag" else 1
 
 
+class MonthFacts(NamedTuple):
+    """One business in one month."""
+
+    bookings: int
+    value_agorot: int
+    # The plain commission, whoever the business is.
+    commission_agorot: int
+    # What it would really pay: a launch joiner pays the subscriber's rates.
+    expected_agorot: int
+
+
+_NOTHING = MonthFacts(0, 0, 0, 0)
+
+
 def _in_month(month: Month) -> tuple[Any, Any, Any]:
     return (
         BillableEvent.status == "counted",
@@ -170,18 +186,12 @@ def summarize(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]:
 
 def _bookings_by_business(
     db: Session, month: Month, told: ToldLists
-) -> dict[UUID, tuple[int, int, int]]:
-    """producer_id → (bookings, value_agorot, commission_agorot) for one month,
-    real businesses only. The commission is the plain one, on the part of the
-    month above the threshold that applied to that business."""
+) -> dict[UUID, MonthFacts]:
+    """producer_id → its month, real businesses only. Both commissions are on
+    the part above the threshold that applied to that business."""
+    joined_on: Any = Producer.created_at
     rows = (
-        db.query(
-            BillableEvent.producer_id,
-            BillableEvent.kind,
-            BillableEvent.quantity,
-            BillableEvent.base_amount_agorot,
-            BillableEvent.fee_agorot,
-        )
+        db.query(BillableEvent, Producer)
         .join(Producer, Producer.id == BillableEvent.producer_id)
         # REUSES: services/producer_listing.py:95 (not_test_producer) — written out
         # here because importing that module drags half the app into this
@@ -189,18 +199,41 @@ def _bookings_by_business(
         .filter(Producer.is_test.is_(False), *_in_month(month))
         # Counted order: it decides which bookings are under the threshold.
         .order_by(BillableEvent.occurred_at, BillableEvent.id)
+        .options(load_only(joined_on))
     )
-    found: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
-    for pid, kind, quantity, value, fee in rows:
-        found[pid].append((kind, quantity, value, fee))
+    plain: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
+    expected: dict[UUID, list[tuple[str, int, int, int]]] = defaultdict(list)
+    for event, producer in rows:
+        booked = (event.kind, event.quantity, event.base_amount_agorot)
+        fee = event.fee_agorot
+        plain[producer.id].append((*booked, fee))
+        if billing_track.is_launch_joiner(producer):
+            fee = subscriber_fee_agorot(
+                *booked, pricing.PRICE_LISTS[event.price_list_version]
+            )
+        expected[producer.id].append((*booked, fee))
     return {
-        pid: (
+        pid: MonthFacts(
             sum(_bookings(kind, quantity) for kind, quantity, _, _ in paid),
             sum(value for _, _, value, _ in paid),
             sum(pricing.fees_above_threshold(paid, _threshold(told, pid, month))),
+            sum(
+                pricing.fees_above_threshold(
+                    expected[pid], _threshold(told, pid, month)
+                )
+            ),
         )
-        for pid, paid in found.items()
+        for pid, paid in plain.items()
     }
+
+
+def start_ready(businesses: int, expected_agorot: int) -> bool:
+    """Is it time to start charging? The one rule: the monthly email
+    (billing_start_signal) and the admin screen both read its answer."""
+    least = START_BILLING_MIN_COMMISSION_AGOROT
+    return businesses >= START_BILLING_BUSINESSES and (
+        least is None or expected_agorot >= least
+    )
 
 
 def overview(db: Session, month: Month) -> dict[str, Any]:
@@ -224,7 +257,7 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
         still_running = {
             pid
             for pid in still_running
-            if counts.get(pid, (0, 0, 0))[1] >= _threshold(told, pid, cursor)
+            if counts.get(pid, _NOTHING).value_agorot >= _threshold(told, pid, cursor)
         }
         if not still_running:
             break
@@ -237,10 +270,12 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             "businesses": len(by_month[m.label()]),
             "businesses_over_threshold": sum(
                 1
-                for pid, (_, value, _) in by_month[m.label()].items()
-                if value >= _threshold(told, pid, m)
+                for pid, facts in by_month[m.label()].items()
+                if facts.value_agorot >= _threshold(told, pid, m)
             ),
-            "value_agorot": sum(value for _, value, _ in by_month[m.label()].values()),
+            "value_agorot": sum(
+                facts.value_agorot for facts in by_month[m.label()].values()
+            ),
             # The same rule as a row's would_pay_agorot, summed over the month.
             "would_pay_total_agorot": _would_pay(by_month[m.label()]),
         }
@@ -253,32 +288,35 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
             Producer.id.in_(list(this_month))
         )
         names = {pid: name for pid, name in found}
-    notices = _notices(db, list(this_month))
     rows: list[dict[str, Any]] = [
         {
             "producer_id": pid,
             "name": names.get(pid, ""),
-            "bookings": bookings,
-            "value_agorot": value,
-            "over_threshold": value >= _threshold(told, pid, month),
+            "bookings": facts.bookings,
+            "value_agorot": facts.value_agorot,
+            "over_threshold": facts.value_agorot >= _threshold(told, pid, month),
             "months_over_in_a_row": streak[pid],
             # What the month WOULD cost without a subscription: the commission
             # on the part above the threshold.
-            "would_pay_agorot": fee,
-            **_notice_facts(notices.get(pid)),
+            "would_pay_agorot": facts.commission_agorot,
         }
-        for pid, (bookings, value, fee) in this_month.items()
+        for pid, facts in this_month.items()
     ]
     rows.sort(key=lambda r: (-r["value_agorot"], r["name"]))
+    over_two_months = sum(
+        1 for r in rows if r["months_over_in_a_row"] >= START_BILLING_MONTHS
+    )
+    expected = sum(facts.expected_agorot for facts in this_month.values())
     return {
         "month": month.label(),
         "threshold_agorot": month.price_list().threshold_paid_bookings_agorot,
         "businesses_over_threshold": sum(1 for r in rows if r["over_threshold"]),
-        "businesses_over_two_months": sum(
-            1 for r in rows if r["months_over_in_a_row"] >= START_BILLING_MONTHS
-        ),
+        "businesses_over_two_months": over_two_months,
         "start_billing_businesses": START_BILLING_BUSINESSES,
         "start_billing_months": START_BILLING_MONTHS,
+        "start_billing_min_commission_agorot": START_BILLING_MIN_COMMISSION_AGOROT,
+        "expected_commission_agorot": expected,
+        "start_ready": start_ready(over_two_months, expected),
         "would_pay_total_agorot": sum(r["would_pay_agorot"] for r in rows),
         # "launch" = nothing is charged. The same word summarize() returns.
         "phase": pricing.BILLING_PHASE,
@@ -291,47 +329,21 @@ def overview(db: Session, month: Month) -> dict[str, Any]:
     }
 
 
-def _notices(db: Session, ids: list[UUID]) -> dict[UUID, tuple[str, date | None]]:
-    """Billing state and last day to choose, for the businesses that have one."""
-    if not ids:
-        return {}
-    found = (
-        db.query(
-            BusinessBilling.producer_id, BusinessBilling.state, BillingNotice.ends_on
-        )
-        .outerjoin(
-            BillingNotice,
-            and_(
-                BillingNotice.producer_id == BusinessBilling.producer_id,
-                BillingNotice.kind == "start",
-            ),
-        )
-        .filter(BusinessBilling.producer_id.in_(ids))
-    )
-    return {pid: (state, ends_on) for pid, state, ends_on in found}
-
-
-def _notice_facts(found: tuple[str, date | None] | None) -> dict[str, Any]:
-    """MEH-3180: no row = the launch default, and no notice was sent."""
-    state, ends_on = found or ("launch", None)
-    return {"billing_state": state, "notice_ends_on": ends_on}
-
-
 def _threshold(told: ToldLists, producer_id: UUID, month: Month) -> int:
     """The month's threshold for one business."""
     return month.price_list(told.get(producer_id, ())).threshold_paid_bookings_agorot
 
 
-def _would_pay(counts: dict[UUID, tuple[int, int, int]]) -> int:
+def _would_pay(counts: dict[UUID, MonthFacts]) -> int:
     """A month's commission, all businesses together."""
-    return sum(fee for _, _, fee in counts.values())
+    return sum(facts.commission_agorot for facts in counts.values())
 
 
 def year_to_date(
     db: Session,
     month: Month,
     told: ToldLists | None = None,
-    known: dict[str, dict[UUID, tuple[int, int, int]]] | None = None,
+    known: dict[str, dict[UUID, MonthFacts]] | None = None,
 ) -> dict[str, Any]:
     """MEH-3189: what the site brings in from January to `month`, against the
     exempt-dealer ceiling.

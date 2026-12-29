@@ -98,6 +98,12 @@ class BillingOverviewOut(BaseModel):
     start_billing_businesses: int
     # ...and how many months in a row each of them has to reach the amount.
     start_billing_months: int
+    # ...and what the month's commission has to reach. None = not asked.
+    start_billing_min_commission_agorot: int | None
+    # The month's commission at the rate each business would really pay.
+    expected_commission_agorot: int
+    # The rule's answer: is it time to start charging?
+    start_ready: bool
     would_pay_total_agorot: int
     phase: Literal["launch", "billing"]  # "launch" = nothing is charged
     # MEH-3180: False = the notice button is not offered.

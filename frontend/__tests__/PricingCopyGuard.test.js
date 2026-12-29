@@ -44,6 +44,7 @@ const OTHER_MEANING = {
 // They still may not carry a written digit, and he and en use the same values.
 const FROM_THE_NOTICE = [
   "admin.billing.notice.",
+  "admin.billing.ready_",
   "dashboard.producer.attention.billing",
   "dashboard.producer.billing.",
   // The answer to a report on the monthly summary: it names no price.

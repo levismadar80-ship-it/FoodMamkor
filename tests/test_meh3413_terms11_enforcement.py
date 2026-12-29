@@ -383,8 +383,9 @@ def _over_in(db, producer, month):
             kind="event_registration",
             occurred_at=datetime(month.year, month.month, 10, 10, tzinfo=timezone.utc),
             quantity=1,
-            base_amount_agorot=OVER,
-            fee_agorot=OVER * 5 // 100,
+            # Above the free amount, so the month also brings in a commission.
+            base_amount_agorot=3 * OVER,
+            fee_agorot=3 * OVER * 5 // 100,
             status="counted",
         )
     )
