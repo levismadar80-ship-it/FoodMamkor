@@ -113,7 +113,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 38 | POST | `/producer-identity-check` | `producer_identity_check.producer_identity_check` | anonymous (optional auth) | `tests/test_meh3884_business_identity.py:46` | n/a | e2e-mock `frontend/e2e/flows/28-register-success-state.spec.ts:71` | 4 |
 | 39 | POST | `/producer-access-request` | `producer_access_request.producer_access_request` | anonymous (optional auth) | `tests/test_meh4096_request_access.py:54` | n/a | — | 4 |
 | 40 | GET | `/producers/me` | `producer_me.get_my_producer` | business/organizer | `tests/_test_api__p05.py:466` | `tests/_test_api__p05.py:475` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:212` | 3 |
-| 41 | PUT | `/producers/me` | `producer_me.update_my_producer` | business/organizer | `tests/_test_api__p04.py:413` | `tests/test_meh4837_people_photos.py:581` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:212` | 5 |
+| 41 | PUT | `/producers/me` | `producer_me.update_my_producer` | business/organizer | `tests/_test_api__p04.py:413` | `tests/test_meh4837_people_photos.py:582` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:212` | 5 |
 | 42 | PUT | `/producers/me/dismissed-hints` | `producer_me.set_dismissed_hint` | business/organizer | `tests/test_meh3506_unanswered_topics.py:290` | `tests/test_meh4463_customer_questions.py:419` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 5 |
 | 43 | POST | `/producers/me/availability-state` | `producer_me.set_availability_state` | business/organizer | `tests/_test_api__p04.py:773` | `tests/test_expansion_availability.py:201` | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:235` | 5 |
 | 44 | POST | `/producers/me/availability-confirm` | `producer_me.confirm_availability` | business/organizer | `tests/test_meh2697_availability_confirmed.py:53` | `tests/test_meh2697_availability_confirmed.py:101` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:511` | 5 |
@@ -332,7 +332,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 257 | POST | `/upload/kashrut-cert` | `upload.upload_kashrut_cert` | registered user | `tests/_test_api__p07.py:96` | `tests/_test_api__p07.py:162` | e2e-mock `frontend/e2e/flows/manual/dashboard-trust-cards.spec.ts:118` | 4 |
 | 258 | POST | `/upload/product-image/{product_id}` | `upload.admin_upload_product_image` | admin | `tests/test_admin_product_image.py:121` | `tests/test_admin_product_image.py:53` | — | 5 |
 | 259 | POST | `/upload/review-photo` | `upload.upload_review_photo` | registered user | `tests/test_meh3034_review_photos.py:150` | `tests/test_meh3034_review_photos.py:186` | — | 4 |
-| 260 | POST | `/upload/person-photo/orders` | `upload.upload_order_photo` | registered user | `tests/test_meh2551_upload_off_event_loop.py:86` | `tests/test_meh4837_people_photos.py:611` | — | 4 |
+| 260 | POST | `/upload/person-photo/orders` | `upload.upload_order_photo` | registered user | `tests/test_meh2551_upload_off_event_loop.py:86` | `tests/test_meh4837_people_photos.py:612` | — | 4 |
 | 261 | POST | `/upload/person-photo/consent` | `upload.upload_consent_screenshot` | admin | GAP | GAP | — | 11 |
 | 262 | POST | `/upload/request-photo` | `upload.upload_request_photo` | anonymous | `tests/test_meh4399_request_photos.py:84` | n/a | — | 4 |
 | 263 | GET | `/stats` | `marketing.get_stats` | anonymous | `tests/_test_api__p06.py:811` | n/a | — | 1 |
