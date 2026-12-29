@@ -231,6 +231,16 @@
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--color-fg-muted) / 0.45) transparent;
 }
+/* Safari on a Mac always draws small arrows inside a number field (Chrome only
+   under the mouse). They crowded the short fields; the arrow keys still work. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  appearance: textfield;
+}
 /* :where() keeps this at zero specificity, so a utility such as
    `touch-none` (ProductOrganizer's drag handle) still wins. */
 :where(a, button, input, select, textarea, label, summary, [role="button"]) {

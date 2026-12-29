@@ -119,6 +119,7 @@ import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
@@ -474,8 +475,8 @@ function EditPageInner() {
   if (!profile && loadFailed) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <Card padding="lg" role="alert" data-testid="edit-load-error" className="text-center">
-          <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
+        <Card padding="lg" data-testid="edit-load-error" className="text-center">
+          <InlineMessage className="mb-3">{t("section_errors.profile")}</InlineMessage>
           <Button
             variant="primary"
             size="sm"
