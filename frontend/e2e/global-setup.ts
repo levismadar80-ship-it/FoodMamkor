@@ -221,15 +221,15 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       extraHTTPHeaders: bypassSecret ? { "x-vercel-protection-bypass": bypassSecret } : {},
     });
     // MEH-2895: a 429 (the 5/minute per-IP limit, spent by another suite in the
-    // same minute) is waited out and retried; every other status returns on the
-    // first attempt and is judged below exactly as before.
+    // same minute) or a full server's 503 is waited out and retried; every other
+    // status returns on the first attempt and is judged below exactly as before.
     const { response: res, attempts } = await withRateLimitRetry(
       () => ctx.post("/api/auth/login", { data: { email, password } }),
       {
-        onRetry: ({ attempt, waitMs }) =>
+        onRetry: ({ attempt, waitMs, status }) =>
           console.warn(
-            `[global-setup] login for ${role.name} got HTTP 429 (attempt ${attempt}) — ` +
-              `waiting ${Math.round(waitMs / 1000)}s for the per-IP limit window.`,
+            `[global-setup] login for ${role.name} got HTTP ${status} (attempt ${attempt}) — ` +
+              `waiting ${Math.round(waitMs / 1000)}s before the next try.`,
           ),
       },
     );
