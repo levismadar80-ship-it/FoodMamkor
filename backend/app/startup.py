@@ -1283,6 +1283,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         group_buy_pickup_reminder,
         holiday_campaigns_job,
         registration_reminders,
+        staff_invite_expiry,
     )
 
     for register in (
@@ -1294,6 +1295,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         cart_reminder_job.register_cart_reminders,
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,
+        staff_invite_expiry.register_staff_invite_expiry,  # MEH-4467
     ):
         register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)

@@ -1103,6 +1103,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "producer_is_test or owner_is_test",
     ),
+    # MEH-4467: the one sender behind every change_notices email.
+    ("services/change_notices.py", "send_notice", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test or the reader's is_test (owner, staff member, review author)",
+    ),
+    ("services/staff_invite_expiry.py", "send_expired_invites", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
     # --- content_notifications ---
     ("services/content_notifications.py", "notify_recipe_approved", "send_email"): (
         1,

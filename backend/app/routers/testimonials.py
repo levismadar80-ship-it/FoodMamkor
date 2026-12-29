@@ -18,7 +18,15 @@ History:  MEH-4271 (creation, chunk 2)
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -36,7 +44,7 @@ from app.schemas.testimonials import (
     TestimonialQueueRow,
     TestimonialStatusIn,
 )
-from app.services import admin_audit, people_photos
+from app.services import admin_audit, change_notices, people_photos
 from app.utils.db_worker import run_db_worker_anyio
 from app.services import testimonials as svc
 from app.services.producer_queries import get_producer_or_404
@@ -110,10 +118,11 @@ def admin_testimonial_queue(
     "/producers/{producer_id}/testimonials/{testimonial_id}",
     response_model=TestimonialOut,
 )
-def admin_set_testimonial_status(
+def admin_set_testimonial_status(  # noqa: PLR0913 — FastAPI-injected parameters
     producer_id: UUID,
     testimonial_id: UUID,
     body: TestimonialStatusIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -125,4 +134,8 @@ def admin_set_testimonial_status(
             detail=api_error_detail("testimonial_not_found", "צילום ההמלצה לא נמצא"),
         )
     admin_audit.note(user, after={"status": body.status})  # MEH-4271: the decision
-    return svc.set_status(db, producer, str(testimonial_id), body.status)
+    entry, before = svc.set_status(db, producer, str(testimonial_id), body.status)
+    change_notices.testimonial_decided(
+        db, background_tasks, producer, before, body.status
+    )
+    return entry

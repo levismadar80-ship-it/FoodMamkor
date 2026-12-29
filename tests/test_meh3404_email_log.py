@@ -448,15 +448,19 @@ def test_kinds_built_at_runtime_are_listed():
     from app.services import (
         admin_digest,
         cart_reminder,
+        change_notices,
         document_expiry_email,
         holiday_campaigns,
         onboarding_followup,
         owner_tomorrow_email,
         product_order_outbox,
         rescue_reminders,
+        staff_invite_expiry,
     )
 
     built = {
+        *change_notices.KINDS,
+        staff_invite_expiry.KIND,
         *_COMPOSERS,
         *(f"onboarding_{step}" for step, *_ in onboarding_followup._FOLLOWUP_STEPS),
         *(
@@ -536,6 +540,8 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "producer_changes_requested",
         "producer_rejected",
         "page_merged",
+        "category_request_answered",
+        "reply_removed",
         "owner_detach",
         "recipe_approved",
         "recipe_changes",

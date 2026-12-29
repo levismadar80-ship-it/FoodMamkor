@@ -58,6 +58,7 @@ from app.schemas.producer_staff import (
     StaffMemberOut,
     StaffOfOut,
 )
+from app.services import change_notices  # MEH-4467
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
 from app.services.order_access import _business_has_owner, active_staff_row
@@ -249,15 +250,20 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
     response: Response,
     staff_id: UUID,
     body: OrdersScopeChange,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> StaffMemberOut:
     """MEH-4467: which orders this person handles, from their next request on."""
     producer_id = _owner_producer_id(user)
     row = _live_member(db, producer_id, staff_id)
-    set_scope(db, producer_id, row, body)
+    changed = set_scope(db, producer_id, row, body)
     db.commit()
     db.refresh(row)
+    if changed and row.status == "active":
+        change_notices.staff_access_changed(
+            db, background_tasks, producer_id, row.user_id, removed=False
+        )
     response.headers["Cache-Control"] = "no-store"
     return _member_out(row, _staff_now())
 
@@ -267,6 +273,7 @@ def change_staff_orders(  # noqa: PLR0913 — FastAPI-injected parameters
 def remove_staff(
     request: Request,
     staff_id: UUID,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -285,6 +292,9 @@ def remove_staff(
     logger.info("producer_staff.removed", producer_id=str(producer_id))
     if left:
         recompute_after_owner_linked(db, left)  # MEH-4900
+        change_notices.staff_access_changed(
+            db, background_tasks, producer_id, left, removed=True
+        )
     return Response(status_code=204)
 
 
@@ -345,6 +355,7 @@ def preview_staff_invite(
 def accept_staff_invite(
     request: Request,
     body: StaffAcceptIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_verified_email),
     db: Session = Depends(get_db),
 ) -> StaffOfOut:
@@ -366,7 +377,7 @@ def accept_staff_invite(
         .one()
     )
     _refuse_staff_account(db, locked)
-    producer_id = row.producer_id
+    producer_id, invited = row.producer_id, str(row.invited_email)
     if not _business_has_owner(db, producer_id):
         raise HTTPException(status_code=409, detail=_NO_OWNER)
     claim = (
@@ -392,6 +403,9 @@ def accept_staff_invite(
     name = db.query(Producer.name).filter(Producer.id == producer_id).scalar()
     logger.info("producer_staff.accepted", producer_id=str(producer_id))
     recompute_after_owner_linked(db, user_id)  # MEH-4900
+    change_notices.staff_changed(
+        db, background_tasks, producer_id, invited, joined=True
+    )
     return StaffOfOut(producer_id=producer_id, name=name or "")
 
 
@@ -399,6 +413,7 @@ def accept_staff_invite(
 @limiter.limit("10/hour")
 def leave_staff(
     request: Request,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -410,8 +425,11 @@ def leave_staff(
     )
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_STAFF)
-    left = user.id
+    left, producer_id, invited = user.id, row.producer_id, str(row.invited_email)
     _revoke(row)
     db.commit()
     recompute_after_owner_linked(db, left)  # MEH-4900
+    change_notices.staff_changed(
+        db, background_tasks, producer_id, invited, joined=False
+    )
     return Response(status_code=204)

@@ -101,14 +101,15 @@ def remove(db: Session, producer: Producer, testimonial_id: str) -> str | None:
 
 def set_status(
     db: Session, producer: Producer, testimonial_id: str, status: str
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], str]:
+    """The entry, and the status it had before."""
     db.refresh(producer, with_for_update=True)
     items = entries(producer)
     for e in items:
         if e.get("id") == testimonial_id:
-            e["status"] = status
+            before, e["status"] = str(e.get("status")), status
             _save(db, producer, items)
-            return e
+            return e, before
     raise _not_found()
 
 

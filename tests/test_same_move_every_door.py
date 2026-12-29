@@ -442,10 +442,11 @@ BUSINESS = ("draft", "pending", "approved", "rejected", "inactive")
 BUSINESS_DOORS = {
     "approve": dict.fromkeys(BUSINESS[1:], ("approved", ["producer_approved"])),
     "reject": dict.fromkeys(BUSINESS[1:], ("rejected", ["producer_rejected"])),
-    # Un-pausing is not an approval: no «ברוכים הבאים» again (MEH-769).
+    # Un-pausing is not an approval: no «ברוכים הבאים» again (MEH-769), one line
+    # that the page is back (MEH-4467).
     "toggle-status": {
         "approved": ("inactive", ["page_hidden"]),
-        "inactive": ("approved", []),
+        "inactive": ("approved", ["page_back"]),
     },
     "submit-for-review": {"draft": ("pending", ["submission_received"])},
     "request-review": {"pending": ("pending", []), "rejected": ("pending", [])},
