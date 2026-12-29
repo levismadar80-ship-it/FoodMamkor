@@ -224,6 +224,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         producerName={event.producer_name}
         url={event.registration_url}
         isFull={isFull}
+        closed={Boolean(event.signup_closed)}
         paid={Boolean(event.price_on_request || event.price > 0)}
         barNote={barNote}
       />

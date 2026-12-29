@@ -219,11 +219,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     "terms11-receipt-after-every-payment",
     # §4 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
-    # A business that did not approve takes no new paid order: every place that
-    # receives one refuses (capabilities.orders_stopped), and the shop list and
-    # the order menu hide the button. The pages of its paid events, workshops,
-    # group buys and surprise bags still show the form until it is pressed.
-    "customer-pages-hide-stopped-orders",
     # §4 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",

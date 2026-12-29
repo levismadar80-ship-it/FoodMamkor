@@ -542,6 +542,9 @@ class ExperienceDetailOut(ExperienceListOut):
     requirements: str | None = None
     lat: float | None = None
     lng: float | None = None
+    # MEH-3180: a paid sign-up with a business whose orders are stopped. The page
+    # says «ההרשמה סגורה» instead of the form. None = this answer did not ask.
+    signup_closed: bool | None = None
     is_active: bool = True  # MEH-1419: reversible cancel — mirrors EventOut.is_active
     updated_at: datetime | None = None  # MEH-4900: sent back with an approval
     moderation_status: str | None = None

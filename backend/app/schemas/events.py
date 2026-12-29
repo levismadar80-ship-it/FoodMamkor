@@ -255,6 +255,9 @@ class EventOut(BaseModel):
     registered_count: int = 0
     participants_count: int = 0  # MEH-4800: signed up off the site
     spots_left: int | None = None
+    # MEH-3180: a paid sign-up with a business whose orders are stopped. The page
+    # says «ההרשמה סגורה» instead of the form. None = this answer did not ask.
+    signup_closed: bool | None = None
     is_active: bool
     created_at: datetime
 
