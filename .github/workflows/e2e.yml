@@ -117,7 +117,8 @@ jobs:
       outputs:
         # MEH-3694: on a PR, a frontend diff made only of unit tests is not a
         # frontend change for this suite (it neither runs nor ships them).
-        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || steps.filter.outputs.frontend }}
+        # MEH-4467: a push with no known green before it runs the whole suite.
+        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true') || steps.filter.outputs.frontend }}
         backend: ${{ steps.filter.outputs.backend }}
         nightly_unchanged: ${{ steps.nightly.outputs.unchanged }}
         # MEH-4467 (Sapir 15/12 «smart tests only»): on a PR, which specs run.
@@ -189,7 +190,7 @@ jobs:
         # MEH-4467: a merge-queue batch lands as one push per commit, and only the
         # last push's run survives. It is compared with the last commit the suite
         # passed on, not with its own parent, so it answers for the whole batch.
-        # Empty (no green found, or GitHub did not answer) = the parent, as before.
+        # Empty (no green found, or GitHub did not answer) = the whole suite runs.
         - name: Last commit the suite passed on
           id: last_green
           if: github.event_name == 'push'
