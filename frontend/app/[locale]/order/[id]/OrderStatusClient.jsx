@@ -660,14 +660,14 @@ export default function OrderStatusClient({ orderId }) {
   // and a screen reader hears the new headline.
   const [news, setNews] = useState("");
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
+    // MEH-4467: the business answered her request, or moved the order on without.
+    const answer = fresh.change_request?.status;
+    const answered = ["accepted", "declined"].includes(answer) && order.change_request?.status !== answer ? t(`ask_change.${answer}`) : "";
     if (fresh.status !== order.status) {
-      const said = t(statusView(fresh).headline);
+      const said = [t(statusView(fresh).headline), answered].filter(Boolean).join(". ");
       // MEH-4467: these two headlines no longer carry the whole message.
       setNews(["expired", "no_show"].includes(fresh.status) && !fresh.lapsed_proposal ? `${said}. ${t(`${fresh.status}_body`)}` : said);
-    }
-    // MEH-4467: the business answered her request; the status stays the same.
-    const answer = fresh.change_request?.status;
-    if (fresh.status === order.status && ["accepted", "declined"].includes(answer) && order.change_request?.status !== answer) setNews(t(`ask_change.${answer}`));
+    } else if (answered) setNews(answered);
     setOrder(fresh);
   });
 

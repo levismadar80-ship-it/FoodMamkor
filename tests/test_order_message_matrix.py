@@ -160,7 +160,7 @@ CHANGES = {
     "late": "late_email",
     "items_removed": "items_removed",
     "edited": "edited_email",
-    "change_answered": "change_answered_email",
+    "change_answered": "answered_email",
 }
 
 

@@ -12,10 +12,14 @@ import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 
+vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+
 import api from "@/lib/api";
 import { AskChangeDialog, ChangeRequestNote } from "@/app/[locale]/order/[id]/OrderAskChange";
 import OrderChangeRequest from "@/components/dashboard/orders/OrderChangeRequest";
 import { askableParts, requestedTime } from "@/lib/order-ask-change";
+import { showToast } from "@/lib/toast";
+import { forgetKeptDrafts } from "@/lib/use-kept-draft";
 
 const T = he.order_status.ask_change;
 const O = he.dashboard.producer.orders.change_request;
@@ -38,6 +42,7 @@ const send = () => screen.getByTestId("order-ask-send");
 const sentBody = () => api.post.mock.calls.find(([url]) => url.endsWith("ask-change"))?.[1];
 
 beforeEach(() => {
+  forgetKeptDrafts();
   api.post.mockReset();
 });
 
@@ -61,7 +66,9 @@ describe("the dialog", () => {
     expect(radios).toHaveLength(3);
     expect(screen.queryByTestId("order-ask-street")).toBeNull();
     expect(screen.queryByTestId("order-ask-time")).toBeNull();
-    expect(send()).toBeDisabled();
+    fireEvent.click(send());
+    expect(screen.getByRole("alert")).toHaveTextContent(he.error.api.order_ask_nothing);
+    expect(sentBody()).toBeUndefined();
     fireEvent.click(radios[2]);
     fireEvent.click(send());
     expect(await screen.findByRole("alert")).toHaveTextContent(he.order_status.failed);
@@ -73,11 +80,60 @@ describe("the dialog", () => {
     open();
     fireEvent.click(await screen.findByTestId("order-ask-address"));
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
-    expect(send()).toBeDisabled();
     fireEvent.change(screen.getByTestId("order-ask-street"), { target: { value: "הרצל 5" } });
-    expect(send()).toBeEnabled();
     fireEvent.click(screen.getByTestId("order-ask-time"));
-    expect(send()).toBeDisabled();
+    fireEvent.click(send());
+    expect(screen.getByRole("alert")).toHaveTextContent(he.error.api.order_ask_nothing);
+    expect(sentBody()).toBeUndefined();
+  });
+
+  it("a time picked and its box closed again: only the address is sent", async () => {
+    answers({ slots: SLOTS, address: true }, () => Promise.reject({}));
+    open();
+    fireEvent.click(await screen.findByTestId("order-ask-time"));
+    fireEvent.click(screen.getAllByRole("radio").at(-1));
+    fireEvent.click(screen.getByTestId("order-ask-time"));
+    fireEvent.click(screen.getByTestId("order-ask-address"));
+    fireEvent.change(screen.getByTestId("order-ask-street"), { target: { value: "הרצל 5" } });
+    fireEvent.click(send());
+    await screen.findByRole("alert");
+    expect(sentBody()).toEqual({ token: "t", delivery_address: "הרצל 5" });
+  });
+
+  it("closed before sending: the address she typed is there when it opens again", async () => {
+    answers({ slots: [], address: true });
+    const first = open({ fulfilment: "shipping" });
+    fireEvent.change(await screen.findByTestId("order-ask-street"), { target: { value: "ביאליק 9" } });
+    first.unmount();
+    open({ fulfilment: "shipping" });
+    expect(await screen.findByTestId("order-ask-street")).toHaveValue("ביאליק 9");
+  });
+
+  it("a delivery with no open time: says so, and the address alone is asked for", async () => {
+    answers({ slots: [], address: true });
+    open();
+    expect(await screen.findByTestId("order-ask-street")).toBeInTheDocument();
+    expect(screen.getByTestId("order-ask-no-slots")).toBeInTheDocument();
+    expect(screen.queryByTestId("order-ask-time")).toBeNull();
+  });
+
+  it("a time taken meanwhile leaves the list, and the reason stays", async () => {
+    let left = SLOTS;
+    api.post.mockImplementation((url) =>
+      url.endsWith("change-options") ? Promise.resolve({ data: { slots: left, address: false } }) : refusal({ code: "order_slot_gone", message: he.error.api.order_slot_gone })(),
+    );
+    open({ fulfilment: "pickup" });
+    fireEvent.click((await screen.findAllByRole("radio"))[2]);
+    left = SLOTS.slice(1);
+    fireEvent.click(send());
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.error.api.order_slot_gone);
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+  });
+
+  it("a day order whose hour is set says that the hour stays", async () => {
+    answers({ slots: SLOTS, address: false });
+    open({ fulfilment: "pickup", time_coordinated: true, handover_start: "2030-01-07T08:00:00Z" });
+    expect(await screen.findByText(T.hour_kept)).toBeInTheDocument();
   });
 
   it("no open times: says so and offers nothing to send", async () => {
@@ -147,6 +203,7 @@ describe("the business answers", () => {
     expect(plain(screen.getByTestId("order-change-request").textContent)).toContain("הרצל 5");
     fireEvent.click(screen.getByTestId(`order-change-request-${which}`));
     await waitFor(() => expect(screen.queryByTestId("order-change-request")).toBeNull());
+    expect(showToast.success).toHaveBeenLastCalledWith(accept ? O.accepted : O.declined);
     expect(api.post.mock.calls[0][1]).toEqual({ accept, asked_at: change_request.asked_at });
   });
   it("refused: the reason, and both answers stay", async () => {

@@ -19,6 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { showToast } from "@/lib/toast";
 import { addressLine } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
@@ -38,7 +39,10 @@ export default function OrderChangeRequest({ order, onChanged }) {
     setBusy(accept ? "yes" : "no");
     setError(null);
     try {
-      onChanged(await answerChange(order, accept));
+      const answered = await answerChange(order, accept);
+      // The block goes with the answer, so a line says what happened.
+      showToast.success(t(accept ? "accepted" : "declined"));
+      onChanged(answered);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed"));
     }
@@ -55,7 +59,7 @@ export default function OrderChangeRequest({ order, onChanged }) {
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       <ActionRow>
         {/* Not filled: the card's one filled button is its next step. */}
-        <Button size="sm" variant="secondary" onClick={() => answer(true)} loading={busy === "yes"} disabled={busy === "no"} data-testid="order-change-request-yes">{t("accept")}</Button>
+        <Button size="sm" variant="outlined" onClick={() => answer(true)} loading={busy === "yes"} disabled={busy === "no"} data-testid="order-change-request-yes">{t("accept")}</Button>
         <Button size="sm" variant="outlined" onClick={() => answer(false)} loading={busy === "no"} disabled={busy === "yes"} data-testid="order-change-request-no">{t("decline")}</Button>
       </ActionRow>
       <p className="text-xs text-fg-muted">{t("tells")}</p>

@@ -62451,6 +62451,16 @@
           },
           {
             "in": "query",
+            "name": "to_answer",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "To Answer",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "q",
             "required": false,
             "schema": {

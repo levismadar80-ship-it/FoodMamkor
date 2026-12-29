@@ -108,6 +108,10 @@ def _refuse_day(
     )
 
 
+def _inside(window: tuple[datetime, datetime], start: Any, end: Any) -> bool:
+    return as_utc(start) <= as_utc(window[0]) and as_utc(window[1]) <= as_utc(end)
+
+
 def _refuse_hour(
     db: Session,
     business: tuple[Producer, ProducerOrderSettings],
@@ -121,8 +125,14 @@ def _refuse_hour(
     )
     if not order.time_coordinated or order.handover_start is None:
         return
-    # The hour agreed for the old day, on the new one.
+    # The hour agreed for the old day, on the new one. A shorter day does not
+    # reach it; an hour the two agreed outside the old day's hours stays theirs.
     window = moved.window_on(order, slot.start, slot.end)
+    was_inside = _inside(
+        (agreed_start(order), agreed_end(order)), order.slot_start, order.slot_end
+    )
+    if was_inside and not _inside(window, slot.start, slot.end):
+        raise _ask_error(status.HTTP_409_CONFLICT, SLOT_GONE_DETAIL)
     start, end = (at.astimezone(ISRAEL_TZ) for at in window)
     refuse_bad_hour(order, start, end, bool(row.shabbat_observant))
 

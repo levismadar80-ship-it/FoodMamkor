@@ -6,7 +6,7 @@ Create Date: 2026-12-30 01:00:00.000000+00:00
 
 MEH-4467. Six columns on product_orders (the time and the address asked for,
 when, how many times, and the answer), three outbox kinds: `change_asked` (to
-the business), `change_answered` (WhatsApp) and `change_answered_email` (when
+the business), `change_answered` (WhatsApp) and `answered_email` (when
 that WhatsApp cannot reach her); `change_asked` also goes to the business's
 extra destinations.
 
@@ -64,9 +64,9 @@ KINDS = (
     "edited_email",
     "change_asked",
     "change_answered",
-    "change_answered_email",
+    "answered_email",
 )
-ADDED = ("change_asked", "change_answered", "change_answered_email")
+ADDED = ("change_asked", "change_answered", "answered_email")
 DESTINATION_KINDS = (
     "new_order",
     "buyer_cancelled",

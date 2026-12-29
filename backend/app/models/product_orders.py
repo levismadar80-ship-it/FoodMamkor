@@ -176,7 +176,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "edited_email",  # to the buyer: the «edited» WhatsApp could not reach her
     "change_asked",  # to the business: the buyer asks to move the order
     "change_answered",  # to the buyer, by WhatsApp: what the business answered
-    "change_answered_email",  # to the buyer: that WhatsApp could not reach her
+    "answered_email",  # to the buyer: that WhatsApp could not reach her
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")

@@ -260,7 +260,9 @@ POST /product-orders/phone-known	none: customer or visitor action, not a busines
 POST /product-orders/quote	none: customer or visitor action, not a business tool
 POST /product-orders/status	none: customer or visitor action, not a business tool
 POST /product-orders/status/accept-change	none: customer or visitor action, not a business tool
+POST /product-orders/status/ask-change	none: customer or visitor action, not a business tool
 POST /product-orders/status/cancel	none: customer or visitor action, not a business tool
+POST /product-orders/status/change-options	none: customer or visitor action, not a business tool
 POST /product-orders/status/repeat/stop	none: customer or visitor action, not a business tool
 POST /product-orders/status/report	none: customer or visitor action, not a business tool
 POST /product-orders/status/thank	none: customer or visitor action, not a business tool

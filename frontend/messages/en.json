@@ -4267,7 +4267,7 @@
         "product_order_change": "Business asked to change an order",
         "product_order_closed": "Order cancelled",
         "product_order_updated": "Update to a confirmed order, to the customer",
-        "product_order_change_request": "Customer asks for another day or address, to the business",
+        "product_order_change_request": "Customer asks for another time or address, to the business",
         "product_order_tomorrow": "Reminder of tomorrow's order",
         "product_order_today": "Reminder of today's pickup",
         "owner_email_failing": "Emails to the business are bouncing",
@@ -4402,8 +4402,8 @@
         "order_items_removed": "Part of an order sold out and was removed",
         "order_late": "A confirmed order got a later time, to the customer",
         "order_edited": "The products or price of a confirmed order changed, to the customer",
-        "order_change_asked": "Customer asks for another day or address, to the business",
-        "order_answered": "The business answered a request to change the day or address, to the customer",
+        "order_change_asked": "Customer asks for another time or address, to the business",
+        "order_answered": "The business answered a request to change the time or address, to the customer",
         "order_shipped": "The parcel is on its way, to the customer",
         "order_sample": "Sample order, to the business's extra address",
         "review_request": "Review request after an order",
@@ -10648,13 +10648,16 @@
           "saved": "Note saved"
         },
         "change_request": {
-          "title": "The customer asks to change the order",
+          "title": "The customer asks for another time or address",
           "time": "Requested time: {when}",
           "address": "Requested address: {address}",
           "accept": "Approve the change",
           "decline": "Keep it as it was",
           "tells": "The customer gets a message with your answer.",
-          "filter": "Change requests ({count})"
+          "filter": "Change requests ({count})",
+          "mark": "Change requested",
+          "accepted": "Change approved. The customer gets a message",
+          "declined": "The order stays as it was. The customer gets a message"
         },
         "past_due": {
           "filter": "Past due ({count})",
@@ -14055,7 +14058,7 @@
   },
   "order_status": {
     "ask_change": {
-      "both": "Ask for another day or address",
+      "both": "Ask for another time or address",
       "only_time": "Ask for another time",
       "only_address": "Ask for another address",
       "lead": "The request goes to the business. Until they answer, your order stays as it is.",

@@ -171,9 +171,9 @@ def _owe(  # noqa: PLR0913 — again: a row that may already have gone out
     key = ["order_id", "kind", "channel"]
     fresh: dict[str, Any] = {"outcome": "pending", "send_after": when, "attempts": 0}
     fresh |= {"last_error": None, "sent_at": None}
-    # A new id: Resend drops a second email with the same key (idempotent_send).
-    anew = fresh | {"id": uuid4()}
     for channel in channels:
+        # A new id: Resend drops a second email with the same key (idempotent_send).
+        anew = fresh | {"id": uuid4()}
         row = pg_insert(ProductOrderNotification).values(
             order_id=order.id, kind=kind, channel=channel, **fresh
         )
@@ -984,9 +984,9 @@ KINDS: dict[str, Kind] = {
     "edited_email": Kind(buyer_email=_written_in(_UPDATE, "write_edited")),
     "change_answered": Kind(
         buyer_whatsapp=_written_in(_UPDATE, "answered"),
-        email_instead="change_answered_email",
+        email_instead="answered_email",
     ),
-    "change_answered_email": Kind(buyer_email=_written_in(_UPDATE, "write_answered")),
+    "answered_email": Kind(buyer_email=_written_in(_UPDATE, "write_answered")),
 }
 
 

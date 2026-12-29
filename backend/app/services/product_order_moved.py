@@ -29,9 +29,11 @@ MAX_ASKS = 3
 
 
 def forget_request(order: ProductOrder) -> None:
-    """The order left «confirmed», so nobody will answer the request."""
-    if str(order.status) != "confirmed":
+    """The order left «confirmed», so nobody will answer the request: to the
+    buyer it was not accepted, and her page says that the order did not change."""
+    if str(order.status) != "confirmed" and order.change_asked_at is not None:
         clear_request(order)
+        order.change_accepted = False  # type: ignore[assignment]
 
 
 def clear_request(order: ProductOrder) -> None:

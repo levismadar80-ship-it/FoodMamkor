@@ -74,6 +74,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-text truncate own-direction">{order.customer_name}</span>
           <StatePill inList tone={STATUS_TONE[order.status]} className="max-w-full !whitespace-normal">{t(`status.${statusWord(order)}`)}</StatePill>
+          {order.change_request && <StatePill inList tone="warning" className="max-w-full !whitespace-normal">{t("change_request.mark")}</StatePill>}
         </span>
         <span className="block text-sm text-fg-muted truncate">{linesText(order, weighed)}</span>
       </span>

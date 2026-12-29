@@ -64,7 +64,7 @@ _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     # MEH-4467: packed or closed before it went out, so there is no request.
     "change_asked": ("confirmed",),
     "change_answered": ("confirmed", "ready"),
-    "change_answered_email": ("confirmed", "ready"),
+    "answered_email": ("confirmed", "ready"),
     # MEH-4467: the hand-over was undone before it went out.
     "shipped": ("handed",),
 }
@@ -77,7 +77,7 @@ _SLOT_BOUND = ("ready", "ready_email", "late", "late_email")
 _TELLS_OF = {
     "change_asked": "change_asked_at",
     "change_answered": "change_accepted",
-    "change_answered_email": "change_accepted",
+    "answered_email": "change_accepted",
     "late": "late_from_start",
     "late_email": "late_from_start",
 }

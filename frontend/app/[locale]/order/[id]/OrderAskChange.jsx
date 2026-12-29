@@ -32,6 +32,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { fullAddress } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { askChange, askableParts, changeOptions, requestedTime } from "@/lib/order-ask-change";
 
 /**
@@ -83,22 +84,30 @@ function useOptions(refOf) {
   return { options, error, read };
 }
 
+const NO_ADDRESS = { street: "", details: "" };
+
 /**
- * @param {{ order: any, options: { slots: any[], address: boolean }, busy: boolean, error: string | null, onSend: (body: { slot_start?: string, delivery_address?: string }) => void, onClose: () => void }} props
+ * @param {{ order: any, options: { slots: any[], address: boolean }, busy: boolean, error: string | null, onSend: (body: { slot_start?: string, delivery_address?: string }) => Promise<boolean>, onClose: () => void }} props
  */
 function AskForm({ order, options, busy, error, onSend, onClose }) {
   const t = useTranslations("order_status.ask_change");
   const tStatus = useTranslations("order_status");
   const tSheet = useTranslations("producer.detail.order_sheet");
   const parts = askableParts(order);
-  const both = parts.time && options.address;
+  const tError = useTranslations("error.api");
+  // With no open time there is nothing to choose between.
+  const both = parts.time && options.address && options.slots.length > 0;
   const [wants, setWants] = useState({ time: !both, address: !both });
-  const [slot, setSlot] = useState("");
-  const [street, setStreet] = useState("");
-  const [details, setDetails] = useState("");
+  const [picked, setSlot] = useState("");
+  // A time that was taken while she read is no longer in the fresh list.
+  const slot = options.slots.some((s) => s.start === picked) ? picked : "";
+  // Closing the window keeps the address she typed.
+  const [typed, setTyped, forgetTyped] = useKeptDraft(`order-ask:${order.id}`, NO_ADDRESS);
+  const { street, details } = typed;
+  const [asked, setAsked] = useState(false);
   const address = fullAddress(street, details);
-  const time = parts.time && wants.time;
-  const place = options.address && wants.address;
+  const time = parts.time && options.slots.length > 0 && wants.time;
+  const place = options.address && (wants.address || !both);
   const body = { ...(time && slot ? { slot_start: slot } : {}), ...(place && address ? { delivery_address: address } : {}) };
   // Each part she opened is filled, and there is at least one.
   const ready = (time || place) && (!time || Boolean(slot)) && (!place || Boolean(address));
@@ -109,7 +118,9 @@ function AskForm({ order, options, busy, error, onSend, onClose }) {
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready && !busy) onSend(body);
+        if (busy) return;
+        setAsked(!ready);
+        if (ready) void onSend(body).then((sent) => sent && forgetTyped());
       }}
     >
       {both && (
@@ -119,7 +130,7 @@ function AskForm({ order, options, busy, error, onSend, onClose }) {
           </Checkbox>
         </div>
       )}
-      {time && options.slots.length > 0 && (
+      {time && (
         <SlotChoice
           slots={options.slots}
           value={slot}
@@ -128,7 +139,7 @@ function AskForm({ order, options, busy, error, onSend, onClose }) {
           dayHint={order.handover_start ? t("hour_kept") : undefined}
         />
       )}
-      {time && options.slots.length === 0 && <p className="text-text" data-testid="order-ask-no-slots">{tSheet("no_slots")}</p>}
+      {parts.time && options.slots.length === 0 && <p className="text-text" data-testid="order-ask-no-slots">{tSheet("no_slots")}</p>}
       {both && (
         <div>
           <Checkbox checked={wants.address} onChange={(/** @type {any} */ e) => setWants({ ...wants, address: e.target.checked })} data-testid="order-ask-address">
@@ -138,15 +149,15 @@ function AskForm({ order, options, busy, error, onSend, onClose }) {
       )}
       {place && (
         <div className="space-y-3">
-          <OrderAddressFields address={street} details={details} onAddress={setStreet} onDetails={setDetails} parcel={order.fulfilment === "shipping"} testId="order-ask-street">
+          <OrderAddressFields address={street} details={details} onAddress={(value) => setTyped((old) => ({ ...old, street: value }))} onDetails={(value) => setTyped((old) => ({ ...old, details: value }))} parcel={order.fulfilment === "shipping"} testId="order-ask-street">
             {order.delivery_city && <p className="text-sm text-fg-muted">{t("same_city", { city: isolate(order.delivery_city) })}</p>}
           </OrderAddressFields>
         </div>
       )}
-      {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      {asked && !ready ? <InlineMessage tone="error">{tError("order_ask_nothing")}</InlineMessage> : error && <InlineMessage tone="error">{error}</InlineMessage>}
       <ActionRow>
-        {!nothing && <Button type="submit" loading={busy} disabled={!ready} data-testid="order-ask-send">{t("send")}</Button>}
-        <Button type="button" variant="outlined" onClick={onClose} disabled={busy} data-autofocus>{tStatus("back")}</Button>
+        {!nothing && <Button type="submit" loading={busy} data-testid="order-ask-send">{t("send")}</Button>}
+        <Button type="button" variant="outlined" onClick={onClose} disabled={busy}>{tStatus("back")}</Button>
       </ActionRow>
     </form>
   );
@@ -168,15 +179,21 @@ export function AskChangeDialog({ order, refOf, onDone, onClose }) {
     setError(null);
     try {
       onDone(await askChange(ref(), body));
+      return true;
     } catch (/** @type {any} */ err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tStatus("failed"));
+      const detail = err?.response?.data?.detail;
+      // Someone took the time: the list is read again, without it.
+      if (detail?.code === "order_slot_gone") await read();
+      setError(detailToMessage(detail) || tStatus("failed"));
       setBusy(false);
+      return false;
     }
   };
   return (
     <Dialog mobileSheet labelledBy={titleId} size="sm" onClose={onClose} testId="order-ask-dialog" dismissible={!busy}>
       <div className="space-y-4">
-        <Heading level={2} size={4} id={titleId}>{t(askTitle(order))}</Heading>
+        {/* The buttons come only with the options, so the title takes the focus. */}
+        <Heading level={2} size={4} id={titleId} tabIndex={-1} data-autofocus className="outline-none">{t(askTitle(order))}</Heading>
         <p className="text-sm text-fg-muted">{t("lead")}</p>
         {!options && !failed && <SkeletonRows count={2} lines={1} rowClassName="py-1" className="" label={tA11y("loading")} />}
         {!options && failed && <ListLoadError inline message={failed} onRetry={read} testId="order-ask-load-error" />}

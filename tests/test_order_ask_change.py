@@ -25,7 +25,7 @@ from app.models.utc_datetime import as_utc
 from app.services import product_order_moved as moved
 from app.services import product_order_outbox as outbox
 from app.services.product_order_history import order_history
-from app.utils.clock import utc_now
+from app.utils.clock import ISRAEL_TZ, utc_now
 from tests._test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     flag_on,
@@ -217,7 +217,9 @@ def test_yes_moves_the_time_and_says_so_in_the_history(bought):
     assert _start(order) == datetime.fromisoformat(slot["start"])
     assert as_utc(order.slot_end) == datetime.fromisoformat(slot["end"])
     assert str(order.status) == "confirmed" and order.change_asked_at is None
-    assert order_history(bought.db, order.id)[-1]["moved"] is True
+    row = order_history(bought.db, order.id)[-1]
+    # The title says whose wish it was; the note says only what changed.
+    assert row["moved"] is True and row["edit_note"].startswith("המועד החדש")
     view = bought.client.post("/product-orders/status", json={"token": bought.token})
     assert view.json()["change_request"]["status"] == "accepted"
     assert {n.outcome for n in bought.owed("change_answered")} == {"pending"}
@@ -298,6 +300,45 @@ def test_yes_owes_the_reminders_of_the_new_time(bought):
     assert bought.stored().arrival_confirmed_at is None
 
 
+def test_her_own_units_do_not_fill_the_day_and_another_buyers_do(bought, sent):  # noqa: F811
+    first = bought.later()
+    bought.ask(slot_start=first["start"])
+    assert bought.answer(True).status_code == 200
+    qty = sum(int(line.qty) for line in bought.stored().items)
+    bought.shop.bread.daily_limit = qty
+    bought.db.commit()
+    # Another hour of the day that her own order fills.
+    day = datetime.fromisoformat(first["start"]).astimezone(ISRAEL_TZ).date()
+    other = next(
+        s["start"]
+        for s in bought.options().json()["slots"]
+        if s["start"] != first["start"]
+        and datetime.fromisoformat(s["start"]).astimezone(ISRAEL_TZ).date() == day
+    )
+    assert bought.ask(slot_start=other).status_code == 200
+    assert bought.answer(True).status_code == 200
+
+    free = bought.later(days=4)["start"]
+    assert bought.ask(slot_start=free).status_code == 200
+    res = send(bought.client, bought.shop, sent, slot_start=free, phone="0529876543")
+    assert res.status_code in (200, 201), res.text
+    assert bought.answer(True).status_code == 409
+
+
+def test_the_open_board_is_told_what_waits_for_an_answer(bought):
+    def waiting():
+        res = bought.client.get(
+            MANAGE, params={"to_answer": "true"}, headers=bought.shop.headers
+        )
+        return [o["id"] for o in res.json()["orders"]]
+
+    assert waiting() == []
+    bought.ask(slot_start=bought.later()["start"])
+    assert waiting() == [str(bought.id)]
+    bought.answer(False)
+    assert waiting() == []
+
+
 def test_a_day_that_sold_out_since_is_refused_and_nothing_changes(bought):
     before = _start(bought.stored())
     slot = bought.later()
@@ -339,6 +380,14 @@ def test_an_order_that_moved_on_forgets_the_request(bought, action):
     bought.ask(slot_start=bought.later()["start"])
     asked = bought.stored().change_asked_at
     assert bought.move(action)["change_request"] is None
+    view = bought.client.post(
+        "/product-orders/status", json={"token": bought.token}
+    ).json()
+    # «מוכנה» over an open request is an answer too: it stayed as it was.
+    if action == "ready":
+        assert view["change_request"]["status"] == "declined"
+    else:
+        assert view["change_request"] is None
     order = bought.stored()
     assert order.change_asked_at is None and order.asked_slot_start is None
     assert bought.answer(True, asked_at=asked).status_code == 409
