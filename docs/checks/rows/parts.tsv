@@ -79,3 +79,8 @@ part	ui/WeekdayChips	look	2	unchecked
 part	ui/autofill-scope	look	2	unchecked					
 part	ui/field	look	2	unchecked					
 part	ui/window-chunk	look	2	unchecked					
+part	ui/FloatingShadow	look	2	unchecked					
+part	ui/ListDivider	look	2	unchecked					
+part	ui/LongWaitNote	look	2	unchecked					
+part	ui/OfferRow	look	2	unchecked					
+part	ui/SlowLoadingWatch	look	2	unchecked					
