@@ -7,6 +7,12 @@
  * string of that kind is watched the day it is added. What it cannot see: a
  * file with two load errors where only one offers a retry, and a key held in
  * a constant. The behaviour itself is tested in LoadRetry.test.jsx.
+ *
+ * The second search starts from the reads: a card may say «אירעה שגיאה, נסו
+ * שוב» with no button, which names no load (MEH-4467, 29/12/2026: five cards,
+ * and an edit page that kept its grey placeholder for good). It does not see a
+ * failure stored as «no data» (`.catch(() => setX(null))`), nor a read through
+ * a helper: HomepageMiniMap, PrintKit and EditHubNav test their own.
  */
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
@@ -21,11 +27,30 @@ const REFRESH = /רענ/;
 
 /** Files that show such a message with no retry of their own: file → why. */
 const NO_RETRY = {
-  "components/HomepageMiniMap.jsx": "offers the list of businesses instead of the map",
   "components/Lightbox.jsx": "one photo that did not arrive, the next one is a tap away",
   "app/[locale]/order/handover/HandoverListClient.jsx": "its button says «refresh», as on the list itself",
   "app/[locale]/admin/AdminLayoutClient.jsx": "a mark next to a count in the menu; the home screen under it has the retry",
   "app/[locale]/map/state/useProducersFeed.js": "a toast; the list beside the map has the retry",
+};
+
+/** Files whose failed read sets an error state with no retry of its own: file → why. */
+const READS_WITHOUT_RETRY = {
+  "components/ProducerUpdatesButton.jsx": "a heart-row button that stays disabled; no sentence is shown",
+  "components/admin/AdminCatalogPlatform.jsx": "an extra line that is left out",
+  "components/producer/MonthValueLine.jsx": "an extra line that is left out",
+  "components/CitiesAutocomplete.jsx": "a search box: typing asks again",
+  "components/dashboard/google-profile/GoogleProfileCheck.jsx": "read by a press; the same button asks again",
+  "components/dashboard/google-profile/GoogleProfileLink.jsx": "read by a press; the same button asks again",
+};
+
+/** A read whose own .catch sets an error state, up to the next request or function. */
+const FAILED_READ = /\bapi\s*\.get\((?:(?!\bapi\s*\.(?:get|post|put|patch|delete)\()[\s\S]){0,1200}?\.catch\((?:(?!\bapi\s*\.|\bconst )[\s\S]){0,500}?\bset\w*(?:Error|Failed)\(/;
+/** The same, written with try and catch. */
+const FAILED_TRY = /\btry\s*\{(?:(?!\bcatch\b|\bapi\s*\.(?:post|put|patch|delete)\()[\s\S]){0,1200}?\bapi\s*\.get\((?:(?!\bcatch\b|\bapi\s*\.(?:post|put|patch|delete)\()[\s\S]){0,1200}?\}\s*catch[^{]*\{(?:(?!\bconst )[\s\S]){0,400}?\bset\w*(?:Error|Failed)\(/;
+const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+const deadEnd = (raw) => {
+  const src = noComments(raw);
+  return (FAILED_READ.test(src) || FAILED_TRY.test(src)) && !/retry/i.test(src);
 };
 
 /** @param {any} node @param {string[]} at @param {[string, string][]} out */
@@ -86,5 +111,21 @@ describe("LoadRetryGuard", () => {
     expect(errors.filter(([, text]) => REFRESH.test(text))).toEqual([]);
     const read = (key) => key.split(".").reduce((o, k) => o[k], en);
     expect(errors.filter(([key]) => /refresh/i.test(read(key)))).toEqual([]);
+  });
+
+  const deadReads = files.filter((f) => deadEnd(f.src)).map((f) => f.rel);
+
+  it("a read that failed into an error state offers «נסו שוב»", () => {
+    expect(deadReads.filter((rel) => !(rel in READS_WITHOUT_RETRY)), "use ui/ListLoadError with onRetry, see docs/DESIGN.md").toEqual([]);
+    expect(Object.keys(READS_WITHOUT_RETRY).filter((rel) => !deadReads.includes(rel)), "stale lines").toEqual([]);
+  });
+
+  it("knows the fault when it sees it", () => {
+    const read1 = 'api.get("/x").then((r) => setX(r.data)).catch(() => alive && setFailed(true));';
+    expect(deadEnd(read1)).toBe(true);
+    expect(deadEnd(`${read1} <ListLoadError onRetry={again} />`)).toBe(false);
+    expect(deadEnd(`${read1} // retry some day`)).toBe(true);
+    expect(deadEnd('try { const r = await api.get("/x"); setX(r.data); } catch { setLoadError(true); }')).toBe(true);
+    expect(deadEnd('api.get("/x").then(setX); api.post("/y").catch(() => setError("no"));')).toBe(false);
   });
 });

@@ -37,6 +37,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import SHARED from "@/lib/server-constants.json";
 import { splitLocale } from "@/i18n/languages";
@@ -300,7 +301,7 @@ export default function PasskeySettings({ preload } = {}) {
   if (loadError)
     return (
       <>
-        <InlineMessage tone="error">{t("error")}</InlineMessage>
+        <AdminLoadError testId="passkey-load-error" onRetry={load} />
         {codes && <CodesOnce codes={codes} onDone={() => setCodes(null)} />}
       </>
     );
