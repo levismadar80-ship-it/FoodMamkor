@@ -2134,6 +2134,8 @@
     "holiday_hours": {
       "closed_day_orders": {
         "warning": "{count, plural, one {One order you already accepted falls} other {# orders you already accepted fall}} on days you closed: {list}. They stay valid, so let your customers know.",
+        "count": "{count, plural, one {One order you already accepted falls} other {# orders you already accepted fall}} on days you closed. They stay valid, so let your customers know.",
+        "check_failed": "We couldn't check for orders on the days you closed. Please check the orders page.",
         "action": "To orders"
       },
       "meta_title": "Holiday hours",
