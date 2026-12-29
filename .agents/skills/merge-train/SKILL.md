@@ -1,6 +1,6 @@
 ---
 name: merge-train
-description: "Land PRs on Mehamakor's staging: queue the clean ones, join only the ones that conflict, watch staging after each landing, up to the release PR. Use before merging any PR, for «תמזג», «רכבת», «0 PR פתוחים», or a red staging. For CONFLICT markers in a file, see resolve-conflicts."
+description: "Land PRs on staging: queue the clean ones, join only the conflicting ones, watch staging, up to the release PR. Use for «תמזג», «רכבת», or a red staging. For CONFLICT markers, see resolve-conflicts."
 ---
 
 # Merge train
