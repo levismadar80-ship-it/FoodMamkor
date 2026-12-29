@@ -20,6 +20,7 @@ import HomeFeaturedForPlace from "@/app/[locale]/home/HomeFeaturedForPlace";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import { seasonRowOf } from "@/app/[locale]/home/HomeSeasonalNow";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
 import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
@@ -150,8 +151,8 @@ export default function HomeClient({
 
       {/* ADR-046 #5 + #6: the category tiles (what the site sells, high on
           the page, Baymard) at the top of this section, then the businesses
-          with their filters right on the list they change. The heart of the
-          page. */}
+          with their filters right on the list they change, and «עכשיו בעונה»
+          as one row after the first eight. The heart of the page. */}
       <HomeProducersGrid
         locationControlProps={{
           geoLoading, geoActive, cityActive, userCity,
@@ -192,6 +193,7 @@ export default function HomeClient({
         geoEmptyNotice={geoEmptyNotice}
         retryFeed={retryFeed}
         regionFallback={regionFallback}
+        inSeason={initialInSeason}
       />
 
       {/* ADR-046 #6a Friday strip: Thursday 18:00 to Friday 14:00 only
@@ -213,12 +215,20 @@ export default function HomeClient({
         <FridayDeliveryStrip city={userCity} initialProducers={initialFriday} />
       )}
 
-      {/* ADR-046 #6b: keep the personal shelves and Back behavior, but
-          discovery must not wait for logged-in favorites or browsing history.
-          «להזמין שוב» (MEH-4697) leads them: a buyer who ordered before mostly
+      {/* ADR-046 #6b «להזמין שוב» (MEH-4697): a buyer who ordered before mostly
           came to order again. Only for a signed-in buyer with a finished
           order; otherwise nothing, and no held space. */}
       <HomeOrderAgainShelf items={homeOrders.again} reserve={homeOrders.reserve} hydrated={hydrated} />
+
+      {/* ADR-046 #6c «מה קורה» (MEH-2859): events, experiences, group buys and
+          surprise baskets; hides when all four are empty. Right after the list
+          (Sapir 28/12/2026): it is the only dated content on the page. Its
+          rows come with the page; pictures wait until it nears the viewport
+          (MEH-4110). */}
+      <HomeWhatsOn initialSeed={initialWhatsOn} />
+
+      {/* ADR-046 #6d: keep the personal shelves and Back behavior, but
+          discovery must not wait for logged-in favorites or browsing history. */}
       <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
       <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
 
@@ -228,13 +238,6 @@ export default function HomeClient({
       {/* Rescue bags (MEH-2648, Sapir 5/11 «אחרי בתי העסק»): null while the
           pilot is off, with no town, or with no bags today. */}
       <RescueHomeModule city={userCity} />
-
-      {/* «מה קורה» (MEH-2859): events, experiences, group buys and surprise
-          baskets in one strip; hides when all four are empty. Its rows come
-          with the page; pictures wait until it nears the viewport (MEH-4110).
-          Above the map (24/12/2026): it is the only dated content on the page,
-          and below the map it sat three to four phone screens down. */}
-      <HomeWhatsOn initialSeed={initialWhatsOn} />
 
       {/* Mini-map (MEH-2747, Sapir 6/11): same place on phone and desktop, by
           DOM position. Never reorder sections with CSS: VisualOrderGuard.test.js
@@ -249,14 +252,14 @@ export default function HomeClient({
           22/12/2026: with a known place, one she can get food from. */}
       <HomeFeaturedForPlace featured={featuredProducer} city={cityActive || userCity} geo={geoFilter} />
 
-      {/* Season: one section for the holiday's heading, its story line, its
-          shelf of businesses (minus the ones the grid shows) and «עכשיו
-          בעונה» (MEH-3080 11/12, MEH-3993, MEH-1287); each part hides alone.
-          Then the season's recipes (MEH-4447). */}
+      {/* The holiday: its heading, its shelf of businesses (minus the ones the
+          grid and «עכשיו בעונה» show) and its story line (MEH-3080 11/12,
+          MEH-3993); each part hides alone. Then the season's recipes
+          (MEH-4447). */}
       <HomeHolidayShelf
         seed={initialHolidayShelf}
         shownIds={visibleProducers.map((p) => p.id)}
-        inSeason={initialInSeason}
+        seasonIds={seasonRowOf(initialInSeason).map((p) => p.id)}
       />
       <HomeSeasonalRecipes recipes={initialSeasonalRecipes} />
 

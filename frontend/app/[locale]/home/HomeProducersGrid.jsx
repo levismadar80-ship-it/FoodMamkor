@@ -31,6 +31,7 @@ import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import HomeLocationControl from "./HomeLocationControl";
+import HomeSeasonalNow, { seasonRowOf } from "./HomeSeasonalNow";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { cityMatchKey } from "@/lib/order-delivery-days";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
@@ -57,8 +58,8 @@ import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 
-/** MEH-3080: how many businesses come before the trust band (one lg row). */
-const FIRST_ROW = 4;
+/** How many businesses come before «עכשיו בעונה» (ADR-046): two rows from lg, four on a phone. */
+const SEASON_ROW_AFTER = 8;
 
 /**
  * MEH-2198: the days a region-fallback producer delivers to the ACTIVE city,
@@ -167,8 +168,8 @@ export function HomeProducersGrid({
   // drawn between the heading and the filter row.
   locationControl = null,
   locationControlProps = null,
-  // MEH-3080 (11/12): the trust band, drawn after the first four businesses.
-  afterFirstRow = null,
+  // The businesses in season, one row after the first eight (ADR-046).
+  inSeason = null,
 }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
@@ -424,14 +425,17 @@ export function HomeProducersGrid({
   // too), the grid mounts the new set in place. Reused nodes made every card
   // that changed position a layout shift under a reader scrolled into the
   // list (CLS 0.45 at 320px when 12 results became 5, spec 58).
-  const resultSetKey = JSON.stringify([filters.category, cityActive || "", Boolean(geoActive), chips || {}]);
-  const [shownSetKey, setShownSetKey] = useState(resultSetKey);
-  if (!producersLoading && shownSetKey !== resultSetKey) setShownSetKey(resultSetKey);
-  // MEH-3080: the band sits inside the grid once there is a first row to
-  // follow, and in the same slot of the skeleton before that, so it does not
-  // jump from under the list into the grid when the cards arrive.
-  const bandInGrid = !showSkeleton && !feedFailed && visibleProducers.length >= FIRST_ROW;
-  const bandInSkeleton = showSkeleton && !!afterFirstRow;
+  const resultSetKey = JSON.stringify([filters.category, cityActive || "", Boolean(geoActive), chips || {}, unfiltered]);
+  const [shownSet, setShownSet] = useState({ key: resultSetKey, unfiltered });
+  if (!producersLoading && shownSet.key !== resultSetKey) setShownSet({ key: resultSetKey, unfiltered });
+  // «עכשיו בעונה» stands inside the whole list, and in the same slot of its
+  // skeleton, so it does not jump when the cards arrive. A filtered list or a
+  // short one is not cut in the middle: the row follows it.
+  const seasonRow = seasonRowOf(inSeason).length > 0
+    ? <HomeSeasonalNow producers={inSeason} shownIds={visibleProducers.map((p) => p.id)} />
+    : null;
+  const seasonInSkeleton = showSkeleton && unfiltered;
+  const seasonInGrid = !showSkeleton && !feedFailed && shownSet.unfiltered && visibleProducers.length >= SEASON_ROW_AFTER;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
   return (
     // MEH-2712: pb-8 so the gap to the mini-map below is 56px on phones, not
@@ -609,7 +613,7 @@ export function HomeProducersGrid({
       {showSkeleton ? (
         <div data-home-filter-hide>
           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
-          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={afterFirstRow} slotAfter={FIRST_ROW} />
+          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={seasonInSkeleton ? seasonRow : null} slotAfter={SEASON_ROW_AFTER} />
         </div>
       ) : feedFailed ? (
         <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
@@ -646,17 +650,15 @@ export function HomeProducersGrid({
               Appending a tall row must not move cards the reader already saw.
               Result cards are visible immediately; only decorative sections
               may replay a reveal when an observer or the route remounts. */}
-          <div key={shownSetKey} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
+          <div key={shownSet.key} className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
                 {startsArrangement(visibleProducers, idx) && <ArrangementHeading className="col-span-full mt-2" />}
                 <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
-                {/* MEH-3080 (11/12): the trust band follows the first four
-                    businesses: one row from lg, two rows of two on a phone.
-                    By DOM position, never by CSS placement (VisualOrderGuard),
+                {/* By DOM position, never by CSS placement (VisualOrderGuard),
                     so it is drawn once and read where it is seen. */}
-                {bandInGrid && afterFirstRow && idx === FIRST_ROW - 1 && (
-                  <div className="col-span-2 lg:col-span-4" data-testid="home-trust-band">{afterFirstRow}</div>
+                {seasonInGrid && seasonRow && idx === SEASON_ROW_AFTER - 1 && (
+                  <div className="col-span-full my-4 min-w-0" data-testid="home-season-slot">{seasonRow}</div>
                 )}
               </Fragment>
             ))}
@@ -839,8 +841,8 @@ export function HomeProducersGrid({
           )}
         </div>
       )}
-      {/* Fewer than four businesses: the band follows the list. */}
-      {!bandInGrid && !bandInSkeleton && afterFirstRow && <div className="mt-8">{afterFirstRow}</div>}
+      {/* A filtered list, or fewer than eight businesses: the row follows it. */}
+      {!seasonInGrid && !seasonInSkeleton && seasonRow && <div className="mt-8" data-home-filter-hide>{seasonRow}</div>}
       <div className="relative" aria-hidden="true">
         <div ref={resultsEndRef} className="absolute inset-x-0 bottom-0 h-px pointer-events-none" data-testid="home-results-end" />
       </div>

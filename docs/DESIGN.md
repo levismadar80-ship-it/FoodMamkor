@@ -1338,9 +1338,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 
 ### Home page — section rhythm (MEH-2441, Sapir 27/10)
 
-- **Order:** hero → category grid → businesses grid → recently viewed → mini-map →
-  **היכרות** (featured business) → seasonal → events → closing CTA. "איך זה עובד"
-  and the comparison teaser are **not** on home: `/about` carries the full
+- **Order:** [ADR-046](./decisions/ADR-046-home-section-order.md) holds it, section by
+  section with the reason. "איך זה עובד" and the comparison teaser are **not** on home: `/about` carries the full
   comparison (MEH-841) and `/about/process` the real four steps.
 - **One order on every viewport (MEH-2747, Sapir 6/11).** Phone and desktop
   render the same sections in the same order, and that order is the JSX order.
@@ -2094,7 +2093,8 @@ page, and the comparison on `/about`.
 ## A row of cards is one row at every width (26/12/2026)
 
 A block that shows a few cards beside other blocks (similar businesses, recipes
-of a business, what's on, a holiday shelf) is `components/ui/CardRail.jsx`:
+of a business, what's on, a holiday shelf, «עכשיו בעונה» inside home's list) is
+`components/ui/CardRail.jsx`:
 
 - a swiped row on a phone, and the same single row on a computer. It never
   breaks into a second line and never hides a card a phone shows;
