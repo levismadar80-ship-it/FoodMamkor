@@ -98,7 +98,7 @@ class ReviewOut(BaseModel):
     ordered_here: bool = False
     # MEH-3034: the review's photos, in order, without the ones the admin hid.
     photos: list[str] = []
-    # MEH-1428: `source` ("click" | "invite_link") is deliberately NOT here.
+    # MEH-1428: `source` (how the reviewer passed the contact gate) is deliberately NOT here.
     # It says how a reviewer passed the contact gate — whether the owner
     # sent them an invite link — which is moderation signal, not something
     # every visitor to a producer page should be able to read off each

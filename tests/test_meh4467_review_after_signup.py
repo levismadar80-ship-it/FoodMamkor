@@ -95,7 +95,6 @@ def test_a_past_date_of_a_recurring_workshop_counts(client, db, owner, buyer):
         (YESTERDAY, {"status": "cancelled"}),
         (YESTERDAY, {"status": "waitlisted"}),
         (YESTERDAY, {"status": "interested"}),
-        (YESTERDAY, {"attendance": "no_show"}),
         (YESTERDAY, {"email": "other@example.com"}),
         (israel_today(), {}),
         (israel_today() + timedelta(days=1), {}),
@@ -114,6 +113,16 @@ def test_a_recurring_workshop_with_no_date_is_not_a_proof(client, db, owner, buy
     """Its own event_date is a placeholder: nothing says it took place."""
     _signed_up(db, _experience(db, owner, event_date=YESTERDAY, is_recurring=True))
     assert _form_opens(client, owner.producer_id, buyer) is False
+
+
+def test_a_rejected_workshop_is_not_a_proof(client, db, owner, buyer):
+    _signed_up(db, _experience(db, owner, event_date=YESTERDAY, status="rejected"))
+    assert _form_opens(client, owner.producer_id, buyer) is False
+
+
+def test_the_business_cannot_block_a_review_by_marking_no_show(client, db, owner, buyer):
+    _signed_up(db, _past_event(db, owner), attendance="no_show")
+    assert _form_opens(client, owner.producer_id, buyer) is True
 
 
 def test_a_signup_at_another_business_is_not_a_proof(client, db, owner, buyer):
