@@ -266,8 +266,8 @@ test.describe("manual › map z-index token system + UI bugfixes", () => {
     expect(await hitTestIsSelf(pill), "near-me is painted above the sheet").toBe(true);
     await pill.click();
     await expect.poll(() => geoCalls(page)).toBe(1);
-    // MEH-1430: mobile sheet has no X — close via «לא עכשיו».
-    await locationModal(page).getByRole("button", { name: LOC.skip, exact: true }).click();
+    // The X closes the sheet (MEH-3080 removed «ביטול»).
+    await locationModal(page).getByRole("button", { name: LOC.close_aria, exact: true }).click();
 
     const content = shell.getByTestId("map-sheet-content");
     await content.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "auto" }));
