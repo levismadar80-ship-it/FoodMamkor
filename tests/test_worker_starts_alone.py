@@ -15,6 +15,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Timer
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 
@@ -70,3 +71,47 @@ def test_every_module_the_worker_loads_can_be_loaded_first() -> None:
     with ThreadPoolExecutor(max_workers=4) as pool:
         errors = [e for e in pool.map(_error, modules) if e]
     assert not errors, "loaded first, these do not import:\n" + "\n".join(errors)
+
+
+def test_the_worker_process_itself_starts_ticks_and_stops() -> None:
+    """The command Railway runs, in its real order of imports, for one tick.
+
+    The address of the database answers nobody, so no row is ever read and
+    nothing can be sent; the jobs log that and go on. An import that fails is
+    not caught by them, and ends the process, as it did on 29/12."""
+    worker = subprocess.Popen(
+        [sys.executable, "-u", "-m", "app.worker"],
+        cwd=BACKEND,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(BACKEND),
+            "DATABASE_URL": "postgresql://nobody:nobody@127.0.0.1:1/nothing",
+            "DATABASE_URL_PRODUCTION": "",
+            "DATABASE_URL_STAGING": "",
+            "RESEND_API_KEY": "re_test_not_a_key",
+            "PRODUCT_ORDERS_ENABLED": "true",
+            "SENTRY_DSN": "",
+        },
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    too_long = Timer(120, worker.kill)
+    too_long.start()
+    seen: list[str] = []
+    try:
+        assert worker.stdout is not None
+        for line in worker.stdout:
+            seen.append(line)
+            if "worker_tick" in line:
+                worker.terminate()
+        code = worker.wait()
+    finally:
+        too_long.cancel()
+        worker.kill()
+    tail = "".join(seen[-15:])
+    ticks = [line for line in seen if "worker_tick" in line]
+    assert ticks, tail
+    assert "product_orders" in ticks[0], ticks[0]
+    assert "worker_stopped" in tail, tail
+    assert code == 0, tail
