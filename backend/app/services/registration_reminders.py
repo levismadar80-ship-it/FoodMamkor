@@ -242,7 +242,8 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
             continue
         if not is_business_row(producer):
             continue
-        if _wants_no_request(db, str(reg.email).lower(), reg.phone, producer):
+        phone: Any = reg.phone
+        if _wants_no_request(db, str(reg.email).lower(), phone, producer):
             continue
         try:
             message = registrant_message(reg, item)
