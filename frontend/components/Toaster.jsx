@@ -57,10 +57,19 @@ export default function Toaster() {
     return () => observer.disconnect();
   }, [watching]);
 
+  // The move draws the stack anew (its `key`), so a pointer or a focus that was
+  // holding a message is gone without saying so: every message gets its time.
+  useEffect(() => {
+    if (overWindow) getToasts().forEach((t) => releaseToast(t.key));
+  }, [overWindow]);
+
   if (toasts.length === 0) return null;
 
   return (
     <div
+      // A stack that jumps from the bottom to the top is a layout shift (0.18
+      // on a phone, 29/12); a stack drawn anew at the top is not.
+      key={overWindow ? "over-window" : "page"}
       // MEH-1499: the mobile bottom offset consumes CookieBanner's
       // `--cookie-banner-h` (published on <html> via ResizeObserver, MEH-850) so a
       // toast stacks ABOVE the consent banner while it's mounted and returns to

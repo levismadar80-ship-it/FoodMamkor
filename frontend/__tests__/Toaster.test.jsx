@@ -5,7 +5,7 @@
  * keep toasts from leaking between cases (auto-dismiss flushes the queue).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import Toaster from "@/components/Toaster";
 import { showToast } from "@/lib/toast";
 
@@ -51,5 +51,34 @@ describe("Toaster — icons (MEH-685)", () => {
       showToast.success("עוקבת", { icon: <svg data-testid="bell-override" /> });
     });
     expect(screen.getByTestId("bell-override")).toBeInTheDocument();
+  });
+});
+
+describe("Toaster — a window opens while a message is up (MEH-4467)", () => {
+  const openWindow = () => {
+    const win = document.createElement("div");
+    win.setAttribute("role", "dialog");
+    win.setAttribute("aria-modal", "true");
+    document.body.append(win);
+    return win;
+  };
+
+  it("draws the stack anew at the top (moving it is a layout shift), and a held message still leaves", async () => {
+    render(<Toaster />);
+    act(() => showToast.error("השמירה נכשלה"));
+    const below = screen.getByRole("status");
+    fireEvent.pointerEnter(screen.getByText("השמירה נכשלה").closest("[class*=pointer-events-auto]"));
+    let win;
+    await act(async () => {
+      win = openWindow();
+      await Promise.resolve(); // the MutationObserver's turn
+    });
+    const above = screen.getByRole("status");
+    expect(above).not.toBe(below);
+    expect(above.className).toContain("z-toast-over-window");
+    expect(above).toHaveTextContent("השמירה נכשלה");
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.queryByRole("status")).toBeNull();
+    win.remove();
   });
 });
