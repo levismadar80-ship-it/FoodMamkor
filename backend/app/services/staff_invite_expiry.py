@@ -48,15 +48,15 @@ SEND_HOUR = 9
 def build_expired_email(addresses: list[str]) -> tuple[str, str]:
     team = site_link("/producer/dashboard/tools#staff")
     if len(addresses) == 1:
-        subject = "ההזמנה לצוות לא אושרה בזמן"
+        subject = "ההצטרפות לצוות לא הושלמה"
         text = (
             f"הזמנתם את {ltr(addresses[0])} לטפל בהזמנות שלכם. "
-            "ההזמנה לא אושרה בתוך 7 ימים, והקישור שבה כבר לא עובד."
+            "לא הייתה הצטרפות תוך 7 ימים, והקישור ששלחנו כבר לא עובד."
         )
     else:
-        subject = "הזמנות לצוות לא אושרו בזמן"
+        subject = "ההצטרפות לצוות לא הושלמה"
         text = (
-            "אלה שהזמנתם לטפל בהזמנות שלכם לא אישרו בתוך 7 ימים, "
+            "מי שהזמנתם לטפל בהזמנות שלכם לא הצטרפו תוך 7 ימים, "
             "והקישורים ששלחנו כבר לא עובדים:\n" + "\n".join(map(ltr, addresses))
         )
     return subject, letter(f"{text}\n\nלשליחה מחדש: {team}")

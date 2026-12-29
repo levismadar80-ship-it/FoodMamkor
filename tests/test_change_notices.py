@@ -1,3 +1,4 @@
+# ruff: noqa: F811 — a fixture is imported and then named as an argument
 """MEH-4467: the changes that used to happen in silence tell the person they
 are about, once, and only when something changed (services/change_notices.py,
 services/staff_invite_expiry.py)."""
@@ -60,6 +61,7 @@ def _said(monkeypatch, notice, *args, products=("לחם",), **kwargs):
         id=1,
         name="מאפייה\nטובה",
         slug="tova",
+        status="approved",
         is_test=False,
         kind="producer",
         products=products,
@@ -108,10 +110,20 @@ def test_each_notice_names_the_business_and_a_place_to_go(monkeypatch):
     assert not any("!" in text for text in texts)
 
 
+def test_a_paused_page_is_not_linked(monkeypatch):
+    producer = SimpleNamespace(
+        id=1, name="מאפייה", slug="tova", is_test=False, status="inactive"
+    )
+    text = _said(
+        monkeypatch, change_notices.testimonial_decided, producer, "pending", "approved"
+    )[2]
+    assert "/p/tova" not in text and "לקוחות רואים" not in text
+
+
 def test_a_failed_lookup_does_not_fail_the_change(monkeypatch):
     rolled = []
     db = SimpleNamespace(get=lambda *_: 1 / 0, rollback=lambda: rolled.append(1))
-    change_notices.reply_removed(db, None, 1)
+    change_notices.reply_removed(db, None, SimpleNamespace(producer_id=1))
     assert rolled == [1]
 
 
@@ -120,16 +132,17 @@ def test_a_failed_lookup_does_not_fail_the_change(monkeypatch):
 
 def test_a_screenshot_decision_is_told_once(client, db, sent):
     producer, owner = _owned(db)
+    image = str(uuid.uuid4())
     producer.testimonial_images = [
         {
-            "id": "t1",
+            "id": image,
             "url": "https://x/1.png",
             "status": "pending",
             "created_at": "2026-12-01",
         }
     ]
     db.commit()
-    url, admin = f"/admin/producers/{producer.id}/testimonials/t1", _admin(db)
+    url, admin = f"/admin/producers/{producer.id}/testimonials/{image}", _admin(db)
     for _ in range(2):  # the second press changes nothing
         assert (
             client.put(url, json={"status": "approved"}, headers=admin).status_code
@@ -186,6 +199,32 @@ def test_the_author_hears_when_a_review_is_hidden_and_when_it_is_back(client, db
     assert "אחרי העריכה שלכם" in sent[0][3]
     assert press("unhide") == ["הביקורת שלכם על מאפיית השדה שוב באתר"]
     assert press("unhide") == []
+    press("hide")
+    producer.status = "inactive"
+    db.commit()
+    assert press("unhide") == []  # the page itself is off the site
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_the_author_hears_when_the_admin_deletes_a_review(client, db, sent, hidden):
+    producer, _ = _owned(db)
+    author = make_user(db, email="author@example.com")
+    by_admin, by_author = (
+        ProducerReview(
+            producer_id=business.id,
+            user_id=author.id,
+            stars=4,
+            body="לחם מצוין",
+            is_hidden=hidden and business is producer,
+        )
+        for business in (producer, _owned(db)[0])
+    )
+    db.add_all([by_admin, by_author])
+    db.commit()
+    for row, who in ((by_admin, _admin(db)), (by_author, auth_header(author))):
+        assert client.delete(f"/reviews/{row.id}", headers=who).status_code == 200
+    # A hidden one was told when it was hidden; her own delete is not news.
+    assert _told(sent) == ([] if hidden else [(author.email, "review_visibility")])
 
 
 def test_the_business_hears_that_its_reply_was_removed(client, db, sent):
@@ -217,7 +256,7 @@ def test_the_team_hears_who_joined_what_changed_and_who_left(
     row = db.query(ProducerStaff).filter_by(user_id=person.id).one()
 
     sent.clear()
-    for scope in ("delivery", "delivery"):
+    for scope in ("deliveries", "deliveries"):
         r = client.patch(
             f"{INVITES}/{row.id}", json={"orders_scope": scope}, headers=shop.headers
         )
@@ -243,7 +282,7 @@ def test_a_withdrawn_or_rescoped_invite_tells_nobody(client, db, flag_on, mails,
     url = f"{INVITES}/{row.id}"
     assert (
         client.patch(
-            url, json={"orders_scope": "delivery"}, headers=shop.headers
+            url, json={"orders_scope": "deliveries"}, headers=shop.headers
         ).status_code
         == 200
     )
@@ -314,6 +353,5 @@ def test_an_invite_that_lapsed_on_shabbat_waits_for_sunday(db):
 def test_one_invite_and_many_read_right():
     one = staff_invite_expiry.build_expired_email(["a@example.com"])
     many = staff_invite_expiry.build_expired_email(["a@example.com", "b@example.com"])
-    assert one[0] == "ההזמנה לצוות לא אושרה בזמן"
-    assert many[0] == "הזמנות לצוות לא אושרו בזמן"
+    assert one[0] == many[0] == "ההצטרפות לצוות לא הושלמה"
     assert "7 ימים" in one[1] and "/tools#staff" in many[1]

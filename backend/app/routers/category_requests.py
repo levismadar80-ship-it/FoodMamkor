@@ -136,7 +136,8 @@ def review_category_request(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ) -> CategoryRequestOut | CategoryRequest:
-    row = db.get(CategoryRequest, request_id)
+    # Locked: two presses at once are one answer, and one email.
+    row = db.get(CategoryRequest, request_id, with_for_update=True)
     if not row:
         raise HTTPException(status_code=404, detail="בקשה לא נמצאה")
     before = str(row.status)

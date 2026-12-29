@@ -903,6 +903,7 @@ def review_from_rescue_bag(
 def delete_review(
     request: Request,  # required by slowapi (MEH-3022)
     review_id: UUID,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -927,11 +928,15 @@ def delete_review(
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     producer_id = review.producer_id
     photo_urls = review_photos.all_urls(review)
+    # A hidden one was told when it was hidden.
+    author_id = None if is_owner or review.is_hidden else review.user_id
     db.delete(review)
     db.commit()
     for url in photo_urls:  # MEH-3034: after the commit (MEH-375 order)
         destroy_image(url, context="reviews.delete_review photo", db=db)
     _recompute_producer_rating(producer_id, db)  # type: ignore[arg-type]
+    if author_id is not None:
+        change_notices.review_deleted(db, background_tasks, author_id, producer_id)
     return {"detail": "Review deleted"}
 
 
@@ -1176,7 +1181,7 @@ def clear_review_reply(
     review.reply_ai_moderation_status = None  # type: ignore[assignment]
     db.commit()
     if had_reply:
-        change_notices.reply_removed(db, background_tasks, review.producer_id)
+        change_notices.reply_removed(db, background_tasks, review)
     return {"detail": "Reply removed", "id": str(review_id)}
 
 

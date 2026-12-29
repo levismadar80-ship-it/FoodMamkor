@@ -5,8 +5,8 @@ Purpose:  One short email to the person a decision or a change is about, for
           the changes that used to happen in silence: her page is back on the
           site, her praise screenshot or category request was answered, someone
           joined or left her order staff, a staff member's orders or access
-          changed, a customer's review was hidden or shown again, her reply to
-          a review was removed.
+          changed, a customer's review was hidden, shown again or deleted by
+          the admin, her reply to a review was removed.
 Touches:  Resend, through services/email.send_email in a background task.
 Does NOT: decide or write anything. A route calls it after its commit, and only
           when something really changed. A failure here is reported and never
@@ -30,11 +30,14 @@ from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.models import Producer, User
+from app.models.models import Producer, ProducerReview, User
 from app.sentry import capture_background_exception
 from app.services.business_owner import verified_owner
 from app.services.email import send_email
+from app.services.product_order_facts import one_line
+from app.services.review_conflicts import conflict_free
 from app.services.submission_gate import is_host_page
+from app.utils.clock import ISRAEL_TZ
 
 PAGE_BACK = "page_back"
 TESTIMONIAL_DECIDED = "testimonial_decided"
@@ -54,16 +57,11 @@ KINDS = (
 )
 
 
-def one_line(text: object) -> str:
-    """No line break from a typed name reaches the subject."""
-    return " ".join(str(text or "").split())
-
-
 def site_link(path: str) -> str:
     return f"{settings.frontend_url}{path}"
 
 
-def ltr(address: object) -> str:
+def ltr(address: str) -> str:
     """An email address keeps its order inside a Hebrew sentence."""
     return f"\u2066{one_line(address)}\u2069"
 
@@ -72,7 +70,12 @@ def letter(text: str) -> str:
     return f"שלום,\n\n{text}\n\nבברכה,\nצוות מהמקור"
 
 
-def _page_path(producer: Any) -> str:
+def _on_site(producer: Any) -> bool:
+    """A hidden or paused page answers 404: no email sends anyone there."""
+    return str(producer.status) == "approved"
+
+
+def _business_page(producer: Any) -> str:
     return f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
 
 
@@ -96,7 +99,7 @@ def _quiet(notice: Callable[..., None]) -> Callable[..., None]:
     return run
 
 
-def _tell_owner(  # noqa: PLR0913 — one email, field by field
+def _mail_owner(  # noqa: PLR0913 — one email, field by field
     db: Session,
     tasks: BackgroundTasks,
     producer: Any,
@@ -121,13 +124,13 @@ def _tell_owner(  # noqa: PLR0913 — one email, field by field
 def page_back(db: Session, tasks: BackgroundTasks, producer: Any) -> None:
     page = "העמוד" if is_host_page(producer) else "החנות"
     name = one_line(producer.name)
-    _tell_owner(
+    _mail_owner(
         db,
         tasks,
         producer,
         f"{page} של {name} שוב באתר מהמקור",
-        f"{page} של {name} שוב באתר, וכל הלקוחות יכולים להיכנס.\n\n"
-        f"לצפייה: {site_link(_page_path(producer))}",
+        f"{page} של {name} שוב באתר, ולקוחות יכולים להיכנס.\n\n"
+        f"לצפייה: {site_link(_business_page(producer))}",
         PAGE_BACK,
     )
 
@@ -141,7 +144,12 @@ def testimonial_decided(
     where = site_link("/producer/dashboard/reviews")
     if after == "approved":
         subject = "צילום ההמלצה שהעליתם אושר"
-        text = f"צילום ההמלצה שהעליתם אושר, ולקוחות רואים אותו באתר.\n\nלצפייה: {site_link(_page_path(producer))}"
+        text = (
+            f"צילום ההמלצה שהעליתם אושר, ולקוחות רואים אותו באתר.\n\n"
+            f"לצפייה: {site_link(_business_page(producer))}"
+            if _on_site(producer)
+            else f"צילום ההמלצה שהעליתם אושר.\n\nכל צילומי ההמלצות שלכם: {where}"
+        )
     elif before == "approved":
         subject = "צילום המלצה ירד מהאתר"
         text = (
@@ -155,13 +163,14 @@ def testimonial_decided(
             f"אפשר להעלות צילום אחר: {where}\n"
             f"לשאלות אפשר לכתוב לנו: {site_link('/contact')}"
         )
-    _tell_owner(db, tasks, producer, subject, text, TESTIMONIAL_DECIDED)
+    _mail_owner(db, tasks, producer, subject, text, TESTIMONIAL_DECIDED)
 
 
 _CATEGORY_TEXT = {
     "approved": (
+        # The category itself is created on another admin screen, maybe later.
         "הבקשה שלכם לקטגוריה חדשה אושרה",
-        "אישרנו את הקטגוריה «{name}» שביקשתם.",
+        "אישרנו את הבקשה שלכם לקטגוריה «{name}». אפשר יהיה לבחור אותה אחרי שנוסיף אותה לרשימה.",
     ),
     "merged": (
         "כבר יש קטגוריה שמתאימה לבקשה שלכם",
@@ -188,7 +197,7 @@ def category_answered(
         return
     edit = site_link("/producer/dashboard/edit#categories")
     text = words[1].format(name=one_line(request.requested_name))
-    _tell_owner(
+    _mail_owner(
         db,
         tasks,
         producer,
@@ -208,12 +217,12 @@ def staff_changed(
         return
     who, team = ltr(email), site_link("/producer/dashboard/tools#staff")
     if joined:
-        subject = "ההזמנה לצוות אושרה"
-        text = f"{who} בצוות שלכם מעכשיו, עם גישה להזמנות לפי מה שבחרתם."
+        subject = "הצטרפות חדשה לצוות שלכם"
+        text = f"מעכשיו {who} בצוות שלכם, עם גישה להזמנות לפי מה שבחרתם."
     else:
-        subject = "מישהו עזב את הצוות שלכם"
-        text = f"{who} כבר לא בצוות שלכם, ואין מהחשבון הזה גישה להזמנות."
-    _tell_owner(
+        subject = "שינוי בצוות שלכם"
+        text = f"{who} כבר לא בצוות שלכם, ואין יותר לחשבון הזה גישה להזמנות."
+    _mail_owner(
         db, tasks, producer, subject, f"{text}\n\nלצוות שלכם: {team}", STAFF_NEWS
     )
 
@@ -240,7 +249,7 @@ def staff_access_changed(
             "החשבון שלכם במהמקור נשאר פעיל."
         )
     else:
-        subject = f"השתנו ההזמנות שאתם רואים של {name}"
+        subject = f"{name}: השתנו ההזמנות שאתם רואים"
         text = (
             f"בית העסק {name} שינה באילו הזמנות אתם מטפלים.\n\n"
             f"להזמנות: {site_link('/producer/dashboard/orders')}"
@@ -272,20 +281,21 @@ def review_visibility(
         return
     name = one_line(producer.name)
     if not hidden:
+        shown = db.query(ProducerReview.id).filter(
+            ProducerReview.id == review.id, conflict_free()
+        )
+        if not _on_site(producer) or shown.first() is None:
+            return  # not hidden any more, and still not on the page
         subject = f"הביקורת שלכם על {name} שוב באתר"
-        text = f"הביקורת שכתבתם על {name} שוב באתר.\n\nלצפייה: {site_link(_page_path(producer))}#reviews"
+        text = f"הביקורת שכתבתם על {name} שוב באתר.\n\nלצפייה: {site_link(_business_page(producer))}#reviews"
     else:
         subject = f"הביקורת שלכם על {name} לא מוצגת באתר"
         first = (
             f"קראנו את הביקורת על {name} אחרי העריכה שלכם, והיא עדיין לא מוצגת באתר."
             if was_hidden
-            else f"הביקורת שכתבתם על {name} לא מוצגת כרגע באתר."
+            else f"הביקורת שכתבתם על {name} לא מוצגת באתר."
         )
-        text = (
-            f"{first}\n"
-            f"אפשר לכתוב אותה מחדש בדף של בית העסק, ואז נקרא אותה שוב: {site_link(_page_path(producer))}#reviews\n\n"
-            f"לשאלות אפשר לכתוב לנו: {site_link('/contact')}"
-        )
+        text = f"{first}\n\nלשאלות אפשר לכתוב לנו: {site_link('/contact')}"
     tasks.add_task(
         send_notice,
         str(author.email),
@@ -297,16 +307,37 @@ def review_visibility(
 
 
 @_quiet
-def reply_removed(db: Session, tasks: BackgroundTasks, producer_id: Any) -> None:
-    producer = db.get(Producer, producer_id)
+def review_deleted(
+    db: Session, tasks: BackgroundTasks, author_id: Any, producer_id: Any
+) -> None:
+    """To the author: the admin deleted a review that was on the page."""
+    author, producer = db.get(User, author_id), db.get(Producer, producer_id)
+    if author is None or producer is None or not author.email or author.is_blocked:
+        return
+    name = one_line(producer.name)
+    tasks.add_task(
+        send_notice,
+        str(author.email),
+        f"הביקורת שלכם על {name} הוסרה מהאתר",
+        f"הסרנו מהאתר את הביקורת שכתבתם על {name}.\n\n"
+        f"לשאלות אפשר לכתוב לנו: {site_link('/contact')}",
+        test_cause=bool(producer.is_test or author.is_test),
+        kind=REVIEW_VISIBILITY,
+    )
+
+
+@_quiet
+def reply_removed(db: Session, tasks: BackgroundTasks, review: Any) -> None:
+    producer = db.get(Producer, review.producer_id)
     if producer is None:
         return
-    _tell_owner(
+    day = f"{review.created_at.astimezone(ISRAEL_TZ):%d.%m.%Y}"
+    _mail_owner(
         db,
         tasks,
         producer,
         "התשובה שלכם לביקורת הוסרה",
-        "הסרנו מהאתר תשובה שכתבתם לביקורת של לקוח. הביקורת עצמה נשארה.\n\n"
+        f"הסרנו מהאתר את התשובה שכתבתם לביקורת מ-{day}. הביקורת עצמה נשארה.\n\n"
         f"אפשר לכתוב תשובה חדשה: {site_link('/producer/dashboard/reviews')}\n"
         f"לשאלות אפשר לכתוב לנו: {site_link('/contact')}",
         REPLY_REMOVED,
