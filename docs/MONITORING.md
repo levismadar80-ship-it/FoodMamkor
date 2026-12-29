@@ -139,6 +139,9 @@ workflow closes it.
   assigned or mentioned, and a repeat adds nothing. The thread that merges
   fixes it, and it closes when staging is green again. The verdict is
   `staging_health.py decide`, so a push that skipped the suite closes nothing.
+  A red `Deploy` on `staging` opens its own issue, «CI alert: Staging Deploy
+  failed», under the same rules; it closes only when the newest run's API
+  contract probe really ran and passed.
 - **One issue per workflow:** a workflow with two schedules shares it, so a
   green nightly closes a red weekly WebKit run of E2E Tests, and a green
   production push closes a red weekly crawl of Post-deploy checks. Read the
