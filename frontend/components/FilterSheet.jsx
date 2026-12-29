@@ -25,6 +25,7 @@ import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
 import { keepTabInside, tabStops } from "@/lib/tab-stops";
+import { currentOpener, returnFocus } from "@/lib/opener";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
@@ -359,12 +360,12 @@ export default function FilterSheet({
   // mid-interaction.
   useEffect(() => {
     if (!open) return;
-    const prevActive = document.activeElement;
+    const opener = currentOpener();
     // Choices held at open (useHoldChoices): the panel itself, until they come.
     if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus({ preventScroll: true });
     else focusables()[0]?.focus();
     return () => {
-      if (prevActive instanceof HTMLElement) prevActive.focus();
+      returnFocus(opener);
     };
   }, [open]);
 

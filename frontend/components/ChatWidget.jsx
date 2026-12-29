@@ -18,6 +18,7 @@ import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import AssistantQuestions from "@/components/AssistantQuestions";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { currentOpener } from "@/lib/opener";
 
 /**
  * ChatWidget — the site's AI assistant: its panel at every width, and from md
@@ -165,9 +166,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   const pendingAskRef = useRef(/** @type {string | null} */ (null));
   const [askCount, setAskCount] = useState(0); // a question sent into an open window changes nothing else
   const openForBusiness = useCallback((next) => {
-    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
-      returnFocusRef.current = document.activeElement;
-    }
+    returnFocusRef.current = currentOpener();
     if (businessIdRef.current !== next.id) {
       businessIdRef.current = next.id;
       const opening = { role: "assistant", content: tBusiness("opening", { name: next.name }) };
@@ -184,7 +183,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   // MEH-4821: the site chat, asked for by the header button, the search screen
   // or the account menu. A conversation about one business is not carried in.
   const openForSite = useCallback((ask) => {
-    if (document.activeElement instanceof HTMLElement) returnFocusRef.current = document.activeElement;
+    returnFocusRef.current = currentOpener();
     if (businessIdRef.current !== null) {
       businessIdRef.current = null;
       openingRef.current = openingMessage;

@@ -81,7 +81,30 @@ function walk(dir, out = []) {
   return out;
 }
 
+/**
+ * MEH-4467: names that keep `document.activeElement` and get .focus() later: on an
+ * iPhone a tapped button is not the active element (lib/opener.js knows it).
+ * Blind spot: a value passed through another variable or a prop.
+ */
+export function openersFromActiveElement(src) {
+  const kept = [...src.matchAll(/([\w.]+)\s*=\s*(?:\/\*\*[^*]*\*\/\s*)?\(?document\.activeElement\)?;/g)].map((m) => m[1]);
+  return kept.filter((name) => new RegExp(`(?<![\\w.])${name.replaceAll(".", "\\.")}(\\?\\.|\\.)focus\\b`).test(src));
+}
+
 describe("MEH-3093 — modal dialog contract", () => {
+  it("the focus goes back to what was pressed, not to document.activeElement (MEH-4467)", () => {
+    // the shapes useDialogFocus.js, ProducerHeader.jsx and clipboard.js had
+    expect(openersFromActiveElement("const trigger = document.activeElement;\ntrigger.focus();")).toEqual(["trigger"]);
+    expect(openersFromActiveElement("a.current = document.activeElement;\na.current?.focus?.();")).toEqual(["a.current"]);
+    expect(openersFromActiveElement("const p = /** @type {any} */ (document.activeElement);\np?.focus();")).toEqual(["p"]);
+    // read, not kept to focus later
+    expect(openersFromActiveElement("const active = document.activeElement;\nif (active) el.focus();")).toEqual([]);
+    const files = ["app", "components", "hooks", "lib"].flatMap((d) => walk(path.join(ROOT, d)));
+    expect(files.length, "corpus control").toBeGreaterThan(500);
+    const offenders = files.flatMap((f) => openersFromActiveElement(fs.readFileSync(f, "utf8")).map((n) => `${path.relative(ROOT, f)}: ${n}`));
+    expect(offenders).toEqual([]);
+  }, 60_000);
+
   it("self-test", () => {
     // anchored to the pre-MEH-3093 ReportButton.jsx dialog: named, no trap, no Escape
     expect(dialogIssues('const a = <div role="dialog" aria-modal="true" aria-labelledby="t" />;')).toEqual(["focus@1", "escape@1"]);
