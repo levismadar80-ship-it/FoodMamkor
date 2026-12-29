@@ -175,3 +175,6 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
     </div>
   );
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { LAYOUT as CHOICE_LAYOUTS };

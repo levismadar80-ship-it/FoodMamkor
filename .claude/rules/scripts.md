@@ -40,6 +40,7 @@ hand steps.
 | Try a changed review brief, checklist or model on past PRs and screenshots with a known answer | `python3 scripts/evals/reviewer_eval.py prepare <new dir> code` (or `visual`, a set, ids), then `answers` | one folder with a `brief.md` per case; steps and last result in [docs/evals/reviewer.md](../../docs/evals/reviewer.md) |
 | Check a business's photos before they go on a page (bars of a screen capture, small, blurry, dark, logo, repeats, a better first photo) | `python3 scripts/photos/check_photos.py <file or link>… --out DIR` or `--list photos.tsv` (`--fix` writes cut, lightened copies; uploads nothing) | per business: each photo's size and problems, and one sheet to look at |
 | Capture pages | before: `node scripts/qa/screens.mjs check [--routes /a,/b]`, then `node scripts/qa/discovery-sweep.mjs --stale`; own capture: `screens.mjs save <folder>`. After a sweep: `node scripts/qa/sweep-coverage.mjs <list>`; `gallery-site.mjs` | CURRENT with the file to open, or CAPTURE with the reason; after capture, only new or changed pictures; routes with no URL and no skip reason |
+| Open every story: contrast, focus, long words | `node ../scripts/qa/stories.mjs <storybook-static>` | each fault: story, what broke |
 
 ## The rules
 

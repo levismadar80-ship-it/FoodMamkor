@@ -60,3 +60,6 @@ export default function SectionHeading({ as: Tag = "h2", size = "page", classNam
 
 // ui/Heading asks the same question of its own className.
 export { COLOR as TEXT_COLOR };
+
+// The stories draw every key, so a new look shows up there by itself.
+export { SECTION_HEADING_ROLES };

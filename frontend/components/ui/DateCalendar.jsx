@@ -53,6 +53,8 @@ const ACCENT = /** @type {import("react").CSSProperties} */ ({
   "--rdp-day_button-height": "44px",
   "--rdp-day_button-width": DAY_WIDTH,
   "--rdp-day-width": DAY_WIDTH,
+  // Letters at 200% on a 320px phone: without a ceiling the numbers of two days touch.
+  fontSize: "min(1em, 7vw)",
   "--rdp-nav_button-height": "44px",
   "--rdp-nav_button-width": "44px",
   "--rdp-today-color": "rgb(var(--color-primary))",

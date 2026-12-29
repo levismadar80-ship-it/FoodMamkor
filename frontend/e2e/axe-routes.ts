@@ -272,5 +272,4 @@ export const REDIRECTS: Record<string, { from?: string; to: string; role: Role }
 export const PREVIEW_PAGE = { route: "/producer/dashboard/preview", as: "state-pending-owner@example.com" };
 
 export const NOT_SCANNED: Record<string, string> = {
-  "/dev/components": "a developer catalogue that opens only under next dev; every built site answers 404",
 };

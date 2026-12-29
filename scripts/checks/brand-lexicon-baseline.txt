@@ -132,7 +132,6 @@ backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
-frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
 frontend/messages/he.json	email-term	אימייל
 frontend/messages/he.json	email-term	אימייל
 frontend/messages/he.json	licensed-term	מורשה

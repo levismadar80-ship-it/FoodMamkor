@@ -69,3 +69,6 @@ export default function Badge({
 
   return tooltip ? <Tooltip content={tooltip}>{pill}</Tooltip> : pill;
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { VARIANT_CLASSES as BADGE_VARIANTS, SIZE_CLASSES as BADGE_SIZES };

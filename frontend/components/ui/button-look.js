@@ -55,3 +55,6 @@ export function buttonLook(variant = "primary", size = "md") {
     SIZE_CLASSES[size] || SIZE_CLASSES.md,
   ].join(" ");
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { VARIANT_CLASSES as BUTTON_VARIANTS, SIZE_CLASSES as BUTTON_SIZES };

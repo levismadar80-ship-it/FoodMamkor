@@ -98,7 +98,7 @@ function OfferPrice({ price, priceTestId, worth, worthNote, worthTestId, unit, s
   if (price === null || price === undefined) return null;
   return (
     <div>
-      <p className="flex items-baseline gap-2">
+      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-headline-md text-2xl font-bold text-text leading-none numeric" data-testid={priceTestId}>
           {price}
         </span>

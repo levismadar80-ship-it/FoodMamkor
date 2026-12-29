@@ -1483,6 +1483,15 @@ jobs:
           DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
           DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
 
+      # The shared parts in every state, also the ones no page shows today.
+      - name: Open every story
+        timeout-minutes: 30
+        if: ${{ !cancelled() && steps.forms.outcome != 'skipped' }}
+        working-directory: frontend
+        run: npm run storybook:build && node ../scripts/qa/stories.mjs storybook-static
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:1
+
       # Without EVERY_FORM the spec holds only its self-tests and would read as a
       # pass. With it there are more tests than listed forms (the self-tests).
       - name: Every form was sent

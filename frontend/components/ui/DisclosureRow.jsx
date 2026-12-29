@@ -67,3 +67,6 @@ export default function DisclosureRow({ label, sub, children, look = "list", tes
     </details>
   );
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { LOOK as DISCLOSURE_LOOKS };

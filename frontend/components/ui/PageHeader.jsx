@@ -41,7 +41,7 @@ export default function PageHeader({ back = null, title, description, action, li
             the action, the action goes under it. A fixed minimum cut words in
             half («worksh / ops», MEH-4467). */}
         <PageTitle kind="tool" className="flex-1 min-w-min max-w-full ![overflow-wrap:break-word]">{title}</PageTitle>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="shrink-0 max-w-full">{action}</div> : null}
       </div>
       {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}
       {links ? <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">{links}</div> : null}

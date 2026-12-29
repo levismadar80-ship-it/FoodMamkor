@@ -223,7 +223,6 @@ export const ROUTE_NAMESPACES = {
   "help": ["group_buys", "help", "join", "rescue"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
-  "dev/components": ["common", "group_buys", "process", "rescue", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
   "dev/viewport-home": [
     "badges",

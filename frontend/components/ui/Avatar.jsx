@@ -109,3 +109,6 @@ export default function Avatar({
     </span>
   );
 }
+
+// The stories draw every key, so a new look shows up there by itself.
+export { TONES as AVATAR_TONES };

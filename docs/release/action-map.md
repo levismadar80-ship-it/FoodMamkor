@@ -821,7 +821,6 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/contact` | `frontend/e2e/flows/69-send-once-and-offline.spec.ts:100` | `frontend/__tests__/NoindexPageMetadata.test.js:47` | covered |
 | `/delivery-waitlist/host-confirm` | GAP | `frontend/__tests__/title-pattern.test.js:190` | covered |
 | `/delivery-waitlist/unsubscribe` | GAP | `frontend/__tests__/title-pattern.test.js:186` | covered |
-| `/dev/components` | GAP | GAP | GAP |
 | `/dev/viewport` | GAP | GAP | GAP |
 | `/dev/viewport-home` | GAP | GAP | GAP |
 | `/draft-preview/[token]` | GAP | `frontend/__tests__/DraftPreviewLinkMetadata.test.js:30` | covered |

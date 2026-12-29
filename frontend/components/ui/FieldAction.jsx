@@ -84,7 +84,7 @@ const FieldAction = forwardRef(function FieldAction(
           <X size={16} aria-hidden="true" />
         </IconButton>
       ) : null}
-      <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 ${look.buttonFocus}`}>{action}</Button>
+      <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 max-w-[60%] ${look.buttonFocus}`}>{action}</Button>
     </div>
   );
 });
