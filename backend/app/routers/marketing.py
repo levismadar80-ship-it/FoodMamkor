@@ -490,6 +490,7 @@ def submit_contact(
         name=data.name.strip(),
         email=canonical_email(data.email),
         message=stored_message,
+        source="contact",
     )
     db.add(msg)
     db.commit()

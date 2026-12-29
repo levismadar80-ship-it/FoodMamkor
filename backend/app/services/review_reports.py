@@ -16,11 +16,13 @@ from __future__ import annotations
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
+from datetime import datetime
 from html import escape as html_escape
 from threading import Lock
 
 from app.services.email_branding import BRAND, CARD_BORDER, MUTED, TEXT
 from app.services.email_layout import frame
+from app.utils.clock import ISRAEL_TZ
 
 # The reason labels the reporter saw (messages he.json reviews.report.*).
 REASON_LABELS: dict[str, str] = {
@@ -66,6 +68,17 @@ def is_repeat(ip: str, review_id: str, now: float | None = None) -> bool:
 def reset_for_tests() -> None:
     with _lock:
         _seen.clear()
+
+
+def inbox_text(
+    reason: str, details: str | None, stars: int, written: datetime | None
+) -> str:
+    """The report as the admin screen «פניות» shows it."""
+    day = f", {written.astimezone(ISRAEL_TZ):%d/%m/%Y}" if written else ""
+    lines = [f"סיבה: {REASON_LABELS[reason]}", f"הביקורת: {stars}★{day}"]
+    if details:
+        lines.append(f"פרטים: {details}")
+    return "\n".join(lines)
 
 
 @dataclass(frozen=True)

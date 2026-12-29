@@ -1305,7 +1305,8 @@ holiday_campaigns      (id uuid PK, holiday_key varchar(30), subject varchar(120
                         sent_at, recipients_count, created_at)  -- MEH-4210; admin-only, nothing sends before approve
 holiday_hours_reminders (producer_id PK FK→producers CASCADE, season varchar(20), sent_at, opted_out_at,
                         created_at, updated_at)  -- MEH-4568: pre-holiday hours reminder, one row per business; opted_out_at = no more reminders
-contact_messages       (id, name, email, message text, created_at)
+contact_messages       (id, name, email, message text, created_at, source 'contact'|'wrong_info'|'review_report'|'new_link' nullable,
+                        producer_id FK→producers SET NULL nullable, answered_at nullable)  -- MEH-4467: /admin/requests; source NULL = before the screen; a report's row has no name or email
 admin_settings         (key text PK, value text)
 static_pages           (slug text PK, title, body, updated_at)
 retired_slugs          (slug varchar(100) PK, producer_id uuid FK→producers SET NULL nullable,
@@ -3199,6 +3200,14 @@ POST   /admin/producers/{producer_id}/kashrut  admin — MEH-3081: body {badge_c
                                                ADR-036). 201 + the row.
                                                409 kashrut_needs_rabbinate as in approve (MEH-4467).
                                                POST /upload/kashrut-cert accepts an admin with no business (her folder).
+GET    /admin/requests?state=waiting|answered   admin — MEH-4467, screen «פניות»: contact_messages with a source, and
+                                               inbound_messages grouped by phone (taps, reactions and «הסר» left out; from
+                                               29/12/2026): [{ids, source, name, email, phone, text, producer_id,
+                                               producer_name, sent_at, answered_at}]. Waiting oldest first, ≤200 of each
+                                               kind; answered ≤50. 60/minute. services/request_inbox.py.
+POST   /admin/requests/answered                admin — {source, ids[1..500], answered}: sets answered_at / human_replied;
+                                               answered=false takes it back. 204; none of the ids there → 404
+                                               admin_request_gone. 120/minute.
 GET    /admin/product-stamps                   admin — MEH-4254: product package stamps waiting for review
                                                (packaging_stamp_status='pending', drafts excluded, ≤200):
                                                [{product_id, product_name, producer_id, producer_name, supervisor,
@@ -3524,7 +3533,8 @@ POST /admin/reports/{report_id}/dismiss    admin — status→dismissed + resolv
 ```
 POST /reports/producer-info    🌐 public, rate-limited 5/day/IP — visitor reports wrong info on a producer page.
                                Body {producer_slug, message(1..1000), reporter_email?}. Resolves producer by slug
-                               OR uuid id (else 404). Emails admin (RTL HTML, message escaped); NO DB persist. 204.
+                               OR uuid id (else 404). Emails admin (RTL HTML, message escaped) and keeps a contact_messages row
+                               (source wrong_info) without the reply address (MEH-4467). 204.
                                MEH-1443. Distinct from the DB-backed abuse reports above.
 POST /reports/review           🌐 public (optional auth), rate-limited 5/day/IP — MEH-3260 «דיווח על ביקורת».
                                Body {producer_slug, review_id, reason: fake|abusive|personal|irrelevant|other,
@@ -3533,7 +3543,8 @@ POST /reports/review           🌐 public (optional auth), rate-limited 5/day/I
                                «מהמקור - דיווח על ביקורת: {business}», reason, «מי דיווחה: אורחת / משתמשת רשומה /
                                בעלת העסק», the review text, the review id, a link to /admin/reviews. Same IP + same
                                review within 24 h → 204, no second email; the first report wins even if the reason
-                               changed (in-memory, capped at 5,000 keys). NO DB row, no
+                               changed (in-memory, capped at 5,000 keys). A contact_messages row (source
+                               review_report: reason, stars, day, details; no address, no review text), no
                                automatic action. 204.
 ```
 

@@ -17,7 +17,9 @@ from sqlalchemy import CheckConstraint, event
 from app.database import Base
 from app.main import app
 from app.models import (
+    ContactMessage,
     Experience,
+    InboundMessage,
     OutreachLead,
     ProducerReview,
     Product,
@@ -226,6 +228,18 @@ def _report(db, p):
     return _add(db, row), {"status": "resolved"}
 
 
+def _form(db, p):
+    row = ContactMessage(
+        name="", email="", message="x", source="wrong_info", producer_id=p.id
+    )
+    return _add(db, row), {"answered_at": utc_now()}
+
+
+def _whatsapp(db, _p):
+    row = InboundMessage(from_phone="972501234567", body="שאלה")
+    return _add(db, row), {"human_replied": True}
+
+
 def _kashrut(db, p):
     row = KashrutBadgeRequest(
         producer_id=p.id,
@@ -344,6 +358,8 @@ def _thanks(db, _p):
 
 ROWS = {
     "open_reports": _report,
+    "requests_awaiting_answer": _form,
+    "whatsapp_awaiting_answer": _whatsapp,
     "pending_kashrut_requests": _kashrut,
     "pending_packaging_stamps": _stamp,
     "pending_category_requests": _category,

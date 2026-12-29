@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-113 tables, 1477 columns.
+113 tables, 1480 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -45,7 +45,7 @@
 | `categories` | 8 | — |
 | `category_requests` | 9 | producers |
 | `cities` | 6 | — |
-| `contact_messages` | 6 | — |
+| `contact_messages` | 9 | producers |
 | `delivery_areas` | 15 | producers |
 | `delivery_waitlist` | 13 | producers, users |
 | `email_events` | 10 | users |
@@ -722,11 +722,19 @@
 | `email` | `VARCHAR(200)` | NOT NULL |  |  | ugc |
 | `message` | `TEXT` | NOT NULL |  |  | ugc |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+| `source` | `VARCHAR(20)` | yes |  |  | not-personal |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | ugc |
+| `answered_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
 
 **CHECK**
 
 - `ck_contact_messages_message_len`: `char_length(message) <= 5100`
+- `ck_contact_messages_source`: `source IN ('contact', 'wrong_info', 'review_report', 'new_link')`
+
+**Indexes**
+
+- `ix_contact_messages_producer_id` (producer_id)
 
 ### `delivery_areas`
 

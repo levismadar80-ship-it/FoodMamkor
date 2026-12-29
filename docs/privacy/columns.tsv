@@ -199,11 +199,14 @@ cities.lat	not-personal	list of towns
 cities.lng	not-personal	list of towns
 cities.name_he	not-personal	list of towns
 cities.updated_at	not-personal	list of towns
+contact_messages.answered_at	not-personal	when the admin marked the message as answered
 contact_messages.created_at	ugc	a message sent through the contact form
 contact_messages.email	ugc	a message sent through the contact form
 contact_messages.id	ugc	a message sent through the contact form
 contact_messages.message	ugc	a message sent through the contact form
 contact_messages.name	ugc	a message sent through the contact form
+contact_messages.producer_id	ugc	the business a report or a request for a link is about
+contact_messages.source	not-personal	which form the message came from
 contact_messages.updated_at	ugc	a message sent through the contact form
 delivery_areas.city	business	where a business delivers
 delivery_areas.delivery_day	business	where a business delivers

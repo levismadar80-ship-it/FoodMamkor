@@ -48,9 +48,7 @@ class Request:
 NEXT_MORNING = "the count in the next morning's digest"
 ANSWERED_BY_HAND = "a person writes back from the mailbox"
 OTHER_THREAD = "approved by Sapir 29/12, built in «Find what's missing across the site»"
-NOT_STORED = Gap(
-    "an email and no row, so nothing can say it is still open; a table needs Sapir's OK"
-)
+INBOX = "requests_awaiting_answer"
 
 REQUESTS: dict[str, Request] = {
     # --- from a business ------------------------------------------------------
@@ -82,7 +80,7 @@ REQUESTS: dict[str, Request] = {
     "new category": Request(
         "POST /category-requests", "digest", Gap(OTHER_THREAD), Gap(OTHER_THREAD), "pending_category_requests"),
     "a new link to claim a page": Request(
-        "POST /producer-claim/new-link-request", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, NOT_STORED),
+        "POST /producer-claim/new-link-request", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, INBOX),
     "page approval": Request(
         "POST /producers/me/submit-for-review", "email", "email", "email",
         No("find_overdue lists them by name; the thread «Check every step of business joining» owns it")),
@@ -99,19 +97,17 @@ REQUESTS: dict[str, Request] = {
         "POST /producers/{producer_id}/report", "email", Gap("the reporter hears nothing when it is closed"),
         Gap("the reporter hears nothing when it is dismissed"), "open_reports"),
     "wrong details on a page": Request(
-        "POST /reports/producer-info", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, NOT_STORED),
+        "POST /reports/producer-info", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, INBOX),
     "report a review": Request(
-        "POST /reports/review", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, NOT_STORED),
+        "POST /reports/review", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, INBOX),
     "contact form": Request(
-        "POST /contact", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND,
-        Gap("the row has no «answered» field; a column needs Sapir's OK")),
+        "POST /contact", "email", ANSWERED_BY_HAND, ANSWERED_BY_HAND, INBOX),
     "a hidden review, rewritten": Request(
         "POST /producers/{producer_id}/reviews", NEXT_MORNING,
         No("the review is on the page again"), Gap(OTHER_THREAD), "hidden_reviews_edited"),
     "a WhatsApp message to the site's number": Request(
         "POST /webhook/whatsapp",
-        Gap("stored, answered automatically with «ונחזור אליכם בהקדם», and no screen or email shows it"),
-        Gap("nobody sees it"), Gap("nobody sees it"), Gap("human_replied is never written")),
+        NEXT_MORNING, ANSWERED_BY_HAND, ANSWERED_BY_HAND, "whatsapp_awaiting_answer"),
 }  # fmt: skip
 
 # Every column of the database that can hold «waiting», which no queue of
@@ -210,5 +206,8 @@ PROMISES: dict[str, str | No] = {
         "sent by the site itself when the area opens"
     ),
     "registration.cta.interest_note": No("sent by the site itself when a date opens"),
+    "admin.requests.hint": No("read by the admin, on the screen of the requests"),
+    "admin.requests.mark": No("the admin's own button"),
+    "admin.help.topics.requests.steps.2": No("read by the admin"),
     "order_status.waiting": No("the business answers, see order_message_register.py"),
 }

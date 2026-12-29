@@ -482,7 +482,12 @@ def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> Non
         canonical = canonical_il_msisdn(message.get("from"))
         if canonical is None:
             return
-        order_destination_verify.match_inbound(db, canonical, str(body))
+        if order_destination_verify.match_inbound(db, canonical, str(body)):
+            # The site answered it, so it does not wait on the screen «פניות».
+            db.query(InboundMessage).filter(
+                InboundMessage.meta_message_id == message.get("id")
+            ).update({InboundMessage.human_replied: True})
+            db.commit()
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] order destination verify failed: %s", exc)

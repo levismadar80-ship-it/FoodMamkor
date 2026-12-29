@@ -1010,7 +1010,8 @@
       "order_move_not_possible": "This can't be done at the order's current stage",
       "order_move_not_allowed": "You don't have permission to do this on the order",
       "restock_in_stock": "The product is in stock, and you can order it now",
-      "restock_cap": "You already asked for updates on {max} products, which is the maximum. To add a product, cancel an update for a different one."
+      "restock_cap": "You already asked for updates on {max} products, which is the maximum. To add a product, cancel an update for a different one.",
+      "admin_request_gone": "This message no longer exists. Refresh the page."
     },
     "contact": "Contact us"
   },
@@ -2907,6 +2908,7 @@
         "reviews": "Reviews",
         "kashrut": "Certificates",
         "reports": "Reports",
+        "requests": "Messages to us",
         "category_requests": "Category requests",
         "whatsapp_failures": "Undelivered messages",
         "analytics": "Analytics",
@@ -4029,6 +4031,33 @@
       "suspended_toast": "Business paused and reports closed",
       "dismissed_toast": "Reports closed"
     },
+    "requests": {
+      "hint": "Reply by email or WhatsApp, then press “Mark as answered”. Anything not marked shows up again in every morning summary.",
+      "view_label": "What to show",
+      "view_waiting": "Waiting for a reply",
+      "view_answered": "Answered",
+      "source": {
+        "contact": "Contact form",
+        "wrong_info": "Wrong business details",
+        "review_report": "Reported review",
+        "new_link": "Request for a new link",
+        "whatsapp": "WhatsApp message"
+      },
+      "new_link_text": "The link sent to the business no longer works, and they ask for a new one.",
+      "reply_in_mail": "If they left an email address, it is in the message you got by email.",
+      "business_gone": "The business was deleted from the site",
+      "not_text": "They sent a file (a photo, a recording or a document). It is not kept on the site.",
+      "reply_mail": "Reply by email",
+      "reply_whatsapp": "Reply on WhatsApp",
+      "mark": "Mark as answered",
+      "unmark": "Undo the mark",
+      "marked_toast": "Marked as answered",
+      "unmarked_toast": "Back on the list",
+      "empty": "No messages waiting for a reply",
+      "empty_answered": "No answered messages yet",
+      "load_error": "The messages could not be loaded",
+      "update_error": "We could not update the message. Try again."
+    },
     "reviews": {
       "title": "Reviews",
       "tooltip": "Claude automatically reviewed the content. 'Changes required' = Claude flagged an issue but didn't block. 'Pending' = passed pre-check, awaiting your manual approval.",
@@ -4808,6 +4837,14 @@
             "Each card is one business with the reports about it. A business reported by 3 people with an account is marked in red. Reports without an account do not count.",
             "Read the reports.",
             "A real problem: “Suspend business”. Unfounded: “Ignore”, which closes all its reports."
+          ]
+        },
+        "requests": {
+          "q": "How do I answer a message?",
+          "steps": [
+            "This is what people wrote to us: the contact form, wrong details, a reported review, a request for a new link, and WhatsApp messages to the site’s number.",
+            "Reply by email or WhatsApp. For a report, the reply address is in the message you got by email.",
+            "Press “Mark as answered”. Until then the message is counted in the morning summary every day."
           ]
         },
         "kashrut": {
@@ -7377,7 +7414,7 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. Messages sent to us through the contact form or on WhatsApp are deleted from the site's database after one year. A message from the form also reaches us by email, and the email copy is not deleted automatically. A request to stop receiving WhatsApp messages is kept after that year too, so that we keep honoring it. The record of WhatsApp messages we sent is deleted after 30 days. Search words typed on the site are deleted from the site's database after 90 days. For searches made until the end of December 2026 by visitors who agreed to analytics cookies, the search words were also sent to the measurement tools PostHog and Microsoft Clarity, as part of the page address. What was sent to them is deleted there after about a year. We also keep a monthly count for each business: which search words showed it and how many times, with no detail about who searched. That count stays after the 90 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. The following details are deleted automatically too. In an order placed without an account, the name, phone, address and notes are deleted two years after the order ended, and the products, the city and the amount are kept. If you asked us to tell you when a business starts delivering to your city, the email and city are deleted 30 days after we sent you the update, and a year after the request at the latest. If you also offered to host a pickup point, the email and city are kept for a year from the request, even if we already sent you the update. The details of a business that did not join are deleted two years after we last updated them, except for a business that asked us not to contact it again: its details are kept so that we remember the request. Unsubscribed from our emails? The address and the date you agreed are kept for 7 years, only as proof. When an account is deleted, the data that identifies you is deleted at once from the live system, except for what is written here. It can remain in backups for up to 30 days, and is then deleted from there too. Messages already sent to a business stay with it. A sign-up for an event or a workshop (name, phone and email) also stays after the account is deleted, so that the organizers know who is coming. It is deleted 30 days after the date of the event or workshop. For a workshop by arrangement it is deleted 180 days after you left the details. {billing} Another exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. The same goes for orders: if any were marked as no-shows in the last 90 days, only a hashed identifier of the phone number and the no-show dates are kept, for the same reason. They are deleted automatically within 90 days. If you did not confirm the email address of the account, we cannot know that it is yours. So what was given to us with this address is not deleted together with the account. For example, a message sent through the contact form is deleted after one year, and a sign-up for email updates stays until it is cancelled. If you confirm the address before deleting the account, these are deleted too. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know.",
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. Messages sent to us through the contact form, in a report about wrong details or about a review, or on WhatsApp are deleted from the site's database after one year. A message from the form also reaches us by email, and the email copy is not deleted automatically. A request to stop receiving WhatsApp messages is kept after that year too, so that we keep honoring it. The record of WhatsApp messages we sent is deleted after 30 days. Search words typed on the site are deleted from the site's database after 90 days. For searches made until the end of December 2026 by visitors who agreed to analytics cookies, the search words were also sent to the measurement tools PostHog and Microsoft Clarity, as part of the page address. What was sent to them is deleted there after about a year. We also keep a monthly count for each business: which search words showed it and how many times, with no detail about who searched. That count stays after the 90 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. The following details are deleted automatically too. In an order placed without an account, the name, phone, address and notes are deleted two years after the order ended, and the products, the city and the amount are kept. If you asked us to tell you when a business starts delivering to your city, the email and city are deleted 30 days after we sent you the update, and a year after the request at the latest. If you also offered to host a pickup point, the email and city are kept for a year from the request, even if we already sent you the update. The details of a business that did not join are deleted two years after we last updated them, except for a business that asked us not to contact it again: its details are kept so that we remember the request. Unsubscribed from our emails? The address and the date you agreed are kept for 7 years, only as proof. When an account is deleted, the data that identifies you is deleted at once from the live system, except for what is written here. It can remain in backups for up to 30 days, and is then deleted from there too. Messages already sent to a business stay with it. A sign-up for an event or a workshop (name, phone and email) also stays after the account is deleted, so that the organizers know who is coming. It is deleted 30 days after the date of the event or workshop. For a workshop by arrangement it is deleted 180 days after you left the details. {billing} Another exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. The same goes for orders: if any were marked as no-shows in the last 90 days, only a hashed identifier of the phone number and the no-show dates are kept, for the same reason. They are deleted automatically within 90 days. If you did not confirm the email address of the account, we cannot know that it is yours. So what was given to us with this address is not deleted together with the account. For example, a message sent through the contact form is deleted after one year, and a sign-up for email updates stays until it is cancelled. If you confirm the address before deleting the account, these are deleted too. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know.",
         "billing": "Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires.",
         "billing_receipts": "Billing records of the business, including the registered name and the email for receipts, are kept after the account is deleted, for at least seven years from the end of the tax year, as the law requires."
       },

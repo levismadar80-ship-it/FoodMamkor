@@ -20,6 +20,7 @@ from app.routers import (
     admin_product_stamps,  # MEH-4254
     admin_product_organize,
     admin_recipes,
+    admin_requests,  # MEH-4467
     admin_review_link,
     admin_test_business,
     admin_whatsapp,
@@ -339,6 +340,7 @@ def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
     """Kept together so register_routers stays under the statement cap
     (PLR0915); order is unchanged: kashrut where it was, campaigns after."""
     app.include_router(admin_kashrut.router)
+    app.include_router(admin_requests.router)  # MEH-4467
     # MEH-4210: holiday email campaigns (admin writes, approves, cancels).
     app.include_router(admin_holiday_campaigns.router)
     app.include_router(newsletter_one_click.router)  # MEH-4210 one-click

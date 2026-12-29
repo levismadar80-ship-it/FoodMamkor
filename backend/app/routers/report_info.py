@@ -1,11 +1,12 @@
 """
 Module:   report_info
 Purpose:  "מצאתן טעות בפרטים?" — let a visitor report wrong info on a
-          producer page. v1 emails the admin; no DB row, no auth (MEH-1443).
-Touches:  Resend (admin notification email). Reads producers by slug/id.
-Does NOT: persist reports — that is the DB-backed abuse-report flow in
-          routers/reports.py (Report table + admin queue). This router is
-          fire-and-forget email only.
+          producer page. Emails the admin and keeps a row for the screen
+          «פניות»; no auth (MEH-1443, MEH-4467).
+Touches:  Resend (admin notification email), contact_messages through
+          services/request_inbox.py. Reads producers by slug/id.
+Does NOT: store the reply address (it is only in the email, as /privacy says),
+          or write the abuse-report table (routers/reports.py).
 Related:  routers/reports.py:24 (abuse report, DB-persisted, auth'd),
           services/auth_emails.py:40-73 (RTL email skeleton mirrored here),
           schemas/schemas.py ProducerInfoReportCreate.
@@ -29,7 +30,7 @@ from app.database import get_db
 from app.models import Producer, ProducerReview, User
 from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.schemas import ProducerInfoReportCreate, ReviewReportCreate
-from app.services import review_reports
+from app.services import request_inbox, review_reports
 from app.services.email import send_email
 from app.services.human_check import require_human  # MEH-4467
 from app.services.email_layout import frame
@@ -117,6 +118,9 @@ def report_producer_info(
         test_cause=bool(producer.is_test),
         kind="admin_report",
     )
+    request_inbox.record(
+        db, "wrong_info", message=data.message, producer_id=producer.id
+    )
     return Response(status_code=204)
 
 
@@ -183,5 +187,14 @@ def report_review(
         reply_to=data.reporter_email,
         test_cause=bool(producer.is_test),
         kind="admin_report",
+    )
+    # Which review, without its text: the text goes when the review is deleted.
+    request_inbox.record(
+        db,
+        "review_report",
+        message=review_reports.inbox_text(
+            data.reason, data.details, int(review.stars), review.created_at
+        ),
+        producer_id=producer.id,
     )
     return Response(status_code=204)

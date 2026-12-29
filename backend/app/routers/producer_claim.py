@@ -100,6 +100,7 @@ from app.services.claim_phone_code import (  # MEH-4370
 from app.services.email import send_email
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.owner_products import clear_featured, product_count
+from app.services import request_inbox
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_risk import score_producer
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -488,6 +489,7 @@ def request_new_claim_link(
             test_cause=bool(producer.is_test),
             live=bool(producer.status == "approved"),
         )
+        request_inbox.record(db, "new_link", producer_id=producer.id)
     return ProducerClaimNewLinkOut(ok=True)
 
 

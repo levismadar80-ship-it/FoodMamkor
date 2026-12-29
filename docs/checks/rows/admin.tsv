@@ -46,3 +46,4 @@ state	תורים בניהול: שורות שאושרו, נדחו ובוטלו	lo
 state	נראות ב-AI: רצה עכשיו	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		התיקון בענף של מסכי הניהול
 state	נראות ב-AI: הסתיימה	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
 state	נראות ב-AI: נכשלה	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
+page	/admin/requests	look	2	unchecked					

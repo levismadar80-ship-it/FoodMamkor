@@ -7,10 +7,8 @@ Purpose:  The one list of what people sent to the site's team and is not
           a request used to be told once, or not at all, and nothing spoke
           again when the days promised to the sender passed.
 Touches:  read-only counts over the moderation queues.
-Does NOT: count businesses waiting for approval (admin_pending_reminder.py),
-          or what has no «answered» field to read: contact messages, and the
-          reports that are an email with no row (routers/report_info.py).
-          tests/request_register.py says where each of those stands.
+Does NOT: count businesses waiting for approval (admin_pending_reminder.py).
+          tests/request_register.py says where every request stands.
 Related:  services/admin_dashboard.py `_stats` · services/admin_digest.py ·
           frontend/app/[locale]/admin/queues.js (the screens).
 History:  refs MEH-4467 (creation, 29/12/2026: Sapir asked that every request
@@ -26,7 +24,9 @@ from sqlalchemy import and_, exists, func
 from sqlalchemy.orm import Session, aliased
 
 from app.models import (
+    ContactMessage,
     Experience,
+    InboundMessage,
     OutreachLead,
     Producer,
     ProducerReview,
@@ -40,6 +40,7 @@ from app.models.models import (
     ProducerNameChangeRequest,
     ProducerRecipe,
 )
+from app.services import request_inbox
 from app.services.owner_products import not_owner_removed
 
 
@@ -88,6 +89,21 @@ QUEUES: tuple[Queue, ...] = (
         Report.id,
         Report.status == "open",
         _real_business(Report.producer_id),
+    ),
+    # What a person answers by hand, on the screen «פניות».
+    Queue(
+        "requests_awaiting_answer",
+        "פניות",
+        ContactMessage.id,
+        request_inbox.form_waits,
+        _real_business(ContactMessage.producer_id),
+    ),
+    # People, not messages: the screen has one row per phone.
+    Queue(
+        "whatsapp_awaiting_answer",
+        "הודעות בוואטסאפ",
+        InboundMessage.from_phone.distinct(),
+        request_inbox.whatsapp_waits,
     ),
     Queue(
         "pending_kashrut_requests",

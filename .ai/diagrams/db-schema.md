@@ -1140,6 +1140,9 @@ erDiagram
         string email
         text message
         timestamp created_at
+        string source "contact, wrong_info, review_report, new_link; NULL before MEH-4467"
+        uuid producer_id FK
+        timestamp answered_at
     }
 
     admin_settings {

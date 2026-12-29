@@ -468,12 +468,24 @@ class NewsletterPastConsent(Base):
     )
 
 
+# The forms whose text reaches us by mail and is answered by hand (MEH-4467).
+CONTACT_SOURCES = ("contact", "wrong_info", "review_report", "new_link")
+
+
 class ContactMessage(UpdatedAt, Base):
+    """What a person wrote to the site's team through a form. The mail about it
+    is the notice; this row is what the admin marks as answered on
+    /admin/requests (services/request_inbox.py)."""
+
     __tablename__ = "contact_messages"
     # MEH-4443: 5000 typed + the stored «נושא: …» prefix (revision 87f92b7a76b5).
     __table_args__ = (
         CheckConstraint(
             "char_length(message) <= 5100", name="ck_contact_messages_message_len"
+        ),
+        CheckConstraint(
+            "source IN ({})".format(", ".join(f"'{s}'" for s in CONTACT_SOURCES)),
+            name="ck_contact_messages_source",
         ),
     )
 
@@ -482,6 +494,15 @@ class ContactMessage(UpdatedAt, Base):
     email = Column(String(200), nullable=False)
     message = Column(Text, nullable=False)
     created_at = Column(UtcDateTime, default=utc_now)
+    # NULL = from before the screen, so it is not listed there.
+    source = Column(String(20), nullable=True)
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    answered_at = Column(UtcDateTime, nullable=True)
 
 
 class ProducerReview(UpdatedAt, Base):

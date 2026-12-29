@@ -66,6 +66,7 @@ import {
   ListMyTestimonialsProducersMeTestimonialsGetResponse,
   UploadMyTestimonialProducersMeTestimonialsPostResponse,
   AdminTestimonialQueueAdminTestimonialsGetResponse,
+  ListRequestsAdminRequestsGetResponse,
   GetSavedIdsUsersMeSavedIdsGetResponse,
   GetSavedUsersMeSavedGetResponse,
   GetStatsStatsGetResponse,
@@ -161,6 +162,7 @@ export const ReviewInviteLinkSchema = /* @__PURE__ */ GetReviewInviteLinkProduce
 // MEH-4271: the owner's praise screenshots, with their review status.
 export const MyTestimonialsSchema = ListMyTestimonialsProducersMeTestimonialsGetResponse;
 export const MyTestimonialSchema = UploadMyTestimonialProducersMeTestimonialsPostResponse;
+export const AdminRequestsSchema = ListRequestsAdminRequestsGetResponse;
 export const AdminTestimonialQueueSchema = AdminTestimonialQueueAdminTestimonialsGetResponse;
 // ReviewOut carries `user_name`; the share card must never print it, and
 // ApiResponsesNoFieldLists.test.js holds the card to that.

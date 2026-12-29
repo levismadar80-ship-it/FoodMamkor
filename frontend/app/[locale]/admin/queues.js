@@ -2,6 +2,7 @@
 import {
   Bread,
   ChatCircleSlash,
+  EnvelopeSimple,
   Quotes,
   Seal,
   Tag,
@@ -28,6 +29,8 @@ export const QUEUES = [
   // Reports are the one secondary queue that stays visible at 0 — a user
   // report is a safety signal and the MEH-217 e2e card enumerates the tab.
   { href: "/admin/reports", key: "reports", Icon: Warning, stat: "open_reports", always: true },
+  // What a person answers by hand: forms, and WhatsApp to the site's number.
+  { href: "/admin/requests", key: "requests", Icon: EnvelopeSimple, stat: "requests_awaiting_answer", alsoStat: "whatsapp_awaiting_answer" },
   // The kashrut stamps printed on packages are answered on the same screen.
   { href: "/admin/kashrut", key: "kashrut", Icon: Seal, stat: "pending_kashrut_requests", alsoStat: "pending_packaging_stamps" },
   { href: "/admin/category-requests", key: "category_requests", Icon: Tag, stat: "pending_category_requests" },
