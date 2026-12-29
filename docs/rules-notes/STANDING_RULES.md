@@ -27,9 +27,7 @@
 - Posting: no other Chrome-driven Instagram actions (Meta restricted the account for "automation" on 22/11).
 - Reels need a cover frame (they open on an empty frame).
 
-## Events in the draft, before outreach (moved here 29/12/2026)
-
-So that the business approves its page and its event together, once.
+- 09/12 posting outside Metricool's quota: MEH-3324. 16/12 the brand post at 12:00: MEH-3327.
 
 ## The managed settings file proves nothing (moved here 29/12/2026)
 

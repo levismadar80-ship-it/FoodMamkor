@@ -236,8 +236,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   is started with an explicit `model`; moving it is her decision.
   `scripts/usage/thread_usage_report.py` prints the weekly per-thread report from
   the audit log, which is per account.
-- **The setup script of a cloud environment** (each account has its own; set it
-  once per account):
+- **The setup script of a cloud environment** (set it once per account):
   `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
   A session that finds no
   `/etc/claude-code/managed-settings.json` proposes the line itself with
@@ -273,7 +272,8 @@ The cross-cutting rules:
 - **Open the preview before every offer (01/12):** business name (not a
   person's), food/product main photo (no selfies), a description, no emoji,
   no «שכנות מבשלות מהבית» / «מהמטבח של השכן», no home street address, city + category set.
-- **Events go into the draft before outreach (02/12)**. Publishing only after written consent.
+- **Events go into the draft before outreach (02/12)**, so the business
+  approves page and event together. Publishing only after written consent.
 - **A business that asks for more:** do it, then send the claim link (draft)
   or dashboard link (owned page) and say they can edit it themselves (03/12).
 - **Never delete a business draft (02/12)**, even after a no. Hide it, mark
@@ -291,8 +291,8 @@ The cross-cutting rules:
   approves, then schedule; 1–2 posts a day, no delete/repost. When
   Metricool's monthly quota is spent (it renews on the 1st), the same
   approved post goes out through the Meta Graph API instead, still only
-  after her «כן» (Sapir 09/12, MEH-3324). The brand post about a new
-  business is the exception (Sapir 16/12, MEH-3327): she approves it on
+  after her «כן» (09/12). The brand post about a new
+  business is the exception (16/12): she approves it on
   /admin/social-posts and the site publishes it at 12:00 through the Meta
   Graph API, with no Claude in between. No
   Chrome-driven Instagram actions beyond approved DMs. Media goes in Drive folder
