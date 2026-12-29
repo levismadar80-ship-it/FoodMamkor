@@ -62,11 +62,11 @@ _MARK = r"✓\u2714\u2705•\u25AA|"
 # at a line break, or at a list mark. A dot after one letter is an initial («הרב
 # א. כהן»). Captured, so the gate puts back every separator it does not drop.
 _SENTENCE_SPLIT = re.compile(
-    r"((?<![\s(.][א-ת])[.!?]+(?:\s+|(?=[א-ת]))"
+    r"((?<![\s(.][א-ת])(?:(?<![.!?])|(?<=[\s(.][א-ת][.!?]))[.!?]++(?:\s+|(?=[א-ת]))"
     r"|\n+|(?<!\s)\s*[" + _MARK + r"]\s*)"
 )
 _CLAUSE_SPLIT = re.compile(r",|(?<![א-ת])אבל(?![א-ת])")
-_TRAILING_MARKS = re.compile(rf"[ \t{_MARK}]+\Z")
+_TRAILING_MARKS = re.compile(rf"(?<![ \t{_MARK}])[ \t{_MARK}]++\Z")
 _MIN_WORDS = 3
 _LEAD = (
     r"(?:(?:לצערנו|לצערי|כרגע|כיום|עדיין|עוד|בינתיים|אנחנו|אני|אנו|הכול|זה)[\s,]+){0,3}"

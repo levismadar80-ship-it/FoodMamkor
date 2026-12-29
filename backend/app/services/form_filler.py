@@ -229,7 +229,8 @@ def _free(field: dict[str, Any], unit: str, text: str) -> bool:
     30 ש"ח למבוגרים»): then 0 is not the price per participant."""
     said = any(w in text for w in field.get("zero_words", []))
     priced = re.search(
-        rf"[1-9]\d*\s*[-־]?\s*(?:{unit})(?![א-ת])|(?:{unit})\s*[1-9]", text
+        rf"(?<![0-9])0*+[1-9]\d*+\s*+(?:[-־]\s*+)?+(?:{unit})(?![א-ת])|(?:{unit})\s*[1-9]",
+        text,
     )
     return said and not priced
 
@@ -267,7 +268,7 @@ def _number_by(value: int, unit: str, source: str) -> bool:
     n = rf"(?<![\d.]){value}(?!\.?\d)"  # «250.» ends a sentence, «250.5» is another number
     return bool(
         # A whole unit word: «20 שח» but not «20 שחקנים».
-        re.search(rf"{n}\s*[-־]?\s*(?:{unit})(?![א-ת])", source)
+        re.search(rf"{n}\s*+(?:[-־]\s*+)?+(?:{unit})(?![א-ת])", source)
         or re.search(rf"(?:{unit})\s*{n}", source)
     )
 
