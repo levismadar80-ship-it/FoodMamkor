@@ -11,7 +11,8 @@ import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 import Page from "@/app/[locale]/admin/emails/page";
 import { forgetKeptDrafts } from "@/lib/use-kept-draft";
-import { isoToIsraelWallClock, israelWallClockToIso } from "@/lib/dates";
+import { israelWallClockToIso } from "@/lib/dates";
+import { isoToIsraelWallClock } from "@/lib/israel-wall-clock";
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
 const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));

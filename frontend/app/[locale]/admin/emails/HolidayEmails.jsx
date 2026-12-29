@@ -21,7 +21,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { isoToIsraelWallClock, israelWallClockToIso } from "@/lib/dates";
+import { israelWallClockToIso } from "@/lib/dates";
+import { isoToIsraelWallClock } from "@/lib/israel-wall-clock";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatEventDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
