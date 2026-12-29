@@ -286,6 +286,9 @@ REPORT_TARGETS = (
     ("event", "event_id", "events"),
     ("group_buy", "group_buy_id", "group_buys"),
 )
+# What a visitor chose when she reported a business (MEH-1266, 27/12). Must match
+# ck_report_category in revision c7e2a9f4d1b8.
+REPORT_CATEGORIES = ("food_safety", "misleading", "order", "other")
 REPORT_KINDS = ("business",) + tuple(k for k, _, _ in REPORT_TARGETS)
 
 
@@ -308,6 +311,10 @@ class Report(UpdatedAt, Base):
         ),
         # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
         CheckConstraint("char_length(reason) <= 500", name="ck_reports_reason_len"),
+        CheckConstraint(
+            "category IN (" + ", ".join(f"'{c}'" for c in REPORT_CATEGORIES) + ")",
+            name="ck_report_category",
+        ),
         Index(
             "uq_report_business",
             "reporter_id",
@@ -328,10 +335,12 @@ class Report(UpdatedAt, Base):
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # NULL = a visitor with no account (business reports only). Such a report
+    # never counts toward the 3+ flag or the public report_count.
     reporter_id = Column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True,  # MEH-4443 step C: FK index
     )
     producer_id = Column(
@@ -376,6 +385,8 @@ class Report(UpdatedAt, Base):
         nullable=True,
     )
     reason = Column(Text)
+    # NULL = an item report, or a report from before the dialog asked.
+    category = Column(String(20), nullable=True)
     created_at = Column(UtcDateTime, default=utc_now)
     # MEH-1266: report lifecycle. status ∈ {open, resolved, dismissed};
     # dashboard counters + /admin/reports filter on status == "open".
@@ -623,4 +634,6 @@ class SearchQuery(CreatedAt, UpdatedAt, Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     query = Column(Text, nullable=False)
     results_count = Column(Integer, nullable=False, default=0)
+    # MEH-4872: the town the search was filtered by; NULL = none was chosen.
+    city = Column(String(80), nullable=True)
     searched_at = Column(UtcDateTime, nullable=False, default=utc_now)

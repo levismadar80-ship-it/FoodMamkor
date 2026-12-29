@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { addressLine } from "@/lib/address-line";
+import { pickupPointLine } from "@/lib/pickup-point-name";
 import AddressSearch from "@/components/AddressSearch";
 import CitySearch from "@/components/CitySearch";
 import ChoiceDisclosure from "@/components/ui/ChoiceDisclosure";
@@ -33,9 +34,6 @@ const OTHER = "other";
  *   lat?: number | null, lng?: number | null, location_precision?: string | null }} SavedLocation
  * @typedef {{ location: string, city: string, lat: number | null, lng: number | null }} EventPlace
  */
-
-/** label · address · city, skipping what the row does not carry. @param {SavedLocation} loc */
-const describeLocation = (loc) => [loc.label, loc.address, loc.city].filter((part) => part && part.trim()).join(" · ");
 
 /**
  * What a saved point lends the event. MEH-4423: an «משוער» point is a private
@@ -166,7 +164,7 @@ export default function EventPlaceField({ state, value, onChange, error }) {
       key: loc.id,
       id: `saved-location-${loc.id}`,
       testId: `event-saved-location-${loc.id}`,
-      label: describeLocation(loc),
+      label: pickupPointLine(loc),
     })),
     { key: OTHER, id: "saved-location-other", testId: "event-saved-location-other", label: t("saved_location_other") },
   ];

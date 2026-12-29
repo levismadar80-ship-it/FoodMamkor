@@ -28,10 +28,12 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
 import { addressLine } from "@/lib/address-line";
 import { isolate } from "@/lib/bidi";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import { tokenFromHash } from "@/lib/buyer-order";
 import { telHref } from "@/lib/contact-method";
-import { addressNavLinks } from "@/lib/nav-links";
+import { deliveryNavLinks } from "@/lib/nav-links";
 import { groupDay } from "@/lib/order-day";
+import { giftPhoneText } from "@/lib/order-gift"; // MEH-4876
 import { readHandoverList } from "@/lib/order-handover";
 import { dayLabel, handoverOf, hhmm, localPhone, rangeEnds, shekelsText } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
@@ -67,8 +69,9 @@ function Items({ order }) {
 /** @param {{ order: any }} props */
 function Reach({ order }) {
   const t = useTranslations("order_handover");
+  const tGift = useTranslations("order_status.gift");
   const address = addressLine(order.delivery_address, order.delivery_city);
-  const links = addressNavLinks(order.delivery_address, order.delivery_city);
+  const links = deliveryNavLinks(order.delivery_address, order.delivery_city);
   return (
     <>
       {address && <p className="text-sm text-text" data-testid="handover-address">{isolate(address)}</p>}
@@ -76,8 +79,8 @@ function Reach({ order }) {
       {order.customer_phone && (
         <ExternalLink href={telHref(`+${order.customer_phone}`)} className="inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold text-primary focus-ring rounded-sm" data-testid="handover-call">
           <Phone size={16} aria-hidden="true" />
-          {t("call")}
-          <span dir="ltr">{localPhone(order.customer_phone)}</span>
+          {order.is_gift ? tGift("call") : t("call")}
+          <span dir="ltr">{order.is_gift ? giftPhoneText(order.customer_phone) : localPhone(order.customer_phone)}</span>
         </ExternalLink>
       )}
     </>
@@ -87,6 +90,7 @@ function Reach({ order }) {
 /** @param {{ order: any, pickup: boolean }} props */
 function HandoverRow({ order, pickup }) {
   const t = useTranslations("order_handover");
+  const tGift = useTranslations("order_status.gift");
   return (
     <li className="py-4 space-y-2" data-testid="handover-row">
       <div className="flex items-start justify-between gap-3">
@@ -103,7 +107,10 @@ function HandoverRow({ order, pickup }) {
       </div>
       <Items order={order} />
       {/* A paid order says so: silence would read as a missing sum. */}
-      {order.collect_agorot == null ? (
+      {/* MEH-4876: a gift is paid by whoever ordered it, never at the door. */}
+      {order.is_gift ? (
+        <p className="text-sm font-semibold text-text" data-testid="handover-gift">{tGift("driver")}</p>
+      ) : order.collect_agorot == null ? (
         <p className="text-sm text-fg-muted" data-testid="handover-paid">{t("paid")}</p>
       ) : (
         <p className="text-sm font-semibold text-text" data-testid="handover-collect">
@@ -129,7 +136,7 @@ function HandoverList({ list, busy, onRefresh }) {
     <div className="space-y-4" data-clarity-mask="true" data-testid="handover-list">
       <div>
         <PageTitle kind="tool">{t(pickup ? "heading_pickup" : "heading_delivery", { day })}</PageTitle>
-        <p className="text-sm text-fg-muted">{[list.business_name, list.place_label].filter(Boolean).map(isolate).join(" · ")}</p>
+        <p className="text-sm text-fg-muted">{[list.business_name, placeOnce(list.place_label)].filter(Boolean).map(isolate).join(" · ")}</p>
       </div>
       {orders.length === 0 ? (
         <p className="text-fg-muted" data-testid="handover-empty">{t("empty")}</p>

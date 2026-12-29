@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, within } from "@testing-library/react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles, GROUP_PHOTO } from "@/lib/home-categories";
 import { categoryGroupRow } from "@/lib/map-chips";
@@ -79,6 +79,22 @@ describe("HomeCategoryGrid — tiles for category results", () => {
     const cards = screen.getAllByRole("link");
     expect(cards).toHaveLength(tiles.length);
     expect(cards[1]).toHaveAttribute("href", `/producers?category=${tiles[1].key}`);
+  });
+
+  it("an unavailable category photo keeps its link and uses the existing category glyph; a new URL is tried", () => {
+    const hrefFor = (key) => `/producers?category=${key}`;
+    const props = { tiles: tiles.slice(0, 2), activeKeys: new Set(), hrefFor };
+    const { rerender } = render(<HomeCategoryGrid {...props} />);
+    const [first, second] = screen.getAllByTestId("home-category-card");
+    const photo = within(first).getByTestId("home-category-image");
+    fireEvent.error(photo);
+    expect(within(first).queryByTestId("home-category-image")).toBeNull();
+    expect(within(first).getByTestId("home-category-image-frame")).toHaveClass("aspect-square", "grid");
+    expect(first).toHaveAttribute("href", hrefFor(tiles[0].key));
+    expect(first).toHaveAccessibleName(tiles[0].label);
+    expect(within(second).getByTestId("home-category-image")).toBeInTheDocument();
+    rerender(<HomeCategoryGrid {...props} tiles={[{ ...tiles[0], image: tiles[1].image }, tiles[1]]} />);
+    expect(within(first).getByTestId("home-category-image")).toBeInTheDocument();
   });
 
   it("the current home group retains its visual ring", () => {

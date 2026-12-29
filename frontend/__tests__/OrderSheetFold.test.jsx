@@ -34,6 +34,18 @@ describe("OrderSheetFold", () => {
     expect(screen.getByText("השורות")).toBeVisible();
   });
 
+  it("a line with something to fix opens the lines, and they stay open once it is fixed", () => {
+    const view = (show) => (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSheetFold count={4} names={["א", "ב", "ג", "ד"]} fold show={show}><p>השורות</p></OrderSheetFold>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(view(true));
+    expect(screen.getByText("השורות")).toBeVisible();
+    rerender(view(false));
+    expect(screen.getByText("השורות")).toBeVisible();
+  });
+
   it("the owner's manual order is never folded", () => {
     show(8, false);
     expect(screen.queryByTestId("order-sheet-fold")).toBeNull();

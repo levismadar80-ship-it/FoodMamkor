@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.services.business_owner import owner_account
+from app.services.order_access import active_staff_row
 from app.services.producer_queries import business_not_found
 from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
@@ -598,6 +599,16 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
         raise HTTPException(
             status_code=403,
             detail="אי אפשר לכתוב ביקורת על בית עסק בבעלות החשבון הזה",
+        )
+    # MEH-4467: nor her order staff. The terms (11.2) say a review by someone
+    # with an interest in the business is not published.
+    staff = active_staff_row(db, user.id)
+    if staff is not None and str(staff.producer_id) == str(producer_id):
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "review_own_staff", "אי אפשר לכתוב ביקורת על בית עסק שאתם בצוות שלו"
+            ),
         )
 
     # Guard 2b (MEH-2076): a business owner cannot review a DIRECT competitor —

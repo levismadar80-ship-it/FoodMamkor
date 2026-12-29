@@ -184,7 +184,7 @@ export default function ManualOrderClient() {
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
   const [attempt, setAttempt] = useState(0);
-  const step = useMissingStep(producerId, attempt);
+  const { step } = useMissingStep(producerId, attempt);
   const [producer, setProducer] = useState(/** @type {any} */ (null));
   // The business read failed: the same «could not load» line as a failed menu.
   const [readFailed, setReadFailed] = useState(false);

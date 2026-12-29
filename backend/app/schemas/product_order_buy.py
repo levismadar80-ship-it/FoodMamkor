@@ -29,6 +29,12 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
+from app.schemas.product_order_gift import (  # MEH-4876
+    GIFT_NEEDS_DELIVERY_DETAIL,
+    GIFT_NO_REPEAT_DETAIL,
+    GiftIn,
+    GiftOut,
+)
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
@@ -157,6 +163,14 @@ class OrderCreateIn(BaseModel):
     # that sent her). A value the site does not know is dropped, never
     # refused: a stale or hand-typed link must not cost the business an order.
     channel: str | None = Field(default=None, max_length=20)
+    # MEH-3216: the total the form showed when it was sent. A price that
+    # changed since is refused with `order_price_changed`, never ordered in
+    # silence. Omitted by a form from before it: then nothing is compared.
+    expected_total_agorot: int | None = Field(default=None, ge=0)
+    # MEH-4876: the order is a gift for someone else.
+    gift: GiftIn | None = None
+    # MEH-4875: what to do when a product runs out; «remove» is the default.
+    runs_out: Literal["remove", "replace", "ask"] | None = None
 
     @field_validator("channel", mode="before")
     @classmethod
@@ -206,6 +220,12 @@ class OrderCreateIn(BaseModel):
             raise ValueError(DELIVERY_NEEDS_ADDRESS_DETAIL)
         if self.fulfilment == "shipping" and self.repeat_weekly:
             raise ValueError(SHIPPING_NO_REPEAT_DETAIL)
+        if self.gift is not None:
+            if self.fulfilment == "pickup":
+                raise ValueError(GIFT_NEEDS_DELIVERY_DETAIL)
+            # A repeat keeps the buyer's own details, not a recipient's.
+            if self.repeat_weekly:
+                raise ValueError(GIFT_NO_REPEAT_DETAIL)
         return self
 
 
@@ -247,6 +267,14 @@ class OrderQuoteOut(BaseModel):
     # MEH-4857: the total from which delivery or shipping is free, when
     # there is a fee to waive; the sheet shows how much is left to it.
     free_above_agorot: int | None = None
+    # MEH-3216: this server takes `expected_total_agorot` on the order. The
+    # order body forbids unknown fields and the site can go live before the
+    # server, so the form sends the field only after it read this.
+    # None by default: a `true` default would reach the generated client too,
+    # and stand in for the answer of a server that does not know the field.
+    takes_expected_total: bool | None = None
+    # «3 ב-100»: what the deals took off; subtotal_agorot is already after it.
+    deal_saving_agorot: int = 0
 
 
 class BuyerRefIn(BaseModel):
@@ -269,6 +297,8 @@ class BuyerReportIn(BuyerRefIn):
 
 
 class OrderLineOut(BaseModel):
+    # 26/12/2026: the line's id, which «עריכת ההזמנה» names to keep it.
+    id: UUID | None = None
     # MEH-3764: what «להזמין שוב» puts back in the cart. Null once the product
     # (or variant) was deleted — the line is then shown but cannot be re-added.
     product_id: UUID | None = None
@@ -280,12 +310,18 @@ class OrderLineOut(BaseModel):
     note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int
+    # «3 ב-100»: what the deal took off this line; it costs
+    # unit_price_agorot * qty - discount_agorot.
+    discount_agorot: int = 0
     price_unit: str
     price_is_estimate: bool
     contains_alcohol: bool
     # MEH-4518: the product's photo today (https only), null for a free line,
     # a product with no photo, or one deleted since.
     image_url: str | None = None
+    # MEH-4866: the product's «אחסון ותוקף» today, on the buyer's view of a
+    # handed order only; null everywhere else (the owner's views included).
+    storage_info: str | None = None
 
 
 class ProposalOut(BaseModel):
@@ -293,6 +329,13 @@ class ProposalOut(BaseModel):
     slot_end: datetime | None
     total_agorot: int | None
     note: str | None
+
+
+class LateFromOut(BaseModel):
+    """MEH-4035: the hand-over hour before the business said it runs late."""
+
+    start: datetime
+    end: datetime
 
 
 class _OrderOut(BaseModel):
@@ -306,6 +349,7 @@ class _OrderOut(BaseModel):
     time_coordinated: bool = False
     handover_start: datetime | None = None
     handover_end: datetime | None = None
+    late_from: LateFromOut | None = None  # MEH-4035
     items: list[OrderLineOut]
     estimated_total_agorot: int
     final_total_agorot: int | None
@@ -314,6 +358,8 @@ class _OrderOut(BaseModel):
     # MEH-4180: the pickup point or delivery zone, as it read at ordering.
     place_label: str | None = None
     customer_name: str
+    # MEH-4876: whom the gift is for; None = not a gift.
+    gift_recipient_name: str | None = None
     note: str | None
     proposal: ProposalOut | None
     created_at: datetime
@@ -326,6 +372,31 @@ class _OrderOut(BaseModel):
     inspiration_image_url: str | None = None
 
 
+class BuyerPunchCardOut(BaseModel):
+    """«כרטיסייה ללקוחות» as the customer sees it."""
+
+    stamps: int
+    needed: int
+    reward: str
+    # True: the gift is hers with the next order.
+    full: bool
+    # False: the business switched it off; no new stamps.
+    active: bool
+
+
+class OwnerPunchCardOut(BaseModel):
+    """The same card on the business's order card."""
+
+    stamps: int
+    needed: int
+    reward: str
+    # Set while a full card waits for its gift: the order to mark
+    # (POST …/{id}/punch-gift).
+    gift_order_id: UUID | None = None
+    # The newest order a gift was marked on: the only mark that can be undone.
+    last_gift_order_id: UUID | None = None
+
+
 class BuyerOrderOut(_OrderOut):
     producer_name: str
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
@@ -334,6 +405,9 @@ class BuyerOrderOut(_OrderOut):
     # approximate location, a pickup point by its name first (MEH-4186)
     # (services/product_order_views.pickup_address).
     pickup_address: str | None = None
+    # MEH-3593: the «הוראות איסוף» of that place; never for an approximate
+    # one (services/product_order_views._BuyerFacts.pickup_note).
+    pickup_note: str | None = None
     # An agreed (confirmed/ready) pickup at a still-published exact address;
     # display text is never a route.
     pickup_navigation_address: str | None = None
@@ -368,6 +442,11 @@ class BuyerOrderOut(_OrderOut):
     # the one she gave.
     answer_options: list[BuyerAnswer] = []
     buyer_answer: BuyerAnswer | None = None
+    # MEH-4867: she can send the business a private thank-you, or already did.
+    can_thank: bool = False
+    thanked: bool = False
+    # Her card at this business; None when it has none.
+    punch_card: BuyerPunchCardOut | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -391,6 +470,8 @@ class OrderMarginOut(BaseModel):
 class BusinessOrderOut(_OrderOut):
     customer_phone: str
     delivery_address: str | None
+    gift: GiftOut | None = None  # MEH-4876
+    runs_out: str | None = None  # MEH-4875; None = take it off
     age_declared: bool
     has_estimate: bool
     # MEH-4038: the business's private note. Business view only — never on
@@ -406,6 +487,8 @@ class BusinessOrderOut(_OrderOut):
     arrival_cant_at: datetime | None = None
     # MEH-3180: marked «לא הגיע», and the buyer says she came.
     buyer_says_came: bool = False
+    # MEH-4867: when the buyer sent a private thank-you; None = she did not.
+    thanked_at: datetime | None = None
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
@@ -418,6 +501,10 @@ class BusinessOrderOut(_OrderOut):
     # MEH-4769: her orders with this business marked «לא הגיעו» in the last
     # year. The business's own view only.
     customer_no_shows: int | None = None
+    # «כרטיסייה ללקוחות»: this customer's card here; None when there is none.
+    punch_card: OwnerPunchCardOut | None = None
+    # This order filled a card, and its gift was handed over then.
+    punch_gift_at: datetime | None = None
     # MEH-3962: the business's payment log on this order, oldest first, and
     # its sum. None on a shape that does not load it.
     payments: list[OrderPaymentOut] | None = None
@@ -469,6 +556,10 @@ class OrderHistoryEventOut(BaseModel):
     actor: str
     actor_name: str | None
     at: datetime
+    # Set only on a change of the order's lines, whose status stayed.
+    edit_note: str | None = None
+    # MEH-4035: that change was a later hour, not the products.
+    late: bool = False
 
 
 class OrderHistoryOut(BaseModel):
@@ -487,6 +578,7 @@ class CustomerMessageOut(BaseModel):
         "review_request",
         # MEH-4066: the buyer's «נשלחה» and «closed» emails.
         "received",
+        "confirmed_email",
         "closed_email",
         "ready_email",  # MEH-4113
         "ready",  # MEH-4113

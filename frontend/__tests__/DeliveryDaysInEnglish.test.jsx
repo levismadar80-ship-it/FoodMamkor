@@ -4,11 +4,12 @@
  * town of Shani. Every surface that prints it names it in the page's language.
  */
 import { describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "@/messages/en.json";
 import he from "@/messages/he.json";
 import DeliveryBlock from "@/components/DeliveryBlock";
+import PickupSchedule from "@/components/PickupSchedule";
 import { PlaceNamesContext } from "@/lib/place-names-context";
 import placeNames from "@/data/place-names-en.json";
 import { DELIVERY_DAYS, daysText, deliveryDayText } from "@/lib/delivery-days";
@@ -43,5 +44,18 @@ describe("delivery days in the page's language", () => {
     expect(grouped).toContain("Wednesday");
     expect(grouped).not.toMatch(/שני|רביעי/);
     expect(shown("he", two)).toContain("ימי שני");
+  });
+
+  it.each([
+    ["en", ["ראשון", "שני"], "Pickup on Sunday and Monday"],
+    ["en", ["שני", "חמישי"], "Pickup on Monday and Thursday"],
+    ["he", ["שני", "חמישי"], "שני וחמישי"],
+  ])("names a pickup point's days in %s: %s", (locale, days, text) => {
+    render(
+      <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : he} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{ pickup_days: days }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("pickup-days").textContent).toContain(text);
   });
 });

@@ -104,6 +104,22 @@ describe("NextDeliveryLine in DeliveryChecker (MEH-3485)", () => {
     expect(within(result).getByTestId("next-delivery").textContent).toBe(line("יום חמישי 26.11", "חיפה"));
   });
 
+  it("one day: said once, by the date; several days or no date keep the day line (Sapir 27/12)", () => {
+    const one = [{ city: "חיפה", delivery_day: "חמישי", min_order: 80 }];
+    const { unmount } = renderIn(<DeliveryChecker offersDelivery areas={one} producer={producer()} />);
+    pick("חיפה");
+    expect(screen.getByTestId("checker-day-min").textContent).not.toContain("חמישי");
+    expect(screen.getByTestId("next-delivery").textContent).toBe(line("יום חמישי 26.11", "חיפה"));
+    unmount();
+    const away = renderIn(<DeliveryChecker offersDelivery areas={one} producer={producer({ availability_state: "on_vacation" })} />);
+    pick("חיפה");
+    expect(screen.getByTestId("checker-day-min").textContent).toContain("חמישי");
+    away.unmount();
+    renderIn(<DeliveryChecker offersDelivery areas={areas} producer={producer()} />);
+    pick("חיפה");
+    expect(screen.getByTestId("checker-day-min").textContent).toBe("שני וחמישי");
+  });
+
   it("yes without a day, and no: no date", () => {
     renderIn(<DeliveryChecker offersDelivery areas={areas} producer={producer()} />);
     pick("עכו");

@@ -18,6 +18,8 @@ from datetime import datetime
 
 from app.market import MARKET  # MEH-4443
 from app.models.product_orders import ProductOrder
+from app.services import product_order_gift as gifts  # MEH-4876
+from app.services import product_order_runs_out as runs_out  # MEH-4875
 from app.services import whatsapp_templates as wt
 from app.services.product_order_copy import (
     BUSINESS_ITEMS_HEADING,
@@ -34,12 +36,12 @@ from app.services.product_order_copy import (
     NEW_ORDER_OPENING_BY,
     NEW_ORDER_SUBJECT,
     NEW_ORDER_SUMMARY,
+    FULFILMENT as _FULFILMENT,
     ORDER_NEWS,
     WAITING_SUBJECT,
     _no_links,  # noqa: PLC2701
 )
 from app.services.product_order_facts import (
-    _FULFILMENT,
     _day,
     _delivery_address_line,
     _ends,
@@ -93,6 +95,14 @@ def repeat_tag(orders: int) -> str:
     return f" (לקוח חוזר · {count})"
 
 
+def _who_lines(order: ProductOrder, customer: str) -> str:
+    """Who ordered; for a gift also whom to deliver it to (MEH-4876)."""
+    phone = _phone_text(order)
+    if gifts.is_gift(order):
+        return gifts.who_lines(order, customer, phone, _no_links)
+    return f"לקוח: {customer}\nטלפון: {phone}\n"
+
+
 def _custom_request(order: ProductOrder) -> Text:
     # MEH-4390: email in request words; WhatsApp on product_order_custom_v1
     # (approved by Meta 8/12/2026).
@@ -144,17 +154,18 @@ def new_order(order: ProductOrder, place: str | None, repeat: int) -> Text:
     note = _no_links(str(order.note or ""))  # security review: no button
     body = (
         f"{opening}\n"
-        f"לקוח: {customer}{repeat_tag(repeat)}\n"
+        + _who_lines(order, f"{customer}{repeat_tag(repeat)}")
         # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
         # order screen shows it, so the business can call or WhatsApp
         # her; an answer to the email reaches us, not her.
-        f"טלפון: {_phone_text(order)}\n"
-        f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
+        + f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
         f"אופן קבלה: {_fulfilment_text(order, place)}\n"
         f"{_delivery_address_line(order)}"
         f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
         f"לתשלום: {total} {MARKET.currency_symbol}\n"
+        + gifts.collect_line(order)
         + (f"הערת הלקוח: {note}\n" if note else "")
+        + runs_out.business_line(order)
         + f"\n{'לאישור או לדחייה' if pending else 'לפרטי ההזמנה'}: {link}"
     )
     # MEH-3296: confirmed on its own (the business's auto-confirm): nothing
@@ -191,7 +202,9 @@ def news(kind: str) -> BusinessText:
 
     def text(order: ProductOrder, _place: str | None, _repeat: int) -> Text:
         subject, body = ORDER_NEWS[kind]["custom" if order.is_custom else "order"]
-        customer, day = _no_links(_customer(order)), _day(order.slot_start)
+        # MEH-4867: «שנמסרה ב…» is the day it was handed, not the day planned.
+        at = order.handed_at if kind == "buyer_thanks" else None
+        customer, day = _no_links(_customer(order)), _day(at or order.slot_start)
         return _email_only(
             subject, body.format(customer=customer, day=day, link=business_link())
         )
@@ -209,11 +222,22 @@ def buyer_cant_come(order: ProductOrder, _place: str | None, _repeat: int) -> Te
     return _email_only(BUYER_CANT_COME_SUBJECT, body)
 
 
+def _nameless_details(order: ProductOrder) -> str:
+    """Items and sum for an order erased on account deletion (no phone left):
+    without them the business cannot tell which order to refund. DO NOT add
+    anything she typed here (product_order_privacy.erase_buyer_details)."""
+    if order.customer_phone:
+        return ""
+    total, unit = _to_pay(order), MARKET.currency_symbol
+    line = f"סה״כ: {shekels_text(total)} {unit}\n" if total else ""
+    return items_block(order, BUSINESS_ITEMS_HEADING) + line
+
+
 def buyer_cancelled(order: ProductOrder, _place: str | None, _repeat: int) -> Text:
     by = "על ידי צוות מהמקור" if cancelled_by_us(order) else "לבקשת הלקוח"
     body = (
         f"ההזמנה של {_no_links(_customer(order))} ל"
         f"{_day(order.slot_start)} {_hours_text(order)} "
-        f"בוטלה {by}.\nלפרטי ההזמנה: {business_link()}"
+        f"בוטלה {by}.\n{_nameless_details(order)}לפרטי ההזמנה: {business_link()}"
     )
     return _email_only(BUYER_CANCELLED_SUBJECT, body)

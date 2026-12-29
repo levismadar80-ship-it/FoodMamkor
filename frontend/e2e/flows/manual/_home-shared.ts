@@ -7,32 +7,16 @@ import { layoutSettled } from "../_layout-settled";
 import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
-// The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
-// allowJs, so each import is TS7016 — the same shape as
-// e2e/flows/manual/producers.spec.ts (chunk 5) and manual/map.spec.ts (chunk 6).
-// Suppressed per line, not globally.
-// @ts-expect-error TS7016 — generated zod module, no .d.ts (one line: a multi-line
-// import puts the specifier past the directive's reach, so it reads as unused)
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES, homeParamFor } from "../../../lib/filter-taxonomy.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { DELIVERY_DAYS } from "../../../lib/delivery-days.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { ORDER_DAY_KEYS } from "../../../lib/order-window-status.js";
-// @ts-expect-error TS7016 — JS data module, no .d.ts
 import { REGIONS } from "../../../data/regions.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CATEGORY_CARDS } from "../../../lib/home-categories.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { HOME_FIRST_PAGE } from "../../../lib/home-feed-budget.js";
 import { heAxisCopy } from "../_axis-label";
 
@@ -235,7 +219,7 @@ export const LOC_MODAL = he.modals.location;
 export const FRIDAY_HE = he.group_buys.friday_delivery;
 export const FRIDAY_EN = en.group_buys.friday_delivery;
 
-export type Axis = { key: string; label: string; subtext?: string | null; group?: string; scope?: string };
+export type Axis = { key: string; parent?: string; label: string; subtext?: string | null; group?: string; scope?: string };
 // MEH-2748: the taxonomy holds keys only; the Hebrew label/subtext are read from
 // the same he.json the app renders (`filter_axes.<key>`).
 export const AXES = Object.fromEntries(
@@ -638,7 +622,11 @@ export async function gotoWithFeed(
   return seen;
 }
 
-export const cards = (page: Page) => scope(page).getByTestId("producer-card");
+// The mocked feed's cards. «עכשיו בעונה» draws the same card, but the SERVER
+// reads its rows, past mockApi, so it is left out: it appears with three
+// businesses in season, and the seed has them since MEH-4878.
+export const cards = (page: Page) =>
+  scope(page).locator('[data-testid="producer-card"]:not([data-testid="home-seasonal-now"] *)');
 
 /**
  * MEH-3080: the sticky category chips (the /producers row). On home they show

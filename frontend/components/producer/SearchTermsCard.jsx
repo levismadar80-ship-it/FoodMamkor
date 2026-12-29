@@ -20,6 +20,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
+import { isDefaultLocale } from "@/i18n/languages";
 
 const Count = z.number().int().nonnegative();
 const Term = z.union([
@@ -76,7 +77,7 @@ export default function SearchTermsCard({ terms }) {
               <p className="text-xs text-fg-muted tabular-nums" data-testid="insights-search-terms-funnel">
                 {t("funnel", {
                   // English ICU formats the plural count itself; Hebrew interpolates it.
-                  shown: locale === "en" ? r.shown : fmt.format(r.shown),
+                  shown: isDefaultLocale(locale) ? fmt.format(r.shown) : r.shown,
                   clicked: fmt.format(r.clicked),
                   contacted: fmt.format(r.contacted),
                 })}

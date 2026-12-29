@@ -32,6 +32,14 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderItem,
 )
+from app.services.product_order_punch import (
+    Card,
+    PunchRules,
+    buyer_card,
+    cards as punch_cards,
+    owner_cards,
+    rules_by_business,
+)
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
 from app.services.product_order_actions import (
@@ -39,6 +47,7 @@ from app.services.product_order_actions import (
     cancel_until,
     cutoff_for,
 )
+from app.services.product_order_thanks import can_thank  # MEH-4867
 from app.services.product_order_buyer_answer import (  # MEH-3180
     answer_options,
     contests_no_show,
@@ -49,9 +58,10 @@ from app.services.product_order_paid import (
     is_owed,
     with_logged_payment,
 )
+from app.services.product_order_gift import gift_view  # MEH-4876
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
-from app.services.address_line import address_line  # MEH-3959
+from app.services.address_line import address_line, place_once  # MEH-3959
 from app.services import order_places  # MEH-4205
 from app.services.product_order_customers import (  # MEH-3962
     customer_no_show_counts,
@@ -101,6 +111,13 @@ def _line_image(line: Any) -> str | None:
     return url if isinstance(url, str) and url.startswith("https://") else None
 
 
+def _late_from(order: ProductOrder) -> dict[str, datetime] | None:
+    from app.services.product_order_late import late_from  # cycle
+
+    was = late_from(order)
+    return None if was is None else {"start": was[0], "end": was[1]}
+
+
 def _common(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
@@ -121,8 +138,11 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "time_coordinated": bool(order.time_coordinated),
         "handover_start": _aware(order.handover_start),  # type: ignore[arg-type]
         "handover_end": _aware(order.handover_end),  # type: ignore[arg-type]
+        # MEH-4035: the hour it was before the business said it runs late.
+        "late_from": _late_from(order),
         "items": [
             {
+                "id": line.id,  # 26/12: the line «עריכת ההזמנה» keeps
                 "product_id": line.product_id,  # MEH-3764
                 "variant_id": line.variant_id,
                 "name": line.name,
@@ -131,6 +151,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
                 "note": line.note,  # MEH-4073
                 "qty": line.qty,
                 "unit_price_agorot": line.unit_price_agorot,
+                "discount_agorot": int(line.discount_agorot or 0),  # «3 ב-100»
                 "price_unit": line.price_unit,
                 "price_is_estimate": line.price_is_estimate,
                 "contains_alcohol": line.contains_alcohol,
@@ -144,6 +165,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "delivery_city": order.delivery_city,
         "place_label": order.place_label,  # MEH-4180
         "customer_name": order.customer_name,
+        "gift_recipient_name": order.gift_recipient_name,  # MEH-4876
         "note": order.note,
         "proposal": proposal,
         "created_at": _aware(order.created_at),  # type: ignore[arg-type]
@@ -166,6 +188,15 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
     confirmed."""
     facts = _BuyerFacts.load(db, [order], parts=("primary", "points"))
     return facts.pickup_address(order)
+
+
+def order_pickup_note(db: Session, order: ProductOrder) -> str | None:
+    """MEH-3593: the «הוראות איסוף» of the place pickup_address names, as the
+    dashboard promises («ובמייל אחרי ההזמנה»). None when that place is
+    approximate (the note may name the street it hides, as on the business
+    page, catalog.py), is saved text only, or has no note."""
+    facts = _BuyerFacts.load(db, [order], parts=("primary", "points"))
+    return facts.pickup_note(order)
 
 
 def _picks_up(order: ProductOrder) -> bool:
@@ -255,7 +286,7 @@ BUYER_VIEW_LOADS = (
 )
 
 
-_ALL_PARTS = ("producers", "settings", "primary", "points", "closing")
+_ALL_PARTS = ("producers", "settings", "primary", "points", "closing", "punch")
 
 
 @dataclass(frozen=True)
@@ -271,6 +302,8 @@ class _BuyerFacts:
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
     logged: set[Any]  # cancelled orders the business logged a payment on
+    punch: dict[Any, PunchRules]  # «כרטיסייה ללקוחות» of each business
+    cards: dict[tuple[Any, str], Card]  # each buyer's card there
 
     @classmethod
     def load(
@@ -283,6 +316,10 @@ class _BuyerFacts:
         (pickup_address, business_note): the rest stay empty."""
         ids = {o.producer_id for o in orders}
         pick_ids = {o.producer_id for o in orders if _picks_up(o)}
+        # An order the business typed in proves nobody's phone, so it asks for
+        # no card (its page may be open to whoever holds that number).
+        proved = [o for o in orders if o.source == "site"] if "punch" in parts else []
+        punch = rules_by_business(db, (o.producer_id for o in proved))
         return cls(
             producers=_producers(db, ids) if "producers" in parts else {},
             settings=_settings(db, ids) if "settings" in parts else {},
@@ -290,6 +327,8 @@ class _BuyerFacts:
             points=_points(db, orders) if "points" in parts else {},
             closing=_closing_events(db, orders) if "closing" in parts else {},
             logged=with_logged_payment(db, orders) if "closing" in parts else set(),
+            punch=punch,
+            cards=punch_cards(db, punch, (str(o.customer_phone) for o in proved)),
         )
 
     def pickup_address(self, order: ProductOrder) -> str | None:
@@ -306,10 +345,28 @@ class _BuyerFacts:
             # The street stays as public as the point is
             # (order_places.point_text).
             if loc is not None:
-                return order_places.point_text(loc) or None
+                return place_once(order_places.point_text(loc)) or None  # MEH-4467
         if order.place_label:
-            return str(order.place_label)
+            return place_once(str(order.place_label))
         return _location_text(self.primary.get(order.producer_id))
+
+    def pickup_note(self, order: ProductOrder) -> str | None:
+        """MEH-3593: the same place as pickup_address, its note only if exact."""
+        if not _picks_up(order):
+            return None
+        loc = None
+        if order.pickup_location_id is not None:
+            loc = self.points.get(order.pickup_location_id)
+            if loc is not None and loc.producer_id != order.producer_id:
+                loc = None
+        if loc is None:
+            if order.place_label:
+                return None  # a removed point's saved text has no note
+            loc = self.primary.get(order.producer_id)
+        if loc is None or loc.location_precision != "exact":
+            return None
+        note: str | None = loc.pickup_note  # type: ignore[assignment]
+        return " ".join(note.split()) if note and note.strip() else None
 
     def pickup_navigation_address(self, order: ProductOrder) -> str | None:
         """Route only to an agreed pickup's current published street.
@@ -356,6 +413,12 @@ class _BuyerFacts:
             and event.actor in ("business", "admin")
         )
 
+    def punch_card(self, order: ProductOrder, now: datetime) -> dict[str, Any] | None:
+        if order.source != "site" or not order.customer_phone:
+            return None
+        key = (order.producer_id, str(order.customer_phone))
+        return buyer_card(self.punch.get(order.producer_id), self.cards.get(key), now)
+
     def lapsed_proposal(self, order: ProductOrder) -> bool:
         """Expired because the buyer did not answer the business's change."""
         event = self.closing.get(order.id)
@@ -373,8 +436,10 @@ class _BuyerFacts:
         link = order_prepay_link(producer, order)  # MEH-4199
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
         now = utc_now()  # one reading: the button and its deadline agree
+        common = _common(order)
         return {
-            **_common(order),
+            **common,
+            "items": _lines_with_storage(order, common["items"]),  # MEH-4866
             "producer_name": name or "",
             # MEH-4066: the row photo in «ההזמנות שלי» (same pick as the cards).
             "producer_image_url": first_image(producer.images)
@@ -382,16 +447,23 @@ class _BuyerFacts:
             else None,
             "review_url": review_url(producer, order),
             "pickup_address": self.pickup_address(order),
+            # MEH-3593: under the address on the order page, so a buyer
+            # without an account (WhatsApp only) gets it too.
+            "pickup_note": self.pickup_note(order),
             "pickup_navigation_address": self.pickup_navigation_address(order),
             "phone_masked": mask_phone(str(order.customer_phone)),
             "pickup_code": order.pickup_code if usable else None,
             "can_cancel": buyer_can_cancel(order, cutoff, now),
             "cancel_until": cancel_until(order, cutoff, now),
             "business_note": self.business_note(order),
+            "punch_card": self.punch_card(order, now),
             "lapsed_proposal": self.lapsed_proposal(order),
             # MEH-3180: what she may say about the order now, and what she said.
             "answer_options": answer_options(order, self.closing.get(order.id), now),
             "buyer_answer": standing_answer(order),
+            # MEH-4867: the private thank-you, offered or already sent.
+            "can_thank": can_thank(order),
+            "thanked": order.thanked_at is not None,
             "cancelled_by_business": self.cancelled_by_business(order),
             # She answered the day-before reminder that she can't come.
             "cant_come": order.arrival_cant_at is not None,
@@ -409,6 +481,22 @@ class _BuyerFacts:
             if link and producer
             else None,
         }
+
+
+def _lines_with_storage(
+    order: ProductOrder, lines: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """MEH-4866: once the order is in her hands, each line also carries its
+    product's «אחסון ותוקף» as the owner wrote it today (read live, like the
+    line photo). Before that, and for a line with no product or no text,
+    nothing: the page shows the line only."""
+    if order.status != "handed":
+        return lines
+    for line, row in zip(order.items, lines, strict=True):
+        product = line.product if line.product_id is not None else None
+        text = (getattr(product, "storage_info", None) or "").strip()
+        row["storage_info"] = text or None
+    return lines
 
 
 def _producers(db: Session, ids: set[Any]) -> dict[Any, Producer]:
@@ -504,6 +592,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
     counts: dict[str, int] | None = None,
     no_shows: dict[str, int] | None = None,
     payments: dict[str, list[dict[str, Any]]] | None = None,
+    punch: dict[str, dict[str, Any] | None] | None = None,
     owner: bool = False,
 ) -> dict[str, Any]:
     """The owner's view. `only` is order_places.only_places for the order's
@@ -523,6 +612,8 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         )
     if payments is None:
         payments = payments_by_order(db, [order.id])
+    if punch is None:
+        punch = owner_cards(db, order.producer_id, [str(order.customer_phone)])
     logged = payments.get(str(order.id), [])
     return {
         **_common(order),
@@ -535,6 +626,8 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         ),
         "customer_phone": order.customer_phone,
         "delivery_address": order.delivery_address,
+        "gift": gift_view(order),  # MEH-4876
+        "runs_out": order.runs_out,  # MEH-4875
         "age_declared": order.age_declared,
         "has_estimate": any(line.price_is_estimate for line in order.items),
         # MEH-4038: here and nowhere in _common / buyer_view — the buyer never
@@ -551,6 +644,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # MEH-3180: only this one answer; «not received» and «paid more» are
         # for the admin, and the page tells the buyer so.
         "buyer_says_came": contests_no_show(order),
+        "thanked_at": _aware(order.thanked_at),  # type: ignore[arg-type]  # MEH-4867
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,
@@ -564,6 +658,10 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # MEH-4769: her «לא הגיעו» with this business in the last year, the same
         # number the customers list shows. The buyer never sees it.
         "customer_no_shows": no_shows.get(str(order.customer_phone), 0),
+        # «כרטיסייה ללקוחות»: her card here, and which order to mark when the
+        # gift is handed over.
+        "punch_card": punch.get(str(order.customer_phone)),
+        "punch_gift_at": _aware(order.punch_gift_at),  # type: ignore[arg-type]
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),

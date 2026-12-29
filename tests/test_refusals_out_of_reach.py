@@ -53,7 +53,7 @@ def test_a_sign_up_by_an_account_deleted_meanwhile_is_refused(db):
 def test_posts_are_refused_when_the_linked_business_is_gone(db):
     owner = SimpleNamespace(producer_id=uuid.uuid4())
     with pytest.raises(HTTPException) as refused:
-        producer_posts._posting_producer(db, owner)
+        producer_posts.posting_producer(db, owner)
     assert refused.value.status_code == 403
     assert refused.value.detail["code"] == "post_no_business"
 

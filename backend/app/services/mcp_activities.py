@@ -38,8 +38,9 @@ from app.listing_filters import (
     RESCUE_BAG_TYPES,
     RESCUE_DAYS,
     RESCUE_DIETS,
+    RESCUE_PICKUP_HOURS,
 )
-from app.services import mcp_apps
+from app.services import mcp_apps, product_weekdays
 from app.services.mcp_listing_args import (
     BUSINESS_SCHEMA,
     RESCUE_AGENT_SORTS,
@@ -598,6 +599,7 @@ def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
                 "query",
                 "city",
                 "day",
+                "pickup_hours",
                 "diet",
                 "bag_type",
                 "sort",
@@ -645,7 +647,9 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
         "products": [
             p.name
             for p in recipe.products or []
-            if not p.is_draft and p.hidden_by_admin_at is None
+            if not p.is_draft
+            and p.hidden_by_admin_at is None
+            and not product_weekdays.season_is_over(p)
         ],
         "business": _owner_link(recipe.producer.name, slug),
     }
@@ -810,6 +814,11 @@ TOOLS: list[dict[str, Any]] = [
                     "enum": list(RESCUE_DAYS),
                     "description": "Pickup day; both days by default.",
                 },
+                "pickup_hours": any_of(
+                    tuple(RESCUE_PICKUP_HOURS),
+                    "Any of these hours, Israel time: bags that can still "
+                    "be collected at some point inside one of them.",
+                ),
                 "diet": any_of(
                     RESCUE_DIETS,
                     "Both must hold when both are given. kosher: a checked "

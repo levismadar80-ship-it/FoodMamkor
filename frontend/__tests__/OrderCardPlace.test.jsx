@@ -53,6 +53,11 @@ describe("OrderCard: the order's place (MEH-4205)", () => {
     expect(screen.getByTestId("order-place").textContent).toBe("נקודת איסוף: ⁨שוק הנמל, חיפה⁩");
   });
 
+  it("a point whose own name says the city says it once (MEH-4467)", () => {
+    show({ place_label: "דוכן בחיפה, חיפה" });
+    expect(screen.getByTestId("order-place").textContent).toBe("נקודת איסוף: ⁨דוכן בחיפה⁩");
+  });
+
   it("a delivery in a zone names the zone", () => {
     show({ fulfilment: "delivery", delivery_fee_agorot: 2000, place_label: "צפון" });
     expect(screen.getByTestId("order-place").textContent).toBe("אזור משלוח: ⁨צפון⁩");

@@ -9,6 +9,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
 import { hasMoreDetails } from "@/components/dashboard/ProductMoreFields";
+import { discountChoice } from "./helpers/discount-choice";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -86,6 +87,21 @@ describe("MEH-4007 product form — «פרטים נוספים»", () => {
     await openEdit({ ...PLAIN, allergens: ["gluten"] });
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     expect(allergens()).not.toBeNull();
+  });
+
+  it("a discount counts from the cost typed in the form, and waits for a changed price to be saved", async () => {
+    await openEdit(PLAIN);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByTestId("product-discount-open"));
+    fireEvent.click(discountChoice("sale"));
+    fireEvent.click(screen.getByTestId("discount-add-cost"));
+    const cost = screen.getByTestId("product-cost-materials-input");
+    expect(cost).toHaveFocus();
+    fireEvent.change(cost, { target: { value: "100" } });
+    fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "150" } });
+    expect((await screen.findByTestId("discount-left")).textContent).toMatch(/50.*80/);
+    fireEvent.change(screen.getByDisplayValue("180"), { target: { value: "200" } });
+    expect(screen.getByTestId("product-discount-note")).toHaveTextContent(P.discount.price_edited);
   });
 
   it("with no weekday picked the panel cannot be closed (the save is refused there)", async () => {

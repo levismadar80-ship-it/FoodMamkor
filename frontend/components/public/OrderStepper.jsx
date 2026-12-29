@@ -17,7 +17,8 @@
  *           place of «−» at 1, «+» off at the per-item cap with its reason
  *           (21/12, MEH-4619); `outlined` for the /cart lines (22/12);
  *           the photo that flies to the bag (lib/fly-to-cart.js, 23/12);
- *           `compact` round «+» for the search card's price line (Sapir 24/12)
+ *           `compact` round «+» for the search card's price line (Sapir 24/12);
+ *           `rule`: a product's minimum and step (27/12)
  */
 
 import { useEffect, useRef } from "react";
@@ -30,6 +31,7 @@ import { PHOTO_ADD, PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
+import { ANY_QUANTITY, nextDown, nextUp } from "@/lib/order-quantity";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 // On a photo the circles are px, not rem: at 200% text two 88px circles were
@@ -60,22 +62,22 @@ function RoundAdd({ onPhoto, label, onClick }) {
   );
 }
 
-/** @param {number | null} left @param {number} qty */
-const isLow = (left, qty) => left !== null && (left <= LOW_STOCK_AT || qty >= left);
-/** @param {number | null} left @param {number} qty */
-const hasStockNote = (left, qty) => isLow(left, qty) || qty >= MAX_QTY_PER_ITEM;
+/** @param {number | null} left @param {number} next the amount «+» would ask for */
+const isLow = (left, next) => left !== null && (left <= LOW_STOCK_AT || next > left);
+/** @param {number | null} left @param {number} next */
+const hasStockNote = (left, next) => isLow(left, next) || next > MAX_QTY_PER_ITEM;
 
 /**
  * «נשארו N» near the end, and whenever «+» has stopped, so a dead button
  * always says why. The same at the per-item cap (server-constants): «+» is
  * off and «עד 99 מכל מוצר» says why, instead of a tap that does nothing and
  * a vague pop-up (Sapir 21/12; Shopify greys + at the max and names it).
- * @param {{ left: number | null, qty: number, words: string }} props
+ * @param {{ left: number | null, next: number, words: string }} props
  */
-function StockNote({ left, qty, words }) {
+function StockNote({ left, next, words }) {
   const t = useTranslations("producer.detail.order_cart");
-  if (!hasStockNote(left, qty)) return null;
-  if (!isLow(left, qty)) {
+  if (!hasStockNote(left, next)) return null;
+  if (!isLow(left, next)) {
     return (
       <span className={`text-xs text-fg-muted ${words}`} data-testid="order-max-each">
         {t("max_each", { count: MAX_QTY_PER_ITEM })}
@@ -89,12 +91,24 @@ function StockNote({ left, qty, words }) {
   );
 }
 
+/** The «−» button's name: out of the cart, one less, or a step less. @param {any} t @param {string} name @param {number} qty @param {number} down */
+const minusLabel = (t, name, qty, down) => {
+  if (down === 0) return t("remove_last", { name });
+  return qty - down === 1 ? t("remove_one", { name }) : t("remove_some", { name, count: qty - down });
+};
+
+/** The most «+» may reach: the per-item cap, or what is left. @param {number | null} left */
+const mostOf = (left) => Math.min(MAX_QTY_PER_ITEM, left ?? MAX_QTY_PER_ITEM);
+
 /**
  * − n +, once something is picked.
- * @param {{ product: { name: string }, qty: number, set: (next: number) => void, full: boolean, outlined: boolean, onPhoto: boolean }} props
+ * @param {{ product: { name: string }, qty: number, set: (next: number) => void, full: boolean, outlined: boolean, onPhoto: boolean, rule: import("@/lib/order-quantity").QuantityRule }} props
  */
-function QtyGroup({ product, qty, set, full, outlined, onPhoto }) {
+function QtyGroup({ product, qty, set, full, outlined, onPhoto, rule }) {
   const t = useTranslations("producer.detail.order_cart");
+  const up = nextUp(qty, rule);
+  const down = nextDown(qty, rule);
+  const { name } = product;
   const round = onPhoto ? ROUND_ON_PHOTO : ROUND;
   return (
     <div
@@ -105,16 +119,16 @@ function QtyGroup({ product, qty, set, full, outlined, onPhoto }) {
     >
       {/* «−» first: in RTL it lands on the right and «+» on the left, as in
         placement A (Sapir 14/11). */}
-      {/* At 1 the «−» takes the line out, so it shows a bin and says so:
+      {/* At 1 (or at the product's minimum) the «−» takes the line out, so it shows a bin and says so:
         removing the last one is a choice, not a slip (the pattern of large
         grocery apps; Sapir 21/12 industry check). */}
       <IconButton
         className={round}
-        label={qty === 1 ? t("remove_last", { name: product.name }) : t("remove_one", { name: product.name })}
-        onClick={() => set(qty - 1)}
+        label={minusLabel(t, name, qty, down)}
+        onClick={() => set(down)}
         data-testid="order-minus"
       >
-        {qty === 1 ? (
+        {down === 0 ? (
           <Trash size={16} weight="bold" aria-hidden="true" />
         ) : (
           <Minus size={16} weight="bold" aria-hidden="true" />
@@ -129,8 +143,8 @@ function QtyGroup({ product, qty, set, full, outlined, onPhoto }) {
       </span>
       <IconButton
         className={round}
-        label={t("add_one", { name: product.name })}
-        onClick={() => set(qty + 1)}
+        label={up - qty === 1 ? t("add_one", { name }) : t("add_some", { name, count: up - qty })}
+        onClick={() => set(up)}
         disabled={full}
         data-testid="order-plus"
       >
@@ -149,13 +163,15 @@ function QtyGroup({ product, qty, set, full, outlined, onPhoto }) {
  *   compact?: boolean,
  *   onPhoto?: boolean,
  *   main?: boolean,
+ *   rule?: import("@/lib/order-quantity").QuantityRule,
  * }} props
  *   `compact`: at zero a round «+» in place of the word, same accessible name.
  *   `onPhoto`: the control lies on the product's photo, so «הוספה» is a round
  *   «+» and the words get a light ground of their own.
  *   `main`: «הוספה» is the window's main button, filled and full width.
+ *   `rule`: the least one order takes and its step; «הוספה» adds the least.
  */
-export default function OrderStepper({ product, qty, onChange, outlined = false, compact = false, onPhoto = false, main = false }) {
+export default function OrderStepper({ product, qty, onChange, outlined = false, compact = false, onPhoto = false, main = false, rule = ANY_QUANTITY }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
@@ -166,7 +182,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
   // Daily stock: the most she can pick on any offered day; null = no limit.
   const left = typeof product.left === "number" ? product.left : null;
   /** @param {number} n */
-  const plusOff = (n) => n >= MAX_QTY_PER_ITEM || (left !== null && n >= left);
+  const plusOff = (n) => nextUp(n, rule) > mostOf(left);
   // «הוספה» and the − n + group replace each other, and «+» turns off at the
   // cap, so the button that was pressed is gone or dead. Put focus on its
   // counterpart, or a keyboard or screen reader user lands on <body> (fresh
@@ -204,28 +220,31 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
   // Sold out with nothing picked: the words alone. With some already in the
   // cart (it sold out since), the stepper stays so «−» can take them out.
   const words = onPhoto ? PHOTO_CHIP : "";
-  if (!product.in_stock || (left === 0 && qty === 0)) {
+  // Fewer left than one order may take is sold out for her.
+  const noneLeft = left !== null && left < rule.least;
+  if (!product.in_stock || (noneLeft && qty === 0)) {
     return (
       <span className={`text-sm text-fg-muted ${words}`} data-testid="order-sold-out">
-        {left === 0 && product.in_stock ? t("sold_out_days") : t("sold_out")}
+        {noneLeft && product.in_stock ? t("sold_out_days") : t("sold_out")}
       </span>
     );
   }
-  const low = <StockNote left={left} qty={qty} words={words} />;
-  const noted = hasStockNote(left, qty);
+  const next = nextUp(qty, rule);
+  const low = <StockNote left={left} next={next} words={words} />;
+  const noted = hasStockNote(left, next);
   const boxed = noted ? "flex flex-col items-center gap-0.5" : "contents";
   if (qty === 0) {
     return (
       <span ref={root} className={noted ? `flex flex-col items-center gap-0.5 ${main ? "w-full" : ""}` : "contents"}>
         {compact || onPhoto ? (
-          <RoundAdd onPhoto={onPhoto} label={`${t("add")} ${product.name}`} onClick={() => set(1)} />
+          <RoundAdd onPhoto={onPhoto} label={`${t("add")} ${product.name}`} onClick={() => set(rule.least)} />
         ) : (
           <Button
             variant={main ? "primary" : "outlined"}
             size={main ? "md" : "sm"}
             className={main ? "w-full" : ""}
             data-testid="order-add"
-            onClick={() => set(1)}
+            onClick={() => set(rule.least)}
           >
             {t("add")}
             <span className="sr-only"> {product.name}</span>
@@ -237,7 +256,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
   }
   return (
     <span ref={root} className={boxed}>
-      <QtyGroup product={product} qty={qty} set={set} full={plusOff(qty)} outlined={outlined} onPhoto={onPhoto} />
+      <QtyGroup product={product} qty={qty} set={set} full={plusOff(qty)} outlined={outlined} onPhoto={onPhoto} rule={rule} />
       {low}
     </span>
   );

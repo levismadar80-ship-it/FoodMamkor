@@ -11,7 +11,7 @@ Purpose:  The place of an order slot (MEH-4180): which pickup point or
 Touches:  producer_locations, orders, reserved bags and group buys (read),
           product_orders.place_label (via caller). Sends email.
 Related:  services/product_order_slots.py (Slot.location_id / zone_name),
-          routers/product_order_offer.py _check_places (MEH-4172 writes).
+          routers/product_order_offer.py check_places (MEH-4172 writes).
 Does NOT: decide which slots are offered (product_order_menu.offered_slots).
 """
 

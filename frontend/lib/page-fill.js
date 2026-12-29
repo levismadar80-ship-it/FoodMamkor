@@ -45,7 +45,7 @@ const METHOD_CHANNEL = /** @type {Record<string, string>} */ ({
 
 /** Phones compare by the national number: «050-1234567», «0501234567» and «+972501234567» are one. */ // guard-ok: an example of an Israeli number
 const phoneKey = (/** @type {any} */ value) => marketNational(value) ?? String(value ?? "").replace(/\D/g, "");
-const same = (/** @type {string} */ key, /** @type {any} */ a, /** @type {any} */ b) =>
+export const same = (/** @type {string} */ key, /** @type {any} */ a, /** @type {any} */ b) =>
   key === "phone" ? phoneKey(a) === phoneKey(b) : a === b;
 
 /** @param {any} profile */

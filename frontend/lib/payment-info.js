@@ -97,3 +97,16 @@ export function groupBuyPrepay(gb, paymentInfo) {
   const link = prepayLink(paymentInfo);
   return link ? { link, timing: paymentInfo?.timing ?? null } : null;
 }
+
+/**
+ * The line about paying that a buyer reads before she joins. With price tiers
+ * (or a big-buyer price) the link opens only after the group closes, when the
+ * price is final (backend group_buy_pricing.payment_open).
+ * @param {{ price_tiers?: unknown[] | null, bulk_price_per_unit?: unknown } | null | undefined} gb
+ * @param {any} paymentInfo the business's payment_info
+ * @returns {"pay_line" | "pay_line_prepay" | "pay_line_prepay_final"}
+ */
+export function payLineKey(gb, paymentInfo) {
+  if (!prepayLink(paymentInfo)) return "pay_line";
+  return gb?.price_tiers?.length || gb?.bulk_price_per_unit ? "pay_line_prepay_final" : "pay_line_prepay";
+}

@@ -50,16 +50,15 @@ class SocialPostOut(BaseModel):
 
 
 class SocialPostOutcomeIn(BaseModel):
-    """published: how it went out (via) and, when known, its id and link.
+    """published: how it went out (via) and, when known, its link.
     failed: what went wrong. skipped: no fields (Sapir said no)."""
 
     status: Literal["published", "failed", "skipped"]
     via: str | None = Field(default=None, max_length=20)
-    external_post_id: str | None = Field(default=None, max_length=200)
     post_url: str | None = Field(default=None, max_length=500)
     error: str | None = Field(default=None, max_length=2000)
 
-    @field_validator("via", "external_post_id", "error")
+    @field_validator("via", "error")
     @classmethod
     def _blank_is_none(cls, v: str | None) -> str | None:
         return v.strip() or None if v is not None else None

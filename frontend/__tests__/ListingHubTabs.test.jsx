@@ -159,6 +159,15 @@ describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
     expect(noBox()).toBe(true);
   });
 
+  // Sapir 27/12: «איך זה עובד?» sits in one place on all four tabs: under the
+  // tabs, above the filters.
+  it("the help line comes between the tabs and the toolbar", () => {
+    render(<ListingHubTabs active="events" toolbar={<i data-testid="bar">view</i>} help={<p data-testid="hub-help">help</p>} />);
+    const help = screen.getByTestId("hub-help");
+    expect(screen.getByRole("tablist").compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(help.compareDocumentPosition(screen.getByTestId("bar")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("two tabs only: the toolbar has the same place", () => {
     render(
       <NavSupplyProvider supply={{ events: true, experiences: true, groupBuys: false, rescue: false }}>

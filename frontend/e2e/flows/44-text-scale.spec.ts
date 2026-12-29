@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-// @ts-expect-error -- brand-profiles.js has no types (see lib/)
 import { FOOTER_PROFILES } from "../../lib/brand-profiles";
 import { hydrated } from "./_hydrated";
 

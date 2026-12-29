@@ -26,12 +26,15 @@ import Link from "@/components/ui/Link";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
-import { addressNavLinks } from "@/lib/nav-links";
+import { deliveryNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
 import { dayLabel, estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";
+import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
+import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
+import { giftPhoneText } from "@/lib/order-gift"; // MEH-4876
 import { reminderText } from "@/lib/order-reminder";
 import useIsraelToday from "@/lib/use-israel-today";
 import { getWhatsAppHref } from "@/lib/utils";
@@ -40,7 +43,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 /** @param {{ order: any }} props */
 function DeliveryWhere({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
-  const links = addressNavLinks(order.delivery_address, order.delivery_city);
+  const links = deliveryNavLinks(order.delivery_address, order.delivery_city);
   return (
     <>
       <p className="text-sm text-text" data-testid="order-day-address">
@@ -115,14 +118,17 @@ export default function OrderDayRow({ order }) {
   const weighed = useWeighedLine();
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const tStatus = useTranslations("order_status");
-  const phone = localPhone(order.customer_phone);
-  const call = order.customer_phone ? telHref(`+${order.customer_phone}`) : null;
+  // MEH-4876: at the door is the person the gift is for, not the one who ordered.
+  const who = order.gift?.recipient_name ?? order.customer_name;
+  const digits = order.gift?.recipient_phone ?? order.customer_phone;
+  const phone = order.gift ? giftPhoneText(digits) : localPhone(digits);
+  const call = digits ? telHref(`+${digits}`) : null;
   return (
     <li className="relative py-3 print:ps-9 space-y-1 break-inside-avoid" data-testid="order-day-row">
       <PrintCheckbox className="absolute start-0 top-3.5" />
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="font-semibold text-text">{order.customer_name}</span>
-        {order.customer_phone && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
+        <span className="font-semibold text-text">{who}</span>
+        {digits && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
       </div>
       <p className="text-xs text-fg-muted">
         <SlotText order={order} />
@@ -130,9 +136,9 @@ export default function OrderDayRow({ order }) {
           <span className="ms-2" data-testid="order-day-owed">
             <Badge size="sm">{tPaid("unpaid")}</Badge>
             {/* MEH-4186: whoever hands it over (the driver, a pickup host) knows how much to collect */}
-            <span className="ms-2 font-medium text-text" data-testid="order-day-to-pay">{t("total", { total: shekelsText(toPayAgorot(order)) })}</span>
+            {!order.gift && <span className="ms-2 font-medium text-text" data-testid="order-day-to-pay">{t("total", { total: shekelsText(toPayAgorot(order)) })}</span>}
             {/* A weighed order is not final until weighed: say so, as the order card does. */}
-            {order.has_estimate && (order.final_total_agorot ?? null) === null && (
+            {!order.gift && order.has_estimate && (order.final_total_agorot ?? null) === null && (
               <span className="ms-2" data-testid="order-day-estimate">{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</span>
             )}
           </span>
@@ -149,6 +155,8 @@ export default function OrderDayRow({ order }) {
         ))}
       </ul>
       {order.note && <p className="text-sm text-fg-muted">{t(order.is_custom ? "custom_note" : "note", { note: isolate(order.note) })}</p>}
+      <RunsOutLine order={order} />
+      <GiftFacts order={order} named />
       {order.fulfilment !== "pickup" && <DeliveryWhere order={order} />}
       {call && (
         <div className="print:hidden flex flex-wrap gap-x-4">

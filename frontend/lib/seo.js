@@ -27,8 +27,8 @@ import {
   brandNameFor,
 } from "./constants";
 import { createTranslator } from "next-intl";
-import he from "../messages/he.json";
-import en from "../messages/en.json";
+import { MESSAGES } from "../i18n/messages";
+import { knownLocale, languageOf, LOCALES } from "../i18n/languages";
 import { parseHours, resolveStoreHours } from "./hours";
 import { primaryPoint } from "./producer-points.js";
 import { instagramUrl } from "./social-links";
@@ -59,19 +59,16 @@ export { SITE_URL };
 // seo.producer.country (MEH-2774). Producer name/description and DB category
 // names are user content with no message-key translation, so they stay as-is
 // (locale-invariant), per the issue's "name/address unchanged" rule.
-const IN_LANGUAGE = { he: MARKET.locale, en: "en-US" };
 // MEH-2774: the producer title/description templates and the country crumb
 // live in messages/{he,en}.json under seo.producer. An unknown locale reads
 // Hebrew (the default locale), never a raw key.
-const SEO_MESSAGES = { he, en };
-const BRAND_FOR = { he: BRAND_NAME, en: BRAND_NAME_LATIN };
 // Server-only module (no client component imports lib/seo — guarded by
 // SeoServerOnly.test.js), so the two message files never reach a browser
 // bundle. One translator per locale.
 const SEO_T = {};
 function producerSeoT(locale) {
-  const loc = SEO_MESSAGES[locale] ? locale : "he";
-  SEO_T[loc] ??= createTranslator({ locale: loc, messages: SEO_MESSAGES[loc], namespace: "seo.producer" });
+  const loc = knownLocale(locale);
+  SEO_T[loc] ??= createTranslator({ locale: loc, messages: MESSAGES[loc], namespace: "seo.producer" });
   return SEO_T[loc];
 }
 const countryLabel = (locale) => producerSeoT(locale)("country");
@@ -83,10 +80,10 @@ const countryLabel = (locale) => producerSeoT(locale)("country");
 function localCategory(producer, locale) {
   const first = producer?.categories?.[0];
   const name = first?.name || "";
-  const names = (SEO_MESSAGES[locale] ?? SEO_MESSAGES.he).category_names ?? {};
+  const names = MESSAGES[knownLocale(locale)].category_names ?? {};
   return first?.slug && Object.hasOwn(names, first.slug) ? names[first.slug] : name;
 }
-const brandFor = (locale) => BRAND_FOR[locale] ?? BRAND_NAME;
+const brandFor = brandNameFor;
 
 // MEH-3035: English names for schema.org paymentAccepted (a language-neutral
 // structured field). Keys = lib/payment-info.js PAYMENT_METHODS.
@@ -503,6 +500,9 @@ function productOffer(p) {
       priceCurrency: MARKET.currency,
     };
   }
+  // The season she set: a product not on sale yet, or on sale until a day.
+  if (p.available_from) offer.availabilityStarts = p.available_from;
+  if (p.available_until) offer.availabilityEnds = p.available_until;
   return offer;
 }
 
@@ -773,7 +773,7 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     "@id": `${pageUrl}#webpage`,
     url: pageUrl,
     name: title,
-    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
+    inLanguage: languageOf(locale).dateTag,
     isPartOf: { "@id": `${SITE_URL}#website` },
     primaryImageOfPage: structuredImageUrl(producer.images?.[0]) || undefined,
     breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
@@ -842,7 +842,7 @@ export function buildOrganizationNode() {
       "@type": "ContactPoint",
       contactType: "customer support",
       url: `${SITE_URL}/contact`,
-      availableLanguage: ["he", "en"],
+      availableLanguage: LOCALES,
     },
     address: { "@type": "PostalAddress", addressCountry: "IL" },
   };
@@ -866,7 +866,7 @@ function buildWebSiteNode(locale = "he") {
     url: SITE_URL,
     name: BRAND_NAME,
     alternateName: BRAND_NAME_LATIN,
-    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
+    inLanguage: languageOf(locale).dateTag,
     publisher: { "@id": `${SITE_URL}#organization` },
   };
 }
@@ -1395,7 +1395,7 @@ export function buildDietPageJsonLd({
       ? {
           "@type": "FAQPage",
           "@id": `${pageUrl}#faq`,
-          inLanguage: IN_LANGUAGE[locale] ?? IN_LANGUAGE.he,
+          inLanguage: languageOf(locale).dateTag,
           mainEntity: questions.map((f) => ({
             "@type": "Question",
             name: f.question,

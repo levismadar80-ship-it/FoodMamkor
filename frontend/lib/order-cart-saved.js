@@ -11,7 +11,9 @@
  *           (isSavedCartChange, read by lib/use-order-cart.js).
  * Does NOT: decide what is still orderable. A saved cart is passed through
  *           lib/order-cart.js `keepOrderable` against the menu read now, so a
- *           product that sold out or left the menu drops out on restore.
+ *           product that sold out or left the menu drops out on restore. What
+ *           the last menu read dropped is kept beside the picks (`off`,
+ *           noteUnavailable), for the header, which reads no menu.
  *           Never saves anything but product keys and quantities: no name,
  *           phone or address.
  *           Every write announces itself (notifyClientStore), so the header's
@@ -95,7 +97,7 @@ export function saveCart(producerId, picks, now = Date.now()) {
   mirrorCart(producerId, picks); // Refs MEH-4069: the reminder's server copy
   try {
     if (Object.keys(picks).length === 0) localStorage.removeItem(savedCartKey(producerId));
-    else localStorage.setItem(savedCartKey(producerId), JSON.stringify({ picks, at: now }));
+    else writeEntry(producerId, { picks, at: now }, stillOff(producerId, picks));
   } catch {
     // Storage full or blocked (private mode): the cart still works for this
     // visit, as it did before it was saved.
@@ -104,6 +106,78 @@ export function saveCart(producerId, picks, now = Date.now()) {
     notifyClientStore();
   }
   return true;
+}
+
+/**
+ * The line keys the last menu read found no longer orderable.
+ * @param {string} producerId
+ * @returns {string[]}
+ */
+function readOff(producerId) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- read by a write, and by listSavedCarts for the header badge (see there)
+    const { off } = JSON.parse(localStorage.getItem(savedCartKey(producerId)) ?? "{}");
+    return Array.isArray(off) ? off : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What stays noted as gone when `picks` is saved: more of a line means she
+ * just picked it somewhere it is on sale (a search card), so it is back.
+ * @param {string} producerId
+ * @param {Record<string, number>} picks
+ */
+function stillOff(producerId, picks) {
+  const before = readSavedCart(producerId) ?? {};
+  return readOff(producerId).filter((key) => !(picks[key] > (before[key] ?? 0)));
+}
+
+/**
+ * The saved lines the last menu read found gone, with their quantities. The
+ * page does not show them, so a write of what it shows must carry them along.
+ * @param {string} producerId
+ * @returns {Record<string, number>}
+ */
+export function unavailableLines(producerId) {
+  const picks = readSavedCart(producerId) ?? {};
+  return Object.fromEntries(readOff(producerId).filter((key) => key in picks).map((key) => [key, picks[key]]));
+}
+
+/**
+ * @param {string} producerId
+ * @param {{ picks: Record<string, number>, at: number }} cart
+ * @param {string[]} off  kept only for keys still in the cart
+ */
+function writeEntry(producerId, { picks, at }, off) {
+  const gone = off.filter((key) => key in picks);
+  localStorage.setItem(savedCartKey(producerId), JSON.stringify({ picks, at, ...(gone.length ? { off: gone } : {}) }));
+}
+
+/**
+ * Note what a menu read found: the saved lines that are not in `orderable`
+ * can no longer be ordered. They stay saved, and their age is unchanged.
+ * @param {string} producerId
+ * @param {Record<string, number>} orderable  the saved lines that still are
+ * @returns {boolean} true when a line is gone that was not noted before
+ */
+export function noteUnavailable(producerId, orderable) {
+  const picks = readSavedCart(producerId);
+  if (!picks) return false;
+  const off = Object.keys(picks).filter((key) => !(key in orderable));
+  const before = readOff(producerId);
+  const fresh = off.some((key) => !before.includes(key));
+  if (!fresh && off.length === before.length) return false;
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- read inside a write
+    const { at } = JSON.parse(localStorage.getItem(savedCartKey(producerId)) ?? "{}");
+    writeEntry(producerId, { picks, at }, off);
+  } catch {
+    return fresh; // storage blocked or full: she is still told
+  }
+  notifyClientStore();
+  return fresh;
 }
 
 /** @param {string} producerId */
@@ -153,7 +227,7 @@ export function restoreCartLine(producerId, { key, qty, at }) {
 }
 
 /**
- * @typedef {{ producerId: string, picks: Record<string, number>, at: number }} SavedCart
+ * @typedef {{ producerId: string, picks: Record<string, number>, at: number, off: string[] }} SavedCart
  */
 
 /**
@@ -178,7 +252,7 @@ export function listSavedCarts(now = Date.now()) {
       if (!picks) continue;
       // eslint-disable-next-line no-restricted-syntax -- read only by the header badge, absolute over an icon drawn at its full size, and by /cart, which shows a skeleton until the browser has read the carts
       const at = Number(JSON.parse(localStorage.getItem(key) ?? "{}").at);
-      carts.push({ producerId, picks, at });
+      carts.push({ producerId, picks, at, off: readOff(producerId) });
     }
   } catch {
     // Storage blocked: no carts.

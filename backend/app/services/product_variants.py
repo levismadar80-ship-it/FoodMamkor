@@ -9,14 +9,17 @@ Does NOT: write anything — the owner's list is written by
           client: a line's price comes from here or from the product.
 Related:  app/services/product_order_create.py::order_lines (the order),
           app/routers/product_order_offer.py::_menu_product (the order menu)
-History:  MEH-3617 (creation)
+History:  MEH-3617 (creation); MEH-4467 (a product priced only by its sizes)
 """
 
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import ColumnElement, and_, or_, select
+
 from app.models.catalog import Product, ProductVariant
+from app.utils.money import agorot_from_shekels
 
 # Approved copy class (Sapir 20/11, checked in the PR body).
 VARIANT_REQUIRED_DETAIL = "צריך לבחור אפשרות למוצר"
@@ -39,6 +42,11 @@ class VariantRefused(Exception):
 
 def variants_of(product: Product) -> list[ProductVariant]:
     return list(product.variants or [])
+
+
+def priced_by_size(product: Product) -> bool:
+    """At least one size has a price of its own."""
+    return any(v.price_agorot is not None for v in variants_of(product))
 
 
 def has_stock(product: Product) -> bool:
@@ -74,6 +82,47 @@ def choose(product: Product, variant_id: UUID | None) -> VariantChoice:
                 raise VariantRefused(VARIANT_GONE_DETAIL, 409)
             return VariantChoice(variant)
     raise VariantRefused(VARIANT_GONE_DETAIL, 409)
+
+
+def sizes_priced(product: Product) -> bool:
+    """MEH-4467 bug 11: no price of its own, but a price on every size. Such a
+    product is priced: each line names a size, and the size's price is the
+    price (unit_price)."""
+    variants = variants_of(product)
+    return bool(variants) and all(v.price_agorot is not None for v in variants)
+
+
+def is_priced(product: Product) -> bool:
+    """The one Python answer to «can this be ordered at a price»; its SQL twin
+    is priced_clause()."""
+    return product.price_min is not None or sizes_priced(product)
+
+
+def priced_clause() -> ColumnElement[bool]:
+    """is_priced() as a WHERE clause, for the menu and the order route."""
+    any_size = select(ProductVariant.id).where(ProductVariant.product_id == Product.id)
+    unpriced_size = any_size.where(ProductVariant.price_agorot.is_(None))
+    return or_(
+        Product.price_min.isnot(None),
+        and_(any_size.exists(), ~unpriced_size.exists()),
+    )
+
+
+def base_range(product: Product) -> tuple[int, int]:
+    """(low, high) agorot of the product's own price; for a product priced
+    only by its sizes, the cheapest and dearest size."""
+    if product.price_min is None:
+        prices = [
+            int(v.price_agorot)
+            for v in variants_of(product)
+            if v.price_agorot is not None
+        ]
+        return min(prices), max(prices)
+    low = agorot_from_shekels(product.price_min)  # type: ignore[arg-type]
+    if product.price_max is None:
+        return low, low
+    high = agorot_from_shekels(product.price_max)  # type: ignore[arg-type]
+    return low, high
 
 
 def unit_price(low: int, high: int, variant: ProductVariant | None) -> tuple[int, bool]:

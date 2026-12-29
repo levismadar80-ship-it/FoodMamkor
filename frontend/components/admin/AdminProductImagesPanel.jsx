@@ -71,7 +71,7 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
               canHide
               onPatch={(patch) => update(p.id, patch)}
             />
-            <AdminProductSizesButton product={p} onSaved={(variants) => update(p.id, { variants })} />
+            <AdminProductSizesButton product={p} onSaved={(_, saved) => update(p.id, saved)} />
           </li>
         ))}
       </ul>

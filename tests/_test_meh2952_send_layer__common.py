@@ -77,7 +77,7 @@ def transport(monkeypatch):
 
     class _Emails:
         @staticmethod
-        def send(params):
+        def send(params, options=None):  # options: the SDK's Idempotency-Key
             box.emails.append(params)
 
     monkeypatch.setattr(
@@ -666,20 +666,26 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "send_email drops a test row's email before the quota can refuse it",
     ),
     # --- MEH-3933: weekly repeat orders, a skipped or stopped week ---
-    # Each mails the business and the buyer; both read producer.is_test.
+    # Each mails the business; the buyer's go through _tell_buyer, in her
+    # language (MEH-4467). All read producer.is_test.
+    ("services/product_order_repeat.py", "_tell_buyer", "enqueue_email"): (
+        1,
+        BUS,
+        "_is_test(db, producer)",
+    ),
     ("services/product_order_repeat.py", "_mail_skipped", "enqueue_email"): (
-        2,
+        1,
         BUS,
         "_is_test(db, producer)",
     ),
     ("services/product_order_repeat.py", "_mail_stopped", "enqueue_email"): (
-        4,
+        2,
         BUS,
         "_is_test(db, producer)",
     ),
     # MEH-4467: the block of the buyer's account, in the business and the buyer.
     ("services/product_order_repeat.py", "_mail_stopped_by_block", "enqueue_email"): (
-        2,
+        1,
         BUS,
         "_is_test(db, producer)",
     ),

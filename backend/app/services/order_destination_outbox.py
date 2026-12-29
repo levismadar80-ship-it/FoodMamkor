@@ -12,8 +12,8 @@ Does NOT: change an order's status. Does NOT compose its own text: the
           business message is product_order_outbox._business_text, the same
           one the owner gets. Does NOT reach the owner's own route
           (`producers.phone` + the owner's email), which stays in
-          product_order_notifications. Does NOT verify a destination: phase 1
-          adds them through the admin route only (routers/admin_order_destinations.py).
+          product_order_notifications. Does NOT verify a destination
+          (order_destination_verify.py).
 Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
           (_owe_born and _owe_for_move call in here),
           app/startup.py (the order tick runs dispatch_copies_due),
@@ -60,7 +60,7 @@ from app.services import product_order_business_text as business_text
 from app.services import product_order_facts as facts
 from app.services import product_order_outbox as owner_lane
 from app.services.email_quota_wait import hold_order_email
-from app.services import email_link_token, whatsapp
+from app.services import email as email_service, email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.order_scope import scope_of
 from app.services.outbound_guard import scheduled_send_blocked
@@ -427,7 +427,9 @@ def _handle_copy(
     if owner_lane.held_for_rest(db, row, producer, now):
         return
     message = _compose_copy(db, row, destination, order, now)
-    outcome = message if isinstance(message, str) else message.send()
+    # A retry of an email that timed out but left is not a second email.
+    with email_service.idempotent_send(f"destination-outbox/{row.id}"):
+        outcome = message if isinstance(message, str) else message.send()
     if hold_order_email(row, outcome, now, destination.channel):
         return
     owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
@@ -447,7 +449,7 @@ def dispatch_copies_due(
 # --- the copy email's unsubscribe link (MEH-4429) ------------------------------
 # A staff inbox did not ask Mehamakor for these emails; the business added it.
 # So every copy says why it came and carries a one-click way out, and the way
-# out is final: the admin cannot resume an `opted_out` destination.
+# out is final: nothing resumes an `opted_out` destination.
 
 UNSUBSCRIBE_SCOPE = "order_destination_unsubscribe"
 UNSUBSCRIBE_PATH = "/unsubscribe/order-copies"
@@ -477,7 +479,7 @@ def destination_from_token(token: str) -> UUID | None:
 def opt_out_by_token(db: Session, token: str) -> bool:
     """Stop the destination the token names, for good. False = a bad token.
     Idempotent, and silent about a destination that is gone. An opt-out
-    replaces a failure pause, so an admin resume cannot undo it."""
+    replaces a failure pause, so removing and re-adding cannot undo it."""
     destination_id = destination_from_token(token)
     if destination_id is None:
         return False

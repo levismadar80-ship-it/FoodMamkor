@@ -4,16 +4,9 @@ import { detailPath } from "../_producer-fixture";
 import { createTranslator } from "next-intl";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
-// The four app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e
-// has no allowJs, so each import is TS7016 — the same shape as
-// e2e/flows/33-admin-producers-tab.spec.ts:56. Suppressed per line, not globally.
-// @ts-expect-error TS7016 — generated zod module, no .d.ts
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { allBadges } from "../../../lib/badges.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { GATED_DIET_KEYS } from "../../../lib/producer-filters.js";
 import { heAxisCopy } from "../_axis-label";
 

@@ -4,10 +4,12 @@
  * Module:   ProductMoreFields
  * Purpose:  «פרטים נוספים» in the owner's product form (MEH-4007): everything
  *           past image, name, price and description — price unit, sizes,
- *           diet tags, ingredients and allergens, storage, weekdays — behind
+ *           diet tags, ingredients and allergens, storage, weekdays, cost, and the
+ *           discount of a saved product (it saves on its own) — behind
  *           one disclosure, closed for a new product, so a first product is
  *           four fields. Opens by itself when the product already has a value
- *           in it, or when a field inside needs fixing (no weekday).
+ *           in it (a running sale or a deal too), or when a field inside needs fixing (no
+ *           weekday).
  * Does NOT: save or validate (ProductsSection does), upload the image, or own
  *           the allergen list (lib/allergens.js).
  * Related:  components/ProductsSection.jsx (add + edit forms),
@@ -24,12 +26,14 @@ import { chipIcon } from "@/lib/chip-icons";
 import { ALLERGEN_CODES, toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
 import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
+import ProductSeasonField, { seasonBackwards } from "@/components/dashboard/ProductSeasonField";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
@@ -46,6 +50,7 @@ export function hasMoreDetails(f, variants) {
     || (f.allergens || []).length || (f.may_contain || []).length || f.no_allergens
     || (f.price_unit && f.price_unit !== "unit")
     || (f.available_weekdays ?? null) !== null
+    || f.available_from || f.available_until
     || (variants || []).length
     || hasStamp(f) // MEH-4254
     || hasCost(f), // MEH-3962
@@ -61,13 +66,15 @@ export function hasMoreDetails(f, variants) {
  *   variants?: unknown[],
  *   children?: import("react").ReactNode,
  *   tErr?: (k: string) => string,
- * }} props `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
+ *   saleProduct?: import("@/components/dashboard/ProductDiscountField").DiscountProduct,
+ *   onSaleSaved?: (product: any) => void,
+ * }} props `saleProduct` = the saved product (edit form only). `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
  */
-export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr }) {
-  const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants));
+export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr, saleProduct, onSaleSaved }) {
+  const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants) || Boolean(saleProduct && hasDiscount(saleProduct)));
   // A mask with no day blocks the save; never hide the field that says why.
   // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
-  const forced = weekdaysMissing(form.available_weekdays) || hasCostError(form);
+  const forced = weekdaysMissing(form.available_weekdays) || seasonBackwards(form) || hasCostError(form);
   const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;
@@ -98,7 +105,12 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
+          <ProductSeasonField idPrefix={idPrefix} form={form} set={set} />
           <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />
+          {saleProduct && onSaleSaved && (
+            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved}
+              onAddCost={() => document.getElementById(costFieldId(idPrefix))?.focus()} />
+          )}
         </div>
       )}
     </div>

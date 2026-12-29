@@ -53,4 +53,6 @@ def test_moderation_words_an_owner_reads_are_cleaned():
 def test_the_assistant_cleans_page_text_and_leaves_names_alone():
     clean = owner_assistant_tools._clean_prose
     assert clean("description", "לחם — כל בוקר") == "לחם, כל בוקר"
+    for key in ("question", "answer", "text"):
+        assert clean(key, "לחם — כל בוקר") == "לחם, כל בוקר"
     assert clean("name", "לחם — שיפון") == "לחם — שיפון"

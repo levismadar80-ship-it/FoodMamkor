@@ -19,7 +19,7 @@
  */
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
-import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 
 const WIDTHS = [375, 360, 320];
@@ -41,9 +41,9 @@ const PUBLIC = [
   "/join/pricing",
   "/contact",
 ];
-// A preview leaves on its own (_owner-sweep.ts expectedLanding); a flagged page
+// Some pages leave on their own (_owner-sweep.ts staysOpen); a flagged page
 // is a 404 by design when its build flag is off.
-const OWNER = PAGES.filter((p) => !p.endsWith("/preview") && !FLAGGED[p]);
+const OWNER = PAGES.filter((p) => staysOpen(p) && !FLAGGED[p]);
 
 const read = (page: Page) => page.evaluate(cutLabels, CUT_ON_PURPOSE.map((e) => e.selector));
 

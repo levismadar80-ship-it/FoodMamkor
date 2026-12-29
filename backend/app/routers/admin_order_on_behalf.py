@@ -43,6 +43,7 @@ from app.services.product_order_guards import (
 )
 from app.schemas.admin_on_behalf import AdminOrdersOnBehalfIn, AdminOrdersOnBehalfOut
 from app.services import admin_audit
+from app.services import product_variants  # MEH-4467: is_priced
 from app.services.delivery_zones import follow_order_hours
 from app.services.product_order_menu import windows
 
@@ -81,7 +82,7 @@ def _owned_products(db: Session, producer_id: UUID) -> list[Product]:
 def _state(db: Session, producer_id: UUID) -> dict[str, Any]:
     row = order_settings(db, producer_id)
     products = _owned_products(db, producer_id)
-    priced = [p for p in products if p.price_min is not None]
+    priced = [p for p in products if product_variants.is_priced(p)]  # MEH-4467
     return {
         "enabled": bool(row is not None and row.enabled),
         "has_business_id_number": bool(row is not None and row.business_id_number),
@@ -140,7 +141,7 @@ def put_orders_on_behalf(
     opened = 0
     if body.open_priced_products:
         for product in _owned_products(db, producer_id):
-            if product.price_min is not None and not product.is_orderable:
+            if product_variants.is_priced(product) and not product.is_orderable:
                 product.is_orderable = True  # type: ignore[assignment]
                 opened += 1
     row = order_settings_for_write(db, producer_id)

@@ -201,23 +201,23 @@ describe("the city in the header's bar on /producers (MEH-1503)", () => {
     expect(setCityMock).toHaveBeenCalledWith("תל אביב-יפו");
   });
 
-  it("no saved city → opens LocationModal (current behavior preserved)", () => {
+  it("no saved city → opens LocationModal (current behavior preserved)", async () => {
     savedCity = null;
     show(<ProducersClient {...PROPS} />);
     fireEvent.click(screen.getByTestId("header-bar-location"));
 
-    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("location-modal")).toBeInTheDocument();
     expect(window.location.search).not.toContain("city=");
     expect(setCityMock).not.toHaveBeenCalled();
   });
 
-  it("active city filter → a tap opens the dialog, to change or clear it", () => {
+  it("active city filter → a tap opens the dialog, to change or clear it", async () => {
     params = { city: "חיפה" };
     savedCity = "תל אביב-יפו"; // a saved city must not replace the chosen one
     show(<ProducersClient {...PROPS} />);
     expect(screen.getByTestId("header-bar-location")).toHaveTextContent("חיפה");
     fireEvent.click(screen.getByTestId("header-bar-location"));
-    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("location-modal")).toBeInTheDocument();
     expect(setCityMock).not.toHaveBeenCalled();
   });
 });
@@ -234,6 +234,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   const showPanel = async () => {
     show(<ProducersClient {...PROPS} />);
     openPanel();
+    await screen.findByTestId("filter-sheet-body");
     await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
   };
   const TAG = "producers-active-when";

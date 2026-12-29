@@ -134,8 +134,15 @@ export default function CancelRegistrationClient({ token }) {
 
   if (!info || state === "loading") {
     return (
-      <StatusPage testid="registration-cancel">
-        <SkeletonBlock as="div" className="h-6 w-48 rounded mx-auto" aria-busy="true" />
+      // As tall as the loaded page: it is centred, so a short placeholder moved
+      // everything when the answer came (layout shift 0.105 on a phone, MEH-4467).
+      <StatusPage testid="registration-cancel" icon="seed">
+        <div aria-busy="true">
+          <SkeletonBlock as="div" watch className="h-16 w-64 rounded mx-auto mb-3" />
+          <SkeletonBlock as="div" className="h-7 w-40 rounded mx-auto" />
+          <SkeletonBlock as="div" className="h-12 rounded-full mt-8" />
+          <SkeletonBlock as="div" className="h-12 rounded-full mt-3 sm:hidden" />
+        </div>
       </StatusPage>
     );
   }

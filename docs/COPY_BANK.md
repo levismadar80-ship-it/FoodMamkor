@@ -475,6 +475,8 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-27 | MEH-4821 | The /join sticky bar has its own line (`join.sticky_line` new, he+en); `join.meta_line` stays on the closing band | «החנות בחינם · כ־3 דקות להרשמה · עולה לאוויר בדרך כלל תוך 3 ימי עסקים מהשליחה לבדיקה» | «כ־3 דקות להרשמה · עולה לאוויר בדרך כלל תוך 3 ימי עסקים מהשליחה לבדיקה» | The hero («החנות בחינם») and the third benefit («הכול חינם») were on screen together with the bar. Same words, only the repeated part left out |
+| 2026-12-26 | MEH-4821 | Texts that repeat what is beside them (`events.list.subtitle`, `join.how.heading`, `join.how.step4_*` removed, `join.benefits.direct_text`), he+en | «סוף שבוע אחרי סוף שבוע, ישר מהמקור» · «איך זה עובד, בארבעה צעדים» · step 4 «לקוחות פונים ישירות» · «…הלקוחות נשארים שלכם.» | «שווקים, סדנאות וחוויות» (from the home line) · «איך זה עובד, בשלושה צעדים» · removed · «…הלקוחות נשארים שלכם, והתשלום ישירות אליכם.» | Sapir 26/12: «תחקור אם כדאי ואם כן תסיר». Step 4 repeated the benefit «פונים אליכם ישירות» higher on the page |
 | 2026-12-24 | MEH-4574 | Mehamakor is never called young, new or small (`about_business.faq.revenue_model.a`, `about_business.faq.new_site`, `draft_preview.about.body`, he+en; the month email in `onboarding_followup.py`) | «פרויקט צעיר» · «האתר עוד חדש. …» · «אתר חדש שעוזר…» · «כשעוד היינו פרויקט קטן» · «ורק מבית עסק שמהמקור כבר מביאה לו תוצאות» | «אנחנו בונות את מהמקור כי אוכל מקומי צריך בית.» · «זה באמת יביא לי לקוחות?» · «אתר שעוזר…» · «בתי עסק כמוכם הם הסיבה שמהמקור קיימת.» | Sapir 24/12; Fable reviewed. The «only if it works for you» line went because the subscription is also paid in a month with no orders. |
 | 2026-12-23 | MEH-4467 | No paid place «כרגע» instead of for good: `pricing.page.never_body`, `about_business.faq.revenue_model.a`, he+en | «מקום בראש הרשימה, תגים, אימות ופרסומות. כסף לא משנה מי מופיע ראשון.» · «לא ממכירת מקום בראש הרשימה.» | «תגים ואימות. כרגע אנחנו גם לא מוכרות פרסום או מקום בראש הרשימה. אם זה ישתנה, נכתוב «ממומן» ליד מי ששילם.» · «כרגע אין קידום בתשלום. אם יהיה, נכתוב «ממומן» ליד מי ששילם.» | Sapir 23/12: paid promotion may come later, so the site does not promise it never will; the meaning approved on a card, the wording by the Hebrew skills and a cold read |
 | 2026-12-23 | MEH-4467 | The list order changes daily: a shopper question on /about (`shopper_faq.items.order`), the business answer (`about_business.faq.visibility.a`) and the first sort option (`producers.sort.daily`), he+en | visibility: «אין קידום בתשלום. אף עסק לא קונה מקום גבוה יותר. …» | «איך נקבע הסדר של בתי העסק ברשימה?» · «הסדר מתחלף כל יום, כדי שכל בית עסק יופיע לפעמים למעלה. כרגע אין קידום בתשלום. אם יהיה, נכתוב «ממומן» ליד מי ששילם.» · sort: «מתחלף כל יום» · visibility: «כרגע אין קידום בתשלום, ואף עסק לא קונה מקום גבוה יותר. הסדר ברשימה מתחלף כל יום, אז כל עסק מופיע לפעמים למעלה. …» | Sapir 23/12 approved the daily order for fairness, and said no paid promotion is true for now, not for ever. Claims are held by `SiteClaimsEnforced`. |
@@ -801,13 +803,13 @@ multiple surfaces, lock it here so future copy edits stay consistent.
 | **i18n keys** | `join.eyebrow` · `join.h1` · `join.subhead` · `join.cta` · `join.trust_hint` |
 | **Status** | ⏳ MEH-995 |
 
-### How it works (4 steps)
+### How it works (3 steps)
 | Step | Title | Body | Derived from |
 |---|---|---|---|
 | 01 | `נרשמים` | `טופס קצר על העסק ופרטי קשר. כ־3 דקות. את התמונות מעלים אחר כך, מלוח הבקרה.` | MEH-2185 duration lock · MEH-2305 (no photos in the form) |
 | 02 | `בדיקה לפני עלייה` (MEH-4321) | `הצוות שלנו עובר על העסק והסיפור, ואם צריך יוצר קשר להיכרות קצרה.` (MEH-2305, 24.10 — no unconditional call promise) | MEH-994 after_body |
 | 03 | `העמוד עולה` | `בלוח הבקרה מוסיפים תמונה, מוצר אחד ואימות טלפון, ולוחצים «שליחה לבדיקה». תוך עד 3 ימי עסקים העסק שלכם באתר.` (MEH-2799, #4123; was `תוך עד 3 ימי עסקים מהשליחה לבדיקה, העסק שלכם מופיע באתר.`) | MEH-2305 — the 3-business-day clock starts at «שליחה לבדיקה» |
-| 04 | `לקוחות פונים ישירות` | `כפתור WhatsApp בעמוד פותח שיחה ישירה אתכם. הקשר והתשלום — ביניכם ובין הלקוחות בלבד.` | MEH-1003 neutral no-fees copy (avoids forbidden "מתווכים") |
+| 04 (removed 26/12, MEH-4821) | `לקוחות פונים ישירות` | `כפתור WhatsApp בעמוד פותח שיחה ישירה אתכם. הקשר והתשלום — ביניכם ובין הלקוחות בלבד.` | MEH-1003 neutral no-fees copy (avoids forbidden "מתווכים") |
 
 Keys: `join.how.*`. Link out: `לתהליך הקבלה המלא` → `/about/process`.
 
@@ -884,7 +886,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.closing.heading` *(new)* | `מוסיפים עכשיו את בתי העסק הראשונים` |
 | `join.closing.line` *(new)* | `עמוד אחד עם כל הפרטים, והלקוח פונה ישירות אליכם.` |
 | closing button | `פותחים חנות` — reuses `join.cta` |
-| `join.meta_line` *(new)* | `חינם · כ-5 דקות · עולה תוך עד 3 ימי עסקים` — closing band and sticky bar (one key, two surfaces) |
+| `join.meta_line` *(new)* | `חינם · כ-5 דקות · עולה תוך עד 3 ימי עסקים` — closing band (the sticky bar has `join.sticky_line` since 27/12, MEH-4821) |
 | `join.closing.question` *(new)* | `שאלה לפני?` + link `כתבו לנו` (reuses `join.draft.cta`) |
 | sticky bar button | `פותחים חנות` — reuses `join.cta` |
 
@@ -1373,8 +1375,8 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 
 | Key | Hebrew |
 |---|---|
-| `directory.not_a_party.named` | `את העסקה עושים ישירות מול {name}. מהמקור לא המוכרת ולא צד לעסקה.` |
-| `directory.not_a_party.unnamed` | `את העסקה עושים ישירות מול בית העסק. מהמקור לא המוכרת ולא צד לעסקה.` |
+| `directory.not_a_party.named` | `העסקה היא מול {name}, לא מול מהמקור.` |
+| `directory.not_a_party.unnamed` | `העסקה היא מול בית העסק, לא מול מהמקור.` |
 
 ## Section — /join: three benefits, the tool list on /join/tools (MEH-4024, approved by Sapir verbatim 29/11)
 
@@ -1386,7 +1388,7 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 | `join.benefits.direct_pain` | `לקוחות לא יודעים איך להשיג אתכם?` (14/12, same) |
 | `join.benefits.one_place_pain` | `מקבלים הזמנות בהודעות ומאבדים את הסדר?` (14/12, same) |
 | `join.benefits.direct_title` | `פונים אליכם ישירות` |
-| `join.benefits.direct_text` | `כפתור באתר שלכם פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.` |
+| `join.benefits.direct_text` | `כפתור בחנות שלכם פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם, והתשלום ישירות אליכם.` |
 | `join.benefits.one_place_title` | `הכול במקום אחד` |
 | `join.benefits.one_place_text` | `הזמנות, משלוחים וביקורות מנוהלים מלוח בקרה אחד. בתקופת ההשקה הכול חינם.` |
 | `seo.join_tools.title` / `.og_title` | `כל הכלים לבתי עסק` |

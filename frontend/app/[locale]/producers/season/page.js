@@ -29,6 +29,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { withoutSeasonBadge } from "@/lib/badges";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { landingMetadata } from "@/lib/landing-listing";
@@ -117,13 +118,14 @@ export default async function SeasonHubPage({ params, searchParams }) {
   setRequestLocale(locale);
   // Shared words are read from their one key (messages-hygiene): the holiday
   // pages' breadcrumb, count and back link, the account sheet's owner question.
-  const [t, tH, tHome, tP, tAccount, tPage] = await Promise.all([
+  const [t, tH, tHome, tP, tAccount, tPage, tNav] = await Promise.all([
     getTranslations({ locale, namespace: "season_page" }),
     getTranslations({ locale, namespace: "holidays" }),
     getTranslations({ locale, namespace: "home.seasonal_recipes" }),
     getTranslations({ locale, namespace: "holiday_pages" }),
     getTranslations({ locale, namespace: "account.sheet" }),
     getTranslations({ locale, namespace: "common.pagination" }),
+    getTranslations({ locale, namespace: "nav.footer" }),
   ]);
   const [{ items, total }, recipes] = await Promise.all([fetchInSeason(page), fetchRecipes()]);
   // A page past the end is a stale or hand-typed link, not an empty season.
@@ -139,13 +141,15 @@ export default async function SeasonHubPage({ params, searchParams }) {
     formatDate(/** @type {string} */ (h.day), locale, String(h.day).slice(0, 4) === today.slice(0, 4) ? "long" : "longYear");
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
-      <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: t("heading") }]} />
-      <PageTitle kind="page">{t("heading")}</PageTitle>
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12" data-testid="season-page">
+      {/* The footer link and this H1 are one string, nav.footer.season. */}
+      <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: tNav("season") }]} />
+      <PageTitle kind="page">{tNav("season")}</PageTitle>
       <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{t("intro")}</p>
 
-      <section className="mt-10" aria-labelledby="season-businesses">
-        <SectionHeading id="season-businesses">{t("businesses_heading")}</SectionHeading>
+      <section className="mt-3" aria-labelledby="season-businesses">
+        {/* The page title says the same just above, so it is for screen readers only. */}
+        <SectionHeading id="season-businesses" className="sr-only">{t("businesses_heading")}</SectionHeading>
         <p className="mt-2 max-w-read text-sm text-fg-muted">{t("businesses_note")}</p>
         {items.length === 0 ? (
           <div className="mt-6 max-w-3xl" data-testid="season-empty">
@@ -155,7 +159,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="season-grid">
             {items.map((p) => (
-              <ProducerCard key={p.id} producer={p} referrer="season-hub" />
+              <ProducerCard key={p.id} producer={withoutSeasonBadge(p)} referrer="season-hub" />
             ))}
           </div>
         )}

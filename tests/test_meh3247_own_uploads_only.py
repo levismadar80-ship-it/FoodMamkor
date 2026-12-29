@@ -219,6 +219,7 @@ def test_product_refuses_another_business_photo(client, db):
 
 
 def test_avatar_refuses_another_users_avatar(client, db, two_users):
+    """MEH-4856: no address at all is accepted there any more, so it is a 422."""
     a, b = two_users
 
     resp = client.patch(
@@ -227,7 +228,7 @@ def test_avatar_refuses_another_users_avatar(client, db, two_users):
         headers=auth_header(a),
     )
 
-    assert resp.status_code == 403, resp.text
+    assert resp.status_code == 422, resp.text
 
 
 def test_admin_may_store_any_photo():
@@ -264,6 +265,8 @@ _EXEMPT = {
     # MEH-4238: reads the certificate the business already filed and stores
     # nothing; admin only (require_admin).
     "read_kashrut_cert": "admin only (require_admin), stores nothing",
+    # MEH-4856: the schema accepts only null there (test above).
+    "update_profile": "accepts only null, which removes the photo",
 }
 
 

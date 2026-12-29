@@ -902,6 +902,7 @@ def _run_product_order_jobs() -> None:
     )
     from app.services.product_order_outbox import dispatch_due
     from app.services.product_order_slot_alerts import notify_freed
+    from app.services.product_restock import take_due_all
     from app.services.product_order_sweeper import expire_due
     from app.services.product_order_unreached_alert import alert_unreached
 
@@ -909,17 +910,19 @@ def _run_product_order_jobs() -> None:
     # failing must not stop every message. MEH-4424: the business's extra
     # destinations go after the owner's own route, on the same tick.
     # MEH-3216 follow-up: after expiry (which can free a full slot), the
-    # «לעדכן אותי אם יתפנה» emails are owed to the outbox.
+    # «לעדכן אותי אם יתפנה» emails are owed to the outbox, and the «שוב
+    # במלאי» ones a vacation held back.
     # MEH-4467: last, an order nobody at the business heard about (admin email).
     # MEH-4146: the named steps are the cron's own doing, not a request's, so
     # outside production they run where nothing is queued or sent.
     own = {
         expire_due: "product-orders-expiry",
         notify_freed: "product-orders-slot-alerts",
+        take_due_all: "product-orders-restock",
         alert_unreached: "product-orders-unreached",
     }
     lanes = (dispatch_due, dispatch_destinations)
-    for step in (expire_due, notify_freed, *lanes, alert_unreached):
+    for step in (expire_due, notify_freed, take_due_all, *lanes, alert_unreached):
         db = SessionLocal()
         try:
             with scheduled_job(own[step]) if step in own else nullcontext():
@@ -1253,6 +1256,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         billing_notice,
         cart_reminder_job,
         cloudinary_usage_alert,
+        delivery_waitlist,
         document_expiry_email,
         group_buy_pickup_reminder,
         holiday_campaigns_job,
@@ -1261,6 +1265,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
 
     for register in (
         holiday_campaigns_job.register_holiday_campaigns,
+        delivery_waitlist.register_delivery_waitlist_catchup,  # MEH-4467
         document_expiry_email.register_document_expiry,
         billing_notice.register_billing_notice,
         billing_month.register_billing_month,

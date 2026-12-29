@@ -100,7 +100,9 @@ def _open_orders_query(db: Session, user: User) -> Any:
     return db.query(ProductOrder).filter(
         own_orders_clause(user),
         ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
-        ProductOrder.slot_end > utc_now(),
+        # MEH-4035: a late order can end after its slot. GREATEST skips a NULL,
+        # and a day order whose agreed hour passed still counts until its day ends.
+        func.greatest(ProductOrder.handover_end, ProductOrder.slot_end) > utc_now(),
     )
 
 

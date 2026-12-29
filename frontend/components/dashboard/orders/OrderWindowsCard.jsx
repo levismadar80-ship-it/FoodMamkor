@@ -39,7 +39,7 @@ import { detailToMessage } from "@/lib/errors";
 import { daysFromOrderWindow } from "@/lib/order-window-editor";
 import { saveWindows } from "@/lib/product-orders";
 import { draftWindows } from "@/lib/order-setup-draft";
-import { pickupPointName } from "@/lib/producer-points";
+import { pickupPointName } from "@/lib/pickup-point-name";
 import { useSeen } from "@/lib/use-seen";
 import { Link } from "@/i18n/navigation";
 import WindowDays from "./WindowDays";

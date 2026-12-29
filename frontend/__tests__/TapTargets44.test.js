@@ -46,11 +46,13 @@ describe("small controls get a 44px hit area", () => {
     expect(cls.split(/\s+/)).toContain("size-touch");
   });
 
-  it("«טעות בפרטים» is a 44px-tall button that does not move the line", () => {
+  it("«טעות בפרטים» has a 44px hit area that does not move the line", () => {
     const src = read("app/[locale]/producer/[id]/components/ProducerSections.jsx");
     const at = src.indexOf("onClick={() => setReportOpen(true)}");
     const cls = src.slice(at, at + 400).match(/className="([^"]+)"/)[1];
-    expect(cls).toContain("min-h-11");
-    expect(cls).toContain("-my-3.5");
+    // `.tap-area` (globals.css): the box keeps the line's height, an unseen
+    // ::before is at least 44×44, and it never covers the row above it.
+    expect(cls.split(/\s+/)).toContain("tap-area");
+    expect(read("app/globals.css")).toMatch(/\.tap-area::before \{[^}]*inset-block: min\(0px, calc\(\(100% - 44px\) \/ 2\)\)/);
   });
 });
