@@ -24,7 +24,8 @@ failures that no one PR had alone.
 
 ## 1. One snapshot, every PR in one bucket
 `gh api "repos/<owner>/<repo>/pulls?state=open&per_page=100&page=N"`, until a page
-is empty (page 2 was missed once). Then each PR goes into exactly one bucket:
+is empty (page 2 was missed once). Then each PR goes into exactly one bucket
+(`python3 scripts/pr/next-prs.py` gives a first sort; you judge what it can't read):
 
 | Bucket | What to do |
 |---|---|
@@ -84,7 +85,16 @@ More than that: two branches, one after the other.
 
 ## 4. Wait without polling
 - `subscribe_pr_activity` on the PR, `send_later` for the time the run should end, then
-  end the turn or work on something else. No sleep loop, no repeated status reads.
+  do the next bullet before you end the turn. No sleep loop, no repeated status reads.
+- **At the start of every wait and after every landing, look for more work, without
+  being asked:** run `python3 scripts/pr/next-prs.py` once, and write it into the text of
+  the `send_later`. QUEUE NOW goes to the queue. FIX CONFLICT and FIX RED are fixed while
+  you wait, one at a time, when their files don't meet the train's. Then ask the other
+  threads (or the coordinator) what is ready, and tell them the branch to start from.
+  What can't make this release gets one line why. On 29/12 two finished PRs lay outside
+  the queue for half a morning, until Sapir asked what else could move.
+- A clean local merge is not proof: git here settles `docs/CHANGELOG.md` by itself and
+  GitHub does not. Its «merge conflict» is fixed by merging staging here and pushing.
 - Read a failure only when its run has finished. Half a run points at the wrong thing.
 - The same check fails twice with the same error after a fix: stop, and look for
   the cause another way. A third guess is not a plan.
@@ -93,7 +103,7 @@ More than that: two branches, one after the other.
 1. The moment a PR lands, `send_later` for about 35 minutes: the full
    browser run AND the `Deploy` run on staging. They fail apart: on 29/12 Deploy's
    probe was red while the browser tests still ran, and a comment pointed it out.
-2. Both green: update the waiting branches and go on.
+2. Both green: update the waiting branches, run `next-prs.py` again and go on.
 3. Red: step 6, now, without waiting for anyone to ask.
 4. Check that the members were closed, and tell the threads that wait for this landing.
 
