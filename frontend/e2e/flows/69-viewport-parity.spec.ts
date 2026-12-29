@@ -7,6 +7,8 @@ import { expectAsked } from "./_every-page";
 import { readList } from "./_list-read";
 import { pagesOf } from "../axe-routes";
 import { sweepPages } from "../sweep-pages";
+import { SYNTHETIC, longListProducer, serveLongList } from "./_long-product-list";
+import type { FeedProducer } from "./_producer-fixture";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -44,21 +46,24 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
  *  or a row here that says why the other width does not need it. */
 const KNOWN: readonly Known[] = [
   {
-    reason: "The way back from the phone's map sheet to the list; on a computer the list stands beside the map.",
+    page: /^\/(producers(\/.+)?)?$/,
+    side: "phone",
+    key: /^button (שני בתי עסק בשורה|בית עסק אחד בשורה)$/,
+    reason: "Two small cards or one large card is a choice of a phone's width; from md up a list has one shape (BusinessListBar.jsx).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/producers(\/.+)?$/,
+    side: "phone",
+    key: /^link \/map$/,
+    reason: "On a computer /producers has the floating «מפה» button, which this check leaves out, and a category or area page has none (BusinessListBar.jsx, noFloatingMap).",
     card: "MEH-4467",
   },
   {
     page: /^\/map$/,
     side: "phone",
     key: /^link \/producers$/,
-    reason: "The same switch above the phone's card list, as the way back to the list. A computer shows the same list beside the map.",
-    card: "MEH-4467",
-  },
-  {
-    page: /^\/producers$/,
-    side: "phone",
-    key: /^link \/map$/,
-    reason: "«מפה» in the same switch. A computer has the floating «מפה» over the list, and the footer, which this spec leaves out.",
+    reason: "The way back from the phone's map sheet to the list; on a computer the list stands beside the map.",
     card: "MEH-4467",
   },
   {
@@ -305,6 +310,8 @@ async function readKeys(browser: Browser, path: string, side: Side, long?: FeedP
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
+    // A page that sends the visitor on would be compared as the page it sends to.
+    await expectAsked(page, path);
     if (long) {
       // The list is known to be long: it must be there and folded. This page
       // reads its business in the browser, so before this there is no row to open.

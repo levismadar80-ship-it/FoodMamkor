@@ -1,14 +1,13 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { closeToast, getToasts, holdToast, releaseToast, subscribe } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
 
 const ICON_SIZE = 18;
-const OPEN_WINDOW = '[role="dialog"][aria-modal="true"]';
 
 // MEH-685: default icon per semantic type. A toast's own `icon` (passed via
 // showToast.success(msg, { icon })) overrides this. Icons inherit the toast's
@@ -34,7 +33,10 @@ export default function Toaster() {
   const [overWindow, setOverWindow] = useState(false);
 
   useEffect(() => {
-import { useEffect, useLayoutEffect, useState } from "react";
+    const update = () => {
+      setToasts([...getToasts()]);
+      setOverWindow(windowIsOpen());
+    };
     update();
     const unsubscribe = subscribe(update);
     return () => {
@@ -42,7 +44,18 @@ import { useEffect, useLayoutEffect, useState } from "react";
     };
   }, []);
 
-import { useEffect, useLayoutEffect, useState } from "react";
+  // A window that opens while a message is up would cover it: the store says
+  // nothing then, so the page is watched, only while there is such a message.
+  // A window that closes moves nothing: a message does not jump while it is read.
+  const watching = toasts.length > 0 && !overWindow;
+  useEffect(() => {
+    if (!watching) return undefined;
+    const observer = new MutationObserver(() => {
+      if (windowIsOpen()) setOverWindow(true);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [watching]);
 
   if (toasts.length === 0) return null;
 

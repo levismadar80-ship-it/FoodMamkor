@@ -136,11 +136,11 @@ describe("LoadRetryGuard", () => {
   });
 
   it("knows the fault when it sees it", () => {
-    const read1 = 'api.get("/x").then((r) => setX(r.data)).catch(() => alive && setFailed(true));';
+    const read1 = 'api.get("/producers/me/catalog-connections").then((r) => setX(r.data)).catch(() => alive && setFailed(true));';
     expect(deadEnd(read1)).toBe(true);
     expect(deadEnd(`${read1} <ListLoadError onRetry={again} />`)).toBe(false);
     expect(deadEnd(`${read1} // retry some day`)).toBe(true);
-    expect(deadEnd('try { const r = await api.get("/x"); setX(r.data); } catch { setLoadError(true); }')).toBe(true);
-    expect(deadEnd('api.get("/x").then(setX); api.post("/y").catch(() => setError("no"));')).toBe(false);
+    expect(deadEnd('try { const r = await api.get("/producers/me/catalog-connections"); setX(r.data); } catch { setLoadError(true); }')).toBe(true);
+    expect(deadEnd('api.get("/producers/me/catalog-connections").then(setX); api.post("/reports/review").catch(() => setError("no"));')).toBe(false);
   });
 });
