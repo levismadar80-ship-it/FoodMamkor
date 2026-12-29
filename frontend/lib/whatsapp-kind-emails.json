@@ -6,5 +6,8 @@
   "product_order_received": "order_received",
   "product_order_custom_received": "order_received",
   "product_order_confirmed": "order_confirmed",
-  "product_order_ready": "order_ready"
+  "product_order_ready": "order_ready",
+  "product_order_updated": "order_edited",
+  "product_order_shipped": "order_shipped",
+  "product_order_review": "review_request"
 }

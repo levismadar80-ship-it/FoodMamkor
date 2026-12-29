@@ -201,7 +201,7 @@ def _took_place(
 
 def _wants_no_request(db: Session, email: str, producer: Producer) -> bool:
     """One «איך היה?» per person per business, like the one after an order
-    (product_order_outbox._review_request), and none to who already wrote or
+    (product_order_handed_message.review_refusal), and none to who already wrote or
     whose review of this business would be refused (reviews._check_reviewable)."""
     if asked_after_signup(db, email, producer.id):
         return True

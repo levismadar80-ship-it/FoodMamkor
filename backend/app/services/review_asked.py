@@ -8,7 +8,7 @@ Purpose:  Whether a person was already asked «איך היה?» by one business.
 Touches:  registrations, events, experiences, users, the order outbox (read).
 Does NOT: remember for ever: a sign-up is deleted 30 days after its date
           (retention_purge), and its stamp with it.
-Related:  services/product_order_outbox.py::_asked_before;
+Related:  services/product_order_handed_message.py::review_refusal;
           services/registration_reminders.py::_wants_no_request
 History:  MEH-4467 (creation)
 """

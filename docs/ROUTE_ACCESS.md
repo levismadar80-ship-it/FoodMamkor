@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-615 routes. admin: 178 · verified business owner: 22 · business owner: 128 · signed in: 121 · anyone (sign-in optional): 29 · anyone: 137
+616 routes. admin: 178 · verified business owner: 22 · business owner: 128 · signed in: 122 · anyone (sign-in optional): 29 · anyone: 137
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -468,6 +468,7 @@
 | POST | `/producers/me/product-orders/{order_id}/punch-gift` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
+| PUT | `/producers/me/product-orders/{order_id}/tracking` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/undo-no-show` | signed in | 240 per 1 hour |
 | GET | `/producers/me/products` | business owner | — |
 | POST | `/producers/me/products` | business owner | 60 per 1 hour |

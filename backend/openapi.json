@@ -5165,6 +5165,17 @@
             "title": "Time Coordinated",
             "type": "boolean"
           },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          },
           "via_app": {
             "anyOf": [
               {
@@ -5875,6 +5886,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           }
         },
         "required": [
@@ -7186,6 +7208,10 @@
               "confirmed_email",
               "closed_email",
               "ready_email",
+              "late",
+              "items_removed",
+              "edited",
+              "shipped",
               "ready"
             ],
             "title": "Kind",
@@ -12930,6 +12956,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           }
         },
         "title": "HandedIn",
@@ -16667,6 +16704,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           }
         },
         "required": [
@@ -20617,6 +20665,17 @@
             "title": "Time Coordinated",
             "type": "boolean"
           },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          },
           "via_app": {
             "anyOf": [
               {
@@ -21974,6 +22033,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
           }
         },
         "required": [
@@ -41069,7 +41139,7 @@
         "type": "object"
       },
       "SoldOutOut": {
-        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). emailed: how many of `changed` the site emails the buyer of\n(MEH-4467). asked: orders whose buyer asked for a replacement or a word\nfirst, left as they were (MEH-4875). marked: the product is now\n«אזל כרגע» (owner only).",
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). emailed: how many of `changed` the site tells the buyer of,\nby WhatsApp or by email (MEH-4467). asked: orders whose buyer asked for a replacement or a word\nfirst, left as they were (MEH-4875). marked: the product is now\n«אזל כרגע» (owner only).",
         "properties": {
           "asked": {
             "default": [],
@@ -41620,6 +41690,28 @@
           "access_token"
         ],
         "title": "Token",
+        "type": "object"
+      },
+      "TrackingIn": {
+        "additionalProperties": false,
+        "description": "MEH-4467: the number of a parcel that already left; None takes it off.",
+        "properties": {
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          }
+        },
+        "required": [
+          "tracking_number"
+        ],
+        "title": "TrackingIn",
         "type": "object"
       },
       "UnansweredTopicOut": {
@@ -63020,7 +63112,7 @@
     },
     "/producers/me/product-orders/{order_id}/late": {
       "post": {
-        "description": "A later hour on the same day; the buyer is told by email.",
+        "description": "A later hour on the same day; the buyer is told.",
         "operationId": "mark_order_late_producers_me_product_orders__order_id__late_post",
         "parameters": [
           {
@@ -63639,6 +63731,65 @@
           }
         ],
         "summary": "Stop Order Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/tracking": {
+      "put": {
+        "description": "Add, correct or take off the number; the buyer sees it on her page.",
+        "operationId": "set_order_tracking_producers_me_product_orders__order_id__tracking_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Order Tracking",
         "tags": [
           "product-orders"
         ]

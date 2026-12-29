@@ -158,13 +158,24 @@ describe("after the save", () => {
     return screen.findByTestId("order-edit-result");
   };
 
-  it("says both sums and offers the message, until it is closed", async () => {
-    const result = await save({}, { estimated_total_agorot: 8000 });
+  it("an order she added: says both sums and offers the message, until it is closed", async () => {
+    const result = await save({ source: "owner" }, { source: "owner", estimated_total_agorot: 8000 });
     expect(result.textContent).toContain("80");
     expect(result.textContent).toContain("60");
     expect(within(result).getByTestId("order-edit-tell-whatsapp")).toBeTruthy();
     fireEvent.click(screen.getByTestId("order-edit-result-close"));
     expect(screen.queryByTestId("order-edit-result")).toBeNull();
+  });
+
+  it("an order from the site: the site tells the customer, and there is nothing to send (MEH-4467)", async () => {
+    const result = await save({ source: "site" }, { source: "site", estimated_total_agorot: 8000 });
+    expect(result.textContent).toContain(he.dashboard.producer.orders.site_tells);
+    expect(within(result).queryByTestId("order-edit-tell-whatsapp")).toBeNull();
+  });
+
+  it.each([["site", "will_tell"], ["owner", "no_message"]])("before the save, an order of the %s: %s", (source, key) => {
+    show({ source });
+    expect(openForm().textContent).toContain(E[key]);
   });
 
   it("with no phone there is nobody to write to", async () => {

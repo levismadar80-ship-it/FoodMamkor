@@ -110,8 +110,8 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
   // Also when an asked order's row goes: its button had the focus.
   useEffect(() => box.current?.focus(), [asked.length]);
   const nothing = result.changed.length + result.closed.length + result.skipped + asked.length === 0;
-  // A waiting order's buyer sees the new lines when she confirms it; a confirmed one needs her word now.
-  const tell = result.changed.filter((/** @type {any} */ order) => order.status !== "pending");
+  // The site tells the buyers who ordered on it (MEH-4467); of the ones she added herself, only an approved order needs her word now.
+  const tell = result.changed.filter((/** @type {any} */ order) => order.status !== "pending" && order.source === "owner");
   return (
     <div ref={box} tabIndex={-1} className="space-y-2 rounded-md border border-border p-3 text-sm focus-ring" data-testid="sold-out-result">
       {nothing && <p>{t("none", { name })}</p>}
@@ -128,14 +128,13 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
         </>
       )}
       <p className="text-fg-muted">{t(result.marked ? "marked" : "not_marked", { name })}</p>
+      {result.emailed > 0 && <p data-testid="sold-out-emailed">{t("emailed", { count: result.emailed })}</p>}
       {tell.length > 0 && (
         <>
           <p className="font-semibold">{t("tell_title", { count: tell.length })}</p>
           <ul>
             {tell.map((/** @type {any} */ order) => <TellCustomer key={order.id} order={order} product={name} dayName={dayName} />)}
           </ul>
-          {/* MEH-4467: missing until the server has it. */}
-          {result.emailed > 0 && <p className="text-fg-muted" data-testid="sold-out-emailed">{t("emailed", { count: result.emailed })}</p>}
         </>
       )}
       <Button type="button" variant="outlined" size="sm" onClick={onClose} data-testid="sold-out-close">{tDash("whats_new.card_close")}</Button>

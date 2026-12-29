@@ -224,6 +224,7 @@ _BUYER_ORDER_FIELDS: Docs = {
         "expired, no_show: closed."
     ),
     "status_he": "The status in the words of her orders page; say this one to her.",
+    "tracking_number": "A sent parcel's tracking number, if the business wrote one.",
     "fulfilment": _FULFILMENT,
     "slot_start": (
         "When the pickup or delivery window she chose starts (ISO 8601, Israel "
@@ -299,6 +300,7 @@ _OWNER_ORDER_FIELDS: Docs = {
         "declined, cancelled, expired, no_show: closed."
     ),
     "status_text": "The status in the dashboard's Hebrew words; say this one to her.",
+    "tracking_number": "A sent parcel's tracking number, if she wrote one.",
     "fulfilment": _FULFILMENT,
     "slot_start": (
         "When the window the customer chose starts (ISO 8601, Israel time with "

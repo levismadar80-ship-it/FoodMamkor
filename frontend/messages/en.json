@@ -801,6 +801,8 @@
       "order_late_no_hour": "No time was set for this order, so there is no time to move",
       "order_late_not_later": "The new time has to be later than the set time",
       "order_late_other_day": "The new time has to be on the same day",
+      "order_tracking_not_sent": "A tracking number can only be added to an order that was sent as a parcel",
+      "order_tracking_invalid": "A tracking number has at least 4 characters: English letters, digits and dashes",
       "order_edit_closed": "The items in this order can't be changed right now",
       "order_edit_line_gone": "The order changed in the meantime. Refresh the page and try again",
       "order_edit_empty": "Keep at least one item. You can also cancel the whole order",
@@ -4392,6 +4394,9 @@
         "order_closed": "Order closed",
         "order_no_show": "Order marked as a no-show",
         "order_items_removed": "Part of an order sold out and was removed",
+        "order_late": "A confirmed order got a later time, to the customer",
+        "order_edited": "A confirmed order changed, to the customer",
+        "order_shipped": "The parcel is on its way, to the customer",
         "order_sample": "Sample order, to the business's extra address",
         "review_request": "Review request after an order",
         "order_repeat_skipped_business": "Repeat order skipped, to the business",
@@ -10168,6 +10173,7 @@
           "confirmed": "Confirmed",
           "ready": "Ready for pickup",
           "handed": "Handed over",
+          "parcel_left": "Parcel sent",
           "declined": "Declined",
           "cancelled": "Cancelled",
           "expired": "Cancelled, not answered in time",
@@ -10295,8 +10301,8 @@
           "asked_yes_label": "Remove {name} from the order of {customer}",
           "marked": "{name} is now marked «sold out» on the site. When it is back in stock, mark it available again in the products list.",
           "not_marked": "{name} can still be ordered on the site. The business owner can mark it «sold out» in the products list.",
-          "tell_title": "{count, plural, one {An order you already confirmed changed. Let the customer know on WhatsApp:} other {Orders you already confirmed changed. Let the customers know on WhatsApp:}}",
-          "emailed": "{count, plural, one {One customer also gets an email from the site about it.} other {# customers also get an email from the site about it.}}",
+          "tell_title": "{count, plural, one {An order you added yourself changed. The site sends no message about it, so let the customer know on WhatsApp:} other {# orders you added yourself changed. The site sends no message about them, so let the customers know on WhatsApp:}}",
+          "emailed": "{count, plural, one {One customer gets a message from the site about it.} other {# customers get a message from the site about it.}}",
           "tell_link": "WhatsApp {name}",
           "tell_text": "Hi {name}, sorry, {product} has sold out, so we removed it from your order for {day}. The new total to pay: {total} ₪. If you would like something else instead, write to us."
         },
@@ -10568,6 +10574,10 @@
               "title": "The order is ready",
               "when": "When you tap «Ready for pickup»"
             },
+            "shipped": {
+              "title": "The parcel goes out",
+              "when": "When you tap «Parcel sent»"
+            },
             "review_request": {
               "title": "The day after hand-over",
               "when": "A request to write a review, sent automatically"
@@ -10575,6 +10585,10 @@
             "change_proposed": {
               "title": "You suggest a change",
               "when": "Another time or price. The customer accepts or not"
+            },
+            "changed": {
+              "title": "A confirmed order changes",
+              "when": "When you run late, a product sells out or you edit the order"
             },
             "closed": {
               "title": "The order doesn't go ahead",
@@ -10586,7 +10600,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email"
           },
-          "footnote": "Email goes only to customers with an account on the site. They get “order sent” by email, and others get it on WhatsApp. The other WhatsApp messages go to everyone.",
+          "footnote": "Email goes only to customers with an account on the site. They get “order sent” and the review request by email, and others get them on WhatsApp. The other WhatsApp messages go to everyone.",
           "failed": "We couldn't load the messages."
         },
         "late": {
@@ -10727,7 +10741,8 @@
           "total_after": "To pay after the change: ₪{total}",
           "final_price": "New final price, without delivery",
           "final_price_help": "One item has an estimated price. How much do all the items cost now?",
-          "no_message": "The customer is not notified of the change. After saving you can send them a ready WhatsApp message.",
+          "no_message": "You added this order yourself, so the site sends the customer no message about the change. After saving you can send them a ready WhatsApp message.",
+          "will_tell": "After saving, the site sends the customer a message about the change.",
           "emptied": "Keep at least one item. To cancel the whole order, go back to the card and press “Cancel the order”.",
           "save": "Save the change",
           "saved": "The order was updated. The total is now ₪{after} instead of ₪{before}.",
@@ -10737,6 +10752,14 @@
           "tell_no_phone": "The customer was not notified.",
           "message": "Hello {name}, we updated your order for {day}:\n{items}\nTo pay: ₪{total}",
           "message_paid": "Hello {name}, we updated your order for {day}:\n{items}\nTotal: ₪{total}"
+        },
+        "site_tells": "The site sends the customer a message about the change.",
+        "tracking": {
+          "label": "Tracking number",
+          "add": "Add a tracking number",
+          "change": "Change the tracking number",
+          "lead": "The customer gets a message that the parcel is on its way.",
+          "help": "The customer sees the number on the order page."
         }
       },
       "weekly_summary": {
@@ -14082,6 +14105,8 @@
     "expired": "The request was not approved in time",
     "expired_body": "The request was cancelled. You were not charged.",
     "handed": "Handed over. Enjoy.",
+    "parcel_left": "The parcel is on its way",
+    "tracking": "Tracking number: {number}",
     "no_show": "The business marked the order as not handed over",
     "no_show_ask": "The business marked that you didn't come to receive the order.",
     "thanks": {
@@ -14327,6 +14352,7 @@
       "confirmed": "Confirmed",
       "ready": "Ready",
       "handed": "Handed over",
+      "parcel_left": "On its way",
       "declined": "Not accepted",
       "cancelled": "Cancelled",
       "expired": "No reply in time",

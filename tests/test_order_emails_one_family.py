@@ -36,6 +36,8 @@ BUYER = {
     "no_show_email": "no_show",
     "late_email": "confirmed",
     "items_removed": "confirmed",
+    "edited_email": "confirmed",
+    "shipped": "handed",
 }
 BUSINESS = {
     "new_order": "pending",

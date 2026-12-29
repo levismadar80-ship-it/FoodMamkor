@@ -22,9 +22,10 @@ const line = (over = {}) => ({
   product_id: P1, variant_id: null, name: "חלה", variant_name: null,
   confirmed: 3, waiting: 0, limit: null, product_limit: null, ...over,
 });
-const order = (status, name, total) => ({
+// `source`: "owner" = the business added it itself, so the site messages nobody (MEH-4467).
+const order = (status, name, total, source = "owner") => ({
   id: `0a000000-0000-4000-8000-${name.length}${status.length}0000000000`.slice(0, 36),
-  status, customer_name: name, customer_phone: "972501234567",
+  status, source, customer_name: name, customer_phone: "972501234567",
   estimated_total_agorot: total, final_total_agorot: null, delivery_fee_agorot: 0,
 });
 
@@ -108,12 +109,12 @@ describe("«נגמר» in «מה להכין»", () => {
     const onChanged = await show([line()]);
     await screen.findByTestId("sold-out-open");
     const confirmed = [order("confirmed", "דנה לוי", 9000), order("ready", "רון כהן", 4500)];
-    const closed = [order("declined", "מיה", 0), order("cancelled", "נועה", 0)];
-    await soldOut({ changed: [...confirmed, order("pending", "אבי", 3000)], closed, skipped: 2, marked: true });
+    const closed = [order("declined", "מיה", 0, "site"), order("cancelled", "נועה", 0, "site")];
+    await soldOut({ changed: [...confirmed, order("pending", "אבי", 3000), order("confirmed", "גל", 7000, "site")], closed, skipped: 2, emailed: 1, marked: true });
     const result = screen.getByTestId("sold-out-result");
-    expect(result.textContent).toContain("הסרנו את חלה מ-3 הזמנות");
+    expect(result.textContent).toContain("הסרנו את חלה מ-4 הזמנות");
     expect(result.textContent).toContain("שתי הזמנות בוטלו כי היה בהן רק חלה");
-    expect(result.textContent).toContain("שתי הזמנות שכבר אושרו השתנו");
+    expect(result.textContent).toContain("שתי הזמנות שהוספתם בעצמכם השתנו");
     expect(result.textContent).toContain("שתי הזמנות לא שונו");
     const tell = within(result).getAllByTestId("sold-out-tell");
     expect(tell).toHaveLength(2);
@@ -121,7 +122,7 @@ describe("«נגמר» in «מה להכין»", () => {
     expect(href).toContain("https://wa.me/972501234567");
     expect(href).toContain("שלום דנה, מצטערים, המלאי של חלה נגמר, ולכן הסרנו את המוצר מההזמנה שלכם ל");
     expect(href).toContain("הסכום החדש לתשלום: 90\u00A0₪");
-    expect(onChanged).toHaveBeenCalledTimes(5);
+    expect(onChanged).toHaveBeenCalledTimes(6);
     fireEvent.click(screen.getByTestId("sold-out-close"));
     expect(screen.queryByTestId("sold-out-result")).toBeNull();
   });
@@ -181,17 +182,17 @@ describe("«נגמר» in «מה להכין»", () => {
     expect(text).toContain("הזמנה אחת שהוספתם בעצמכם בוטלה");
   });
 
-  // MEH-4467: how many of the confirmed customers the site emails; the WhatsApp stays.
+  // MEH-4467: the site tells the customers who ordered on it, and she is not sent to write to them.
   it.each([
     [undefined, null], [0, null],
-    [1, "לקוח אחד יקבל על זה גם מייל מהאתר."],
-    [3, "3 לקוחות יקבלו על זה גם מייל מהאתר."],
+    [1, "לקוח אחד יקבל על זה הודעה מהאתר."],
+    [3, "3 לקוחות יקבלו על זה הודעה מהאתר."],
   ])("emailed: %s", async (emailed, text) => {
     await show([line()]);
     await screen.findByTestId("sold-out-open");
-    await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, emailed, marked: true });
+    await soldOut({ changed: [order("confirmed", "דנה לוי", 9000, "site")], closed: [], skipped: 0, emailed, marked: true });
     expect(screen.queryByTestId("sold-out-emailed")?.textContent ?? null).toBe(text);
-    expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
+    expect(screen.queryByTestId("sold-out-tell")).toBeNull();
   });
 
   it("a failed call keeps the question open with the error", async () => {

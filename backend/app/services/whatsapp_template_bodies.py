@@ -124,6 +124,26 @@ _HE: dict[str, str] = {
         "לפרטי הבקשה: {{2}}\n"
         "תודה, צוות מהמקור"
     ),
+    # MEH-4467 (Sapir 29/12/2026): the parcel left, a confirmed order changed
+    # ({{2}} is one sentence, product_order_copy.ORDER_UPDATE_*), and «איך
+    # הייתה» to a buyer with no email on file.
+    "product_order_shipped_v1": (
+        "שלום, החבילה שלכם מבית העסק {{1}} יצאה לדרך.\n"
+        "לכל פרטי ההזמנה: {{2}}\n"
+        "אם בית העסק רשם מספר מעקב, הוא מופיע שם.\n"
+        "תודה, צוות מהמקור"
+    ),
+    "product_order_updated_v1": (
+        "שלום, יש עדכון בהזמנה שלכם מבית העסק {{1}}.\n"
+        "העדכון: {{2}}\n"
+        "לכל פרטי ההזמנה: {{3}}\n"
+        "תודה, צוות מהמקור"
+    ),
+    "product_order_review_v1": (
+        "שלום, איך הייתה ההזמנה שלכם מבית העסק {{1}} ל{{2}}?\n"
+        "אפשר לכתוב ביקורת מעמוד ההזמנה: {{3}}\n"
+        "תודה, צוות מהמקור"
+    ),
     "product_order_change_v1": (
         "בית העסק {{1}} מציע שינוי בהזמנה שלכם. לצפייה ולאישור: {{2}}\n" + SIGNATURE
     ),
@@ -256,6 +276,23 @@ _HE: dict[str, str] = {
 _EN: dict[str, str] = {
     # Meta writes an authentication template's text itself, in each language.
     "producer_otp_v1": "*{{1}}* is your verification code. For your security, do not share this code.",
+    "product_order_shipped_v1": (
+        "Hello, your parcel from {{1}} is on its way.\n"
+        "All the order details: {{2}}\n"
+        "If the business added a tracking number, you will find it there.\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_updated_v1": (
+        "Hello, there is an update to your order from {{1}}.\n"
+        "The update: {{2}}\n"
+        "All the order details: {{3}}\n"
+        "Thank you, the Mehamakor team"
+    ),
+    "product_order_review_v1": (
+        "Hello, how was your order from {{1}} for {{2}}?\n"
+        "You can write a review from the order page: {{3}}\n"
+        "Thank you, the Mehamakor team"
+    ),
     "product_order_confirmed_v1": (
         "Hello, your order from {{1}} is confirmed.\n"
         "How you get it: {{2}}\n"

@@ -416,6 +416,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           <SectionHeading size="content" data-testid="order-headline">
             {t(view.headline)}
           </SectionHeading>
+          {view.tracking && <p className="break-words text-text" data-testid="order-tracking">{t("tracking", { number: isolate(view.tracking) })}</p>}
           {order.producer_name && (
             <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{order.producer_name}</p>
           )}

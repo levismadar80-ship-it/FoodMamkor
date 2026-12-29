@@ -30,7 +30,7 @@ from app import pricing
 from app.api_errors import detail_text
 from app.models.models import Product
 from app.models.product_orders import ProductOrder
-from app.schemas.product_order_buy import HandedIn, NoteIn
+from app.schemas.product_order_buy import HandedIn, NoteIn, TrackingIn
 from app.schemas.product_order_sold_out import SoldOutIn
 from app.services import product_order_actions as actions
 from app.services import product_order_sold_out as sold_out
@@ -42,6 +42,7 @@ from app.services.mcp_owner_orders import _owned_order, _run, _validated
 from app.services.mcp_owner_page_writes import _apply, _confirm_flag, _page_preview
 from app.services.mcp_owner_page_writes import _page_token_ok, _stale
 from app.services.product_order_paid import PAYABLE_STATUSES, set_order_paid
+from app.services.product_order_parcel import is_parcel, set_tracking
 from app.services.product_order_repeat import stop_repeat
 from app.services.product_order_state import (
     READY_NOT_FOR_DELIVERY_DETAIL,
@@ -57,6 +58,7 @@ _RECORD = "Her own record: no money moves, and the customer is not told."
 _ACTIONS: dict[str, str] = {
     "ready": "Mark the order ready for pickup",
     "handed": "Mark the order handed over",
+    "tracking": "Set the parcel's tracking number",
     "paid": "Mark the order paid",
     "unpaid": "Take back the paid mark",
     "no_show": "Mark that the customer did not come",
@@ -88,8 +90,11 @@ def _effect(order: ProductOrder, action: str) -> str:
         + (
             ""
             if hers
-            else " A customer with an account may be asked for a review by email a day later."
+            else " The customer is told that the parcel is on its way."
+            if is_parcel(order)
+            else " The customer may be asked for a review a day later."
         ),
+        "tracking": "The customer sees it on the order page. No message is sent.",
         "paid": _RECORD,
         "unpaid": _RECORD,
         "undo_no_show": "The order opens again. The customer is not told.",
@@ -128,6 +133,8 @@ def _refuse_impossible(order: ProductOrder, action: str) -> None:
         raise ToolInputError("This order is not marked as did-not-come.")
     if action == "paid" and now not in PAYABLE_STATUSES:
         raise ToolInputError(f"An order that is {now} cannot be marked paid.")
+    if action == "tracking" and not (is_parcel(order) and now == "handed"):
+        raise ToolInputError("Only a parcel that already left has a tracking number.")
     if action == "stop_repeat" and (
         order.repeat is None or order.repeat.state != "active"
     ):
@@ -141,7 +148,7 @@ def _stopped_repeat(db: Session, order_id: Any) -> ProductOrder:
 
 
 def update_order_status(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _only(arguments, {"action", "note", "pickup_code"})
+    _only(arguments, {"action", "note", "pickup_code", "tracking_number"})
     access = _access(ctx, "business:write")
     action = arguments.get("action")
     if not isinstance(action, str) or action not in _ACTIONS:
@@ -156,6 +163,13 @@ def update_order_status(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             raise ToolInputError("pickup_code goes only with handed")
         code = _validated(HandedIn, {"pickup_code": arguments["pickup_code"]})
         args["pickup_code"] = code.pickup_code
+    if arguments.get("tracking_number") is not None:
+        if action not in ("handed", "tracking"):
+            raise ToolInputError("tracking_number goes only with handed or tracking")
+        given = {"tracking_number": arguments["tracking_number"]}
+        args["tracking_number"] = _validated(TrackingIn, given).tracking_number
+    elif action == "tracking":
+        raise ToolInputError("tracking needs a tracking_number")
     order = _owned_order(ctx.db, access, _order_id(arguments))
     if not arguments.get("confirm"):
         _refuse_impossible(order, action)
@@ -169,7 +183,10 @@ def update_order_status(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             db, oid, actor, "cancelled", note
         ),
         "handed": lambda db, oid, actor: actions.business_hand_over(
-            db, oid, actor, args.get("pickup_code")
+            db, oid, actor, args.get("pickup_code"), args.get("tracking_number")
+        ),
+        "tracking": lambda db, oid, _actor: set_tracking(
+            db, oid, args["tracking_number"]
         ),
         "no_show": actions.business_no_show,
         "undo_no_show": actions.business_undo_no_show,
@@ -200,10 +217,6 @@ _STAYS_OUT = (
     "The product stays out of stock on her page, on every day, until "
     "update_product sets in_stock=true."
 )
-_NOT_TOLD = (
-    "The site does not write to the customers of changed orders: suggest that "
-    "she writes to them from the order's card."
-)
 
 
 def _order_effect(order: ProductOrder, verdict: str) -> str:
@@ -217,7 +230,14 @@ def _order_effect(order: ProductOrder, verdict: str) -> str:
         )
     if verdict == "skipped":
         return "Left as it is; the owner handles it on the order's card."
-    return "The product comes off it and the total goes down. The customer is not told."
+    # An order still waiting: what is left is in the message that approves it.
+    if str(order.source) == "owner":
+        told = _OWN_ORDER
+    elif str(order.status) == "pending":
+        told = "The customer is told once it is confirmed."
+    else:
+        told = _TOLD
+    return f"The product comes off it and the total goes down. {told}"
 
 
 _BRIEF = ("id", "status_text", "slot_start", "customer_name", "items", "total")
@@ -342,7 +362,6 @@ def tool_sold_out_for_day(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             0,
             len(result.closed) + len(result.asked) + len(result.changed) - _SHOWN_MAX,
         ),
-        "note": _NOT_TOLD if result.changed else None,
         "dashboard_url": site_url(_ORDERS_URL),
     }
 
@@ -352,8 +371,9 @@ ORDER_STATUS_TOOLS: list[dict[str, Any]] = [
         "name": "update_order_status",
         "title": "Update an order's status",
         "description": (
-            "One mark on one order: ready (for pickup), handed (over or "
-            "delivered), paid / unpaid, no_show (the customer did not come, only "
+            "One mark on one order: ready (for pickup), handed (over, "
+            "delivered, or a parcel that left), tracking (the number of a parcel "
+            "that left), paid / unpaid, no_show (the customer did not come, only "
             "after the agreed time) / undo_no_show, cancel (a confirmed order; a "
             "pending one is decline_order), stop_repeat (no more weekly orders "
             "from it). Preview first, then confirm with the token."
@@ -371,6 +391,11 @@ ORDER_STATUS_TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "maxLength": 4,
                     "description": "With handed only, optional: the 4 digits the customer said. Never guess it.",
+                },
+                "tracking_number": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": 'Parcels only, with handed (optional) or tracking. As the carrier wrote it; "" takes it off.',
                 },
                 **_CONFIRM,
             },
