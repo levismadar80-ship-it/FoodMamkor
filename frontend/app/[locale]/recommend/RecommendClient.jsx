@@ -44,7 +44,7 @@ import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
-import { tooLongRefusal } from "@/lib/errors";
+import { fieldRefusal } from "@/lib/errors";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -223,7 +223,7 @@ export default function RecommendClient() {
       setForm(EMPTY);
       refillFromAccount();
     } catch (err) {
-      setRefusal(robotRefusal(err) || tooLongRefusal(err));
+      setRefusal(robotRefusal(err) || fieldRefusal(err));
       setStatus(err.response?.status === 429 ? "rate_limited" : "error");
     }
   };

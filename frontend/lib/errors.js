@@ -532,3 +532,15 @@ export function tooLongRefusal(err) {
   const item = Array.isArray(detail) ? detail.find((d) => d?.type === "string_too_long") : null;
   return item ? tooLongText(item.ctx?.max_length) : null;
 }
+
+/**
+ * MEH-4467: the server's sentence about a field it refused (a 422), else null. For
+ * a form whose own error line says only «try again»: with the same words in the
+ * field another try fails the same way.
+ * @param {any} err  axios error
+ * @returns {string | null}
+ */
+export function fieldRefusal(err) {
+  const detail = err?.response?.data?.detail;
+  return tooLongRefusal(err) ?? (err?.response?.status === 422 && Array.isArray(detail) ? detailToMessage(detail) : null);
+}

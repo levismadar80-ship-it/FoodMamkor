@@ -168,6 +168,14 @@ describe("OwnBusinessRequestClient", () => {
     );
   });
 
+  it("MEH-4467: a wrong Instagram username is named, not «try again»", async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "invalid_instagram", loc: ["body", "instagram"], msg: "the server's sentence" }] } } });
+    render(<OwnBusinessRequestClient />);
+    fill();
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    expect(await screen.findByTestId("own-request-error")).toHaveTextContent("the server's sentence");
+  });
+
   it("a failed post keeps the form and shows the error", async () => {
     api.post.mockRejectedValueOnce({ response: { status: 422 } });
     render(<OwnBusinessRequestClient />);
