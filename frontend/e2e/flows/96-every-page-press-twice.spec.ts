@@ -74,6 +74,8 @@ const NO_BUTTONS = new Set([
 ]);
 
 const BREAD = "לחם מחמצת";
+// Words a page's buttons must hold; a page with no row asks for nothing more than NO_BUTTONS does.
+const MUST_PRESS: Record<string, string> = { "/cart": BREAD };
 
 /**
  * /cart and /favorites are empty for the test visitor, and then show links
@@ -176,7 +178,7 @@ test.describe("a double press sends once, as a guest", () => {
       const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });
       await note(report);
       expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
-      if (entry.route === "/cart") expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(BREAD);
+      expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(MUST_PRESS[entry.route] ?? "");
       expect(report.doubled, "a write left twice").toEqual([]);
       expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
       expect(report.writes.join(), "control: the page's form was sent").toContain(mustSend);
@@ -199,7 +201,7 @@ for (const role of SIGNED_IN_ROLES) {
         const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });
         await note(report);
         expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
-        if (entry.route === "/cart") expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(BREAD);
+        expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(MUST_PRESS[entry.route] ?? "");
         expect(report.doubled, "a write left twice").toEqual([]);
         expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
         await keepRefreshedSession(page, role);
