@@ -2305,7 +2305,7 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
   display: none;
 }
 @container card-words-room (max-height: 2.6em) {
-  [data-card-words-room] > p {
+  [data-card-words-room] > p:not([data-card-words-short]) {
     -webkit-line-clamp: 1;
   }
 }

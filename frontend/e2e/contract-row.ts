@@ -18,7 +18,7 @@ type Schema = {
 
 const FILE = path.join(__dirname, "..", "..", "backend", "openapi.json");
 const contract = JSON.parse(fs.readFileSync(FILE, "utf8")) as {
-  paths: Record<string, { get?: { responses: Record<string, { content?: Record<string, { schema: Schema }> }> } }>;
+  paths: Record<string, Partial<Record<"get" | "post", { responses: Record<string, { content?: Record<string, { schema: Schema }> }> }>>>;
   components: { schemas: Record<string, Schema> };
 };
 
@@ -52,9 +52,11 @@ function value(raw: Schema): unknown {
 
 /** A row of `GET feed`, where «*» stands for an id; `key` names the list inside an object answer. */
 export function contractRow(feed: string, key?: string): Record<string, unknown> {
-  const address = new RegExp(`^${feed.replace("*", "\\{[a-z_]+\\}")}$`);
-  const path = Object.keys(contract.paths).find((p) => address.test(p)) ?? feed;
-  const answer = resolve(contract.paths[path]?.get?.responses["200"]?.content?.["application/json"]?.schema ?? {});
+  // An address of its own comes before one with an id in it.
+  const fits = (p: string) => new RegExp(`^${p.replace(/\{[a-z_]+\}/g, "[^/]+")}$`).test(feed);
+  const path = feed in contract.paths ? feed : (Object.keys(contract.paths).find(fits) ?? feed);
+  const read = contract.paths[path]?.get ?? contract.paths[path]?.post;
+  const answer = resolve(read?.responses["200"]?.content?.["application/json"]?.schema ?? {});
   const items = key ? resolve(answer.properties?.[key] ?? {}).items : answer.items;
   if (!items) throw new Error(`GET ${feed}${key ? ` {${key}}` : ""} is not a list in backend/openapi.json`);
   return value(items) as Record<string, unknown>;

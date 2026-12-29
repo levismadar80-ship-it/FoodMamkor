@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { EXAMPLE_PAGES, OWN_TEST, SCANNED } from "../e2e/axe-routes";
+import { contractRow } from "../e2e/contract-row";
 import { LIST_SCREENS, LISTS_NOT_YET, NO_LIST, SAME_SCREEN, SERVER_LISTS } from "../e2e/list-screens";
 
 /** Exactly how many are left: lower it with the row you take off, never raise it. */
@@ -30,6 +31,19 @@ describe("the screens that show a list", () => {
 
   it("a page shown by another one's check is shown by a page that is opened", () => {
     expect(Object.values(SAME_SCREEN).filter((route) => !opened.has(route))).toEqual([]);
+  });
+
+  // On a clean database the list is empty, and the row is then made up.
+  it("each list has a row to copy when the server has none", () => {
+    const without = LIST_SCREENS.filter((s) => !s.row).flatMap((s) => {
+      try {
+        contractRow(s.feed, s.key);
+        return [];
+      } catch (error) {
+        return [error.message];
+      }
+    });
+    expect(without, "the contract does not describe this list: give the screen a `row`").toEqual([]);
   });
 
   it("the ones not opened yet only get fewer", () => {
