@@ -138,8 +138,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | The city of an earlier visit offered in a city button («חיפה?», one tap applies it): text and `useSavedCityOffer` | `SavedCityOffer.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
-| One titled group in a filter sheet | `FilterSheetSection.jsx` | — |
-| One on/off choice in a filter sheet: a row with a box, never a switch; explanation behind an ⓘ; rows in `FilterOptionList` | `FilterOption.jsx` | `SwitchGuard` |
+| One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
+| One on/off choice inside a filter sheet (a row with a box, never a switch), with an ⓘ that opens its explanation in place when it has one; rows in `FilterOptionList` | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
 | The favourite heart on a card | `CardHeart.jsx` | — |
 | The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
