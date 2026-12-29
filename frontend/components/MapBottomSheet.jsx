@@ -367,7 +367,7 @@ export default function MapBottomSheet({
             <Link
               href={`/recommend?city=${encodeURIComponent(zeroCity)}`}
               data-testid="recommend-link-city-zero"
-              className="-my-2.5 shrink-0 inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="-my-2.5 shrink-0 inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {tNav("recommend")}
               <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />

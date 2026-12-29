@@ -241,13 +241,13 @@ function HolidayShelfRows({ holiday, rows, result, intent }) {
         ))}
       </CardRail>
       <div className="mt-1">
-        {/* DESIGN.md «Text links look tappable without hover» (MEH-2831). */}
+        {/* The arrow is the cue, so no underline (DESIGN.md MEH-2831; Sapir 29/12/2026). */}
         {/* MEH-4088: loads /producers on intent, like the category tiles. */}
         <Link
           prefetch={false}
           {...intent(href)}
           href={href}
-          className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {tHoliday(`${key}.cta`)}
           <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />

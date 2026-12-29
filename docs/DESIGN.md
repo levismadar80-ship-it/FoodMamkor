@@ -1978,6 +1978,11 @@ focus ring is drawn on the stretched area. With a mouse the whole row takes a li
 the link, because text under it cannot be selected. No check: a link in a row
 does not say how large its row is.
 
+The heading of a sideways row that has a page of its own follows the same rule
+(Sapir 29/12/2026, like Airbnb's rows): the heading is the link, stretched over
+its line, with a 36px beige circle and a dark arrow at the end; no sentence
+beside it. The circle takes `pointer-events-none`. Reference: `HomeSeasonalNow.jsx`.
+
 ## Choosing something moves nothing (27/12/2026)
 
 A chosen tab, tile or chip changes colour, fill or ring, never `font-weight`:
