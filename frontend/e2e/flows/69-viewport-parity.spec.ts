@@ -4,6 +4,8 @@ import { stableCatalog } from "./_stable-catalog";
 import { openAllInfoRows } from "../_info-rows";
 import { markSwipedRows, brokenRows } from "./_card-rows";
 import { readList } from "./_list-read";
+import { SYNTHETIC, longListProducer, serveLongList } from "./_long-product-list";
+import type { FeedProducer } from "./_producer-fixture";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -245,7 +247,7 @@ async function openAllProducts(page: Page): Promise<void> {
   }).toPass({ timeout: 20_000 });
 }
 
-async function readKeys(browser: Browser, path: string, side: Side): Promise<PageSample> {
+async function readKeys(browser: Browser, path: string, side: Side, long?: FeedProducer): Promise<PageSample> {
   const ctx = await freshContext(
     browser,
     side === "phone"
@@ -272,9 +274,17 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
         }).catch(() => null));
       });
     }
+    if (long) await serveLongList(page, long);
     const res = await page.goto(path);
     expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
     await page.locator("main").first().waitFor();
+    if (long) {
+      // The list is known to be long: it must be there and folded. This page
+      // reads its business in the browser, so before this there is no row to open.
+      const toggle = page.getByTestId("products-toggle");
+      await expect(toggle).toBeVisible({ timeout: 20_000 });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    }
     // The phone's closed rows on a business page hold what desktop shows open
     // (MEH-4467): open them, then compare.
     await openAllInfoRows(page);
@@ -286,6 +296,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
     let still = 0;
     let more = true;
     await openAllProducts(page);
+    if (long) expect(await page.getByTestId("product-row").count()).toBeGreaterThanOrEqual(SYNTHETIC);
     for (let round = 0; round < 40 && (more || still < 3); round++) {
       const now = await page.evaluate(async () => {
         const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -400,9 +411,9 @@ function unexplained(keys: string[], knownAs: string, side: Side) {
   return keys.filter((k) => !KNOWN.some((r) => r.side === side && r.page.test(knownAs) && r.key.test(k)));
 }
 
-async function expectSamePage(browser: Browser, path: string, knownAs = path) {
-  const phoneSample = await readKeys(browser, path, "phone");
-  const desktopSample = await readKeys(browser, path, "desktop");
+async function expectSamePage(browser: Browser, path: string, knownAs = path, long?: FeedProducer) {
+  const phoneSample = await readKeys(browser, path, "phone", long);
+  const desktopSample = await readKeys(browser, path, "desktop", long);
   const phone = phoneSample.keys;
   const desktop = desktopSample.keys;
   // Control for the probe: a dead selector reads nothing at both widths and
@@ -474,10 +485,12 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
 
   // The test above opens whichever business the catalog puts first, and a fresh
   // database draws that by lot (rows that tie are sorted by a random id). This
-  // one always opens the seeded shop with a long list (seed_type_demos.py T7).
-  test("a business with a long product list: nothing is on one width only", async ({ browser }) => {
+  // one always has a long list, on staging too: a slug that only the fresh
+  // database had answered 404 there (run 52516864318).
+  test("a business with a long product list: nothing is on one width only", async ({ browser, request }) => {
     test.setTimeout(120_000);
-    await expectSamePage(browser, "/maadaniyat-hapina", "/[slug]");
+    const producer = await longListProducer(request);
+    await expectSamePage(browser, `/producer/${producer.id}?preview=1`, "/[slug]", producer);
   });
 
   // The shapes that shipped, drawn by hand, so the check is shown to fail
