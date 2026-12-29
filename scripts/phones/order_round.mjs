@@ -10,7 +10,7 @@
 import fs from "node:fs";
 
 const { HUB, BASE, OUT, PHONE_NUMBER, DEMO_OWNER_PASSWORD, CAPS } = process.env;
-if (!/^https?:\/\/(localhost|bs-local\.com)(:\d+)?$/.test(BASE ?? "")) throw new Error("BASE must be the run's own site");
+if (!/^https?:\/\/(localhost(:\d+)?|[a-z0-9-]+\.trycloudflare\.com)$/.test(BASE ?? "")) throw new Error("BASE must be the run's own site");
 fs.mkdirSync(OUT, { recursive: true });
 const hub = new URL(HUB);
 const auth = hub.username ? { Authorization: `Basic ${Buffer.from(`${decodeURIComponent(hub.username)}:${decodeURIComponent(hub.password)}`).toString("base64")}` } : {};
@@ -117,48 +117,26 @@ async function look(name) {
   console.log(file, page.path);
 }
 
-/** Safari may stop at the run's own certificate: go through, as a person would. */
-async function trustOwnCertificate() {
-  if (await js("return !!document.querySelector('[data-testid]')").catch(() => false)) return;
-  await look("certificate").catch(() => {});
-  const web = await call("GET", `${S}/context`);
-  await call("POST", `${S}/context`, { name: "NATIVE_APP" });
-  // Safari takes a real touch only: the page's own link, then a window that asks once more.
-  const find = (name) => call("POST", `${S}/elements`, { using: "xpath", value: `//*[@label='${name}' or @name='${name}']` }).catch(() => []);
-  const [details] = await find("Show Details");
-  if (details) await call("POST", `${S}/element/${details[ELEMENT]}/click`, {}).catch((e) => console.log("details:", e.message));
-  await pause(1_500);
-  const [link] = await find("visit this website");
-  if (link) {
-    // The link runs over two lines, and the middle of its box is on neither word.
-    const r = await call("GET", `${S}/element/${link[ELEMENT]}/rect`);
-    console.log("link:", JSON.stringify(r));
-    for (const [x, y] of [[r.x + r.width - 12, r.y + 9], [r.x + 12, r.y + r.height - 9]]) {
-      await touchAt(x, y);
-      await pause(2_000);
-      const [visit] = await find("Visit Website");
-      if (!visit) continue;
-      await call("POST", `${S}/element/${visit[ELEMENT]}/click`, {}).catch((e) => console.log("visit:", e.message));
-      break;
-    }
+/** The send button on the live site in a few looks. Opens the form only, nothing is sent. */
+async function labelProbe(url) {
+  const looks = { asis: "", still: "BTN{transition:none!important}", clear: "BTN{opacity:1!important}", wide: "BTN>span{width:100%}", grid: "BTN{display:grid!important}", asis2: "" };
+  for (const [name, rule] of Object.entries(looks)) {
+    await call("POST", `${S}/url`, { url });
+    await js("localStorage.setItem('cookieConsent', 'essential'); const s = new CSSStyleSheet(); s.replaceSync(arguments[0]); document.adoptedStyleSheets = [s]", rule.replaceAll("BTN", at("order-sheet-send")));
+    await pause(2_000);
+    if (!(await js("return !!document.querySelector(arguments[0])?.getClientRects().length", at("order-bar-open")))) await tap(at("order-add"));
+    await tap(at("order-bar-open"));
+    await seen(at("order-sheet"));
+    await pause(3_000);
+    await look(`label-${name}`);
   }
-  await pause(3_000);
-  const source = await call("GET", `${S}/source`).catch(() => "");
-  console.log("on screen:", [...new Set([...source.matchAll(/ label="([^"]{2,80})"/g)].map((m) => m[1]))].join(" | ").slice(0, 900));
-  await call("POST", `${S}/context`, { name: web });
-  await pause(3_000);
-  await call("GET", `${S}/screenshot`).then((p) => fs.writeFileSync(`${OUT}/00-after-the-link.png`, Buffer.from(p, "base64")));
-  await go("/order-journey-demo").catch(() => {});
-  await look("after-the-certificate");
-  await seen("[data-testid]");
 }
 
 const buyer = `אורחת ${Date.now()}`;
 let step = "open the site";
 try {
+  if (process.env.LABEL_PROBE) await labelProbe(process.env.LABEL_PROBE).catch((e) => console.log("label probe:", e.message));
   await go("/order-journey-demo");
-  await pause(3_000);
-  await trustOwnCertificate();
   await js("localStorage.setItem('cookieConsent', 'essential')");
   await go("/order-journey-demo");
 
@@ -170,22 +148,6 @@ try {
   await seen(at("order-sheet"));
   await pause(2_500); // the price arrives
   await look("order-sheet");
-
-  if (process.env.LABEL_PROBE) {
-    const css = {
-      asis: "", asis2: "", still: "transition: none !important", clear: "opacity: 1 !important; transition: none !important",
-      wide: "", flat: "transform: none !important; will-change: auto !important; transition: none !important",
-    };
-    for (const [name, rule] of Object.entries(css)) {
-      await go("/order-journey-demo");
-      await js("document.head.insertAdjacentHTML('beforeend', arguments[0])", `<style>${at("order-sheet-send")} { ${rule} } ${name === "wide" ? `${at("order-sheet-send")} > span { width: 100% }` : ""}</style>`);
-      if (!(await js(`return !!document.querySelector('${at("order-bar-open")}')?.getClientRects().length`))) await tap(at("order-add"));
-      await tap(at("order-bar-open"));
-      await seen(at("order-sheet"));
-      await pause(2_500);
-      await look(`label-${name}`);
-    }
-  }
 
   step = "pick a day and a time";
   await js(`[...document.querySelectorAll('[data-testid="order-sheet-day"] [role=radio]:not([disabled])')][2].click()`);
@@ -204,7 +166,7 @@ try {
   await look("before-send");
 
   step = "send the order";
-  await tap(at("order-sheet-send"));
+  await finger(at("order-sheet-send")); // the keyboard is open
   await until("the order page", "return /\\/order\\/[0-9a-f-]{36}/.test(location.pathname)");
   await seen(at("order-status"));
   await look("order-sent");

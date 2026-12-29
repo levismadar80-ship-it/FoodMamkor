@@ -190,19 +190,25 @@ jobs:
           tail -50 /tmp/next-start.log
           exit 1
 
-      # The sign-in cookies are Secure, and Safari drops those over plain http.
-      - name: Serve the site over https
+      # The sign-in cookies need https, and a real iPhone stops at a certificate
+      # of our own. Cloudflare's quick tunnel (no account, a random address that
+      # dies with the run) brings a real one; only this run's own site is behind it.
+      - name: Give the site an https address the phones can open
         run: |
-          nohup node frontend/e2e/tls-proxy.mjs > /tmp/tls.log 2>&1 &
-          curl -sk --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null -w '%{http_code}\n' https://localhost:3443/
-
-      - name: Let the phones reach this machine
-        env:
-          KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
-        run: |
-          curl -sSfLo "$RUNNER_TEMP/local.zip" https://www.browserstack.com/browserstack-local/BrowserStackLocal-linux-x64.zip
-          unzip -q "$RUNNER_TEMP/local.zip" -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/BrowserStackLocal" --key "$KEY" --local-identifier "$GITHUB_RUN_ID" --daemon start
+          curl -sSfLo "$RUNNER_TEMP/cloudflared" https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x "$RUNNER_TEMP/cloudflared"
+          nohup "$RUNNER_TEMP/cloudflared" tunnel --no-autoupdate --url http://localhost:3000 > /tmp/tunnel.log 2>&1 &
+          for i in $(seq 1 45); do
+            base=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/tunnel.log | head -1 || true)
+            if [ -n "$base" ] && curl -sf -o /dev/null "$base/order-journey-demo"; then
+              echo "BASE=$base" >> "$GITHUB_ENV"
+              echo "open after ${i} attempt(s)"
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -20 /tmp/tunnel.log
+          exit 1
 
       - name: Walk the order on both phones
         timeout-minutes: 15
@@ -211,12 +217,12 @@ jobs:
           BS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
         run: |
           export HUB="https://$BS_USER:$BS_KEY@hub-cloud.browserstack.com/wd/hub"
-          options() { printf '"deviceName":"%s","osVersion":"%s","realMobile":"true","local":"true","localIdentifier":"%s","video":"false","projectName":"whole order","sessionName":"%s"' "$1" "$2" "$GITHUB_RUN_ID" "$1"; }
-          BASE=https://bs-local.com:3443 OUT=phones-out/iphone PHONE_NUMBER=0500000091 \
-            CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"browserName\":\"Safari\",\"acceptInsecureCerts\":true,\"bstack:options\":{$(options "iPhone 17" 26),\"appiumVersion\":\"2.6.0\"}}" \
-            LABEL_PROBE=1 node scripts/phones/order_round.mjs > iphone.log 2>&1 & iphone=$!
-          BASE=https://localhost:3443 OUT=phones-out/android PHONE_NUMBER=0500000092 \
-            CAPS="{\"browserName\":\"chrome\",\"acceptInsecureCerts\":true,\"bstack:options\":{$(options "Samsung Galaxy S25" 15.0)}}" \
+          options() { printf '"deviceName":"%s","osVersion":"%s","realMobile":"true","video":"false","projectName":"whole order","sessionName":"%s"' "$1" "$2" "$1"; }
+          OUT=phones-out/iphone PHONE_NUMBER=0500000091 \
+            CAPS="{\"platformName\":\"iOS\",\"appium:automationName\":\"XCUITest\",\"browserName\":\"Safari\",\"bstack:options\":{$(options "iPhone 17" 26),\"appiumVersion\":\"2.6.0\"}}" \
+            LABEL_PROBE=https://mehamakor.co.il/meshek-dvir-kfar-netter node scripts/phones/order_round.mjs > iphone.log 2>&1 & iphone=$!
+          OUT=phones-out/android PHONE_NUMBER=0500000092 \
+            CAPS="{\"browserName\":\"chrome\",\"bstack:options\":{$(options "Samsung Galaxy S25" 15.0)}}" \
             node scripts/phones/order_round.mjs > android.log 2>&1 & android=$!
           code=0; wait $iphone || code=1; wait $android || code=1
           echo "— iPhone"; cat iphone.log; echo "— Android"; cat android.log
