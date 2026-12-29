@@ -354,6 +354,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
             "secondary_phone_label",
         ),
     },
+    "app.schemas.holiday_campaigns": {"HolidayEmailIn": ("subject", "body")},
     "app.schemas.producer_video": {"VideoRejectIn": ("reason",)},
     "app.schemas.social_posts": {"SocialPostOutcomeIn": ("error",)},
     "app.schemas.admin_passkey": {"RegisterVerify": ("name",)},

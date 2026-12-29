@@ -4,6 +4,8 @@ Module:   holiday_campaign_auto
 Purpose:  Write and approve the holiday campaign of each holiday with a page
           by itself, a week before it, so the subscribers hear about it with
           nobody pressing a button (Sapir 14/12/2026: «אוטומטי עם הסכמה»).
+          Owns the text and time of that campaign (automatic_campaign), which
+          the admin screen shows before the row exists.
 Touches:  holiday_campaigns (inserts one approved row per holiday season).
           Reads producers and categories (the holiday page's category count).
 Does NOT: send anything: services/holiday_campaigns.send_due sends an approved
@@ -13,7 +15,8 @@ Does NOT: send anything: services/holiday_campaigns.send_due sends an approved
           this season (any status, a cancelled one included) gets none.
 Related:  frontend/lib/holiday-pages.js (SLUGS, HOLIDAY_PAGE_MIN),
           frontend/lib/holidays.js (categorySlug), services/hebrew_calendar.py,
-          services/holiday_campaigns_job.py (calls ensure_auto_campaigns)
+          services/holiday_campaigns_job.py (calls ensure_auto_campaigns),
+          services/holiday_campaign_admin.py (the admin's view and changes)
 History:  MEH-4406 (creation, 14/12/2026)
 """
 
@@ -22,7 +25,9 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
+from typing import Any
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models.holiday_campaigns import HolidayCampaign
@@ -111,31 +116,73 @@ def send_at_for(day: date) -> datetime:
     return local.astimezone(timezone.utc)
 
 
-def _page_has_businesses(db: Session, category: str) -> bool:
-    count = (
+def page_business_count(db: Session, category: str) -> int:
+    """How many businesses the holiday page lists; under PAGE_MIN nothing goes
+    out, because the email would lead to a thin page."""
+    return (
         db.query(Producer.id)
         .filter(is_business(), Producer.categories.any(Category.slug == category))
-        .limit(PAGE_MIN)
         .count()
     )
-    return count >= PAGE_MIN
 
 
-def _has_row_this_season(db: Session, key: str, day: date) -> bool:
-    """Any row for this holiday aimed at this season: an admin's own, a sent
-    one, or one an admin cancelled (a cancel means «not this year»)."""
-    start = send_at_for(day) - timedelta(days=30)
-    end = datetime.combine(day, time(23, 59))
+def leads_to_thin_page(db: Session, campaign: HolidayCampaign) -> bool:
+    """Whether the email links to a holiday page with under PAGE_MIN
+    businesses today. A campaign that links elsewhere is never thin."""
+    for holiday in HOLIDAYS:
+        if campaign.cta_path == holiday_page_path(holiday):
+            return page_business_count(db, holiday.category) < PAGE_MIN
+    return False
+
+
+def holiday_page_path(holiday: Holiday) -> str:
+    return f"/he/producers/holiday/{holiday.slug}"
+
+
+def lock_season(db: Session, key: str) -> None:
+    """One writer at a time per holiday, until the transaction ends. No unique
+    constraint says «one row per season», so without it the hourly job and an
+    admin's change could each insert one, and two emails would go out."""
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"holiday_campaign:{key}"},
+    )
+
+
+def season_window(day: date) -> tuple[datetime, datetime]:
+    """The send times that belong to this season of the holiday."""
     return (
-        db.query(HolidayCampaign.id)
+        send_at_for(day) - timedelta(days=30),
+        datetime.combine(day, time(23, 59), tzinfo=timezone.utc),
+    )
+
+
+def season_row(db: Session, key: str, day: date) -> HolidayCampaign | None:
+    """The row of this holiday aimed at this season: an admin's own, a sent
+    one, or one an admin cancelled (a cancel means «not this year»)."""
+    start, end = season_window(day)
+    return (
+        db.query(HolidayCampaign)
         .filter(
             HolidayCampaign.holiday_key == key,
             HolidayCampaign.send_at >= start,
             HolidayCampaign.send_at <= end,
         )
+        .order_by(HolidayCampaign.created_at.desc())
         .first()
-        is not None
     )
+
+
+def automatic_campaign(holiday: Holiday, day: date) -> dict[str, Any]:
+    """The email the calendar writes for this holiday. One owner of its text
+    and time: the job inserts it and the admin screen shows it beforehand."""
+    return {
+        "holiday_key": holiday.key,
+        "subject": SUBJECT.format(name=holiday.name),
+        "body": BODY.format(name=holiday.name, day=day_text(day)),
+        "cta_path": holiday_page_path(holiday),
+        "send_at": send_at_for(day),
+    }
 
 
 def ensure_auto_campaigns(db: Session, now: datetime | None = None) -> int:
@@ -151,9 +198,10 @@ def ensure_auto_campaigns(db: Session, now: datetime | None = None) -> int:
         # never writes an email for a holiday a day or two away.
         if not DAYS_AHEAD - 1 <= (day - today).days <= DAYS_AHEAD + 1:
             continue
-        if _has_row_this_season(db, holiday.key, day):
+        lock_season(db, holiday.key)
+        if season_row(db, holiday.key, day) is not None:
             continue
-        if not _page_has_businesses(db, holiday.category):
+        if page_business_count(db, holiday.category) < PAGE_MIN:
             log.info(
                 "[CAMPAIGN-AUTO] %s: page has fewer than %d businesses",
                 holiday.key,
@@ -162,11 +210,7 @@ def ensure_auto_campaigns(db: Session, now: datetime | None = None) -> int:
             continue
         db.add(
             HolidayCampaign(
-                holiday_key=holiday.key,
-                subject=SUBJECT.format(name=holiday.name),
-                body=BODY.format(name=holiday.name, day=day_text(day)),
-                cta_path=f"/he/producers/holiday/{holiday.slug}",
-                send_at=send_at_for(day),
+                **automatic_campaign(holiday, day),
                 status="approved",
                 approved_at=as_utc(at),
                 approved_by=None,

@@ -267,7 +267,6 @@ duplicate	2	מחקי
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
 duplicate	2	מייל (לא חובה)
-duplicate	2	מיילים שנשלחו
 duplicate	2	מיקום על המפה
 duplicate	2	ממתינות
 duplicate	2	ממתינים

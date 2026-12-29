@@ -1304,8 +1304,6 @@ from app.schemas.site import (  # noqa: E402
     SavedRecipeOut as SavedRecipeOut,
     OfferHit as OfferHit,
     SearchOut as SearchOut,
-    StaticPageOut as StaticPageOut,
-    StaticPageUpdate as StaticPageUpdate,
     StatsOut as StatsOut,
     StoryCardUploadRequest as StoryCardUploadRequest,
     UserAdminOut as UserAdminOut,

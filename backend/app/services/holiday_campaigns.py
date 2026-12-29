@@ -5,8 +5,9 @@ Purpose:  Send an approved holiday campaign (MEH-4210) by email to every
           never on Shabbat or a festival, and at most twice in 30 days.
 Touches:  holiday_campaigns (status, sent_at, recipients_count), Resend via
           services/email.send_email_result. Reads newsletter_subscribers.
-Does NOT: decide what to send or when: an admin writes and approves the row
-          (routers/admin_holiday_campaigns.py). Does NOT send push or
+Does NOT: decide what to send or when: the calendar writes and approves the
+          row (services/holiday_campaign_auto.py) and an admin may change or
+          cancel it (services/holiday_campaign_admin.py). Does NOT send push or
           WhatsApp. Does NOT target by city: subscribers have none yet.
 Related:  app/models/holiday_campaigns.py, app/routers/marketing.py
           (NEWSLETTER_CONSENT_VERSION, create_unsubscribe_token),
@@ -18,7 +19,7 @@ History:  MEH-4210 (creation, 04/12/2026)
 import html
 import logging
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 from sqlalchemy.orm import Session
@@ -26,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.engagement import NewsletterSubscriber
 from app.models.holiday_campaigns import HolidayCampaign
+from app.models.utc_datetime import as_utc
 from app.services.advertising_mail import (
     ADVERTISING_PREFIX,
     ADVERTISING_REPLY_TO,
@@ -37,7 +39,8 @@ from app.services.email import send_email_result
 from app.services.email_layout import frame
 from app.services.product_order_clock import rest_end_if_inside
 from app.services.email_link_token import one_click_headers
-from app.utils.clock import utc_now
+from app.services.holiday_campaign_auto import leads_to_thin_page
+from app.utils.clock import ISRAEL_TZ, utc_now
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +52,10 @@ STALE_AFTER = timedelta(hours=48)
 # A run that died mid-send leaves "sending"; after this long it is closed as
 # sent (some got it, re-sending would double), never re-sent.
 STUCK_AFTER = timedelta(hours=2)
+# The hours of holiday_campaigns_job.CAMPAIGN_CRON, for expected_send; a test
+# holds the two together.
+RUN_MINUTE = 5
+RUN_HOURS = range(10, 20)
 # Counted against the cap: a campaign being sent is as good as sent.
 _COUNTED = ("sending", "sent")
 # The RFC 8058 target (routers/newsletter_one_click.py), via the frontend's
@@ -68,6 +75,19 @@ def in_rest_window(when_utc: datetime) -> bool:
     return rest_end_if_inside(when_utc) is not None
 
 
+def expected_send(send_at: datetime) -> datetime | None:
+    """When the hourly job will really send a campaign due at `send_at`: its
+    first run from then on outside Shabbat and festivals. None when every run
+    before STALE_AFTER is inside one, because the campaign is then cancelled."""
+    due = as_utc(send_at)
+    run = due.astimezone(ISRAEL_TZ).replace(minute=RUN_MINUTE, second=0, microsecond=0)
+    while (at := run.astimezone(timezone.utc)) <= due + STALE_AFTER:
+        if at >= due and run.hour in RUN_HOURS and not in_rest_window(at):
+            return at
+        run = (at + timedelta(hours=1)).astimezone(ISRAEL_TZ)
+    return None
+
+
 def recipients(db: Session) -> list[str]:
     """Only rows whose consent is proven (MEH-4210 part A) and was given to a
     wording that says «פרסומת» (MEH-4467)."""
@@ -80,12 +100,6 @@ def recipients(db: Session) -> list[str]:
         .all()
     )
     return [r[0] for r in rows]
-
-
-def audience_counts(db: Session) -> dict[str, int]:
-    total = db.query(NewsletterSubscriber).count()
-    proven = len(recipients(db))
-    return {"proven": proven, "unproven": total - proven}
 
 
 def sent_in_last_30_days(db: Session, now: datetime) -> int:
@@ -258,10 +272,11 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
 
 def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
     """One pass: send every approved campaign whose time has come. A campaign
-    that hits Shabbat or the 30-day cap stays approved and is retried on the
+    that hits Shabbat, the 30-day cap or a holiday page with too few
+    businesses (an admin may have saved it weeks ahead) stays approved and is retried on the
     next run, until 48 h after its time, when it is cancelled."""
     now = now or utc_now()
-    counters = {"sent": 0, "rest": 0, "capped": 0, "stuck": 0, "stale": 0}
+    counters = {"sent": 0, "rest": 0, "capped": 0, "stuck": 0, "stale": 0, "thin": 0}
     counters["stuck"] = _close_stuck(db, now)
     counters["stale"] = _cancel_stale(db, now)
     if in_rest_window(now):
@@ -277,6 +292,10 @@ def send_due(db: Session, now: datetime | None = None) -> dict[str, int]:
         if sent_in_last_30_days(db, now) >= MAX_SENT_PER_30_DAYS:
             counters["capped"] += 1
             log.warning("[CAMPAIGN] %s held: 30-day cap reached", campaign.id)
+            continue
+        if leads_to_thin_page(db, campaign):
+            counters["thin"] += 1
+            log.warning("[CAMPAIGN] %s held: too few businesses", campaign.id)
             continue
         if not _claim_campaign(db, campaign.id, now):
             continue

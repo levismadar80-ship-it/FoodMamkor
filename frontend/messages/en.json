@@ -872,12 +872,13 @@
       "oauth_not_admin": "This connection is for the admin account only.",
       "oauth_admin_needs_passkey": "To connect an assistant to the admin account, first add a passkey in the security settings.",
       "oauth_admin_passkey_failed": "We could not confirm with the passkey. Please try again.",
-      "campaign_not_found": "Campaign not found",
+      "campaign_not_found": "Email not found",
       "oauth_connection_not_found": "Connection not found",
-      "campaign_not_draft": "Only a draft campaign can be changed",
+      "campaign_already_sent": "This email was already sent and can't be changed",
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
-      "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled",
+      "campaign_send_at_season": "The send time must be in the month before the holiday",
+      "campaign_cancelled": "Sending was cancelled. Resume it before editing the email",
       "unsubscribe_link_invalid": "The link is invalid or has expired.",
       "no_linked_business": "No business is linked to this account",
       "catalog_consent_required": "To continue, please confirm that Mehamakor may read the product list from the sheet or file.",
@@ -2846,7 +2847,7 @@
         "ai_visibility": "Gemini and Claude visibility",
         "billing": "Billing",
         "audit_log": "Audit log",
-        "emails": "Sent emails",
+        "emails": "Emails",
         "social_posts": "Social posts",
         "settings": "Settings",
         "help": "Help",
@@ -4222,7 +4223,10 @@
       }
     },
     "emails": {
-      "title": "Sent emails",
+      "tabs": {
+        "sent": "Sent",
+        "holidays": "Holidays"
+      },
       "subtitle": "Emails the site sent in the last 30 days, and whether they arrived. No newsletter, WhatsApp or phone notifications.",
       "resend_hint": "Sign-in links, codes, reminders, summaries and emails that are out of date can't be sent again.",
       "search_label": "Search by full email address or name",
@@ -4390,6 +4394,38 @@
         "admin_digest": "Daily summary, to the admin",
         "other": "Other email"
       }
+    },
+    "holiday_emails": {
+      "intro": "These emails go out on their own, usually a week before the holiday. Right now {count, plural, =0 {no subscribers have agreed to get them} one {one subscriber has agreed to get them} other {{count} subscribers have agreed to get them}}.",
+      "card_title": "{name}, {day}",
+      "subject_line": "פרסומת: {subject}",
+      "state": {
+        "scheduled": "Will be sent",
+        "few_businesses": "Won't be sent for now",
+        "missed": "Won't be sent this year",
+        "draft": "Draft, won't be sent",
+        "cancelled": "Sending cancelled",
+        "sending": "Sending",
+        "sent": "Already sent"
+      },
+      "sends_at": "{day}, at {time}",
+      "why_few": "{count, plural, =0 {The holiday page has no businesses yet} one {The holiday page has one business} other {The holiday page has {count} businesses}}, and the email goes out only when there are at least {min}.",
+      "why_missed": "The send time has passed.",
+      "cancel_send": "Cancel sending",
+      "restore": "Resume sending",
+      "restored": "Sending resumed",
+      "fields": {
+        "subject": "Email subject",
+        "subject_hint": "The word \"פרסומת\" (advertisement) is added to the start on its own.",
+        "body": "Email text",
+        "send_at": "When to send (Israel time)",
+        "send_at_time": "Send time",
+        "send_at_held": "This time is on Shabbat or a holiday, so the email goes out after it."
+      },
+      "sent_title": "Holiday emails already sent",
+      "sent_empty": "No holiday emails have been sent yet.",
+      "sent_unknown": "Sending was cut off; it isn't known how many got it",
+      "sent_count": "{count, plural, =0 {Sent to no one} one {Sent to one person} other {Sent to {count} people}}"
     },
     "social_posts": {
       "subtitle": "An Instagram and Facebook post for every business on the site that agreed, one a day at 12:00. A post approved here goes out on its own; one not approved moves to the next day.",
@@ -4834,7 +4870,7 @@
         "emails": {
           "q": "How do I check whether an email arrived, and send it again?",
           "steps": [
-            "On \"Sent emails\", search by the full email address, the business name or the user name.",
+            "On \"Emails\", in the \"Sent\" tab, search by the full email address, the business name or the user name.",
             "The \"Arrived?\" column shows whether the email arrived, bounced, is delayed or wasn't sent.",
             "\"Send again\" sends the same email to the same address. If the previous one bounced, check the address first.",
             "The list keeps 30 days, without the content of the emails."

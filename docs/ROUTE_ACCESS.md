@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-609 routes. admin: 177 · verified business owner: 22 · business owner: 128 · signed in: 119 · anyone (sign-in optional): 29 · anyone: 134
+604 routes. admin: 173 · verified business owner: 22 · business owner: 128 · signed in: 118 · anyone (sign-in optional): 29 · anyone: 134
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -65,11 +65,9 @@
 | POST | `/admin/group-buys/users/{user_id}/clear-block` | admin | 30 per 1 minute |
 | PATCH | `/admin/group-buys/{group_buy_id}/status` | admin | — |
 | GET | `/admin/holiday-campaigns` | admin | 60 per 1 minute |
-| POST | `/admin/holiday-campaigns` | admin | 30 per 1 minute |
-| GET | `/admin/holiday-campaigns/audience` | admin | 60 per 1 minute |
-| PUT | `/admin/holiday-campaigns/{campaign_id}` | admin | 30 per 1 minute |
-| POST | `/admin/holiday-campaigns/{campaign_id}/approve` | admin | 30 per 1 minute |
-| POST | `/admin/holiday-campaigns/{campaign_id}/cancel` | admin | 30 per 1 minute |
+| PUT | `/admin/holiday-campaigns/{holiday_key}` | admin | 30 per 1 minute |
+| POST | `/admin/holiday-campaigns/{holiday_key}/cancel` | admin | 30 per 1 minute |
+| POST | `/admin/holiday-campaigns/{holiday_key}/restore` | admin | 30 per 1 minute |
 | GET | `/admin/kashrut` | admin | 60 per 1 minute |
 | POST | `/admin/kashrut/expiry-reminders` | admin | 10 per 1 hour |
 | POST | `/admin/kashrut/read-cert` | admin | 20 per 1 minute |
@@ -86,8 +84,6 @@
 | PATCH | `/admin/outreach/{lead_id}` | admin | — |
 | POST | `/admin/outreach/{lead_id}/prefill-token` | admin | — |
 | POST | `/admin/outreach/{lead_id}/thank-suggester` | admin | — |
-| GET | `/admin/pages/{slug}` | admin | — |
-| PUT | `/admin/pages/{slug}` | admin | — |
 | GET | `/admin/producers` | admin | — |
 | POST | `/admin/producers` | admin | — |
 | GET | `/admin/producers/pending` | admin | — |
@@ -584,7 +580,6 @@
 | POST | `/rescue/orders/{order_id}/cancel` | signed in | 20 per 1 minute |
 | POST | `/rescue/orders/{order_id}/handed` | signed in | 60 per 1 minute |
 | POST | `/rescue/orders/{order_id}/no-show` | signed in | 60 per 1 minute |
-| POST | `/rescue/orders/{order_id}/no_show` | signed in | 60 per 1 minute |
 | POST | `/rescue/orders/{order_id}/paid` | signed in | 60 per 1 minute |
 | POST | `/rescue/orders/{order_id}/review` | signed in | 20 per 1 day |
 | GET | `/reviews` | anyone (sign-in optional) | 60 per 1 minute |
