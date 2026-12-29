@@ -36,12 +36,14 @@ import { softPhoto } from "@/lib/soft-photo";
  *   initialClassName?: string,
  *   decorative?: boolean,
  *   ratio?: string,
+ *   onFail?: () => void,
  * }} props `px` is the drawn size; the photo is fetched at twice that.
  * `decorative`: the no-photo cell is hidden from screen readers too, where
  * the name beside it is already read and «אין תמונה ל…» is only noise.
  * `ratio`: the crop, square unless the caller's box is another shape.
+ * `onFail`: the photo did not load; for a caller that shows no cell then.
  */
-export default function ProductThumb({ src, name, className, px, initialClassName = "text-2xl", decorative = false, ratio = IMAGE_RATIOS.square }) {
+export default function ProductThumb({ src, name, className, px, initialClassName = "text-2xl", decorative = false, ratio = IMAGE_RATIOS.square, onFail }) {
   const t = useTranslations();
   const img = src ? optimizeCloudinary(src, { aspectRatio: ratio, width: px * 2 }) : null;
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925).
@@ -50,7 +52,7 @@ export default function ProductThumb({ src, name, className, px, initialClassNam
   return (
     <div className={`relative flex-shrink-0 overflow-hidden bg-background ${className}`} data-testid="product-thumb">
       {hasPhoto ? (
-        <Image ref={softPhoto} src={/** @type {string} */ (img)} alt="" fill className="object-cover" sizes={`${px}px`} onError={() => setFailedSrc(img)} />
+        <Image ref={softPhoto} src={/** @type {string} */ (img)} alt="" fill className="object-cover" sizes={`${px}px`} onError={() => { setFailedSrc(img); onFail?.(); }} />
       ) : (
         <div
           className="w-full h-full bg-background-alt flex items-center justify-center"

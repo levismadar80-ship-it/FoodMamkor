@@ -211,6 +211,8 @@ export default function ProducerSections({
   const [openIndex, setOpenIndex] = useState(null);
   // MEH-3021: whether a long product list is expanded past its first rows.
   const [showAllProducts, setShowAllProducts] = useState(false);
+  // Photos that did not load: their rows look like a product without one.
+  const [failedPhotos, setFailedPhotos] = useState(/** @type {string[]} */ ([]));
   // MEH-3055: the visitor's group filter — null = «הכל».
   const [activeGroup, setActiveGroup] = useState(null);
   // MEH-4572: the visitor's product search ("" = none).
@@ -615,7 +617,7 @@ export default function ProducerSections({
                 // Sapir 29/12: the photo stands at the row's inline end and only
                 // where there is one, so the names share one line and no letter
                 // square fills the gap. «+» then lies on it, as in the photo grid.
-                const photo = product.image_url ? (producer.takes_site_orders || orderCart?.byId.size ? ROW_PHOTO_ORDER : ROW_PHOTO) : null;
+                const photo = product.image_url && !failedPhotos.includes(product.image_url) ? (producer.takes_site_orders || orderCart?.byId.size ? ROW_PHOTO_ORDER : ROW_PHOTO) : null;
                 const besideControl = orderable && !photo;
                 const row = (
                   // MEH-1901: the row is the trigger for the product sheet, so
@@ -675,7 +677,7 @@ export default function ProducerSections({
                         </p>
                       )}
                     </div>
-                    {photo && <ProductThumb src={product.image_url} name={product.name} px={photo.px} className={`${photo.box} rounded-md`} decorative />}
+                    {photo && <ProductThumb src={product.image_url} name={product.name} px={photo.px} className={`${photo.box} rounded-md`} decorative onFail={() => setFailedPhotos((urls) => [...urls, product.image_url])} />}
                     {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
                         Only in a list with no photo at all and no «הוספה»: beside
                         photos it would stand in their column. */}

@@ -11,7 +11,7 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 
-vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }));
+vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} onError={p.onError} /> }));
 // next/dynamic → the MiniMap marker.
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="minimap" /> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
@@ -200,6 +200,15 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     // Picked: the same corner holds − n +.
     fireEvent.click(add(rows[0]));
     expect(within(rows[0]).getByTestId("order-qty").textContent).toBe("1");
+  });
+
+  it("a photo that does not load leaves a row like the ones without a photo", () => {
+    render(<Page />);
+    const row = screen.getAllByTestId("product-order-row")[0];
+    fireEvent.error(within(row).getByTestId("product-thumb").querySelector("img"));
+    expect(within(row).queryByTestId("product-thumb")).toBeNull();
+    expect(within(row).getByTestId("order-add").textContent).toContain("add");
+    expect(within(row).getByTestId("product-row").className).toContain("pe-32");
   });
 
   // The page always hands over a cart, empty where no orders are taken.
