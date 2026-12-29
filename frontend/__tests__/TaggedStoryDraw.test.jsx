@@ -18,6 +18,7 @@ const LETTER = 0.55; // a letter's width as a share of the font size
 const SAFE_TOP = 250;
 const SAFE_SIDE = 60;
 const SUN_TOP = 1088 - 350 - 92; // the tips of the rays
+const PHOTO_TOP = 674; // the highest photo that has a word over it: the crate label's gold ring, with its ribbon on it
 
 const plain = (t) => t.replace(/[\u2066\u2069]/g, "");
 
@@ -61,9 +62,11 @@ const CASES = {
   "the longest handle": { handle: "a".repeat(30) },
 };
 
+const DESIGNS = Array.from({ length: STORY_DESIGNS }, (_, design) => design);
+
 describe("storyLayout", () => {
-  it.each(Object.keys(CASES))("%s: every line fits and none touches the next", (key) => {
-    const at = storyLayout(recorder().ctx, story(CASES[key]));
+  it.each(Object.keys(CASES).flatMap((key) => DESIGNS.map((design) => [key, design])))("%s, design %i: every line fits and none touches the next", (key, design) => {
+    const at = storyLayout(recorder().ctx, story(CASES[key]), design);
     const above = [at.kicker, ...at.name, at.meta];
     [...above, at.handle].forEach((l) => {
       const half = (plain(l.text).length * l.size * LETTER) / 2;
@@ -75,7 +78,12 @@ describe("storyLayout", () => {
     for (let i = 1; i < above.length; i += 1) {
       expect(above[i].y - above[i - 1].y).toBeGreaterThanOrEqual(above[i].size);
     }
-    expect(at.meta.y).toBeLessThan(SUN_TOP);
+    expect(at.meta.y).toBeLessThan(PHOTO_TOP);
+  });
+
+  it("keeps the words of a landscape off the sun's rays", () => {
+    const { ctx } = recorder();
+    for (const key of Object.keys(CASES)) expect(storyLayout(ctx, story(CASES[key]), 0).meta.y).toBeLessThan(SUN_TOP);
   });
 
   it.each([
@@ -85,8 +93,8 @@ describe("storyLayout", () => {
     expect(storyLayout(recorder().ctx, story({ name })).name.map((l) => l.text)).toEqual(lines);
   });
 
-  it("prints the handle on the spot the server tags", () => {
-    const { handle } = storyLayout(recorder().ctx, story());
+  it.each(DESIGNS)("design %i prints the handle on the spot the server tags", (design) => {
+    const { handle } = storyLayout(recorder().ctx, story(), design);
     expect(plain(handle.text)).toBe("@dvash_harama");
     expect(handle.x).toBe(SHARED.story_tag.x * 1080);
     expect(Math.abs(handle.y - SHARED.story_tag.y * 1920)).toBeLessThan(handle.size);
@@ -171,20 +179,22 @@ describe("drawTaggedStory", () => {
     return { ok: await drawTaggedStory(canvas, story(over), design), texts, canvas };
   };
 
-  it("has a sky of its own for each design, and goes round", async () => {
+  it("draws every design, half of them under a sky of their own, and goes round", async () => {
     for (let design = 0; design <= STORY_DESIGNS; design += 1) {
       const { ok, canvas } = await draw(design);
       expect(ok).toBe(true);
       expect([canvas.width, canvas.height]).toEqual([1080, 1920]);
     }
     const skies = loaded.filter((url) => url.startsWith("/story-skies/"));
-    expect(new Set(skies).size).toBe(STORY_DESIGNS);
-    expect(skies[STORY_DESIGNS]).toBe(skies[0]);
+    expect(new Set(skies).size).toBe(STORY_DESIGNS / 2);
+    expect(skies.at(-1)).toBe(skies[0]);
   });
 
   it.each(["ירקות", "פירות", "שמנים", "חלב", "לחמים", "עוגות", "בישול", "כבושים", "ביצים", "בשר", "יין", "תבלינים", "סבונים", "אחר"])(
-    "draws the field or the table of %s",
-    async (category) => expect((await draw(2, { categories: [category] })).ok).toBe(true),
+    "draws the landscape or the table, the goods and the doodles of %s",
+    async (category) => {
+      for (const design of [0, 1, 5]) expect((await draw(design, { categories: [category] })).ok).toBe(true);
+    },
   );
 
   it.each(["res.cloudinary.com", "story-skies"])("draws nothing when %s does not load", async (part) => {

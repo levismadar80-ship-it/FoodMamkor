@@ -114,17 +114,21 @@ export async function loadFonts({ rubik = false } = {}) {
   // same-named faces would claim every character and which one wins for a
   // given glyph is unspecified. The weight range lets one variable file serve
   // every weight drawn below.
-  const faces = [
-    ["Frank Ruhl Libre", frankRuhlLibreHebrewUrl, HEBREW_RANGE],
-    ["Frank Ruhl Libre", frankRuhlLibreLatinUrl, LATIN_RANGE],
-    ["Heebo", heeboHebrewUrl, HEBREW_RANGE],
-    ["Heebo", heeboLatinUrl, LATIN_RANGE],
+  await loadFaces([
+    { name: "Frank Ruhl Libre", hebrew: frankRuhlLibreHebrewUrl, latin: frankRuhlLibreLatinUrl },
+    { name: "Heebo", hebrew: heeboHebrewUrl, latin: heeboLatinUrl },
     // The site's face since 15/12/2026; only our own tagged story asks for it. A name of
     // its own: the page has a Hebrew-only face called rubik, which left Latin letters
     // (every @handle) in the system font.
-    ...(rubik ? [["Story Rubik", rubikHebrewUrl, HEBREW_RANGE], ["Story Rubik", rubikLatinUrl, LATIN_RANGE]] : []),
-  ];
-  for (const [name, url, unicodeRange] of faces) {
+    ...(rubik ? [{ name: "Story Rubik", hebrew: rubikHebrewUrl, latin: rubikLatinUrl }] : []),
+  ]);
+}
+
+/** Loads faces for a canvas, each under a name of its own.
+ * @param {{ name: string, hebrew: string, latin: string }[]} faces */
+export async function loadFaces(faces) {
+  const files = faces.flatMap(({ name, hebrew, latin }) => [[name, hebrew, HEBREW_RANGE], [name, latin, LATIN_RANGE]]);
+  for (const [name, url, unicodeRange] of files) {
     try {
       const f = new FontFace(name, `url(${url})`, { unicodeRange, weight: "100 900" });
       await f.load();

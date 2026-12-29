@@ -3,50 +3,68 @@
 /**
  * Module:   tagged-story-draw
  * Purpose:  Draws Mehamakor's own 1080×1920 Instagram story about a business
- *           whose post Sapir approves (MEH-4467, 29/12/2026). The business's
- *           photo, as it is, is the sun over a grower's fields, or behind the
- *           laid table of a business that makes what it sells. They
- *           show what it sells, and the @handle is on a sign there. Printed ink
- *           by ink (story-print/print-kit.js) under a watercolour sky. The
- *           sky and the inks change with the design: sunrise, noon, sunset.
+ *           whose post Sapir approves (MEH-4467, 29/12/2026), in one of twelve
+ *           designs. Six are posters (story-print/posters.js, crate.js, sketch.js,
+ *           gouache.js). In the other six, drawn here, the business's photo, as
+ *           it is, is the sun over a grower's fields, or behind the laid table of
+ *           a business that makes what it sells: printed ink by ink
+ *           (story-print/print-kit.js) under a watercolour sky at sunrise, noon or
+ *           sunset. All show what it sells and carry its @handle on a sign.
  * Does NOT: upload or publish (components/admin/PostStory.jsx sends it with the
  *           approval; services/social_publisher.py posts it).
  * Related:  components/StoryCardCanvas.jsx (fonts, mark, helpers);
- *           story-print/landscape.js (the fields), story-print/table.js (the table);
+ *           story-print/landscape.js (the fields), story-print/table.js (the table),
+ *           story-print/words.js (the words);
  *           public/story-skies/ (painted once with p5.brush, see its README).
  */
 
-import { drawCover, drawMark, fitName, loadFonts, loadImage } from "@/components/StoryCardCanvas";
-import SHARED from "@/lib/server-constants.json";
+import playpenHebrewUrl from "@/app/fonts/playpen-sans-hebrew-hebrew.woff2";
+import playpenLatinUrl from "@/app/fonts/playpen-sans-hebrew-latin.woff2";
+import suezHebrewUrl from "@/app/fonts/suez-one-hebrew.woff2";
+import suezLatinUrl from "@/app/fonts/suez-one-latin.woff2";
+import { drawCover, drawMark, loadFaces, loadFonts, loadImage } from "@/components/StoryCardCanvas";
+import { CRATE } from "./story-print/crate";
+import { GOUACHE } from "./story-print/gouache";
+import { KINDS } from "./story-print/poster-kinds";
+import { FLAT_POSTERS } from "./story-print/posters";
+import { SKETCH } from "./story-print/sketch";
 import { TABLE_Y, isTable, onBoards } from "./story-print/table";
 import { furrow, inkPieces, landscape, sceneFor } from "./story-print/landscape";
 import {
   H, W, TAU, blob, slab, carve, cut, hill, hillLine, oneShape, nib, outline, paperSheet, print, printPlate, rngFor, scratch, shade,
 } from "./story-print/print-kit";
+import { LOGO_PETALS, MID, SIGN_Y, handleOnSign, nameLines, placeAndFood, posterWords, widthOf, writeLines } from "./story-print/words";
 
 /** @typedef {import("./story-print/print-kit").Ctx} Ctx */
 /** @typedef {import("./story-print/print-kit").Ink} Ink */
 /** @typedef {import("./story-print/print-kit").Point} Point */
 /** @typedef {import("./story-print/landscape").Time} Time */
 /** @typedef {import("./story-print/landscape").Tones} Tones */
-/** @typedef {{ photoUrl: string, name: string, city?: string|null, categories?: string[], vegan?: boolean, handle: string, kicker: string }} Story */
-/** @typedef {{ text: string, x: number, y: number, size: number, weight: number }} Line */
-/** @typedef {{ kicker: Line, name: Line[], meta: Line, handle: Line, mark: { x: number, y: number }, sign: number }} Layout */
+/** @typedef {import("./story-print/words").Story} Story */
+/** @typedef {import("./story-print/words").Layout} Layout */
 /** @typedef {{ inks: Ink[], far: Tones, mid: Tones, field: Tones, furrow: Ink, ring: Ink, shadow: Ink }} Palette */
 
-const FACE = `"Story Rubik", sans-serif`;
-const MID = W / 2;
-const TEXT_WIDTH = 930;
 const SUN = { x: MID, y: 1088, r: 350 };
 const MARK = 124;
-// The sign's middle: the point the server tags (user_tags).
-const SIGN_Y = SHARED.story_tag.y * H;
 const CREAM = "#F2EDE3";
 
 /** @type {Time[]} */
 const TIMES = ["dawn", "noon", "dusk"];
-const SKIES_PER_TIME = 2;
-export const STORY_DESIGNS = TIMES.length * SKIES_PER_TIME;
+/** Every design, in the order of the days: a sky with its time and number, or a
+ * poster. A post every second day still meets both kinds.
+ * @type {({ time: Time, sky: number } | import("./story-print/posters").Poster)[]} */
+const DESIGNS = [
+  { time: "dawn", sky: 1 }, FLAT_POSTERS[0], CRATE,
+  { time: "noon", sky: 1 }, { time: "dusk", sky: 1 }, SKETCH,
+  FLAT_POSTERS[1], { time: "dawn", sky: 2 }, { time: "noon", sky: 2 },
+  GOUACHE, FLAT_POSTERS[2], { time: "dusk", sky: 2 },
+];
+export const STORY_DESIGNS = DESIGNS.length;
+/** The letters only some posters use. */
+const FACES = {
+  hand: { name: "Story Hand", hebrew: playpenHebrewUrl, latin: playpenLatinUrl },
+  suez: { name: "Story Suez", hebrew: suezHebrewUrl, latin: suezLatinUrl },
+};
 
 /** @type {Record<Time, Palette>} */
 const PALETTES = {
@@ -72,101 +90,27 @@ const PALETTES = {
 const TABLE = { orange: 0.14, yellow: 0.22 };
 const CLOTH = { yellow: 0.06 };
 
-// public/logo.svg, the mark for a light ground. On the dusk sky
-// it is the site's mark for a dark ground, drawMark's own colours.
-// [rotation°, opacity, petal, seed, seed opacity]
-/** @type {[number, number, string, string, number][]} */
-const LOGO_PETALS = [
-  [36, 0.94, "#2E6853", "#7BAA90", 0.5],
-  [108, 0.94, "#C8632E", "#EAA378", 0.5],
-  [180, 0.94, "#C99846", "#E8C788", 0.5],
-  [252, 0.94, "#D9C8B0", "#1F4A3A", 0.2],
-  [324, 0.94, "#5A8F73", "#A3C7B3", 0.5],
-];
-
 /* ── the words ── */
 
-/** @param {Ctx} ctx @param {string} text @param {number} weight @param {number} size */
-function widthOf(ctx, text, weight, size) {
-  ctx.font = `${weight} ${size}px ${FACE}`;
-  return ctx.measureText(text).width;
+/** Where every word of a design goes. @param {Ctx} ctx @param {Story} story @param {number} [design] @returns {Layout} */
+export function storyLayout(ctx, story, design = 0) {
+  const chosen = DESIGNS[design % STORY_DESIGNS];
+  return "draw" in chosen ? posterWords(ctx, story, chosen.words) : skyWords(ctx, story);
 }
 
-/** The largest size, between the two, at which every line fits; or null.
- * @param {Ctx} ctx @param {string[]} lines @param {{ weight: number, max: number, min: number, width?: number }} o */
-function sizeFor(ctx, lines, { weight, max, min, width = TEXT_WIDTH }) {
-  for (let size = max; size >= min; size -= 2) {
-    if (lines.every((line) => widthOf(ctx, line, weight, size) <= width)) return size;
-  }
-  return null;
-}
-
-/** The name in two even lines. A dash, or brackets round the end, is the first
- * place to break, and then it is dropped: the new line does its work.
- * @param {Ctx} ctx @param {string} name @returns {string[]} */
-function twoLines(ctx, name) {
-  const words = name.split(/\s+/);
-  let best = [name];
-  let least = Infinity;
-  for (let i = 1; i < words.length; i += 1) {
-    const [first, last] = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
-    const lines = [first.replace(/ [—–-]$/, ""), last.replace(/^[—–-] /, "").replace(/^\(([^()]*)\)$/, "$1")];
-    const natural = lines[0] !== first || lines[1] !== last;
-    const wide = Math.max(...lines.map((line) => widthOf(ctx, line, 800, 100))) * (natural ? 0.6 : 1);
-    if (wide < least) [best, least] = [lines, wide];
-  }
-  return best;
-}
-
-/** @param {Ctx} ctx @param {string} name @returns {{ size: number, lines: string[] }} */
-function nameLines(ctx, name) {
-  const one = sizeFor(ctx, [name], { weight: 800, max: 150, min: 98 });
-  if (one) return { size: one, lines: [name] };
-  const lines = twoLines(ctx, name);
-  const size = sizeFor(ctx, lines, { weight: 800, max: 104, min: 64 });
-  return size ? { size, lines } : fitName(ctx, name, TEXT_WIDTH, { max: 64, min: 56, face: `800 {size}px ${FACE}` });
-}
-
-/** City · categories in one line; what does not fit is left out whole.
- * @param {Ctx} ctx @param {Story} story */
-function placeAndFood(ctx, { city, categories = [] }) {
-  for (const count of [2, 1, 0]) {
-    const text = [city, ...categories.slice(0, count)].filter(Boolean).join(" · ");
-    const size = sizeFor(ctx, [text], { weight: 600, max: 45, min: 38 });
-    if (size) return { text, size };
-  }
-  return { text: "", size: 45 };
-}
-
-/** Where every word goes. @param {Ctx} ctx @param {Story} story @returns {Layout} */
-export function storyLayout(ctx, story) {
-  const kickerWidth = widthOf(ctx, story.kicker, 600, 46);
-  const { size, lines } = nameLines(ctx, story.name);
+/** @param {Ctx} ctx @param {Story} story @returns {Layout} */
+function skyWords(ctx, story) {
+  const kickerWidth = widthOf(ctx, story.kicker, { weight: 600, size: 46 });
+  const { size, lines } = nameLines(ctx, story.name, { one: 150, two: 104 });
   const top = 362 + size * 0.8;
   const name = lines.map((text, i) => ({ text, x: MID, y: top + i * size * 1.02, size, weight: 800 }));
-  const meta = placeAndFood(ctx, story);
-  const tag = `@${story.handle}`;
-  const handle = sizeFor(ctx, [tag], { weight: 600, max: 52, min: 30, width: 780 }) || 30;
   return {
     kicker: { text: story.kicker, x: MID - 44, y: 308, size: 46, weight: 600 },
     mark: { x: MID + kickerWidth / 2 + 22, y: 294 },
     name,
-    meta: { ...meta, x: MID, y: name[name.length - 1].y + 72, weight: 600 },
-    // U+2066…U+2069: the @ stays at the left of the handle on an RTL canvas.
-    handle: { text: `\u2066${tag}\u2069`, x: MID, y: SIGN_Y + handle * 0.34, size: handle, weight: 600 },
-    sign: widthOf(ctx, tag, 600, handle) + 110,
+    meta: { ...placeAndFood(ctx, story), x: MID, y: name[name.length - 1].y + 72, weight: 600 },
+    ...handleOnSign(ctx, story, { weight: 600, max: 52, width: 780 }),
   };
-}
-
-/** @param {Ctx} g @param {Line[]} lines @param {Point} [off] */
-function writeLines(g, lines, [dx, dy] = [0, 0]) {
-  g.textAlign = "center";
-  g.direction = "rtl";
-  g.globalAlpha = 1;
-  for (const { text, x, y, size, weight } of lines) {
-    g.font = `${weight} ${size}px ${FACE}`;
-    g.fillText(text, x + dx, y + dy);
-  }
 }
 
 /* ── the picture ── */
@@ -388,29 +332,25 @@ function underTheInk(ctx, sky, photo, s) {
   for (const shape of [...(isTable(s.scene) ? [] : [hills.far, hills.mid]), hills.field, ...s.cypresses, ...solid]) inside(ctx, shape, lay);
 }
 
-/**
- * Draws the story. False when there is no 2D context, or the photo or the sky
- * did not load, so a post is never approved with half a story.
- * @param {HTMLCanvasElement} canvas
- * @param {Story} story
- * @param {number} [design] 0…STORY_DESIGNS-1
- * @returns {Promise<boolean>}
- */
-export async function drawTaggedStory(canvas, story, design = 0) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return false;
-  const time = TIMES[design % TIMES.length];
-  const skyNumber = (Math.floor(design / TIMES.length) % SKIES_PER_TIME) + 1;
-  const [photo, sky] = await Promise.all([
-    // The approved photo exactly as it is on the row: no second transformation.
-    loadImage(story.photoUrl),
-    loadImage(`/story-skies/${time}-${skyNumber}.webp`),
-    loadFonts({ rubik: true }),
-  ]);
-  if (!photo || !sky) return false;
+/** The paper's grain over a poster. @param {Ctx} ctx @param {import("./story-print/print-kit").Rng} r */
+function grain(ctx, r) {
+  const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
-  const layout = storyLayout(ctx, story);
+  const g = canvas.getContext("2d");
+  if (!g) return;
+  const image = g.createImageData(W, H);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const speck = r();
+    if (speck > 0.9) image.data.set([255, 246, 224, speck > 0.996 ? 166 : 46], i);
+  }
+  g.putImageData(image, 0, 0);
+  ctx.drawImage(canvas, 0, 0);
+}
+
+/** The landscape or the table, printed ink by ink under its sky.
+ * @param {Ctx} ctx @param {{ story: Story, photo: any, sky: any, time: Time, layout: Layout }} o */
+function printSky(ctx, { story, photo, sky, time, layout }) {
   const shapes = cutShapes(time, layout, sceneFor(story.categories || [], story.vegan));
   underTheInk(ctx, sky, photo, shapes);
   for (const ink of PALETTES[time].inks) {
@@ -428,5 +368,38 @@ export async function drawTaggedStory(canvas, story, design = 0) {
     writeLines(ctx, [layout.kicker, ...layout.name, layout.meta]);
   }
   drawMark(ctx, layout.mark.x, layout.mark.y, MARK, time === "dusk" ? undefined : LOGO_PETALS);
+}
+
+/**
+ * Draws the story. False when there is no 2D context, or the photo or the sky
+ * did not load, so a post is never approved with half a story.
+ * @param {HTMLCanvasElement} canvas
+ * @param {Story} story
+ * @param {number} [design] 0…STORY_DESIGNS-1
+ * @returns {Promise<boolean>}
+ */
+export async function drawTaggedStory(canvas, story, design = 0) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  const chosen = DESIGNS[design % STORY_DESIGNS];
+  const poster = "draw" in chosen ? chosen : null;
+  const [photo, sky] = await Promise.all([
+    // The approved photo exactly as it is on the row: no second transformation.
+    loadImage(story.photoUrl),
+    "sky" in chosen ? loadImage(`/story-skies/${chosen.time}-${chosen.sky}.webp`) : null,
+    loadFonts({ rubik: true }),
+    poster?.fonts ? loadFaces([FACES[poster.fonts]]) : null,
+  ]);
+  if (!photo || (!poster && !sky)) return false;
+  canvas.width = W;
+  canvas.height = H;
+  const layout = storyLayout(ctx, story, design);
+  if ("sky" in chosen) {
+    printSky(ctx, { story, photo, sky, time: chosen.time, layout });
+    return true;
+  }
+  const r = rngFor(`${story.name}${design % STORY_DESIGNS}`);
+  chosen.draw({ g: ctx, r, photo, at: layout, kind: KINDS[sceneFor(story.categories || [], story.vegan)] });
+  grain(ctx, r);
   return true;
 }
