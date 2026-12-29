@@ -32,6 +32,7 @@ from app.models.models import (
     User,
 )
 from app.services.buyer_language import booking_words, day_in
+from app.services.registration_emails import _one_line
 
 Check = Callable[[Session, Any, datetime], bool]
 
@@ -48,22 +49,18 @@ def _cause(db: Session, row: Any, what: str, model: Any) -> Any:
     return db.get(model, uuid.UUID(row_id), populate_existing=True)
 
 
-def _flat(text: Any) -> str:
-    return " ".join(str(text or "").split())
-
-
-def _lines(row: Any) -> list[str]:
-    return [_flat(line) for line in str(row.body or "").splitlines()]
+def _body_lines(row: Any) -> list[str]:
+    return [_one_line(line) for line in str(row.body or "").splitlines()]
 
 
 def _says_other(row: Any, facts: Iterable[tuple[str, str]]) -> bool:
     """A «label: value» line of the email no longer gives today's value.
     A label that is not in the email, or a fact with no value now, is no
     answer either way."""
-    lines = _lines(row)
+    lines = _body_lines(row)
     for label, value in facts:
         said = [x for x in lines if x.startswith(f"{label}: ")]
-        if value and said and not said[0].startswith(f"{label}: {_flat(value)}"):
+        if value and said and not said[0].startswith(f"{label}: {_one_line(value)}"):
             return True
     return False
 
@@ -79,6 +76,7 @@ def _facts_moved(row: Any, reg: Registration, item: Event | Experience) -> bool:
     from app.services.booking_cancellations import _price_in, registrant_message
 
     m = registrant_message(reg, item)
+    price: Any
     if isinstance(item, Event):
         price, has_day = item.price, True
     else:
@@ -138,7 +136,7 @@ def _date_opened(db: Session, row: Any, now: datetime) -> bool:
         return False
     first = interest._first_open_date(reg.experience)
     if first and interest.page_is_up(db, reg.experience):
-        if any(day_in(at, *first) in _flat(row.body) for at in LANGUAGES):
+        if any(day_in(at, *first) in _one_line(row.body) for at in LANGUAGES):
             return True
     reg.interest_notified_at = None
     db.flush()
@@ -174,13 +172,13 @@ def _pickup_line_is_old(row: Any, gb: GroupBuy) -> bool:
         words = booking_words(at)
         label = words.PICKUP_TIME.partition(":")[0]
         window = pickup_window(gb.pickup_starts_at, gb.pickup_ends_at, words)  # type: ignore[arg-type]
-        said = [x for x in _lines(row) if x.startswith(f"{label}: ")]
-        if said and said[0] != f"{label}: {_flat(window)}":
+        said = [x for x in _body_lines(row) if x.startswith(f"{label}: ")]
+        if said and said[0] != f"{label}: {_one_line(window)}":
             return True
     return False
 
 
-def _group(*statuses: str, member: bool = False, pickup: bool = False) -> Check:
+def _group_still(*statuses: str, member: bool = False, pickup: bool = False) -> Check:
     """`member`: the reader is still in it. `pickup`: the pickup time too."""
 
     def check(db: Session, row: Any, now: datetime) -> bool:
@@ -258,18 +256,22 @@ CHECKS: dict[str, Check] = {
     "rescue_reminder": _bag("reserved"),
     "rescue_reminder_eve": _bag("reserved"),
     "rescue_no_show": _bag("no_show", before_pickup_ends=False),
-    "group_buy_join_confirmed": _group("open", member=True),
-    "group_buy_goal_reached": _group("funded", member=True, pickup=True),
-    "group_buy_final_price": _group("funded", member=True),
-    "group_buy_below_goal": _group("open", member=True),
-    "group_buy_pickup_changed": _group("open", "funded", member=True, pickup=True),
-    "group_buy_pickup_reminder": _group("funded", member=True, pickup=True),
+    "group_buy_join_confirmed": _group_still("open", member=True),
+    "group_buy_goal_reached": _group_still("funded", member=True, pickup=True),
+    "group_buy_final_price": _group_still("funded", member=True),
+    "group_buy_below_goal": _group_still("open", member=True),
+    "group_buy_pickup_changed": _group_still(
+        "open", "funded", member=True, pickup=True
+    ),
+    "group_buy_pickup_reminder": _group_still("funded", member=True, pickup=True),
     # Also once the group is done: the food may be at her home.
-    "group_buy_allergens_changed": _group("open", "funded", "fulfilled", member=True),
-    "group_buy_funded": _group("funded"),
-    "group_buy_joined": _group("funded"),
-    "group_buy_below_goal_business": _group("open"),
-    "group_buy_back_at_goal_business": _group("funded"),
+    "group_buy_allergens_changed": _group_still(
+        "open", "funded", "fulfilled", member=True
+    ),
+    "group_buy_funded": _group_still("funded"),
+    "group_buy_joined": _group_still("funded"),
+    "group_buy_below_goal_business": _group_still("open"),
+    "group_buy_back_at_goal_business": _group_still("funded"),
     "group_buy_waitlist_place": _group_place,
     "group_buy_no_show": _group_no_show,
     "delivery_city_opened": _town_open,
