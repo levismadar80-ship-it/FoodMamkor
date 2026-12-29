@@ -73,6 +73,22 @@ describe("a message while a window is open", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("a window that opens over a message lifts it, and one that closes does not make it jump", async () => {
+    const page = (open) => <><Dialog mobileSheet open={open} label="שליחה" onClose={() => {}}><p>x</p></Dialog><Toaster /></>;
+    const { rerender } = render(page(false));
+    act(() => showToast.success("נשמר", { id: "ok" }));
+    expect(stack().className).toMatch(/\bz-toast\b(?!-)/);
+    rerender(page(true));
+    await waitFor(() => expect(stack().className).toMatch(/\bz-toast-over-window\b/));
+    expect(screen.getAllByText("נשמר")).toHaveLength(1);
+    rerender(page(false));
+    await act(async () => {});
+    expect(stack().className).toMatch(/\bz-toast-over-window\b/);
+    act(() => { dismissToast("ok"); });
+    act(() => showToast.success("הבאה", { id: "next" }));
+    expect(stack().className).toMatch(/\bz-toast\b(?!-)/);
+  });
+
   it("stays at the bottom when no window is open", () => {
     render(<Toaster />);
     act(() => showToast.error("לא נשמר"));
