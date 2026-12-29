@@ -150,7 +150,7 @@ export default async function PricingPage({ params }) {
             </li>
             {["step2", "step3"].map((key) => (
               <li key={key} className={CARD}>
-                <Heading level={3} size={3} className="text-primary-dark">{t(`${key}_title`, v)}</Heading>
+                <Heading level={3} size={3}>{t(`${key}_title`, v)}</Heading>
                 <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
               </li>
             ))}
@@ -201,7 +201,7 @@ export default async function PricingPage({ params }) {
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
             <div className={`${CARD} mt-4`} data-testid="pricing-next">
-              <Heading level={3} size={3} className="mb-1 text-primary-dark">{t("coming_title", { from: coming.from })}</Heading>
+              <Heading level={3} size={3} className="mb-1">{t("coming_title", { from: coming.from })}</Heading>
               <p className="mb-3 leading-relaxed text-text/85">{t("coming_lead")}</p>
               <ul className="list-disc space-y-2 ps-5 leading-relaxed text-text">
                 {coming.lines.map(({ key, to, was }) => (
