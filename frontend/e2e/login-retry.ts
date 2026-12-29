@@ -1,8 +1,9 @@
 /**
  * Module:   login-retry
- * Purpose:  Retry a login request that the backend's rate limiter refused (429),
- *           and nothing else.
- * Does NOT: build the request, read credentials, or decide what a non-429 error
+ * Purpose:  Retry a request that the backend turned away unread and said when to
+ *           come back: its rate limiter (429), or a full server (503 with
+ *           `Retry-After`). Nothing else.
+ * Does NOT: build the request, read credentials, or decide what any other error
  *           means — global-setup.ts does that, exactly as before. Pure apart from
  *           the injected `sleep`, so a unit test can exercise it without a
  *           browser, a backend or a real clock.
@@ -10,7 +11,7 @@
  *           backend/app/routers/auth.py (`/auth/login`, 5/minute per IP + 10 failed attempts per address in 15 minutes, MEH-3372) ·
  *           backend/app/rate_limit.py (the decorator limit keys on the client IP; the
  *           failed-attempt ceiling keys on the address)
- * History:  MEH-2895 (creation).
+ * History:  MEH-2895 (creation); MEH-4467 29/12/2026 (the full server)
  *
  * ─── Why this exists ───────────────────────────────────────────────────────
  *
@@ -24,8 +25,16 @@
  * wins (capped). Without the header the fallback waits 20 s and tries up to 4
  * times: 3 waits = 60 s, which always crosses into a new one-minute window.
  *
- * Only 429 is retried. A 401 is a wrong password and a 5xx is a broken
- * backend: waiting would only hide them, so they return on the first attempt.
+ * The full server: CI runs on GitHub share the one staging backend, and each
+ * of its requests holds a place (backend/app/db_bulkhead.py). When several runs
+ * overlap the places are all taken, and a request that waited 10 s for one is
+ * answered 503 + `Retry-After: 2` without having run. On 29/12/2026 02:23:42Z
+ * that answer to `GET /producers` failed flows/58 (run 52430364537), and a
+ * login of another run in the same second.
+ *
+ * Every other answer returns on the first attempt. A 401 is a wrong password,
+ * and a 5xx with no `Retry-After` is a broken backend (a request cut off in the
+ * middle is one: it may have run): waiting would only hide them.
  */
 
 export const MAX_ATTEMPTS = 4;
@@ -38,6 +47,11 @@ export type ResponseLike = {
   status(): number;
   headers(): Record<string, string>;
 };
+
+/** Refused before it ran, by an answer that asks to come back. */
+function turnedAway(response: ResponseLike): boolean {
+  return response.status() === 429 || (response.status() === 503 && Boolean(response.headers()["retry-after"]));
+}
 
 /**
  * How long to wait before the next attempt. `Retry-After` is either a number of
@@ -72,13 +86,13 @@ export type RetryOptions = {
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
   /** Called before each wait — global-setup logs it (never the credentials). */
-  onRetry?: (info: { attempt: number; waitMs: number }) => void;
+  onRetry?: (info: { attempt: number; waitMs: number; status: number }) => void;
 };
 
 /**
- * Run `attempt` until it returns something other than 429, or until
- * `maxAttempts` is spent. Returns the LAST response either way: the caller's
- * existing `ok()` check then reports a final 429 as the failure it is.
+ * Run `attempt` until it is not turned away, or until `maxAttempts` is spent.
+ * Returns the LAST response either way: the caller's existing `ok()` check then
+ * reports a final 429 or 503 as the failure it is.
  */
 export async function withRateLimitRetry<R extends ResponseLike>(
   attempt: () => Promise<R>,
@@ -92,9 +106,9 @@ export async function withRateLimitRetry<R extends ResponseLike>(
 ): Promise<{ response: R; attempts: number }> {
   let response = await attempt();
   let attempts = 1;
-  while (response.status() === 429 && attempts < maxAttempts) {
+  while (turnedAway(response) && attempts < maxAttempts) {
     const waitMs = retryDelayMs(response.headers()["retry-after"], now(), fallbackMs);
-    onRetry?.({ attempt: attempts, waitMs });
+    onRetry?.({ attempt: attempts, waitMs, status: response.status() });
     await sleep(waitMs);
     response = await attempt();
     attempts += 1;
