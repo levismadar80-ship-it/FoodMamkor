@@ -110,7 +110,7 @@ def _has_delivery_condition() -> ColumnElement[bool]:
     """MEH-1836 — "delivers at all": an explicit delivery_areas row OR the
     nationwide flag.
 
-    The XOR data model (models.py:392 `delivery_nationwide_xor_cities`) means a
+    Nationwide and a plain city list exclude each other, so a
     nationwide producer typically holds ZERO delivery_areas rows, so the
     original bare `Producer.delivery_areas.any()` made exactly the businesses
     that deliver *furthest* invisible to the משלוח chip.
@@ -126,9 +126,8 @@ def _has_delivery_condition() -> ColumnElement[bool]:
     exclusions. Do not "align" the two.
 
     Both operands are EXISTS/flag predicates rather than a JOIN, so a producer
-    holding a nationwide flag AND area rows still yields exactly one row (the
-    CHECK constraint only bars nationwide + the legacy delivery_cities array,
-    not delivery_areas rows). # REUSES: _delivery_city_condition:214 —
+    holding a nationwide flag AND area rows still yields exactly one row (no
+    CHECK constraint bars that pair). # REUSES: _delivery_city_condition:214 —
     nationwide predicate shape.
 
     MEH-1848: `offers_delivery` is conjoined here too. Note what did NOT change

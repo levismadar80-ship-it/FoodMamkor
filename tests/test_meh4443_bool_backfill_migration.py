@@ -54,13 +54,12 @@ def test_flags_are_not_null_in_the_models_and_defaults_match():
     assert len(flags) == 26  # control: the list was read
     tables = Base.metadata.tables
     for table, column, default, null_means in flags:
+        if (table, column) == ("producers", "is_available_today"):
+            assert column not in tables[table].c  # dropped by 8ec6d047f15a (MEH-903)
+            continue
         col = tables[table].c[column]
         assert col.nullable is False, (table, column)
-        if (table, column) == ("producers", "is_available_today"):
-            # MEH-2273: in the table only; a Python default would put it back in every INSERT.
-            assert col.default is None
-        else:
-            assert str(col.default.arg).lower() == default, (table, column)
+        assert str(col.default.arg).lower() == default, (table, column)
         assert str(col.server_default.arg).lower() == default, (table, column)
         assert null_means in ("true", "false")
 

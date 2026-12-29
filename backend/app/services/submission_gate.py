@@ -155,7 +155,7 @@ def _has_location(producer: Producer) -> bool:
     or at least one named city.
 
     MEH-904 / MEH-1838: the cities come from the `delivery_areas` ROWS. The
-    flat `delivery_cities` column is dead and is never written by any
+    flat `delivery_cities` column is gone (MEH-903) and was never written by any
     registration path, so reading it here would evaluate empty for every
     business and silently block every delivery-only submission.
     """

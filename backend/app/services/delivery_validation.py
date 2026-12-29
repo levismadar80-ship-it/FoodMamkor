@@ -4,8 +4,7 @@ Purpose:  Guard the MEH-1255 delivery-exclusion invariant on PATCH-style
           producer updates: an exclusion list ("לכל הארץ חוץ מ:") is only
           legal while delivery_nationwide is effectively true.
 Does NOT: validate the nationwide-XOR-cities invariant — that stays in
-          schemas.ProducerUpdate._validate_location_mode + the DB CHECK
-          delivery_nationwide_xor_cities.
+          schemas.ProducerUpdate._validate_location_mode.
 Related:  app/routers/producer_me.py (owner PUT), app/routers/admin.py
           (admin PUT), migration e7c4b1f95a2d (DB CHECK
           delivery_excluded_requires_nationwide), migration d8c3f1a75e29

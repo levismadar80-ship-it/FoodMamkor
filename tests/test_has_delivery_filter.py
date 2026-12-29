@@ -3,8 +3,8 @@ MEH-1836 — the ?has_delivery=true chip must match every business that
 actually delivers, not only those with explicit delivery_areas rows.
 
 The bug: `producer_listing.py` filtered on a bare
-`Producer.delivery_areas.any()`. Under the XOR data model
-(models.py:392 `delivery_nationwide_xor_cities`) a nationwide business holds
+`Producer.delivery_areas.any()`. Nationwide and a plain
+city list exclude each other, so a nationwide business holds
 ZERO delivery_areas rows, so `.any()` was false for exactly the businesses
 that deliver furthest — they vanished from the משלוח chip with no error.
 

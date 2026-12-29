@@ -975,19 +975,7 @@ class Producer(ProducerNotificationColumns, Base):
         return None
 
     # Full-text search on producer name (Hebrew-friendly via 'simple' config).
-    # MEH-903 / MEH-2273: three old columns, in the table only until their drop, so a
-    # server still running in that deploy never names them. DO NOT map them again.
-    __mapper_args__ = {
-        "exclude_properties": [
-            "delivery_cities",
-            "is_available_today",
-            "availability_status",
-        ]
-    }
     __table_args__: tuple[SchemaItem, ...] = (
-        Column("delivery_cities", ARRAY(Text), nullable=False, server_default="{}"),
-        Column("is_available_today", Boolean, nullable=False, server_default="false"),
-        Column("availability_status", String(20)),
         # MEH-1665: trigram index for spelling correction (services/spelling.py,
         # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
         Index(
@@ -1063,10 +1051,6 @@ class Producer(ProducerNotificationColumns, Base):
         CheckConstraint(
             "kind IN ('producer', 'organizer')",
             name="producer_kind_values",
-        ),
-        CheckConstraint(
-            "NOT (delivery_nationwide AND array_length(delivery_cities, 1) > 0)",
-            name="delivery_nationwide_xor_cities",
         ),
         # MEH-1849: nationwide scope without the delivery switch is a
         # contradiction (CHECK added in d8c3f1a75e29). producer_listing.py stops

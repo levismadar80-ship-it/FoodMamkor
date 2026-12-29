@@ -85,8 +85,6 @@ erDiagram
         boolean is_test "MEH-2952 — NOT NULL default false; hidden by is_business(); never in a response"
         float avg_rating "cached aggregate"
         int reviews_count "cached aggregate"
-        boolean is_available_today "legacy — outside the ORM mapping (MEH-903); MEH-2273 drops it"
-        string availability_status "legacy — outside the ORM mapping (MEH-903); MEH-2273 drops it"
         string availability_state "accepting_orders|on_vacation (MEH-2758 pause-only writes; MEH-2782 removed available_today|full_this_week)"
         date vacation_until "nullable — null with on_vacation = «סגור זמנית» (MEH-4571)"
         date opening_date "nullable — future date = «נפתח בקרוב», no orders until then (MEH-4571)"
@@ -994,13 +992,15 @@ erDiagram
 > baseline, so fresh DBs lacked them; MEH-272 declares them in the model and
 > re-adds them idempotently (`IF NOT EXISTS`). Pydantic `model_validator`
 > guards the API layer; these protect direct-SQL paths (seeds, imports, psql).
+> `delivery_nationwide_xor_cities` left with the old `delivery_cities` column
+> (MEH-903, revision `8ec6d047f15a`): the cities are rows of `delivery_areas`.
 
 > **MEH-1255 delivery-exclusion (migration `e7c4b1f95a2d` + ORM
 > `__table_args__`):** `producers.delivery_excluded_cities` (`TEXT[] NOT NULL
 > DEFAULT '{}'`) lists the cities a nationwide producer does NOT deliver to.
 > Third CHECK on `producers` — `delivery_excluded_requires_nationwide`
 > (`delivery_nationwide OR delivery_excluded_cities = '{}'::text[]`) — keeps it
-> empty unless nationwide (sibling of `delivery_nationwide_xor_cities`; the
+> empty unless nationwide (the
 > NOT-NULL column lets it use the NULL-free equality form). New column, no new
 > table (`EXPECTED_TABLES` unchanged). Public on `ProducerListOut`; the
 > `?delivery_city=` consumer filter now returns nationwide producers minus

@@ -217,9 +217,9 @@ class TestOrganizerAbsentFromBusinessSurfaces:
                 # Every NOT NULL column without a server_default is listed;
                 # `kind` is deliberately omitted.
                 "INSERT INTO producers (id, name, status, has_physical_location, "
-                "offers_delivery, delivery_nationwide, delivery_cities) "
+                "offers_delivery, delivery_nationwide) "
                 "VALUES (gen_random_uuid(), 'raw-sql row', 'draft', true, "
-                "false, false, '{}'::text[]) "
+                "false, false) "
                 "RETURNING kind"
             )
         ).scalar_one()

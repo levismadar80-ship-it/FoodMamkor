@@ -503,16 +503,12 @@ class ProducerRegister(_StorableText):
     # NOT a verbatim copy. Phase 0 (required before this chunk) found the
     # naive read wrong twice over:
     #   1. ProducerAdminCreate's own XOR checks delivery_area_cities, not the
-    #      flat delivery_cities the DB CHECK (models.py:447-453,
-    #      delivery_nationwide_xor_cities) is written against — MEH-903 A.
-    #   2. The flat column MEH-903 A's comment points at is itself legacy:
-    #      admin.py:427-429/486-489 pop it out of every write on purpose, and
-    #      producer_listing.py:258's "delivers to <city>" match reads
-    #      delivery_areas rows exclusively — the flat column is dead weight
-    #      kept only because dropping it needs its own Alembic chunk.
+    #      flat delivery_cities this body sends — MEH-903 A.
+    #   2. There is no flat column any more (dropped by revision
+    #      8ec6d047f15a): the "delivers to <city>" match reads delivery_areas
+    #      rows exclusively.
     # This validator still checks self.delivery_cities (the PAYLOAD field —
-    # correct, matches what the frontend sends and what the DB CHECK guards
-    # semantically), but the router folds a non-empty list into delivery_areas
+    # correct, matches what the frontend sends), but the router folds a non-empty list into delivery_areas
     # rows rather than the column, so the city list is actually visible to the
     # live filter. See the router-side comment at auth.py for the write.
     @model_validator(mode="after")
