@@ -2069,7 +2069,9 @@ hand-made pills.
 **A pill marks what stands out (27/12/2026).** In a list, the usual state is text
 beside the date, and a pill is for the row that needs something or did not go
 through: on `/my-orders` «אושרה» is text, «מוכנה» and «בוטלה» are pills. A pill on
-every row marks nothing. The same for a badge on a business card: when the list's
+every row marks nothing. On the owner's order card a tab that names a status
+(«מאושרות») is not repeated on its cards (`listStatus` on `OrderCard`); in a mixed
+list «מאושרת» and «נמסרה» are a dot and a word, «מוכנה לאיסוף» a pill. The same for a badge on a business card: when the list's
 own title says it, the cards leave it out (`statedBadges` on `ProducerCard`, with
 `SEASON_BADGES` under «עכשיו בעונה» and the diet on a diet page), and the business
 page keeps it. One thing on its own page (an order, a request) may show its state

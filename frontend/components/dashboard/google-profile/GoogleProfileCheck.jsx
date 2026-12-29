@@ -66,9 +66,11 @@ export default function GoogleProfileCheck({ placeId }) {
         <InlineMessage tone="error" size="sm" className="mt-3" data-testid="google-profile-check-error">{error}</InlineMessage>
       )}
       {result && (
-        <div className="mt-4 space-y-3" data-testid="google-profile-check-result">
+        // MEH-4467: rows between lines inside the card, not a framed box each
+        // (docs/DESIGN.md «A framed box holds no framed box»).
+        <div className="mt-4 divide-y divide-border border-t border-border" data-testid="google-profile-check-result">
           {result.rows.map((row) => (
-            <div key={row.field} data-testid={`google-profile-row-${row.field}`} className="border border-border rounded-lg p-3">
+            <div key={row.field} data-testid={`google-profile-row-${row.field}`} className="py-3">
               <div className="flex items-center justify-between gap-3">
                 <p className="font-medium text-text">{t(`field_${row.field}`)}</p>
                 <p className={`text-sm font-medium ${TONE[row.verdict]}`} data-testid="verdict">{t(`verdict_${row.verdict}`)}</p>
@@ -78,9 +80,9 @@ export default function GoogleProfileCheck({ placeId }) {
             </div>
           ))}
           {result.rows.some((r) => r.verdict !== "same") && (
-            <p className="text-sm text-text" data-testid="google-profile-fix-hint">{t("fix_hint")}</p>
+            <p className="py-3 text-sm text-text" data-testid="google-profile-fix-hint">{t("fix_hint")}</p>
           )}
-          <div data-testid="google-profile-hours" className="border border-border rounded-lg p-3">
+          <div data-testid="google-profile-hours" className="py-3">
             <p className="font-medium text-text">{t("hours_title")}</p>
             <p className="text-xs text-fg-muted mb-2">{t("hours_note")}</p>
             <p className="text-sm text-fg-muted">{t("ours")}: <span dir="auto">{result.hours_ours || dash}</span></p>

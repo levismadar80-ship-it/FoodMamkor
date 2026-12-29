@@ -63,6 +63,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { useSeen, withSeen } from "@/lib/use-seen";
@@ -677,21 +678,10 @@ export default function ProductsSection({
 
       {/* MEH-1261 F1: load failure gets its own state — never the EmptyState
           (which invites adding a product to a catalog that may already exist). */}
+      {/* MEH-4467: the shared «did not load» box (ui/ListLoadError), not a
+          bordered box of its own inside the edit card's frame. */}
       {loadError && (
-        <div
-          role="alert"
-          data-testid="products-load-error"
-          className="border border-border rounded-md p-4 bg-danger-50 text-center"
-        >
-          <p className="text-sm text-text mb-2">{tErr("load_failed")}</p>
-          <Pressable
-            type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
-            className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-          >
-            {t("load_retry_cta")}
-          </Pressable>
-        </div>
+        <ListLoadError inline message={tErr("load_failed")} onRetry={() => setReloadKey((k) => k + 1)} testId="products-load-error" />
       )}
 
       {products?.length === 0 && !adding && (

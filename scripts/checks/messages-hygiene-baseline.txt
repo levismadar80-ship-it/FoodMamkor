@@ -339,7 +339,6 @@ duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטי קשר
 duplicate	2	פרטיות
-duplicate	2	פרטים
 duplicate	2	פתוחה
 duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים מתחום המזון.
 duplicate	2	צפיות
@@ -378,9 +377,13 @@ duplicate	2	שיפנו אליכם
 duplicate	2	שישי
 duplicate	2	שיתוף החנות שלכם
 duplicate	2	שכפול
+duplicate	2	שליחה
 duplicate	2	שליחה בוואטסאפ
+duplicate	2	שליחה חוזרת
 duplicate	2	שליחה לבדיקה
+duplicate	2	שליחת הדיווח
 duplicate	2	שליחת הודעה בוואטסאפ
+duplicate	2	שליחת הפנייה
 duplicate	2	שליחת קוד חדש
 duplicate	2	שם המוצר
 duplicate	2	שם העסק
@@ -571,7 +574,6 @@ duplicate	5	נדחה
 duplicate	5	סטטוס
 duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
-duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אודות

@@ -150,7 +150,7 @@ export default function AdminGroupBuysPage() {
                         <Heading level={2} size={4}>{gb.title}</Heading>
                         <p className="text-xs text-fg-muted">{[gb.producer_name, gb.city].filter(Boolean).join(" · ")}</p>
                       </div>
-                      <StatePill tone={STATUS_TONE[gb.status]}>{statusLabel(gb.status)}</StatePill>
+                      <StatePill inList tone={STATUS_TONE[gb.status]}>{statusLabel(gb.status)}</StatePill>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-3">

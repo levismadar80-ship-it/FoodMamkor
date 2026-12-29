@@ -300,7 +300,7 @@ export default function AdminSocialPostsPage() {
                           )}
                         </td>
                         <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
-                          <StatePill tone={STATUS_TONE[row.status]}>{t(`social_posts.status.${row.status}`)}</StatePill>
+                          <StatePill inList tone={STATUS_TONE[row.status]}>{t(`social_posts.status.${row.status}`)}</StatePill>
                           {row.status === "published" && row.post_url && (
                             <ExternalLink className="tap-area block text-xs text-primary underline" href={row.post_url} newTab>
                               {t("social_posts.view_post")}

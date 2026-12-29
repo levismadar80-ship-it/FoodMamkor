@@ -21,7 +21,6 @@ about.consumer.contact.message_label 0bfccd5451bd
 about.consumer.contact.message_placeholder 33cb37e64618
 about.consumer.contact.name_label e56d15c5e409
 about.consumer.contact.name_placeholder df798b0c3e50
-about.consumer.contact.submit 9e2cb6c4f06b
 about.consumer.contact.submit_loading b2d034212f93
 about.consumer.cta.explore 32a155dbed81
 about.consumer.cta.heading 95131c910465

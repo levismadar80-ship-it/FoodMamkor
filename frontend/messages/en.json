@@ -2256,7 +2256,7 @@
       "days_left": "{days, plural, one {1 day left} other {# days left}}",
       "joins_closed": "Joining is closed",
       "expired": "Expired",
-      "cta_funded_details": "Details",
+      "cta_funded_details": "Group details",
       "cta_join": "I want to join!",
       "pickup_when": "Pickup: {when}"
     },
@@ -4265,7 +4265,7 @@
         "title": "Send the email \"{kind}\" again?",
         "body": "The exact same email will be sent again to {recipient}.",
         "body_bounced": "The previous email bounced from this address. If the address is wrong, the new one won't arrive either.",
-        "submit": "Send"
+        "submit": "Resend"
       },
       "resent_toast": "The email was sent again",
       "kinds": {
@@ -5626,7 +5626,7 @@
         "email_placeholder": "you@example.com",
         "message_label": "How can we help?",
         "message_placeholder": "Tell us what you'd like to talk about…",
-        "submit": "Send",
+        "submit": "Send message",
         "submit_loading": "Sending…",
         "success_toast": "Thanks! We'll get back to you within 3 business days",
         "email_direct": "Or reach us directly by email:"
@@ -5673,7 +5673,7 @@
       "title": "Update details",
       "placeholder": "What's inaccurate? Hours, phone, address. Every detail helps",
       "email_label": "Email for a reply (optional)",
-      "submit": "Send",
+      "submit": "Send update",
       "submit_loading": "Sending…",
       "close": "Close",
       "toasts": {
@@ -6026,6 +6026,7 @@
       "reason_other": "Something else",
       "details_label": "More details (optional)",
       "details_required": "Tell us briefly what's wrong",
+      "submit": "Send report",
       "success_toast": "Thanks, we got your report and will check it within 3 business days."
     },
     "section_heading": "What customers say",
@@ -6174,7 +6175,7 @@
       "order": "A problem with an order"
     },
     "field_message_label": "How can we help?",
-    "submit": "Send",
+    "submit": "Send message",
     "submit_loading": "Sending…",
     "open_mail_fallback": "Open email directly →",
     "error_default": "The form failed to send. You can email us directly.",
@@ -10093,6 +10094,7 @@
           "no_show": "The customer did not come",
           "cancel": "Cancel the order",
           "send": "Send",
+          "send_proposal": "Send proposal",
           "final_price": "Final price after weighing",
           "final_price_range": "Final price",
           "final_price_help": "Up to {max} ₪ for the products, the amount the customer saw. For a higher amount, propose a change.",
@@ -14335,6 +14337,7 @@
     },
     "typing": "Typing…",
     "input_label": "Question for the assistant",
+    "send": "Send",
     "input_placeholder": "Ask a question or tell me about your business",
     "new_chat": "New chat",
     "fallback": "I couldn't understand the question. Could you rephrase it?",

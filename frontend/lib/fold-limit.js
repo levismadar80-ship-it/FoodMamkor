@@ -7,8 +7,9 @@
  *           hides two rows or more»).
  * Does NOT: draw the button (components/ui/ShowMore.jsx).
  * Related:  components/ReviewsSection.jsx,
- *           app/[locale]/producer/[id]/components/ProducerActivities.jsx;
- *           not yet: the city and pickup lists of components/DeliveryBlock.jsx
+ *           app/[locale]/producer/[id]/components/ProducerActivities.jsx,
+ *           components/DeliveryBlock.jsx (areas, cities, pickup points;
+ *           `foldLimit` only, those lists also close again)
  * History:  27/12/2026 (MEH-4467): «הצגת כל 3 הביקורות» stood on a business
  *           page to hide one review.
  */

@@ -224,18 +224,22 @@ function OrderFacts({ order }) {
 
 /**
  * MEH-4518: one pill tone per stage, so the status reads before its word.
- * New and waiting on the buyer → warm; taken on → green; ended → quiet.
+ * New and waiting on the buyer → warm; ready → green; ended → quiet. The usual
+ * state (taken on, handed over) is a dot and a word with no fill, so a pill
+ * marks what stands out (docs/DESIGN.md «Status pills», MEH-4467).
  */
 const STATUS_TONE = {
   pending: "warm",
   change_proposed: "warm",
-  confirmed: "green",
+  confirmed: "usual",
   ready: "green",
+  handed: "usual",
 };
 const TONE_CLASSES = {
-  warm: { pill: "bg-warning-50 text-warning-800", dot: "bg-warning-500" },
-  green: { pill: "bg-green-50 text-green-700", dot: "bg-primary" },
-  quiet: { pill: "bg-surface-card text-fg-muted", dot: "bg-fg-muted" },
+  warm: { pill: "rounded-full px-2.5 py-0.5 font-semibold bg-warning-50 text-warning-800", dot: "bg-warning-500" },
+  green: { pill: "rounded-full px-2.5 py-0.5 font-semibold bg-green-50 text-green-700", dot: "bg-primary" },
+  quiet: { pill: "rounded-full px-2.5 py-0.5 font-semibold bg-background-alt text-fg-muted", dot: "bg-fg-muted" },
+  usual: { pill: "font-medium text-fg-muted", dot: "bg-primary" },
 };
 
 /** @param {{ status: string }} props */
@@ -244,7 +248,7 @@ function StatusPill({ status }) {
   const tone = TONE_CLASSES[/** @type {keyof typeof STATUS_TONE} */ (status) in STATUS_TONE ? STATUS_TONE[/** @type {keyof typeof STATUS_TONE} */ (status)] : "quiet"];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-compact font-semibold ${tone.pill}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-compact ${tone.pill}`}
       data-testid="order-status"
     >
       <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
@@ -508,9 +512,11 @@ function CardFooter({ order, onChanged, payLink }) {
  * `inWaiting`: the card is the open one of «מחכות לטיפול» (OrdersWaiting.jsx).
  * The section's title says the status, so «חדשה» is not repeated on it, and
  * it can take the focus from the row she tapped to open it.
- * @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null, inWaiting?: boolean }} props
+ * `listStatus`: the status the open tab names («מאושרות»), not said again on a
+ * card that has it; a card that differs («מוכנה לאיסוף») still says its own.
+ * @param {{ order: any, onChanged: (order: any) => void, payLink?: string | null, inWaiting?: boolean, listStatus?: string | null }} props
  */
-export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
+export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false, listStatus = null }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
   // MEH-4882: a practice order has no payment, no customer to call and no
@@ -525,7 +531,7 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       data-status={order.status}
       {...(inWaiting ? { tabIndex: -1, "data-open": "" } : {})}
     >
-      <OrderHead order={order} hideStatus={inWaiting} onChanged={onChanged} />
+      <OrderHead order={order} hideStatus={inWaiting || order.status === listStatus} onChanged={onChanged} />
       <OrderLines order={order} onChanged={onChanged} />
       <OrderFacts order={order} />
       {order.status === "change_proposed" && (

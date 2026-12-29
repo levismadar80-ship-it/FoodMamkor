@@ -74,9 +74,19 @@ describe("status pill and the meta line", () => {
 
   it("«לא שולם» is its own tag beside the status, not a word in the grey line (MEH-4467)", () => {
     renderCard({ status: "confirmed", owed: true });
-    expect(screen.getByTestId("order-status").className).toContain("bg-green-50");
+    expect(screen.getByTestId("order-status").textContent).toBe(O.status.confirmed);
     expect(screen.getByText(O.paid.unpaid)).toBeVisible();
     expect(screen.queryByTestId("order-meta")).toBeNull();
+  });
+
+  it("the usual states are a word with no fill; «מוכנה לאיסוף» is a green pill", () => {
+    for (const status of ["confirmed", "handed"]) {
+      const { unmount } = renderCard({ status });
+      expect(screen.getByTestId("order-status").className).not.toMatch(/\bbg-/);
+      unmount();
+    }
+    renderCard({ status: "ready" });
+    expect(screen.getByTestId("order-status").className).toContain("bg-green-50");
   });
 
   it("many facts: joined by « · », in a fixed order", () => {
@@ -99,7 +109,7 @@ describe("status pill and the meta line", () => {
 
   it("an ended order: a quiet pill", () => {
     renderCard({ status: "cancelled" });
-    expect(screen.getByTestId("order-status").className).toContain("bg-surface-card");
+    expect(screen.getByTestId("order-status").className).toContain("bg-background-alt");
   });
 });
 
