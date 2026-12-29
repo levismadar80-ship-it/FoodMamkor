@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { EmptyStripResult } from "./_empty-strip-check.mjs";
 
 /** See _screen-checks.mjs (MEH-3816). */
 export function waitForLoadedState(page: Page, timeout?: number): Promise<boolean>;
@@ -54,11 +55,6 @@ export type HeadingSpaceResult = {
   metrics: { headings: number };
 };
 export function headingSpaceChecks(page: Page): Promise<HeadingSpaceResult>;
-export type EmptyStripResult = {
-  out: { severity: string; checkName: string; detail: string }[];
-  metrics: { bands: number };
-};
-export function emptyStripChecks(page: Page): Promise<EmptyStripResult>;
 export function screenChecks(
   page: Page,
   label?: string,

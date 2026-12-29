@@ -18,7 +18,8 @@
  * History:  MEH-4482 (creation, after 615 → 0).
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
-import { emptyStripChecks, headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
+import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
 import { sweepPages } from "../sweep-pages";
 import { signInAs } from "./_real-session";

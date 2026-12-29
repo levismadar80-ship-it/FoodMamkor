@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, emptyStripChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { emptyStripChecks } from "../_empty-strip-check.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
