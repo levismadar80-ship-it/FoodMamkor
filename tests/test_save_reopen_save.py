@@ -38,6 +38,7 @@ from app.schemas.group_buys_requests import GroupBuySettingsUpdate
 from app.schemas.producer import ProducerAdminUpdate, ProducerUpdate
 from app.schemas.product_orders import ProducerOrderSettingsIn
 from app.schemas.recipes_outreach import ProducerRecipeUpdate
+from app.services import people_photos
 from app.services.image_ownership import owner_key
 from app.utils.clock import israel_today, utc_now
 from conftest import auth_header, make_category, make_producer, make_user
@@ -82,7 +83,7 @@ def _business(w: "World") -> dict[str, Any]:
         "price_range": "20-50",
         "owner_bio": "חקלאים דור שלישי",
         "logo_url": w.image,
-        "owner_photo_url": w.image,
+        "owner_photo_url": w.owner_photo,
         "images": [w.image],
         "grass_fed": True,
         "organic_certified": True,
@@ -394,6 +395,7 @@ GROUP_BUY_READS: Reads = {  # GroupBuyOwnerSettings.jsx
     "pickup_location_id": lambda a: a["pickup_location"]["id"],
 }
 CONSENT = {"owner_consent": "a confirm box, ticked again on every save"}
+AGREED = {"cancels_people": "her yes to a number the server asked about, not stored"}
 
 NATIONWIDE = {
     "delivery_nationwide": True,
@@ -522,6 +524,7 @@ FORMS = {
         "/experiences/{workshop}",
         ExperienceUpdate,
         _workshop,
+        AGREED,
         ways=WORKSHOPS,
     ),
     "admin workshop": Form(
@@ -529,7 +532,7 @@ FORMS = {
         "/admin/producers/{biz}/experiences",
         AdminExperienceUpdate,
         _workshop,
-        CONSENT,
+        CONSENT | AGREED,
         ways=WORKSHOPS,
     ),
     # GroupBuyOwnerSettings.jsx + GroupBuyOutsideCounts.jsx (a group's only edit form)
@@ -573,6 +576,9 @@ class World:
         admin = make_user(db, role="admin", email="admin-reopen@example.com")
         self.owner, self.admin = auth_header(owner), auth_header(admin)
         self.image = f"https://res.cloudinary.com/x/image/upload/mehamakor/u/{owner_key(owner.id)}/a.jpg"
+        self.owner_photo = people_photos.url_of(
+            people_photos.new_id(people_photos.OWNERS, owner_key(owner.id))
+        )
         self.category = make_category(db, "מוצרים מוכנים")
         soon = israel_today() + timedelta(days=30)
         self.product = Product(producer_id=biz.id, name="עגבניות", is_draft=False)

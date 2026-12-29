@@ -74,6 +74,7 @@ from app.services.admin_user_writes import (  # MEH-3537
 from app.services.email_failure_digest import undeliverable_addresses
 from app.services import admin_audit
 from app.utils.clock import utc_now
+from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 from app.api_errors import api_error_detail
 
@@ -94,6 +95,7 @@ def list_users(
     db: Session = Depends(get_db),
 ) -> list[UserAdminOut]:
     q = db.query(User)
+    search = search_text(search)
     if search:
         # F13 (MEH-1188): escape LIKE metacharacters so a user-supplied % / _
         # matches literally instead of acting as a wildcard (same class as F1).

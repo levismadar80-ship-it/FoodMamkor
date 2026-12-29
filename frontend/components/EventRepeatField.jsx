@@ -17,9 +17,10 @@
 import { useTranslations } from "next-intl";
 import Checkbox from "@/components/ui/Checkbox";
 import DateField from "@/components/ui/DateField";
+import SHARED from "@/lib/server-constants.json";
 
 /** The most weeks a repeat may run (backend limits.MAX_EVENT_REPEAT_WEEKS). */
-const MAX_REPEAT_WEEKS = 26;
+const MAX_REPEAT_WEEKS = SHARED.max_event_repeat_weeks;
 const DAYS_PER_WEEK = 7;
 const MS_PER_DAY = 86400000;
 

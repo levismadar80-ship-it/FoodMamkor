@@ -69,6 +69,13 @@ describe("a typed comma in a number field", () => {
     expect(readCommas("32,085", true)).toBe("32.085");
   });
 
+  it("a number typed over a comma one is read by itself", () => {
+    const field = typeInto("12,5");
+    field.select();
+    for (const char of "3.250") give(field, char);
+    expect(field.value).toBe("3.250");
+  });
+
   it("a point stays a point: 1.250 is not a thousand", () => {
     expect(typeInto("1.250").value).toBe("1.250");
   });

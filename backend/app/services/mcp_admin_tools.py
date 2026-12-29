@@ -59,6 +59,7 @@ from app.services.page_contradictions import (
     page_contradictions,
 )
 from app.utils.clock import israel_iso
+from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 PRODUCER_STATUSES = ("draft", "pending", "approved", "rejected", "inactive")
@@ -168,7 +169,7 @@ def admin_search_businesses(
     ctx: AdminContext, arguments: dict[str, Any]
 ) -> dict[str, Any]:
     _require_admin_scope(ctx, "admin:read")
-    text = str(arguments.get("query") or "").strip()
+    text = search_text(str(arguments.get("query") or ""))
     status = arguments.get("status")
     q = ctx.db.query(Producer)
     if status and status != "all":
@@ -313,7 +314,7 @@ LEAD_FIELDS = (
 
 def search_leads(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_admin_scope(ctx, "admin:read")
-    text = str(arguments.get("query") or "").strip()
+    text = search_text(str(arguments.get("query") or ""))
     status = arguments.get("status")
     q = ctx.db.query(OutreachLead)
     if status:

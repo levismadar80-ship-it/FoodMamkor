@@ -19,7 +19,7 @@
  *           (AdminProductSourcePicker). MEH-4554: sizes per row.
  */
 
-import { useState } from "react";
+import { useSeededState } from "@/lib/use-seeded-state";
 import { useTranslations } from "next-intl";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
@@ -27,16 +27,25 @@ import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading"; // MEH-4554
 
+/** @type {any[]} */
+const NO_PRODUCTS = [];
+
 /**
- * @param {{ producerId: string, initialProducts?: Array<{ id: string, name: string, image_url?: string | null,
+ * @param {{ producerId: string, onListChange?: (update: (list: any[]) => any[]) => void, initialProducts?: Array<{ id: string, name: string, image_url?: string | null,
  *   source_producer?: { name: string, slug: string } | null, price_min?: string | number | null,
  *   price_max?: string | number | null, price_unit?: string,
  *   hidden_by_admin_at?: string | null,
  *   variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[] }> }} props
  */
-export default function AdminProductImagesPanel({ producerId, initialProducts = [] }) {
+export default function AdminProductImagesPanel({ producerId, initialProducts = NO_PRODUCTS, onListChange }) {
   const tProducts = useTranslations("settings.products");
-  const [products, setProducts] = useState(initialProducts);
+  // A new list from the page (approved imports) replaces the rows.
+  const [products, setRows] = useSeededState(initialProducts, () => initialProducts);
+  /** @param {(list: any[]) => any[]} change */
+  const setProducts = (change) => {
+    setRows(change);
+    onListChange?.(change);
+  };
 
   // 0 products → no panel (see header). 1 or many → one row each.
   if (products.length === 0) return null;

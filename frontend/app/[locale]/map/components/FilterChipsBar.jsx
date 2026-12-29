@@ -30,7 +30,7 @@ const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet")
  * for an inline quick-chip row).
  */
 export default function FilterChipsBar(allProps) {
-  const { scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity, ...props } = allProps;
+  const { scopeLabel, searchQuery, onSearch, locationLabel, onLocation, ...props } = allProps;
   const { singleRow = false } = props;
   const tFilters = useTranslations("filters");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -43,7 +43,7 @@ export default function FilterChipsBar(allProps) {
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
-    scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity,
+    scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
     open: sheetOpen,
     onOpen: openSheet,
     count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
@@ -89,6 +89,7 @@ function FilterChipsBarLayout({
   // The phone shell's sort, first in the sheet as on /producers.
   sortControl = null,
   matchingListLink = null,
+  listLinkOnPhone = false,
   // MEH-4239: the params of the list on screen; null = no numbers.
   listParams = null,
   sheetOpen,
@@ -111,7 +112,7 @@ function FilterChipsBarLayout({
         // and stays text-only; an aggregate chip whose declared key is not in
         // the registry keeps the chip-row policy — NO icon rather than the
         // fallback glyph (same call as ProducersClient's category chips).
-        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all") };
+        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all_short") };
         if (!chip.glyphSlug) return chip;
         const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.glyphSlug);
         return isFallback ? chip : { ...chip, icon: <Glyph size={16} /> };
@@ -224,12 +225,12 @@ function FilterChipsBarLayout({
           {tagStrip(true)}
           {/* Sapir 15/12: the «רשימה» link joins the applied-filters row
               instead of taking a row of its own above the map. */}
-          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
+          {matchingListLink && <div className={`ms-auto ${listLinkOnPhone ? "" : "max-md:hidden"}`}>{matchingListLink}</div>}
         </div>
       ) : activeTags.length > 0 ? (
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
           {tagStrip(true)}
-          {matchingListLink && <div className="ms-auto">{matchingListLink}</div>}
+          {matchingListLink && <div className={`ms-auto ${listLinkOnPhone ? "" : "max-md:hidden"}`}>{matchingListLink}</div>}
         </div>
       ) : null}
       {/* The categories only: city and «סינון» are in the header's bar at
@@ -256,7 +257,7 @@ function FilterChipsBarLayout({
       {showDeliveryContextBanner && (
         <DeliveryContextBanner key={cityFilter} city={cityFilter} />
       )}
-      {matchingListLink && !(originTag || committedScopePills || activeTags.length > 0) && <div className="mt-1">{matchingListLink}</div>}
+      {matchingListLink && !(originTag || committedScopePills || activeTags.length > 0) && <div className={`mt-1 ${listLinkOnPhone ? "" : "max-md:hidden"}`}>{matchingListLink}</div>}
     </div>
   );
 }

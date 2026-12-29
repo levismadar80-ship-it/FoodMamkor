@@ -9,13 +9,33 @@ Related:  app/routers/producer_identity_check.py · services/business_identity.p
 History:  MEH-3884 (creation) · MEH-4096 (AccessRequestIn / Out)
 """
 
-import re
+import unicodedata
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-# MEH-4096: a person's name, as typed in Hebrew or English.
-_NAME_RE = re.compile(r"[א-תa-zA-Z \-'\"׳״]+")
-_LETTER_RE = re.compile(r"[א-תa-zA-Z]")
+# Letters in any script: «Наташа» and «ليلى» are names; "12345", "???" and a run
+# of tatweel are not (MEH-4467: a buyer who wrote her name in Russian read
+# «צריך למלא שם»). Not Lm: it holds tatweel and other signs that only look like
+# letters. frontend/lib/manual-free-lines.js counts the same way.
+_LETTER_CATEGORIES = frozenset({"Lu", "Ll", "Lt", "Lo"})
+
+# MEH-4096: what a person's name carries besides letters and their marks. The
+# ways a phone and a pasted name write ' " and - are here too (MEH-4467).
+_NAME_SIGNS = frozenset(" -'\"׳״’‘”“־–")
+
+
+def is_letter(char: str) -> bool:
+    return unicodedata.category(char) in _LETTER_CATEGORIES
+
+
+def count_letters(text: str) -> int:
+    """How many letters a name or a note holds; how many are enough is the
+    caller's to say."""
+    return sum(map(is_letter, text))
+
+
+def _in_a_name(char: str) -> bool:
+    return char in _NAME_SIGNS or is_letter(char) or unicodedata.category(char) == "Mn"
 
 
 class IdentityCheckIn(BaseModel):
@@ -46,12 +66,12 @@ class AccessRequestIn(BaseModel):
     @field_validator("name")
     @classmethod
     def _name_is_a_name(cls, v: str) -> str:
-        """Letters, spaces and the marks a name carries, at least 2 letters
+        """Letters of any script, spaces and the marks a name carries, at least 2 letters
         (MEH-555). The name goes into a branded email to a stranger, whose
         HTML turns any URL into a link: no `:`, `/`, `.`, `@` or digits, so
         it cannot carry one (rule-5a review, 01/12)."""
         v = " ".join(v.split())
-        if not _NAME_RE.fullmatch(v) or len(_LETTER_RE.findall(v)) < 2:
+        if not all(map(_in_a_name, v)) or count_letters(v) < 2:
             raise ValueError("name must be letters only")
         return v
 

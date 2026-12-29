@@ -26,6 +26,7 @@ import HoursText from "@/components/HoursText";
 import PickupGroupLink from "@/components/PickupGroupLink"; // MEH-4195
 import { coordsNavLinks } from "@/lib/nav-links";
 import ShowMore from "@/components/ui/ShowMore";
+import { foldLimit } from "@/lib/fold-limit"; // MEH-4467: a fold never hides one row
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { collator } from "@/lib/intl-cache";
@@ -281,9 +282,10 @@ function CompactCities({ areas, t }) {
   // Sorted by the name on the screen; the Hebrew collator orders English too (MEH-4467).
   const byCity = collator("he").compare;
   const sorted = [...areas].sort((a, b) => byCity(cityLabel(a.city), cityLabel(b.city)));
-  const overLimit = sorted.length > CITY_PREVIEW_LIMIT;
-  const visible = expanded || !overLimit ? sorted : sorted.slice(0, CITY_PREVIEW_LIMIT);
-  const hiddenCount = sorted.length - CITY_PREVIEW_LIMIT;
+  const limit = foldLimit(sorted.length, CITY_PREVIEW_LIMIT);
+  const overLimit = sorted.length > limit;
+  const visible = expanded || !overLimit ? sorted : sorted.slice(0, limit);
+  const hiddenCount = sorted.length - limit;
   // MEH-3473: every city carries its own leading «·» in a fixed 1rem slot
   // (w-2 + gap-x-2), and the list is pulled 1rem past the inline-start edge of
   // an overflow-hidden wrapper. The first city of EVERY visual line — not only
@@ -436,9 +438,10 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const sorted = [...locations].sort(
     (a, b) => compare(a.city || "", b.city || "") || compare(a.label || "", b.label || ""),
   );
-  const overLimit = sorted.length > PICKUP_PREVIEW_LIMIT;
-  const visible = expanded || !overLimit ? sorted : sorted.slice(0, PICKUP_PREVIEW_LIMIT);
-  const hiddenCount = sorted.length - PICKUP_PREVIEW_LIMIT;
+  const limit = foldLimit(sorted.length, PICKUP_PREVIEW_LIMIT);
+  const overLimit = sorted.length > limit;
+  const visible = expanded || !overLimit ? sorted : sorted.slice(0, limit);
+  const hiddenCount = sorted.length - limit;
   return (
     <div>
       <ul className={LIST_ROWS}>
@@ -688,7 +691,8 @@ export default function DeliveryBlock({
           ]
         : [{ key: "bucket:rows", label: null, rows: grouped.rows }];
   const areaRowCount = areaSections.reduce((n, s) => n + bucketRows(s.rows, keyOf).length, 0);
-  const areasOverLimit = areaRowCount > AREA_PREVIEW_LIMIT;
+  const areaLimit = foldLimit(areaRowCount, AREA_PREVIEW_LIMIT);
+  const areasOverLimit = areaRowCount > areaLimit;
   // At or under the cap this is the identity, so the markup is byte-identical
   // to the pre-ticket render — the "≤6 rows changes nothing" criterion is
   // enforced here, by the pass-through, not by a separate branch below.
@@ -700,10 +704,10 @@ export default function DeliveryBlock({
   const showAllAreas = areasExpanded || !areasOverLimit || listCollapsible;
   const visibleSections = showAllAreas
     ? areaSections
-    : capSections(areaSections, AREA_PREVIEW_LIMIT, keyOf);
+    : capSections(areaSections, areaLimit, keyOf);
   // Towns, not drawn rows: «הצגת עוד N אזורי משלוח» counts the towns it hides.
   const townCount = (list) => list.reduce((n, s) => n + s.rows.length, 0);
-  const areasHiddenCount = townCount(areaSections) - townCount(capSections(areaSections, AREA_PREVIEW_LIMIT, keyOf));
+  const areasHiddenCount = townCount(areaSections) - townCount(capSections(areaSections, areaLimit, keyOf));
   // hoist/flat read the single section's rows back out. Explicitly empty in
   // group mode: `visibleSections[0]` is the first DAY GROUP there, so an
   // unguarded read would hand a group's rows to a branch that renders them

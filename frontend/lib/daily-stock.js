@@ -17,10 +17,11 @@
 import { israelDay } from "@/lib/order-basics";
 import { lineKey, splitKey } from "@/lib/product-variants";
 import { productSlots } from "@/lib/product-weekdays";
+import SHARED from "@/lib/server-constants.json";
 
 // The buyer sees «נשארו N» at or below this (services/product_daily_stock.py
 // LOW_STOCK_AT).
-export const LOW_STOCK_AT = 3;
+export const LOW_STOCK_AT = SHARED.order_low_stock_at;
 
 /**
  * Units left of one product (variantId null: across its variants) or one

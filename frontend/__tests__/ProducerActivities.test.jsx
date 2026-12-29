@@ -125,8 +125,7 @@ describe("ProducerActivities", () => {
     rows[1] = { ...rows[1], image_url: "https://x/own.jpg" };
     rows[2] = { ...rows[2], owner_image_url: "https://x/c.jpg" };
     render(<ProducerActivities producerId="p-1" events={rows} experiences={[]} groupBuys={[]} />);
-    fireEvent.click(await screen.findByRole("button")); // two rows, then the rest
-    const thumbs = screen.getAllByTestId("event-row-image");
+    const thumbs = await screen.findAllByTestId("event-row-image"); // three rows, no fold
     expect(thumbs.map((el) => el.getAttribute("data-kind"))).toEqual(["owner", "event", "owner"]);
     expect(thumbs[0].style.backgroundImage).toContain("b.jpg");
     expect(thumbs[1].style.backgroundImage).toContain("own.jpg");

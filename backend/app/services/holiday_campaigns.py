@@ -28,6 +28,7 @@ from app.config import settings
 from app.models.engagement import NewsletterSubscriber
 from app.models.holiday_campaigns import HolidayCampaign
 from app.models.utc_datetime import as_utc
+from app.services.email_branding import MUTED
 from app.services.advertising_mail import (
     ADVERTISING_PREFIX,
     ADVERTISING_REPLY_TO,
@@ -142,7 +143,7 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     footer = (
         "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>"
         f"{sender_line_html()}<br>"
-        f'<a href="{html.escape(unsubscribe_url)}" style="color:#4B4840;text-decoration:underline;">לבטל הרשמה</a>'
+        f'<a href="{html.escape(unsubscribe_url)}" style="color:{MUTED};text-decoration:underline;">לבטל הרשמה</a>'
     )
     html_body = frame(html.escape(str(campaign.subject)), rows, footer_html=footer)
     plain = "\n\n".join(

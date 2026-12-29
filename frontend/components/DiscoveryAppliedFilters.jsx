@@ -5,6 +5,7 @@
  * Purpose: The row of applied-filter tags on lists and the map, in one fixed order.
  */
 import { useChipCopy } from "@/lib/use-chip-copy";
+import AllergenNote from "@/components/AllergenNote";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { SupervisorFilterNote } from "@/components/KashrutSupervision";
 import { FILTER_AXES, LISTING_CHIP_ORDER } from "@/lib/filter-taxonomy";
@@ -26,13 +27,19 @@ export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, c
   ));
 }
 
-/** MEH-4467: «מי משגיח» also finds businesses with no rabbinate certificate.
+/** MEH-4467: «השגחה של בד״ץ או רב» also finds businesses with no rabbinate certificate.
+ * «ללא בוטנים» is the business's own word, so the list says to check with it.
  * Said on its own line: AppliedFiltersRow puts it under the row (/map's row
  * still puts it last, where basis-full breaks the line).
  * @param {{ applied: { key: string }[] }} props */
 export function AppliedFiltersNote({ applied }) {
-  const supervised = applied.some((chip) => FILTER_AXES[chip.key]?.group === "supervisor");
-  return supervised ? <SupervisorFilterNote className="basis-full" /> : null;
+  const has = (/** @type {string} */ group) => applied.some((chip) => FILTER_AXES[chip.key]?.group === group);
+  return (
+    <>
+      {has("supervisor") && <SupervisorFilterNote className="basis-full" />}
+      {has("allergens") && <AllergenNote className="basis-full" />}
+    </>
+  );
 }
 
 /** The applied-filters line on /producers and home: ONE line on a phone.

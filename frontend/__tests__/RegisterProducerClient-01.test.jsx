@@ -7,6 +7,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
+import { readPendingImport, savePendingImport } from "@/lib/signup-import";
 import homes from "@/lib/signup-field-homes.json";
 import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
 import { registerPosts } from "./helpers/register-post";
@@ -722,6 +723,40 @@ describe("RegisterProducerClient — attribution question on the last step (MEH-
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
     await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
     expect(registerPosts(api.post)[0][1].referral_source).toBe("");
+  });
+});
+
+describe("RegisterProducerClient: products read during a signup (MEH-4467)", () => {
+  const AT = "2026-12-20T09:00:00.000Z";
+  it.each([
+    ["the signup that read them takes them", { consentedAt: AT, sourceUrl: null }, true],
+    ["another person's signup on this browser does not", null, false],
+  ])("%s", async (_name, import_consent, taken) => {
+    savePendingImport({ rows: [{ name: "חלה" }], consentedAt: AT });
+    localStorage.setItem("producer_registration_draft", JSON.stringify({ city: "חיפה", import_consent }));
+    await renderWizard();
+    fireEvent.click(await screen.findByTestId("register-draft-continue"));
+    await fillAccountToDetails();
+    await fillDetailsToStory();
+    screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
+    fireEvent.click(screen.getByTestId("register-category-submit"));
+    await waitFor(() => expect(screen.queryByTestId("register-category-submit")).toBeNull());
+    expect(registerPosts(api.post)).toHaveLength(1);
+    expect(readPendingImport().account !== null).toBe(taken);
+  });
+});
+
+describe("RegisterProducerClient: a password only the server refuses (MEH-4467)", () => {
+  it("returns her to the password, with the reason beside it", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    await fillDetailsToStory();
+    screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: { failures: ["too_common"] } } } });
+    fireEvent.click(screen.getByTestId("register-category-submit"));
+    expect(await screen.findByText("auth.passwordValidation.too_common")).toBeInTheDocument();
+    expect(screen.getByTestId("register-account-password")).toHaveFocus();
+    expect(screen.queryByText(`${K}.errors.generic`)).toBeNull();
   });
 });
 

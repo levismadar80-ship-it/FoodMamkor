@@ -23,7 +23,7 @@ from app.models.models import GroupBuyCommit, GroupBuyWaitlist
 from app.services import group_buy_notifications as notifications
 from app.services import group_buy_pricing as pricing
 from app.services.group_buy_delist import withdraw_user_commits
-from app.services.group_buy_pickup_text import pickup_window_he
+from app.services.group_buy_pickup_text import pickup_window
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
 from test_group_buys_api import _make_group_buy, _producer_user
@@ -250,7 +250,7 @@ def test_the_funded_email_names_a_pickup_time_sent_in_the_same_save(
     monkeypatch.setattr(
         group_buys_router,
         "send_funded_notifications",
-        lambda *a, **kw: sent.append(kw["pickup"]),
+        lambda *a, **kw: sent.append(kw["pickup"]["he"]),
     )
     monkeypatch.setattr(capacity_router, "send_pickup_changed", lambda *a, **kw: None)
     gb, owner = _group(db, min_participants=2)
@@ -266,7 +266,7 @@ def test_the_funded_email_names_a_pickup_time_sent_in_the_same_save(
         pickup_ends_at=ends.isoformat(),
     )
     assert r.status_code == 200 and r.json()["status"] == "funded"
-    assert len(sent) == 1 and pickup_window_he(starts, ends) in sent[0]
+    assert len(sent) == 1 and pickup_window(starts, ends) in sent[0]
 
 
 def test_on_the_last_day_the_number_cannot_take_the_group_below_the_minimum(

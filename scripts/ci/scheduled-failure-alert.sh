@@ -39,12 +39,17 @@ is_failure() {
   esac
 }
 
-# deploy_verdict <run conclusion> <probe job conclusion> <run id> <newest run id>
+# deploy_verdict <run conclusion> <probe job conclusion> <run id> <newest run id> [<newest green run id>]
 # What a staging Deploy run says about staging. The probe is skipped when a push
 # changes no server file, and such a run still ends green: it proves nothing, so
 # it never closes an issue. Neither does a run that a newer one replaced.
+# A red run handled late says nothing once a newer run's probe was green (the
+# fifth argument, empty when there is none); while the newer run is still going,
+# the red one counts.
 deploy_verdict() {
-  if is_failure "$1"; then
+  if is_failure "$1" && [ -n "${5:-}" ] && [ "$5" -gt "$3" ]; then
+    echo unknown
+  elif is_failure "$1"; then
     echo failure
   elif [ "$1" = "success" ] && [ "$2" = "success" ] && [ "$3" = "$4" ]; then
     echo success
@@ -189,6 +194,8 @@ STUB
   }
   check_deploy "a failed run is a failure" failure failure failure 5 5
   check_deploy "a failed run counts while a newer one runs" failure failure failure 5 6
+  check_deploy "a late red after a newer green says nothing" unknown failure failure 5 6 6
+  check_deploy "a red one counts when the last green is older" failure failure failure 5 6 4
   check_deploy "a green probe on the newest run is green" success success success 5 5
   check_deploy "a run that skipped the probe says nothing" unknown success skipped 5 5
   check_deploy "a run with no probe job says nothing" unknown success "" 5 5
@@ -204,7 +211,7 @@ STUB
 }
 
 if [ "${1:-}" = "--deploy-verdict" ]; then
-  deploy_verdict "$2" "$3" "$4" "$5"
+  deploy_verdict "$2" "$3" "$4" "$5" "${6:-}"
   exit 0
 fi
 

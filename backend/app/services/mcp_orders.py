@@ -401,13 +401,19 @@ def _hebrew(exc: HTTPException) -> str:
 
 def cart_link(page_url: str, lines: list[dict[str, Any]]) -> str:
     """The business page with these lines in its cart (frontend/lib/order-link.js
-    reads `?cart=<product>[~<variant>]:<qty>,…`; Shopify's cart permalinks are
-    the same shape). Ids are UUIDs, so nothing in it needs escaping."""
+    reads `?cart=<key>:<qty>,…`; Shopify's cart permalinks are the same shape).
+    The key is the cart's own (lib/product-variants.js lineKey): product,
+    `~variant`, and for a dish with add-ons `~` and its option ids, sorted and
+    joined by «.» (MEH-4467). Ids are UUIDs, so nothing needs escaping."""
     parts = []
     for line in lines:
         key = str(line["product_id"])
-        if line.get("variant_id") is not None:
-            key += f"~{line['variant_id']}"
+        variant = line.get("variant_id")
+        options = sorted(str(o) for o in line.get("option_ids") or ())
+        if options:
+            key += f"~{variant or ''}~{'.'.join(options)}"
+        elif variant is not None:
+            key += f"~{variant}"
         parts.append(f"{key}:{line['qty']}")
     return f"{page_url}?cart={','.join(parts)}"
 

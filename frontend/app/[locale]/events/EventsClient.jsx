@@ -18,7 +18,6 @@ import {
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import LocationModal from "@/components/LocationModalLazy";
-import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
@@ -27,7 +26,7 @@ import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import FilterOption from "@/components/FilterOption";
-// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
+// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { cityMatchKey } from "@/lib/order-delivery-days";
@@ -37,18 +36,13 @@ import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import HubFaqLink from "@/components/HubFaqLink";
 import CalendarView from "@/components/CalendarView";
+import EventsCalendarCard from "@/components/EventsCalendarCard";
 // MEH-2497: the date-rail row (and its row normalizer) now lives in one shared
 // component, so the home «אירועים קרובים» preview renders the same row.
 import EventEntryRow, { CATEGORY_ICON, toEventEntry } from "@/components/EventEntryRow";
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES, withAll } from "@/lib/event-categories";
 // MEH-3124: a category chip shows only when it has results in this city.
 import { presentCategories, visibleCategoryChips } from "@/lib/event-category-gate";
-// MEH-2199 chunk 3: this page shipped the tablist keyboard layer inline in
-// chunk 2; /settings then needed the identical behaviour, so it was lifted to
-// a shared hook and this file retrofitted onto it. Two copies of the RTL arrow
-// mapping would drift, and a drifted arrow direction is invisible in review —
-// it reads as a plausible line either way.
-import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import HubShell from "@/components/HubShell";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import { FEW_ROWS } from "@/lib/empty-page-businesses";
@@ -58,7 +52,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ListDivider from "@/components/ui/ListDivider";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
-import { DISCOVERY_CHIP_ICON, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_ICON, DISCOVERY_CHIP_IDLE } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
@@ -333,12 +327,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     });
   };
 
-  // MEH-2199: one handler per tablist. The hook reads each row's own tabs out
-  // of the DOM, so the two rows on this page cannot interfere with each other.
-  // MEH-2859: the main tablist's handler moved into ListingHubTabs with the
-  // row itself; only the list/calendar view toggle is still this page's own.
-  const onViewTabsKeyDown = useTabsKeyboard(setView);
-
   // Group rows into consecutive month buckets (same logic as before —
   // restyled into the month-divider). Stores month + year labels split so
   // the year renders as an upright Frank Ruhl numeral (MEH-4487).
@@ -436,6 +424,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // compare so it settles after one extra render.
   const [lastChipKeys, setLastChipKeys] = useState(/** @type {{ tab: string | null, keys: string[] }} */ ({ tab: null, keys: [] }));
   const settled = !busy && !loadError;
+  // Not over a skeleton (see the add line at the end). The feed's own end
+  // space shrinks with it, or the two paddings add up to a gap of 80px.
+  const calendarCard = settled && !isExp;
   const settledKeys = settledChips.map((c) => c.key);
   if (settled && (lastChipKeys.tab !== tab || lastChipKeys.keys.join("\u0000") !== settledKeys.join("\u0000"))) {
     setLastChipKeys({ tab, keys: settledKeys });
@@ -454,13 +445,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const gatedCategoryChips = gatedChips.filter((c) => !c.key.startsWith(WHEN_CHIP_PREFIX));
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
-  const savedCityOffered = useSavedCityOffer(savedCity, setCity);
   const mobileFilters = useMobileDiscoveryPanel({
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     ...searchPanelFor(!settled || rows.length > 0),
     scopeLabel: cityLabel(city) || undefined,
-    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
+    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true),
     count: Number(Boolean(when)), // the categories are on the row, pressed
     // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
     // sheet. An empty list still registers its city: the header shows the city
@@ -476,7 +466,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // the shared DiscoveryBar, one row: categories · view toggle. City and
   // «סינון» are in the header's bar at every width (Sapir 26/12). «מתי» moves into «סינון», as the
   // delivery day and «למתי?» do there. A phone has the same row of categories
-  // under its header, and the same «סינון» (Sapir 26/12).
+  // under its header, and the same «סינון» (Sapir 26/12). At that row's end stands one
+  // chip to the other view, at every width: the two-way switch did not look like the
+  // rest of the row (Sapir 28/12). It stays put while the kinds scroll sideways.
   const renderSheetGroups = (groups) => showChipRow && <div className="contents" data-testid="events-sheet-refinements">{groups.map(([group, title, inGroup]) => {
     const groupChips = gatedChips.filter(inGroup);
     if (groupChips.length === 0) return null;
@@ -493,13 +485,14 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   })}</div>;
   const WHEN_GROUP = ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)];
 
+  const otherView = view === "list" ? "calendar" : "list";
+  const OtherViewIcon = view === "list" ? CalendarBlank : Rows;
   const discoveryToolbar = !datasetEmpty && (
     <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-7xl md:px-4" slots={{
-      chipRow: "max-md:px-4",
-      end: "max-md:flex max-md:justify-end max-md:px-4 max-md:pt-2",
+      chipRow: "flex items-center gap-2 max-md:min-h-[52px] max-md:px-4",
     }}
-      chipRow={showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && (
-        <div data-testid="events-chips-category">
+      chipRow={<>
+        {showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && <div className="min-w-0 flex-1" data-testid="events-chips-category">
           <ChipScrollRow
             variant="category"
             ariaLabel={tWhen("field_category")}
@@ -507,48 +500,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             activeKeys={activeChipKeys}
             onChipClick={onChipClick}
           />
-        </div>
-      )}
-      end={<>
-              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
-              <div
-                role="tablist"
-                aria-label={t("view_mode_label")}
-                className={DISCOVERY_SWITCH}
-                onKeyDown={onViewTabsKeyDown}
-              >
-                <Pressable
-                  role="tab"
-                  data-tab-value="list"
-                  aria-selected={view === "list"}
-                  tabIndex={view === "list" ? 0 : -1}
-                  // Text label on every viewport since 15/12 (NN/g: icon-only toggles are
-                  // ambiguous on touch); keep a stable
-                  // accessible name on every viewport (MEH-134 — a11y + E2E locator).
-                  aria-label={t("view_list")}
-                  onClick={() => setView("list")}
-                  className={`${DISCOVERY_SWITCH_TAB} ${
-                    view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
-                  <span>{t("view_list")}</span>
-                </Pressable>
-                <Pressable
-                  role="tab"
-                  data-tab-value="calendar"
-                  aria-selected={view === "calendar"}
-                  tabIndex={view === "calendar" ? 0 : -1}
-                  aria-label={t("view_calendar")}
-                  onClick={() => setView("calendar")}
-                  className={`${DISCOVERY_SWITCH_TAB} ${
-                    view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
-                  <span>{t("view_calendar")}</span>
-                </Pressable>
-              </div>
+        </div>}
+        <Pressable onClick={() => setView(otherView)} data-testid="events-view-other"
+          className={`${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE} ms-auto shrink-0`}>
+          <OtherViewIcon size={18} className="text-primary" aria-hidden="true" />
+          {t(`view_${otherView}`)}
+        </Pressable>
       </>} />
   );
 
@@ -615,7 +572,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       />}
 
       {/* Feed */}
-      <section className="max-w-7xl mx-auto px-4 pt-4 pb-8" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
+      <section className={`max-w-7xl mx-auto px-4 pt-4 ${calendarCard ? "pb-6" : "pb-8"}`} data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
         {busy ? (
           <EventListSkeleton srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
@@ -677,6 +634,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           />
         )}
       </section>
+
+      {calendarCard && <EventsCalendarCard city={city} cityName={cityLabel(city)} />}
 
       {/* Design pass 09/12 (Sapir chose it): «הוסיפו אירוע / חוויה» is for
           business owners, so it left the tab row at the top, where every

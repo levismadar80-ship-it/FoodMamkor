@@ -74,7 +74,7 @@ function EmailRow({ row, onResend }) {
         <AdminStamp value={row.created_at} />
       </td>
       <td className="px-5 py-3 text-xs" data-label={t("emails.columns.status")}>
-        <StatePill tone={STATUS_TONE[row.status]}>{t(`emails.status.${row.status}`)}</StatePill>
+        <StatePill inList tone={STATUS_TONE[row.status]}>{t(`emails.status.${row.status}`)}</StatePill>
         {row.resent_at && (
           <span className="block mt-1 text-fg-muted">
             {t("emails.resent_at", { when: formatDate(row.resent_at, locale, "dateTime") })}

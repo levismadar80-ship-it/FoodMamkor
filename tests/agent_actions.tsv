@@ -315,6 +315,7 @@ POST /upload/avatar	customer	no: her own profile photo, picked from her phone
 POST /upload/image	owner	todo: photos of the page and products (an agent needs a way to hand over an image, e.g. a URL)
 POST /upload/kashrut-cert	owner	no: kashrut is shown only from a certificate a person checked; an agent may never claim it (fraud law, kashrut rule 27/11)
 POST /upload/owner-photo	owner	todo: the owner's own photo («מאחורי העסק»)
+POST /upload/person-photo/orders	customer	no: a photo for a custom order, picked from her phone and sent with the order
 POST /upload/request-photo	customer	no: a tip about a business, read by a person; low value through an agent
 POST /upload/review-photo	customer	no: a review is the customer's own words about her visit; an agent writing it invites reviews nobody wrote
 POST /users/me/favorites-share	customer	no: a public link to her list that she shares herself
@@ -366,4 +367,5 @@ PUT /products/{product_id}/variants	owner	tool: set_product_sizes
 PUT /reviews/{review_id}/reply	owner	tool: reply_to_review
 PUT /users/me/cart-reminder	customer	no: notification settings decide what reaches her; she sets them herself
 PUT /users/me/favorites/{producer_id}/alerts	customer	no: notification settings decide what reaches her; she sets them herself
+PUT /users/me/locale	customer	no: remembers the language she reads the site in; an agent already writes in hers
 PUT /users/me/saved-carts/{producer_id}	customer	no: the site's own basket between visits; an agent sends the order in one step with send_order

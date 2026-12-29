@@ -245,6 +245,25 @@ def test_a_price_in_price_ils_only(price, expected):
     assert mcp_admin_scan._price_ils(price) == expected
 
 
+def test_a_price_with_agorot_is_reported_as_rounded(client, db, conn, monkeypatch):
+    def product(name, price):
+        offer = {"@type": "Offer", "price": price, "priceCurrency": "ILS"}
+        return {"@type": "Product", "name": name, "offers": offer}
+
+    ld = [
+        product("לחמנייה", "19.90"),
+        product("לחם", "45.00"),
+        product("עוגה", "120"),
+        product("מגש", "1,200.50"),
+    ]
+    out = _scan_page(monkeypatch, client, conn, ld)
+    assert out["rounded_prices"] == [
+        {"name": "לחמנייה", "site_price": "19.90 ILS", "price_min_ils": 20},
+        {"name": "מגש", "site_price": "1,200.50 ILS", "price_min_ils": 1200},
+    ]
+    assert "rounded_prices" in out["next_step"]
+
+
 # --- MEH-297 (14/12): the owner's takeover code goes to the draft's phone by
 # WhatsApp (services/claim_phone_code.py), so the scan says when it can't.
 

@@ -1,14 +1,15 @@
 """
 Module:   test_english_order_emails
 Purpose:  A buyer who ordered on the English site gets every email about that
-          order in English, and nobody else does: the business, a Hebrew order
-          and every WhatsApp template stay in Hebrew.
+          order in English, and nobody else does: the business and a Hebrew order
+          stay in Hebrew.
 Touches:  the test database, through the real routes and the real outboxes
           (the sends are replaced).
 Does NOT: check that the English says what the Hebrew says: a person read the
           two side by side (the PR). It does check that no text is missing.
 Related:  backend/app/services/product_order_copy_en.py, product_order_outbox.py,
-          product_order_repeat.py, email_layout.py (lang="en")
+          product_order_repeat.py, email_layout.py (lang="en"),
+          tests/test_english_order_whatsapp.py (the WhatsApp messages)
 History:  MEH-4467 (creation)
 """
 
@@ -33,6 +34,7 @@ from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import product_order_repeat as rep
 from app.services.buyer_language import words_in
+from app.services.email_branding import TEXT
 from app.services.email_layout import text_to_html
 from app.utils.clock import utc_now
 from tests import test_meh3933_order_repeats as repeats
@@ -40,7 +42,7 @@ from tests import test_meh4390_custom_requests as custom_route
 from tests._test_meh3263_order_route__common import flag_on, send, sent  # noqa: F401
 from tests.conftest import make_user
 from tests.test_meh3263_order_route import Shop
-from tests.test_meh3296_order_notifications import Wire, due_order, owe_now
+from tests.test_meh3296_order_notifications import due_order, owe_now
 from tests.test_order_emails_one_family import BUSINESS, BUYER
 
 HEBREW = re.compile(r"[\u0590-\u05FF]")
@@ -200,7 +202,7 @@ def test_the_items_and_the_sum_are_drawn_as_a_card(db, mail, status):
         assert wanted in cells
     assert cells[cells.index("Delivery fee") + 1] == "₪15"
     assert cells[cells.index("To pay") + 1] == "₪71"
-    assert "font-weight:bold;font-size:15px;color:#1c1a17;text-align:left" in html
+    assert f"font-weight:bold;font-size:15px;color:{TEXT};text-align:left" in html
 
 
 def test_towns_are_shown_by_their_english_name(db, mail):
@@ -262,16 +264,6 @@ def test_a_hebrew_order_keeps_its_hebrew_emails(db, mail, kind, locale):
     subject, body, html = _email(db, mail, order, kind)
     assert HEBREW.search(subject) and '<html dir="rtl" lang="he">' in html
     assert "/en/" not in body
-
-
-def test_the_whatsapp_stays_hebrew_and_opens_the_english_page(db, monkeypatch):
-    wire = Wire(monkeypatch)
-    order = _order(db, "confirmed")
-    owe_now(db, order, "confirmed", "whatsapp")
-    outbox.dispatch_due(db)
-    template = wire.wa[0][1]
-    assert template.fulfilment.startswith("איסוף") and "יום" in template.day
-    assert f"/en/order/{order.id}#t=" in template.link
 
 
 @pytest.mark.parametrize("rtl", [True, False])

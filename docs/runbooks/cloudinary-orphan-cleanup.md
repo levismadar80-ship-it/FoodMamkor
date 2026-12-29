@@ -91,3 +91,15 @@ Expected: `Orphans: 0`. If orphans remain, they were either uploaded after the `
 
 Story-card assets under `mehamakor/producers/*` are excluded from cleanup by the reserved-prefix reject list (`RESERVED_PUBLIC_ID_PREFIXES` in `cloudinary_utils.py`). When a producer is deleted, their story-card asset remains in Cloudinary as an untouchable orphan (~few KB each). Tracked for follow-up (R1: story-card orphan accumulation post-producer-delete).
 
+
+---
+
+## Photos of people (MEH-4837, MEH-4839)
+
+Customer review photos, profile photos, owner photos, praise screenshots,
+custom-order photos and consent screenshots live in our Cloudflare R2 bucket
+under `people/` and this script does not see them. After the nightly job moves
+the old ones, their originals stay in Cloudinary with no database row pointing
+at them, so a dry run lists them as orphans and `--apply` **deletes them for
+good**. Deleting those originals waits for Sapir's decision; do not run
+`--apply` before it.

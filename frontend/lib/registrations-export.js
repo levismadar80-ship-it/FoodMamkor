@@ -24,7 +24,7 @@ const SUBSCRIBER_DIGITS = 7; // a landline's own number, after the area code
  * as it was typed.
  * @param {string} raw
  */
-function phoneText(raw) {
+export function phoneText(raw) {
   const mobile = localMobile(raw);
   if (mobile) return mobile;
   const national = nationalFor(raw, "any");

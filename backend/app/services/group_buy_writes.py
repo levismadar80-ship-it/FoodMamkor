@@ -26,6 +26,7 @@ from app.services import (
     capabilities,
     indexnow,
 )
+from app.services.buyer_language import CustomerEmail
 from app.services.group_buy_notifications import send_cancelled_notifications
 from app.services.group_buy_pickup_place import own_location
 from app.services.group_buy_state import OWNER_TRANSITIONS, move
@@ -41,18 +42,20 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
 
-def create_group_buy_for(
+def create_group_buy_for(  # noqa: PLR0913 — the save, its actor, its tasks, its dry run
     db: Session,
     producer: Producer,
     data: GroupBuyCreate,
     *,
     actor: User,
     background_tasks: BackgroundTasks,
+    dry_run: bool = False,
 ) -> GroupBuy:
     """Open a group buy for `producer`. MEH-2109: the ONE create path, for the
     owner's POST /group-buys and her MCP tool (services/mcp_owner_group_buys.py),
     so every rule below holds for both. `actor` is who pressed save; the caller
-    has already decided she may write for `producer`."""
+    has already decided she may write for `producer`. `dry_run`: every check
+    but the AI one, no commit; the caller rolls back (services/mcp_confirm_token.py)."""
     if producer.status != "approved":
         raise HTTPException(
             status_code=403,
@@ -103,14 +106,15 @@ def create_group_buy_for(
             ),
         )
     # MEH-4184: the AI text check, same as a product (422 on REJECTED).
-    approved_edit_moderation.check_item(
-        background_tasks,
-        producer,
-        None,
-        data.model_dump(),
-        "group_buy",
-        bool(producer.is_test or getattr(actor, "is_test", False)),
-    )
+    if not dry_run:
+        approved_edit_moderation.check_item(
+            background_tasks,
+            producer,
+            None,
+            data.model_dump(),
+            "group_buy",
+            bool(producer.is_test or getattr(actor, "is_test", False)),
+        )
 
     gb = GroupBuy(
         producer_id=producer.id,
@@ -145,6 +149,10 @@ def create_group_buy_for(
         status="open",
     )
     db.add(gb)
+    if dry_run:
+        db.flush()
+        db.refresh(gb)
+        return gb
     db.commit()
     db.refresh(gb)
 
@@ -209,8 +217,8 @@ def _cancel_recipients(db: Session, gb: GroupBuy, actor_id: UUID) -> list[str]:
     joined one).
     """
     return [
-        email
-        for (email,) in db.query(User.email)
+        CustomerEmail(email, locale)
+        for email, locale in db.query(User.email, User.locale)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .filter(User.id != actor_id)

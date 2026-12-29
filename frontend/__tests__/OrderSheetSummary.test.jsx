@@ -16,7 +16,7 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { OrderTotals } from "@/components/public/OrderSheetSummary"; // MEH-4857
+import { OrderRecap, OrderTotals } from "@/components/public/OrderSheetSummary"; // MEH-4857
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderByDeadline } from "@/lib/order-sheet";
 import { slotCutoffs } from "@/lib/order-delivery-days";
@@ -351,9 +351,9 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(within(group).queryAllByTestId("order-sheet-slot-day")).toHaveLength(0);
     const radios = () => [...screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")];
     // rangeEnds wraps each time in a bidi isolate (MEH-3978).
-    const text = (el) => el.textContent.replace(/[\u2066-\u2069]/g, "");
+    const text = (el) => el.textContent.replace(/[\u2060-\u2069]/g, "");
     expect(radios().map(text)).toEqual(["10:00–11:00", "12:00–13:00"]);
-    const name = (el) => el.getAttribute("aria-label").replace(/[\u2066-\u2069]/g, "");
+    const name = (el) => el.getAttribute("aria-label").replace(/[\u2060-\u2069]/g, "");
     expect(name(radios()[0])).toBe("יום שישי 20.11, 10:00–11:00");
     // Saturday has one time: tapping the day picks it.
     fireEvent.click(days[1]);
@@ -465,5 +465,53 @@ describe("OrderTotals free delivery (MEH-4857)", () => {
   ])("draws nothing for %s", (...[, quote, delivery, manual]) => {
     draw(quote, delivery, manual);
     expect(screen.queryByTestId("order-sheet-free-delivery")).toBeNull();
+  });
+});
+
+// MEH-4467 — one line above the sum. Way (pickup / delivery / parcel) ×
+// hours / day only × a place to name or none; nothing before a time is picked.
+describe("OrderRecap", () => {
+  const recap = (props) => render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderRecap slot={FRI_10} way="pickup" dayOnly={false} place="" {...props} />
+    </NextIntlClientProvider>,
+  );
+  const text = () => screen.getByTestId("order-sheet-recap").textContent.replace(/[\u2060-\u2069]/g, "");
+
+  it.each([
+    ["a pickup at a named point", { place: "החנות, רחובות" }, /^איסוף עצמי · .*20\.11.*10:00–11:00 · החנות, רחובות$/],
+    ["a pickup with nowhere to name", {}, /^איסוף עצמי · .*10:00–11:00$/],
+    ["a delivery", { way: "delivery", place: "הרצל 1, חיפה" }, /^משלוח · .*10:00–11:00 · הרצל 1, חיפה$/],
+    ["a day with no hour", { dayOnly: true }, /^איסוף עצמי · [^:]*20\.11$/],
+    ["a parcel", { way: "shipping", dayOnly: true, place: "הרצל 1, חיפה" }, /^משלוח לכל הארץ · [^:]*20\.11 · הרצל 1, חיפה$/],
+  ])("%s", (_name, props, words) => {
+    recap(props);
+    expect(text()).toMatch(words);
+  });
+
+  it("draws nothing before a time is picked", () => {
+    recap({ slot: undefined });
+    expect(screen.queryByTestId("order-sheet-recap")).toBeNull();
+  });
+});
+
+describe("what the form says before sending (MEH-4467)", () => {
+  beforeEach(() => vi.mocked(api.post).mockResolvedValue({ data: QUOTE }));
+
+  it("follows the picked time, and links to the terms", () => {
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-recap")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === FRI_12.start));
+    expect(screen.getByTestId("order-sheet-recap").textContent).toContain("12:00");
+    expect(within(screen.getByTestId("order-sheet-site-terms")).getByRole("link").getAttribute("href")).toMatch(/\/terms$/);
+  });
+
+  it.each([["1", true], ["   ", true], ["דנה", false], ["", false]])("a name of «%s» shows the error under the field: %s", (name, bad) => {
+    renderSheet();
+    const field = screen.getByTestId("order-sheet-name");
+    fireEvent.change(field, { target: { value: name } });
+    expect(screen.queryByText(t.name_short)).toBeNull(); // not while she types
+    fireEvent.blur(field);
+    expect(Boolean(screen.queryByText(t.name_short))).toBe(bad);
   });
 });

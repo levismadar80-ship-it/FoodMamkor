@@ -4,13 +4,13 @@ Purpose:  The photos on a customer review (MEH-3034): clean an uploaded photo
           (no EXIF, no GPS), ask the AI whether it may be published, and keep
           a review's photo rows in step with what its author sent.
 Touches:  Anthropic (vision check, fail-open), review_photos table.
-Does NOT: talk to Cloudinary (routers/upload.py stores the cleaned bytes),
+Does NOT: store the cleaned bytes (people_photos.py does),
           decide who may review (routers/reviews.py guards), or hide a photo
           (routers/reviews.py admin routes).
 Related:  backend/app/routers/upload.py (POST /upload/review-photo),
           backend/app/routers/reviews.py (_save_review, _serialize),
           backend/app/services/image_ownership.py (own_prefixes).
-History:  MEH-3034 (creation).
+History:  MEH-3034 (creation); MEH-4837 (stored in R2, no longer Cloudinary).
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.config import ai_fast_request_kwargs
 from app.models import ProducerReview, ReviewPhoto, User
-from app.services import image_ownership
+from app.services import image_ownership, people_photos
 from app.services.experience_moderation import _parse_response_text
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
@@ -69,17 +69,15 @@ class Unreadable(ValueError):
 REVIEWS_SUBFOLDER = "reviews"
 
 
-def folder_for(user: User) -> str:
-    return f"mehamakor/u/{image_ownership.owner_key(user.id)}/{REVIEWS_SUBFOLDER}"
-
-
-def strip_metadata(contents: bytes, kind: str) -> bytes | None:
+def strip_metadata(
+    contents: bytes, kind: str, box: tuple[int, int] = (MAX_SIDE, MAX_SIDE)
+) -> bytes | None:
     """Re-encode as a JPEG with no metadata (EXIF, GPS, XMP, ICC).
 
     `kind` is upload.py's magic-byte sniff. A HEIC, which Pillow cannot open,
-    returns None: the caller has Cloudinary transcode it to JPEG. Every other
-    kind must decode, or this raises Unreadable (a 400): no other file takes
-    the Cloudinary path.
+    returns None: the sample-page request has Cloudinary transcode it, a photo
+    of a person is refused (MEH-4837: it never goes to Cloudinary). Every other
+    kind must decode, or this raises Unreadable (a 400).
 
     The pixels are turned upright first (exif_transpose), so dropping the
     orientation tag does not leave a sideways photo.
@@ -88,14 +86,14 @@ def strip_metadata(contents: bytes, kind: str) -> bytes | None:
         return None
     with _DECODE_SLOTS:
         try:
-            return _reencode(contents)
+            return _reencode(contents, box)
         except Unreadable:
             raise
         except Exception as exc:  # any decoder error is «not an image»
             raise Unreadable(str(exc)) from exc
 
 
-def _reencode(contents: bytes) -> bytes:
+def _reencode(contents: bytes, box: tuple[int, int]) -> bytes:
     # Only the four kinds the sniff lets through: no other Pillow decoder
     # (EPS, FlashPix, TIFF, JPEG 2000, MPO frames) ever sees an upload.
     with Image.open(io.BytesIO(contents), formats=_FORMATS) as opened:
@@ -103,17 +101,21 @@ def _reencode(contents: bytes) -> bytes:
         if w * h > MAX_PIXELS:
             raise Unreadable(f"{w}x{h}")
         # A JPEG decodes straight at 1/2, 1/4 or 1/8 scale (no-op otherwise).
-        opened.draft("RGB", (MAX_SIDE, MAX_SIDE))
+        opened.draft("RGB", box)
         opened.seek(0)  # a GIF: its first frame
         try:
             img = ImageOps.exif_transpose(opened)
         except Exception:  # a corrupt EXIF block: keep the photo, untransposed
             img = opened.copy()
-    img.thumbnail((MAX_SIDE, MAX_SIDE))
+    img.thumbnail(box)
     # Pixels only, into a fresh image: no info dict rides along, so nothing
     # Pillow would write by default (a JPEG or GIF comment) reaches the file.
-    clean = Image.new("RGB", img.size)
-    clean.paste(img.convert("RGB"))
+    clean = Image.new("RGB", img.size, "white")
+    if img.has_transparency_data:  # a cut-out keeps a white ground, not black
+        img = img.convert("RGBA")
+        clean.paste(img, mask=img.getchannel("A"))
+    else:
+        clean.paste(img.convert("RGB"))
     out = io.BytesIO()
     clean.save(out, format="JPEG", quality=JPEG_QUALITY, optimize=True)
     return out.getvalue()
@@ -130,26 +132,18 @@ FLAGGED: לא קשור לאוכל אבל לא פוגע (נוף, חיית מחמ�
 REJECTED: עירום או תוכן מיני, אלימות או דם, סמלי שנאה, מסמך או צילום מסך עם פרטים אישיים (שם, טלפון, כתובת, תעודה, קבלה עם פרטי אשראי), פנים של אדם בתקריב שהן נושא התמונה, פרסומת לעסק אחר או קישור, טקסט פוגעני על התמונה."""
 
 
-def moderate_photo(client: Any, jpeg: bytes | None, url: str | None) -> str | None:
+def moderate_photo(client: Any, jpeg: bytes) -> str | None:
     """The AI verdict on one photo: "APPROVED" | "FLAGGED" | "REJECTED", or
     None when the check could not run (fail-open, like the review text).
-
-    `jpeg` is the cleaned bytes when we have them; a HEIC has only its
-    Cloudinary `url` (already a JPEG there), which the API fetches itself.
     """
     if client is None:
         report_fail_open("review_photo", "no_client")
         return None
-    if jpeg is not None:
-        source: dict[str, str] = {
-            "type": "base64",
-            "media_type": "image/jpeg",
-            "data": base64.b64encode(jpeg).decode("ascii"),
-        }
-    elif url:
-        source = {"type": "url", "url": url}
-    else:
-        return None
+    source = {
+        "type": "base64",
+        "media_type": "image/jpeg",
+        "data": base64.b64encode(jpeg).decode("ascii"),
+    }
     truncated = False
     try:
         msg = client.messages.create(
@@ -198,12 +192,11 @@ def _public_id(url: str) -> str:
 
 
 def _is_review_upload(user: User, url: str) -> bool:
-    """Her own upload to our cloud (strict, image_ownership.is_own_upload),
-    and in her reviews sub-folder: so it went through the cleaning and the
-    AI check of POST /upload/review-photo."""
-    if not image_ownership.is_own_upload(user, url):
-        return False
-    return _public_id(url).startswith(folder_for(user) + "/")
+    """Her own upload through POST /upload/review-photo, so it was cleaned and
+    checked by the AI. DO NOT accept her old Cloudinary uploads as new ones
+    (MEH-4837): a photo the admin hid is known by its R2 address once it has
+    moved, and would come back under the old one."""
+    return image_ownership.is_own_person_photo(user, url, people_photos.REVIEWS)
 
 
 def _hidden_ids(db: Session, user: User) -> set[str]:
@@ -223,7 +216,7 @@ def check_photos(
 ) -> list[str]:
     """The URLs to keep, in order; 403 on a new URL that is not her review
     upload. Run BEFORE the review is written, so a refused photo leaves the
-    text unsaved too. Photos are compared by their Cloudinary asset, not by
+    text unsaved too. Photos are compared by their asset id, not by
     the URL text: one asset sent twice is one photo, and a photo the admin
     hid never comes back, under any URL spelling or on any of her reviews.
     """

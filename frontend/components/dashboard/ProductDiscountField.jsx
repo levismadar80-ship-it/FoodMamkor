@@ -19,6 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import RadioCard from "@/components/ui/RadioCard";
+import DiscountShare from "@/components/dashboard/DiscountShare";
 import { DealForm, SetDeal } from "@/components/dashboard/ProductMultiBuyField";
 import { PercentForm, SetPercent } from "@/components/dashboard/ProductQtyPercentField";
 import { RunningSale, SaleForm } from "@/components/dashboard/ProductSaleField";
@@ -34,7 +35,7 @@ import { useNow } from "@/lib/use-israel-today";
  *   price_min?: number | string | null,
  *   price_max?: number | string | null,
  *   price_unit?: string | null,
- *   variants?: { id: string, name: string, price_agorot?: number | null }[] | null,
+ *   variants?: { id: string, name: string, price_agorot?: number | null, cost_agorot?: number | null }[] | null,
  *   sale?: import("@/components/dashboard/ProductSaleField").OwnSale | null,
  *   sale_opens_at?: string | null,
  *   multi_buy_qty?: number | null,
@@ -45,24 +46,23 @@ import { useNow } from "@/lib/use-israel-today";
  * }} DiscountProduct
  */
 /** @typedef {"sale" | "set" | "percent"} Kind */
-/** @typedef {{ product: DiscountProduct, cost: number | null, priceEdited?: boolean, onAddCost: () => void, onSaved: (product: any) => void }} Props `cost` = one unit's cost in agorot, as typed in the form now; `priceEdited` = the form around holds another price, not saved yet */
+/** @typedef {{ product: DiscountProduct, cost: number | null, priceEdited?: boolean, onAddCost: () => void, onSaved: (product: any) => void, sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null }} Props `sharePage` = set when customers can open the page and see this product; `cost` = one unit's cost in agorot, as typed in the form now; `priceEdited` = the form around holds another price, not saved yet */
 
 /** @param {DiscountProduct} p */
 export const hasDiscount = (p) => Boolean(p.sale || p.multi_buy_qty || p.set_qty_discounts?.length);
 
 /** The product's own price in agorot when it is one exact number, options aside. @param {DiscountProduct} p */
-function ownPrice(p) {
+export function ownPrice(p) {
   if (p.price_min === null || p.price_min === undefined) return null;
   if (p.price_max !== null && p.price_max !== undefined && Number(p.price_max) !== Number(p.price_min)) return null;
   return shekelsToAgorot(Number(p.price_min));
 }
 
-/** The price of each option when at least one has its own, else null; one with no exact price is null. @param {DiscountProduct} p */
-function optionPrices(p) {
-  const variants = p.variants || [];
-  if (!variants.some((v) => typeof v.price_agorot === "number")) return null;
-  return variants.map((v) => ({ id: v.id, name: v.name, price: v.price_agorot ?? ownPrice(p) }));
-}
+/** Each option with the price it is sold for (null when that is not exact) and its cost. @param {DiscountProduct} p */
+const optionsOf = (p) => (p.variants || []).map((v) => ({ id: v.id, name: v.name, price: v.price_agorot ?? ownPrice(p), cost: v.cost_agorot ?? null }));
+
+/** The options when at least one has a price of its own, else null. @param {DiscountProduct} p */
+const optionPrices = (p) => ((p.variants || []).some((v) => typeof v.price_agorot === "number") ? optionsOf(p) : null);
 
 /** @param {DiscountProduct} p */
 function hasExactPrices(p) {
@@ -79,7 +79,7 @@ export const isPriceEdited = (form, p) =>
   priceOrNull(form.price_min) !== priceOrNull(p.price_min) || priceOrNull(form.price_max) !== priceOrNull(p.price_max) || (form.price_unit || "unit") !== (p.price_unit || "unit");
 
 /** @param {Props} props */
-export default function ProductDiscountField({ product, cost, priceEdited, onAddCost, onSaved: onSavedProduct }) {
+export default function ProductDiscountField({ product, cost, priceEdited, onAddCost, onSaved: onSavedProduct, sharePage }) {
   const t = useTranslations("settings.products.discount");
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   // The pressed button goes away after a save, a removal or «ביטול»; focus
@@ -100,6 +100,7 @@ export default function ProductDiscountField({ product, cost, priceEdited, onAdd
       <h4 ref={heading} tabIndex={-1} className="font-body-sm text-sm font-semibold text-text-primary focus:outline-none">{t("heading")}</h4>
       {sale && <RunningSale productId={product.id} sale={sale} onSaved={onSaved} />}
       {quantity && <QuantityDiscount product={product} onSale={Boolean(product.sale)} onSaved={onSaved} />}
+      {sharePage && (sale || !product.sale) && <DiscountShare product={product} page={sharePage} />}
       {!sale && !quantity && <AddDiscount product={product} cost={cost} priceEdited={priceEdited} onAddCost={onAddCost} onSaved={onSaved} onCancel={refocus} />}
     </section>
   );
@@ -162,7 +163,9 @@ function AddDiscount({ product, cost, priceEdited, onAddCost, onSaved, onCancel 
     onCancel();
   };
   const sizes = /** @type {import("@/components/dashboard/DiscountLeft").SizePrice[] | null} */ (optionPrices(product)); // each has a price: `blockers`
-  const margin = { regular: ownPrice(product) ?? 0, cost, onAddCost, sizes };
+  // Options sold at the product's price still cost her different sums.
+  const flavours = /** @type {import("@/components/dashboard/DiscountLeft").SizePrice[] | null} */ (!sizes && product.variants?.length ? optionsOf(product) : null);
+  const margin = { regular: ownPrice(product) ?? 0, cost, onAddCost, sizes, flavours };
   return <DiscountForm productId={product.id} margin={margin} closed={closed} onSaved={(data) => { setOpen(false); onSaved(data); }} onClose={close} />;
 }
 

@@ -34,7 +34,8 @@ class CatalogConnectionOut(BaseModel):
 class CatalogRowError(BaseModel):
     row: int
     # missing_name · duplicate · id_too_long · unknown_stock · too_many_rows ·
-    # unknown_price (the row was read, its price was not)
+    # unknown_price (an unknown_stock or unknown_price row is kept: only that
+    # cell was not read, and its stock or price is left as it was)
     reason: str
 
 

@@ -8,6 +8,8 @@ their node ids stay `tests/test_api.py::...`. Run them with
 
 from sqlalchemy import text
 
+from app.services import people_photos
+from app.services.image_ownership import owner_key
 from app.models.models import ProducerReview
 from app.models.models import ProducerWhatsAppClick
 from app.models.models import User
@@ -585,11 +587,15 @@ class TestOwnerStoryFields:
         """Owner PUT writes both fields; the PUBLIC detail GET returns them —
         they are deliberately public, unlike address (MEH-829)."""
         user, producer = self._producer_user(db)
+        # MEH-4839: a new photo of a person is hers and in our own bucket.
+        photo = people_photos.url_of(
+            people_photos.new_id(people_photos.OWNERS, owner_key(user.id))
+        )
         resp = client.put(
             "/producers/me",
             json={
                 "owner_bio": "גדלתי בין העיזים.",
-                "owner_photo_url": "https://res.cloudinary.com/test/image/upload/owner/noa.jpg",
+                "owner_photo_url": photo,
             },
             headers=auth_header(user),
         )
@@ -598,10 +604,7 @@ class TestOwnerStoryFields:
         assert public.status_code == 200
         body = public.json()
         assert body["owner_bio"] == "גדלתי בין העיזים."
-        assert (
-            body["owner_photo_url"]
-            == "https://res.cloudinary.com/test/image/upload/owner/noa.jpg"
-        )
+        assert body["owner_photo_url"] == photo
         # MEH-829 regression guard: the same public payload still must NOT
         # carry the street address.
         assert "address" not in body

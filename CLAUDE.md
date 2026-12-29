@@ -35,6 +35,7 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 |---|---|
 | plan, edit or commit on any task, a one-line copy fix included (skills, copy approval, risk tier, docs, session start and end) | `workflow.md`; then `code-change.md` and `code-execution.md` for code |
 | do a recurring step by hand (CI read, PR, sync, release) | `scripts.md` |
+| say a page was checked | `docs/checks/README.md` |
 | write or run a test, start the rule-5a review, or see a test fail or pass on retry | `testing.md`, `testing-specs.md` |
 | open or close a PR, read CI, merge, or create a recurring check | `ci-and-merge.md` |
 | work the queue, open or edit a Linear card; put a decision to Sapir | `linear.md`, `workflow.md` (rules 22, 27, 34); `decisions.md` |
@@ -53,7 +54,7 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 - baseline של טסט VRT חדש הוא מועמד, לא אמת: פותחים את ה-PNG ובודקים אותו לפני merge (MEH-1552).
 
 ## Documentation map
-Every doc and its content: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «Linkouts». Sapir's standing working rules: [docs/STANDING_RULES.md](./docs/STANDING_RULES.md). Before a dashboard UI task: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (MEH-1822).
+Every doc: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) §4 «Linkouts». Standing rules: [docs/STANDING_RULES.md](./docs/STANDING_RULES.md). Before dashboard UI: [dashboard-field-guidance-audit.md](./docs/audits/dashboard-field-guidance-audit.md) (MEH-1539) and [2026-08-business-shape-matrix.md](./docs/audits/2026-08-business-shape-matrix.md) (MEH-1822).
 
 Who calls a function (cloud, 5-minute timeout): `python3 scripts/code_map.py callers <name>`. It can miss uses: `rg` too before a delete or rename.
 
@@ -66,5 +67,5 @@ Who calls a function (cloud, 5-minute timeout): `python3 scripts/code_map.py cal
 **Append-only logs go in a docs-only PR (MEH-1372, rule 31).** `docs/CHANGELOG.md` and `HANDOFF.md` in a code PR turn `changelog-branch-guard.sh` red. Merge `origin/staging` before every push (rule 25).
 
 ## How to update this file
-- Cap: ≤ 80 lines (`claude-md-line-cap-guard.sh`). Measure with `wc -l CLAUDE.md` before adding; put more in `.claude/rules/` or `docs/`.
+- Cap: ≤ 80 lines (`claude-md-line-cap-guard.sh`). `wc -l CLAUDE.md` before adding; or use `.claude/rules/` or `docs/`.
 - Only structural decisions land here (`עדכן CLAUDE.md: [decision]`); session work goes in commits and [docs/CHANGELOG.md](./docs/CHANGELOG.md).

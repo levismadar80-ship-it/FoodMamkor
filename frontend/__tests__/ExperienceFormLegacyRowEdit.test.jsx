@@ -22,7 +22,9 @@
  * the gate the only way a user never can.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { act, render, screen, fireEvent, waitFor, renderHook } from "@testing-library/react";
+import { usePinTown } from "@/lib/use-pin-town";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -42,8 +44,9 @@ vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(() => Promise.resolve({ data: {} })) },
 }));
 vi.mock("@/components/CitySearch", () => ({
+  // A whole town is «known», as CitySearch reports a town from its list.
   default: ({ id, value, onChange }) => (
-    <input id={id} value={value} onChange={(e) => onChange(e.target.value)} />
+    <input id={id} value={value} onChange={(e) => onChange(e.target.value, { known: e.target.value.length > 2 })} />
   ),
 }));
 vi.mock("@/components/AddressSearch", () => ({
@@ -143,4 +146,76 @@ describe("ExperienceForm — legacy row edit (MEH-2013, PR #2797 review)", () =>
   // The same run is also the control for the two cases above: with the gate
   // removed they BOTH go red (the PUT fires, the messages vanish), which is
   // what proves the gate is what prevents the reviewer's 422 — not luck.
+});
+
+// MEH-4467 (R1): the map point belongs to the address and town it was set
+// under; a retyped address or another town does not keep it.
+describe("ExperienceForm — the map point after an edit", () => {
+  const PINNED = { ...LEGACY, city: "חיפה", location_type: "public", address: "הנמל 5", lat: 32.8, lng: 35 };
+  it.each([
+    ["the address is retyped", T.field_address, "הנמל 50", null],
+    ["the town is changed", T.field_city, "עכו", null],
+    ["the town is only retyped the same", T.field_city, "חיפה", 32.8],
+  ])("%s", async (_what, field, value, lat) => {
+    renderEdit(PINNED);
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${field}`)), { target: { value } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].lat).toBe(lat);
+  });
+});
+
+describe("usePinTown — which town a map point stands under (MEH-4467)", () => {
+  it("a point that arrives with its town (a filled draft, a picked address) is that town's", () => {
+    const { result, rerender } = renderHook(({ place }) => usePinTown(place), { initialProps: { place: { lat: null, lng: null, city: "" } } });
+    rerender({ place: { lat: 32.8, lng: 35, city: "חיפה" } });
+    expect(result.current("עכו", { known: true })).toEqual({ lat: null, lng: null });
+  });
+
+  it.each([
+    ["another spelling", "תל אביב - יפו", true],
+    ["its short name", "תל אביב", true],
+    ["half a name", "תל", false],
+  ])("%s of the same town keeps the point", (_what, typed, known) => {
+    const { result } = renderHook(() => usePinTown({ lat: 32.08, lng: 34.78, city: "תל אביב-יפו" }));
+    expect(result.current(typed, { known })).toBeNull();
+  });
+
+  /** A form that spreads the answer into its fields, as the three forms do. */
+  const form = (start) => {
+    const { result } = renderHook(() => {
+      const [place, setPlace] = useState(start);
+      return { place, setPlace, townMoves: usePinTown(place) };
+    });
+    const town = (city, known = true) =>
+      act(() => {
+        const point = result.current.townMoves(city, { known });
+        result.current.setPlace((p) => ({ ...p, city, ...point }));
+      });
+    return { town, place: () => result.current.place, set: (patch) => act(() => result.current.setPlace((p) => ({ ...p, ...patch }))) };
+  };
+  const MIGDAL = { lat: 32.67, lng: 35.24, city: "מגדל העמק", address: "הנמל 5" };
+
+  it("back in the point's own town the point is back, also after passing another town's name", () => {
+    const { town, place } = form(MIGDAL);
+    town("מגדל");
+    expect(place().lat).toBeNull();
+    town("מגדל ה", false);
+    town("מגדל העמק");
+    expect(place()).toEqual(MIGDAL);
+  });
+
+  it("a point does not come back to another address, or over a new point", () => {
+    const retyped = form(MIGDAL);
+    retyped.town("חיפה");
+    retyped.set({ address: "הנמל 50" });
+    retyped.town("מגדל העמק");
+    expect(retyped.place().lat).toBeNull();
+
+    const placed = form(MIGDAL);
+    placed.town("חיפה");
+    placed.set({ lat: 32.8, lng: 35 });
+    placed.town("מגדל העמק");
+    expect(placed.place().lat).toBeNull();
+  });
 });

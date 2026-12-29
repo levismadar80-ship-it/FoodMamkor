@@ -65,6 +65,8 @@ READERS = {
     "services/product_order_views.py:_settings",
     # Nobody: is there a number at all, or a step on the way to the above
     "content_checks.py:<module>",
+    # A hand-over clears it, and shows it to nobody
+    "services/business_owner.py:_forget_where_the_money_goes",
     "services/edit_conflict.py:<module>",
     "services/mcp_owner_order_settings.py:_order_blockers",
     "services/producer_listing.py:site_orders_condition",

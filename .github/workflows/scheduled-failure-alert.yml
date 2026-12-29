@@ -144,7 +144,18 @@ jobs:
             --jq '[.jobs[] | select(.name == "API contract probe (staging)") | .conclusion][0] // ""')
           newest=$(gh api "repos/$GH_REPO/actions/workflows/deploy.yml/runs?branch=staging&event=push&per_page=1" \
             --jq '.workflow_runs[0].id')
-          CONCLUSION=$(bash scripts/ci/scheduled-failure-alert.sh --deploy-verdict "$RUN_CONCLUSION" "$probe" "$RUN_ID" "$newest")
-          echo "run=$RUN_CONCLUSION probe=$probe newest=$newest: $CONCLUSION"
+          # A red run whose alert comes late: did a newer run's probe already pass?
+          green=""
+          if [ "$RUN_CONCLUSION" != "success" ]; then
+            newer=$(gh api "repos/$GH_REPO/actions/workflows/deploy.yml/runs?branch=staging&event=push&status=success&per_page=10" \
+              --jq ".workflow_runs[] | select(.id > $RUN_ID) | .id")
+            for id in $newer; do
+              passed=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.name == "API contract probe (staging)") | .conclusion][0] // ""')
+              if [ "$passed" = "success" ]; then green="$id"; break; fi
+            done
+          fi
+          CONCLUSION=$(bash scripts/ci/scheduled-failure-alert.sh --deploy-verdict "$RUN_CONCLUSION" "$probe" "$RUN_ID" "$newest" "$green")
+          echo "run=$RUN_CONCLUSION probe=$probe newest=$newest newer-green=$green: $CONCLUSION"
           export CONCLUSION
           bash scripts/ci/scheduled-failure-alert.sh

@@ -74,7 +74,7 @@
       "why_local": "Why local?",
       "badges": "What the badges mean",
       "newsletter_heading": "Good food is meant to be shared",
-      "newsletter_benefit": "Before the holidays: local businesses to order from",
+      "newsletter_benefit": "Before the holidays we'll email you about local businesses you can order from",
       "newsletter_label": "Email address",
       "newsletter_submit": "Join",
       "newsletter_privacy": "See the Privacy Policy.",
@@ -586,8 +586,10 @@
       "workshop_own_date_missing": "People already signed up for {date}. To save, add this date to the list.",
       "push_test_failed": "Could not send a test notification. Try again.",
       "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
+      "workshop_cancels_people": "{count, plural, one {Saving cancels the sign-up of one person for a removed date. They will get an email.} other {Saving cancels the sign-ups of # people for a removed date. They will get an email.}}",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "orders_not_taking": "This business is not taking orders on the site right now",
+      "order_needs_final_total": "This order has an item with an estimated price. Set a final total before confirming.",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
       "group_buy_already_joined": "You have already joined this group buy",
       "group_buy_approved_business_only": "Only approved businesses can open a group buy",
@@ -742,6 +744,12 @@
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "city_not_served": "The business doesn't deliver to this city",
       "order_price_changed": "The price changed and the order was not sent. Check the total and send it again.",
+      "order_price_moved": "The price changed in the meantime. Check the order again before adding it.",
+      "order_business_busy": "The business is getting many requests right now. Try again in a few minutes.",
+      "order_gift_name": "Enter the name of the person receiving the gift.",
+      "order_gift_phone": "Enter a valid Israeli phone number for the person receiving the gift.",
+      "order_gift_needs_delivery": "A gift can only be sent by delivery.",
+      "order_gift_no_repeat": "A gift order can't repeat every week.",
       "order_destination_not_found": "This address was not found",
       "order_destination_bad_phone": "An Israeli mobile number is needed, for example 050-1234567",
       "order_destination_bad_email": "This email address isn't valid. For example: name@example.com",
@@ -826,7 +834,6 @@
       "role_producer_by_hand_refused": "«Business» can't be chosen by hand. A business signs up through the signup form only.",
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
       "rescue_item_product_not_found": "Product not found",
-      "review_own_staff": "You can’t review a business you work with",
       "rescue_item_alcohol": "A product that contains alcohol cannot be posted here",
       "rescue_items_cap": "You can post up to {max} items per pickup point per day",
       "custom_request_too_soon": "This business takes custom requests from {day} onwards. Please pick another date",
@@ -900,6 +907,7 @@
       "review_not_found": "Review not found",
       "review_photo_not_found": "Photo not found",
       "review_photo_unhide_full": "This review already shows 3 photos. Hide one of them first, then show this one.",
+      "person_photo_format": "Only image files allowed: JPG, PNG, WEBP, GIF",
       "upload_image_format": "Only JPG/PNG/WebP/GIF/HEIC images are allowed",
       "upload_failed": "The upload failed. Try again in a moment",
       "holiday_hours_dead_link": "This link is no longer active. You can update your holiday hours from the dashboard.",
@@ -954,7 +962,58 @@
       "billing_statement_closed": "This summary is closed and can't be changed.",
       "review_own_workplace": "You can't review a business you work for.",
       "billing_statement_changed": "The amount changed since the page was opened. Refresh and try again.",
-      "billing_lower_too_much": "You can't take off more than what is left to pay."
+      "billing_lower_too_much": "You can't take off more than what is left to pay.",
+      "owner_invite_code_required": "Request a verification code and enter it.",
+      "order_phone_blocked": "Orders can't be sent from this number right now",
+      "order_too_many_open": "There are already three open orders from this number. You can order again after one of them is closed",
+      "order_business_full": "The business isn't taking more orders right now. Please try again later",
+      "order_slot_gone": "The time you chose is no longer available. Please pick another time",
+      "order_product_gone": "One of the products can no longer be ordered. Please update your order",
+      "order_below_minimum": "The order is below the business's minimum",
+      "order_age_needed": "To order alcohol, you need to declare that you are 18 or older",
+      "order_alcohol_slot": "An order with alcohol can't be picked up or delivered at this time. Please pick another time",
+      "order_already_sent": "This order has already been sent",
+      "order_resting": "Orders open again on Saturday night, after Shabbat",
+      "order_too_large": "This order is too large to place on the site. Please contact the business directly",
+      "order_own_business": "You can't order from a business owned by this account",
+      "order_phone_invalid": "A valid Israeli mobile number is needed",
+      "order_phone_too_many_codes": "Several codes have already been sent to this number. You can try again in an hour",
+      "order_phone_codes_unavailable": "We can't send a code right now. Please try again later",
+      "phone_code_not_sent": "We couldn't send the code on WhatsApp right now. Please try again in a few minutes.",
+      "order_phone_code_wrong": "The code is wrong or has expired. You can ask for a new one",
+      "order_phone_code_needed": "You need to verify your phone with a code. Ask for one with the button next to the phone number",
+      "order_repeat_cap": "You can have up to {max} weekly orders from the same business. You can send this order without repeating it every week.",
+      "order_not_repeating": "This order doesn't repeat every week",
+      "order_repeat_needs_login": "To repeat this order every week, you need to log in. You can also send it without repeating it.",
+      "order_repeat_long_lead": "An order with a product that must be ordered more than a week ahead can't repeat every week. You can send it without repeating it.",
+      "order_repeat_alcohol": "An order with alcohol can't repeat every week. You can send it without repeating it.",
+      "order_no_delivery": "The business doesn't deliver",
+      "order_delivery_fee_unpublished": "The business hasn't published a delivery fee yet, so you can only order for pickup",
+      "order_variant_required": "Please choose an option for the product",
+      "order_variant_gone": "The option you chose is no longer available. Please update your order",
+      "order_option_required": "Please choose the extras for this dish",
+      "order_option_gone": "An extra you chose is no longer available. Please update your order",
+      "order_option_too_many": "You chose more extras than this dish allows",
+      "order_not_found": "The order was not found",
+      "order_cancel_cutoff_passed": "This order can no longer be cancelled on the site. Please contact the business directly",
+      "order_proposal_passed": "The proposed time has already passed. Please contact the business directly",
+      "order_product_closed_day": "“{name}” isn't available on the day you chose. Please pick another time or remove it from the order",
+      "order_product_too_soon": "“{name}” must be ordered at least {days, plural, one {# day} other {# days}} ahead. Please pick a later time or remove it from the order",
+      "order_product_outside_hours": "“{name}” is served only between {start} and {end}. Please pick another time or remove it from the order",
+      "order_product_sold_out": "“{name}” is sold out for the day you chose. You can pick another day or remove it from the order",
+      "order_product_only_left": "Only {left} of “{name}” left for the day you chose. Please lower the amount or pick another day",
+      "order_delivery_minimum": "The minimum for a delivery order is {currency}{minimum}. You need {currency}{missing} more.",
+      "order_duplicate_product": "The same product appears twice in the order",
+      "order_name_needed": "Please enter a name",
+      "order_address_needed": "A delivery needs a city and an address",
+      "order_city_needed": "A delivery needs a city",
+      "order_shipping_no_repeat": "Nationwide shipping can't be ordered every week",
+      "custom_request_text_needed": "Please write what you would like us to make",
+      "custom_request_guests": "The number of guests must be between 1 and {max}",
+      "order_move_not_possible": "This can't be done at the order's current stage",
+      "order_move_not_allowed": "You don't have permission to do this on the order",
+      "restock_in_stock": "The product is in stock, and you can order it now",
+      "restock_cap": "You already asked for updates on {max} products, which is the maximum. To add a product, cancel an update for a different one."
     },
     "contact": "Contact us"
   },
@@ -1175,6 +1234,8 @@
     }
   },
   "common": {
+    "add_to_google_calendar": "Add to Google Calendar",
+    "add_to_iphone_calendar": "Add to iPhone calendar",
     "required_note": "Required field",
     "optional_suffix": "(optional)",
     "undo": "Undo",
@@ -1597,6 +1658,7 @@
             "packaging_stamp_photo_alt": "Photo of the stamp on the package"
           },
           "sheet_close_aria": "Close product details",
+          "sheet_photo_enlarge": "Enlarge the photo",
           "sheet_prev_aria": "Previous product",
           "sheet_next_aria": "Next product",
           "sheet_counter_aria": "Product {current} of {total}",
@@ -1759,6 +1821,8 @@
         "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",
+        "estimate_note": "For products sold by weight, the final price is set after weighing.",
+        "estimate_range_note": "For products with a price range, the final price is set when the business confirms the order.",
         "alcohol": "18+ only. You will be asked to show ID at pickup.",
         "bar": "Order · {count, plural, one {# item} two {# items} other {# items}} · {total} ₪",
         "sold_out_days": "Sold out for the coming days",
@@ -1770,9 +1834,7 @@
           "tick": "Send this order as a gift",
           "heading": "Who is the gift for?",
           "name": "Name",
-          "name_bad": "Enter the name of the person receiving the gift",
           "phone": "Phone for the delivery",
-          "phone_bad": "Enter a valid Israeli phone number for the person receiving the gift",
           "phone_help": "Only to arrange the delivery. The site sends no messages to it.",
           "message": "Gift message (optional)",
           "message_example": "For example: Congratulations from all of us",
@@ -1853,12 +1915,12 @@
         "free_delivery_short": "{sum} more for free delivery",
         "free_delivery_reached": "You've reached free delivery",
         "order_by": "To get it on {day}, send the request by {by}.",
-        "after_send": "After you send it, the business confirms and you get a WhatsApp message.",
+        "after_send": "The business then confirms, and you get a WhatsApp message.",
         "not_paying_now": "Nothing to pay now.",
         "auto_title": "Automatic confirmation",
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
-        "cancel_line": "You can cancel or change until {cutoff}.",
+        "cancel_line": "You can cancel until {cutoff}.",
         "menu_failed": "We couldn't load ordering.",
         "cancel_passed_line": "Once confirmed, it can be cancelled or changed only with the business.",
         "refund_line": "Once received, fresh or made-for-you food can't be returned. A packaged product that keeps can be cancelled under the law.",
@@ -1890,7 +1952,7 @@
         "shipping": "Nationwide shipping",
         "shipping_day": "The parcel goes out on {day}.",
         "shipping_transit": "{days, plural, one {It usually arrives within a business day.} other {It usually arrives within # business days.}}",
-        "allergy": "Have an allergy? <link>Talk to the business</link> before you order.",
+        "allergy": "Allergies? <link>Ask the business</link> before you order.",
         "address_details": "Delivery details",
         "address_details_hint": "Apartment, floor, code, leave by the door.",
         "address_details_hint_parcel": "Apartment, floor, entry code.",
@@ -1903,6 +1965,9 @@
         "cart_reminder_label": "Email me a reminder if I didn't finish my order (advertisement)",
         "cart_reminder_hint": "An email from Mehamakor with a link to the order. Your consent covers every business on the site, up to one email a week. You can cancel in any email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
+        "site_terms": "Under the <terms>Terms of Use</terms>",
+        "receipt_line": "The business gives you the receipt.",
+        "name_short": "Write a name with at least two letters.",
         "privacy_line": "For the order, your details go to the business and whoever hands it over. We keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
         "runs_out": {
@@ -1942,6 +2007,7 @@
       }
     },
     "card": {
+      "open_until": "Open till {time}",
       "contact": {
         "website": "Website",
         "facebook": "Facebook",
@@ -2018,9 +2084,10 @@
       "save_cta": "Save",
       "save_error": "Save failed. Please try again.",
       "card_free_above": "free over {amount}",
-      "card_delivery_sr": "Delivery",
       "product_discount": "Want to lower the price of one product?",
-      "product_discount_cta": "To your products"
+      "product_discount_cta": "To your products",
+      "card_minimum": "minimum {amount}",
+      "card_delivery_sr": "Delivery"
     },
     "extra_hours": {
       "heading": "More hours",
@@ -2252,7 +2319,7 @@
       "days_left": "{days, plural, one {1 day left} other {# days left}}",
       "joins_closed": "Joining is closed",
       "expired": "Expired",
-      "cta_funded_details": "Details",
+      "cta_funded_details": "Group details",
       "cta_join": "I want to join!",
       "pickup_when": "Pickup: {when}"
     },
@@ -3351,7 +3418,7 @@
         "error": "We could not send the invite. Try again.",
         "detach": {
           "button": "Detach owner",
-          "explain": "{name}'s account stays as a regular account, and all of its sessions are signed out. The business stays live with all its content, and you can then invite the new owner. We'll email {email} about it.",
+          "explain": "{name}'s account stays as a regular account, and all of its sessions are signed out. The business page stays as it is, with all its content, and you can then invite the new owner to run it. Ordering goes off until they switch it on; orders already received stay. These are removed and can't be restored: the payment link, the staff, everyone who gets a copy of each order and the connected product sheet. We'll email {email} about it.",
           "confirm_label": "To confirm, type the business name: {business}",
           "confirm": "Detach",
           "confirming": "Detaching…",
@@ -3502,7 +3569,6 @@
         "heading": "Add a badge from a certificate",
         "badge_label": "Which badge to add",
         "badge_placeholder": "Choose a badge",
-        "group_kashrut": "Kashrut",
         "group_certificates": "Organic and olive oil",
         "cert_label": "The certificate photo the business sent",
         "expires_label": "The expiry date printed on the certificate",
@@ -3558,6 +3624,7 @@
         "load_error": "We couldn't load the settings."
       },
       "identity_matches": {
+        "unsaved": "This page has unsaved changes. Save them before you merge.",
         "title": "Pages that look like this business",
         "intro": "Other pages with the same phone, email, website, Instagram or Facebook. An unpublished page that has an owner can be merged into this one.",
         "check": "Check for similar pages",
@@ -4265,7 +4332,7 @@
         "title": "Send the email \"{kind}\" again?",
         "body": "The exact same email will be sent again to {recipient}.",
         "body_bounced": "The previous email bounced from this address. If the address is wrong, the new one won't arrive either.",
-        "submit": "Send"
+        "submit": "Resend"
       },
       "resent_toast": "The email was sent again",
       "kinds": {
@@ -4330,6 +4397,7 @@
         "order_ready": "Order ready",
         "order_closed": "Order closed",
         "order_no_show": "Order marked as a no-show",
+        "order_items_removed": "Part of an order sold out and was removed",
         "order_sample": "Sample order, to the business's extra address",
         "review_request": "Review request after an order",
         "order_repeat_skipped_business": "Repeat order skipped, to the business",
@@ -4647,6 +4715,10 @@
       "site_orders_open": "Still open",
       "site_orders_not_done": "Did not happen (declined, cancelled, customer did not come)",
       "site_orders_via_ai": "Of these, {count, plural, one {1 was} other {# were}} sent through an AI agent.",
+      "discounts_title": "Product discounts",
+      "discounts_hint": "Discounts shown on the site now, without the test businesses. One business can be in more than one row.",
+      "discounts_empty": "No business has a product discount right now.",
+      "discounts_total": "{count, plural, one {1 business} other {# businesses}} of {all} on the site",
       "agent_usage_hint": "How many requests AI agents like Claude and ChatGPT sent the site in the last 30 days: a search, opening a business page or pricing an order. Our own team's questions count too, except the admin tools.",
       "agent_usage_empty": "No AI agent asked the site anything in the last 30 days.",
       "agent_usage_total": "{count, plural, one {1 question} other {# questions}}, on {days, plural, one {1 day} other {# days}} out of 30",
@@ -5245,7 +5317,6 @@
       "when_weekend": "This weekend",
       "sheet_when": "When?",
       "submit_experience": "Add experience",
-      "view_mode_label": "View mode",
       "view_list": "List",
       "view_calendar": "Calendar",
       "loading_events": "Loading events…",
@@ -5266,6 +5337,12 @@
         "login": "Already registered? Sign in"
       },
       "no_results_title": "No results found",
+      "calendar_feed": {
+        "title_city": "Events in {city}, in your calendar",
+        "title_all": "Events in your calendar",
+        "body": "A new event shows up in your calendar by itself. No sign-up, no email.",
+        "google_note": "For Google, add it on a computer; it then shows on your phone too."
+      },
       "no_events_in_city": "No events in {city} right now",
       "no_experiences_in_city": "No experiences in {city} right now",
       "no_results_cta": "Clear filters",
@@ -5457,6 +5534,7 @@
       "sessions_remove": "Remove this date",
       "sessions_max": "You can add up to 12 upcoming dates.",
       "sessions_remove_confirm": "{count, plural, one {One person is signed up for this date. Removing it cancels the sign-up, and they will get an email.} other {# people are signed up for this date. Removing it cancels their sign-ups, and they will get an email.}}",
+      "sessions_remove_all_confirm": "{count, plural, one {Saving removes the previous dates and cancels the sign-up of one person. They will get an email.} other {Saving removes the previous dates and cancels the sign-ups of # people. They will get an email.}}",
       "cancel": "Cancel",
       "submitting": "Submitting…",
       "cannot_publish": "Cannot publish",
@@ -5654,7 +5732,7 @@
         "email_placeholder": "you@example.com",
         "message_label": "How can we help?",
         "message_placeholder": "Tell us what you'd like to talk about…",
-        "submit": "Send",
+        "submit": "Send message",
         "submit_loading": "Sending…",
         "success_toast": "Thanks! We'll get back to you within 3 business days",
         "email_direct": "Or reach us directly by email:"
@@ -5701,7 +5779,7 @@
       "title": "Update details",
       "placeholder": "What's inaccurate? Hours, phone, address. Every detail helps",
       "email_label": "Email for a reply (optional)",
-      "submit": "Send",
+      "submit": "Send update",
       "submit_loading": "Sending…",
       "close": "Close",
       "toasts": {
@@ -5952,6 +6030,7 @@
     "filters": {
       "city_chip": "In my city",
       "category_all": "All categories",
+      "category_all_short": "All",
       "category_label": "Category",
       "filter_label": "Filters",
       "clear_all": "Clear all"
@@ -6053,6 +6132,7 @@
       "reason_other": "Something else",
       "details_label": "More details (optional)",
       "details_required": "Tell us briefly what's wrong",
+      "submit": "Send report",
       "success_toast": "Thanks, we got your report and will check it within 3 business days."
     },
     "section_heading": "What customers say",
@@ -6201,7 +6281,7 @@
       "order": "A problem with an order"
     },
     "field_message_label": "How can we help?",
-    "submit": "Send",
+    "submit": "Send message",
     "submit_loading": "Sending…",
     "open_mail_fallback": "Open email directly →",
     "error_default": "The form failed to send. You can email us directly.",
@@ -7264,7 +7344,7 @@
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
           "cloudinary": "<b>Cloudinary</b>: an image storage service. We use it to store and process images uploaded to the site.",
-          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. It stores copies of images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
+          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. For us it stores profile photos, photos of business owners, photos attached to reviews and order requests, and screenshots of messages. It also stores copies of the other images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
           "google": "<b>Google</b>: Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b>: address search when no other provider is available, and the site's maps when our own background does not load. In that case your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, experience and event listings, reviews and replies to them, and the photos attached to reviews), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu, price list or catalogue a business uploads: to read its products and prices; (5) what is written, pasted or attached in the helper tools in the business dashboard and in the pricing calculator, and what those tools read in order to answer the business: its page details, reviews of it without the reviewer's name, and order details (what was ordered, when, the total and the delivery city) without the customer's name, phone, address or notes: to fill in forms, suggest wording and answer. If a customer's message was pasted or attached there, it is sent too. The same goes for what we paste or attach when we prepare a page for a business; (6) a review a business asks us to suggest a reply to; (7) a photo of a certificate a business uploads, such as a kashrut certificate, or of a kashrut stamp on a package: to read what is printed on it; (8) search words that found no results: to find related words. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
@@ -7856,7 +7936,11 @@
         "s1": "Example: a jar of jam",
         "s2": "A jar of jam: ingredients ₪9, jar and label ₪4, and 15 minutes of work at ₪60 an hour, which is ₪15. Together ₪28. With 25% for fixed costs and profit, the price is ₪35.",
         "s3": "Your price came out higher than others'?",
-        "s4": "Don't lower it right away. Say in your shop what makes your product different: where the ingredients come from, how you make it and how long it takes. For a box, list what's inside and how much of each. And a price change goes down easily when you tell regular customers ahead of time."
+        "s4": "Don't lower it right away. Say in your shop what makes your product different: where the ingredients come from, how you make it and how long it takes. For a box, list what's inside and how much of each. And a price change goes down easily when you tell regular customers ahead of time.",
+        "s5": "Which product goes first?",
+        "s6": "Start the list with the products you most want people to see. Change the order with the «Order and groups» button, in the products area.",
+        "s7": "Want to give a discount on a product?",
+        "s8": "When you edit a product, under «More details», choose «Add a discount» and pick one: a lower price until a date, several units for one price, or a percent off by quantity. If you filled in what a unit costs you, you'll see there how much you earn after the discount."
       }
     },
     "getting_found": {
@@ -9778,6 +9862,7 @@
         "action_activate": "Reactivate",
         "action_delete": "Delete",
         "toast_deleted": "Event deleted",
+        "toast_updated": "Event updated",
         "action_error": "Action failed. Please try again.",
         "badge_past": "Ended",
         "action_duplicate": "Duplicate",
@@ -10120,6 +10205,7 @@
           "no_show": "The customer did not come",
           "cancel": "Cancel the order",
           "send": "Send",
+          "send_proposal": "Send proposal",
           "final_price": "Final price after weighing",
           "final_price_range": "Final price",
           "final_price_help": "Up to {max} ₪ for the products, the amount the customer saw. For a higher amount, propose a change.",
@@ -10146,14 +10232,15 @@
           "cancel_note": "Note to the customer (optional)",
           "no_show_title": "The customer didn't come?",
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
-          "no_show_contest": "If the customer tells us they came, this time won't count.",
+          "no_show_contest": "If the customer tells us this is a mistake, this time won't count.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
           "undo_no_show": "Undo «The customer did not come»",
           "failed": "That did not work. Please try again.",
           "price": "Send a price",
           "price_title": "Send the customer a price",
-          "price_total": "Price, without delivery",
+          "price_total": "Price",
+          "price_total_delivery": "Price, delivery included",
           "price_note": "What the price includes",
           "price_needed": "Enter a price"
         },
@@ -10232,6 +10319,7 @@
           "marked": "{name} is now marked «sold out» on the site. When it is back in stock, mark it available again in the products list.",
           "not_marked": "{name} can still be ordered on the site. The business owner can mark it «sold out» in the products list.",
           "tell_title": "{count, plural, one {An order you already confirmed changed. Let the customer know on WhatsApp:} other {Orders you already confirmed changed. Let the customers know on WhatsApp:}}",
+          "emailed": "{count, plural, one {One customer also gets an email from the site about it.} other {# customers also get an email from the site about it.}}",
           "tell_link": "WhatsApp {name}",
           "tell_text": "Hi {name}, sorry, {product} has sold out, so we removed it from your order for {day}. The new total to pay: {total} ₪. If you would like something else instead, write to us."
         },
@@ -10316,8 +10404,6 @@
           "link_label": "Your private link",
           "copy": "Copy the calendar link",
           "copied": "Link copied. In Google Calendar choose «Add calendar», then «From URL», and paste it there.",
-          "google": "Add to Google Calendar",
-          "iphone": "Add to iPhone calendar",
           "private_note": "Anyone with the link can see your orders, so don't share it. Add it to your calendar now: once you leave this page we can't show it again, but you can make a new one.",
           "active": "You have a live calendar link. Lost it, or shared it by mistake? Make a new one and add it to your calendar; the old one stops working. «Stop the link» deletes no orders, it only stops the updates.",
           "remake": "Make a new link",
@@ -10599,6 +10685,7 @@
         "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
         "arrival_unanswered": "No answer yet to the WhatsApp reminder",
         "buyer_says_came": "The customer wrote that they came. If the no-show mark was a mistake, you can undo it.",
+        "buyer_says_came_delivery": "The customer says the no-show mark is wrong. If you marked it by mistake, you can undo it.",
         "thanked": "Thank-you received",
         "calendar": {
           "mode_label": "How to show the orders",
@@ -11076,7 +11163,6 @@
       "avatar_hint_none": "Tap the circle to add a photo",
       "saved_msg": "Details saved",
       "save_error_fallback": "We couldn't save. Please try again.",
-      "upload_type_error": "Only image files allowed: JPG, PNG, WEBP, GIF",
       "upload_size_error": "File too large. 4MB maximum",
       "avatar_uploaded_msg": "Profile photo updated",
       "avatar_upload_error_fallback": "Upload error. Please try again",
@@ -11219,6 +11305,7 @@
         "no_allergens_label": "The product has none of the 15 main allergens",
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
+        "cost_by_option": "Each option has its own cost. Fill it in next to the price, in the options list above.",
         "cost_heading": "What one unit costs you",
         "cost_help": "Customers don't see the cost. It shows you what you earned from orders, before rent and taxes.",
         "cost_materials_label": "Ingredients and packaging, or what you paid for it",
@@ -11595,7 +11682,6 @@
         "not_eligible": "A discount needs a fixed price for the product, or for each of its options",
         "one_price": "Only when the product's options have no prices of their own",
         "size_after": "{name}: {after} instead of {before}",
-        "size_cost": "What is left for you can't be counted: you filled in one cost for all the options",
         "goal_time": "A lower price for a limited time",
         "goal_more": "Encourage buying more units",
         "sale_label": "Sale price",
@@ -11613,8 +11699,16 @@
         "nothing_left": "At this price you make no profit: it equals the cost of a unit",
         "loss": "At this price you lose {amount} on every unit",
         "no_cost": "To see how much is left for you after the discount, fill in what one unit costs you",
+        "no_cost_options": "To see what you earn on each option, fill in what it costs you and save the options",
         "add_cost": "Fill in the cost",
-        "price_edited": "You changed the price or its unit. To add a discount, save the product first"
+        "price_edited": "You changed the price or its unit. To add a discount, save the product first",
+        "share": {
+          "open": "A ready message for customers",
+          "sale": "{product} for {price} instead of {regular}, until {date}",
+          "sale_percent": "{product} at {percent}% off, until {date}",
+          "set": "{product}: {qty, plural, one {one unit} other {# units}} for {price}",
+          "link": "At {business}'s shop: {url}"
+        }
       }
     },
     "locations": {
@@ -11651,6 +11745,7 @@
         "address_confirmed": "Location found: {location}",
         "address_unresolved": "We couldn't find this address. You can save it as is, or enter the exact location below (required for surprise bags).",
         "address_unresolved_map": "We couldn't find this address. You can save it as is, or mark the exact location on the map (required for surprise bags).",
+        "address_town_moved": "The town changed. To update the pin, choose an address from the list.",
         "address_pin_adjusted": "Location adjusted manually on the map",
         "address_pin_drag_hint": "You can drag the pin to fine-tune the location",
         "place_hint_exact": "Your shop shows the town, and the map shows the exact location. On a surprise bag, customers also see the full address.",
@@ -11928,12 +12023,13 @@
     "button": "Filters",
     "sheet": {
       "title": "Filters",
+      "title_with_sort": "Filters & sort",
       "close_aria": "Close filters",
       "group_diet": "Diet",
       "group_cuisine": "Cuisine style",
       "info_aria": "About {label}",
       "diet_scope": "Businesses that have such products in their catalog",
-      "group_quality": "Source & quality",
+      "group_quality": "Price & quality",
       "group_when": "When?",
       "group_service": "Ordering and pickup",
       "apply": "{count, plural, one {Show # business} other {Show # businesses}}",
@@ -11944,7 +12040,10 @@
       "apply_bags": "{count, plural, one {Show 1 bag} other {Show # bags}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses",
-      "group_supervisor": "Who supervises"
+      "group_supervisor": "Supervised by a badatz or a rabbi",
+      "group_kashrut": "Kashrut",
+      "group_allergens": "Allergens",
+      "allergen_note": "At least one product without the allergen, not necessarily all of them. Based on what the business says, so check with them."
     }
   },
   "whats_this": {
@@ -13112,6 +13211,38 @@
     "no_added_sugar": {
       "label": "No added sugar",
       "subtext": "Businesses with no-added-sugar products in their catalog"
+    },
+    "well_rated": {
+      "label": "Rated 4 and up",
+      "subtext": "Average of at least 3 reviews"
+    },
+    "price_30": {
+      "label": "A product up to ₪30",
+      "subtext": "By the price per item or per kilo"
+    },
+    "price_50": {
+      "label": "A product up to ₪50"
+    },
+    "no_peanuts": {
+      "label": "No peanuts"
+    },
+    "no_tree_nuts": {
+      "label": "No nuts"
+    },
+    "no_sesame": {
+      "label": "No sesame"
+    },
+    "no_eggs": {
+      "label": "No eggs"
+    },
+    "no_milk": {
+      "label": "No milk"
+    },
+    "no_soy": {
+      "label": "No soy"
+    },
+    "no_fish": {
+      "label": "No fish"
     }
   },
   "map_category_chips": {
@@ -13508,7 +13639,6 @@
     "sending_code": "Sending…",
     "code_sent": "We sent a code. Not there? Check your spam folder.",
     "code_label": "Verification code",
-    "code_required": "Request a verification code and enter it.",
     "password_label": "New password",
     "password_placeholder": "New password",
     "submit": "Approve and go to the dashboard",
@@ -13995,6 +14125,10 @@
       "private": "The business does not see your answer.",
       "private_no_show": "The business will see that you wrote you came.",
       "said_no_show": "We noted that you came, and the business sees it. This order won't stop you from ordering on the site.",
+      "ask_no_show_delivery": "Did you receive the order? You can tell Mehamakor:",
+      "pick_came_delivery": "I was at the address, but didn't receive the order",
+      "private_no_show_delivery": "The business will see your answer.",
+      "said_no_show_delivery": "We noted your answer, and the business sees it. This order won't stop you from ordering on the site.",
       "said_received": "Thank you, we noted that you received the order.",
       "said_not_received": "We noted that you didn't receive the order. To find out what happened, you can contact the business.",
       "said_paid_more": "We noted that you paid more than the order's total. To find out why, you can contact the business.",
@@ -14007,7 +14141,7 @@
     "cancel_go": "Cancel order",
     "change": "Change the order",
     "change_confirm": "Change the order?",
-    "change_body": "The order will be cancelled and the business will be told. The menu opens with the same items, and you pick the day, time and notes again.",
+    "change_body": "The order will be cancelled and the business will be told. The menu opens with the same items. You'll pick the time and write the notes again, and the previous time may be taken.",
     "change_go": "Cancel and fix",
     "change_no_storage": "We could not move the items, and the order was not cancelled. You can cancel it and order again.",
     "change_scope": "This is a weekly order. What should change?",
@@ -14022,8 +14156,11 @@
     "sent_custom": "Request sent, waiting for a price",
     "custom_guests": "{guests, plural, one {You asked for a custom order for one guest} other {You asked for a custom order for # guests}}",
     "custom_text": "What you asked for: {note}",
+    "my_contact": "Your details: {name}, phone ending in {digits}",
+    "my_note": "Your note: {note}",
     "custom_photo": "The example photo you sent",
     "line": "{qty} × {name}",
+    "removed_items": "Ran out at the business and was removed from the order:",
     "line_note": "Note: {note}",
     "line_storage": "Storage and shelf life: {text}",
     "back": "Back",
@@ -14072,7 +14209,9 @@
     "link_none_available": "The items from the link are not available right now",
     "change_added_all": "The order was cancelled and its items are in your cart. You can fix it and send it again",
     "change_added_some": "The order was cancelled. We added what can be ordered now. Not available right now: {names}",
-    "change_none_available": "The order was cancelled, and its items are not available right now"
+    "change_none_available": "The order was cancelled, and its items are not available right now",
+    "cart_repriced": "The price changed since your last visit: {names}.",
+    "cart_repriced_line": "{name} (now ₪{price})"
   },
   "product_variants": {
     "instead": "Was <was>{price}</was>",
@@ -14080,6 +14219,7 @@
     "from": "From ",
     "choose": "Choose",
     "chosen": "{count, plural, one {One chosen} other {# chosen}}",
+    "per_100ml": "per 100 ml",
     "list_title": "Options",
     "pick_hint": "Pick an option and add it",
     "editor_title": "Options (sizes or flavours)",
@@ -14099,6 +14239,12 @@
     "saved": "Options saved",
     "save_failed": "The options were not saved. Please try again.",
     "price_invalid": "The price must be a number from 1 to 10,000, for example 45",
+    "cost_label": "What it costs you",
+    "cost_hint": "Optional. Enter the cost per unit, your work included, and only you will see the profit.",
+    "cost_left": "Your profit after the cost: {left}",
+    "cost_nothing": "No profit: the price equals the cost",
+    "cost_loss": "You lose {amount} on each unit",
+    "cost_invalid": "The cost has to be a number between 0 and 10,000, for example 12.50",
     "multi_buy": "{qty} for {price}",
     "qty_discount": "{percent}% off {qty, plural, one {# unit} other {# units}} or more",
     "nudge_percent": "Add {count, plural, one {# more unit} other {# more units}} for {percent}% off this product",
@@ -14207,7 +14353,7 @@
       "declined": "Not accepted",
       "cancelled": "Cancelled",
       "expired": "No reply in time",
-      "no_show": "Not collected"
+      "no_show": "Not handed over"
     },
     "section_active": "Active",
     "section_past": "Past",
@@ -14327,6 +14473,7 @@
     },
     "typing": "Typing…",
     "input_label": "Question for the assistant",
+    "send": "Send",
     "input_placeholder": "Ask a question or tell me about your business",
     "new_chat": "New chat",
     "fallback": "I couldn't understand the question. Could you rephrase it?",
@@ -14695,11 +14842,11 @@
       "connect": {
         "title": "How to connect",
         "copy": "Copy the address:",
-        "item_claude": "Select <ui>Add custom connector</ui> and paste it. The screen didn't open? It is in Settings, under <ui>Connectors</ui>.",
-        "item_chatgpt_settings": "In Settings, open <ui>Apps & Connectors</ui> and turn on <ui>Developer mode</ui>.",
-        "item_chatgpt": "Create a new connector and paste it.",
         "item_antigravity": "Open <ui>Plugins</ui>, then <ui>Installed</ui> and <ui>MCP Servers</ui>. Choose <ui>Add MCP Server</ui>, then <ui>Custom</ui>, and paste.",
         "item_antigravity_auth": "Choose <ui>Authenticate</ui> next to the server.",
+        "item_claude": "On the page that opens, select <ui>Add</ui>, choose <ui>Add custom connector</ui> and paste the address. From there, follow the steps on the screen. The page didn't open? Go to <ui>Customize</ui>, then <ui>Connectors</ui>.",
+        "item_chatgpt_settings": "Connect on the ChatGPT website, not in the mobile app. The option isn't available on every account. Ordering and managing a shop work only on a ChatGPT business or organization account.",
+        "item_chatgpt": "On the <ui>Plugins</ui> page, select the plus button, choose <ui>Add custom MCP server</ui> and paste the address. Follow the steps on the screen up to <ui>Create as a plugin</ui>, then install the plugin you created.",
         "item_custom": "In Settings, add a <ui>custom connector</ui> and paste it.",
         "item_other": "In any other app, add a <code>streamable-http</code> server with this address.",
         "sign_in": "Sign in with your Mehamakor account and approve."
@@ -15503,5 +15650,10 @@
     "group_buy_order": "Group buy order",
     "rescue_bag": "Surprise bag",
     "product_order": "Product order"
+  },
+  "list_view": {
+    "group": "List view",
+    "two": "Two businesses in a row",
+    "large": "One business in a row"
   }
 }

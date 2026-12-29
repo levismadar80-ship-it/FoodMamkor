@@ -16,6 +16,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 import { redirect } from "@/i18n/navigation";
 import { resolveCategoryParams } from "@/lib/category-param";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -32,7 +33,7 @@ export const instant = false;
  * against the same /producers API without breaking SSR for crawlers.
  */
 
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 
 // MEH-1876: the second of two stacked cache layers. This number is NOT
 // independent — it composes with the backend's `_PUBLIC_CATALOG_CACHE`
@@ -222,7 +223,7 @@ export default async function ProducersIndexPage(props) {
       {/* data-route-loader: no footer until the list is in (globals.css). The
           placeholder is shorter than the list, so the footer sat on screen for
           a reader who had scrolled, and the cards pushed it away. */}
-      <Suspense fallback={<div data-route-loader=""><SkeletonProducerGrid count={8} /></div>}>
+      <Suspense fallback={<div data-route-loader=""><SkeletonProducerGrid followsView count={8} /></div>}>
         <ProducersClient
           initialItems={items}
           initialTotal={total}

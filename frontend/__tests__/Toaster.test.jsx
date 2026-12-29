@@ -9,7 +9,7 @@ import { render, screen, act } from "@testing-library/react";
 import Toaster from "@/components/Toaster";
 import { showToast } from "@/lib/toast";
 
-const DRAIN_MS = 5000;
+const DRAIN_MS = 9000; // past the longest toast (8 s, one with a button)
 
 beforeEach(() => {
   vi.useFakeTimers();

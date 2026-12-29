@@ -873,7 +873,14 @@ def check_bucket_size(size: int) -> None:
 @heartbeat("image-mirror-nightly", cron_monitor_config(SWEEP_CRON, timezone=SWEEP_TZ))
 def run_image_mirror_sweep() -> None:
     """Copy up to 400 missing images to R2, delete orphan copies, check size,
-    and keep the site's Cloudinary transformations allowed (MEH-4190)."""
+    and keep the site's Cloudinary transformations allowed (MEH-4190). First,
+    move the photos of people that are still on Cloudinary, and delete the ones
+    no row uses any more (MEH-4837)."""
+    from app.services.people_photos_cleanup import delete_unused_people_photos
+    from app.services.people_photos_move import move_people_photos
+
+    move_people_photos()
+    delete_unused_people_photos()
     sweep_missing()
     from app.services.cloudinary_strict import allow_site_transformations
 

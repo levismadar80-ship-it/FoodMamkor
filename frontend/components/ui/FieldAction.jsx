@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 /**
- * FieldAction — one field with its button inside it, in one white pill.
+ * FieldAction — one field with its button inside it, in one pill.
  *
  * Module:   FieldAction
  * Purpose:  A form that is one short field and one action on it (join by email,
@@ -13,7 +13,11 @@
  * Used by:  Footer.jsx (newsletter), OfferScopedSearch.jsx.
  * History:  MEH-4467 (Sapir 26/12/2026: the button as in Shopify's form).
  *
- * `onDark`: on the dark green footer, where a white ring marks focus.
+ * `onDark`: on the dark green footer. See-through with a thin light line, 46px
+ * high, with Button's `onDark` (cream; near-black in the dark theme). A white
+ * ring marks focus, and a gold one the button, whose own green ring is lost on
+ * the footer. The white pill it had was the loudest thing there (28/12/2026).
+ * Input and button stay 44px.
  *
  * `clear`: an X beside the button while the field has text (a search that opens
  * with the last words in it). It empties the field and leaves the cursor there.
@@ -23,6 +27,23 @@ import { forwardRef, useRef } from "react";
 import { X } from "@phosphor-icons/react";
 import Button from "./Button";
 import IconButton from "./IconButton";
+
+const LOOKS = {
+  light: {
+    box: "border border-control bg-surface-card p-1 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary",
+    input: "text-text placeholder:text-muted",
+    clear: "text-fg-muted hover:text-text",
+    button: "primary",
+    buttonFocus: "",
+  },
+  dark: {
+    box: "border border-green-100/80 focus-within:ring-2 focus-within:ring-white/70 focus-within:ring-offset-2 focus-within:ring-offset-primary-dark",
+    input: "text-background placeholder:text-green-100",
+    clear: "text-green-100 hover:text-white",
+    button: "onDark",
+    buttonFocus: "focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary-dark",
+  },
+};
 
 /**
  * @type {import("react").ForwardRefExoticComponent<{
@@ -39,18 +60,16 @@ const FieldAction = forwardRef(function FieldAction(
   ref,
 ) {
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const look = onDark
-    ? "bg-surface focus-within:ring-2 focus-within:ring-white/70 focus-within:ring-offset-2 focus-within:ring-offset-primary-dark"
-    : "border border-control bg-surface-card focus-within:border-primary focus-within:ring-1 focus-within:ring-primary";
+  const look = onDark ? LOOKS.dark : LOOKS.light;
   return (
-    <div ref={box} className={`flex items-center rounded-full p-1 ${look}`}>
+    <div ref={box} className={`flex items-center rounded-full ${look.box}`}>
       <label htmlFor={id} className="sr-only">{label}</label>
       {/* MEH-976: plaintext bidi: a Hebrew placeholder reads RTL, a typed address LTR. */}
       <input
         ref={ref}
         id={id}
         placeholder={placeholder}
-        className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base text-text outline-none [unicode-bidi:plaintext] placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+        className={`min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-base outline-none [unicode-bidi:plaintext] [&::-webkit-search-cancel-button]:hidden ${look.input}`}
         {...rest}
       />
       {clear && rest.value ? (
@@ -60,12 +79,12 @@ const FieldAction = forwardRef(function FieldAction(
             clear.onClear();
             box.current?.querySelector("input")?.focus();
           }}
-          className="me-2 shrink-0 rounded-full p-1 text-fg-muted hover:text-text"
+          className={`me-2 shrink-0 rounded-full p-1 ${look.clear}`}
         >
           <X size={16} aria-hidden="true" />
         </IconButton>
       ) : null}
-      <Button type="submit" size="sm" loading={loading} className="shrink-0">{action}</Button>
+      <Button type="submit" variant={look.button} size="sm" loading={loading} className={`shrink-0 ${look.buttonFocus}`}>{action}</Button>
     </div>
   );
 });

@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, Producer
 from app.sentry import capture_background_exception
+from app.services.buyer_language import Worded
 from app.services.group_buy_expiry import member_emails
 from app.services.group_buy_notifications import notify_pickup_reminder
 from app.services.group_buy_pickup_place import pickup_text
@@ -78,7 +79,7 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
         .with_for_update(of=GroupBuy, skip_locked=True)
         .all()
     )
-    outbox: list[tuple[str, str, str, str, str, bool]] = []
+    outbox: list[tuple[str, str, str, str, Worded, bool]] = []
     reminded = 0
     for gb in due:
         with one_row(db, "group_buy_pickup_reminder", str(gb.id)):

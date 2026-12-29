@@ -39,11 +39,12 @@ import { landingMetadata } from "@/lib/landing-listing";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
 import { categoryHref } from "@/lib/region-pages";
 import PageTitle from "@/components/ui/PageTitle";
+import { LISTING_PAGE_SIZE } from "@/lib/listing-page-size";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
 export const instant = false;
 
-const PER_PAGE = 24;
+const PER_PAGE = LISTING_PAGE_SIZE;
 
 /**
  * @param {string} what

@@ -20,9 +20,11 @@ import { useTranslations } from "next-intl";
 import { agorotFromInput, shekelsPlain } from "@/lib/product-orders"; // REUSES: the dashboard's one money-field reader
 import Input from "@/components/ui/Input";
 import CostCalculator from "@/components/dashboard/CostCalculator"; // MEH-4896: five questions in place
+import { agorotToShekels } from "@/lib/money";
 import { MARKET } from "@/lib/site-region";
+import SHARED from "@/lib/server-constants.json";
 
-const MAX_SHEKELS = 10_000; // = backend le=1_000_000 agorot, the same cap as a product's price
+const MAX_SHEKELS = agorotToShekels(SHARED.field_range.ProductCreate.cost_materials_agorot.max);
 
 /** Money string → agorot, null when blank, NaN when not an amount (lib/product-orders).
  * @param {unknown} raw */

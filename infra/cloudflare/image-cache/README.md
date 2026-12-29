@@ -17,6 +17,10 @@ the R2 bucket `mehamakor-images` (MEH-4190). The site builds the URLs in
   made and uploaded: `scripts/map-tiles/README.md`. Outside the drawn area: a
   plain land-coloured tile. A version whose `ready.txt` is not in the bucket:
   `404`, and the site shows OpenStreetMap's tiles.
+- `GET /people/[test/]<kind>/<20 hex>/<32 hex>.jpg`, kind one of `reviews`,
+  `avatars`, `owners`, `praise`, `orders`, `consent` (the first, `praise` and `orders` also as
+  `<32 hex>-320.jpg`): a photo of a person (MEH-4837, MEH-4839). The browser keeps it a
+  day. It is stored nowhere else, so a missing one is `404`, never a redirect.
 - Anything else: `404`. Only `GET` and `HEAD`.
 
 ## Deploy
@@ -29,5 +33,6 @@ Settings → Domains: `img.mehamakor.co.il`. Or, with wrangler and an API token:
 Check after a deploy: a key that exists → 200 `image/webp` (`image/jpeg` for
 `/og/w1200/…`, the link-preview copy, MEH-4190 14/12); a missing one →
 302 to `res.cloudinary.com`; `/tiles/v1/he/7/76/51.webp` → 200 `image/webp`
-once the packs are uploaded; `/dfzpscjks/image/upload/...` (the old proxy
+once the packs are uploaded; a `/people/…` address that does not exist → 404
+with no `Location`; `/dfzpscjks/image/upload/...` (the old proxy
 path) → 404.

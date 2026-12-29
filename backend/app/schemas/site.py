@@ -224,6 +224,27 @@ class ProductCardOut(BaseModel):
     in_stock: bool = True
 
 
+class CardProductOut(BaseModel):
+    """A product shown on a photo of its business's large card. The price
+    fields are the product row's, so the card words a price as the page does."""
+
+    name: str
+    image_url: str
+    price_min: Decimal | None = None
+    price_max: Decimal | None = None
+    price_unit: str | None = None
+    variants: list[ProductVariantOut] = []
+
+    model_config = {"from_attributes": True}
+
+
+class CardProductsOut(BaseModel):
+    """The products of one business's large card (GET /search/card-products)."""
+
+    producer_id: UUID
+    products: list[CardProductOut]
+
+
 class CategoryHit(BaseModel):
     id: int
     name: str
@@ -397,6 +418,12 @@ class ChatResponse(BaseModel):
 class StatsOut(BaseModel):
     producers_count: int
     categories_count: int
+
+
+class OpportunitiesTabOut(BaseModel):
+    """Whether «הזדמנויות» is in the phone's bottom bar (GET /opportunities-tab)."""
+
+    shown: bool
 
 
 class NewsletterIn(BaseModel):

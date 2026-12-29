@@ -16,6 +16,7 @@ History:  MEH-2109 (agent readiness, Sapir 10/12/2026).
 from __future__ import annotations
 
 import json
+import math
 from http import HTTPStatus
 from typing import Any
 
@@ -118,10 +119,31 @@ async def http_error(request: Request, exc: Exception) -> Response:
     return as_problem(request, await http_exception_handler(request, exc))
 
 
+def _printable(value: Any) -> Any:
+    """`NaN` and `1e999` as text. Python reads them from a JSON body, and the
+    refusal quotes what was sent: JSON cannot write them, so it was a 500
+    (Refs MEH-4467)."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {key: _printable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_printable(item) for item in value]
+    return value
+
+
 async def validation_error(request: Request, exc: Exception) -> Response:
     assert isinstance(exc, RequestValidationError)
     # MEH-4443: Pydantic's own checks answer in English; the site prints `msg`.
-    hebrew = RequestValidationError(in_hebrew(exc.errors()), body=exc.body)
+    hebrew = RequestValidationError(
+        [
+            error | {"input": _printable(error.get("input"))}
+            if "input" in error
+            else error
+            for error in in_hebrew(exc.errors())
+        ],
+        body=exc.body,
+    )
     return as_problem(
         request, await request_validation_exception_handler(request, hebrew)
     )

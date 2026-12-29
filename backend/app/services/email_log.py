@@ -36,6 +36,7 @@ from app.sentry import capture_background_exception
 from app.services.email_day_warning import warn_if_near_limit
 from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
+from app.utils.pasted_text import search_text
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = logging.getLogger(__name__)
@@ -116,6 +117,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_ready": False,
     "order_closed": True,
     "order_no_show": True,
+    "order_items_removed": True,
     "order_sample": False,
     "review_request": False,
     "order_repeat_skipped_business": True,
@@ -403,8 +405,9 @@ def list_emails(  # noqa: PLR0913 — one argument per query parameter
     """The log, newest first; `before` + `before_id` are the last row's
     (created_at, id), the keyset cursor of GET /admin/audit-log."""
     query = db.query(EmailLog)
-    if q and q.strip():
-        query = query.filter(_matching(q.strip()))
+    text = search_text(q)
+    if text:
+        query = query.filter(_matching(text))
     if problems_only:
         reported = select(EmailEvent.resend_email_id).where(
             EmailEvent.event_type.in_(_PROBLEM_EVENTS),

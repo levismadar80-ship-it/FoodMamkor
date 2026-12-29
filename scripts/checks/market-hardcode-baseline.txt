@@ -38,7 +38,7 @@
 1	site-domain	backend/app/services/mcp_owner_tools.py
 1	site-domain	backend/app/services/mcp_protocol.py
 1	site-domain	backend/app/services/onboarding_followup.py
-2	currency-sign	backend/app/services/prepay_copy.py
+1	currency-sign	backend/app/services/prepay_copy.py
 1	currency-sign	backend/app/services/prepay_refunds.py
 2	phone-code	backend/app/services/producer_duplicates.py
 1	tz	backend/app/services/producer_listing.py
@@ -49,7 +49,7 @@
 1	currency-sign	backend/app/services/product_order_delivery.py
 1	phone-code	backend/app/services/product_order_views.py
 1	currency-sign	backend/app/services/rescue_business_emails.py
-2	currency-sign	backend/app/services/rescue_emails.py
+1	currency-sign	backend/app/services/rescue_emails.py
 1	currency-sign	backend/app/services/rescue_items.py
 1	tz	backend/app/services/rescue_reminders.py
 2	site-domain	backend/app/services/submission_confirmation.py
@@ -86,7 +86,6 @@
 1	currency-sign	frontend/components/EventEntryRow.jsx
 1	phone-code	frontend/components/GuideHelpLine.jsx
 1	tz	frontend/components/HomeWhatsOn.jsx
-1	currency-sign	frontend/components/MenuReviewRow.jsx
 1	currency-sign	frontend/components/OfferBadge.jsx
 2	currency-sign	frontend/components/PricingCalculator.jsx
 1	currency-sign	frontend/components/ProductPrice.jsx

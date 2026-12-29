@@ -33,7 +33,6 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail
 from app.constants import PICKUP_CODE_DIGITS  # MEH-4443
-from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.models.models import (
     RESCUE_MAX_QTY_PER_ORDER,
     Producer,
@@ -44,14 +43,17 @@ from app.models.models import (
     RescueTypicalItems,
     User,
 )
+from app.schemas.payment_link import reservation_timing  # MEH-3897
 from app.schemas.rescue import (
     RescueOfferCreate,
     RescueOrderCreate,
     RescueReviewCreate,
     RescueTypicalItemsIn,
 )
-from app.services import billing_ledger  # MEH-3179
-from app.services import own_business  # MEH-3691
+from app.services import (
+    billing_ledger,  # MEH-3179
+    own_business,  # MEH-3691
+)
 from app.services.capabilities import orders_stopped  # MEH-3180
 from app.services.rescue_emails import israel_date, israel_hhmm
 from app.services.rescue_items import (  # MEH-4421
@@ -123,7 +125,9 @@ def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
     """MEH-4461: the hand-over alone also lets the business's active order
     staff in (`order_access.may_hand_over`). Every other write on a bag keeps
     `require_offer_owner`, which also gives the refusal here its 403."""
-    from app.services.order_access import may_hand_over  # noqa: PLC0415 — router-level import cycle
+    from app.services.order_access import (
+        may_hand_over,  # noqa: PLC0415 — router-level import cycle
+    )
 
     location = offer.location
     if location and may_hand_over(db, user, location.producer_id, location.id):
@@ -250,15 +254,17 @@ def lock_offer_publishing(db: Session) -> None:
     )
 
 
-def publish_offer(
+def publish_offer(  # noqa: PLR0913 — the save, its rules, its dry run
     db: Session,
     *,
     user: User,
     body: RescueOfferCreate,
     today: date,
     in_pilot: Callable[[str | None], bool],
+    dry_run: bool = False,
 ) -> tuple[RescueOffer, Producer]:
-    """Validate and insert today's bags at one pickup point; commits.
+    """Validate and insert today's bags at one pickup point; commits, unless
+    `dry_run` (services/mcp_confirm_token.py: the caller rolls back).
 
     Returns the producer too, for the router's new-bag alert."""
     if not user.producer_id:
@@ -332,6 +338,9 @@ def publish_offer(
         **item,
     )
     db.add(offer)
+    if dry_run:
+        db.flush()
+        return offer, producer
     db.commit()
     db.refresh(offer)
     return offer, producer

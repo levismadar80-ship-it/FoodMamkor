@@ -37,7 +37,7 @@ import { loadAcceptedOrders } from "@/lib/product-orders";
 import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
 import { useAuth } from "@/lib/auth-context";
 import { handoverListOf } from "@/lib/order-handover";
-import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
+import { dayGroupScope, dayPlace, dayPlaceQuery, filterToGroup, groupDay, onlyPlace, orderDays, packLinesOf, placeCount } from "@/lib/order-day";
 import useIsraelToday from "@/lib/use-israel-today";
 import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
@@ -134,7 +134,9 @@ export default function DaySheetClient() {
   // MEH-4232: one list can be sent to whoever hands it over. The owner only:
   // the link opens buyers' details without an account, and the route refuses staff.
   const { user } = useAuth();
-  const handover = groups && groups.count > 0 && user?.role === "producer" ? handoverListOf(day, scope) : null;
+  // MEH-4467: a day with one place hands that place's list over as it is.
+  const listScope = !filtered && whole ? onlyPlace(whole) : scope;
+  const handover = groups && groups.count > 0 && listScope && user?.role === "producer" ? handoverListOf(day, listScope) : null;
   const hasWork = Boolean(groups && (groups.count > 0 || withTools));
   return (
     <div className={`${TEMPLATE_WIDTH.day} mx-auto px-4 py-10 print:p-0 space-y-4`} data-testid="order-day-page">

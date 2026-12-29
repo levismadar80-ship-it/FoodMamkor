@@ -7,7 +7,7 @@ Purpose:  The tools of the owner MCP server (/api/mcp/owner): what an AI app
           (04/12); the page tools are in services/mcp_owner_page.py (08/12);
           the ordering settings in services/mcp_owner_order_settings.py and
           the page texts and product removal in services/mcp_owner_profile.py
-          (13/12).
+          (13/12); the discounts in services/mcp_owner_discounts.py (27/12).
 Touches:  reads the connected producer row.
 Does NOT: check the token or the owner (services/oauth_server.owner_session_for_token,
           on every request before any tool runs), or speak JSON-RPC
@@ -47,6 +47,7 @@ from app.services.mcp_owner_page_content import (
     PAGE_CONTENT_TOOLS,
 )
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
+from app.services.mcp_owner_discounts import DISCOUNT_HANDLERS, DISCOUNT_TOOLS
 from app.services.mcp_owner_schedule import SCHEDULE_HANDLERS, SCHEDULE_TOOLS
 from app.services.mcp_owner_sections import SECTION_HANDLERS, SECTION_TOOLS
 from app.services.mcp_owner_events import EVENT_HANDLERS, EVENT_TOOLS
@@ -146,6 +147,7 @@ TOOLS = [
     *PAGE_TOOLS,
     *PAGE_WRITE_TOOLS,
     *PROFILE_TOOLS,
+    *DISCOUNT_TOOLS,
     *PRODUCT_SETUP_TOOLS,
     *PAGE_CONTENT_TOOLS,
     *SECTION_TOOLS,
@@ -179,6 +181,7 @@ OWNER_SERVER = McpServer(
             **PAGE_WRITE_HANDLERS,
             **PROFILE_HANDLERS,
             **PRODUCT_SETUP_HANDLERS,
+            **DISCOUNT_HANDLERS,
             **PAGE_CONTENT_HANDLERS,
             **SECTION_HANDLERS,
             **SCHEDULE_HANDLERS,

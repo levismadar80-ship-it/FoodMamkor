@@ -34,9 +34,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import SHARED from "@/lib/server-constants.json";
 
-// Mirrors routers/google_rating.py MIN_REVIEWS and ProducerForm.jsx.
-const GOOGLE_MIN_REVIEWS = 10;
+// routers/google_rating.py MIN_REVIEWS, as in ProducerForm.jsx.
+const GOOGLE_MIN_REVIEWS = SHARED.google_min_reviews;
 // A Google place_id: "ChI…" plus base64url characters (normalize_google_place_id
 // on the server is the real gate; this only decides search vs. save).
 const PLACE_ID_RE = /^ChI[A-Za-z0-9_-]{10,}$/;

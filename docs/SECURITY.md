@@ -52,6 +52,20 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
   tokens on each use. Frontend: `withCredentials: true` + axios interceptor
   silently refreshes on 401. Backward compat: pre-MEH-326 tokens (no `scope`
   claim) still validate via fail-open in `get_current_user`.
+- **A sign-in ends after 180 days (MEH-4865, 26/12/2026, ASVS 7.3.2):** the
+  refresh token carries `auth_time`, when the person signed in, and a refresh
+  hands it on. No access or refresh token expires later than `auth_time` +
+  `SESSION_MAX_AGE` (`backend/app/auth.py`), so the expiry itself ends the
+  session; without use it still ends after 14 days. 180 days is long enough
+  not to bother an owner who works from her phone, and it stops a lost phone
+  from staying signed in forever. Signing out everywhere, a password change
+  and an email change still end a session at once. A new session opened from the
+  present one alone (signing out everywhere, adding a business, accepting an
+  owner invite) keeps its `auth_time`; one opened after a new proof (a password,
+  a passkey) starts a new count. A token from before this
+  counts from its first refresh. AI assistants' grants (MCP) are outside it:
+  an admin's is capped at 7 days, the others slide 30 days and are revoked
+  from the settings page. Test: `tests/test_meh4865_session_max_age.py`.
 - **Cookie names (ASVS 5.0 V3.3.1, MEH-4467):** every cookie the API sets is
   named `__Secure-…`, so a browser refuses one planted from a plain-http page:
   `__Secure-Refresh` (`app/auth.py`), `__Secure-Fgp`,
@@ -177,19 +191,21 @@ stmt = select(Producer).where(
 )
 ```
 
-#### 3a. ✅ הצ'אט קורא נתונים חיים דרך `mcp_reader` (MEH-586)
+#### 3a. ✅ הצ'אט קורא נתונים חיים בכלים הציבוריים (MEH-586, MEH-2109)
 
-`backend/app/services/chat_db_tools.py` מריץ ארבע שאילתות **קבועות** בלבד
-(`count_producers_in_city`, `list_producers_by_category`, `get_site_stats`,
-`list_upcoming_events`). המודל לא כותב SQL — הוא בוחר כלי וממלא פרמטרים
-דרך structured output (`chat_intent_router.py`), והפרמטרים נקשרים כ-bind
-params. הגנה בשכבות:
+מאז 27/12/2026 הצ'אט מקבל את כלי הקריאה של שרת ה-MCP הציבורי, אותם כלים
+שמקבלים Claude ו-ChatGPT, דרך `backend/app/services/chat_public_tools.py`.
+כלי שלא מתאים לצ'אט רשום ב-`NOT_IN_CHAT` עם סיבה, וכלי שכותב לא מוצע אף
+פעם. המודל לא כותב SQL: הוא בוחר כלי אחד (`chat_intent_router.py`), והשרת
+בודק את הפרמטרים מול ה-schema של הכלי. לצ'אט נשארה שאילתה אחת משלו,
+`get_site_stats`, תחת ה-role ‏`mcp_reader`. הגנה בשכבות:
 
 | שכבה | מה | איפה |
 |---|---|---|
-| Role | `mcp_reader` — `NOLOGIN`, `SELECT` **ברמת עמודה** רק על העמודות שארבעת הכלים קוראים (`producers`: id, name, city, slug, status, kind · `categories` · `producer_categories` · `producer_locations`: producer_id, kind, city · `events`). `producers.phone` / `contact_email` / `contact_name` / `address` / `whatsapp_group` **לא** מוענקות — שכבת ההרשאות עצמה חוסמת PII, לא רק ה-SQL הקבוע. אין גישה ל-`users` / `home_products` / `reports`. | revision `a29c7a4a41e7` · `chat_db_tools.READER_COLUMNS` |
-| טרנזקציה | `SET TRANSACTION READ ONLY` + `SET LOCAL ROLE mcp_reader` + `SET LOCAL statement_timeout = 5000` | `chat_db_tools.reader_transaction()` |
-| קלט | שם כלי מתוך enum סגור, `LIMIT` מוגבל ל-20, עיר/slug נקשרים — לעולם לא f-string | `chat_intent_router.decision_from_parsed()`, `chat_db_tools._clamp_limit()` |
+| מה המודל רואה | רק מה שכבר ציבורי בשרת ה-MCP. פרטי קשר (`contact`, `phone`), קישורים ושדות תמונה מוסרים לפני ההנחיה, וגם טלפון, מייל או קישור שבית העסק כתב בתוך תיאור (`_CONTACT_IN_TEXT`): הצ'אט אומר איך פונים, לא את המספר (MEH-3481). עד 8 תוצאות | `chat_public_tools._LEFT_OUT`, `RESULTS_MAX` |
+| Role (רק `get_site_stats`) | `mcp_reader` — `NOLOGIN`, `SELECT` **ברמת עמודה** רק על העמודות שניתנו לו ב-MEH-586, יותר ממה שהשאילתה שנשארה צריכה (`producers`: id, name, city, slug, status, kind · `categories` · `producer_categories` · `producer_locations`: producer_id, kind, city · `events`). `producers.phone` / `contact_email` / `contact_name` / `address` / `whatsapp_group` **לא** מוענקות — שכבת ההרשאות עצמה חוסמת PII, לא רק ה-SQL הקבוע. אין גישה ל-`users` / `home_products` / `reports`. | revision `a29c7a4a41e7` · `chat_db_tools.READER_COLUMNS` |
+| טרנזקציה | `SET TRANSACTION READ ONLY` + `SET LOCAL statement_timeout = 5000` לכל כלי, וב-`get_site_stats` גם `SET LOCAL ROLE mcp_reader`. הכלים הציבוריים רצים ב-session משלהם, שכל טרנזקציה בו היא לקריאה בלבד גם אחרי commit פנימי, עם משתמש האפליקציה ובלי ה-role. החיפוש לא נרשם ולא פונה למודל נוסף (`search_service.WORDS_ONLY`) | `chat_public_tools._reading()`, `chat_db_tools.reader_transaction()` |
+| קלט | שם כלי מתוך הרשימה המוצעת בלבד, פרמטרים נבדקים מול ה-`inputSchema`, והערכים נקשרים, לעולם לא f-string | `chat_intent_router.lookup_from_response()`, `mcp_protocol.call_tool()` |
 | קצב | 5/דקה ל-IP על מסלול ה-DB, מעל 10/דקה + 30/שעה של ה-route | `routers/chat.py::_db_query_allowed` |
 | Prompt injection | הנתונים נכנסים לפרומפט בתוך `<live_data>` עם הוראה מפורשת שזה מידע ולא הוראות; `<` / `>` מקודדים ב-JSON כך שכותרת אירוע לא יכולה לסגור את התגית. כותרות אירועים לא עוברות מודרציה, לכן זה הכרחי. | `routers/chat.py::_fence_live_data` |
 | כתיבה (MEH-3506) | התשובה על עמוד של בית עסק יכולה להוסיף 1 לנושא מרשימה סגורה של עשרה, לבית העסק שהשרת זיהה, פעם ביום לכתובת; שום טקסט של המבקר לא נשמר. סימון מחוץ לרשימה נמחק מהתשובה ולא נספר | `services/unanswered_topics.py` |
@@ -197,8 +213,8 @@ params. הגנה בשכבות:
 
 למה `NOLOGIN` + `SET ROLE` ולא משתמש נפרד עם סיסמה: אותו גבול הרשאות, בלי
 secret נוסף ב-Railway. `GRANT mcp_reader TO CURRENT_USER` במיגרציה הוא מי
-שמריץ אותה בפועל (משתמש האפליקציה ב-boot). טסטים: `tests/test_chat_db_tools.py`
-(4 happy + 3 injection + INSERT נדחה בשתי השכבות, `users` ו-5 עמודות PII נדחים, וטסט drift שמשווה את ה-grants בקוד למיגרציה מילה במילה).
+שמריץ אותה בפועל (משתמש האפליקציה ב-boot). טסטים: `tests/test_chat_intent_router.py` (הכלים, אין פרטי קשר, אין כתיבה) ו-`tests/test_chat_db_tools.py`
+(המספרים של האתר, INSERT נדחה בשתי השכבות, `users` ו-5 עמודות PII נדחים, וטסט drift שמשווה את ה-grants בקוד למיגרציה מילה במילה).
 
 **ידוע ולא מטופל כאן:** `backup-restore-verify.yml` משחזר עם `--no-acl`, כך שמופע משוחזר מקבל את ה-role בלי ה-grants והצ'אט נופל ל-flow הרגיל עד שמריצים שוב את ה-GRANTs.
 
@@ -383,6 +399,9 @@ async def validate_and_upload_image(file: UploadFile) -> str:
 לא שומר עותק במטמון של Cloudflare, ולכן תמונה שנמחקה מפסיקה להיות מוגשת מיד
 (דפדפן שכבר הוריד אותה עדיין מחזיק אותה, בדיוק כמו ב-Cloudinary).
 תעודות כשרות לא מועתקות בכלל.
+מאז MEH-4837 תמונות של אנשים נשמרות רק ב-R2 שלנו, תחת `people/` (ביקורת ופרופיל; מאז MEH-4839 גם
+תמונת בעלי העסק, צילומי המלצות, תמונה בבקשת הזמנה וצילום ההסכמה; הרשימה ב-`people_photo_columns.py`),
+ואותו כלל בעלות חל גם על הכתובות האלה (`is_own_person_photo`).
 
 ### 6a. בדיקת תוכן לכל קלט — רישום ושומר (MEH-4242, 03/12/2026)
 
@@ -498,6 +517,8 @@ module.exports = {
   - `frontend/lib/prehydration-tap-inline.js` ב-`<head>` (MEH-4467).
 
 **הטמעה ב-iframe וזיהוי השרת (MEH-4775, 22/12/2026, מסריקת ZAP):** ה-CSP כולל `frame-ancestors 'none'`, לצד `X-Frame-Options: DENY` שכבר היה. `poweredByHeader: false` מסיר את `X-Powered-By: Next.js`. `CspNoUnsafeEval.test.js` שומר על שניהם.
+
+**תשובות אישיות לא נשמרות (MEH-4860, 26/12/2026, ASVS 14.3.2):** תשובת API לבקשה עם `Authorization`, או תשובה שפותחת כניסה (יש בה עוגייה), יוצאת עם `Cache-Control: private, no-store`. `keep_personal_answers_out_of_caches` ב-`backend/app/middleware.py` ממלאת רק כותרת חסרה: הקטלוג הציבורי שומר על הערך שלו, ותשובה אנונימית בלי כלל נשארת כך בשביל ה-ETag. כפתור «חזרה» לא נפגע: Chrome מוותר על השמירה בזיכרון רק כשגם הדף עצמו `no-store` (נמדד ב-Chromium 159). טסט: `tests/test_meh4860_personal_no_store.py`.
 
 **עוגיית השפה (MEH-4280):** ‏next-intl לא שולח יותר את `NEXT_LOCALE` (`localeCookie: false` ב-`frontend/i18n/routing.js`). כש-`localeDetection: false` אף אחד לא קורא אותה, והיא נשלחה בלי `Secure`. `LocaleCookieOff.test.js` שומר על זה.
 
@@ -1304,7 +1325,7 @@ A third signed link next to the claim link and the owner invite, and the weakest
 - **MEH-4181, the draft's events.** `GET /producer-preview/{token}/events` is a second unauthenticated read behind the same link: it resolves the code through the same helper as the page read (`_draft_from_link`), so it has the same 404 for every dead link and the same 60/min limit, and it returns only what the live page will show once the business says yes (active events of that draft, today onward). The admin may save an event on an ownerless draft without `owner_consent`; the route re-reads the producers row FOR UPDATE before the save, so a claim or a publish cannot land between the check and the commit, and anywhere else the box is still required (422 `owner_consent_required`). Tests: `tests/test_meh4181_draft_events.py`.
 - **MEH-3975, the claim code on the verification mail.** An owner who signs up by email from the claim page sends the stashed short code with `POST /auth/register` (`claim_code`, shape-checked by `looks_like_share_code`, 422 otherwise; `send_verify_email` drops anything else as well), and the verify link carries `&claim=<code>`. So the code now also sits in that mailbox and, briefly, in the `/verify-email` address: the page strips it with `history.replaceState` on mount (`lib/claim-return.js`), `redactClaimPath` scrubs `?claim=` (and its encoded form) from telemetry, and Sentry replay and Clarity are off on `/verify-email`. The code grants only what it did before: opening the claim page; claiming still needs a signed-in account and the owner's own consent ticks. Only short codes ride on the mail, never the old JWT links. Not carried: a re-sent verification mail (`resend-verify`) and a sign-up whose tab refused sessionStorage; both land on the home page as before. Tests: `tests/test_meh3975_claim_after_verify.py`, `frontend/__tests__/VerifyEmailReturnsToClaim.test.jsx`, `frontend/__tests__/RegisterSendsClaimCode.test.jsx`.
 - **It sits in the address bar** for as long as the page is open, unlike the claim token, which is moved to sessionStorage. So `lib/claim-token.js` redacts `/draft-preview/<jwt>` and `/producer-preview/<jwt>` from Sentry, Speed Insights and analytics events, and the page is `noindex` with `referrer: no-referrer`. The backend logs ids only, and `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redacts both paths from backend Sentry events and access-log URLs (before 18/11 it did not: the `/producer-preview/<jwt>` request path reached Sentry).
-- **Publishing is a separate admin action** (`POST /admin/producers/{id}/publish-with-consent`) and needs a written consent note; the link plays no part in it. An optional screenshot of that consent is stored as a URL (`producers.consent_screenshot_url`): the schema accepts only an `https://res.cloudinary.com/…/image/upload/…` URL, so the admin page never links elsewhere under an "approval" label, and the field is on `ProducerAdminOut` only — it shows a private person's chat. The image itself sits in Cloudinary under an unguessable id, like every uploaded image: whoever holds the URL can open it. Its WebP copies in R2 (MEH-4190) carry the same id in their key and are served by `img.mehamakor.co.il` one exact key at a time (the Worker never lists the bucket), so they are exactly as guessable as the original, and they are deleted with it.
+- **Publishing is a separate admin action** (`POST /admin/producers/{id}/publish-with-consent`) and needs a written consent note; the link plays no part in it. An optional screenshot of that consent is stored as a URL (`producers.consent_screenshot_url`): the schema accepts only the URL our own `POST /upload/person-photo/consent` returned (MEH-4839), so the admin page never links elsewhere under an "approval" label, and the field is on `ProducerAdminOut` only — it shows a private person's chat. The image itself sits in our R2 bucket (`people/consent/`, MEH-4839) under an unguessable id: whoever holds the URL can open it. `img.mehamakor.co.il` serves one exact key at a time (the Worker never lists the bucket). A screenshot from before the move also keeps its Cloudinary original until the originals are deleted.
 
 ## 17b-staff. Order staff: a second principal on the order routes (MEH-3526)
 
@@ -1386,11 +1407,12 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 
 `POST /upload/review-photo` (`backend/app/routers/upload.py`) takes one photo from a signed-in user, before her review is sent; `photo_urls` on `POST /producers/{id}/reviews` attaches up to 3. What holds it:
 - **Size and type**: the shared `read_validated_image` (size cap, magic bytes). 15/hour (`REVIEW_PHOTO_LIMIT`).
-- **No location in the file**: every kind but HEIC is decoded and re-encoded as a JPEG with no EXIF, GPS, XMP, ICC or comment (pixels pasted into a fresh image) (`review_photos.strip_metadata`), turned upright first. Over 25MP is refused before decoding, a JPEG decodes at reduced scale, and at most two decodes run at once. A file that passed the sniff but does not decode is a 400, never sent on. Only a sniffed HEIC goes to Cloudinary as is, with `format="jpg"`; that Cloudinary drops its metadata on the transcode is Cloudinary's documented default, not measured here (RELEASE_CHECKLIST § ד׳).
-- **Checked before it is public**: the vision check runs before the store (a HEIC: right after, and destroyed on REJECTED, mirrored to R2 only once accepted). No verdict fails open, like the review text; it is save moderation and stays out of the daily AI ceiling (`tests/test_ai_daily_caps.py`).
-- **Only this route's output attaches**: a review accepts a URL only from the author's own `mehamakor/u/<owner_key>/reviews/` folder (`check_photos`, strict `is_own_upload`), so a photo that skipped the cleaning or the check, or someone else's, is a 403 and the text is not saved either.
-- **A hidden photo stays hidden**: the hide reaches every row of that author with the same Cloudinary asset; compared by asset id, not URL text, against every photo the admin hid on any of her reviews (a re-upload of the same picture is a new asset and is checked again); the author cannot delete a review that holds one (MEH-2348 pattern). An author sync and an admin hide take the same review-row lock.
-- **Freed when gone**: removed photos, a deleted review's photos, an erased account's photos (hers, and her customers' on her own business) and a deleted business's customer photos are destroyed after the commit (`destroy_image`, which keeps an asset another row still uses). Picked but never sent photos are left for the orphan sweep.
+- **No location in the file**: every kind but HEIC is decoded and re-encoded as a JPEG with no EXIF, GPS, XMP, ICC or comment (pixels pasted into a fresh image) (`review_photos.strip_metadata`), turned upright first. Over 25MP is refused before decoding, a JPEG decodes at reduced scale, and at most two decodes run at once. A file that passed the sniff but does not decode is a 400, never sent on. A HEIC, which we cannot open ourselves, is a 400 too (MEH-4837): a photo of a person is sent to no outside service but the vision check.
+- **Checked before it is public**: the vision check runs before the store. No verdict fails open, like the review text; it is save moderation and stays out of the daily AI ceiling (`tests/test_ai_daily_caps.py`).
+- **Stored in our own bucket (MEH-4837)**: Cloudflare R2 under `people/reviews/<owner_key>/<32 random hex>.jpg`, never Cloudinary, also when R2 is down (the upload fails). Profile photos the same, under `people/avatars/`. The Worker serves them for a day per browser and never redirects.
+- **Only this route's output attaches**: a review accepts a URL only from the author's own `people/reviews/<owner_key>/` folder (`check_photos`, strict `is_own_person_photo`; her old Cloudinary uploads stay on the review but are not accepted anew), so a photo that skipped the cleaning or the check, or someone else's, is a 403 and the text is not saved either.
+- **A hidden photo stays hidden**: the hide reaches every row of that author with the same photo; compared by asset id, not URL text, against every photo the admin hid on any of her reviews (a re-upload of the same picture is a new asset and is checked again); the author cannot delete a review that holds one (MEH-2348 pattern). An author sync and an admin hide take the same review-row lock.
+- **Freed when gone**: removed photos, a deleted review's photos, an erased account's photos (hers, and her customers' on her own business) and a deleted business's customer photos are destroyed after the commit (`destroy_image`, which keeps an asset another row still uses). Picked but never sent photos are deleted by the nightly cleanup a week later, as is a photo whose deletion failed (`services/people_photos_cleanup.py`).
 
 ## 17b-5. A photo with a sample-page request → the one upload with no account (MEH-4399)
 

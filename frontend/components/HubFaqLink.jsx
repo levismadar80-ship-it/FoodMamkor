@@ -4,8 +4,8 @@
  * Module:   HubFaqLink
  * Purpose:  One short link to a hub's questions (HubFaq): «איך זה עובד?». The questions
  *           sit under the list, and the list has no pages, so with many group
- *           buys or bags nobody scrolls down to them. The link sits above the
- *           list (variant "list") and on the offer
+ *           buys or bags nobody scrolls down to them. The link ends the
+ *           subtitle above the list (variant "list") and on the offer
  *           page (variant "detail"), where the questions
  *           come up.
  * Does NOT: render the questions (HubFaq does), or move them.
@@ -30,14 +30,15 @@ export default function HubFaqLink({ hub, variant, item = false, className = "" 
   // Own key, not diet_pages.faq_heading: that namespace is server-only and
   // never reaches the client (lib/client-messages.js).
   const label = tLink(variant === "list" ? "list_link" : detailKey);
-  // MEH-4778: the link stands alone on its line in both places, so it carries
-  // the tap floor (DESIGN.md «Interactive sizing minimums»). A real box, not
-  // `.tap-area`: it takes no tap from the lines around it.
+  const list = variant === "list";
+  // «list» ends the hub's subtitle, so it is text with an invisible 44px reach
+  // (`.tap-area`: only the page title and air around it). «detail» stands alone
+  // on its line and carries the tap floor as a real box (MEH-4778).
   const link = (
-    <Link href={`${path}#${HUB_FAQ_ANCHOR}`} className="inline-flex items-center min-h-touch md:min-h-8 font-semibold" data-testid={`hub-faq-link-${variant}`}>
+    <Link href={`${path}#${HUB_FAQ_ANCHOR}`} className={`font-semibold ${list ? "tap-area whitespace-nowrap" : "inline-flex items-center min-h-touch md:min-h-8"}`} data-testid={`hub-faq-link-${variant}`}>
       {label}
     </Link>
   );
-  if (variant === "list") return link;
+  if (list) return link;
   return <p className={`text-base ${className}`}>{link}</p>;
 }

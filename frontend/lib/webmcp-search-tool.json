@@ -241,6 +241,28 @@
         "type": "boolean",
         "description": "true: only businesses that declare grass-fed animals."
       },
+      "delivery_nationwide": {
+        "type": "boolean",
+        "description": "true: only businesses that say they deliver to the whole country. Some leave out a few towns: get_business says which."
+      },
+      "accessible_entrance": {
+        "type": "boolean",
+        "description": "true: only businesses that marked a step-free entrance at one of their places. A business that marked nothing is left out, which does not mean it is not accessible."
+      },
+      "well_rated": {
+        "type": "boolean",
+        "description": "true: only businesses rated 4 or more on average, from at least 3 reviews."
+      },
+      "price_up_to": {
+        "type": "integer",
+        "enum": [
+          30,
+          50
+        ],
+        "minimum": 30,
+        "maximum": 50,
+        "description": "Only businesses with at least one product at up to this price in shekels, by the price as listed: for an item, or for a kilo. Not a price level of the business."
+      },
       "sort": {
         "type": "string",
         "enum": [

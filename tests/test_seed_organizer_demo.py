@@ -1,10 +1,10 @@
 """MEH-586: the staging seed for a market organizer (ADR-036) is idempotent,
 refreshable, and produces exactly the shape the hybrid chat must handle —
-invisible to the three business tools, visible to the events tool.
+no business to the chat's lookups, while its markets are found.
 
 Runs the real script function against the test DB (local host → the
-production guard lets it through), then reads back through chat_db_tools
-under the mcp_reader role, so this is also an end-to-end check of the
+production guard lets it through), then reads back through the chat's own
+lookups (chat_public_tools), so this is also an end-to-end check of the
 organizer exclusion on a row shaped like the one staging will carry.
 """
 
@@ -13,12 +13,13 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy import text
-from tests.conftest import make_producer
-
 from app.models.models import Event, Producer
-from app.services import chat_db_tools
+from app.services import chat_db_tools, chat_public_tools
+from sqlalchemy import text
+
 from app.utils.clock import israel_today
+
+from tests.conftest import make_producer
 
 SCRIPT = Path(__file__).resolve().parents[1] / "backend/scripts/seed_organizer_demo.py"
 
@@ -64,16 +65,23 @@ def test_seeded_organizer_is_hidden_from_business_tools_but_markets_show(db):
     assert organizer.kind == "organizer" and organizer.status == "approved"
 
     # Business surfaces: the organizer does not exist.
-    assert chat_db_tools.count_producers_in_city("תל אביב")["count"] == 1
+    assert (
+        chat_public_tools.run_chat_tool("search_businesses", {"city": "תל אביב"}).data[
+            "total"
+        ]
+        == 1
+    )
     stats = chat_db_tools.get_site_stats()
     assert stats["approved_producers"] == 1
     assert stats["upcoming_events"] == len(seed.MARKETS)
 
     # Events surface: both markets, soonest first, attributed to the organizer.
-    events = chat_db_tools.list_upcoming_events()["results"]
+    events = chat_public_tools.run_chat_tool("search_events", {}).data["results"]
     assert [e["title"] for e in events] == [m["title"] for m in seed.MARKETS]
-    assert {e["producer"] for e in events} == {"שוק גלם"}
-    haifa = chat_db_tools.list_upcoming_events(city="חיפה")["results"]
+    assert {e["business"]["name"] for e in events} == {"שוק גלם"}
+    haifa = chat_public_tools.run_chat_tool("search_events", {"city": "חיפה"}).data[
+        "results"
+    ]
     assert [e["title"] for e in haifa] == ["שוק גלם בחיפה"]
 
 

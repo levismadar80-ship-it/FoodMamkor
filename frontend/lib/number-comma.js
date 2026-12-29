@@ -84,6 +84,8 @@ export function listenForCommas(field) {
 
   const before = (/** @type {InputEvent} */ e) => {
     const text = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+    // A real point after a comma: the number was typed over, and it means itself.
+    if (text.includes(".")) typedComma = false;
     if (!text.includes(",")) return;
     const wanted = text === "," ? "." : readCommas(text, field.step === "any");
     // «1234.» has the value "" until its next digit, which reads as emptied.

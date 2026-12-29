@@ -179,7 +179,7 @@ describe("the gift in the order sheet", () => {
     fireEvent.blur(screen.getByTestId("order-sheet-gift-phone"));
     expect(screen.getByTestId("order-sheet-gift-phone")).toHaveAttribute("aria-invalid", "true");
     fireEvent.submit(screen.getByTestId("order-sheet"));
-    expect((await screen.findAllByText(he.producer.detail.order_sheet.gift.phone_bad)).length).toBeGreaterThan(1);
+    expect((await screen.findAllByText(he.error.api.order_gift_phone)).length).toBeGreaterThan(1);
     expect(sentOrder()).toBeUndefined();
   });
 

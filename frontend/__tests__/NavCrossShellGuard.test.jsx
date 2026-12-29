@@ -109,7 +109,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     MagnifyingGlass: stub("MagnifyingGlass"), Sparkle: stub("Sparkle"), SealCheck: stub("SealCheck"),
     ShoppingBagOpen: stub("ShoppingBagOpen"),
-    House: stub("House"), MapTrifold: stub("MapTrifold"), Flower: stub("Flower"), CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
+    House: stub("House"), MapTrifold: stub("MapTrifold"), Tag: stub("Tag"), Flower: stub("Flower"), CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
     ShoppingBag: stub("ShoppingBag"), ShoppingCartSimple: stub("ShoppingCartSimple"),
     User: stub("User"), Heart: stub("Heart"), Gear: stub("Gear"),
     Storefront: stub("Storefront"), SignIn: stub("SignIn"), SignOut: stub("SignOut"),
@@ -135,9 +135,9 @@ vi.mock("@/lib/use-experiences-nav-gate", () => ({
 // "gate open" in this suite is exactly the one ref above and no hook reaches
 // the real api.
 vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false, useEventsNavGateState: () => ({ visible: !!(false), settled: true }) }));
-// MEH-3125: the rescue read clears the separate `opportunity-supply` gate.
-const rescueGateRef = { current: false };
-vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => hub === "rescue" && rescueGateRef.current, useHubNavGateState: (hub) => ({ visible: !!(hub === "rescue" && rescueGateRef.current), settled: true }) }));
+const opportunitiesTabRef = { current: false }; // MEH-4467
+vi.mock("@/lib/use-opportunities-tab", () => ({ useOpportunitiesTab: () => opportunitiesTabRef.current }));
+vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: false, settled: true }) }));
 
 const STATES = {
   guest: { user: null, signedIn: false, role: null },
@@ -156,7 +156,7 @@ beforeEach(() => {
   pathnameRef.current = "/about";
   userRef.current = null;
   experiencesGateRef.current = true;
-  rescueGateRef.current = false;
+  opportunitiesTabRef.current = false;
 });
 
 // ───────────────────────── the classifier under test ─────────────────────────
@@ -422,17 +422,6 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
       const state = STATES[stateName];
       pathnameRef.current = "/about";
       userRef.current = state.user;
-      // MEH-2965: a surface that shares its slot (`yieldsTo`) is on its
-      // platform only while the gate it names is CLOSED — the pill's «אודות»
-      // gives the slot to the hub link otherwise. So such an item is checked
-      // in the state where it is meant to render; the open-gate half is the
-      // dedicated case below. Without this the suite's default (gate open)
-      // would call the approved swap a missing item.
-      const yields = Object.values(item.surfaces).some(
-        (surface) => surface.yieldsTo === "listing-supply",
-      );
-      if (yields) experiencesGateRef.current = false;
-
       const header = render(<Header />);
       // The avatar dropdown only mounts for a signed-in user; open it so
       // headerMenu items are reachable. fireEvent, not a native .click() —
@@ -461,91 +450,25 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
     });
   }
 
-  // MEH-2965: the loop above skips data-gated items, so the hub link — on both
-  // platforms since this card — would otherwise be checked by nothing here.
-  // Gate open (the suite default): it is on the Header AND on the pill, and
-  // the pill's «אודות» has given up its slot.
-  // A surface may give its slot up only to something that takes it: without
-  // this, `yieldsTo` on a record with no taker would quietly delete an item
-  // from a platform while the registry still counts it as present there.
-  it("every yieldsTo surface has a dataGate item on the same surface to take the slot", () => {
-    const yielding = NAV_ITEMS.flatMap((item) =>
-      Object.entries(item.surfaces)
-        .filter(([, surface]) => surface.yieldsTo)
-        .map(([name, surface]) => ({ id: item.id, name, gate: surface.yieldsTo })),
-    );
-    // The about item, the only surface that yielded, left the pill on 15/12
-    // (About is reached from the Footer, like Airbnb and Wolt tab bars, which
-    // carry no About tab). The loop keeps any future `yieldsTo` honest.
-    expect(NAV_ITEMS.find((i) => i.id === "about"), "About is reached from the Footer, not a nav tab").toBeUndefined();
-    for (const { id, name, gate } of yielding) {
-      const takers = NAV_ITEMS.filter((item) => item.dataGate === gate && item.surfaces[name]);
-      expect(takers.map((item) => item.id), `${id}.${name} yields to "${gate}" but nothing takes it`).not.toEqual([]);
-    }
+  it("About is reached from the Footer, not from a nav tab", () => {
+    expect(NAV_ITEMS.find((i) => i.id === "about")).toBeUndefined();
   });
 
-  it("with the gate closed the hub link is on neither platform, and «אודות» stays off the pill", () => {
-    experiencesGateRef.current = false;
-    const hub = NAV_ITEMS.find((i) => i.dataGate === "listing-supply");
-    const header = render(<Header />);
-    const desktopHrefs = hrefsIn(header.container);
-    cleanup();
-    const bottom = render(<BottomNav />);
-    const mobileHrefs = hrefsIn(bottom.container);
-
-    expect(desktopHrefs).not.toContain(hub.href);
-    expect(mobileHrefs).not.toContain(hub.href);
-    expect(mobileHrefs).not.toContain("/about");
-  });
-
-  // MEH-3080 (Sapir 11/12): the desktop header has no page links, so the hub
-  // link is a BottomNav tab only (registry `only: "mobile"`); on desktop the
-  // hub is reached from the Footer.
-  it("the gated hub link reaches mobile while its gate is open, and not the desktop header", () => {
-    const hub = NAV_ITEMS.find((i) => i.dataGate === "listing-supply");
-    const header = render(<Header />);
-    const desktopHrefs = hrefsIn(header.container);
-    cleanup();
-    const bottom = render(<BottomNav />);
-    const mobileHrefs = hrefsIn(bottom.container);
-
-    // MEH-2975: this suite opens the experiences gate only, so the hub link
-    // lands on /experiences — the first hub route with supply — on both
-    // platforms, and on /events (the registry's default href) on neither.
-    expect(hub.href).toBe("/events");
-    expect(hub.only).toBe("mobile");
-    expect(desktopHrefs).not.toContain("/experiences");
-    expect(mobileHrefs).toContain("/experiences");
-    expect(desktopHrefs).not.toContain(hub.href);
-    expect(mobileHrefs).not.toContain(hub.href);
-    expect(mobileHrefs).not.toContain("/about");
-  });
-
-  // MEH-3125: the second gated hub link. The loop above skips data-gated
-  // items, so without this «הזדמנויות» could lose a platform unseen.
-  it("the opportunities link reaches mobile while its gate is open, and not while closed (never the desktop header, MEH-3080)", () => {
-    const item = NAV_ITEMS.find((i) => i.dataGate === "opportunity-supply");
-    expect(item, "no opportunity-supply item in the registry").toBeTruthy();
-
-    const closedHeader = hrefsIn(render(<Header />).container);
-    cleanup();
-    const closedPill = hrefsIn(render(<BottomNav />).container);
-    cleanup();
-    expect(closedHeader).not.toContain("/rescue");
-    expect(closedPill).not.toContain("/rescue");
-
-    rescueGateRef.current = true;
-    // MEH-4821: with events to show as well, the two hubs share the «אירועים»
-    // tab (BottomNav.test.jsx); alone, opportunities keep a tab of their own.
-    experiencesGateRef.current = false;
-    const desktopHrefs = hrefsIn(render(<Header />).container);
-    cleanup();
-    const mobileHrefs = hrefsIn(render(<BottomNav />).container);
-    // Only rescue has supply, so both land on /rescue, not the default href.
+  // The loop above skips data-gated items, so without this «הזדמנויות» could
+  // lose a platform unseen. MEH-3080 (Sapir 11/12): the desktop header has no
+  // page links, so the tab is the phone's only; on desktop the Footer leads there.
+  it("the opportunities tab reaches mobile once it joined, whatever is open today, and never the desktop header", () => {
+    const item = NAV_ITEMS.find((i) => i.dataGate === "opportunities-tab");
     expect(item.only).toBe("mobile");
-    expect(desktopHrefs).not.toContain("/rescue");
-    expect(mobileHrefs).toContain("/rescue");
-    expect(desktopHrefs).not.toContain(item.href);
-    expect(mobileHrefs).not.toContain(item.href);
+    // Three experiences are open (the suite's default) and the tab has not joined.
+    expect(hrefsIn(render(<BottomNav />).container)).not.toContain("/experiences");
+    cleanup();
+    opportunitiesTabRef.current = true;
+    expect(hrefsIn(render(<BottomNav />).container)).toContain("/experiences");
+    cleanup();
+    expect(hrefsIn(render(<Header />).container)).not.toContain("/experiences");
+    cleanup();
+    experiencesGateRef.current = false; // nothing open: the tab stays, on its default page
+    expect(hrefsIn(render(<BottomNav />).container)).toContain(item.href);
   });
 });
