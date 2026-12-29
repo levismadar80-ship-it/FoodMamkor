@@ -65,7 +65,7 @@ function walk(dir, out = []) {
 
 const files = ["app", "components", "lib", "hooks"].flatMap((d) => walk(path.join(ROOT, d)));
 // Without comments: a sentence about `pricing.page` is not a read of it.
-const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const withoutComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((line) => !line.trimStart().startsWith("//")).join("\n");
 const src = new Map(files.map((f) => [f, withoutComments(readFileSync(f, "utf8"))]));
 const NAMESPACES = Object.keys(he);
 const readRe = new Map(
