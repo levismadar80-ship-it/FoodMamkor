@@ -27,6 +27,8 @@ of held items are lost. It fails, and changes nothing, if a booking has two
 reports by then: the old rule cannot hold them.
 """
 
+# squawk-ok: require-concurrent-index-creation — billing_adjustments is empty until billing starts, and the old rule may not go before the new one stands
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -71,8 +73,6 @@ def upgrade() -> None:
     for table, name, rule in CHECKS:
         op.create_check_constraint(name, table, rule, postgresql_not_valid=True)
         op.execute(f"ALTER TABLE {table} VALIDATE CONSTRAINT {name}")
-    # squawk-ok: require-concurrent-index-creation — the table is empty until
-    # billing starts, and the old rule may not go before the new one stands.
     op.create_index(
         f"{ONCE}_live",
         "billing_adjustments",
