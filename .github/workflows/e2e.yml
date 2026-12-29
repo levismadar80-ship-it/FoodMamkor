@@ -1690,9 +1690,6 @@ jobs:
       # false-failure class, observed live on PR #1568 within an hour of the
       # step landing). The fresh run upserts the real verdict.
       - name: Post QA report comment
-        # e2e-gate reads this job since MEH-4467: a comment that could not be
-        # posted is not a red suite.
-        continue-on-error: true
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         # !cancelled(): when npm ci / checkout / download fail, the counts are
         # empty and the verdict module says DID NOT RUN — better than leaving the
