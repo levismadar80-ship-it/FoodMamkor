@@ -96,7 +96,7 @@ export function bodyFrom(rows) {
  * @param {{
  *   productId: string,
  *   variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[],
- *   onSaved: (variants: any[]) => void,
+ *   onSaved: (variants: any[], data: any) => void, // `data` also says which discounts still apply
  * }} props
  */
 export default function ProductVariantsField({ productId, variants = [], onSaved }) {
@@ -127,7 +127,7 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
       const { data } = res;
       setRows(rowsFrom(data.variants));
       seen.open(data); // the rows now show the stored list, whoever saved it
-      onSaved(data.variants);
+      onSaved(data.variants, data);
       showToast.success(t("saved"));
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_failed"));

@@ -125,7 +125,7 @@ export default async function ExperienceDetailPage(props) {
       <Suspense
         fallback={
           <div className="min-h-svh" data-testid="page-suspense-fallback">
-            <SkeletonDetail width="max-w-[1100px]" label={t("loading")} />
+            <SkeletonDetail width="max-w-7xl" label={t("loading")} />
           </div>
         }
       >

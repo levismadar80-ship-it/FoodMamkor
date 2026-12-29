@@ -38,6 +38,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
 )
 from app.models.rescue import RescueOffer, RescueOrder
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 from app.services.billing_summary import Month
 from app.services.product_order_margin import order_margin
 
@@ -92,7 +93,7 @@ def _top_products(orders: list[Any]) -> list[TopProduct]:
                 },
             )
             row["qty"] += int(line.qty)
-            row["total_agorot"] += int(line.unit_price_agorot) * int(line.qty)
+            row["total_agorot"] += product_multi_buy.line_total_agorot(line)
     ranked = sorted(
         rows.values(), key=lambda r: (-r["total_agorot"], -r["qty"], r["name"])
     )

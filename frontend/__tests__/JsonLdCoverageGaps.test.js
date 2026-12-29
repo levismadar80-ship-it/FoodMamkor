@@ -266,6 +266,7 @@ describe("validity of every node built above", () => {
   it("breadcrumb positions are 1..n with a name and an item each", () => {
     for (const g of graphs) {
       const items = node(g, "BreadcrumbList").itemListElement;
+      expect(items.length).toBeGreaterThan(0);
       items.forEach((it2, i) => {
         expect(it2.position).toBe(i + 1);
         expect(it2.name).toBeTruthy();

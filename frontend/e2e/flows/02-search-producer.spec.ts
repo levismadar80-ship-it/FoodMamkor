@@ -101,7 +101,7 @@ test.describe("Search", () => {
         // of one that takes orders) carry the token too; the fake one 401s there
         // and ends the session. Send them on without it, so they still answer
         // from the seeded backend.
-        for (const url of ["**/api/producers/*/reviews**", "**/api/producers/*/order-menu", "**/api/events**"]) {
+        for (const url of ["**/api/producers/*/reviews**", "**/api/producers/*/order-menu**", "**/api/events**"]) {
           await page.route(url, (route) => {
             const headers = { ...route.request().headers() };
             delete headers.authorization;

@@ -74,6 +74,55 @@ def _run(monkeypatch, capsys, answer) -> tuple[int, str, int]:
     return code, capsys.readouterr().out, len(calls)
 
 
+def _run_fresh(monkeypatch, capsys, copies: int, live: object) -> tuple[int, str]:
+    """main() on fresh data, with `copies` copies beside 100 demo businesses."""
+    rows = [{"slug": f"demo-{n}"} for n in range(100)]
+    rows += [{"slug": f"shop-{n}{age_check.COPY_SUFFIX}"} for n in range(copies)]
+
+    class Opener:
+        def open(self, req, timeout):  # noqa: ANN001, ANN202
+            url, secret = req.full_url, req.get_header("X-vercel-protection-bypass")
+            assert (secret is None) == url.startswith(age_check.LIVE)
+            if "by-slug" in url:
+                body: object = {"days_since_created": 1}
+            elif url.startswith(age_check.LIVE):
+                body = live
+            else:
+                offset = int(url.rsplit("=", 1)[1])
+                body = rows[offset : offset + 100]
+            return io.BytesIO(json.dumps(body).encode())
+
+    monkeypatch.setenv("VERCEL_AUTOMATION_BYPASS_SECRET", "s3cret-value")
+    monkeypatch.setattr(age_check.urllib.request, "build_opener", lambda *_: Opener())
+    code = age_check.main()
+    return code, capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("copies", "expected"), [(34, 0), (28, 0), (27, 3), (0, 3)])
+def test_missing_copies_of_the_published_businesses_fail(
+    monkeypatch, capsys, copies, expected
+) -> None:
+    code, out = _run_fresh(monkeypatch, capsys, copies, {"count": 34})
+    assert code == expected
+    assert f"{copies} copies of 34" in out
+
+
+@pytest.mark.parametrize("live", [{}, [], {"count": None}, {"count": 0}])
+def test_a_live_count_that_is_not_ours_is_not_measured(
+    monkeypatch, capsys, live
+) -> None:
+    code, out = _run_fresh(monkeypatch, capsys, 34, live)
+    assert code == 2
+    assert "could not count" in out
+
+
+def test_the_copy_script_writes_the_suffix_this_check_counts() -> None:
+    source = (_PATH.parents[2] / "backend/scripts/copy_live_businesses.py").read_text(
+        "utf-8"
+    )
+    assert f'SLUG_SUFFIX = "{age_check.COPY_SUFFIX}"' in source
+
+
 def test_an_old_age_from_staging_fails(monkeypatch, capsys) -> None:
     body = json.dumps({"days_since_created": 13}).encode()
     code, out, calls = _run(monkeypatch, capsys, (200, body))

@@ -100,6 +100,25 @@ def test_one_order_loses_the_line_and_the_total_goes_down(client, db, flag_on):
     assert _owed(db, order) == 0  # no template for a line change: her WhatsApp
 
 
+def test_a_quantity_deal_split_over_two_lines_goes_whole(client, db, flag_on):
+    """«3 ב-75» over a plain line and one with an add-on: «נגמר» is said of the
+    product, so both lines go with their saving and no half of a set stays."""
+    shop = Shop(db)
+    cake = _cake(db, shop)
+    lines = [
+        _line(shop.bread, BREAD, 1, discount_agorot=300),
+        _line(shop.bread, BREAD + 500, 2, discount_agorot=600),
+        _line(cake, CAKE),
+    ]
+    order = _order(db, shop, "pending", lines)
+    order.estimated_total_agorot = 7500 + 2 * 500 + CAKE
+    db.commit()
+    assert _post(client, shop.headers, shop.bread, _day(order)).status_code == 200
+    stored = _fresh(db, order)
+    assert [(i.name, i.discount_agorot) for i in stored.items] == [("עוגת גבינה", 0)]
+    assert stored.estimated_total_agorot == CAKE
+
+
 def test_many_orders_change_or_close_and_closed_ones_get_the_usual_message(client, db, flag_on):
     shop = Shop(db)
     cake = _cake(db, shop)

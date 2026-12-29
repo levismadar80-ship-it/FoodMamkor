@@ -179,12 +179,17 @@ REVIEW_INVITE_SCOPE = "review_invite"
 REVIEW_INVITE_TTL_DAYS = 30
 
 
-def create_review_invite_token(producer_id: UUID) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(days=REVIEW_INVITE_TTL_DAYS)
+def create_review_invite_token(
+    producer_id: UUID, issued_at: datetime | None = None
+) -> str:
+    """`issued_at`: a queued email passes its row's time, so every retry
+    carries the same link and Resend sees one email, not two."""
+    issued = issued_at or datetime.now(timezone.utc)
+    expire = issued + timedelta(days=REVIEW_INVITE_TTL_DAYS)
     payload = {
         "producer_id": str(producer_id),
         "exp": expire,
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(issued.timestamp()),
         "scope": REVIEW_INVITE_SCOPE,
     }
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())

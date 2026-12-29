@@ -13,6 +13,7 @@
 "use client";
 
 import { hasFullCookieConsent } from "@/lib/cookie-consent";
+import { knownLocale } from "@/i18n/languages";
 
 const GSI_BASE = "https://accounts.google.com/gsi/client";
 
@@ -20,8 +21,7 @@ const GSI_BASE = "https://accounts.google.com/gsi/client";
 // load, from <html lang>. It decided the label of Google's rendered button;
 // our own button has its own label, and `hl` stays so Google's texts match.
 export function gsiLang() {
-  const lang = (document.documentElement.lang || "he").slice(0, 2).toLowerCase();
-  return lang === "en" ? "en" : "he";
+  return knownLocale(document.documentElement.lang.slice(0, 2).toLowerCase());
 }
 
 function gsiSrc() {

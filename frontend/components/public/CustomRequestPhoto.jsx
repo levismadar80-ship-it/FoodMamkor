@@ -21,6 +21,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import { Camera } from "@phosphor-icons/react";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import useImageUpload from "@/lib/image-upload";
 import ImageWithFallback from "@/components/ImageWithFallback";
 
@@ -58,7 +59,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
       ) : (
         <label className={`${buttonLook("outlined")} cursor-pointer focus-within:ring-2 focus-within:ring-primary`} aria-busy={busy || undefined} data-testid="custom-request-photo-add">
           {/* REUSES: components/ProductsSection.jsx:1124 — sr-only input, ring on focus-within (MEH-2033); the pill look of ui/Button. */}
-          {busy ? <ButtonSpinner /> : icon}
+          {busy ? <><ButtonSpinner /><SlowLoadingWatch kind="action" /></> : icon}
           {t("photo_add")}
           <input type="file" accept="image/*" className="sr-only" onChange={upload} disabled={busy} data-testid="custom-request-photo-input" />
         </label>

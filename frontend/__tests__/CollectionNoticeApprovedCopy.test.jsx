@@ -121,10 +121,14 @@ const APPROVED = {
   ai_fill_both: "מה שנכתב או צורף כאן נשלח לבינה מלאכותית של Anthropic כדי למלא את הפרטים.",
   ai_fill_file: "מה שצורף כאן נשלח לבינה מלאכותית של Anthropic כדי למלא את הפרטים.",
   ai_suggest: "מה שנכתב כאן נשלח לבינה מלאכותית של Anthropic כדי להציע ניסוח.",
+  // MEH-2572: ai_suggest's line for the read after a save (Sapir 27/12, wording left to the thread).
+  ai_offer: "מה שנכתב כאן נשלח בשמירה לבינה מלאכותית של Anthropic כדי להציע אילו פרטים להוסיף לחנות.",
   pricing_fill: "מה שנכתב או צורף כאן נשלח לבינה מלאכותית של Anthropic כדי למלא את המחשבון. אם מצרפים הודעה של לקוח, מוחקים ממנה קודם את השם, הטלפון והכתובת.",
   review: "הביקורת, עם תמונות אם תצרפו, מתפרסמת באתר אחרי בדיקה אוטומטית של בינה מלאכותית (Anthropic).",
   reply: "התשובה מתפרסמת באתר אחרי בדיקה אוטומטית של בינה מלאכותית (Anthropic).",
   certificate: "את צילום התעודה קוראת גם בינה מלאכותית (Anthropic), ואדם מהצוות בודק אותו.",
+  // MEH-1266: a visitor's report on a business (Sapir 27/12, on PR 8073).
+  report: "הדיווח נשלח אלינו לעיון ואינו מתפרסם באתר.",
   stamp: "צילום החותמת נשלח לבינה מלאכותית של Anthropic כדי לקרוא אותה.",
 };
 // The link label is a REUSE of the registration pages' string, per the card —

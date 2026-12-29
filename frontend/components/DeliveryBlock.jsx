@@ -6,7 +6,7 @@ import { Truck, Phone, Clock } from "@phosphor-icons/react";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
-import { labelNamesCity } from "@/lib/label-names-city";
+import { pointNameParts } from "@/lib/pickup-point-name";
 import { telHref } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking"; // MEH-4467
 import { groupDeliveryAreas } from "@/lib/delivery-groups";
@@ -339,7 +339,8 @@ function PickupRow({ loc, t, tMap, producer = null }) {
   const cityLabel = useCityLabel();
   const wazeUrl = nav?.waze ?? null;
   const gmapsUrl = nav?.google ?? null;
-  const heading = cityLabel(loc.label || loc.city);
+  // MEH-4467: what PickupSchedule and the city line say is left out of the name.
+  const { name, city } = pointNameParts(loc, { days: loc.pickup_days });
   const phone = (loc.phone || "").trim();
   const telLink = telHref(phone); // MEH-3461: the one tel: builder
   return (
@@ -349,11 +350,11 @@ function PickupRow({ loc, t, tMap, producer = null }) {
             when a distinct label owns it. MEH-4016: not when the label already
             names the city («באר שבע · איסוף בתיאום מראש · באר שבע»). */}
         <p className="font-medium text-text">
-          {heading}
-          {loc.city && loc.label && !labelNamesCity(loc.label, loc.city) && (
+          {cityLabel(name)}
+          {city && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
-              {cityLabel(loc.city)}
+              {cityLabel(city)}
             </span>
           )}
         </p>

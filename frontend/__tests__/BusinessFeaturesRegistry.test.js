@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 
@@ -360,5 +360,25 @@ describe("tiles (MEH-2799)", () => {
   it("the contact copy stays channel-neutral (product_wa no longer says WhatsApp-only)", () => {
     expect(he.business_features.items.product_wa.label).not.toMatch(/וואטסאפ/);
     expect(en.business_features.items.product_wa.label).not.toMatch(/WhatsApp/);
+  });
+});
+
+/**
+ * MEH-4896 — the editor guard reads one folder, so orders, customers, the month
+ * summary and product discounts all shipped without a place in the tool list.
+ * fixtures/owner-surface-tools.tsv gives every route a business can use a tool
+ * or a reason. tests/test_owner_surface_tools.py holds it to the API (it runs
+ * when only the backend changed); this half holds it to the registry.
+ */
+describe("every owner route belongs to a real tool (MEH-4896)", () => {
+  it("each row names a tool of the registry or says why it is not one", () => {
+    const rows = readFileSync(path.join(__dirname, "fixtures", "owner-surface-tools.tsv"), "utf8")
+      .split("\n")
+      .filter((line) => line && !line.startsWith("#"))
+      .map((line) => line.split("\t"));
+    expect(rows).not.toHaveLength(0);
+    expect(
+      rows.filter(([, tool = ""]) => !IDS.includes(tool) && !/^none: .{10,}/.test(tool)),
+    ).toEqual([]);
   });
 });

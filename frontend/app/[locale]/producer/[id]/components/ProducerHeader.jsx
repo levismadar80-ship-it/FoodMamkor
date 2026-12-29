@@ -40,6 +40,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { catInk } from "@/lib/category-ink";
+import { languageOf } from "@/i18n/languages";
 import { useDismiss } from "@/lib/use-dismiss";
 import BusinessTagline from "./BusinessTagline";
 
@@ -365,7 +366,7 @@ export default function ProducerHeader({
   const distanceLabel = distanceKm != null ? t("producers.distance_approx", { n: distanceKm }) : null;
   if (distanceLabel) {
     facts.push(
-      <span key="distance" dir={locale === "he" ? "rtl" : "ltr"} data-testid="producer-header-distance">
+      <span key="distance" dir={languageOf(locale).dir} data-testid="producer-header-distance">
         {distanceLabel}
       </span>,
     );

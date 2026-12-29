@@ -21,6 +21,10 @@
 #                       names Fable, or says Fable was refused (testing.md)
 #             security.md — backend/app/routers/ or auth.py change → a
 #                       `Security review:` line (the built-in /security-review)
+#             MEH-4467 — a new direct library (site or server, dev tools
+#                       included) → a `New library:` line that names it: what it
+#                       does, why we need it, its licence (Sapir 26/12: an AI can
+#                       add one without her noticing)
 #             security.md — a sign-in, upload or permission file (is_cve_file)
 #                       → a `CVE check:` line (warns until CVE_BLOCK_FROM)
 #             rule 5a, money — a money file (is_money_file) → a `Money review:`
@@ -50,7 +54,8 @@
 #           reviewer and security-review lines joined the same switch.
 #
 # Overrides for the self-test: PR_EVIDENCE_BODY, PR_EVIDENCE_LABELS (one per
-# line), PR_EVIDENCE_FILES (one per line), PR_EVIDENCE_HE_ADDED, PR_EVIDENCE_TODAY.
+# line), PR_EVIDENCE_FILES (one per line), PR_EVIDENCE_HE_ADDED,
+# PR_EVIDENCE_NEW_LIBS (one per line), PR_EVIDENCE_TODAY.
 
 set -uo pipefail
 
@@ -184,6 +189,56 @@ for l in lines:
     if l.startswith("+") and not l.startswith("+++") and norm(l) not in gone:
         print(l)
 '
+}
+
+# new_libraries — direct libraries HEAD declares and the base does not, one per
+# line. Transitive ones are the dependency-review job's table, not a sentence.
+new_libraries() {
+  [ -n "${PR_EVIDENCE_NEW_LIBS+x}" ] && { printf '%s\n' "$PR_EVIDENCE_NEW_LIBS"; return 0; }
+  # Self-test cases hand in their files and have no range.
+  [ -n "${PR_EVIDENCE_FILES+x}" ] && return 0
+  local r="$diff_range" base; [ -n "$r" ] || return "$diff_status"
+  base="$(git merge-base "${r%%...*}" HEAD 2>/dev/null)" || base="${r%%...*}"
+  python3 - "$base" <<'PY'
+import json, re, subprocess, sys, tomllib
+
+def at(ref, path):
+    out = subprocess.run(["git", "show", f"{ref}:{path}"], capture_output=True, text=True)
+    return out.stdout if out.returncode == 0 else ""
+
+def npm(text):
+    pkg = json.loads(text or "{}")
+    return {n for k in ("dependencies", "devDependencies", "optionalDependencies") for n in pkg.get(k, {})}
+
+def python(text):
+    doc = tomllib.loads(text)
+    project = doc.get("project", {})
+    lists = [project.get("dependencies", []), *project.get("optional-dependencies", {}).values(),
+             *doc.get("dependency-groups", {}).values()]
+    return {re.match(r"[\w.-]+", s).group(0).lower() for group in lists for s in group if isinstance(s, str)}
+
+if subprocess.run(["git", "cat-file", "-e", sys.argv[1]], capture_output=True).returncode:
+    sys.exit(2)
+for path, names in (("frontend/package.json", npm), ("backend/pyproject.toml", python)):
+    for name in sorted(names(at("HEAD", path)) - names(at(sys.argv[1], path))):
+        print(name)
+PY
+}
+
+# library_named NAME BODY — a `New library:` line names it and says something more.
+library_named() {
+  python3 - "$1" "$2" <<'PY'
+import re, sys
+name, body = sys.argv[1], sys.argv[2]
+for line in body.splitlines():
+    m = re.match(r"\s*(?:[-*]\s+)?(?:\*\*)?New library(?:\*\*)?:(?:\*\*)?\s*(.+)", line, re.I)
+    if not m:
+        continue
+    rest, found = re.subn(r"(?<![\w@/.-])`?" + re.escape(name) + r"`?(?![\w/-])", "", m.group(1), flags=re.I)
+    if found and len(re.findall(r"\w+", rest)) >= 5:
+        sys.exit(0)
+sys.exit(1)
+PY
 }
 
 has_hebrew() { python3 -c 'import re,sys; sys.exit(0 if re.search("[א-ת]", sys.stdin.read()) else 1)'; }
@@ -519,6 +574,15 @@ check() {
        && ! grep -qi fable <<<"$(grep -iE "^$REVIEWER_HEADING_RE$" <<<"$body")"; then
       missing+=("RED tier: $red changed but no 'Fable:' line (what Fable was asked and found, or 'Fable: not needed — <why>')")
     fi
+    local libs lib
+    if libs="$(new_libraries)"; then
+      while IFS= read -r lib; do
+        [ -z "$lib" ] || library_named "$lib" "$body" ||
+          missing+=("a new library, $lib, but no 'New library: $lib — <what it does>, <why we need it>, <its licence>' line in plain words (MEH-4467)")
+      done <<<"$libs"
+    else
+      missing+=("could not compare the library lists with the base branch")
+    fi
     if [ -n "$router" ]; then
       if grep -qx "security review" <<<"$incomplete"; then
         missing+=("security.md: $router changed but Security review evidence is explicitly pending or incomplete")
@@ -600,6 +664,19 @@ self_test() {
     git config remote.origin.fetch '+refs/pull/*:refs/remotes/pull/*'
     range="$(GITHUB_BASE_REF=staging base_range)"
     [ "$range" = "$tip...HEAD" ] && git merge-base "$tip" HEAD
+  )
+  libs_case() (  # the real reader on a throw-away repo; the last line is the assertion
+    set -e
+    d="$(mktemp -d)"; cd "$d"; git init -q; git config user.email t@t; git config user.name t
+    mkdir frontend backend
+    echo '{"dependencies":{"a":"1"}}' > frontend/package.json
+    printf '[project]\ndependencies = ["x>=1"]\n' > backend/pyproject.toml
+    git add .; git commit -qm base; base="$(git rev-parse HEAD)"
+    echo '{"dependencies":{"a":"2"},"devDependencies":{"@s/b":"1"}}' > frontend/package.json
+    printf '[project]\ndependencies = ["x>=2", "y[z]>=1"]\n[dependency-groups]\ndev = ["w"]\n' > backend/pyproject.toml
+    git commit -qam head
+    diff_range="$base...HEAD"; unset PR_EVIDENCE_FILES PR_EVIDENCE_NEW_LIBS
+    [ "$(new_libraries)" = $'@s/b\nw\ny' ]
   )
   run_case() {  # name expect body labels files he_added [all_files incl. deleted/renamed]
     local got rc
@@ -763,6 +840,15 @@ self_test() {
   CASE_TODAY="$d" run_case "the price list is a money file" FAIL "$rv" "" "backend/app/pricing.py" ""
   CASE_TODAY="$d" run_case "another service owes no Money review" PASS "$rv" "" "backend/app/services/search.py" ""
   CASE_TODAY="2027-01-02" run_case "money file the day before only warns" PASS "$rv" "" "$ms" ""
+  local rv='Reviewer: Sonnet, no findings'
+  PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, no line" FAIL "$rv" "" "frontend/package.json" ""
+  PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, explained" PASS "$rv"$'\nNew library: `qrcode` — draws the QR code of a business page, nothing here does it, MIT' "" "frontend/package.json" ""
+  PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, bold label" PASS "$rv"$'\n- **New library**: qrcode — draws the QR code of a business page, MIT' "" "frontend/package.json" ""
+  PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, only named" FAIL "$rv"$'\nNew library: qrcode' "" "frontend/package.json" ""
+  PR_EVIDENCE_NEW_LIBS="react" run_case "new library, a longer name explained" FAIL "$rv"$'\nNew library: react-leaflet — draws the map on the site, needed, Hippocratic' "" "frontend/package.json" ""
+  PR_EVIDENCE_NEW_LIBS=$'zod\n@scope/a' run_case "two new libraries, one explained" FAIL "$rv"$'\nNew library: zod — checks the answers of our API, MIT licence' "" "frontend/package.json" ""
+  if libs_case >/dev/null 2>&1; then echo "  [ok] library reader → only the added names, npm and Python"
+  else echo "  [XX] library reader → wrong names"; status=1; fi
   CASE_TODAY="2026-11-21" run_case "before BLOCK_FROM only warns" PASS "" "" "backend/app/main.py" ""
   local got; got="$(GITHUB_HEAD_REF= GITHUB_BASE_REF= GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH=/nonexistent PR_EVIDENCE_TODAY="$BLOCK_FROM" \
     PR_EVIDENCE_FILES="docs/a.md" PR_EVIDENCE_HE_ADDED="" check >/dev/null 2>&1; echo $?)"

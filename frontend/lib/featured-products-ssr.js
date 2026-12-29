@@ -17,7 +17,7 @@ import { HOME_CACHE } from "@/lib/producer-cache";
 import { serverFirstJson } from "@/lib/server-first-json";
 
 /** What a tile reads (ProductPrice and the variants' price included). */
-const TILE_FIELDS = ["id", "name", "image_url", "price_min", "price_max", "price_unit", "price_range", "variants"];
+const TILE_FIELDS = ["id", "name", "image_url", "price_min", "price_max", "price_unit", "price_range", "variants", "sale", "multi_buy", "qty_discounts"];
 
 /** @param {unknown} json */
 const isBusiness = (json) => FeaturedBusinessSchema.safeParse(json).success;

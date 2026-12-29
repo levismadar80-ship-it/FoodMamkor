@@ -37,9 +37,9 @@ const SOURCES = [
 ];
 
 /**
- * @param {{ busy: boolean, onFiles: (files: FileList | null, source: ShotSource) => void }} props
+ * @param {{ busy: boolean, busyText: string, onFiles: (files: FileList | null, source: ShotSource) => void }} props
  */
-export function ScreenshotEntries({ busy, onFiles }) {
+export function ScreenshotEntries({ busy, busyText, onFiles }) {
   const t = useTranslations("settings.products.menu_import");
   // MEH-4590: the how-to and pick strings are shared with the signup opener.
   const ts = useTranslations("screenshot_import");
@@ -63,7 +63,7 @@ export function ScreenshotEntries({ busy, onFiles }) {
         <div id={panelId} data-testid={`${open}-panel`} className="col-span-full rounded-lg bg-primary/5 p-3">
           <p className="text-sm font-semibold text-text">{t(`${open}_title`)}</p>
           <p className="text-sm text-fg-muted mt-1 mb-3">{ts(`${open}_how`)}</p>
-          <Button type="button" variant="outlined" size="sm" loading={busy} loadingText={t("reading")} disabled={busy}
+          <Button type="button" variant="outlined" size="sm" loading={busy} loadingText={busyText} disabled={busy}
             onClick={() => inputRef.current?.click()}>
             {ts("pick")}
           </Button>

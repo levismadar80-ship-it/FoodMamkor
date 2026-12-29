@@ -80,6 +80,16 @@ export default function useDismissedHints(producer) {
       if (ok) setLastHidden(key);
       return ok;
     },
+    /** Bring a stored hide up to date, unseen: no notice, and a failure only
+     *  means it is tried on the next visit. @param {string} key @param {boolean} dismissed */
+    sync: async (key, dismissed) => {
+      try {
+        const res = await api.put("/producers/me/dismissed-hints", { key, dismissed });
+        setHints(res.data.dismissed_hints);
+      } catch {
+        // Nothing on the screen depends on it.
+      }
+    },
     /** «ביטול» for the tip hidden last. */
     undo: async () => {
       if (!lastHidden) return false;

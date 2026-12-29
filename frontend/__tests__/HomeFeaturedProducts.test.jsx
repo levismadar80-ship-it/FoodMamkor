@@ -150,3 +150,22 @@ describe("HomeFeaturedProducer band (22/12/2026)", () => {
     expect(cta.className.split(/\s+/)).toEqual(expect.arrayContaining(["rounded-full", "bg-background", "w-full"]));
   });
 });
+
+describe("HomeFeaturedProducts layout by count (27/12/2026, Sapir)", () => {
+  const cls = (el) => el.getAttribute("class") || "";
+  it("1 product: one wide row across the column, photo beside the text", () => {
+    render(<HomeFeaturedProducts href="/b" products={[product("a")]} />);
+    expect(cls(screen.getByTestId("home-featured-products"))).toContain("grid-cols-1");
+    expect(cls(screen.getByTestId("home-featured-product"))).toContain("flex-row");
+  });
+  it("2 products: two columns of stacked tiles", () => {
+    render(<HomeFeaturedProducts href="/b" products={[product("a"), product("b")]} />);
+    expect(cls(screen.getByTestId("home-featured-products"))).toContain("grid-cols-2");
+    for (const t of screen.getAllByTestId("home-featured-product")) expect(cls(t)).toContain("flex-col");
+  });
+  it("3 products: three columns", () => {
+    render(<HomeFeaturedProducts href="/b" products={[product("a"), product("b"), product("c")]} />);
+    expect(cls(screen.getByTestId("home-featured-products"))).toContain("grid-cols-3");
+    expect(screen.getAllByTestId("home-featured-product")).toHaveLength(3);
+  });
+});

@@ -7,6 +7,7 @@
 #                             their own namespace; moving them to one `common` key is a
 #                             cross-cutting refactor, not done before launch.
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
+duplicate	10	איסוף עצמי
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	חוויות
@@ -51,6 +52,7 @@ duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור
 duplicate	2	אם חל מע״מ על המחירים, הוא כבר כלול בהם.
+duplicate	2	אמצעי תשלום
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
@@ -99,6 +101,7 @@ duplicate	2	הוספה ליומן
 duplicate	2	הוספת מוצר
 duplicate	2	הוסרתם מרשימת ההמתנה
 duplicate	2	הועתק ✓
+duplicate	2	הוראות איסוף: {note}
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנה קבועה
 duplicate	2	הזמנת מקום (קישור)
@@ -178,6 +181,7 @@ duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
+duplicate	2	ימי משלוח
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יצירת קישור לרשימה
 duplicate	2	יש להזין מספר שלם
@@ -209,6 +213,7 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	לדחות
+duplicate	2	להסיר
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח הבקרה
@@ -217,6 +222,7 @@ duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
 duplicate	2	לכל בתי העסק ←
 duplicate	2	למה לבחור אוכל מקומי?
+duplicate	2	למוצרים
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף
@@ -380,6 +386,7 @@ duplicate	2	שם העסק
 duplicate	2	שמירת הסיסמה
 duplicate	2	שמרו הגדרות
 duplicate	2	שמרו שינויים
+duplicate	2	שנת הקמה
 duplicate	2	שעות
 duplicate	2	שעות פעילות
 duplicate	2	שריינתם הרבה סלים בזמן קצר. אפשר לנסות שוב מחר.
@@ -395,6 +402,7 @@ duplicate	2	תמונה הבאה
 duplicate	2	תמונה קודמת
 duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
+duplicate	2	תשלום
 duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	20	בשמירה…
@@ -422,6 +430,7 @@ duplicate	3	הסיסמה חייבת להכיל לפחות {min} תווים
 duplicate	3	הסתירו סיסמה
 duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
+duplicate	3	העתקת הקישור
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
 duplicate	3	הצגת פחות
 duplicate	3	הציגו סיסמה
@@ -439,7 +448,6 @@ duplicate	3	כל הכלים לבתי עסק
 duplicate	3	כן, לבטל
 duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
-duplicate	3	כשרות
 duplicate	3	כשרות מאומתת
 duplicate	3	לבתי עסק
 duplicate	3	לדף של {name}
@@ -486,6 +494,7 @@ duplicate	3	פרופיל
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
+duplicate	3	שאלות נפוצות
 duplicate	3	שומרת…
 duplicate	3	שיתוף
 duplicate	3	שמרו אתכם במועדפים
@@ -514,7 +523,6 @@ duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
 duplicate	4	הסרה
 duplicate	4	הסרת תמונה
-duplicate	4	העתקת הקישור
 duplicate	4	הצהרת נגישות
 duplicate	4	הקישור הועתק
 duplicate	4	חזרה
@@ -525,10 +533,12 @@ duplicate	4	טעימות
 duplicate	4	כותרת
 duplicate	4	כניסה
 duplicate	4	כניסה חופשית
+duplicate	4	כשרות
 duplicate	4	כתבו לנו
 duplicate	4	לכל בתי העסק
 duplicate	4	ללא גלוטן
 duplicate	4	ללא לקטוז
+duplicate	4	למשלוחים
 duplicate	4	מופיע בחנות שלכם
 duplicate	4	מחיר ליחידה
 duplicate	4	משהו השתבש. נסו שוב בעוד רגע.
@@ -542,7 +552,6 @@ duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	רכיבים
-duplicate	4	שאלות נפוצות
 duplicate	4	שאלות נפוצות לבתי עסק
 duplicate	4	שולחים…
 duplicate	4	שעות פתיחה
@@ -588,7 +597,6 @@ duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה
 duplicate	8	שמרו
-duplicate	9	איסוף עצמי
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct

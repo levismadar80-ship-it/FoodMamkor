@@ -17,6 +17,7 @@ import { useOwnerItem } from "@/lib/use-owner-item";
 import OwnerItemState from "@/components/dashboard/OwnerItemState";
 import { showToast } from "@/lib/toast";
 import ExperienceForm from "@/components/ExperienceForm";
+import { publishedToastKey } from "@/lib/experience-toast";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 const LIST_HREF = "/producer/dashboard/experiences";
@@ -33,7 +34,7 @@ export default function EditExperiencePage() {
 
   const handleSuccess = (data) => {
     // MEH-4150: an edit the AI approved stays published.
-    const toast = data?.status === "approved" ? tNew("toast_published") : tNew("toast_submitted");
+    const toast = data?.status === "approved" ? tNew(publishedToastKey(data)) : tNew("toast_submitted");
     showToast.success(toast, { icon: <Seed size={12} /> });
     router.push(LIST_HREF);
   };

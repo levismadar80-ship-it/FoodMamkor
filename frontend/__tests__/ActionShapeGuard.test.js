@@ -97,7 +97,6 @@ const QUIET_ALLOWED = {
   "components/Pagination.jsx": 3, // number cells: square, all pagers the same
   "components/ShareButton.jsx": 1, // the 44px icon square beside the heart
   "components/PopularCityChips.jsx": 1, // discovery: a grid of equal tiles
-  "app/[locale]/events/EventsClient.jsx": 1, // discovery: a grid of equal tiles
 };
 
 function walk(dir, out = []) {

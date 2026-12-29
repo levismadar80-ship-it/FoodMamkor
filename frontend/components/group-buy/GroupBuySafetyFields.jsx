@@ -28,13 +28,7 @@ import Select from "@/components/ui/Select";
 import ListLoadError from "@/components/ui/ListLoadError";
 import AllergenPicker from "@/components/AllergenPicker";
 import { useUserApi } from "@/lib/use-api";
-import { addressLine } from "@/lib/address-line";
-
-/** @param {any} loc */
-function placeName(loc) {
-  const where = addressLine(loc.address, loc.city);
-  return [loc.label, where].filter(Boolean).join(", ") || loc.city || "";
-}
+import { pickupPointLine } from "@/lib/pickup-point-name";
 
 export default function GroupBuySafetyFields({ idPrefix, allergens, onAllergens, locationId, onLocation, showPlace = true }) {
   const t = useTranslations("group_buys.dashboard.safety");
@@ -63,7 +57,7 @@ export default function GroupBuySafetyFields({ idPrefix, allergens, onAllergens,
         >
           <option value="">{t("place_none")}</option>
           {locations.map((loc) => (
-            <option key={loc.id} value={loc.id}>{placeName(loc)}</option>
+            <option key={loc.id} value={loc.id}>{pickupPointLine(loc)}</option>
           ))}
         </Select>
       )}

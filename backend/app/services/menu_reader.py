@@ -309,7 +309,11 @@ def _row_from_reading(item: dict[str, Any]) -> MenuRow | None:
     price_min = _price(item.get("price_min"))
     price_max = _price(item.get("price_max"))
     sizes = _sizes(item.get("sizes"), uncertain)
-    if item.get("price_min") is not None and price_min is None and not sizes:
+    dropped = any(
+        item.get(key) is not None and value is None
+        for key, value in (("price_min", price_min), ("price_max", price_max))
+    )
+    if dropped and not sizes:
         uncertain.add("price")
     price_min, price_max = _span(sizes, price_min, price_max)
     if price_min is None:

@@ -37,6 +37,7 @@ import { shrinkMenuImage } from "@/lib/menu-image";
 import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import MenuReview from "@/components/MenuReview";
 import MenuImportResult from "@/components/MenuImportResult";
 import { draftExtras, dietFlags } from "@/components/MenuReviewRow";
@@ -54,7 +55,7 @@ import {
 // them fills the width (Sapir 23/12/2026). The row ends with the same 8px, as
 // the next button of the group is CatalogSync's.
 const ENTRY_ROW = "grid gap-2 sm:grid-cols-[repeat(3,minmax(0,13rem))]";
-const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
+export const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 /** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
 /** @type {ReadInfo} */
@@ -149,6 +150,8 @@ async function readBatch(batch, source, tooBig) {
  * `hidden`: a product form is open. The entry point steps aside, but a read or
  * review in progress stays — closing it would drop rows the owner paid a read
  * for (review 18/11).
+ * `folded`: the host's «ייבוא מוצרים» is closed (MEH-4821). Only the 3+ buttons
+ * step aside; a read, its error and its result stay.
  * `initialRows`: rows already read (MenuRow shape) — open in review.
  * `onDelivery` / `onOpenDelivery` (MEH-4590): the host's delivery card takes
  * the catalog's delivery rows, and shows them; without them the result only
@@ -158,14 +161,15 @@ async function readBatch(batch, source, tooBig) {
  * `onClosed`: the review ended (published or cancelled).
  * `initialSource`: "wolt" when `initialRows` were read from Wolt screenshots, and
  * `initialReadInfo` how that read went (MEH-4590).
- * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null,
+ * @param {{ productCount: number, onPublished: () => void, hidden?: boolean, folded?: boolean, initialRows?: any[] | null, initialSource?: "wolt" | null,
  *   initialReadInfo?: { merged: number, failed: boolean, capped: boolean } | null,
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null, onClosed?: () => void, beforeWrite?: () => Promise<void> | null }} props
  */
-export default function MenuImport({ productCount, onPublished, hidden = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined, beforeWrite = undefined }) {
+export default function MenuImport({ productCount, onPublished, hidden = false, folded = false, initialRows = null, initialSource = null, initialReadInfo = null, onDelivery = null, onOpenDelivery = null, onClosed = undefined, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.menu_import");
   const tp = useTranslations("settings.products");
+  const tWait = useTranslations("long_wait");
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [phase, setPhase] = useState(
     /** @type {"idle"|"reading"|"review"|"publishing"} */ (initialRows?.length ? "review" : "idle"),
@@ -174,6 +178,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     /** @type {import("./MenuReviewRow").MenuDraftRow[]} */ ((initialRows ?? []).map(toDraft)),
   );
   const [error, setError] = useState("");
+  const [part, setPart] = useState({ n: 1, total: 1 });
   // MEH-4590: what the review says about the read: its source, rows merged,
   // a batch that failed, files past the cap, delivery rows.
   const [read, setRead] = useState(/** @type {ReadInfo} */ ({ ...NO_READ, ...(initialSource === "wolt" ? { source: "wolt" } : {}), ...(initialReadInfo ?? {}) }));
@@ -195,6 +200,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
     if (files.length === 0) return;
     setError("");
     setDone(null);
+    setPart({ n: 1, total: 1 });
     setPhase("reading");
     await beforeWrite?.();
     /** @type {import("@/lib/menu-delivery").DeliveryRow[]} */
@@ -203,7 +209,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       const got = await readBatch(batch, source, tp("errors.upload_size"));
       seen.push(...(got.delivery ?? []));
       return got.rows;
-    });
+    }, setPart);
     const delivery = uniqueDelivery(seen);
     if (out.rows.length === 0) {
       // A catalog that is all delivery rows was read; it just has no products.
@@ -258,16 +264,19 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   if (hidden && phase === "idle") return null;
 
   const strip = productCount <= STRIP_UNTIL;
+  const readingText = part.total > 1 ? tWait("reading_part", part) : t("reading");
   const entry = (
     <>
       {/* Above the buttons: a picked file is sent at once. */}
-      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="basis-full" />
-      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={t("reading")}
+      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="col-span-full" />
+      {/* Above the row: it touches the button that reads on every width. */}
+      {phase === "reading" && <LongWaitNote part={part} className="col-span-full" />}
+      <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={readingText}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
         onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
         {t("button")}
       </Button>
-      <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
+      <ScreenshotEntries busy={phase === "reading"} busyText={readingText} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
         aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
       {error && <InlineMessage size="sm" className="col-span-full">{error}</InlineMessage>}
@@ -282,7 +291,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
           <p className="text-sm text-fg-muted mt-1 mb-3">{t("strip_body")}</p>
           <div className={ENTRY_ROW}>{entry}</div>
         </section>
-      ) : (
+      ) : folded && phase === "idle" && !error ? null : (
         <div data-testid="menu-button" className={`mb-2 ${ENTRY_ROW}`}>{entry}</div>
       )}
     </>

@@ -135,6 +135,7 @@ def test_the_owner_assistant_list_prints_the_weight():
         handover_end=None,
         is_custom=False,
         paid_at=None,
+        gift_recipient_name=None,  # MEH-4876
     )
     summary = owner_mcp._order_summary(order)  # noqa: SLF001
     assert summary["items"] == ["1.5 ק״ג גבינת עיזים", "2 ק״ג תפוחי אדמה"]

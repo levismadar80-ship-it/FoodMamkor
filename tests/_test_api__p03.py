@@ -179,7 +179,7 @@ class TestAdminFlows:
         # Create
         resp = client.post(
             "/admin/categories",
-            json={"name": "חדש", "emoji": "✨", "requires_license": False},
+            json={"name": "חדש", "requires_license": False},
             headers=auth_header(admin),
         )
         assert resp.status_code in (200, 201)
@@ -190,7 +190,7 @@ class TestAdminFlows:
         # Update
         resp = client.put(
             f"/admin/categories/{cat_id}",
-            json={"name": "ערוך", "emoji": "🔥"},
+            json={"name": "ערוך"},
             headers=auth_header(admin),
         )
         assert resp.status_code == 200

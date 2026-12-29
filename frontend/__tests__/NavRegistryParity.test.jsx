@@ -122,7 +122,7 @@ vi.mock("@phosphor-icons/react", () => {
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
     SealCheck: stub("SealCheck"),
     // BottomNav
-    Compass: stub("Compass"),
+    House: stub("House"),
     MapTrifold: stub("MapTrifold"),
     Flower: stub("Flower"),
     CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBagOpen: stub("ShoppingBagOpen"), Tag: stub("Tag"),
@@ -254,6 +254,8 @@ function expectedLinks(surfaceName, state, gates = {}) {
  */
 function renderedLinks(container) {
   return Array.from(container.querySelectorAll("a[href]"))
+    // The phone's map button is a surface of its own (headerPhone, below).
+    .filter((a) => a.dataset.testid !== "header-map")
     .filter((a) => !a.querySelector('[data-testid^="header-logo-"]'))
     .map((a) => ({
       href: a.getAttribute("href"),
@@ -305,8 +307,9 @@ describe("MEH-1703 — the harness itself", () => {
       harvested.length,
       "the harvester dropped every anchor — the logo filter is over-matching",
     ).toBeGreaterThan(0);
-    // The logo is an anchor and is NOT harvested: exactly one anchor difference.
-    expect(anchors.length - harvested.length).toBe(1);
+    // The logo and the phone's map button (its own surface) are anchors and are
+    // NOT harvested: exactly two anchors of difference.
+    expect(anchors.length - harvested.length).toBe(2);
   });
 
   /**
@@ -431,6 +434,24 @@ describe("MEH-1703 — Header link row matches the registry", () => {
       expect(rendered.map((l) => l.href)).not.toContain("/register");
     },
   );
+
+  // MEH-4467: the map left the bottom bar for the header, on a phone only.
+  it("draws the phone's map button as the registry's headerPhone surface names it", () => {
+    pathnameRef.current = "/about";
+    userRef.current = null;
+    render(<Header />);
+    const button = screen.getByTestId("header-map");
+    expect([{ href: button.getAttribute("href"), label: button.getAttribute("aria-label") }])
+      .toEqual(expectedLinks("headerPhone", STATES.guest));
+    expect(button).toHaveClass("md:hidden");
+  });
+
+  it.each(["/register/producer", "/admin"])("draws no map button on %s", (path) => {
+    pathnameRef.current = path;
+    userRef.current = null;
+    render(<Header />);
+    expect(screen.queryByTestId("header-map")).toBeNull();
+  });
 
   it("renders the header controls the registry declares", () => {
     userRef.current = null;

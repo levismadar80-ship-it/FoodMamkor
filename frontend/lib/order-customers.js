@@ -7,11 +7,13 @@
  * Does NOT: decide who counts as a customer (the server does:
  *           backend/app/services/product_order_customers.py), or render.
  * Related:  components/dashboard/orders/OrderCustomersCard.jsx
- * History:  MEH-3561 (creation); MEH-4034 (loadCustomerMessages)
+ * History:  MEH-3561 (creation); MEH-4034 (loadCustomerMessages);
+ *           Refs MEH-3962 (lapsedCustomers, 26/12/2026)
  */
 
 import { csvCell } from "@/lib/admin-billing-export";
 import api from "@/lib/api";
+import { israelDaysBetween } from "@/lib/israel-date";
 import { localPhone } from "@/lib/product-orders";
 import {
   ListBusinessCustomersProducersMeProductOrdersCustomersGetResponse,
@@ -41,6 +43,15 @@ export async function loadCustomerMessages() {
 }
 
 export const REPEAT_FROM = 2;
+
+// Two missed months: a monthly buyer who skipped once (a holiday, a trip) is
+// not late yet. Someone who ordered once never had a rhythm to fall out of.
+export const LAPSED_DAYS = 60;
+
+/** «לא הזמינו מזמן»: ordered more than once, and not lately. @param {Customer[]} customers @param {Date} [now] */
+export function lapsedCustomers(customers, now = new Date()) {
+  return customers.filter((c) => c.order_count >= REPEAT_FROM && israelDaysBetween(new Date(c.last_order_at), now) >= LAPSED_DAYS);
+}
 const AGOROT = 100;
 
 // MEH-3561: a buyer types her own name, so a cell that would run as a formula is

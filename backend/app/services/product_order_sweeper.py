@@ -12,15 +12,17 @@ Does NOT: count the 24 hours: `expires_at` is set where the order is written
           inside a rest window.
 Related:  app/services/product_order_state.py, app/startup.py (the job)
 History:  MEH-3296 (creation; stage 3 of MEH-3216) · MEH-4467 (the business
-          hears of it too)
+          hears of it too; one order that fails does not stop the rest)
 """
 
 import logging
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.product_orders import ProductOrder
+from app.sentry import capture_background_exception
 from app.services.product_order_state import SYSTEM, apply_transition
 from app.utils.clock import utc_now
 
@@ -28,6 +30,22 @@ log = logging.getLogger(__name__)
 
 EXPIRABLE = ("pending", "change_proposed")
 BATCH = 50
+
+
+def _expire_one(db: Session, order_id: UUID, now: datetime) -> bool:
+    order = (
+        db.query(ProductOrder)
+        .filter(ProductOrder.id == order_id)
+        .populate_existing()
+        .with_for_update(skip_locked=True)
+        .first()
+    )
+    if order is None or order.status not in EXPIRABLE or order.expires_at > now:
+        db.rollback()
+        return False
+    apply_transition(db, order, "expired", SYSTEM)
+    db.commit()
+    return True
 
 
 def expire_due(db: Session, now: datetime | None = None, limit: int = BATCH) -> int:
@@ -45,19 +63,13 @@ def expire_due(db: Session, now: datetime | None = None, limit: int = BATCH) -> 
     db.rollback()  # end the read; each order gets its own transaction
     expired = 0
     for order_id in ids:
-        order = (
-            db.query(ProductOrder)
-            .filter(ProductOrder.id == order_id)
-            .populate_existing()
-            .with_for_update(skip_locked=True)
-            .first()
-        )
-        if order is None or order.status not in EXPIRABLE or order.expires_at > now:
+        try:
+            expired += _expire_one(db, order_id, now)
+        except Exception as exc:  # the oldest goes first: one that cannot be
+            # closed would hold back every order behind it, on every tick
             db.rollback()
-            continue
-        apply_transition(db, order, "expired", SYSTEM)
-        db.commit()
-        expired += 1
+            capture_background_exception(exc, task="product_orders")
+            log.error("product order %s did not expire", order_id, exc_info=True)
     if expired:
         log.info("product orders: %d unanswered request(s) expired", expired)
     return expired

@@ -256,7 +256,7 @@ export default async function DietLandingPage({ params }) {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
       {jsonLd && (
         <script
           type="application/ld+json"

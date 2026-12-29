@@ -33,6 +33,7 @@
 import { forwardRef } from "react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import { useFocusAfterPress, usePressedWhile } from "@/lib/use-press-job";
 
 /**
@@ -53,6 +54,7 @@ function Working({ size }) {
   return (
     <span className="absolute inset-0 flex items-center justify-center">
       <ButtonSpinner size={size} />
+      <SlowLoadingWatch kind="action" />
       <span className="sr-only">{t("button_loading")}</span>
     </span>
   );

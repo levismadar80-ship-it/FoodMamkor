@@ -22,15 +22,18 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.limits import enforce_cap
-from app.models.catalog import Product, ProductVariant
+from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.rate_limit import limiter
-from app.schemas.product_variants import ProductVariantsIn, ProductVariantsOut
+from app.schemas.product_variants import (
+    ProductVariantsIn,
+    ProductVariantsOut,
+    ProductVariantsSavedOut,
+)
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
+from app.services.owner_products import replace_variants
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
-from app.services.product_options import carry_size_renames  # MEH-4467
 
 router = APIRouter(tags=["product-variants"])
 
@@ -100,7 +103,17 @@ def _check_new_names(
     )
 
 
-@router.put("/products/{product_id}/variants", response_model=ProductVariantsOut)
+def _variants_saved(product: Any) -> dict[str, Any]:
+    return {
+        "variants": product.variants,
+        "sale": product.public_sale,
+        "sale_opens_at": product.sale_opens_at,
+        "multi_buy": product.public_multi_buy,
+        "qty_discounts": product.public_qty_discounts,
+    }
+
+
+@router.put("/products/{product_id}/variants", response_model=ProductVariantsSavedOut)
 @limiter.limit("60/hour")
 def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
@@ -124,32 +137,10 @@ def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
             ).model_dump(),
         )
         if "variants" not in body.model_fields_set:
-            return {"variants": product.variants}
-    # MEH-3022: the per-product cap, a 409 in Hebrew. The schema's own
-    # max_length is the looser bound on the request body.
-    if body.variants:
-        enforce_cap(len(body.variants) - 1, "variants")
-    existing = {v.id: v for v in product.variants}
-    kept: list[ProductVariant] = []
-    renames: dict[str, str] = {}  # MEH-4467: old name → new, for add-on prices
-    for position, item in enumerate(body.variants):
-        row = existing.pop(item.id, None) if item.id is not None else None
-        if row is None:
-            row = ProductVariant(product_id=product.id)
-            db.add(row)
-        elif row.name != item.name:
-            renames[row.name] = item.name
-        row.name = item.name
-        row.price_agorot = item.price_agorot
-        row.in_stock = item.in_stock
-        row.position = position
-        kept.append(row)
-    for gone in existing.values():
-        db.delete(gone)
-    db.flush()
-    carry_size_renames(db, product, renames)
+            return _variants_saved(product)
+    replace_variants(db, product, body.variants)
     db.commit()
     db.refresh(product)
     # MEH-4000 follow-up: in stock on an open menu → one email per waiting buyer.
     product_restock.take_due(db, product)
-    return {"variants": product.variants}
+    return _variants_saved(product)

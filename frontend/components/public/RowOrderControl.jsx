@@ -21,22 +21,10 @@ import IconButton from "@/components/ui/IconButton";
 import { PHOTO_ADD, PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import OrderStepper from "@/components/public/OrderStepper";
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
-import { lineKey, needsChoice, pickedOf, variantsOf } from "@/lib/product-variants";
-import { hasOptions } from "@/lib/dish-choice"; // MEH-4572
-
-/**
- * MEH-4692: where a product is added to the order — the one rule the product
- * row and the product sheet both read, so they cannot disagree again (the
- * sheet once ended on «שאלו בוואטסאפ» while the row had «הוספה»).
- * true  → in the sheet: a size, a flavour or an add-on has to be chosen
- *         (ProductOrderBlock, one «הוספה» per choice); the row says «בחירה».
- * false → the product itself, with the stepper below, in the row and at the
- *         foot of the sheet alike.
- * @param {any} orderable the product as the order menu has it
- */
-export function addedInSheet(orderable) {
-  return needsChoice(orderable) || hasOptions(orderable);
-}
+import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
+import { addedInSheet } from "@/lib/dish-choice"; // MEH-4572
+import { ANY_QUANTITY, quantityRule, tooFewLeft } from "@/lib/order-quantity";
+import { useManualOrder } from "@/lib/preview-mode";
 
 /**
  * @param {{
@@ -51,6 +39,8 @@ export function addedInSheet(orderable) {
  */
 export default function RowOrderControl({ orderable, picks, onChange, onChoose, producerId, onPhoto = false, main = false }) {
   const t = useTranslations("product_variants");
+  // The business adding an order herself may write any amount she agreed on.
+  const manual = useManualOrder();
   const variants = variantsOf(orderable);
   const restock = <RestockControl producerId={producerId} productId={orderable.id} productName={orderable.name} />;
   const soldOut = onPhoto ? <span className="block rounded-lg bg-surface px-3 py-2 shadow-sm">{restock}</span> : restock;
@@ -70,6 +60,7 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
         product={{ id: key, name: orderable.name, in_stock: inStock, left }}
         qty={picks[key] ?? 0}
         onChange={onChange}
+        rule={manual ? ANY_QUANTITY : quantityRule(orderable)}
         onPhoto={onPhoto}
         main={main}
       />
@@ -77,6 +68,12 @@ export default function RowOrderControl({ orderable, picks, onChange, onChoose, 
   }
   if (!orderable.in_stock) return soldOut;
   const chosen = pickedOf(picks, orderable.id);
+  // Too few left for the least one order takes: no choice that ends in a cart
+  // she cannot send. The stepper's own words for it.
+  const rule = manual ? ANY_QUANTITY : quantityRule(orderable);
+  if (chosen === 0 && rule.least > 1 && tooFewLeft(orderable, rule)) {
+    return <OrderStepper product={orderable} qty={0} onChange={onChange} rule={rule} onPhoto={onPhoto} />;
+  }
   if (onPhoto) {
     return (
       <span className="flex items-center gap-1.5">

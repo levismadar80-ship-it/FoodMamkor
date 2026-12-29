@@ -17,9 +17,10 @@
  */
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { warnClosedDayOrders } from "@/lib/closed-day-orders"; // MEH-4467
 import { HolidayHoursQuestion } from "@/lib/schemas";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
@@ -45,8 +46,10 @@ function SeasonTitle({ season }) {
 export default function HolidayHoursRow() {
   const t = useTranslations("producer.holiday_hours");
   const tErr = useTranslations("error");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
+  const locale = useLocale();
   const [question, setQuestion] = useState(
-    /** @type {{ season: "tishrei" | "pesach" | "shavuot" } | null} */ (null),
+    /** @type {{ season: "tishrei" | "pesach" | "shavuot", days: { date: string }[] } | null} */ (null),
   );
   const [busy, setBusy] = useState(/** @type {string | null} */ (null));
 
@@ -76,6 +79,11 @@ export default function HolidayHoursRow() {
         // Nothing written = already set elsewhere; say so, never «עודכן».
         if (res?.data?.written === 0) showToast.success(`${t("already_set")}. ${t("already_set_body")}`);
         else showToast.success(`${t("done_title")}. ${choice === "closed" ? t("done_closed") : t("done_as_usual")}`);
+        // MEH-4467: like a closed date saved in the editor, name the orders
+        // already accepted on those days.
+        if (choice === "closed" && res?.data?.days?.length) {
+          warnClosedDayOrders({ dates: res.data.days }, { t: tClosed, locale });
+        }
         setQuestion(null);
       })
       .catch((/** @type {any} */ error) =>

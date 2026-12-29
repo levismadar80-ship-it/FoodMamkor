@@ -60,12 +60,17 @@ SEED_CHAIN = (
     ("scripts/seed_demo_business.py", "--sync-users"),
     ("scripts/seed_demo_business.py", "--golden"),
     ("scripts/seed_organizer_demo.py",),
+    # MEH-4878: one business per type of docs/business-types.md.
+    ("scripts/seed_type_demos.py",),
     # MEH-4084: writes on a local DB only; on staging it prints a skip.
     ("scripts/seed_order_journey_demo.py",),
     # MEH-4186: writes on a local DB only; on staging it prints a skip.
     ("scripts/seed_delivery_days_demo.py",),
     # MEH-3962 persona days: writes on a local DB only; on staging it prints a skip.
     ("scripts/seed_persona_demos.py",),
+    # MEH-4878: the published businesses, copied from the live site's public
+    # pages; on a local DB it prints a skip, so a PR's E2E run never depends on it.
+    ("scripts/copy_live_businesses.py",),
 )
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1")
