@@ -185,8 +185,8 @@ describe("«נגמר» in «מה להכין»", () => {
   // MEH-4467: the site tells the customers who ordered on it, and she is not sent to write to them.
   it.each([
     [undefined, null], [0, null],
-    [1, "לקוח אחד יקבל על זה הודעה מהאתר."],
-    [3, "3 לקוחות יקבלו על זה הודעה מהאתר."],
+    [1, "לקוח אחד יקבל מהאתר הודעה על השינוי."],
+    [3, "3 לקוחות יקבלו מהאתר הודעה על השינוי."],
   ])("emailed: %s", async (emailed, text) => {
     await show([line()]);
     await screen.findByTestId("sold-out-open");

@@ -42,7 +42,7 @@ _REST_DAYS = tuple((day - 1) % 7 for day in MARKET.weekend_days)
 
 NOT_SENT_DETAIL = api_error_detail(
     "order_tracking_not_sent",
-    "אפשר להוסיף מספר מעקב רק להזמנה שנשלחה בדואר או בשליח",
+    "אפשר להוסיף מספר מעקב רק להזמנה במשלוח לכל הארץ, אחרי שסימנתם «החבילה נשלחה»",
 )
 
 

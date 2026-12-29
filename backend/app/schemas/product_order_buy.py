@@ -756,7 +756,7 @@ class ProposeChangeIn(BaseModel):
 
 TRACKING_DETAIL = api_error_detail(
     "order_tracking_invalid",
-    "במספר מעקב יש לפחות 4 תווים: אותיות באנגלית, ספרות ומקפים",
+    "כתבו לפחות 4 תווים, רק אותיות באנגלית, ספרות או מקפים",
 )
 
 
