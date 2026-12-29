@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 // MEH-1048: the header "trust strip" turns the rating + review count into an
 // anchor (#reviews) next to the h1. Zero reviews → nothing. This covers the
@@ -7,7 +7,7 @@ import { render, screen } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     if (key === "producer.detail.header.review_count") return `${vars?.count} ביקורות`;
-    if (key === "producer.detail.header.status.vacation") return `חוזרים ב־${vars?.date}`;
+    if (key === "producer.detail.header.status.vacation") return `בחופשה · חוזרים ב־${vars?.date}`;
     return key;
   },
   // MEH-1334: ProducerHeader reads the locale for the vacation return date.
@@ -170,6 +170,11 @@ describe("ProducerHeader status line + חדש fallback (MEH-1334)", () => {
       />,
     );
     expect(screen.getByTestId("status-vacation")).toHaveTextContent(/חוזרים ב־.*3 באוגוסט/);
+    // Each half wraps whole, and the dot belongs to the second one: it is
+    // clipped when that half opens a row, so none is left at a row's end.
+    const second = screen.getByText(/^חוזרים/);
+    expect(second).not.toHaveTextContent("בחופשה");
+    expect(within(second).getByText("·")).toHaveClass("absolute");
     expect(screen.queryByTestId("status-open")).not.toBeInTheDocument();
   });
 
