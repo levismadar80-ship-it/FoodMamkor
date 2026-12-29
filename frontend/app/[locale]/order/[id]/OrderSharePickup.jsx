@@ -3,14 +3,14 @@
 
 /**
  * Module:   OrderSharePickup
- * Purpose:  MEH-4467 — «לשלוח לחבר שיאסוף» under the pickup code of an order
+ * Purpose:  MEH-4467 — «שיתוף פרטי האיסוף» under the pickup code of an order
  *           the business took on: the code, the day and hours, the address, the
  *           pickup instructions and what to pay, as one message.
  * Does NOT: send a link. The order's link can also cancel the order, so the
  *           friend gets the words only.
  * Related:  components/ui/ShareCodeButton.jsx (the button, also on a bag);
  *           services/product_order_paid.py due_at_pickup (the sum).
- * History:  MEH-4467 (creation; place and wording chosen by Sapir 29/12/2026).
+ * History:  MEH-4467 (creation; place, wording and the row with the calendar button chosen by Sapir 29/12/2026).
  */
 
 import { useLocale, useTranslations } from "next-intl";

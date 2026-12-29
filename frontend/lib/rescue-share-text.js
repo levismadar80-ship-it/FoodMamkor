@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Module:   rescue-share-text
- * Purpose:  the message «לשלוח לחבר שיאסוף» sends for a reserved bag
+ * Purpose:  the message «שיתוף פרטי האיסוף» sends for a reserved bag
  *           (MEH-3704): the code, when, where, and what to pay.
  * Related:  components/ui/ShareCodeButton.jsx (the button); an order's own
  *           text is in app/[locale]/order/[id]/OrderSharePickup.jsx.

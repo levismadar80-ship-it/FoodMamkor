@@ -4,8 +4,9 @@
 /**
  * Module:   OrderBusinessLinks
  * Purpose:  MEH-3755 — on the buyer's order page: the business's name as a
- *           link to its page, its contact button (the channel it chose), and
- *           Waze / Google Maps for the pickup address.
+ *           link to its page and its contact button (the channel it chose);
+ *           and, as OrderNav, Waze / Google Maps for the pickup address, which
+ *           the page shows beside the address itself.
  * Touches:  GET /producers/{id} (public; the order carries only the id).
  * Does NOT: show the order itself (OrderStatusClient.jsx), or decide which
  *           channel a business uses (lib/contact-method.js), or build a nav URL
@@ -18,7 +19,8 @@
  * History:  MEH-3755 (creation); MEH-4111 (useOrderBusiness: the page waits
  *           for this read, so the block is in the first paint, not pushed in);
  *           MEH-2526 (`updates` slot: the order page puts «קבלת עדכונים»
- *           under the row, OrderBusinessUpdates.jsx).
+ *           under the row, OrderBusinessUpdates.jsx); MEH-4467 (OrderNav moved
+ *           out of the business block, to the card that names the address).
  */
 
 import { Storefront } from "@phosphor-icons/react";
@@ -51,37 +53,37 @@ export function useOrderBusiness(producerId) {
   });
 }
 
+/** Waze / Google Maps to the pickup address. @param {{ address?: string | null }} props */
+export function OrderNav({ address = null }) {
+  const links = address ? addressNavLinks(address) : null;
+  return links ? <AddressNavLinks links={links} testId="order-nav" className="" /> : null;
+}
+
 /**
  * @param {{
  *   producerId: string,
- *   pickupAddress?: string | null,
  *   updates?: ((producer: { id: string, name: string, slug?: string | null }) => import("react").ReactNode) | null,
  * }} props
  */
-export default function OrderBusinessLinks({ producerId, pickupAddress = null, updates = null }) {
+export default function OrderBusinessLinks({ producerId, updates = null }) {
   const { data: producer } = useOrderBusiness(producerId);
-  const navLinks = pickupAddress ? addressNavLinks(pickupAddress) : null;
-  const nav = navLinks ? <AddressNavLinks links={navLinks} testId="order-nav" /> : null;
-  if (!producer) return nav;
+  if (!producer) return null;
   const href = producerPath(producer);
   return (
-    <div className="rounded-lg border border-border bg-surface" data-testid="order-business">
-      <div className="space-y-3 p-4">
-        {href ? (
-          <Link href={href} className="inline-flex items-center gap-2 min-h-touch font-semibold text-primary hover:underline focus-ring" data-testid="order-business-link">
-            <Storefront size={20} aria-hidden="true" />
-            {producer.name}
-          </Link>
-        ) : (
-          <span className="font-semibold text-text">{producer.name}</span>
-        )}
-        {/* MEH-3459: the contact button is the business page's own, not a copy. */}
-        <PrimaryContactButton producer={producer} quiet />
-        {/* MEH-2526: a slot, so this module (which the cart imports for
-            useOrderBusiness) does not import the updates button. */}
-        {updates ? updates(producer) : null}
-      </div>
-      {nav}
+    <div className="space-y-3 rounded-lg border border-border bg-surface p-4" data-testid="order-business">
+      {href ? (
+        <Link href={href} className="-mt-2 inline-flex items-center gap-2 min-h-touch font-semibold text-primary hover:underline focus-ring" data-testid="order-business-link">
+          <Storefront size={20} aria-hidden="true" />
+          {producer.name}
+        </Link>
+      ) : (
+        <span className="font-semibold text-text">{producer.name}</span>
+      )}
+      {/* MEH-3459: the contact button is the business page's own, not a copy. */}
+      <PrimaryContactButton producer={producer} quiet />
+      {/* MEH-2526: a slot, so this module (which the cart imports for
+          useOrderBusiness) does not import the updates button. */}
+      {updates ? updates(producer) : null}
     </div>
   );
 }

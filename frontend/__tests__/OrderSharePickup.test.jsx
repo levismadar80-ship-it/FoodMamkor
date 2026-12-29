@@ -1,5 +1,5 @@
 /**
- * MEH-4467 — «לשלוח לחבר שיאסוף» on the buyer's order page: when the button
+ * MEH-4467 — «שיתוף פרטי האיסוף» on the buyer's order page: when the button
  * shows, and the exact message it sends (Sapir approved it 29/12/2026).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -54,12 +54,15 @@ afterEach(() => {
   Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
 });
 
-describe("«לשלוח לחבר שיאסוף» on an order (MEH-4467)", () => {
+describe("«שיתוף פרטי האיסוף» on an order (MEH-4467)", () => {
   it.each(["confirmed", "ready"])("a %s pickup shows it right after the code", (status) => {
     show({ status });
     const button = screen.getByTestId("order-share-pickup");
-    expect(button.textContent).toContain("לשלוח לחבר שיאסוף");
-    expect(screen.getByTestId("order-code").nextElementSibling).toBe(button);
+    expect(button.textContent).toContain("שיתוף פרטי האיסוף");
+    // One pair with «הוספה ליומן», right under the code (Sapir 29/12/2026).
+    const row = screen.getByTestId("order-pickup-actions");
+    expect(screen.getByTestId("order-code").nextElementSibling).toBe(row);
+    expect([...row.children]).toEqual([screen.getByTestId("order-add-to-calendar"), button]);
   });
 
   it.each([

@@ -20,6 +20,7 @@
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
+import ActionRow from "@/components/ui/ActionRow";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/Button";
 import { isolate } from "@/lib/bidi";
@@ -60,14 +61,14 @@ export default function OrderPickupDay({ order }) {
   return (
     <div className="space-y-2" data-testid="order-pickup-day">
       <p className="text-fg-muted">{t("lead", { business_name: isolate(producer.name) })}</p>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         {MESSAGES.map((key) => (
           <ExternalLink key={key} href={hrefOf(key)} newTab className={buttonLook("outlined", "md")} data-testid={`order-pickup-${key}`}>
             <WhatsappLogo size={18} aria-hidden="true" />
             {t(key)}
           </ExternalLink>
         ))}
-      </div>
+      </ActionRow>
     </div>
   );
 }

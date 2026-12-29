@@ -3,7 +3,7 @@
 
 /**
  * Module:   ShareCodeButton
- * Purpose:  «לשלוח לחבר שיאסוף» on a reserved bag (MEH-3704) and on a product
+ * Purpose:  «שיתוף פרטי האיסוף» on a reserved bag (MEH-3704) and on a product
  *           order (MEH-4467): sends the text its page wrote (the pickup code,
  *           when, where and what to pay) through the phone's share sheet,
  *           else WhatsApp.

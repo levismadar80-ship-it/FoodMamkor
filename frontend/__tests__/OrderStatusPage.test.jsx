@@ -114,7 +114,7 @@ describe("a cancel by the business, a pickup she can't come to", () => {
 
   it.each(["confirmed", "ready"])("%s, can't come: the business will call, no calendar entry", (status) => {
     show(order({ status, fulfilment: "pickup", cant_come: true }));
-    expect(screen.getByTestId("order-confirmed-pickup").textContent).toBe("כתבתם שלא תוכלו להגיע, והודענו לבית העסק. לתיאום מועד אחר אפשר לפנות אליו.");
+    expect(screen.getByTestId("order-cant-come").textContent).toBe("כתבתם שלא תוכלו להגיע, והודענו לבית העסק. לתיאום מועד אחר אפשר לפנות אליו.");
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
   });
 });
@@ -275,9 +275,11 @@ describe("what each status shows", () => {
     show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", final_total_agorot: 5600 }));
     const when = screen.getByTestId("order-when").textContent;
     expect(when.startsWith("איסוף ב")).toBe(true);
-    expect(screen.getByTestId("order-confirmed-pickup").textContent).toMatch(/גם בלי הודעה נוספת/);
+    // Sapir 29/12/2026: the hour says it all, no «אפשר להגיע במועד הזה» under it.
+    expect(screen.queryByTestId("order-cant-come")).toBeNull();
     expect(when).toContain("09:00");
-    expect(when.endsWith(" · \u2068הרצל 12, רחובות\u2069")).toBe(true);
+    // The address is a line of its own, so it never breaks in the middle.
+    expect(when.endsWith(" \u2068הרצל 12, רחובות\u2069")).toBe(true);
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
     expect(screen.getByText("את הקוד אומרים לבית העסק באיסוף")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();

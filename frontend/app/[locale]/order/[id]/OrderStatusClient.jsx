@@ -65,7 +65,7 @@ const THUMB_PX = 56;
 const LINE_THUMB_PX = 40;  // MEH-4518: the product photo beside each line
 // MEH-4332: how long the change dialog waits for the menu before it lets go.
 const NAV_GRACE_MS = 8000;
-import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
+import OrderBusinessLinks, { OrderNav, useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
 import OrderMyDetails from "./OrderMyDetails"; // MEH-4467
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
@@ -106,12 +106,13 @@ function WhenLine({ start, end, kind, address, where, open = false }) {
   // MEH-4293: a parcel has a dispatch day and no hour.
   if (kind.endsWith("_shipping")) return <p data-testid={kind.startsWith("requested_") ? "order-requested" : "order-when"}>{t(kind, { day: values.day })}{at}</p>;
   if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}{at}</p>;
-  if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
+  // The place on its own line: beside the hours it broke in the middle on a phone (Sapir 29/12/2026).
+  const place = kind === "when_pickup" && address ? <>{" "}<span className="block">{isolate(address)}</span></> : null;
+  if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}{place}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
   if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}{at}</p>;
   if (kind.startsWith("proposed_")) return <p data-testid="order-proposed-time">{t(kind, values)}</p>;
-  if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
-  if (kind === "when_pickup") return <p data-testid="order-when">{t("when_pickup_no_address", values)}</p>;
+  if (kind === "when_pickup") return <p data-testid="order-when">{t("when_pickup_no_address", values)}{place}</p>;
   return <p data-testid="order-when">{t("when_delivery", values)}</p>;
 }
 
@@ -198,7 +199,7 @@ function PriceParts({ order }) {
   const estimate = estimateKind(order.items) && (order.final_total_agorot ?? null) === null;
   const products = shekelsText(toPayAgorot(order) - fee);
   return (
-    <div className="border-b border-border pb-2 text-sm text-text" data-testid="order-price-parts">
+    <div className="border-t border-border pt-3 text-sm text-text" data-testid="order-price-parts">
       <p>{t(estimate ? "products_sum_estimate" : "products_sum", { total: products })}</p>
       <p>{order.delivery_city ? t("delivery_sum_city", { total: shekelsText(fee), city: isolate(order.delivery_city) }) : t("delivery_sum", { total: shekelsText(fee) })}</p>
     </div>
@@ -455,75 +456,87 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{t("proposal_pending")}</p>}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       <LateNote order={order} />
-      {view.when && (
-        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
-      )}
-      {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
-      {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
-        <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
-      )}
-      {/* Under the agreed time it explains: «אושרה» is not «מוכנה», and a business may skip «מוכנה». */}
-      {order.fulfilment === "pickup" && (order.status === "confirmed" || (order.status === "ready" && order.cant_come)) && (
-        <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t(order.cant_come ? "cant_come" : "confirmed_pickup_guidance")}</p>
-      )}
-      {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
-      {view.when && !order.cant_come && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
-        <AddToCalendarButton
-          testId="order-add-to-calendar"
-          slot={{
-            uid: `order-${order.id}`,
-            // MEH-4012: the agreed hour of a day order.
-            start: handoverOf(order).start,
-            end: handoverOf(order).end,
-            title: t(view.when === "when_pickup" ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
-            location: view.when === "when_pickup" ? order.pickup_address : null,
-            // No URL on purpose: the page opens only with the #t= token, and a
-            // calendar file is not a place to keep that secret.
-          }}
-        />
-      )}
-      {/* MEH-4293: nobody meets a parcel, so its hand-over code has no use. */}
-      {view.code && order.fulfilment !== "shipping" && (
-        <Card className="text-center" data-testid="order-code">
-          <p className="text-3xl font-bold tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
-          <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
+      {/* Sapir 29/12/2026: the page is cards of one width, by what she came for:
+          when and where with the code, what she ordered and the sum, the business, help. */}
+      {(view.when || (view.code && order.fulfilment !== "shipping")) && (
+        <Card className="space-y-3" data-testid="order-handover">
+          {view.when && (
+            <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
+          )}
+          {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
+          {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
+            <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
+          )}
+          {view.when === "when_pickup" && <OrderNav address={order.pickup_navigation_address} />}
+          {order.cant_come && order.fulfilment === "pickup" && ["confirmed", "ready"].includes(order.status) && (
+            <p className="text-fg-muted" data-testid="order-cant-come">{t("cant_come")}</p>
+          )}
+          {/* MEH-4293: nobody meets a parcel, so its hand-over code has no use. */}
+          {view.code && order.fulfilment !== "shipping" && (
+            <div className="border-t border-border pt-3 text-center" data-testid="order-code">
+              <p className="text-3xl font-bold tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
+              <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
+            </div>
+          )}
+          {/* One pair under the code, one width (Sapir 29/12/2026). Alone on a computer, a button keeps its own width. */}
+          <ActionRow className="empty:hidden sm:[&>:only-child]:justify-self-start" data-testid="order-pickup-actions">
+            {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
+            {view.when && !order.cant_come && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
+              <AddToCalendarButton
+                testId="order-add-to-calendar"
+                slot={{
+                  uid: `order-${order.id}`,
+                  // MEH-4012: the agreed hour of a day order.
+                  start: handoverOf(order).start,
+                  end: handoverOf(order).end,
+                  title: t(view.when === "when_pickup" ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
+                  location: view.when === "when_pickup" ? order.pickup_address : null,
+                  // No URL on purpose: the page opens only with the #t= token, and a
+                  // calendar file is not a place to keep that secret.
+                }}
+              />
+            )}
+            {/* MEH-4467: someone else collects it: the code and the details, ready to send. Not in the
+                owner's practice: its code is made up. */}
+            {!practice && <OrderSharePickup order={order} />}
+          </ActionRow>
+          {/* MEH-3593: after the code, in the order she does it: says the code, then checks the bag. */}
+          {view.check && <p className="text-fg-muted" data-testid="order-check">{t(view.check)}</p>}
         </Card>
       )}
-      {/* MEH-4467: someone else collects it: the code and the details, ready to send. Not in the
-          owner's practice: its code is made up. */}
-      {!practice && <OrderSharePickup order={order} />}
-      {/* MEH-3593: after the code, in the order she does it: says the code, then checks the bag. */}
-      {view.check && <p className="text-fg-muted" data-testid="order-check">{t(view.check)}</p>}
       {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}
       <OrderPickupDay order={order} />
       {view.proposal && (
         <Proposal order={order} busy={Boolean(state.busy)} onAccept={() => run(acceptChange)} onCancel={() => setState({ asking: true })} />
       )}
       {view.proposal && refused}
-      <Lines order={order} />
-      {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
-      <OrderRemovedItems items={order.removed_items} />
-      {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
-      <OrderMyDetails order={order} />
+      <Card className="space-y-3" data-testid="order-summary">
+        <SectionHeading size="tool">{t("your_items")}</SectionHeading>
+        <Lines order={order} />
+        {/* MEH-4467: what the business marked «נגמר» after she ordered. */}
+        <OrderRemovedItems items={order.removed_items} />
+        {view.toPay && <PriceParts order={order} />}
+        {view.toPay && (
+          <p className="border-t border-border pt-3 font-semibold text-text" data-testid="order-total">
+            {/* MEH-3974: until the business sets the final price, the amount is the most she pays. */}
+            {/* MEH-4467: once handed over the site cannot know it is still owed. */}
+            {t(order.status === "handed" ? "total_sum" : estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay", {
+              total: shekelsText(toPayAgorot(order)),
+            })}
+          </p>
+        )}
+        {/* MEH-4199: the business's own prepay link, while the order is owed for
+            at its final amount (the server decides: product_order_views.order_prepay_link). */}
+        {order.prepay_link && (
+          <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} align="start" testId="order-prepay" />
+        )}
+        {/* MEH-4467: her name, the end of her phone and her note, while it is open. */}
+        <OrderMyDetails order={order} />
+      </Card>
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
-      {view.toPay && <PriceParts order={order} />}
-      {view.toPay && (
-        <p className="font-medium text-text">
-          {/* MEH-3974: until the business sets the final price, the amount is the most she pays. */}
-          {/* MEH-4467: once handed over the site cannot know it is still owed. */}
-          {t(order.status === "handed" ? "total_sum" : estimateKind(order.items) && (order.final_total_agorot ?? null) === null ? "to_pay_estimate" : "to_pay", {
-            total: shekelsText(toPayAgorot(order)),
-          })}
-        </p>
-      )}
-      {/* MEH-4199: the business's own prepay link, while the order is owed for
-          at its final amount (the server decides: product_order_views.order_prepay_link). */}
-      {order.prepay_link && (
-        <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} align="start" testId="order-prepay" />
-      )}
-      {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
-      <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_navigation_address : null} updates={renderUpdates} />
+      {/* MEH-3755: the business page and its contact button. */}
+      <OrderBusinessLinks producerId={order.producer_id} updates={renderUpdates} />
       {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
       {order.seller_id_number && (
         <div className="text-xs text-fg-muted">
@@ -533,25 +546,27 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
       {/* MEH-4871: next week's order, so after everything about this one: its
           lines, its sum and its business. */}
       <OrderShabbatReminder order={order} />
-      {/* MEH-4118: the business first, then us — closed until she asks. */}
-      <OrderProblemHelp
-        producerId={order.producer_id}
-        customerName={order.customer_name}
-        day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
-      />
-      {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
-      {/* Alone, the cancel keeps its own width: it is not the main action. */}
-      {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
-        <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
-          {canChangeOrder(order) && (
-            <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
-          )}
-          {view.cancel === "cancel" && (
-            <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
-          )}
-        </ActionRow>
-      )}
-      {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
+      <Card className="space-y-3" data-testid="order-help">
+        {/* MEH-4118: the business first, then us — closed until she asks. */}
+        <OrderProblemHelp
+          producerId={order.producer_id}
+          customerName={order.customer_name}
+          day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
+        />
+        {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
+        {/* Alone, the cancel keeps its own width: it is not the main action. */}
+        {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
+          <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
+            {canChangeOrder(order) && (
+              <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
+            )}
+            {view.cancel === "cancel" && (
+              <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
+            )}
+          </ActionRow>
+        )}
+        {view.cancel === "too_late" && <p className="text-sm text-fg-muted">{t("too_late")}</p>}
+      </Card>
       {/* MEH-4005: a guest is offered an account, last, once the order is in hand. */}
       <OrderAccountOffer producerId={order.producer_id} />
       {state.changing && (
