@@ -255,10 +255,10 @@ def _matching_cities(
     rank (_city_rank). Ranked before the limit: «רמלה» is also inside
     five other towns' names once its ending is dropped, and used to be cut."""
     found: dict[str, int] = {}
-    for column in (Producer.city, DeliveryArea.city):
+    for column, delivered in ((Producer.city, False), (DeliveryArea.city, True)):
         rank = _city_rank(q_clean, column).label("rank")
         towns = db.query(column, rank)
-        if column is DeliveryArea.city:
+        if delivered:
             towns = towns.join(Producer, Producer.id == DeliveryArea.producer_id)
         rows = (
             towns.filter(is_business())  # MEH-2459, MEH-4900

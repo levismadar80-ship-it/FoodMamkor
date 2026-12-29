@@ -168,7 +168,7 @@
       "id": "shekels-to-agorot",
       "what": "turn a price in shekels into the whole agorot the API stores (19.9 * 100 is 1989.9999999999998, which the server refuses)",
       "owner": "frontend/lib/money.js",
-      "signal": "[aA]gorot\\w*[\"']?\\s*[:=][^,;]*\\*\\s*(100|AGOROT\\w*)\\b|\\*\\s*AGOROT\\w*|\\bshekels\\([^;]*\\)\\s*\\*\\s*100\\b",
+      "signal": "[aA]gorot\\w*[\"']?\\s*[:=][^,;]*\\*\\s*(100|AGOROT\\w*)\\b|\\*\\s*AGOROT\\w*|\\bshekels\\([^;]*\\)\\s*\\*\\s*100\\b|\\bNumber\\([^()]*\\)\\s*\\*\\s*100\\b|Math\\.round\\(\\s*\\w+\\s*\\*\\s*AGOROT_PER_SHEKEL\\s*\\)",
       "known": []
     },
     {
@@ -285,30 +285,6 @@
         {
           "file": "frontend/lib/label-names-city.js",
           "note": "defines the test for a named city that the owner file asks."
-        }
-      ]
-    },
-    {
-      "id": "shekels-to-agorot",
-      "what": "turn a shekel price someone typed into whole agorot (19.90 is 1990, never 1989.9999)",
-      "owner": "frontend/lib/money.js",
-      "instead": "Use shekelsToAgorot from frontend/lib/money.js",
-      "signal": "\\bNumber\\([^()]*\\)\\s*\\*\\s*100\\b|Math\\.round\\(\\s*\\w+\\s*\\*\\s*AGOROT_PER_SHEKEL\\s*\\)",
-      "known": [
-        {
-          "file": "frontend/components/dashboard/RescueTab.jsx",
-          "count": 2,
-          "note": "bug 5 of the 27/12 list (19.90 refused); its fix moves both to shekelsToAgorot"
-        },
-        {
-          "file": "frontend/components/dashboard/RescueItemFields.jsx",
-          "count": 1,
-          "note": "rounded, so right today; fold into shekelsToAgorot"
-        },
-        {
-          "file": "frontend/components/dashboard/RescuePublishForm.jsx",
-          "count": 1,
-          "note": "a label only; fold into shekelsToAgorot"
         }
       ]
     },

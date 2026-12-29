@@ -177,6 +177,7 @@ const keepOpen = () => {};
  */
 export default function OrderSheet({ producer, menu: initialMenu, picks, onStale = () => {}, onChange = () => {}, onClose }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const tErr = useTranslations("error");
   const cityLabel = useCityLabel();
   const locale = useLocale();
   const [updatedMenu, setUpdatedMenu] = useState(/** @type {{base: typeof initialMenu, menu: typeof initialMenu} | null} */ (null));
@@ -460,7 +461,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       {/* MEH-4467: the same words as the business page, so the later days explain themselves. */}
       {!manual && <OrderSheetVacation producer={producer} />}
       {/* MEH-4467: an observant business on Shabbat or a festival says so before the form is filled, not only on send. */}
-      {resting && <InlineMessage tone="info" variant="box" className="mb-3" data-testid="order-sheet-resting">{t("resting")}</InlineMessage>}
+      {resting && <InlineMessage tone="info" variant="box" className="mb-3" data-testid="order-sheet-resting">{tErr("api.order_resting")}</InlineMessage>}
       <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual} show={wrongAmount}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>

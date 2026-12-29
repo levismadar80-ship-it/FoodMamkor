@@ -1841,7 +1841,6 @@
           "yours": "Your details",
           "payment": "You pay. Arrange it with the business."
         },
-        "resting": "Orders open again after Shabbat",
         "lines_fold": "{count, plural, one {# product} other {# products}}: {names}",
         "free_line": {
           "open": "Add an item that is not on the menu",
@@ -13603,7 +13602,6 @@
     "sending_code": "Sending…",
     "code_sent": "We sent a code. Not there? Check your spam folder.",
     "code_label": "Verification code",
-    "code_required": "Request a verification code and enter it.",
     "password_label": "New password",
     "password_placeholder": "New password",
     "submit": "Approve and go to the dashboard",

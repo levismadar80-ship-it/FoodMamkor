@@ -42,7 +42,7 @@ function fieldsOf(data) {
 }
 
 /** «PUT /producers/me  logo_url», or null for a read or a file. @param {Config} config */
-function nameOf(config) {
+function writeName(config) {
   const method = (config?.method ?? "get").toUpperCase();
   if (!config?.url || method === "GET" || method === "HEAD") return null;
   const fields = fieldsOf(config.data);
@@ -56,7 +56,7 @@ function nameOf(config) {
  * @param {Config} config
  */
 export function noteWriteFailed(config) {
-  const write = nameOf(config);
+  const write = writeName(config);
   if (!write) return;
   failing = write;
   setTimeout(() => {
@@ -66,7 +66,7 @@ export function noteWriteFailed(config) {
 
 /** @param {Config} config */
 export function noteWriteSaved(config) {
-  const write = nameOf(config);
+  const write = writeName(config);
   if (write) listeners.forEach((l) => l(write));
 }
 

@@ -226,7 +226,11 @@ def order_facts(
     it is the day the parcel leaves."""
     hours = ""
     if not _shipping(order):
-        value = words.HOURS_COORDINATED if _coordinating(order) else _hours_text(order, words)
+        value = (
+            words.HOURS_COORDINATED
+            if _coordinating(order)
+            else _hours_text(order, words)
+        )
         hours = words.HOURS_LINE.format(hours=value)
     day = _when_day(order, words) if _shipping(order) else _day(order.slot_start, words)
     # No sum once the business marked the order paid (MEH-3962 lets it from

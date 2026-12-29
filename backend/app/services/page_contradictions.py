@@ -151,7 +151,7 @@ _UNSURE_RE = re.compile(
 _BY_ARRANGEMENT_RE = re.compile(r"בתיאום|נשלח\s+כתובת")
 
 
-def _said(texts: Iterable[str | None], pattern: re.Pattern[str]) -> str | None:
+def _text_saying(texts: Iterable[str | None], pattern: re.Pattern[str]) -> str | None:
     """The first sentence that says it plainly. Any doubt skips it: a false
     alarm costs more than a miss."""
     for text in texts:
@@ -214,17 +214,17 @@ def page_contradictions(
     if price:
         found.append(price)
     if field("offers_delivery"):
-        denied = _said(texts, _NO_DELIVERY_RE)
+        denied = _text_saying(texts, _NO_DELIVERY_RE)
         if denied:
             found.append(_from_text("delivery_off", denied))
     elif not field("partner_stores"):  # those shops may be the ones delivering
-        promised = _said(texts, _DELIVERY_RE)
+        promised = _text_saying(texts, _DELIVERY_RE)
         if promised:
             found.append(_from_text("delivery_on", promised))
     # A place of any kind is where one picks up; the text then says how.
     # An address being saved becomes one.
     if not (getattr(producer, "locations", None) or changes.get("address")):
-        pickup = _said(texts, _PICKUP_RE)
+        pickup = _text_saying(texts, _PICKUP_RE)
         if pickup:
             found.append(_from_text("pickup", pickup))
     return found

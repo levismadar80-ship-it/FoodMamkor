@@ -196,8 +196,7 @@ its goal, while the joining email promised one (27/12/2026).
 - **The other way round finds more:** take the sentence that promises, name the code that
   keeps it, then walk paused and back on the site, moved date, under way, admin instead of
   owner, and the second time.
-- Held by: `tests/test_*_sequences.py` and the nightly `services/data_promises.py`, for
-  orders, bags, group buys and sign-ups only.
+- Held by: `tests/test_*_sequences.py`, for orders, bags, group buys and sign-ups only.
 
 ## Traps of this codebase
 

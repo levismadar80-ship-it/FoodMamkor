@@ -1274,10 +1274,6 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     ):
         register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
-    # MEH-4467: nightly read-only check of what the site promised people.
-    from app.services import data_promises_job
-
-    data_promises_job.register_data_promises(followup_scheduler)
     # MEH-4399: weekly delete of sample-page request photos past 60 days.
     from app.services import request_photo_purge
 

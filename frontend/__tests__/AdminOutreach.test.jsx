@@ -296,7 +296,9 @@ describe("AdminOutreachPage", () => {
     ["has no end date", null, "tok-new"],
     ["ends in 8 days", 8, "tok-old"],
   ])("a saved link that %s: the message carries the right one (MEH-4467)", async (_name, days, token) => {
-    const inDays = (n) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const now = Date.UTC(2026, 11, 29, 9);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    const inDays = (n) => new Date(now + n * 86_400_000).toISOString();
     const lead = { ...sampleLead, prefill_token: "tok-old", prefill_token_expires_at: days === null ? null : inDays(days) };
     const before = api.get.getMockImplementation();
     api.get.mockImplementation((url, ...rest) =>
@@ -311,6 +313,7 @@ describe("AdminOutreachPage", () => {
     fireEvent.click(screen.getAllByText("פתיחה בוואטסאפ")[0]);
     await waitFor(() => expect(decodeURIComponent(opened.mock.calls[0]?.[0] ?? "")).toContain(`prefill=${token}`));
     opened.mockRestore();
+    clock.mockRestore();
     api.get.mockImplementation(before);
     api.post.mockResolvedValue({ data: {} });
   });

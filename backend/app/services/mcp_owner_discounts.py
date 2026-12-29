@@ -40,12 +40,11 @@ from app.services.mcp_owner_page_writes import (
     _page_preview,
     _page_token_ok,
     _page_validated,
-    _product_id,
     _require_write,
     _shekels_arg,
     _stale,
 )
-from app.services.owner_products import own_product_or_404
+from app.services.mcp_owner_product_setup import _own_product
 from app.utils.clock import ISRAEL_TZ
 from app.utils.money import agorot_from_shekels
 
@@ -137,15 +136,6 @@ _CHANGES: dict[str, Callable[[dict[str, Any]], _Change]] = {
 }
 
 
-def _own_product(ctx: Any, arguments: dict[str, Any]) -> Product:
-    try:
-        return own_product_or_404(
-            ctx.db, ctx.session.producer.id, _product_id(arguments)
-        )
-    except HTTPException:
-        raise ToolInputError("No product with that id on this page.") from None
-
-
 def _kind_now(product: Product) -> str | None:
     """Which kind of discount the product holds, one paused or stale included."""
     if product_sale.sale_running(product):
@@ -163,7 +153,7 @@ def _change(product: Product, change: _Change) -> None:
         raise HTTPException(status_code=409, detail=refused.detail) from refused
 
 
-def _after(db: Session, product: Product, change: _Change) -> Any:
+def _discount_after(db: Session, product: Product, change: _Change) -> Any:
     """The discount as the save will leave it: the real change, undone at once
     (a savepoint, so nothing of it stays on the row)."""
     trial = db.begin_nested()
@@ -197,7 +187,7 @@ def _run_discount_write(  # noqa: PLR0913 — one write's whole shape
             action,
             bound,
             {"discount": view["discount"]},
-            {"discount": _after(db, product, change)},
+            {"discount": _discount_after(db, product, change)},
             bound=view,
         )
         if note:

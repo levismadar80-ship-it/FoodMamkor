@@ -111,7 +111,7 @@ export default function OwnerInviteExistingAccount({
     e.preventDefault();
     if (!proofReady) {
       document.getElementById("owner-invite-existing-code")?.focus();
-      return setMessage(t("code_required"));
+      return setMessage(tErr("api.owner_invite_code_required"));
     }
     if (!consented) return setMessage(tReg("validation.terms_required"));
     if (farmerRequired && !farmer)

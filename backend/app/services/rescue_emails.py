@@ -200,7 +200,7 @@ def render_reservation_email(
         else ""
     )
     say_and_pay = e(words.BAG_SAY_AND_PAY).format(
-        price=f'<b style="color:#2e6853;">{e(sum_text)}&nbsp;{MARKET.currency_symbol}</b>'
+        price=f'<b style="color:{BRAND};">{e(sum_text)}&nbsp;{MARKET.currency_symbol}</b>'
     )
     pay_html = (
         f"""\

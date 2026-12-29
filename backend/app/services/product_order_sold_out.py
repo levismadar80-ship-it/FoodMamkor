@@ -153,7 +153,7 @@ def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
 
 def _agreed_sum(db: Session, order: ProductOrder) -> bool:
     """The total is a sum the buyer said yes to, not what the lines add up to.
-    «90 ₪ בלי הלחם» leaves the bread's line on the order, so taking its price
+    «90 בלי הלחם» leaves the bread's line on the order, so taking its price
     off would lower the sum a second time (MEH-4467). A weighed order's total
     differs too; there the buyer's yes to a proposal tells the two apart."""
     final: Any = order.final_total_agorot
