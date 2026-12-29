@@ -333,7 +333,11 @@ export default function AdminSocialPostsPage() {
                             <p className="text-xs text-fg-muted whitespace-pre-line">{row.error}</p>
                           )}
                           {row.status === "queued" && <ApprovePost row={row} onApproved={onApproved} />}
-                          {row.status === "queued" && <OutcomeForm row={row} onDone={onDone} />}
+                          {row.status === "queued" && (
+                            <div className="pt-3">
+                              <OutcomeForm row={row} onDone={onDone} />
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}

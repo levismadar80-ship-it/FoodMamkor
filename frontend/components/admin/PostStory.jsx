@@ -91,7 +91,7 @@ export function usePostStory(row) {
 /** @param {{ src: string, alt: string }} props */
 function StoryImage({ src, alt }) {
   // eslint-disable-next-line @next/next/no-img-element -- admin preview of a picture drawn in this browser, or its saved copy
-  return <img src={src} alt={alt} {...PREVIEW} className="rounded border border-border" data-testid="post-story-image" />;
+  return <img src={src} alt={alt} {...PREVIEW} loading="lazy" className="rounded border border-border" data-testid="post-story-image" />;
 }
 
 /** The story of a queued post: the preview, or why there is none.
