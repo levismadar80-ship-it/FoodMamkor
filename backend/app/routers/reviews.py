@@ -46,6 +46,7 @@ from app.services.sanitization import sanitize_text
 from app.services import review_photos  # MEH-3034
 from app.cloudinary_utils import destroy_image, destroy_removed_images
 from app.api_errors import api_error_detail
+from app.limits import MAX_REVIEW_PHOTOS
 from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
     decode_review_invite_token,
@@ -1246,7 +1247,7 @@ def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, An
     if not hidden and photo.is_hidden:
         # Unhide would show a 4th photo: the author added one after the hide,
         # and her next save (max 3) would then be a 422.
-        if review_photos.visible_count(review) >= review_photos.MAX_REVIEW_PHOTOS:
+        if review_photos.visible_count(review) >= MAX_REVIEW_PHOTOS:
             raise HTTPException(
                 status_code=409,
                 detail=api_error_detail(

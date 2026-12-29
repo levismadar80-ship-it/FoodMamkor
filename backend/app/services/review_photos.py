@@ -36,10 +36,6 @@ from app.utils.clock import utc_now
 
 log = logging.getLogger("app.review_photos")
 
-# The schema's cap (schemas/reviews.py). The table does not cap positions:
-# a photo the admin hid keeps its row (and its position) and must not take
-# one of the author's three visible places.
-MAX_REVIEW_PHOTOS = 3
 # Long side of the stored photo. The review shows 72px thumbs and a
 # full-screen view; 1600 is enough for both, and it is what we send the AI.
 MAX_SIDE = 1600
