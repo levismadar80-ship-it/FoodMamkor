@@ -342,7 +342,7 @@ describe("OwnerAssistantNudge", () => {
 
   it("only the phone and the email to confirm: none, the assistant cannot do that", () => {
     const ready = {
-      images: [{ id: 1, url: "https://res.cloudinary.com/x/image/upload/a.jpg" }], products: [{ id: 1, name: "חלה" }],
+      images: ["https://res.cloudinary.com/x/image/upload/a.jpg"], products: [{ id: 1, name: "חלה" }],
       categories: [{ id: 3, name: "לחמים" }], has_physical_location: true, by_arrangement: true,
       locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.8, lng: 35 }],
       phone: "0501234567", phone_verified: false, owner_email_verified: false,

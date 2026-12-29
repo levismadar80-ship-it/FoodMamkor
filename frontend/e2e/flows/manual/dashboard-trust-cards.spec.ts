@@ -84,7 +84,7 @@ const PLAIN_CAT = "פרחים ועציצים";
 const BASE = {
   id: 7, name: "מאפיית שקד", city: "חיפה", phone: "050-1234567", primary_contact_method: "whatsapp", whatsapp: "050-1234567",
   phone_verified: true, has_physical_location: true, offers_delivery: false, delivery_nationwide: false, delivery_areas: [],
-  categories: [{ id: 2, name: PLAIN_CAT }], images: [{ id: 1, url: IMG }], products: [{ id: 1, name: "חלה" }],
+  categories: [{ id: 2, name: PLAIN_CAT }], images: [IMG], products: [{ id: 1, name: "חלה" }],
   short_description: "מאפייה שכונתית", description: "מאפייה שכונתית קטנה בלב חיפה",
   locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.08, lng: 34.78, opening_hours: "א-ה 09:00-17:00" }],
   producer_license_number: null as string | null,
