@@ -13828,7 +13828,7 @@
       },
       "review": {
         "title": "The day after",
-        "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one gets a WhatsApp message. For nationwide shipping, the invitation goes out after the parcel should have arrived."
+        "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one gets a WhatsApp message that leads to “{write_review}” on their order page. For nationwide shipping, the invitation goes out after the parcel should have arrived."
       }
     },
     "after_wa": "Hello, your order from Sample Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪55. Payment is made directly with the business, not through the site.",
