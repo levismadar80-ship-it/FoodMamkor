@@ -27,6 +27,7 @@ again on the button right under it), `message_problems`:
      come back in another of the three. «בית העסק» and the like may (_COMMON).
   6. No address in the text: it goes on a button.
   7. Meta's lengths: header 60, text 1024, footer 60, button 25.
+  8. No words that made Meta file an order message as MARKETING (_OFFER).
 Not caught: the same thing said in other words.
 
 Usage before submitting a new template (from backend/):
@@ -93,6 +94,12 @@ _ADDRESS = re.compile(r"https?://|www\.|\b[\w-]+\.(?:co\.il|com)\b")
 # Names of things, not news: a message can need them in two places.
 _COMMON = {"בית העסק", "מבית העסק", "the business", "your order", "the order"}
 
+# Meta's verdicts on the category: product_order_change_v1 (21/11/2026) and
+# product_order_custom_received_v2 (30/12/2026) read as an offer, not as news
+# about the person's own order. The two texts are the evidence; Meta gave no
+# reason.
+_OFFER = re.compile(r"(?<!\w)(?:מציעה?|מציעים|עם מחיר)(?!\w)")
+
 
 def _pairs(text: str) -> list[str]:
     """Every two neighbouring words, not across a sentence, line or {{n}}."""
@@ -124,6 +131,8 @@ def message_problems(
     problems = lint(text) + repeats(parts)
     if _ADDRESS.search(text):
         problems.append("an address in the text: put it on a button")
+    for offer in _OFFER.findall(text):
+        problems.append(f"«{offer}» reads as an offer: say what happened to the order")
     for kind, value in [*parts, ("footer", footer)]:
         if len(value) > CAPS[kind]:
             problems.append(f"{kind} is {len(value)} long, the cap is {CAPS[kind]}")

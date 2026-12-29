@@ -60,6 +60,8 @@ A button that opens an order is tried with one real test message first.
   Every automatic check passed; Sapir saw it in the picture.
 - 09/12/2026: the word «קוד» in a text made Meta suggest the one-time-code
   category. Write «מספר».
-- 21/11/2026: «מציע שינוי» was filed as marketing. Say what happened to the
-  person's own order.
+- 21/11 and 30/12/2026: «מציע שינוי» and «יחזור אליכם עם מחיר» were filed as
+  marketing. Say what happened to the person's own order, with its details, in
+  the text itself and not only in the header. A new wording is a new version;
+  a review can also be asked for in Business Support.
 - 18/11/2026: two texts were blocked for too many details in too few words.

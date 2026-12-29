@@ -237,3 +237,22 @@ def test_the_shape_meta_takes_is_read_whole():
         ],
     }
     assert any("again in the button" in p for p in template_problems(template))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "בית העסק {{1}} מציע שינוי בהזמנה שלכם. לצפייה ולאישור לוחצים למטה.",
+        "בית העסק {{1}} יחזור אליכם עם מחיר, ואז תוכלו לאשר אותו או לוותר.",
+    ],
+)
+def test_words_meta_filed_as_marketing_are_refused(text):
+    assert any("offer" in p for p in message_problems(text))
+
+
+def test_the_same_news_about_her_own_request_passes():
+    text = (
+        "הבקשה שלכם מחכה לתשובה של בית העסק {{1}}.\nמספר מוזמנים: {{2}}\n"
+        "אופן קבלה: {{3}}\nמועד: {{4}}\nנעדכן אתכם כאן כשתהיה תשובה."
+    )
+    assert message_problems(text, "הבקשה נשלחה", "צוות מהמקור", ("לפרטי הבקשה",)) == []
