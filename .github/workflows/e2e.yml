@@ -117,7 +117,8 @@ jobs:
       outputs:
         # MEH-3694: on a PR, a frontend diff made only of unit tests is not a
         # frontend change for this suite (it neither runs nor ships them).
-        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || steps.filter.outputs.frontend }}
+        # MEH-4467: a push with no known green before it runs the whole suite.
+        frontend: ${{ steps.unit_only.outputs.only == 'true' && 'false' || (github.event_name == 'push' && steps.last_green.outputs.sha == '' && 'true') || steps.filter.outputs.frontend }}
         backend: ${{ steps.filter.outputs.backend }}
         nightly_unchanged: ${{ steps.nightly.outputs.unchanged }}
         # MEH-4467 (Sapir 15/12 «smart tests only»): on a PR, which specs run.
@@ -186,9 +187,20 @@ jobs:
           with:
             persist-credentials: true  # paths-filter fetches the base commit on push events
             fetch-depth: 0  # MEH-675: paths-filter needs full history to diff against parent
+        # MEH-4467: a merge-queue batch lands as one push per commit, and only the
+        # last push's run survives. It is compared with the last commit the suite
+        # passed on, not with its own parent, so it answers for the whole batch.
+        # Empty (no green found, or GitHub did not answer) = the whole suite runs.
+        - name: Last commit the suite passed on
+          id: last_green
+          if: github.event_name == 'push'
+          env:
+            GITHUB_TOKEN: ${{ github.token }}
+          run: echo "sha=$(python3 scripts/ci/staging_health.py last-green)" >> "$GITHUB_OUTPUT"
         - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
           id: filter
           with:
+            base: ${{ steps.last_green.outputs.sha }}
             filters: |
               frontend:
                 - 'frontend/**'
