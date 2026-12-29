@@ -1,7 +1,7 @@
 # A phone or an email is proved once (MEH-4467). One row per function that checks a code or marks a phone or an email proved.
 # <file::function under backend/app>\t<what is proved>\t<what the person's account keeps, so nobody asks again>\t<the test that walks it, or "none: <why>">
 # Held by tests/test_proof_kept_on_account.py. Before a new flow asks for a code: does the account already hold the proof (user_phone_verify.account_phone_verified)?
-routers/auth.py::_reset_link_proves_address	email, by the link in the password reset email	email_verified; the waiting verification link ends	tests/test_forgot_password.py::test_the_emailed_link_also_verifies_the_address
+services/verify_session.py::reset_link_proves_address	email, by the link in the password reset email	email_verified; the waiting verification link ends	tests/test_forgot_password.py::test_the_emailed_link_also_verifies_the_address
 routers/auth.py::_use_verify_token	email, by the verification link	email_verified	tests/test_verify_email.py::test_valid_token_verifies_email
 routers/auth.py::apple_auth	email, by Apple's signed answer	email_verified, on a new account and on each sign-in	none: Apple proves it again on every sign-in and she types nothing
 routers/auth.py::google_auth	email, by Google's signed answer	email_verified, on a new account and on each sign-in	none: Google proves it again on every sign-in and she types nothing

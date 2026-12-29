@@ -78,6 +78,7 @@ from app.services.business_push import end_push_elsewhere  # MEH-4650
 from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
+    reset_link_proves_address,
     verify_email_session,
 )
 from app.services.oauth_verifiers import (
@@ -933,7 +934,7 @@ async def reset_password(
     user.reset_token_expires_at = None  # type: ignore[assignment]
     user_id = user.id  # read before the commit expires the row (MEH-4715)
     await run_db_worker_for_session(
-        db, _reset_link_proves_address, db, user, one_time_secret.token_hash(data.token)
+        db, reset_link_proves_address, db, user, one_time_secret.token_hash(data.token)
     )
     await _commit_and_refresh(db, user)
     logger.info("[RESET] password_updated user_id=%s", user_id)
@@ -980,36 +981,6 @@ def _live_reset_user(user: User | None, token: str) -> User:
             status_code=410, detail="קישור האיפוס פג תוקף. בקשו קישור חדש"
         )
     return user
-
-
-def _reset_link_proves_address(db: Session, user: User, token_hash: str) -> None:
-    """MEH-4467 (Sapir 30/12/2026): only the inbox had this link, so it proves
-    the address as the verification link does; she is not asked to open a
-    second email. Caller commits.
-
-    DO NOT set `user.email_verified` instead: the row was read before the
-    awaits above, and an email changed since would be marked verified
-    unproven. The condition is judged on the committed row, under its lock."""
-    proved = (
-        db.query(User)
-        .filter(
-            User.id == user.id,
-            User.email == user.email,
-            User.reset_token == token_hash,
-            User.email_verified.is_(False),
-        )
-        .update(
-            {
-                User.email_verified: True,
-                User.email_verify_token: None,
-                User.email_verify_expires: None,
-            },
-            synchronize_session=False,
-        )
-    )
-    if proved and user.producer_id:
-        # As after the verification link (MEH-4138).
-        end_staff_membership(db, None, str(user.email))
 
 
 def _user_by_reset_token(db: Session, token: str) -> User | None:

@@ -221,6 +221,7 @@ def _write_proof(db: Session, user: User, values: dict[Any, Any]) -> bool:
     would be marked verified, and that mark now claims a business."""
     written = (
         db.query(User)
+        # guard-ok: the row against itself, as this request read it
         .filter(User.id == user.id, User.phone == user.phone)
         .update(values, synchronize_session=False)
     )
