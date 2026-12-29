@@ -496,7 +496,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
 48. **A PR that adds something a user can meet says where users hear about
     it (Sapir 09/12, MEH-4506).** Read [code-change.md](./code-change.md) before editing product code.
 
-49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).** Read [ci-and-merge.md](./ci-and-merge.md) first.
+49. **No Claude scheduled task for a recurring check (Sapir 16/12).** Read [ci-and-merge.md](./ci-and-merge.md) first.
 
 52. **Orders, price, stock:** [code-change.md](./code-change.md).
 
