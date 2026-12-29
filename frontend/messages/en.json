@@ -4042,7 +4042,7 @@
         "new_link": "Request for a new link",
         "whatsapp": "WhatsApp message"
       },
-      "new_link_text": "The link sent to the business no longer works, and they ask for a new one.",
+      "new_link_text": "The link sent to the business no longer works. The person who opened it asks for a new one.",
       "reply_in_mail": "If they left an email address, it is in the message you got by email.",
       "business_gone": "The business was deleted from the site",
       "not_text": "They sent a file (a photo, a recording or a document). It is not kept on the site.",

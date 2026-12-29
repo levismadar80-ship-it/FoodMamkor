@@ -208,6 +208,7 @@ PROMISES: dict[str, str | No] = {
     "registration.cta.interest_note": No("sent by the site itself when a date opens"),
     "admin.requests.hint": No("read by the admin, on the screen of the requests"),
     "admin.requests.mark": No("the admin's own button"),
+    "admin.requests.unmark": No("the admin's own button"),
     "admin.help.topics.requests.steps.2": No("read by the admin"),
     "order_status.waiting": No("the business answers, see order_message_register.py"),
 }

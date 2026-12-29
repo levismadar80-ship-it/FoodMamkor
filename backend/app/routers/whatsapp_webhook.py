@@ -31,6 +31,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -482,8 +483,11 @@ def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> Non
         canonical = canonical_il_msisdn(message.get("from"))
         if canonical is None:
             return
-        if order_destination_verify.match_inbound(db, canonical, str(body)):
+        if order_destination_verify.match_inbound(
+            db, canonical, str(body)
+        ) and re.match(order_destination_verify.CODE_ALONE, str(body)):
             # The site answered it, so it does not wait on the screen «פניות».
+            # With a question beside the code, a person still has to answer.
             db.query(InboundMessage).filter(
                 InboundMessage.meta_message_id == message.get("id")
             ).update({InboundMessage.human_replied: True})

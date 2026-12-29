@@ -31,7 +31,7 @@ from app.models.engagement import ContactMessage
 from app.models.models import Producer
 from app.schemas.admin_requests import IDS_MAX, AdminRequestOut
 from app.sentry import capture_background_exception
-from app.services.order_destination_verify import CODE_TEXT
+from app.services.order_destination_verify import CODE_ALONE
 from app.services.user_phone_verify import OPTOUT_KEYWORDS
 from app.utils.clock import utc_now
 
@@ -68,7 +68,7 @@ whatsapp_waits = and_(_whatsapp_words, InboundMessage.human_replied.is_(False))
 _whatsapp_answered = and_(
     _whatsapp_words,
     InboundMessage.human_replied.is_(True),
-    InboundMessage.body.notlike(f"{CODE_TEXT.split('{')[0]}%"),
+    ~InboundMessage.body.regexp_match(CODE_ALONE),
 )
 
 

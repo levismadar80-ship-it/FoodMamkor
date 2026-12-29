@@ -246,17 +246,48 @@ def test_a_confirmed_order_destination_does_not_wait(client, db, admin, monkeypa
     monkeypatch.setattr(
         whatsapp_webhook.order_destination_verify, "match_inbound", lambda *a: True
     )
-    _chat(db, "קוד אישור לקבלת הזמנות ממהמקור: 123456", meta_message_id="wamid.1")
-    whatsapp_webhook._maybe_verify_order_destination(
+    # Through the webhook's own loop: the row must be stored before it is marked.
+    whatsapp_webhook._process_messages(
         db,
-        {
-            "type": "text",
-            "id": "wamid.1",
-            "from": "972501234567",
-            "text": {"body": "123456"},
-        },
+        [
+            {
+                "type": "text",
+                "id": "wamid.1",
+                "from": "972501234567",
+                "text": {"body": "קוד אישור לקבלת הזמנות ממהמקור: 123456"},
+            }
+        ],
+        {"persisted": 0, "duplicates": 0, "failed": 0},
     )
+    assert db.query(InboundMessage).one().human_replied is True
     assert _list(client, admin) == _list(client, admin, "answered") == []
+
+
+def test_a_question_beside_a_code_waits_and_can_be_taken_back(
+    client, db, admin, monkeypatch
+):
+    from app.routers import whatsapp_webhook
+
+    monkeypatch.setattr(
+        whatsapp_webhook.order_destination_verify, "match_inbound", lambda *a: True
+    )
+    text = "קוד אישור לקבלת הזמנות ממהמקור: 123456 למה זה לא עובד?"
+    whatsapp_webhook._process_messages(
+        db,
+        [
+            {
+                "type": "text",
+                "id": "wamid.2",
+                "from": "972501234567",
+                "text": {"body": text},
+            }
+        ],
+        {"persisted": 0, "duplicates": 0, "failed": 0},
+    )
+    [item] = _list(client, admin)
+    assert item["text"] == text
+    _mark(client, admin, item)
+    assert [i["text"] for i in _list(client, admin, "answered")] == [text]
 
 
 def test_taking_back_one_answer_leaves_the_earlier_one(client, db, admin):
