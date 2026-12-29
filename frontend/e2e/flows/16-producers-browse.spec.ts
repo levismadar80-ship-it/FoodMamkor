@@ -43,10 +43,17 @@ test.describe("Producers directory", () => {
 
 test("Hebrew mobile: no results explains the state and clears the search", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  // Keys pressed at random. Words that mean something, even glued together, are
-  // also searched by meaning, and a query about «a test» found the demo
-  // businesses, whose descriptions say they are for tests (MEH-4369).
+  // The empty answer is given here, not searched for: the real search also asks
+  // Google what the words mean, so whether it finds something changes from day
+  // to day (29/12: six businesses for random letters when the quota was used
+  // up). That nothing is found for gibberish is pinned in
+  // tests/test_meh4369_semantic_search.py. This test is about the screen.
   const query = "קךגחכךלחגכטצפזקסטגחצרכזפטקגצחסכרטזפק";
+  await page.route(/\/producers\?/, (route) =>
+    route.request().resourceType() === "xhr" && new URL(route.request().url()).searchParams.has("q")
+      ? route.fulfill({ json: [], headers: { "x-total-count": "0", "access-control-expose-headers": "x-total-count" } })
+      : route.fallback(),
+  );
   await page.goto(`/producers?q=${encodeURIComponent(query)}`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const empty = page.getByTestId("producers-filter-empty");
