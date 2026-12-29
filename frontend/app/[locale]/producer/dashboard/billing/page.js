@@ -69,7 +69,7 @@ function NoticeState({ account, onSaved }) {
   const until = /** @type {string} */ (account.choose_until);
   const startsOn = addDays(until, 1);
   const dates = { start: formatDate(startsOn, locale), until: formatDate(until, locale), percent: account.prices.subscriber_booking_percent };
-  const joiner = account.offered.length === 1;
+  const joiner = account.reduced_rate;
   // Charged already: this notice is the end of a launch joiner's reduced rate.
   const reducedEnds = account.state !== "notice";
   const lead = reducedEnds ? "notice_lead_reduced_ends" : "notice_lead";
@@ -116,7 +116,7 @@ function StoppedState({ account, onSaved }) {
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
   const since = /** @type {string} */ (account.stopped_since);
-  const joiner = account.offered.length === 1;
+  const joiner = account.reduced_rate;
   return (
     <>
       <p className="mb-3 text-text" data-testid="billing-stopped">

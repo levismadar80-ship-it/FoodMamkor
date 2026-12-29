@@ -259,7 +259,7 @@ def build_notice_email(
     else:
         tracks = "\n".join(
             f"- {track_words(t, pl, joiner=False)}"
-            for t in billing_track.OFFERED_TRACKS
+            for t in billing_track.offered_tracks(reduced=False)
         )
         body = (
             f"{opening}"
@@ -279,7 +279,8 @@ def build_joiner_end_email(
     is the list it pays by today, `pl` the one of the first day after."""
     ends, starts = _notice_day(ends_on), _notice_day(ends_on + timedelta(days=1))
     tracks = "\n".join(
-        f"- {track_words(t, pl, joiner=False)}" for t in billing_track.OFFERED_TRACKS
+        f"- {track_words(t, pl, joiner=False)}"
+        for t in billing_track.offered_tracks(reduced=False)
     )
     body = (
         f"שלום {business},\n\n"
@@ -329,7 +330,7 @@ def build_reminder_email(  # noqa: PLR0913 — the facts one reminder states
     else:
         tracks = "\n".join(
             f"- {track_words(t, pl, joiner=False)}"
-            for t in billing_track.OFFERED_TRACKS
+            for t in billing_track.offered_tracks(reduced=False)
         )
         now = (
             f"עוד לא בחרתם איך להמשיך. אלה האפשרויות:\n{tracks}\n\n"

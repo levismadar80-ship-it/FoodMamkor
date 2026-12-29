@@ -263,12 +263,15 @@ def test_every_terms11_paragraph_is_classified():
 
 
 def test_every_unbuilt_promise_is_a_switch_blocker():
-    missing = [i for i in _keepers("blocker") if i not in pricing.SWITCH_ON_BLOCKERS]
+    # A promise about subscriptions waits in the list that refuses their sale.
+    waiting = {*pricing.SWITCH_ON_BLOCKERS, *pricing.SUBSCRIPTION_BLOCKERS}
+    missing = [i for i in _keepers("blocker") if i not in waiting]
     assert missing == []
 
 
 def test_every_terms11_blocker_belongs_to_a_paragraph():
-    listed = {b for b in pricing.SWITCH_ON_BLOCKERS if b.startswith("terms11-")}
+    waiting = (*pricing.SWITCH_ON_BLOCKERS, *pricing.SUBSCRIPTION_BLOCKERS)
+    listed = {b for b in waiting if b.startswith("terms11-")}
     assert listed == set(_keepers("blocker"))
 
 

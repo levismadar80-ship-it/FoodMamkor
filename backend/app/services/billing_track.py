@@ -48,7 +48,8 @@ from app.services.capabilities import (
 )
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
-# What a business may choose. The database also allows «page_only» as a track:
+# What a business may have chosen; what it is offered now is offered_tracks().
+# The database also allows «page_only» as a track:
 # Sapir dropped it on 24/12/2026, before anyone was on it. Nothing writes it.
 OFFERED_TRACKS = ("monthly", "yearly", "commission")
 # The state of a business whose notice ended and that approved nothing.
@@ -83,8 +84,11 @@ def joiner_notice(kind: str, producer: Producer) -> bool:
 
 def offered_tracks(*, reduced: bool) -> tuple[str, ...]:
     """A launch joiner already gets the subscriber's rate with no subscription
-    fee, so no other track is worth offering."""
-    return ("commission",) if reduced else OFFERED_TRACKS
+    fee, so no other track is worth offering. Nobody is offered a subscription
+    while pricing.SUBSCRIPTION_BLOCKERS lists what selling one still lacks."""
+    if reduced or pricing.SUBSCRIPTION_BLOCKERS:
+        return ("commission",)
+    return OFFERED_TRACKS
 
 
 def first_day(notice: BillingNotice) -> date:

@@ -199,14 +199,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # §4 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
-    # business terms §4 «cancel»: cancel any time; a yearly plan refunds the remaining full
-    # months. services/billing_statement.py computes both; no subscription
-    # flow exists.
-    "terms11-cancel-and-refund",
-    # A yearly plan whose year is over: nothing renews or closes its track, so
-    # the month after it would be charged at the rate without a subscription,
-    # which the business never approved (services/billing_statement.py).
-    "yearly-plan-ends-or-renews",
     # §4 «launch»: nobody is charged without the notice. /admin/billing lists
     # only the businesses with bookings this month, so the others have no
     # button for it.
@@ -237,11 +229,33 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # accepted an earlier version was never told: the written notice before
     # billing has to say it, or the business accepts the current terms first.
     "terms-bag-closing-not-accepted",
+    # Business terms §4 «nochoice», the price page (step3_body, sub_example,
+    # early_body) and the joiner_end email offer a choice of a subscription,
+    # and none is sold while SUBSCRIPTION_BLOCKERS is not empty. Either the
+    # sale opens or Sapir words them without it (29/12/2026).
+    "texts-offer-a-subscription-that-is-not-sold",
     # What a real charge can meet (a declined card, no answer, the same webhook
     # twice, a refund) has no test yet, and no run in the provider's sandbox.
     # tests/test_money_scenarios.py lists each one and keeps this line here
     # until all of them have a test.
     "charge-scenarios-tested-and-run-in-sandbox",
+)
+
+# MEH-3180: what is missing before a subscription can be SOLD. Charging starts
+# with the commission alone (29/12/2026), so these do not hold BILLING_PHASE.
+# While this lists anything, billing_track.offered_tracks() offers no
+# subscription and choose_track() refuses one; every other track is the
+# commission, which none of these lines touches. Remove a line only in the
+# change that builds it.
+SUBSCRIPTION_BLOCKERS: tuple[str, ...] = (
+    # business terms §4 «cancel»: cancel any time; a yearly plan refunds the remaining full
+    # months. services/billing_statement.py computes both; no subscription
+    # flow exists.
+    "terms11-cancel-and-refund",
+    # A yearly plan whose year is over: nothing renews or closes its track, so
+    # the month after it would be charged at the rate without a subscription,
+    # which the business never approved (services/billing_statement.py).
+    "yearly-plan-ends-or-renews",
 )
 
 # What the first written notice still lacks. It leaves notice_days BEFORE the

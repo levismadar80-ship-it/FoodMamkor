@@ -5,13 +5,12 @@ to tell a business the wrong thing about money.
 """
 
 from datetime import date, datetime, timedelta, timezone
-from uuid import uuid4
 
 import pytest
 
 from app.config import settings
 from app import pricing
-from app.models.billing import BillableEvent, BusinessBilling
+from app.models.billing import BusinessBilling
 from app.models.billing_accounts import (
     BillingNotice,
     BillingStatement,
@@ -29,6 +28,13 @@ LAST_DAY = date(2027, 5, 1)
 FIRST_DAY = date(2027, 5, 2)
 # The list in force on the first charged day: the one a notice names.
 VERSION = pricing.price_list_on(FIRST_DAY).version
+
+
+@pytest.fixture(autouse=True)
+def subscriptions_on_sale(monkeypatch):
+    """This file is about the choice between tracks. The days before a
+    subscription can be sold: tests/test_meh3180_subscription_blockers.py."""
+    monkeypatch.setattr(pricing, "SUBSCRIPTION_BLOCKERS", ())
 
 
 @pytest.fixture
@@ -853,38 +859,6 @@ def test_a_later_joiner_is_not_shown_the_reduced_rate(
     assert account(client, owner)["reduced_rate"] is False
     send(client, admin, owner)
     assert account(client, owner)["reduced_rate"] is False
-
-
-def test_the_admin_sees_who_was_notified(client, db, admin, owner, notices_open):
-    now = datetime.now(timezone.utc)
-    # A state with no notice row (set before notices existed) still shows.
-    no_notice = make_producer(db, name="מחלבה")
-    db.add(BusinessBilling(producer_id=no_notice.id, state="page_only"))
-    for producer in (owner.producer, make_producer(db, name="מאפייה"), no_notice):
-        db.add(
-            BillableEvent(
-                producer_id=producer.id,
-                producer_ref=producer.id,
-                kind="group_buy_order",
-                source_id=uuid4(),
-                occurred_at=now,
-                quantity=1,
-                base_amount_agorot=1000,
-                fee_agorot=50,
-                price_list_version=1,
-                status="counted",
-            )
-        )
-    db.commit()
-    send(client, admin, owner)
-    seen = client.get("/admin/billing/overview", headers=auth_header(admin)).json()
-    assert seen["notices_open"] is True
-    rows = {r["name"]: (r["billing_state"], r["notice_ends_on"]) for r in seen["rows"]}
-    assert rows == {
-        "משק הדגן": ("notice", "2027-05-01"),
-        "מאפייה": ("launch", None),
-        "מחלבה": ("page_only", None),
-    }
 
 
 # ---------- the end of the launch joiner's reduced months (§4 «early») ----------

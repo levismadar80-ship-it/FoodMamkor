@@ -91,6 +91,17 @@ const SUMMARY = {
   report_until: "2027-04-15", can_report: false, open_reports: 0,
 };
 
+describe("one track on offer to a business that is not a launch joiner", () => {
+  // No subscription is sold yet, so one track is also what a later joiner gets.
+  it.each([["the notice", NOTICE], ["the stop", STOPPED]])("%s shows the full commission and no launch gift", async (_, account) => {
+    const content = await show({ ...account, offered: ["commission"] });
+    expect(content).not.toHaveTextContent("הצטרפתם בתקופת ההשקה");
+    expect(content).not.toHaveTextContent("עמלה מופחתת");
+    expect(screen.getByRole("radio")).not.toBeChecked();
+    expect(screen.queryByTestId("billing-approve-only")).toBeNull();
+  });
+});
+
 describe("the monthly summaries on the page", () => {
   it("show once charging began", async () => {
     server.summaries = [SUMMARY];
