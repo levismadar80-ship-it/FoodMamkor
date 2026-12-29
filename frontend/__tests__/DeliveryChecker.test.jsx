@@ -101,7 +101,9 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     check("חיפה");
     expect(result()).toHaveAttribute("data-result", "yes");
     expect(screen.getByText("כן, יש משלוח לחיפה")).toBeInTheDocument();
-    expect(screen.getByText("חמישי", { exact: false })).toBeInTheDocument();
+    // One day: the dated line names it, once (Sapir 27/12).
+    expect(screen.getByTestId("next-delivery")).toBeInTheDocument();
+    expect(screen.getByTestId("checker-day-min")).not.toHaveTextContent("חמישי");
     // formatPrice canonical shekel format (MEH-1140), dir=ltr isolated.
     expect(screen.getByText("150 ₪")).toBeInTheDocument();
   });
@@ -118,7 +120,7 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     setup({ areas: [{ id: 9, city: "חיפה", min_order: 0, delivery_day: "חמישי" }] });
     check("חיפה");
     expect(result()).toHaveAttribute("data-result", "yes");
-    expect(screen.getByText("חמישי", { exact: false })).toBeInTheDocument();
+    expect(screen.getByTestId("next-delivery")).toBeInTheDocument();
     expect(screen.queryByText("מינימום", { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByText("0₪")).not.toBeInTheDocument();
   });

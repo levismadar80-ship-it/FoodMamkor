@@ -28,6 +28,8 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { israelToday } from "@/lib/israel-date";
 import { mergeMyOrders } from "@/lib/my-orders-merge";
+import { punchCardsOf } from "@/lib/punch-card";
+import PunchCard from "@/components/public/PunchCard";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import {
   ListMyReservationHistoryRescueOrdersHistoryGetResponse,
@@ -94,6 +96,24 @@ function OrdersSection({ title, rows, testId }) {
   );
 }
 
+/**
+ * Her «כרטיסיות», one for each business that gives one.
+ * @param {{ orders: any[] }} props
+ */
+function PunchCards({ orders }) {
+  const t = useTranslations("punch_card");
+  const cards = punchCardsOf(orders);
+  if (cards.length === 0) return null;
+  return (
+    <section className="mb-6" data-testid="my-punch-cards">
+      <SectionHeading size="tool" className="mb-2">{t("mine", { count: cards.length })}</SectionHeading>
+      <div className="grid gap-3 md:grid-cols-2">
+        {cards.map(({ id, name, card }) => <PunchCard key={id} name={name} card={card} inList />)}
+      </div>
+    </section>
+  );
+}
+
 export default function MyOrdersClient() {
   const t = useTranslations("my_orders");
   const tRoot = useTranslations();
@@ -149,6 +169,7 @@ export default function MyOrdersClient() {
             </div>
           )}
           <OrdersSection title={t("section_active")} rows={merged.active} testId="my-orders-active" />
+          <PunchCards orders={state.lists.orders} />
           <OrdersSection title={t("section_past")} rows={merged.past} testId="my-orders-past" />
         </>
       )}

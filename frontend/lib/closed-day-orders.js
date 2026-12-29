@@ -56,7 +56,7 @@ export function onClosedDays(orders, closed) {
 /**
  * @param {Closed} closed
  * @param {{ t: (key: string, values?: Record<string, any>) => string, locale: string }} i18n
- *   `t` scoped to dashboard.producer.closed_day_orders
+ *   `t` scoped to producer.holiday_hours.closed_day_orders (the confirm page has no dashboard texts)
  * @returns {Promise<number>} how many orders the warning named (0 = none shown)
  */
 export async function warnClosedDayOrders(closed, { t, locale }) {

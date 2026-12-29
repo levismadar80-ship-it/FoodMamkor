@@ -9,8 +9,8 @@
  * Touches:  GET /admin/videos/pending; POST /admin/producers/{id}/video/approve
  *           and /reject. A YouTube video plays here from youtube-nocookie;
  *           Instagram and Facebook open in a new tab.
- * Does NOT: set a video directly (PUT /admin/producers/{id}/video, from the
- *           business's edit page — not wired yet), or check liveness (phase 2, not built).
+ * Does NOT: set a video directly (the owner sends the link), or check liveness
+ *           (phase 2, not built).
  * Related:  app/[locale]/admin/name-change-requests/page.js (the queue idiom),
  *           backend/app/routers/producer_video.py.
  * History:  MEH-339 (creation, 04/12/2026).

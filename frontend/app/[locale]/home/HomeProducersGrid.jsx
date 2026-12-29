@@ -568,7 +568,7 @@ export function HomeProducersGrid({
       {/* The map: from md up the same floating pill as /producers (Sapir 15/12,
           decision card «כפתור צף למטה במרכז»: one map pattern on every
           discovery list, Airbnb-style), so desktop no longer has a row holding
-          only a «מפה» pill. On a phone the bottom nav has the map; the inline
+          only a «מפה» pill. On a phone the map is beside the search; the inline
           pill stays only as the fallback when category tiles are unavailable. */}
       <DiscoveryMapLink
         href={mapKeepsScope ? scopedMapHref : "/map"}
@@ -829,7 +829,6 @@ export function HomeProducersGrid({
                 </Link>
               ) : (
                 <ShowMore
-                  size="compact"
                   onClick={onLoadMore}
                   label={t("home.producers.load_more", {
                     count: Math.min(visibleCount + HOME_FIRST_PAGE, LOAD_MORE_CAP, producersTotal) - visibleCount,

@@ -27,6 +27,8 @@ import { readTextScale, scaleText } from "./_text-scale";
 
 /** Counters and beacons: they are sent per press on purpose, and change nothing the visitor owns. */
 const COUNTERS = /\/(view|contact-click|whatsapp-click|item-click|search-impressions|web-vitals|csp-report|client-error)$/;
+/** Reads that are sent as a POST, so that the token in them stays out of the address: they open the page. */
+const POSTED_READS = /\/((producer-claim|staff-invites)\/preview|product-orders\/(status|handover-list))$/;
 const GAP_MS = 25;
 const DEPTH = 2;
 const ALIKE = 3;
@@ -78,7 +80,7 @@ async function holdEveryWrite(page: Page, given: Record<string, string>): Promis
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() !== "GET") {
-      if (url.pathname.endsWith("/auth/refresh")) return route.continue();
+      if (url.pathname.endsWith("/auth/refresh") || POSTED_READS.test(url.pathname)) return route.continue();
       if (COUNTERS.test(url.pathname)) return route.fulfill({ status: 204, body: "" });
       sent.push(`${request.method()} ${url.pathname}${url.search} ${(request.postData() ?? "").replace(PER_PRESS, "#").slice(0, 200)}`.trim());
       return; // never answered: the moment that matters is while the first one is out

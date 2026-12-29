@@ -12,7 +12,7 @@ import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import OrderDateRow from "@/components/OrderDateRow";
 import { WhenPill } from "@/components/WhenFilter";
 import { byDateMatch } from "@/lib/date-match";
-import LocationModal from "@/components/LocationModal";
+import LocationModal from "@/components/LocationModalLazy";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
@@ -1001,6 +1001,8 @@ export default function MapPage({ initialChipGate = null }) {
 
   const cardList = (
     <MapCardList
+      // A new answer is a new list: its rows do not slide (useProducersFeed).
+      key={feed.listVersion}
       // MEH-1671: closes the desktop-sidebar empty-state flash. The mobile
       // sheet already gates one level up (:801, MEH-1054); passing it here
       // too is a no-op there (the sheet swaps children for its own skeleton

@@ -44,6 +44,7 @@ from app.schemas.schemas import (
     DeliveryWaitlistOut,
     DeliveryWaitlistHostConfirmIn,
     DeliveryWaitlistUnsubscribeIn,
+    HolidayOrderByOut,
     ItemClickIn,
     ProducerDetailOut,
     ProducerListOut,
@@ -70,6 +71,8 @@ from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
+from app.services.holiday_order_by import MAX_IDS as HOLIDAY_ORDER_BY_MAX_IDS
+from app.services.holiday_order_by import holiday_order_by  # MEH-4870
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     is_business,
@@ -552,6 +555,19 @@ def random_producer(
     promises a business the visitor could have found by browsing.
     """
     return random_catalog_producer(db)  # MEH-3559
+
+
+# MEH-4870: declared before /producers/{producer_id}, like the routes above.
+@router.get("/producers/holiday-order-by", response_model=dict[str, HolidayOrderByOut])
+@limiter.limit("120/minute", key_func=public_read_key)
+def get_holiday_order_by(
+    request: Request,
+    holiday: date,
+    id: list[UUID] = Query(..., max_length=HOLIDAY_ORDER_BY_MAX_IDS),
+    db: Session = Depends(get_db),
+) -> dict[str, dict[str, Any]]:
+    """When each business on a holiday page stops taking orders for it."""
+    return holiday_order_by(db, id, holiday, datetime.now(timezone.utc))
 
 
 @router.get("/producers/by-slug/{slug}", response_model=ProducerDetailOut)

@@ -33,17 +33,39 @@ from app.services.mcp_owner_order_settings import (
     ORDER_SETTINGS_HANDLERS,
     ORDER_SETTINGS_TOOLS,
 )
+from app.services.mcp_owner_order_edit import ORDER_EDIT_HANDLERS, ORDER_EDIT_TOOLS
+from app.services.mcp_owner_order_status import (
+    ORDER_STATUS_HANDLERS,
+    ORDER_STATUS_TOOLS,
+)
+from app.services.mcp_owner_order_add import ORDER_ADD_HANDLERS, ORDER_ADD_TOOLS
 from app.services.mcp_owner_orders import ORDER_HANDLERS, ORDER_TOOLS
+from app.services.mcp_owner_punch_card import PUNCH_CARD_HANDLERS, PUNCH_CARD_TOOLS
 from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
+from app.services.mcp_owner_page_content import (
+    PAGE_CONTENT_HANDLERS,
+    PAGE_CONTENT_TOOLS,
+)
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
+from app.services.mcp_owner_schedule import SCHEDULE_HANDLERS, SCHEDULE_TOOLS
+from app.services.mcp_owner_sections import SECTION_HANDLERS, SECTION_TOOLS
 from app.services.mcp_owner_events import EVENT_HANDLERS, EVENT_TOOLS
 from app.services.mcp_owner_hours import HOURS_HANDLERS, HOURS_TOOLS
+from app.services.mcp_owner_customers import CUSTOMER_HANDLERS, CUSTOMER_TOOLS
+from app.services.mcp_owner_payments import PAYMENT_HANDLERS, PAYMENT_TOOLS
+from app.services.mcp_owner_places import PLACE_HANDLERS, PLACE_TOOLS
 from app.services.mcp_owner_group_buys import GROUP_BUY_HANDLERS, GROUP_BUY_TOOLS
 from app.services.mcp_owner_rescue import RESCUE_HANDLERS, RESCUE_TOOLS
 from app.services.mcp_owner_recipes import RECIPE_HANDLERS, RECIPE_TOOLS
+from app.services.mcp_owner_reports import REPORT_HANDLERS, REPORT_TOOLS
 from app.services.mcp_owner_reviews import REVIEW_HANDLERS, REVIEW_TOOLS
 from app.services.mcp_owner_workshops import WORKSHOP_HANDLERS, WORKSHOP_TOOLS
+from app.services.mcp_owner_product_setup import (
+    PRODUCT_SETUP_HANDLERS,
+    PRODUCT_SETUP_TOOLS,
+)
 from app.services.mcp_owner_profile import PROFILE_HANDLERS, PROFILE_TOOLS
+from app.services.mcp_customer_details import guarded
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import OwnerSession
 
@@ -124,6 +146,13 @@ TOOLS = [
     *PAGE_TOOLS,
     *PAGE_WRITE_TOOLS,
     *PROFILE_TOOLS,
+    *PRODUCT_SETUP_TOOLS,
+    *PAGE_CONTENT_TOOLS,
+    *SECTION_TOOLS,
+    *SCHEDULE_TOOLS,
+    *PLACE_TOOLS,
+    *CUSTOMER_TOOLS,
+    *REPORT_TOOLS,
     *HOURS_TOOLS,
     *EVENT_TOOLS,
     *WORKSHOP_TOOLS,
@@ -132,25 +161,45 @@ TOOLS = [
     *RECIPE_TOOLS,
     *REVIEW_TOOLS,
     *ORDER_SETTINGS_TOOLS,
+    *PUNCH_CARD_TOOLS,
     *ORDER_TOOLS,
+    *ORDER_EDIT_TOOLS,
+    *ORDER_STATUS_TOOLS,
+    *PAYMENT_TOOLS,
+    *ORDER_ADD_TOOLS,
 ]
 
 OWNER_SERVER = McpServer(
     tools=TOOLS,
     handlers={
-        "get_my_business": get_my_business,
-        **PAGE_HANDLERS,
-        **PAGE_WRITE_HANDLERS,
-        **PROFILE_HANDLERS,
-        **HOURS_HANDLERS,
-        **EVENT_HANDLERS,
-        **WORKSHOP_HANDLERS,
-        **GROUP_BUY_HANDLERS,
-        **RESCUE_HANDLERS,
-        **RECIPE_HANDLERS,
-        **REVIEW_HANDLERS,
-        **ORDER_SETTINGS_HANDLERS,
-        **ORDER_HANDLERS,
+        name: guarded(handler)
+        for name, handler in {
+            "get_my_business": get_my_business,
+            **PAGE_HANDLERS,
+            **PAGE_WRITE_HANDLERS,
+            **PROFILE_HANDLERS,
+            **PRODUCT_SETUP_HANDLERS,
+            **PAGE_CONTENT_HANDLERS,
+            **SECTION_HANDLERS,
+            **SCHEDULE_HANDLERS,
+            **PLACE_HANDLERS,
+            **CUSTOMER_HANDLERS,
+            **REPORT_HANDLERS,
+            **HOURS_HANDLERS,
+            **EVENT_HANDLERS,
+            **WORKSHOP_HANDLERS,
+            **GROUP_BUY_HANDLERS,
+            **RESCUE_HANDLERS,
+            **RECIPE_HANDLERS,
+            **REVIEW_HANDLERS,
+            **ORDER_SETTINGS_HANDLERS,
+            **PUNCH_CARD_HANDLERS,
+            **ORDER_HANDLERS,
+            **ORDER_EDIT_HANDLERS,
+            **ORDER_STATUS_HANDLERS,
+            **PAYMENT_HANDLERS,
+            **ORDER_ADD_HANDLERS,
+        }.items()
     },
     instructions=INSTRUCTIONS,
     server_info={

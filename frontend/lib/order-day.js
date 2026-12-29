@@ -8,7 +8,7 @@
  *           (lib/product-orders.js loadAcceptedOrders).
  * Does NOT: count what to pack for the full day (the server's prep list
  *           does, lib/daily-stock-owner.js) or build a navigation link
- *           (lib/nav-links.js addressNavLinks).
+ *           (lib/nav-links.js deliveryNavLinks).
  * Related:  components/dashboard/orders/OrderDaySheet.jsx,
  *           app/[locale]/producer/dashboard/orders/day/page.js
  * History:  MEH-4201 (creation; delivery days stage 3b)

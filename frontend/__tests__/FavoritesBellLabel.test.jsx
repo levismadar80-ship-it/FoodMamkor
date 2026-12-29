@@ -159,8 +159,8 @@ describe("MEH-2849 · the bell sits opposite the card heart", () => {
     const at = heart.indexOf('data-testid="card-heart"');
     expect(at, "control: ProducerCard still renders the card-heart").toBeGreaterThan(0);
     // The heart's className is the attribute right after its testid.
-    // The className is a string or a template literal (shared action button).
-    const heartClass = /className=\{?["`]([^"`]*)["`]/.exec(heart.slice(at, at + 400))?.[1] ?? "";
+    // The card's side of the variant (the heart of a list row is placed by OfferRow).
+    const heartClass = /className=\{inRow \? OVERLAY_ICON_BUTTON : `([^`]*)`/.exec(heart.slice(at, at + 400))?.[1] ?? "";
     const heartSide = /(?:^|\s)(start|end)-2(?:\s|$)/.exec(heartClass)?.[1];
     expect(heartSide, "control: the heart sits in a logical top corner").toMatch(/^(start|end)$/);
     await renderWith(1);

@@ -27,7 +27,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
-import { SCANNED } from "../axe-routes";
+import { pagesOf } from "../axe-routes";
 import { GUEST_PAGES, NOT_TONIGHT, SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { pressEveryButtonTwice, type PressReport } from "./_press-twice";
 import { stableCatalog } from "./_stable-catalog";
@@ -70,6 +70,7 @@ const NO_BUTTONS = new Set([
   "/holiday-hours/confirm", "/newsletter/confirm", "/newsletter/unsubscribe", "/oauth/authorize",
   "/order-destinations/verify", "/order/handover", "/unsubscribe/cart-reminders", "/unsubscribe/order-copies",
   "/unsubscribe/owner", "/unsubscribe/weekly",
+  "/dev/viewport", "/producer/dashboard/rescue/counter-card",
 ]);
 
 const BREAD = "לחם מחמצת";
@@ -169,7 +170,7 @@ test.describe("a double press sends once, as a guest", () => {
     const myTurn = pageTurn();
     const mustSend = entry.route === "/contact" ? "POST /api/contact" : "";
 
-    test(entry.route, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
       const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });
@@ -189,10 +190,10 @@ for (const role of SIGNED_IN_ROLES) {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on a fixture file and an env var, which the product cannot move
     test.skip(missing !== null, missing ?? "");
     test.use({ storageState: async ({}, use) => use(missing ? undefined : sessionOf(role)) });
-    for (const entry of SCANNED[role]) {
+    for (const entry of pagesOf(role)) {
       const myTurn = pageTurn();
 
-      test(entry.route, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
         const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });

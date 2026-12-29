@@ -18,6 +18,9 @@ import {
   roundUpPrice,
 } from "@/lib/pricing-calculator";
 import { quoteText } from "@/components/pricing/PricingSummary";
+import { pricingCalculatorCopy } from "@/lib/pricing-calculator-copy";
+
+const calculatorCopy = (messages) => pricingCalculatorCopy(messages.guides.pricing_calculator, messages.settings.products.form);
 
 describe("roundUpPrice — a price that fits a price tag (10/12)", () => {
   // Real prices from the site: Fischgrund bread 25.21 (sells at 25),
@@ -39,7 +42,7 @@ describe("roundUpPrice — a price that fits a price tag (10/12)", () => {
 
 describe("selling by weight (10/12)", () => {
   // Real case: jam by the kilo, 2.5 kg from 60 ₪ of fruit and sugar.
-  const c = /** @type {any} */ (he.guides.pricing_calculator);
+  const c = /** @type {any} */ (calculatorCopy(he));
   const jam = { ingredients: "60", units: "2.5", minutes: "120", hourlyRate: "60", packaging: "0", overheadPct: "10", profitPct: "25" };
   it("2.5 kilos from a batch gives a price per kilo", () => {
     const r = computeUnitPrice({ ...jam, byWeight: true });
@@ -166,7 +169,7 @@ describe("computeUnitPrice", () => {
 function renderCalc(locale = "he", messages = he) {
   return render(
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <PricingCalculator copy={messages.guides.pricing_calculator} />
+      <PricingCalculator copy={calculatorCopy(messages)} />
     </NextIntlClientProvider>,
   );
 }
@@ -229,7 +232,7 @@ describe("PricingCalculator", () => {
   it("opens on the example's 35₪ and updates as a field changes", () => {
     renderCalc();
     expect(screen.getByTestId("pricing-result").textContent).toBe("35\u00A0₪");
-    fireEvent.change(screen.getByLabelText(he.guides.pricing_calculator.fields.profitPct.label), {
+    fireEvent.change(screen.getByLabelText(calculatorCopy(he).fields.profitPct.label), {
       target: { value: "40" },
     });
     expect(screen.getByTestId("pricing-result").textContent).toBe("42\u00A0₪");
@@ -237,7 +240,7 @@ describe("PricingCalculator", () => {
 
   it("a pack: the bar says «למארז של 6» and the price of one unit, the packaging field is per pack", () => {
     renderCalc();
-    const P = he.guides.pricing_calculator;
+    const P = calculatorCopy(he);
     fireEvent.change(screen.getByLabelText(P.fields.packSize.label), { target: { value: "6" } });
     expect(screen.getByText("מחיר מומלץ למארז של 6")).toBeInTheDocument();
     // 6 × (9 + 15) + 4 = 148, +25% = 185
@@ -261,7 +264,7 @@ describe("PricingCalculator", () => {
 
   it("event mode asks for a quantity and shows the order total", () => {
     renderCalc();
-    const c = he.guides.pricing_calculator;
+    const c = calculatorCopy(he);
     expect(screen.queryByTestId("pricing-total")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: c.mode.event }));
     fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "250" } });
@@ -285,7 +288,7 @@ describe("PricingCalculator", () => {
 
   it("a field that is not a number hides the price and asks for the fix, with its step open", () => {
     renderCalc();
-    const c = he.guides.pricing_calculator;
+    const c = calculatorCopy(he);
     fireEvent.change(screen.getByLabelText(c.fields.overheadPct.label), { target: { value: "עשרה" } });
     expect(screen.queryByTestId("pricing-result")).toBeNull();
     expect(screen.getByTestId("pricing-empty").textContent).toBe(c.fix_fields);
@@ -298,7 +301,7 @@ describe("PricingCalculator", () => {
     expect(screen.getByTestId("pricing-step-labour").hasAttribute("open")).toBe(false);
     expect(screen.getByTestId("pricing-step-labour-summary").textContent).toBe("15 דק׳ · 60\u00A0₪ לשעה");
     expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9\u00A0₪ · 1 יח׳");
-    const c = he.guides.pricing_calculator;
+    const c = calculatorCopy(he);
     fireEvent.change(screen.getByLabelText(c.fields.wastePct.label), { target: { value: "5" } });
     fireEvent.change(screen.getByLabelText(c.fields.feePct.label), { target: { value: "1.5" } });
     expect(screen.getByTestId("pricing-step-materials-summary").textContent).toBe("9\u00A0₪ · 1 יח׳ · פחת 5%");
@@ -309,7 +312,7 @@ describe("PricingCalculator", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderCalc();
-    const c = he.guides.pricing_calculator;
+    const c = calculatorCopy(he);
     fireEvent.click(screen.getByTestId("pricing-copy"));
     await waitFor(() => expect(screen.getByTestId("pricing-copy").textContent).toBe(c.copied));
     expect(writeText).toHaveBeenCalledWith("הצעת מחיר: 35\u00A0₪ ליחידה.");
@@ -319,7 +322,7 @@ describe("PricingCalculator", () => {
 
   it("reset goes back to the example", () => {
     renderCalc();
-    const c = he.guides.pricing_calculator;
+    const c = calculatorCopy(he);
     fireEvent.change(screen.getByLabelText(c.fields.profitPct.label), { target: { value: "40" } });
     fireEvent.click(screen.getByRole("button", { name: c.reset }));
     expect(screen.getByTestId("pricing-result").textContent).toBe("35\u00A0₪");
@@ -337,34 +340,34 @@ describe("PricingCalculator", () => {
       `${k}|${Object.values(v).join(",")}`;
     const r = computeUnitPrice({ ...PRICING_EXAMPLE, event: true, quantity: "10" });
     expect(quoteText(/** @type {any} */ (r), false, t)).toBe("quote.event|10,35\u00A0₪,350\u00A0₪");
-    for (const q of [...Object.values(he.guides.pricing_calculator.quote), ...Object.values(en.guides.pricing_calculator.quote)]) {
+    for (const q of [...Object.values(calculatorCopy(he).quote), ...Object.values(calculatorCopy(en).quote)]) {
       expect(q).not.toMatch(/[!\p{Extended_Pictographic}]/u);
     }
   });
 
   it("an empty batch yield shows the hint instead of a price", () => {
     renderCalc();
-    fireEvent.change(screen.getByLabelText(he.guides.pricing_calculator.fields.units.label), {
+    fireEvent.change(screen.getByLabelText(calculatorCopy(he).fields.units.label), {
       target: { value: "" },
     });
     expect(screen.queryByTestId("pricing-result")).toBeNull();
-    expect(screen.getByText(he.guides.pricing_calculator.empty)).toBeTruthy();
+    expect(screen.getByText(calculatorCopy(he).empty)).toBeTruthy();
   });
 
   it("a field that is not a number says so, and is marked invalid", () => {
     renderCalc();
-    const field = screen.getByLabelText(he.guides.pricing_calculator.fields.minutes.label);
+    const field = screen.getByLabelText(calculatorCopy(he).fields.minutes.label);
     fireEvent.change(field, { target: { value: "רבע שעה" } });
     expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByText(he.guides.pricing_calculator.invalid)).toBeTruthy();
+    expect(screen.getByText(calculatorCopy(he).invalid)).toBeTruthy();
   });
 
   it("en: labels and the empty hint come from en.json", () => {
     renderCalc("en", en);
-    const units = screen.getByLabelText(en.guides.pricing_calculator.fields.units.label);
+    const units = screen.getByLabelText(calculatorCopy(en).fields.units.label);
     fireEvent.change(units, { target: { value: "" } });
-    expect(screen.getByText(en.guides.pricing_calculator.empty)).toBeTruthy();
-    expect(screen.queryByText(he.guides.pricing_calculator.title)).toBeNull();
+    expect(screen.getByText(calculatorCopy(en).empty)).toBeTruthy();
+    expect(screen.queryByText(calculatorCopy(he).title)).toBeNull();
   });
 
   it("GuideArticle renders a `node` block in place", () => {

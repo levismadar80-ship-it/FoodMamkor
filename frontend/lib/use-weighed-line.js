@@ -8,7 +8,7 @@
  *           day: «3 × עגבניות שרי» read as three boxes to a farmer packing
  *           300 g). null for a counted line, so the caller keeps its own
  *           «2 × חלה».
- * Does NOT: decide what is weighed (weighedAmount in lib/product-orders.js),
+ * Does NOT: decide what is weighed (weighedAmount in lib/order-basics.js),
  *           or print the line's add-ons and note (the caller does).
  * Related:  backend/app/services/product_order_outbox.py item_line_text (the
  *           same rule for emails and the calendar link)
@@ -16,7 +16,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import { weighedAmount } from "@/lib/product-orders";
+import { weighedAmount } from "@/lib/order-basics";
 
 /** @typedef {{ price_unit?: string | null, qty: number, name: string }} WeighedLine */
 

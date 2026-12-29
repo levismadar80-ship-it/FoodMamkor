@@ -20,13 +20,18 @@ ProducerAdminUpdate	order_window	sent-from	frontend/app/[locale]/producer/dashbo
 ProducerAdminUpdate	payment_info	sent-from	frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx
 ProducerAdminUpdate	special_hours	sent-from	frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx
 ProducerAdminUpdate	top_product_id	sent-from	frontend/components/ProductsSection.jsx
+MenuProductIn	min_order_qty,order_qty_step	sent-from	frontend/components/dashboard/orders/OrderProductsCard.jsx
+ProductCreate	min_order_qty,order_qty_step	sent-from	frontend/components/dashboard/orders/OrderProductsCard.jsx
+ProductUpdate	min_order_qty,order_qty_step,pairs_with	sent-from	frontend/components/dashboard/orders/OrderProductsCard.jsx
 # --- left out by decision; the file says why, or is what fills it
+ProductOrderingIn	contains_alcohol	on-purpose	backend/app/schemas/product_order_offer.py
 FavoriteUndoIn	alerts,saved_at	on-purpose	frontend/lib/favorite-save.js
 SavedUndoIn	saved_at	on-purpose	frontend/lib/favorite-save.js
-OwnerConfirmRequest	arguments,confirm_token	on-purpose	frontend/components/owner-assistant/OwnerAssistantChangeCard.jsx
+OwnerConfirmRequest	confirm_token	on-purpose	frontend/components/owner-assistant/OwnerAssistantChangeCard.jsx
 BioGenerateIn	instagram	on-purpose	backend/app/schemas/site.py
 BusinessSuggestionCreate	suggester_email	on-purpose	frontend/app/[locale]/recommend/RecommendClient.jsx
 ConfirmIn	handover_to	on-purpose	backend/app/services/mcp_owner_orders.py
+PracticeStepIn	handover_to	on-purpose	backend/app/services/product_order_practice.py
 ProposeChangeIn	handover_to	on-purpose	backend/app/services/mcp_owner_orders.py
 RescueOfferCreate	value_max_agorot	on-purpose	backend/app/services/mcp_owner_rescue.py
 OrderCreateIn	delivery_zone_name	on-purpose	backend/app/services/order_places.py
@@ -51,10 +56,3 @@ ProductImportRow	price,source_image_url	on-purpose	scripts/import/mypips-extract
 PushKeys	p256dh	on-purpose	backend/app/schemas/business_push.py
 PushSubscriptionIn	expirationTime,keys	on-purpose	backend/app/schemas/business_push.py
 # --- real gaps
-ProducerOfferCreate	starts_at	pending-ui	MEH-4856
-ProducerNameChangeRequestUpdate	admin_notes	pending-ui	MEH-4856
-SocialPostOutcomeIn	external_post_id	pending-ui	MEH-4856
-ProfileUpdate	avatar_url	pending-ui	MEH-4856
-RescueReviewCreate	highlight_tags	unused	MEH-4856
-CategoryCreate	emoji	unused	MEH-4856
-CategoryIn	emoji	unused	MEH-4856

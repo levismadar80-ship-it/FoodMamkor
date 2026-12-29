@@ -250,6 +250,11 @@ def get_experience(
 
     payload = _serialize_detail(ex)
 
+    # MEH-4316: the owner's preview of a workshop whose business is not approved
+    # yet needs the phone behind the sign-up button. No id or slug: that page 404s.
+    if (is_owner or is_admin) and payload["host"] and ex.host.producer:
+        payload["host"].setdefault("producer_phone", ex.host.producer.phone)
+
     # Privacy: strangers (on an approved experience) don't see the
     # full street address or the moderation context. Only show those
     # to owner/admin.

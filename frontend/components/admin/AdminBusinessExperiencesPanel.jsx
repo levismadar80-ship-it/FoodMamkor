@@ -33,6 +33,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/format-date";
 import { useUserApi } from "@/lib/use-api";
+import { publishedToastKey } from "@/lib/experience-toast";
 import { showToast } from "@/lib/toast";
 import useIsraelToday from "@/lib/use-israel-today";
 import { experienceOver } from "@/lib/owner-lists";
@@ -89,6 +90,7 @@ function BusinessExperienceRow({ ex, formOpen, onOpen }) {
 export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = null }) {
   const t = useTranslations("admin.business_experiences");
   const tEvents = useTranslations("admin.business_events");
+  const tNew = useTranslations("experiences.new");
   const tQueue = useTranslations("admin.experiences");
   const tCommon = useTranslations("admin.common");
   const { data, error, isLoading, mutate } = useUserApi(`/admin/producers/${producerId}/experiences`);
@@ -99,10 +101,11 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
   // An edit that changed the content sends the experience back to the queue
   // (experiences.py update_experience_row, `content_changed`); the toast says
   // so only when the server answered with `pending`.
-  /** @param {{ status?: string } | undefined} saved */
+  /** @param {{ status?: string, host?: { producer_id?: string | null } | null } | undefined} saved */
   const onSaved = async (saved) => {
     const editMsg = saved?.status === "pending" ? t("updated") : tEvents("updated");
-    showToast.success(isEdit ? editMsg : t("created"));
+    const newMsg = saved?.status === "approved" ? tNew(publishedToastKey(saved)) : t("created");
+    showToast.success(isEdit ? editMsg : newMsg);
     setOpen(null);
     await mutate();
   };

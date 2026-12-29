@@ -12,6 +12,8 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           ip_hash and user_id set to NULL, the row kept.
           MEH-3225: also `rescue_no_show_tombstones`, 30 days after the
           bag's pickup_end (the no-show rule's own window).
+          MEH-4467: also `product_order_no_show_tombstones`, 90 days after
+          closed_at (the order rule's own window).
           MEH-3535: also `email_outbox`, 30 days after created_at.
           MEH-3839: also `email_events`, 30 days after created_at.
           MEH-3404: also `email_log`, 30 days after created_at.
@@ -27,7 +29,8 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-4841: people with no account. `product_orders` without an
           account, closed two years ago, lose the person (UPDATE; the order
           stays), and the business's note on that phone goes with the last
-          such order; `outreach_leads` that are neither registered nor
+          such order (MEH-4876: 30 days after closing, a gift order loses the
+          recipient, the address and the greeting); `outreach_leads` that are neither registered nor
           declined two years after the last move.
           MEH-4467: also `product_order_phone_codes`, one day after
           `expires_at` (a spent code when its 30-day device proof ends),
@@ -112,9 +115,17 @@ from app.models.models import (
     Registration,
     RescueNoShowTombstone,
 )
+from app.models.order_no_show_tombstones import ProductOrderNoShowTombstone
 from app.services.product_order_device import REMEMBER_FOR
-from app.services.product_order_privacy import erase_buyer_details
-from app.services.product_order_state import DELETED_BUYER_NAME
+from app.services.product_order_no_show import NO_SHOW_WINDOW as ORDER_NO_SHOW_WINDOW
+from app.services.product_order_privacy import (
+    erase_buyer_details,
+    erase_gift_recipient,
+)
+from app.services.product_order_state import (
+    DELETED_BUYER_NAME,
+    GIFT_RECIPIENT_RETENTION,
+)
 from app.services.rescue_no_show import NO_SHOW_WINDOW_DAYS
 from app.services.retention_messages import (
     BATCH_SIZE,
@@ -196,7 +207,9 @@ class PurgeResult:
     handover_links_deleted: int = 0
     ended_sessions_deleted: int = 0
     past_consents_deleted: int = 0
+    order_tombstones_deleted: int = 0
     guest_orders_erased: int = 0
+    gift_recipients_erased: int = 0
     leads_deleted: int = 0
     messages: MessagesPurge = MessagesPurge()
 
@@ -499,6 +512,36 @@ def _erase_guest_orders(db: Session, now: datetime) -> int:
             return total
 
 
+def _erase_gift_recipients(db: Session, now: datetime) -> int:
+    """MEH-4876: a gift order closed longer ago than GIFT_RECIPIENT_RETENTION
+    forgets who received it; the buyer and the sale stay. One the business
+    never closed counts from its slot, so nothing waits for a tap. Same batches
+    and locks as _erase_guest_orders."""
+    ended = func.coalesce(ProductOrder.closed_at, ProductOrder.slot_end)
+    total = 0
+    while True:
+        try:
+            orders = db.scalars(
+                select(ProductOrder)
+                .where(
+                    ProductOrder.gift_recipient_name.is_not(None),
+                    ended < now - GIFT_RECIPIENT_RETENTION,
+                )
+                .order_by(ended)
+                .limit(ORDER_BATCH_SIZE)
+                .with_for_update(skip_locked=True, of=ProductOrder)
+            ).all()
+            for order in orders:
+                erase_gift_recipient(order)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        total += len(orders)
+        if len(orders) < ORDER_BATCH_SIZE:
+            return total
+
+
 def _delete_orphan_note(db: Session, producer_id: Any, phone: str) -> None:
     """The business's private note on a customer none of its orders name."""
     still_a_customer = (
@@ -689,7 +732,14 @@ def run_purge(
             NewsletterPastConsent.ended_at,
             now - PAST_CONSENT_RETENTION,
         ),
+        order_tombstones_deleted=_delete_in_batches(
+            db,
+            ProductOrderNoShowTombstone,
+            ProductOrderNoShowTombstone.closed_at,
+            now - ORDER_NO_SHOW_WINDOW,
+        ),
         guest_orders_erased=_erase_guest_orders(db, now),
+        gift_recipients_erased=_erase_gift_recipients(db, now),
         leads_deleted=_purge_old_leads(db, now),
         messages=purge_messages(db, now),
     )

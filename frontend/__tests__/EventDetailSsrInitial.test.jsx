@@ -87,6 +87,6 @@ describe("MEH-3199 — event page SSR", () => {
 
   it("page.js hands its server fetch to the client, keyed by id", () => {
     const src = readFileSync(join(process.cwd(), "app/[locale]/events/[id]/page.js"), "utf8");
-    expect(src).toMatch(/<EventDetailClient\s+key=\{event\.id \?\? params\.id\}\s+initialEvent=\{event\}\s*\/>/);
+    expect(src).toMatch(/<EventDetailClient\s+key=\{event\?\.id \?\? params\.id\}\s+initialEvent=\{event\}\s*\/>/);
   });
 });

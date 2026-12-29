@@ -271,8 +271,10 @@ function ContactLead({ producer, listPrimary, next, children }) {
   const t = useTranslations();
   if (listPrimary) {
     return (
-      <div className="flex items-center gap-2 empty:hidden" data-testid="next-handover-row">
-        <HandoverLine next={next} className="min-w-0 flex-1 md:hidden" data-testid="next-handover" />
+      // At enlarged text, the clock gets a readable row before the circles
+      // rather than shrinking to a few letters per line (spec 94).
+      <div className="flex flex-wrap items-center gap-2 empty:hidden" data-testid="next-handover-row">
+        <HandoverLine next={next} className="min-w-[min(10rem,100%)] flex-1 md:hidden" data-testid="next-handover" />
         {/* No «להזמנה»: on a phone it is the floating pill, from md the
             products are right below (Sapir 28/12). */}
         {children}
@@ -520,7 +522,7 @@ function ContactBody({ producer, isVacation, listPrimary = false, next = null })
         <ContactLead producer={producer} listPrimary={listPrimary} next={next}>
           {bareCircles && available.length > 0 && (
             // Beside the clock the main channel closes the row, at the thumb.
-            <span className="ms-auto flex shrink-0 gap-2">
+            <span className="ms-auto flex max-w-full shrink-0 flex-wrap gap-2">
               {channels.filter((c) => c.key !== primaryMethod).map(renderBareCircle)}
               <ContactCircle producer={producer} testId="site-order-contact" />
             </span>

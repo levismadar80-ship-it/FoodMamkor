@@ -17,10 +17,10 @@
 import { test, expect } from "./_cloudinary-stub";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
 import { hebrewLeft, pickupLabels, shownTexts } from "./_en-place-names";
-import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
+import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
 
-const OWNER = PAGES.filter((p) => !p.endsWith("/preview") && !FLAGGED[p]);
+const OWNER = PAGES.filter((p) => staysOpen(p) && !FLAGGED[p]);
 
 test.describe("the owner dashboard in English, on a phone (MEH-4467)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- the words are the same on a desktop; the narrow screen is the hard case

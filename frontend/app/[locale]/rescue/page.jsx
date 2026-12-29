@@ -34,8 +34,9 @@ export async function generateMetadata({ params }) {
   // so a URL is never noindex and in the sitemap at once (MEH-803). Unknown
   // (API down, pilot off) stays indexable. Bags are same-day, so the answer
   // flips with supply, like the sitemap entry (MEH-3265 accepted that).
-  const [t, rescueCount] = await Promise.all([
+  const [t, tNav, rescueCount] = await Promise.all([
     getTranslations({ locale, namespace: "rescue" }),
+    getTranslations({ locale, namespace: "nav.footer" }),
     getHubCount("rescue"),
   ]);
   const robots = hubRobots(rescueCount);
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }) {
   // home canonical + hreflang, which tells Google /rescue is a copy of /.
   return {
     ...(robots ? { robots } : {}),
-    title: t("home.title"),
+    title: tNav("rescue"),
     description: t("page.description"),
     alternates: buildAlternates("/rescue", locale),
   };
@@ -66,8 +67,9 @@ export default async function RescuePage({ params }) {
   // MEH-3076: the group-buys tab's supply, so the tab row is decided on the
   // server (a lone «סלי הפתעה» tab is not drawn). Cached like the sitemap's,
   // and read in parallel with the copy so a slow count adds no serial wait.
-  const [t, groupBuysCount] = await Promise.all([
+  const [t, tNav, groupBuysCount] = await Promise.all([
     getTranslations({ locale, namespace: "rescue" }),
+    getTranslations({ locale, namespace: "nav.footer" }),
     getHubCount("groupBuys"),
   ]);
 
@@ -76,15 +78,12 @@ export default async function RescuePage({ params }) {
     <div data-testid="rescue-page">
       <HubShell
         active="rescue"
-        title={t("home.title")}
+        title={tNav("rescue")}
         subtitle={t("page.lead")}
         serverSupply={{ groupBuys: groupBuysCount }}
+        help={<HubFaqLink hub="rescue" variant="list" />}
       />
-      <div className={`${HUB_CONTENT_CLASS} pt-4 pb-16`}>
-        {/* MEH-3949: the way to the questions under the list, above it. */}
-        <p className="text-sm text-fg-muted mb-3">
-          <HubFaqLink hub="rescue" variant="list" />
-        </p>
+      <div className={`${HUB_CONTENT_CLASS} pb-16`}>
         <RescueList />
       </div>
       {/* MEH-3737: common questions under the list, with FAQPage JSON-LD. */}

@@ -278,6 +278,53 @@ def test_out_of_stock_toggle_saves(client, db, flag_on):  # noqa: F811
     assert db.get(Product, shop.bread.id).in_stock is False
 
 
+def test_the_season_dates_are_read_set_and_cleared(client, db):
+    shop, token = _token(client, db)
+    pid = str(shop.bread.id)
+    dates = {"sold_from": "2027-01-10", "sold_until": "2027-01-20"}
+    saved = _ok(_confirm(client, token, "update_product", {"product_id": pid, **dates}))
+    assert {k: saved["product"][k] for k in dates} == dates
+    # One end alone is checked against the other one stored on the row.
+    _error(
+        _call(
+            client,
+            token,
+            "update_product",
+            {"product_id": pid, "sold_until": "2027-01-09"},
+        )
+    )
+    cleared = {"product_id": pid, "clear": ["sold_from", "sold_until"]}
+    _ok(_confirm(client, token, "update_product", cleared))
+    listed = _ok(_call(client, token, "list_my_products", {}))["products"]
+    row = next(p for p in listed if p["id"] == pid)
+    assert not row.get("sold_from") and not row.get("sold_until")
+
+
+def test_out_of_stock_on_a_synced_product_is_kept_by_the_next_sync(client, db, flag_on):  # noqa: F811
+    # ADR-044 §4 «owner edits win»: the lock the sync reads is recorded here too.
+    from app.models.catalog_sync import CatalogConnection
+    from app.utils.clock import utc_now
+
+    shop, token = _token(client, db)
+    conn = CatalogConnection(
+        producer_id=shop.producer.id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        status="active",
+        consent_at=utc_now(),
+    )
+    db.add(conn)
+    db.flush()
+    bread = db.get(Product, shop.bread.id)
+    bread.connection_id, bread.external_id = conn.id, "s1"
+    db.commit()
+    args = {"product_id": str(bread.id), "in_stock": False}
+    _ok(_confirm(client, token, "update_product", args))
+    db.expire_all()
+    assert "in_stock" in db.get(Product, bread.id).owner_edited_fields
+
+
 def test_another_business_product_is_not_found(client, db):
     _, token = _token(client, db)
     other = Shop(db)

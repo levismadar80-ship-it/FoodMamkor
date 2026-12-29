@@ -212,9 +212,9 @@ def _order_view(db: Session, producer: Any, args: dict[str, Any]) -> dict[str, A
 # ------------------------------------------------------------ order settings
 
 
-def _order_args(arguments: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+def _order_args(arguments: dict[str, Any], producer: Any) -> tuple[Any, dict[str, Any]]:
     """The validated update and its arguments as the preview shows them."""
-    data = _page_update(arguments, [])
+    data = _page_update(arguments, [], producer)
     for arg, field in _ORDER_EXTRA.items():
         if arg in arguments:
             data[field] = arguments[arg]
@@ -241,11 +241,11 @@ def admin_update_draft_order_settings(
     _known_page_args(arguments, {"business_id", *ORDER_FIELDS})
     confirm = _confirm_flag(arguments)
     producer_id = _business_id(arguments)
-    validated, args = _order_args(arguments)
     tool = "admin_update_draft_order_settings"
     db: Session = ctx.db
     producer = _business_draft(db, producer_id, lock=confirm)
     try:
+        validated, args = _order_args(arguments, producer)
         _check_cities(producer, args)
     except ToolInputError:
         db.rollback()

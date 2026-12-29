@@ -222,6 +222,10 @@ def _product(w: "World") -> dict[str, Any]:
         "packaging_supervisor": "הרב לוי",
         "packaging_stamp_url": w.image,
         "available_weekdays": 3,
+        "available_from": _day(5),
+        "available_until": _day(60),
+        "min_order_qty": 2,
+        "order_qty_step": 2,
     }
 
 
@@ -489,6 +493,11 @@ FORMS = {
         "/producers/me/products",
         ProductUpdate,
         _product,
+        # An unsent field stays as it is (exclude_unset in owner_page_writes).
+        {
+            "pairs_with": "not in this form: chosen in OrderProductsCard, which "
+            "reads and saves it through the order offer (ProductPairsField.jsx)"
+        },
         ways={"allergens": {}, "none": NO_ALLERGENS},
     ),
     # EventForm.jsx: dashboard/events/[id]/edit and AdminBusinessEventsPanel.jsx

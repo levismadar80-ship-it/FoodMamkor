@@ -365,3 +365,9 @@ def test_reads_have_a_daily_budget_per_business_not_per_ip(client, db, fake_read
         for i in range(3)
     ]
     assert codes == [200, 200, 429]
+
+
+def test_an_unreadable_top_price_is_flagged_not_dropped_quietly():
+    (row,) = menu_reader.to_rows([_item(price_min=20, price_max=50000)])
+    assert row.price_max is None
+    assert "price" in row.uncertain

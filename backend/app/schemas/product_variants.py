@@ -11,6 +11,7 @@ History:  MEH-3617 (creation); MEH-4554 (clean_variant_name shared with
 """
 
 import re
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.limits import MAX_SMALL_LIST, cap_list
 from app.models.catalog import VARIANT_NAME_MAX
+from app.schemas.product_sale import MultiBuyOut, ProductSaleOut, QtyDiscountStep
 from app.schemas.seen import SeenMixin
 
 VARIANT_PRICE_MIN_AGOROT = 100
@@ -95,3 +97,13 @@ class ProductVariantOut(BaseModel):
 
 class ProductVariantsOut(BaseModel):
     variants: list[ProductVariantOut]
+
+
+class ProductVariantsSavedOut(ProductVariantsOut):
+    """The stored list, and the discounts as they stand after it: a changed
+    price of a size ends a running sale and restarts the 30 days."""
+
+    sale: ProductSaleOut | None = None
+    sale_opens_at: datetime | None = None
+    multi_buy: MultiBuyOut | None = None
+    qty_discounts: list[QtyDiscountStep] | None = None

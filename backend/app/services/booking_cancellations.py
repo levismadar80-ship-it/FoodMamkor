@@ -31,7 +31,7 @@ History:  MEH-3227 (creation); MEH-3310 (leaving site_form tells registrants);
 
 from __future__ import annotations
 
-from datetime import date, time
+from datetime import date, time, timedelta
 from dataclasses import replace
 from functools import partial
 from typing import Any, NamedTuple
@@ -816,6 +816,19 @@ def item_state(item: Event | Experience) -> ItemState:
     )
 
 
+def _remind_again(db: Session, item: Event | Experience) -> None:
+    """MEH-3312: the reminder already sent was for the old date, so a later one
+    gets its own. Not when the new date is tomorrow or today: the «moved» email
+    of this edit just said so. A booked session keeps its date and its stamp."""
+    if item.event_date <= israel_today() + timedelta(days=1):
+        return
+    db.query(Registration).filter(
+        _column_for(item) == item.id,
+        Registration.status == "registered",
+        Registration.session_date.is_(None),
+    ).update({"reminder_sent_at": None}, synchronize_session="fetch")
+
+
 def _price_he(price: Any) -> str:
     if not price:
         return "ללא תשלום"
@@ -852,7 +865,9 @@ def _detail_changes(
         hours = _time_text(now.at), _time_text(before.at) if before.at else ""
         rows.append(("שעה", _instead(*hours)))
     if now.place and now.place != before.place:
-        rows.append(("איפה", _instead(now.place, before.place)))
+        # The street was taken off: do not print it again.
+        old_place = "" if before.place.endswith(now.place) else before.place
+        rows.append(("איפה", _instead(now.place, old_place)))
     if None not in (now.price, before.price) and now.price != before.price:
         rows.append(("מחיר", _instead(_price_he(now.price), _price_he(before.price))))
     return tuple(rows)
@@ -884,6 +899,8 @@ def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send
     # A past item moved forward: its registrants were for the old, past date.
     was_upcoming = bool(before.day) and not has_started(before.day, before.at)
     arranged = isinstance(item, Experience) and bool(item.by_arrangement)
+    if was_upcoming and item.event_date and item.event_date != before.day:
+        _remind_again(db, item)
     # A meeting added before the first one replaces nothing (MEH-4467), so a
     # course sends its list and not «{new} במקום {old}».
     if old_meetings and not arranged and (was_upcoming or not moved):

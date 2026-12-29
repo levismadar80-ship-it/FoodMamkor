@@ -61,6 +61,23 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
 
 - [ ] **3.1 Language.** The UI is Hebrew, RTL; `en.json` exists but is not a
       full English site.
+      - **A new language on the site's screens (27/12/2026):** its texts
+        (`frontend/messages/<code>.json`, one line in
+        `frontend/i18n/messages.js`) and one entry in
+        `frontend/i18n/languages.js`. The addresses, dates, page direction,
+        search tags and the language buttons read that table;
+        `frontend/__tests__/AddALanguage.test.jsx` proves it with a made-up
+        language, and `language-table/no-two-languages` (eslint) reports code
+        that asks «is it English?».
+      - **Files that cannot read the table:** `frontend/public/robots.txt`,
+        the manifest and preview picture in `frontend/public/`,
+        `frontend/public/sw.js` (the offline page), the patterns in
+        `frontend/next.config.js` and `frontend/middleware.js`, and
+        `frontend/lib/agent-links.cjs`. The same test fails until each has the
+        new language; the offline page alone is not checked.
+      - **Backend:** `backend/app/services/indexnow.py` and `google_profile.py`
+        (addresses), and the business owner's assistant (`schemas/owner_chat.py`),
+        which answers in Hebrew or English.
 - [ ] **3.2 Kashrut.** Badges, certificate reading
       (`backend/app/services/kashrut_cert_reader.py`) and the dairy/meat
       fields. Keep, change or hide per country.

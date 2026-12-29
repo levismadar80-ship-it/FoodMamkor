@@ -7,9 +7,10 @@ Does NOT: price a free line from the DB (there is no product), or let a buyer
           send one: the buyer's schemas (product_order_buy.py) forbid the
           field. The lines are built in services/product_order_free_lines.py.
 Related:  app/routers/product_order_owner_add.py (the two routes that take it)
-History:  MEH-4518 (creation, stage B)
+History:  MEH-4518 (creation, stage B); MEH-4467 (the hour of a day order)
 """
 
+from datetime import time
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -76,6 +77,9 @@ class OwnerOrderCreateIn(OrderCreateIn):
     free_items: list[FreeLineIn] = Field(
         default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES
     )
+    # The hour agreed for a day order (Israel clock), as in ConfirmIn: the
+    # order is born confirmed. Required for a day order, ignored otherwise.
+    handover_from: time | None = None
 
     @field_validator("free_items", mode="before")
     @classmethod

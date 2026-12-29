@@ -24,7 +24,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, or_, true
+from sqlalchemy import and_, exists, or_, true
 from sqlalchemy.orm import Query as OrmQuery, Session, selectinload
 
 from app import pricing
@@ -38,6 +38,7 @@ from app.models.utc_datetime import as_utc
 from app.models.models import (
     Producer,
     ProducerLocation,
+    Product,
     RescueOffer,
     RescueOrder,
     RescueTypicalItems,
@@ -187,6 +188,12 @@ def public_offers_query(
             RescueOffer.pickup_end > utc_now() + RESERVE_CLOSES_BEFORE_END,
             *public_business_clauses(),
             pilot_town_clause(ProducerLocation.city, pilot),
+            # MEH-4467: nor an item whose product was marked as alcohol since:
+            # refuse_reservation refuses it.
+            ~exists().where(
+                Product.id == RescueOffer.product_id,
+                Product.contains_alcohol.is_(True),
+            ),
         )
     )
 

@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func
+from sqlalchemy import ColumnElement, func, not_
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import Producer, Product, User
@@ -274,13 +274,14 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     attach_aging(producer)
     attach_has_owner(db, [producer])
     # MEH-3926: the relationship leaves out what the admin hid; the edit page
-    # still lists those, to show them again. Drafts stay the import's.
+    # still lists those, to show them again, and those whose season is over
+    # (MEH-4881). Drafts stay the import's.
     producer.hidden_products = (  # type: ignore[attr-defined]
         db.query(Product)
         .filter(
             Product.producer_id == producer.id,
             Product.is_draft.is_(False),
-            Product.hidden_by_admin_at.isnot(None),
+            not_(Product.on_public_page()),
         )
         .order_by(Product.position.is_(None), Product.position, Product.name)
         .all()

@@ -11,6 +11,7 @@ business's name → the name case goes red; no ownership check → the no-busine
 case goes 200.
 """
 
+from app.models.product_orders import ProductOrder
 from app.services import (
     product_order_copy,
     product_order_outbox,
@@ -25,7 +26,7 @@ from tests.conftest import auth_header, make_user
 URL = "/producers/me/product-orders/customer-messages"
 
 
-def test_the_owner_sees_the_seven_messages_in_order(client, db, flag_on):
+def test_the_owner_sees_every_message_in_order(client, db, flag_on):
     shop = Shop(db)
     res = client.get(URL, headers=shop.headers)
     assert res.status_code == 200
@@ -34,6 +35,7 @@ def test_the_owner_sees_the_seven_messages_in_order(client, db, flag_on):
     assert [(r["kind"], r["channel"]) for r in rows] == [
         ("received", "email"),  # MEH-4066
         ("confirmed", "whatsapp"),
+        ("confirmed_email", "email"),  # MEH-4467
         ("day_before", "whatsapp"),
         ("day_of", "whatsapp"),  # MEH-4772
         ("ready", "whatsapp"),  # MEH-4113
@@ -62,6 +64,13 @@ def test_the_sample_order_is_tomorrow_ten_to_twelve(client, db, flag_on):
     assert "בין השעות 10:00 ל-12:00" in rows["day_before"]  # MEH-4343: v2
 
 
+def test_the_confirmation_email_names_the_cancel_deadline(client, db, flag_on):
+    # MEH-4467: the real email carries it, so the preview does too.
+    shop = Shop(db)
+    rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
+    assert "אפשר לבטל עד" in rows["confirmed_email"]
+
+
 def test_the_text_comes_from_the_bodies_the_sender_uses(client, db, flag_on, monkeypatch):
     shop = Shop(db)
     patched = dict(whatsapp_template_bodies.META_BODIES)
@@ -83,8 +92,8 @@ def test_the_review_text_comes_from_the_body_the_email_uses(client, db, flag_on,
 
 
 def test_the_email_sender_uses_that_same_review_body():
-    sent = product_order_outbox.REVIEW_REQUEST_BODY
-    assert sent is product_order_copy.REVIEW_REQUEST_BODY
+    # The sender takes every buyer text from here; a Hebrew order gets this file.
+    assert product_order_outbox.buyer_words(ProductOrder()) is product_order_copy
 
 
 def test_a_name_with_a_line_break_is_flattened_as_the_sender_does(client, db, flag_on):

@@ -209,9 +209,7 @@ def review_name_change_request(  # noqa: PLR0913 — FastAPI-injected args
         producer.name = row.requested_name
 
     row.status = body.status  # type: ignore[assignment]
-    if body.admin_notes is not None:
-        row.admin_notes = body.admin_notes  # type: ignore[assignment]
-    elif body.status == "rejected" and body.reason_for_business:
+    if body.status == "rejected" and body.reason_for_business:
         # Kept with the decision, so the team can see later what it told her.
         row.admin_notes = body.reason_for_business  # type: ignore[assignment]
     row.reviewed_at = utc_now()  # type: ignore[assignment]

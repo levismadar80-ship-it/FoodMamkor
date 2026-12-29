@@ -109,10 +109,10 @@ phantom owner. Why a tier is where it is:
 | `product-sheet` | 1120 | 1 | `components/public/ProductSheet.jsx` | product sheet, above the cookie banner |
 | `account-sheet` | 1111 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the cookie banner, which covered «התנתקות» (23/12) |
 | `account-scrim` | 1110 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header and the nav-progress bar like any modal sheet |
-| `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
+| `cookie-banner` | 1100 | 4 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only, MEH-4347) · `lib/panel-position.js` | cookie banner |
 | `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the reading line on an article: above the header, under the navigation bar |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen: above the header, below every sheet or modal |
-| `header` | 1050 | 3 | `components/Header.jsx` · `home/HomeHero.jsx` (the phone and the desktop search, docked in the header on scroll) | global sticky header, **its own stacking context**. It carries no `transform` (MEH-4059); a sheet or menu that must cover the page is portalled out of it (`HeaderPointerEvents.test.jsx`) |
+| `header` | 1050 | 4 | `components/Header.jsx` · `home/HomeHero.jsx` (docked searches) · `lib/panel-position.js` | global sticky header, **its own stacking context**. It carries no `transform` (MEH-4059); a sheet or menu that must cover the page is portalled out of it (`HeaderPointerEvents.test.jsx`) |
 | `chat-launcher` | 1050 | 1 | `components/ChatWidget.jsx` (inline style) | desktop chat launcher: above BackToTop, below every sheet, the cookie banner and toasts |
 | `autocomplete` | 1010 | 3 | `components/AddressSearch.jsx` · `CitiesAutocomplete.jsx` · `CitySearch.jsx` | suggestion lists: above Leaflet panes (400), controls (1000) and attribution (1001); below the header |
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
@@ -120,7 +120,7 @@ phantom owner. Why a tier is where it is:
 | `map-controls` | 1000 | 8 | `map/components/MapPane.jsx` · `MapKey.jsx` · `NearMePill.jsx` · `app/globals.css` (Leaflet zoom + corner controls) | map chrome; DOM order lifts MapKey's panel. MiniMap's buttons are NOT here: local `z-10` inside an `isolate` wrapper (MEH-2148) |
 | `save-bloom` | 1040 | 1 | `lib/save-bloom.js` (inline style) | the seeds that open from a heart on save: over the cards and the BottomNav pill, under the header |
 | `cart-fly` | 1054 | 1 | `lib/fly-to-cart.js` (inline style) | the product photo on its way to the bag: over the header, under every sheet or modal |
-| `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
+| `bottom-nav` | 1000 | 2 | `components/BottomNav.jsx` · `lib/panel-position.js` | mobile BottomNav pill |
 | `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
 | `hero-suggestions` | 1000 | 1 | `components/HeroSearch.jsx` | home hero search dropdowns |
 | `map-legend` | 800 | 1 | `map/components/MapPane.jsx` | /map desktop legend |
