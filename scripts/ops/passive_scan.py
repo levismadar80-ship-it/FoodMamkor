@@ -132,6 +132,21 @@ def answers(urls: list[str]) -> int:
     return good
 
 
+def zap_command(out: Path) -> list[str]:
+    command = ["docker", "run", "--rm", "--network", "host"]
+    command += ["-u", str(os.getuid()), "-e", "HOME=/tmp", "-v", f"{out}:/zap/wrk"]
+    # -dir: the user of a CI machine is not in the image's list of users, so Java
+    # finds no home for it, and ZAP stopped before the first page («Unable to
+    # create home directory: /zap/?/.ZAP/», MEH-4467, 29/12/2026).
+    command += [IMAGE, "zap.sh", "-cmd", "-silent", "-dir", "/tmp/zap"]
+    command += ["-autorun", "/zap/wrk/plan.yaml"]
+    proxy = re.fullmatch(r"http://([^:/]+):(\d+)/?", os.environ.get("HTTPS_PROXY", ""))
+    if proxy:
+        for key, value in (("host", proxy[1]), ("port", proxy[2]), ("enabled", "true")):
+            command += ["-config", f"network.connection.httpProxy.{key}={value}"]
+    return command
+
+
 def scan(out: Path) -> str | None:
     """Run ZAP into `out`; the reason when there is no report."""
     try:
@@ -147,20 +162,17 @@ def scan(out: Path) -> str | None:
     for name, batch in files.items():
         (out / name).write_text("\n".join(batch) + "\n")
     (out / "plan.yaml").write_text(plan(files))
-    command = ["docker", "run", "--rm", "--network", "host"]
-    command += ["-u", str(os.getuid()), "-e", "HOME=/tmp", "-v", f"{out}:/zap/wrk"]
-    command += [IMAGE, "zap.sh", "-cmd", "-silent", "-autorun", "/zap/wrk/plan.yaml"]
-    proxy = re.fullmatch(r"http://([^:/]+):(\d+)/?", os.environ.get("HTTPS_PROXY", ""))
-    if proxy:
-        for key, value in (("host", proxy[1]), ("port", proxy[2]), ("enabled", "true")):
-            command += ["-config", f"network.connection.httpProxy.{key}={value}"]
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=1500)
+        done = subprocess.run(
+            zap_command(out), capture_output=True, text=True, timeout=1500
+        )
     except (subprocess.TimeoutExpired, FileNotFoundError) as error:
         return f"ZAP did not run: {type(error).__name__}"
     (out / "zap.log").write_text(done.stdout + done.stderr)
     if not (out / "report.json").exists():
-        return f"ZAP wrote no report (exit {done.returncode}); see {out}/zap.log"
+        # With no report there are no findings to leak, so CI may show why.
+        why = " / ".join((done.stdout + done.stderr).strip().splitlines()[-3:])
+        return f"ZAP wrote no report (exit {done.returncode}): {why}"
     if done.returncode != 0:
         return (
             f"ZAP did not read enough pages (exit {done.returncode}); see {out}/zap.log"
@@ -221,6 +233,8 @@ def self_test() -> int:
         plan(files).count("type: delay") != 2
     ):
         wrong.append("a list page is read without a wait after it")
+    if not re.search(r" -dir /tmp/\w+ ", " ".join(zap_command(Path("/x")))):
+        wrong.append("ZAP is not told where to keep its own files")
     if any(not why.strip() for why in accepted().values()) or not any(
         rule.startswith(CANARY) for rule in accepted()
     ):
