@@ -769,7 +769,7 @@ separate file from SeedMark because it takes the Phosphor icon contract
 **Where it appears (approved 08/11):** imageless business masthead
 (supergraphic on sand) · section break in long-form pages (small bloom) ·
 /about/process steps (a seed per step) · reviewer initials (a soft seed tint,
-fixed per name) · success moments (bloom + seeds opening out) · the heart save on a card or a business page (`lib/save-bloom.js`) · footer seed row
+fixed per name) · success moments (bloom + seeds opening out) · the heart save on a card or a business page (`lib/save-bloom.js`) · the last order of a list handed over, on the orders board (`components/dashboard/orders/HandedMoment.jsx`, Sapir 28/12) · footer seed row
 (on-dark) · no-photo card plate (name + one seed, colour fixed per business) ·
 missing recipe/product/event image (same rule) · 404 and every «not found»
 page (the full logo, small).
