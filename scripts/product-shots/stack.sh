@@ -79,6 +79,9 @@ up() {
     || { tail -20 "$DIR/seed.log"; echo "product-shots: the backend did not start"; exit 1; }
 
   nohup node "$HERE/proxy.mjs" >"$DIR/proxy.log" 2>&1 & echo $! > "$DIR/proxy.pid"
+  # local-frontend.sh asks the proxy for /health once, so it has to be listening.
+  curl -sf -o /dev/null --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused "http://127.0.0.1:$PROXY_PORT/health" \
+    || { tail -20 "$DIR/proxy.log"; echo "product-shots: the proxy did not start"; exit 1; }
 
   frontend "$@"
 }
