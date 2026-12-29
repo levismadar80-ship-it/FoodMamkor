@@ -19,7 +19,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import useAdminProductSave from "@/components/admin/useAdminProductSave";
-import { DraftProductSchema } from "@/lib/api-responses";
+import { DraftProductSchema } from "@/lib/api-responses-admin";
 import { focusFirstError, priceErrors, pricePayload } from "@/lib/admin-product-price";
 import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
