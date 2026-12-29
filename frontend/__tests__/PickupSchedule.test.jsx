@@ -9,7 +9,6 @@ import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../messages/en.json";
 import he from "../messages/he.json";
-import en from "../messages/en.json";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import PickupSchedule from "@/components/PickupSchedule";
 import { nextDeliveryDate, cutoffOfRow } from "@/lib/next-delivery";
