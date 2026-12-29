@@ -43,7 +43,10 @@ test.describe("Producers directory", () => {
 
 test("Hebrew mobile: no results explains the state and clears the search", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  const query = "איןתוצאותלשאילתתבדיקהבלעדיתארוכהמאוד";
+  // Keys pressed at random. Words that mean something, even glued together, are
+  // also searched by meaning, and a query about «a test» found the demo
+  // businesses, whose descriptions say they are for tests (MEH-4369).
+  const query = "קךגחכךלחגכטצפזקסטגחצרכזפטקגצחסכרטזפק";
   await page.goto(`/producers?q=${encodeURIComponent(query)}`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const empty = page.getByTestId("producers-filter-empty");

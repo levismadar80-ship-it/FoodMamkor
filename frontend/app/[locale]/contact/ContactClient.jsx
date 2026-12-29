@@ -16,6 +16,7 @@ import { detailToMessage } from "@/lib/errors";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
+import { validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/contact-topics";
@@ -92,7 +93,7 @@ export default function ContactClient() {
     const errs = {};
     if (!form.name.trim()) errs.name = tField("required");
     if (!form.email.trim()) errs.email = tField("required");
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = tField("email_invalid");
+    else if (!validateEmail(form.email)) errs.email = tField("email_invalid");
     if (!form.message.trim()) errs.message = tField("required");
     return errs;
   };
