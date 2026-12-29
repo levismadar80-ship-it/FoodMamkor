@@ -9,7 +9,7 @@
  *           golden/08-owner-sweep-and-privacy.spec.ts
  * History:  MEH-4503 (moved out of flows/73 when the weekly sweep reused it).
  */
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page, type Request } from "@playwright/test";
 import {
   BUSINESS_FEATURES,
   DASHBOARD_FRAME_PAGES,
@@ -60,6 +60,18 @@ export const barePath = (page: Page): string => new URL(page.url()).pathname.rep
 export const OWNER_FRAME = 'a[href$="/producer/dashboard/edit"]';
 
 /**
+ * A pending order on screen tells the server it was seen (MEH-4858,
+ * lib/use-order-seen.js), 800 ms after it shows: a write. A sweep only reads,
+ * so it answers that write here and the shared demo orders stay unseen
+ * (_real-session.ts fails any write no stub answered, MEH-4707).
+ */
+export async function answerOrderSeen(page: Page): Promise<void> {
+  await page.route("**/api/producers/me/product-orders/seen", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ json: { seen: 0 } }) : route.fallback(),
+  );
+}
+
+/**
  * The page's own API reads that failed while it loaded: same origin as the
  * site, path under /api/. A third-party host whose path has /api/ in it is not
  * ours. 429 is the shared CI IP hitting a rate limit (testing-specs.md), not
@@ -79,11 +91,11 @@ export function watchFailedReads(page: Page, origin: string): string[] {
   page.on("request", (req) => {
     if (ours(req.url())) out.n += 1;
   });
-  for (const done of ["requestfinished", "requestfailed"] as const) {
-    page.on(done, (req) => {
-      if (ours(req.url())) out.n -= 1;
-    });
-  }
+  const onDone = (req: Request) => {
+    if (ours(req.url())) out.n -= 1;
+  };
+  page.on("requestfinished", onDone);
+  page.on("requestfailed", onDone);
   page.on("response", (res) => {
     const u = new URL(res.url());
     if (u.origin !== origin || !u.pathname.startsWith("/api/")) return;
@@ -104,11 +116,19 @@ export function watchFailedReads(page: Page, origin: string): string[] {
 }
 
 const PREVIEW = "/producer/dashboard/preview";
+// MEH-4882: a practice order lives only in the tab that sent it, so the page
+// opened by its address has none and goes back to the form that sends one.
+const PRACTICE = "/producer/dashboard/orders/practice";
+const ORDER_PREVIEW = "/producer/dashboard/orders/preview";
+
+/** False for a page that leaves on its own when opened by its address: the
+ * previews, and the practice order. */
+export const staysOpen = (route: string): boolean => !route.endsWith("/preview") && route !== PRACTICE;
 
 /**
  * Where a dashboard page ends for the owner signed in on `page`, and whether
- * that is inside the owner frame. Only the preview moves on its own
- * (PreviewClient.jsx): an organizer goes to /producer/dashboard, an approved
+ * that is inside the owner frame. The practice order moves to the order
+ * preview; the page preview moves too (PreviewClient.jsx): an organizer goes to /producer/dashboard, an approved
  * business to her public page (/producer/{id}, which redirects to /{slug}),
  * and a business still awaiting approval stays. The owner is read from the
  * API in her own browser, so the spec does not assume the seed's status: the
@@ -116,6 +136,7 @@ const PREVIEW = "/producer/dashboard/preview";
  * its path check ran before the redirect (MEH-4503).
  */
 async function expectedLanding(page: Page, route: string): Promise<{ path: string; inFrame: boolean }> {
+  if (route === PRACTICE) return { path: ORDER_PREVIEW, inFrame: true };
   if (route !== PREVIEW) return { path: route, inFrame: true };
   // The preview may be leaving while this runs (router.replace lands about a
   // second after «settled», measured 15/12), and a page that navigates drops

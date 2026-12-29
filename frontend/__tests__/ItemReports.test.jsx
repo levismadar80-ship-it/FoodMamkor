@@ -24,8 +24,8 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), i
 
 vi.mock("next-intl", () => {
   const flat = {
-    "report.trigger": "דיווח על עסק",
-    "report.form_heading": "דיווח על עסק",
+    "report.trigger": "דיווח על בית עסק",
+    "report.form_heading": "דיווח על בית עסק",
     "report.trigger_recipe": "דיווח על המתכון",
     "report.trigger_group_buy": "דיווח על קבוצת הרכישה",
     "report.submit": "שלחו דיווח",
@@ -117,10 +117,11 @@ describe("ReportButton for one item", () => {
 
   it("the business report still posts to the business route", async () => {
     render(<ReportButton producerId="p1" />);
-    await act(async () => { fireEvent.click(screen.getByText("דיווח על עסק")); });
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "עסק מזויף" } });
+    await act(async () => { fireEvent.click(screen.getByText("דיווח על בית עסק")); });
+    fireEvent.click(await screen.findByLabelText("report.category_misleading"));
+    fireEvent.change(screen.getByLabelText(/details_label/), { target: { value: "עסק מזויף" } });
     await act(async () => { fireEvent.click(screen.getByText("שלחו דיווח")); });
-    expect(apiMock.post).toHaveBeenCalledWith("/producers/p1/report", { reason: "עסק מזויף" });
+    expect(apiMock.post).toHaveBeenCalledWith("/producers/p1/report", { category: "misleading", reason: "עסק מזויף", reporter_email: null });
   });
 });
 

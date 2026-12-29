@@ -173,6 +173,7 @@ def _order_out(
                 "qty": line["qty"],
                 "unit_price": _shekels(line["unit_price_agorot"]),
                 "unit_price_agorot": line["unit_price_agorot"],
+                "deal_saving_agorot": line.get("discount_agorot", 0),
                 "price_is_estimate": bool(line["price_is_estimate"]),
                 "note": line["note"],
             }
@@ -188,6 +189,8 @@ def _order_out(
         "can_cancel": view["can_cancel"],
         "pickup_code": view["pickup_code"],
         "business_note": view["business_note"],
+        # «כרטיסייה ללקוחות»: her card at this business, as her orders page shows.
+        "punch_card": view.get("punch_card"),
         "refund_note": bool(view["refund_note"]),
         "proposal": None
         if proposal is None
@@ -467,6 +470,7 @@ def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
             "price_unit": line.price_unit,
             "unit_price": _shekels(line.unit_price_agorot),
             "unit_price_agorot": int(line.unit_price_agorot),
+            "deal_saving_agorot": int(line.discount_agorot or 0),
             "price_is_estimate": bool(line.price_is_estimate),
         }
         for line in checked.lines
@@ -503,7 +507,9 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
             "the others approve or decline, and may call her on her account "
             "phone). When time_coordinated is true she picked a day only: the "
             "business sets the hour when it confirms. Payment is to "
-            "the business, not on Mehamakor. Every check sending runs has "
+            "the business, not on Mehamakor. Tell her that who sells, with "
+            "the business number, is under «פרטי המוכר» in the order form on "
+            "the business page (url in get_order_menu). Every check sending runs has "
             "passed; only a change in the meantime (stock sold, the slot "
             "filled) can still refuse it. Only if she says yes, "
             "call send_order again with the same arguments, confirm=true and "

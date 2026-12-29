@@ -126,10 +126,10 @@ export default function DevComponentsPage() {
         </div>
       </Section>
 
-      {/* MEH-3052: the one "show more" control — block ends a list, inline sits in a box. */}
+      {/* MEH-3052: the one "show more" control — compact ends a list, inline sits in a box. */}
       <Section title="ShowMore">
         <div className="flex flex-col gap-6">
-          <Swatch label='size: block'>
+          <Swatch label='size: compact'>
             <ShowMore onClick={() => {}} label={t("reviews.show_all", { count: 12 })} />
           </Swatch>
           <Swatch label="size: inline (closed / open)">
@@ -155,6 +155,12 @@ export default function DevComponentsPage() {
           <div className="flex items-center gap-2">
             <DevTimeRange />
             <Input inline size="xs" type="number" aria-label="Quantity" className="w-20" defaultValue="3" />
+          </div>
+          {/* MEH-4467: the currency inside a compact field. */}
+          <div className="flex flex-wrap items-end gap-2">
+            <Input inline size="xs" type="number" aria-label="Delivery fee" startAdornment={MARKET.currencySymbol} className="w-24" defaultValue="1500" />
+            <div className="w-28"><Input size="sm" label="Price" dir="ltr" startAdornment={MARKET.currencySymbol} defaultValue="45.50" /></div>
+            <div className="w-28"><Input size="sm" label="Price" type="number" startAdornment={MARKET.currencySymbol} placeholder="35" /></div>
           </div>
           {/* MEH-3958: the shared date field, empty and with a day. */}
           <DevDates />

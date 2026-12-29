@@ -14,7 +14,8 @@ import { expectElementShot } from "./element-shot";
 import { expectStubbed, LIST_CITY, stubCart, stubEventsList, stubProducersList } from "./lists-shots";
 // Images come from a per-worker cache, not from the page's own fetch: a
 // stalled image server held page.goto's `load` past 30 s (PR #6759).
-import { HERO_URLS, imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
+import { imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
+import { HERO_URLS } from "./hero-urls";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -1356,10 +1357,7 @@ test.describe("Visual parity — MEH-991", () => {
     // sections above it settle at different heights.
     // MEH-3666: the fixture has one in-page answer (pickup only), and a lone
     // answer starts open, so no click: a click would close it.
-    await expect(page.locator('[data-testid="quick-answer-toggle"]:visible').first()).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(page.locator('details[data-testid="quick-answer"]:visible').first()).toHaveAttribute("open", "");
     const answer = page.locator('[data-testid="quick-answer-content"]:visible').first();
     await answer.waitFor({ timeout: 5_000 });
     await settle(page);

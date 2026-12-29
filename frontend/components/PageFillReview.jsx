@@ -28,6 +28,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showToast } from "@/lib/toast";
 import Checkbox from "@/components/ui/Checkbox";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /**
  * One line per day; the ranges are LTR so «08:00–18:00» reads as written
@@ -54,9 +55,10 @@ function HoursText({ lines }) {
 }
 
 /**
- * @param {{ row: import("@/lib/page-fill").FillRow, categoryNames: Map<number, string> }} props
+ * @param {{ row: import("@/lib/page-fill").FillRow, categoryNames?: Map<number, string> }} props
+ *   Also the value of an offer under «תיאור העסק» (dashboard/TextOffers.jsx).
  */
-function RowValue({ row, categoryNames }) {
+export function RowValue({ row, categoryNames = new Map() }) {
   const t = useTranslations("page_fill");
   const tDay = useTranslations("opening_hours.weekdays");
   if (row.key === "categories" || row.key === "delivery") {
@@ -113,13 +115,7 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
     }
   };
 
-  const toggle = (/** @type {string} */ key) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const toggle = (/** @type {string} */ key) => setChecked((prev) => toggleInSet(prev, key));
 
   const count = rows.filter((r) => canSave(r) && checked.has(r.key)).length;
 

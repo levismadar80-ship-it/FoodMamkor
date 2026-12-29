@@ -43,6 +43,7 @@ from app.models.models import (
     ProducerRecipe,
 )
 
+from app.models.product_orders import NOT_A_SALE
 from app.services import agent_usage
 from app.services.analytics import (
     count_by_town,
@@ -230,7 +231,6 @@ def build_analytics(db: Session) -> dict[str, Any]:
 SITE_ORDERS_DAYS = 30
 _HANDED = ("handed",)
 _OPEN = ("pending", "confirmed", "change_proposed", "ready")
-_NOT_DONE = ("declined", "cancelled", "expired", "no_show")
 
 
 def site_orders(db: Session, now: datetime) -> dict[str, Any]:
@@ -260,7 +260,7 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
         "businesses": len({pid for _, pid, _ in rows}),
         "handed": sum(1 for st, _, _ in rows if st in _HANDED),
         "open": sum(1 for st, _, _ in rows if st in _OPEN),
-        "not_done": sum(1 for st, _, _ in rows if st in _NOT_DONE),
+        "not_done": sum(1 for st, _, _ in rows if st in NOT_A_SALE),
         "via_ai": sum(1 for _, _, via in rows if via),
     }
 
@@ -268,6 +268,7 @@ def site_orders(db: Session, now: datetime) -> dict[str, Any]:
 # MEH-4098: how far back, and how many rows, «חיפושים שלא מצאו כלום» shows.
 SEARCH_MISSES_DAYS = 30
 SEARCH_MISSES_LIMIT = 20
+SEARCH_MISSES_CITIES = 5
 
 
 def search_misses(db: Session, now: datetime) -> list[dict[str, Any]]:
@@ -278,19 +279,21 @@ def search_misses(db: Session, now: datetime) -> list[dict[str, Any]]:
     businesses to recruit and which words its search does not know). Rows come
     from `search_queries`, written by `GET /producers?q=` only
     (producer_listing._log_search) — the hero dropdown fires per keystroke and
-    is not logged.
+    is not logged. `cities`: the towns those searches were filtered by, most
+    frequent first (MEH-4872); empty when none was chosen.
     """
     key = func.lower(func.trim(SearchQuery.query))
+    missed = (
+        SearchQuery.results_count == 0,
+        SearchQuery.searched_at >= now - timedelta(days=SEARCH_MISSES_DAYS),
+    )
     rows = (
         db.query(
             key.label("q"),
             func.count(SearchQuery.id).label("n"),
             func.max(SearchQuery.searched_at).label("last"),
         )
-        .filter(
-            SearchQuery.results_count == 0,
-            SearchQuery.searched_at >= now - timedelta(days=SEARCH_MISSES_DAYS),
-        )
+        .filter(*missed)
         .group_by(key)
         .order_by(
             func.count(SearchQuery.id).desc(), func.max(SearchQuery.searched_at).desc()
@@ -298,8 +301,21 @@ def search_misses(db: Session, now: datetime) -> list[dict[str, Any]]:
         .limit(SEARCH_MISSES_LIMIT)
         .all()
     )
+    cities: dict[str, list[dict[str, Any]]] = {q: [] for q, _, _ in rows}
+    for q, city, n in (
+        db.query(key, SearchQuery.city, func.count(SearchQuery.id))
+        .filter(*missed, SearchQuery.city.isnot(None), key.in_(list(cities)))
+        .group_by(key, SearchQuery.city)
+        .order_by(func.count(SearchQuery.id).desc(), SearchQuery.city)
+    ):
+        cities[q].append({"city": city, "count": int(n)})
     return [
-        {"query": q, "count": int(n), "last_at": last.isoformat() if last else None}
+        {
+            "query": q,
+            "count": int(n),
+            "last_at": last.isoformat() if last else None,
+            "cities": cities[q][:SEARCH_MISSES_CITIES],
+        }
         for q, n, last in rows
     ]
 

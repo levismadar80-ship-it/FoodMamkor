@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Any
 
 from fastapi import BackgroundTasks, HTTPException
@@ -91,6 +92,7 @@ GROUP_BUY_TEXT_FIELDS = (
 LOCATION_TEXT_FIELDS = ("label", "address", "opening_hours", "pickup_note")
 RESCUE_ITEM_TEXT_FIELDS = ("item_name", "item_description")  # MEH-4421
 POST_TEXT_FIELDS = ("body",)  # MEH-4569: an update on the business page
+PUNCH_CARD_TEXT_FIELDS = ("reward",)  # «כרטיסייה ללקוחות»: read on order pages
 FAQ_TEXT_FIELDS = ("question", "answer")  # MEH-3506: always checked as a pair
 ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "event": (EVENT_TEXT_FIELDS, "event_content", "events"),
@@ -99,6 +101,7 @@ ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "rescue_item": (RESCUE_ITEM_TEXT_FIELDS, "rescue_item_content", "rescue_items"),
     "post": (POST_TEXT_FIELDS, "post_content", "posts"),
     "faq": (FAQ_TEXT_FIELDS, "faq_content", "faqs"),
+    "punch_card": (PUNCH_CARD_TEXT_FIELDS, "punch_card_content", "punch_card"),
 }
 # MEH-4242: public text that arrives as a LIST of short names. kind → (the
 # name each entry gets in the AI prompt, Sentry surface, admin-line label key).
@@ -129,6 +132,7 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "rescue_items": "שקית הצלה",
     "posts": "עדכונים",
     "faqs": "שאלות ותשובות",
+    "punch_card": "כרטיסייה ללקוחות",
 }
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
@@ -161,6 +165,7 @@ _FIELD_NAMES = {
     "label": "שם נקודת האיסוף",
     "address": "כתובת",
     "opening_hours": "שעות פתיחה",
+    "reward": "הטבה ללקוחות חוזרים",
 }
 _SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — {site_role}.
 בעלת בית עסק מאושר שינתה טקסט שמופיע בעמוד הציבורי של העסק. בדוק את הטקסט ותחזיר JSON בלבד.
@@ -178,6 +183,8 @@ REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, �
 # (MEH-3261): a slow AI must not hold it, so a short wait and no retry
 # (MEH-4717). A timeout fails open.
 _LOCKED_SAVE_TIMEOUT_S = 10.0
+# Far above one save of a full page of text.
+_MAX_CHECKED_CHARS = 60_000
 
 _client: Any = None
 
@@ -211,6 +218,19 @@ def changed_texts(
     }
 
 
+def _verdict(raw: str) -> str:
+    start, end = raw.find("{"), raw.rfind("}")
+    parsed = json.loads(raw[start : end + 1]) if 0 <= start < end else None
+    return str(parsed.get("status", "")).upper() if isinstance(parsed, dict) else ""
+
+
+def _cut_verdict(raw: str) -> str:
+    """An answer cut before it closed: the verdict comes first in it, so read
+    it there. With none, a person looks (MEH-4900)."""
+    cut = re.search(r'"status"\s*:\s*"(APPROVED|FLAGGED|REJECTED)"', raw)
+    return cut.group(1) if cut else "FLAGGED"
+
+
 def moderate(texts: dict[str, str], surface: str) -> str | None:
     """'APPROVED' | 'FLAGGED' | 'REJECTED', or None on fail-open (the save goes
     through exactly as for APPROVED; the miss is reported to Sentry)."""
@@ -238,14 +258,10 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         raw = next(
             (b.text for b in msg.content if getattr(b, "type", None) == "text"), ""
         )
-        start, end = raw.find("{"), raw.rfind("}")
-        parsed = json.loads(raw[start : end + 1]) if 0 <= start < end else None
-        status = (
-            str(parsed.get("status", "")).upper() if isinstance(parsed, dict) else ""
-        )
+        status = _cut_verdict(raw) if truncated else _verdict(raw)
         if status in _VALID:
             return status
-        report_fail_open(surface, "truncated" if truncated else "bad_status")
+        report_fail_open(surface, "bad_status")
         return None
     except Exception as exc:  # noqa: BLE001 — moderation fails open
         log.warning("[approved-edit] AI check failed (%s)", surface, exc_info=True)
@@ -258,10 +274,19 @@ def check_or_reject(texts: dict[str, str], surface: str) -> str | None:
     raised before any attribute is written. No changed text → no AI call."""
     if not texts:
         return None
+    if sum(map(len, texts.values())) > _MAX_CHECKED_CHARS:
+        return "FLAGGED"  # too much to check in one call: a person looks (MEH-4891)
     status = moderate(texts, surface)
     if status == "REJECTED":
         raise HTTPException(status_code=422, detail=REJECTED_DETAIL)
     return status
+
+
+def _is_checked(producer: Any) -> bool:
+    """Whose text the AI reads on a save: a live business, and a paused one,
+    since un-pausing puts the page back up with no reading of its text
+    (MEH-4900). Before the first approval the admin reads it all."""
+    return producer is not None and producer.status in ("approved", "inactive")
 
 
 def _json_notes(src: Any, base: Any = None) -> list[str]:
@@ -293,7 +318,7 @@ def check_producer(
     MEH-4242, a new offer headline (`offer` is the popped `active_offer`),
     new delivery-zone names and the notes in payment_info / special_hours.
     A pending business is skipped — the admin reads everything at approval."""
-    if producer.status != "approved":
+    if not _is_checked(producer):
         return None
     texts = changed_texts(producer, payload, PRODUCER_TEXT_FIELDS)
     for field, entry in PRODUCER_LIST_FIELDS.items():
@@ -338,10 +363,10 @@ def fire_content_edit(
     flagged: bool,
     test_cause: bool,
 ) -> None:
-    """One ping per save, only for an APPROVED business whose changed text the
-    AI FLAGGED. MEH-3995: an unflagged save (photos, routine text, fail-open)
+    """One ping per save, for a business whose changed text the AI read and
+    FLAGGED. MEH-3995: an unflagged save (photos, routine text, fail-open)
     sends nothing — an alert is for what needs the admin to act."""
-    if producer.status != "approved" or not changed or not flagged:
+    if not changed or not flagged:
         return
     background_tasks.add_task(
         _content_edit_task, str(producer.name), changed, flagged, test_cause=test_cause
@@ -370,7 +395,7 @@ def check_product(
     one «מוצרים (סומן ע״י AI)» ping. An approved product edit is routine, so
     nothing pings without a flag. Queued before the commit on purpose — if
     the commit raises, Starlette never runs the task."""
-    if producer is None or producer.status != "approved":
+    if not _is_checked(producer):
         return
     texts = changed_texts(product, payload, PRODUCT_TEXT_FIELDS)
     if check_or_reject(texts, "product_content") == "FLAGGED":
@@ -389,7 +414,7 @@ def check_item(  # noqa: PLR0913 — the five of check_product + the kind
     contract as `check_product`: REJECTED → 422 before anything is written,
     FLAGGED → one admin line, a pending business is skipped. The admin's own
     on-behalf routes do not call this — she wrote the text herself."""
-    if producer is None or producer.status != "approved":
+    if not _is_checked(producer):
         return
     fields, surface, label = ITEM_CHECKS[kind]
     texts = changed_texts(item, payload, fields)
@@ -423,7 +448,9 @@ def check_list(  # noqa: PLR0913 — check_item's five, with two lists for one i
     name the AI REJECTS refuses the save (422) before anything is written,
     FLAGGED → one admin line, a pending business is skipped. Called before any
     row lock, so a slow AI holds nothing (menu_import.py does the same)."""
-    if producer is None or producer.status != "approved":
+    # MEH-4900: a bag's usual items are not on the page the admin approves, so
+    # they are read whatever the status.
+    if producer is None or not (kind == "rescue_items" or _is_checked(producer)):
         return
     _entry, surface, label = LIST_CHECKS[kind]
     texts = new_list_texts(before, after, kind)

@@ -9,6 +9,7 @@ each new pair is a line in her 08:00 morning digest, not an email of its own;
 the digest's send and retry are tested in test_meh4148_admin_morning_digest.
 """
 
+from datetime import timedelta
 from uuid import UUID
 
 import pytest
@@ -19,6 +20,7 @@ from app.models.email_outbox import EmailOutbox
 from app.services import admin_digest
 from app.services import identity_nightly_scan as scan
 from app.services.business_identity import PHONE, WEBSITE
+from app.utils.clock import utc_now
 from conftest import make_producer, make_user
 
 
@@ -98,6 +100,8 @@ def test_a_pair_that_was_fixed_and_came_back_is_sent_again(db, outbox):
     a = _biz(db, "Farmerim", phone="0525551234")
     _biz(db, "פרמרים", phone="0525551234")
     scan.run_nightly_scan(db)
+    # Days pass between the two: the same line twice in one day is one line.
+    db.query(EmailOutbox).update({"created_at": utc_now() - timedelta(days=2)})
     a.phone = "0509999999"
     db.commit()
     assert scan.run_nightly_scan(db) == 0  # fixed: nothing, and forgotten

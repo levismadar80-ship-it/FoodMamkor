@@ -3,10 +3,9 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
 import { openSearch } from "./_open-search";
 import { hydrated } from "./_hydrated";
-// @ts-expect-error -- a JS module; the e2e type check does not read JS files
 import { foldPlace } from "../../lib/city-label.js";
-import placeNames from "../../data/place-names-en.json";
-import serverConstants from "../../lib/server-constants.json";
+import { hebrewLeft, names, pickupLabels, shownTexts } from "./_en-place-names";
+import { readList } from "./_list-read";
 
 /**
  * MEH-4467 — on /en a town, a region and an event tag are shown in English.
@@ -26,56 +25,16 @@ import serverConstants from "../../lib/server-constants.json";
  * on 25/12, in the runs that happened to pick that business. Only that text, in
  * the pickup rows only, is left out (`pickupLabels`).
  */
-const names: Record<string, string> = placeNames.places;
-const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
 
 /** Opens the town field. A tap before React owns the button is lost. */
 async function openTownField(page: Page, isMobile: boolean) {
-  const button = page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first();
+  const button = page.locator(`[data-testid="${isMobile ? "home-entry-location" : "header-bar-location"}"]:visible`).first();
   await hydrated(button, "the town button");
   await button.click();
 }
 
-const HEBREW_RUN = /[\u05D0-\u05EA][\u05D0-\u05EA\s"'\u05F3\u05F4\u05BE-]*/g;
-
-const isPlaceOrTag = (run: string) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run));
-
-/**
- * The names an owner gave the pickup points of a business record. A name that is
- * only a town is left out: the page translates it, so it stays checked.
- */
-function pickupLabels(record: { locations?: { label?: string | null }[] | null }): string[] {
-  return (record.locations ?? []).map((l) => l.label?.trim() ?? "").filter((label) => label && !Object.hasOwn(names, foldPlace(label)));
-}
-
-/** The runs of Hebrew in `texts` that are a town, a region or a tag. */
-function hebrewLeft(texts: string[]): string[] {
-  return texts.flatMap((text) =>
-    [...text.matchAll(HEBREW_RUN)]
-      .filter((run) => !/\d\s*,\s*$/.test(text.slice(0, run.index)))
-      .map((run) => run[0].trim())
-      .filter(isPlaceOrTag),
-  );
-}
-
 const ENGLISH = new Set(Object.values(names));
 const hasEnglishTown = (texts: string[]) => texts.flatMap((t) => t.split("·")).some((t) => ENGLISH.has(t.trim()));
-
-/** What a visitor reads, without the pickup rows' own names in `labels`. */
-async function shownTexts(page: Page, labels: string[] = []): Promise<string[]> {
-  return page.evaluate((ownLabels) => {
-    const out: string[] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (n.parentElement?.closest("script,style,noscript")) continue;
-      if (n.parentElement?.closest('[data-testid="info-pickup"]') && ownLabels.includes((n.textContent ?? "").trim())) continue;
-      out.push(n.textContent ?? "");
-    }
-    out.push(document.title, document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "");
-    for (const el of document.querySelectorAll("[aria-label]")) out.push(el.getAttribute("aria-label") ?? "");
-    return out;
-  }, labels);
-}
 
 type Row = { id: string; slug?: string | null; city?: string | null; category?: string | null };
 
@@ -157,7 +116,7 @@ test("a business page and an event page show their town in English", async ({ pa
 
 // MEH-3637: a visitor types the town as the page shows it.
 test("a town typed in English is found in the search box and on the results page", async ({ page, request }) => {
-  const rows = stableCatalog<{ name: string; city?: string | null }>(await (await request.get("/api/producers?limit=50")).json());
+  const rows = stableCatalog<{ name: string; city?: string | null }>(await (await readList(request, "/api/producers?limit=50")).json());
   const business = rows.find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
   expect(business, "control: a business in a town on the list").toBeTruthy();
   const town = names[foldPlace(business!.city!)];
@@ -187,7 +146,7 @@ test("the town field offers a town by its English name and keeps the name shown"
   await field.fill("Haif");
   await page.getByRole("option", { name: /^Haifa/ }).click();
   // The page is filtered by the stored town, and names it in English.
-  await expect(page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first()).toContainText("Haifa");
+  await expect(page.locator(`[data-testid="${isMobile ? "home-entry-location" : "header-bar-location"}"]:visible`).first()).toContainText("Haifa");
 });
 
 test("a town typed another way becomes the town when the field is left", async ({ page, isMobile }) => {

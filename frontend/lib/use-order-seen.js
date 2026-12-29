@@ -48,9 +48,10 @@ function report(id) {
 /**
  * @param {{ current: Element | null }} ref the card's element
  * @param {{ id: string, status: string }} order
+ * @param {boolean} [real]  false for a practice order: there is no row to mark (MEH-4882)
  */
-export default function useOrderSeen(ref, order) {
-  const watch = order.status === "pending" && !sent.has(order.id);
+export default function useOrderSeen(ref, order, real = true) {
+  const watch = real && order.status === "pending" && !sent.has(order.id);
   useEffect(() => {
     const el = ref.current;
     if (!watch || !el || typeof IntersectionObserver === "undefined") return undefined;

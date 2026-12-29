@@ -32,6 +32,7 @@ import { getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
 import LoadFailedPage from "@/components/LoadFailedPage";
 import StatusPage from "@/components/StatusPage";
+import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Link from "@/components/ui/Link";
 import BrandLoader from "@/components/BrandLoader";
@@ -55,6 +56,7 @@ const SCOPE_KEYS = new Map([
   ["business:write", "scope_write"],
   ["orders:read", "customer_scope_read"],
   ["orders:write", "customer_scope_write"],
+  ["signups:write", "customer_scope_signups"],
   ["admin:read", "admin_scope_read"],
   ["admin:write", "admin_scope_write"],
 ]);
@@ -140,7 +142,7 @@ function passkeySettingsHref() {
   return `/admin/settings?return=${encodeURIComponent(pathname + search)}#passkeys`;
 }
 
-/** @param {Record<string, string>} params @param {boolean} admin */
+/** @param {Record<string, any>} params @param {boolean} admin */
 function useDecision(params, admin) {
   const t = useTranslations("oauth_authorize");
   const tErr = useTranslations("error");
@@ -179,7 +181,13 @@ function useDecision(params, admin) {
 function Consent({ check, params }) {
   const t = useTranslations("oauth_authorize");
   const { user } = useAuth();
-  const { busy, error, needsPasskey, decide } = useDecision(params, check.audience === "admin");
+  // Off until she ticks it: customers' details are theirs, so sharing them is
+  // a separate yes from connecting (refs MEH-2109).
+  const [details, setDetails] = useState(false);
+  const { busy, error, needsPasskey, decide } = useDecision(
+    details ? { ...params, customer_details: true } : params,
+    check.audience === "admin",
+  );
   const customer = isCustomer(check);
   return (
     <StatusPage
@@ -189,10 +197,11 @@ function Consent({ check, params }) {
       stickyActions
       primary={{
         label: t("approve"),
-        onClick: () => !busy && decide("/oauth/authorize/approve"),
+        onClick: () => decide("/oauth/authorize/approve"),
+        busy,
         testid: "oauth-approve",
       }}
-      secondary={{ label: t("cancel"), onClick: () => !busy && decide("/oauth/authorize/deny"), testid: "oauth-deny" }}
+      secondary={{ label: t("cancel"), onClick: () => decide("/oauth/authorize/deny"), busy, testid: "oauth-deny" }}
     >
       <div className="mt-6 text-start">
         <p className="font-semibold text-text mb-2">{t("can_heading")}</p>
@@ -213,6 +222,22 @@ function Consent({ check, params }) {
             </li>
           ))}
         </ul>
+        {isOwner(check) && (
+          <div className="mt-4">
+            <Checkbox
+              className="items-start text-text"
+              checked={details}
+              onChange={(e) => setDetails(e.target.checked)}
+              aria-describedby="oauth-customer-details-hint"
+              data-testid="oauth-customer-details"
+            >
+              {t("customer_details")}
+            </Checkbox>
+            <p id="oauth-customer-details-hint" className="mt-1 ps-7 text-sm text-fg-muted">
+              {t("customer_details_hint")}
+            </p>
+          </div>
+        )}
         {customer && <p className="mt-4 text-sm text-fg-muted">{t("customer_business_note")}</p>}
         <p className="mt-4 text-sm text-fg-muted">{t("ends_note")}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("account_note", { email: user?.email || "" })}</p>

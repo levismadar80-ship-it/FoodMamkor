@@ -51,11 +51,9 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// MEH-789: the new pill imports Compass/MapTrifold/Flower for the three
-// destinations + User for the logged-out account tab.
+// The bar draws House for «גלו»; the hub tabs have their own + User for the logged-out account tab.
 vi.mock("@phosphor-icons/react", () => ({
-  Compass: (props) => <span data-testid="icon-compass" {...props} />,
-  MapTrifold: (props) => <span data-testid="icon-map" {...props} />,
+  House: (props) => <span data-testid="icon-house" {...props} />,
   Flower: (props) => <span data-testid="icon-flower" {...props} />,
   CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
   UsersThree: (props) => <span data-testid="icon-group-buy" {...props} />,
@@ -94,18 +92,18 @@ describe("BottomNav", () => {
     for (const key of Object.keys(gates)) gates[key] = false;
   });
 
-  // MEH-789: 3 destination links (discover/map/about) + an account *button*
-  // (toggles the sheet, not a route). The component is the source of truth.
-  it("renders only Discover and Map routes when the hubs have no supply", () => {
+  // The map is in the header (HeaderMapLink.test.jsx); the account is a button
+  // (it toggles the sheet).
+  it("renders only Discover when the hubs have no supply", () => {
     render(<BottomNav />);
     const labels = tabLinks().map((a) => a.textContent);
-    expect(labels).toEqual(["גלו", "מפה"]);
+    expect(labels).toEqual(["גלו"]);
   });
 
   it("keeps About out of the main tab bar", () => {
     render(<BottomNav />);
     const hrefs = tabLinks().map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/map"]);
+    expect(hrefs).toEqual(["/"]);
   });
 
   // MEH-2965 (Sapir 12/11) reverses the events half of this case: with no
@@ -129,8 +127,8 @@ describe("BottomNav", () => {
     gates[hub] = true;
     render(<BottomNav />);
     const links = tabLinks();
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "אירועים"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
+    expect(links.map((a) => a.textContent)).toEqual(["גלו", "אירועים"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", href]);
     expect(screen.getAllByTestId("icon-calendar")).toHaveLength(2);
     expect(screen.queryByTestId("icon-flower")).toBeNull();
     expect(screen.queryByTestId("icon-opportunities")).toBeNull();
@@ -143,8 +141,8 @@ describe("BottomNav", () => {
     gates[hub] = true;
     render(<BottomNav />);
     const links = tabLinks();
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "הזדמנויות"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
+    expect(links.map((a) => a.textContent)).toEqual(["גלו", "הזדמנויות"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", href]);
     expect(screen.getAllByTestId(hub === "groupBuys" ? "icon-group-buy" : "icon-rescue-bag")).toHaveLength(2);
     expect(screen.queryByTestId("icon-calendar")).toBeNull();
   });
@@ -158,14 +156,15 @@ describe("BottomNav", () => {
     expect(screen.queryByTestId("icon-rescue-bag")).toBeNull();
   });
 
-  // MEH-4821: with the cart in the bar, five places are the cap (Apple, Material).
-  it("both groups in supply: they share «אירועים», so the bar holds five places with the cart", () => {
+  // Sapir 27/12: each group keeps its own tab. Five places are the cap
+  // (Apple, Material), the cart and the account included.
+  it("both groups in supply: a tab each, and the bar holds five places with the cart", () => {
     gates.events = true;
     gates.rescue = true;
     render(<BottomNav />);
     const links = tabLinks();
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "אירועים"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", "/events"]);
+    expect(links.map((a) => a.textContent)).toEqual(["גלו", "אירועים", "הזדמנויות"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/events", "/rescue"]);
     const nav = within(screen.getByTestId("bottom-nav"));
     expect(nav.getAllByRole("link").length + nav.getAllByRole("button").length).toBe(5);
   });
@@ -182,22 +181,22 @@ describe("BottomNav", () => {
 
     gates.experiences = true;
     rerender(<BottomNav />);
-    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "מפה", "אירועים"]);
+    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "אירועים"]);
     // «אודות» left the pill, so on /about nothing is current any more.
     expect(current()).toEqual([]);
 
     gates.experiences = false;
     rerender(<BottomNav />);
-    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו", "מפה"]);
+    expect(tabLinks().map((a) => a.textContent)).toEqual(["גלו"]);
     expect(current()).toEqual([]);
   });
 
   // MEH-2975: within a group, tab order decides — the first one with supply
   // wins. MEH-3125: and never across groups.
   it.each([
-    [["events", "rescue"], ["/", "/map", "/events"]],
-    [["experiences", "groupBuys", "rescue"], ["/", "/map", "/experiences"]],
-    [["groupBuys", "rescue"], ["/", "/map", "/group-buys"]],
+    [["events", "rescue"], ["/", "/events", "/rescue"]],
+    [["experiences", "groupBuys", "rescue"], ["/", "/experiences", "/group-buys"]],
+    [["groupBuys", "rescue"], ["/", "/group-buys"]],
   ])("with %j open the tabs land on %j", (open, hrefs) => {
     for (const hub of open) gates[hub] = true;
     render(<BottomNav />);
@@ -230,13 +229,16 @@ describe("BottomNav", () => {
     },
   );
 
-  it.each(["/events", "/group-buys/7", "/rescue"])("both groups in supply: the shared tab is current on %s", (path) => {
-    gates.events = true;
-    gates.rescue = true;
-    pathnameRef.current = path;
-    render(<BottomNav />);
-    expect(currentHrefs()).toEqual(["/events"]);
-  });
+  it.each([["/events", "/events"], ["/group-buys/7", "/rescue"], ["/rescue", "/rescue"]])(
+    "both groups in supply: on %s only the tab of its own group is current",
+    (path, tab) => {
+      gates.events = true;
+      gates.rescue = true;
+      pathnameRef.current = path;
+      render(<BottomNav />);
+      expect(currentHrefs()).toEqual([tab]);
+    },
+  );
 
   // Control for the case above: off the hub the tab is not current. (A path
   // that merely shares a prefix, like /eventsx, is a business slug and renders
@@ -279,7 +281,7 @@ describe("BottomNav", () => {
       );
       flush();
       const nav = screen.getByTestId("bottom-nav");
-      const before = { nav: nav.className, label: screen.getByText("מפה").parentElement.className };
+      const before = { nav: nav.className, label: screen.getByText("גלו").parentElement.className };
       for (const y of [200, 400, 600]) {
         window.scrollY = y;
         window.dispatchEvent(new Event("scroll"));
@@ -287,11 +289,11 @@ describe("BottomNav", () => {
       }
       expect(nav.className).toBe(before.nav);
       expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
-      const labelWrap = screen.getByText("מפה").parentElement;
+      const labelWrap = screen.getByText("גלו").parentElement;
       expect(labelWrap.className).toBe(before.label);
       // MEH-4059: the label is shown, not screen-reader-only.
       expect(labelWrap).not.toHaveClass("sr-only");
-      expect(screen.getByRole("link", { name: "מפה" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "גלו" })).toBeInTheDocument();
       expect(labelWrap.className).not.toMatch(/opacity-0|max-h-0/);
     } finally {
       raf.mockRestore();
@@ -353,6 +355,13 @@ describe("BottomNav", () => {
     expect(container.querySelectorAll("style[data-no-bottom-chrome]")).toHaveLength(1);
   });
 
+  // The private preview draws the business page's own contact bar at the bottom.
+  it.each(["/v/abc123def456", "/draft-preview/a.b.c"])("draws nothing over the contact bar on %s", (path) => {
+    pathnameRef.current = path;
+    const { container } = render(<BottomNav />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   // Controls: consumer routes keep the nav, so a gate that hides it
   // everywhere cannot pass.
   // `/producer/dashboardx/foo` only shares the prefix: it is neither the
@@ -362,7 +371,8 @@ describe("BottomNav", () => {
   it.each(["/", "/map", "/favorites", "/producer/dashboardx/foo", "/registerx/foo"])("still renders on %s", (path) => {
     pathnameRef.current = path;
     render(<BottomNav />);
-    expect(tabLinks()).toHaveLength(2);
+    // No supply in this case, so «גלו» is the only tab link (the map is in the header).
+    expect(tabLinks().map((a) => a.getAttribute("href"))).toEqual(["/"]);
   });
 
   it("account tab is a dialog-toggle button, not a route", () => {
@@ -383,19 +393,20 @@ describe("BottomNav", () => {
     expect(screen.getByTestId("account-sheet")).toBeInTheDocument();
   });
 
-  it("marks the active tab with aria-current on /map", () => {
-    pathnameRef.current = "/map";
+  it("marks the active tab with aria-current and the brand green", () => {
     render(<BottomNav />);
-    const active = screen.getByRole("link", { name: /מפה/ });
+    const active = screen.getByRole("link", { name: /גלו/ });
+    expect(active).toHaveClass("text-primary");
     expect(active).toHaveAttribute("aria-current", "page");
   });
 
   it("slides one persistent indicator while glyphs keep their geometry", () => {
-    pathnameRef.current = "/map";
+    gates.events = true;
+    pathnameRef.current = "/events";
     const { rerender } = render(<BottomNav />);
-    const map = screen.getByRole("link", { name: /מפה/ });
+    const events = screen.getByRole("link", { name: /אירועים/ });
     const home = screen.getByRole("link", { name: /גלו/ });
-    const icon = map.querySelector("[data-bottom-nav-route-icon]");
+    const icon = events.querySelector("[data-bottom-nav-route-icon]");
     const outline = icon.querySelector("[data-nav-outline]");
     const fill = icon.querySelector("[data-nav-fill]");
     expect(outline).toHaveClass("opacity-0", "motion-safe:transition-opacity");
@@ -409,14 +420,14 @@ describe("BottomNav", () => {
     expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
     pathnameRef.current = "/";
     rerender(<BottomNav />);
-    expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
+    expect(events.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
     expect(nav.querySelector("[data-bottom-nav-indicator]")).toBe(indicator);
     expect(indicator).toHaveAttribute("data-selected-index", "0");
     expect(icon.querySelector("[data-nav-outline]")).toBe(outline);
     expect(icon.querySelector("[data-nav-fill]")).toBe(fill);
     expect(outline).toHaveClass("opacity-100");
     expect(fill).toHaveClass("opacity-0");
-    expect(map).not.toHaveAttribute("aria-current");
+    expect(events).not.toHaveAttribute("aria-current");
     expect(home).toHaveAttribute("aria-current", "page");
   });
 

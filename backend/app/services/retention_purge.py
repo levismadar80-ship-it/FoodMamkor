@@ -12,6 +12,8 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           ip_hash and user_id set to NULL, the row kept.
           MEH-3225: also `rescue_no_show_tombstones`, 30 days after the
           bag's pickup_end (the no-show rule's own window).
+          MEH-4467: also `product_order_no_show_tombstones`, 90 days after
+          closed_at (the order rule's own window).
           MEH-3535: also `email_outbox`, 30 days after created_at.
           MEH-3839: also `email_events`, 30 days after created_at.
           MEH-3404: also `email_log`, 30 days after created_at.
@@ -27,7 +29,8 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-4841: people with no account. `product_orders` without an
           account, closed two years ago, lose the person (UPDATE; the order
           stays), and the business's note on that phone goes with the last
-          such order; `outreach_leads` that are neither registered nor
+          such order (MEH-4876: 30 days after closing, a gift order loses the
+          recipient, the address and the greeting); `outreach_leads` that are neither registered nor
           declined two years after the last move.
           MEH-4467: also `product_order_phone_codes`, one day after
           `expires_at` (a spent code when its 30-day device proof ends),
@@ -35,6 +38,9 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-4467: also `newsletter_past_consents`, 7 years after ended_at.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
+          MEH-4467 (27/12/2026): sign-ups, guest orders, leads and their
+          suggesters are left alone on a night that passes the ceiling
+          (retention_messages.held_by_ceiling), and an ops alert goes out.
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
           run (the CronTrigger in startup.py owns timing); touch the
           aggregate table, which is anonymous and kept unbounded.
@@ -73,8 +79,10 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import (
+    Date,
     ColumnElement,
     CursorResult,
+    and_,
     delete,
     func,
     or_,
@@ -107,14 +115,23 @@ from app.models.models import (
     Registration,
     RescueNoShowTombstone,
 )
+from app.models.order_no_show_tombstones import ProductOrderNoShowTombstone
 from app.services.product_order_device import REMEMBER_FOR
-from app.services.product_order_privacy import erase_buyer_details
-from app.services.product_order_state import DELETED_BUYER_NAME
+from app.services.product_order_no_show import NO_SHOW_WINDOW as ORDER_NO_SHOW_WINDOW
+from app.services.product_order_privacy import (
+    erase_buyer_details,
+    erase_gift_recipient,
+)
+from app.services.product_order_state import (
+    DELETED_BUYER_NAME,
+    GIFT_RECIPIENT_RETENTION,
+)
 from app.services.rescue_no_show import NO_SHOW_WINDOW_DAYS
 from app.services.retention_messages import (
     BATCH_SIZE,
     MessagesPurge,
     delete_where_in_batches,
+    held_by_ceiling,
     purge_messages,
 )
 from app.services.analytics_rollup import RAW_RETENTION_DAYS, rollup_watermark
@@ -190,7 +207,9 @@ class PurgeResult:
     handover_links_deleted: int = 0
     ended_sessions_deleted: int = 0
     past_consents_deleted: int = 0
+    order_tombstones_deleted: int = 0
     guest_orders_erased: int = 0
+    gift_recipients_erased: int = 0
     leads_deleted: int = 0
     messages: MessagesPurge = MessagesPurge()
 
@@ -221,6 +240,18 @@ def _delete_in_batches(db: Session, model: Any, time_col: Any, cutoff: datetime)
     return delete_where_in_batches(db, model, time_col < cutoff)
 
 
+def _last_day(model: Any) -> ColumnElement[date]:
+    """The item's last day: a course's (MEH-3898) LAST meeting, else its date.
+
+    Bug 1, 27/12: a course's event_date is its FIRST meeting, so comparing it
+    purged the sign-ups of a long course while meetings were still ahead. The
+    meetings are stored soonest first (course_meetings.normalise_meetings)."""
+    if model is not Experience:
+        return cast("ColumnElement[date]", model.event_date)
+    last = func.cast(Experience.course_meetings[-1]["date"].astext, Date)
+    return func.coalesce(last, Experience.event_date)
+
+
 def _purge_registrations(db: Session, today: date) -> int:
     """MEH-2763: delete every sign-up whose item's date is more than
     REGISTRATION_RETENTION_DAYS behind `today` (Israel day), active or
@@ -232,7 +263,7 @@ def _purge_registrations(db: Session, today: date) -> int:
         (Registration.event_id, Event),
         (Registration.experience_id, Experience),
     ):
-        old_items = select(model.id).where(model.event_date < boundary)
+        old_items = select(model.id).where(_last_day(model) < boundary)
         if model is Experience:
             # MEH-3219 B12: a recurring experience's event_date is its FIRST
             # occasion and it stays open after it, so its date says nothing
@@ -256,6 +287,8 @@ def _purge_registrations(db: Session, today: date) -> int:
                     & (Registration.status != "interested"),
                 )
             )
+        if held_by_ceiling(db, Registration, stale):
+            continue
         try:
             result = db.execute(
                 delete(Registration)
@@ -350,18 +383,21 @@ def _erase_old_suggesters(db: Session, today: date) -> int:
     night: accepted, the lead is closed. One small table, one statement;
     rolls back and re-raises."""
     cutoff = _israel_day_start_utc(today - timedelta(days=SUGGESTER_RETENTION_DAYS))
+    old = and_(
+        OutreachLead.status.in_(SUGGESTER_TERMINAL_STATUSES),
+        OutreachLead.status_changed_at < cutoff,
+        or_(
+            OutreachLead.suggested_by_email.is_not(None),
+            OutreachLead.suggested_by_name.is_not(None),
+            OutreachLead.suggestion_reason.is_not(None),
+        ),
+    )
+    if held_by_ceiling(db, OutreachLead, old):
+        return 0
     try:
         result = db.execute(
             update(OutreachLead)
-            .where(
-                OutreachLead.status.in_(SUGGESTER_TERMINAL_STATUSES),
-                OutreachLead.status_changed_at < cutoff,
-                or_(
-                    OutreachLead.suggested_by_email.is_not(None),
-                    OutreachLead.suggested_by_name.is_not(None),
-                    OutreachLead.suggestion_reason.is_not(None),
-                ),
-            )
+            .where(old)
             .values(
                 suggested_by_email=None, suggested_by_name=None, suggestion_reason=None
             )
@@ -441,19 +477,22 @@ def _erase_guest_orders(db: Session, now: datetime) -> int:
     note on a phone goes when no order there carries that phone any more.
     A row someone else holds is skipped and taken the next night. Commits
     each batch; rolls back and re-raises."""
+    old = and_(
+        ProductOrder.user_id.is_(None),
+        ProductOrder.closed_at < now - GUEST_ORDER_RETENTION,
+        or_(
+            ProductOrder.customer_name != DELETED_BUYER_NAME,
+            ProductOrder.customer_phone != "",
+        ),
+    )
+    if held_by_ceiling(db, ProductOrder, old):
+        return 0
     total = 0
     while True:
         try:
             orders = db.scalars(
                 select(ProductOrder)
-                .where(
-                    ProductOrder.user_id.is_(None),
-                    ProductOrder.closed_at < now - GUEST_ORDER_RETENTION,
-                    or_(
-                        ProductOrder.customer_name != DELETED_BUYER_NAME,
-                        ProductOrder.customer_phone != "",
-                    ),
-                )
+                .where(old)
                 .order_by(ProductOrder.closed_at)
                 .limit(ORDER_BATCH_SIZE)
                 .with_for_update(skip_locked=True, of=ProductOrder)
@@ -464,6 +503,36 @@ def _erase_guest_orders(db: Session, now: datetime) -> int:
             db.flush()
             for producer_id, phone in known:
                 _delete_orphan_note(db, producer_id, phone)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        total += len(orders)
+        if len(orders) < ORDER_BATCH_SIZE:
+            return total
+
+
+def _erase_gift_recipients(db: Session, now: datetime) -> int:
+    """MEH-4876: a gift order closed longer ago than GIFT_RECIPIENT_RETENTION
+    forgets who received it; the buyer and the sale stay. One the business
+    never closed counts from its slot, so nothing waits for a tap. Same batches
+    and locks as _erase_guest_orders."""
+    ended = func.coalesce(ProductOrder.closed_at, ProductOrder.slot_end)
+    total = 0
+    while True:
+        try:
+            orders = db.scalars(
+                select(ProductOrder)
+                .where(
+                    ProductOrder.gift_recipient_name.is_not(None),
+                    ended < now - GIFT_RECIPIENT_RETENTION,
+                )
+                .order_by(ended)
+                .limit(ORDER_BATCH_SIZE)
+                .with_for_update(skip_locked=True, of=ProductOrder)
+            ).all()
+            for order in orders:
+                erase_gift_recipient(order)
             db.commit()
         except Exception:
             db.rollback()
@@ -500,12 +569,12 @@ def _purge_old_leads(db: Session, now: datetime) -> int:
     note by the team, starts the two years again. The status column is
     nullable, and NOT IN skips a NULL: such a lead counts as open."""
     last_move = func.coalesce(OutreachLead.updated_at, OutreachLead.created_at)
-    return delete_where_in_batches(
-        db,
-        OutreachLead,
-        (last_move < now - LEAD_RETENTION)
-        & func.coalesce(OutreachLead.status, "new").notin_(LEAD_KEPT_STATUSES),
-    )
+    old = (last_move < now - LEAD_RETENTION) & func.coalesce(
+        OutreachLead.status, "new"
+    ).notin_(LEAD_KEPT_STATUSES)
+    if held_by_ceiling(db, OutreachLead, old):
+        return 0
+    return delete_where_in_batches(db, OutreachLead, old)
 
 
 def run_purge(
@@ -663,7 +732,14 @@ def run_purge(
             NewsletterPastConsent.ended_at,
             now - PAST_CONSENT_RETENTION,
         ),
+        order_tombstones_deleted=_delete_in_batches(
+            db,
+            ProductOrderNoShowTombstone,
+            ProductOrderNoShowTombstone.closed_at,
+            now - ORDER_NO_SHOW_WINDOW,
+        ),
         guest_orders_erased=_erase_guest_orders(db, now),
+        gift_recipients_erased=_erase_gift_recipients(db, now),
         leads_deleted=_purge_old_leads(db, now),
         messages=purge_messages(db, now),
     )

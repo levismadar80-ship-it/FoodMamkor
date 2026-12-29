@@ -374,9 +374,9 @@ it("MEH-3044: × is disabled while the address is being sent", async () => {
   resolve({ status: 201, data: { status: "added" } });
 });
 
-it("MEH-4467: the waitlist sends the robot check's token, and a refusal is said in words", async () => {
+it.each([[403, "human_check_failed"], [409, "waitlist_too_many_cities"]])("MEH-4467: the waitlist sends the robot check's token, and a refusal (%i) is said in words", async (status, code) => {
   humanCheck.mockResolvedValueOnce([TOKEN]);
-  post.mockRejectedValueOnce({ response: { status: 403, data: { detail: { code: "human_check_failed", message: "refused in words" } } } });
+  post.mockRejectedValueOnce({ response: { status, data: { detail: { code, message: "refused in words" } } } });
   render(<DeliveryWaitlistForm producer={PRODUCER} city="נתניה" />);
   fireEvent.click(screen.getByTestId("delivery-waitlist-cta"));
   fireEvent.change(screen.getByTestId("delivery-waitlist-email"), { target: { value: "a@b.co" } });

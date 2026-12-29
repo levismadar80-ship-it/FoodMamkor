@@ -7,9 +7,12 @@
 //
 // Not a spec: nothing here is matched by playwright.config.ts testMatch.
 import AxeBuilder from "@axe-core/playwright";
+import TOWNS from "../lib/towns-holding-a-town.json" with { type: "json" };
 
 /** A loading message the page still shows («טעינת מפה…»). One owner: the check
  * below reports it, and waitForLoadedState() waits for it to go. */
+/** @type {string[]} */
+const TOWNS_HOLDING_A_TOWN = TOWNS.towns;
 const LOADING_SOURCE = String.raw`(טוען|טעינת|בטעינה|Loading)[^\n]{0,24}(\.\.\.|…)\s*$`;
 
 /**
@@ -354,7 +357,12 @@ export async function runLayoutChecks(page, viewportName) {
     });
 
     // MEH-3816: measured while a loading message was still on screen.
-    const loadingText = Array.from(document.querySelectorAll("body *"))
+    // 28/12: with a modal window open, only the window counts. The page under it
+    // is covered and does not scroll, so its scroll-loaded parts (the home
+    // page's small map) say «טעינה» until the window closes.
+    const windows = Array.from(document.querySelectorAll('[aria-modal="true"]')).filter(isVisible);
+    const loadingText = (windows.length ? windows : [document.body])
+      .flatMap((root) => [root, ...Array.from(root.querySelectorAll("*"))])
       .filter((el) => el.children.length === 0 && isVisible(el) && !isScreenReaderOnly(el))
       .map((el) => (el.textContent || "").trim())
       .find((t) => LOADING_RE.test(t));
@@ -548,6 +556,28 @@ export async function discoveryChecks(page) {
         severity: "WARN",
         checkName: "Same heading twice",
         detail: dupHeads.slice(0, 5).map(([t, n]) => `"${t.slice(0, 40)}" ×${n}`).join(" | "),
+      });
+    }
+
+    // 3b — a tab and the heading right under its row say the same words
+    // («מוצרים» twice on a business page, 28/12): neither of the two checks
+    // above compares a control with a heading.
+    const NEAR_TAB = 140;
+    const tabRows = [...main.querySelectorAll('nav,[role="tablist"]')].filter(isVisible);
+    const tabHeads = [...main.querySelectorAll("h1,h2,h3")].filter((h) => isVisible(h) && h.getBoundingClientRect().width > 1);
+    const echoed = tabRows.flatMap((row) => {
+      const names = new Set([...row.querySelectorAll('a,button,[role="tab"]')].map((el) => norm(el.innerText)).filter(Boolean));
+      const bottom = row.getBoundingClientRect().bottom;
+      return tabHeads.filter((h) => {
+        const gap = h.getBoundingClientRect().top - bottom;
+        return names.has(norm(h.innerText)) && gap >= 0 && gap < NEAR_TAB;
+      });
+    });
+    if (echoed.length) {
+      out.push({
+        severity: "WARN",
+        checkName: "Tab name repeated as heading",
+        detail: echoed.slice(0, 5).map((h) => `"${norm(h.innerText).slice(0, 40)}" at y=${Math.round(pageY(h))}`).join(" | "),
       });
     }
 
@@ -1129,6 +1159,285 @@ export async function buttonGroupChecks(page) {
 }
 
 /**
+ * One name in a row of tabs or links that does not look like the others
+ * (Sapir 26/12, MEH-4467).
+ *
+ * «צפייה בחנות» sat at the end of the dashboard tabs with its own padding and
+ * the assistant button beside it in green, in a row where every other name was
+ * grey. buttonGroupChecks skips a nav on purpose, and skips anything with no
+ * edge or fill, so nothing looked at this row.
+ *
+ * Reads every line of names inside a nav or a tablist and compares size,
+ * weight, colour, height and the space beside the words. What most of the line
+ * shares (three names or more, over half) is the rule; a name off it is reported.
+ * A WARN: the eye decides.
+ * Not seen: the current name's colour and weight, a boxed button in the row
+ * (a call to action), an icon alone, a name at the 44px floor (its space is the
+ * floor's), the space in a row of equal slots, a row of fewer than four, and names outside a nav or a tablist.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function navRowChecks(page) {
+  return page.evaluate(() => {
+    const MIN_NAMES = 4;
+    const FLOOR = 48;
+    const TOLERANCE = 2;
+    const clear = (/** @type {string} */ c) => c === "transparent" || /[,/]\s*0\)$/.test(c);
+    const found = [];
+    let names = 0;
+    document.querySelectorAll('nav,[role="tablist"]').forEach((row) => {
+      /** @type {{ text: string, top: number, bottom: number, width: number, looks: Record<string, string | number | null> }[]} */
+      const items = [];
+      row.querySelectorAll('a[href],button,[role="tab"]').forEach((node) => {
+        const el = /** @type {HTMLElement} */ (node);
+        if (el.closest('nav,[role="tablist"]') !== row || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+        const text = (el.innerText || "").trim().replace(/\s+/g, " ").slice(0, 40);
+        const s = getComputedStyle(el);
+        const boxed = !clear(s.backgroundColor) || (parseFloat(s.borderTopWidth) > 0 && !clear(s.borderTopColor));
+        const r = el.getBoundingClientRect();
+        if (!text || boxed || r.width < 4 || r.height < 4) return;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => {
+          const box = n.parentElement?.getBoundingClientRect();
+          return n.textContent?.trim() && box && box.width > 4 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        });
+        // The longest text is the name; a count or a dot beside it is not.
+        let word = null;
+        while (walker.nextNode()) if (!word || (walker.currentNode.textContent || "").length > (word.textContent || "").length) word = walker.currentNode;
+        if (!word?.parentElement) return;
+        const t = getComputedStyle(word.parentElement);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const inner = range.getBoundingClientRect();
+        const current = el.matches('[aria-current]:not([aria-current="false"]),[aria-selected="true"],[aria-pressed="true"]');
+        items.push({
+          text, top: r.top, bottom: r.bottom, width: r.width,
+          looks: {
+            "text size": parseFloat(t.fontSize),
+            weight: current ? null : t.fontWeight,
+            colour: current ? null : t.color,
+            height: Math.round(r.height),
+            "space beside the words": r.width <= FLOOR ? null : Math.round((r.width - inner.width) / 2),
+          },
+        });
+      });
+      names += items.length;
+      /** @type {(typeof items)[]} */
+      const lines = [];
+      for (const item of items) {
+        const line = lines.find(([first]) => Math.min(first.bottom, item.bottom) - Math.max(first.top, item.top) > (item.bottom - item.top) / 2);
+        if (line) line.push(item);
+        else lines.push([item]);
+      }
+      for (const line of lines.filter((l) => l.length >= MIN_NAMES)) {
+        // Most names in slots of one width (the phone's bottom bar): the space is what the word leaves.
+        const widths = line.map((i) => i.width);
+        const fixed = widths.some((w) => widths.filter((o) => Math.abs(o - w) <= TOLERANCE).length * 2 > widths.length);
+        for (const look of Object.keys(line[0].looks)) {
+          if (fixed && look === "space beside the words") continue;
+          const seen = line.filter((i) => i.looks[look] !== null);
+          const same = (/** @type {any} */ a, /** @type {any} */ b) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= TOLERANCE : a === b);
+          const groups = seen.map((i) => seen.filter((o) => same(o.looks[look], i.looks[look])));
+          const rule = groups.sort((a, b) => b.length - a.length)[0];
+          if (!rule || rule.length < 3 || rule.length * 2 <= seen.length) continue;
+          for (const odd of seen.filter((i) => !rule.includes(i))) {
+            found.push(`"${odd.text}" ${look} ${odd.looks[look]}, the others ${rule[0].looks[look]}, at y=${Math.round(odd.top + scrollY)}`);
+          }
+        }
+      }
+    });
+    const out = found.length
+      ? [{ severity: "WARN", checkName: "One name in a row of tabs or links looks different", detail: found.slice(0, 4).join(" | ") }]
+      : [];
+    return { out, metrics: { names } };
+  });
+}
+
+/**
+ * The same number of the same thing, said twice in one place (Sapir 26/12,
+ * MEH-4467: «ל־3 יישובים» and right under it «לכל אזורי המשלוח (3 יישובים)»).
+ *
+ * Each text was right alone; only the drawn page had both, and only on a
+ * desktop, where the closed row's summary stands over its open details. So
+ * this reads what is painted: a number (or «שני», «שתי») with a plural noun,
+ * and a second painted text of the same section, card or row that says it too.
+ *
+ * Skipped: words between which a card or a row of a list stands (two cards may
+ * both have 3 products), lengths of time, and a «הצגת כל 6 הביקורות» button:
+ * its number is what the tap brings.
+ * The day of a pickup or a delivery counts too («איסוף ביום חמישי» right above
+ * «האיסוף הבא: יום חמישי 31.12», Sapir 27/12): the same day with the same word.
+ * So does one line that says a place twice («נקודת איסוף באבן יהודה · אבן יהודה»).
+ * Not covered: a repeat with no number or day in it («לכל הארץ» twice); for the
+ * delivery rows __tests__/BusinessInfo.test.jsx holds it.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function repeatedFactChecks(page) {
+  return page.evaluate((/** @type {string[]} */ towns) => {
+    const PLACE = 'section,article,li,tr,dialog,[role="dialog"],[role="listitem"],[role="row"],[id^="section-"],[data-testid*="card"]';
+    const FACT = /(?:^|[^\d.,:/–-])(?:[לבהמכש]{1,2}[־-]?)?(\d{1,3}|שני|שתי)\s+(ה?[א-ת]{2,}(?:ים|ות))(?![א-ת])/g;
+    // The nearest «איסוף» or «משלוח» before the day; «הזמנות עד יום רביעי» is another day.
+    const HANDOVER_DAY = /(איסוף|משלוח)(?:(?!איסוף|משלוח|הזמנ| עד ).)*?יום (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?![א-ת])/g;
+    // A name that ends in a day («דוכן השוק · יום חמישי») says when, without saying what.
+    const DAY_PART = /^ב?יום (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)$/;
+    const partsOf = (text) => text.split(/ ?[·•] ?/).filter(Boolean);
+    // «נקודת איסוף באבן יהודה · אבן יהודה»: one part of a line is the end of another.
+    // «גן יבנה · יבנה» is two towns.
+    const saidInLine = (text) => {
+      const parts = partsOf(text);
+      return parts.filter((part, i) => /[א-ת]{2}/.test(part) && parts.some((other, j) => i !== j
+        && ((other === part && j < i) || other === `ב${part}` || ((other.endsWith(` ${part}`) || other.endsWith(` ב${part}`)) && !towns.some((town) => town.endsWith(` ${part}`) && other.endsWith(town))))));
+    };
+    // Lengths of time, and the size of a pack in a product's name («אלפחורס, 12 יחידות»).
+    const TIME = new Set(["ימים", "שעות", "דקות", "שניות", "שבועות", "חודשים", "יחידות"]);
+    const SHOW_ALL = /^הצגת\s/;
+    const factsOf = (text) => {
+      const found = new Set();
+      for (const [, n, word] of text.matchAll(FACT)) {
+        const noun = word.length > 4 ? word.replace(/^ה/, "") : word;
+        // «יום שני בשעות 10:00» is a week day, not two hours.
+        if (!TIME.has(noun) && !TIME.has(word.replace(/^[בלמו]/, ""))) found.add(`${/\d/.test(n) ? n : 2} ${noun}`);
+      }
+      for (const [, what, day] of text.matchAll(HANDOVER_DAY)) found.add(`${what} יום ${day}`);
+      const parts = partsOf(text);
+      for (const part of parts.length > 1 ? parts : []) {
+        const day = part.match(DAY_PART)?.[1];
+        if (day) for (const what of ["איסוף", "משלוח"]) found.add(`${what} יום ${day}`);
+      }
+      return found;
+    };
+    const lines = new Map();
+    const said = new Map();
+    const inLine = [];
+    let blocks = 0;
+    const main = document.querySelector("main") || document.body;
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      let el = walker.currentNode.parentElement;
+      // A button is its own line even when it is inline-block beside other text.
+      while (el && el !== main) {
+        const { display } = getComputedStyle(el);
+        if (!display.startsWith("inline") || (display !== "inline" && el.matches('button,a,summary,[role="button"]'))) break;
+        el = el.parentElement;
+      }
+      if (el) lines.set(el, `${lines.get(el) || ""}${walker.currentNode.textContent}`);
+    }
+    for (const [el, raw] of lines) {
+      if (el.closest('option,script,style,noscript,svg,[aria-hidden="true"],.sr-only')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2 || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const text = raw.replace(/\s+/g, " ").trim();
+      if (!text || SHOW_ALL.test(text)) continue;
+      blocks += 1;
+      for (const part of saidInLine(text)) inLine.push({ severity: "WARN", checkName: "Same words twice in one line", detail: `«${part}»: "${text.slice(0, 80)}"` });
+      const place = el.closest(PLACE) || main;
+      for (const fact of factsOf(text)) {
+        if (!said.has(place)) said.set(place, new Map());
+        const here = said.get(place);
+        here.set(fact, [...(here.get(fact) || []), text.slice(0, 60)]);
+      }
+    }
+    const out = inLine;
+    for (const here of said.values()) {
+      for (const [fact, texts] of here) {
+        if (texts.length > 1) out.push({ severity: "WARN", checkName: "Same fact twice", detail: `«${fact}»: ${texts.slice(0, 3).map((t) => `"${t}"`).join(" and ")}` });
+      }
+    }
+    return { out, metrics: { blocks } };
+  }, TOWNS_HOLDING_A_TOWN);
+}
+
+/**
+ * A section heading (h2, h3) pressed under the block before it (Sapir 27/12:
+ * «עכשיו בעונה» 5px under the green band, 29px above its own cards). A heading
+ * stands closer to what it opens than to what it closes.
+ *
+ * Found when the painted block above (a fill of another colour, or a border)
+ * is under 24px away AND nearer than the content below by a step (8px). One short line right
+ * over the heading (an eyebrow) counts as part of it.
+ *
+ * Skipped: a photo above (it belongs to its heading), the name on a business
+ * or product card (article, li), blocks outside the heading's own card, sticky and fixed bars, a closed <details>.
+ * Not covered: a heading too close to plain text above it.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function headingSpaceChecks(page) {
+  return page.evaluate(() => {
+    const TIGHT = 24;
+    const STEP = 8;
+    const EYEBROW_GAP = 12;
+    const EYEBROW_HEIGHT = 28;
+    const MIN_BLOCK = 8;
+    const main = document.querySelector("main") || document.body;
+    const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true });
+    const floats = (el) => {
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        if (/fixed|sticky/.test(getComputedStyle(e).position)) return true;
+      }
+      return false;
+    };
+    const clear = (c) => c === "transparent" || /, 0\)$/.test(c);
+    const behind = (el) => {
+      for (let e = el.parentElement; e; e = e.parentElement) {
+        const c = getComputedStyle(e).backgroundColor;
+        if (!clear(c)) return c;
+      }
+      return "rgb(255, 255, 255)";
+    };
+    const inkOf = (el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect();
+    };
+    const blocks = [];
+    const photos = [];
+    const texts = [];
+    main.querySelectorAll("*").forEach((el) => {
+      if (el.closest("svg") || !visible(el)) return;
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (r.width > 1 && r.height >= MIN_BLOCK) {
+        const fill = !clear(s.backgroundColor) && s.backgroundColor !== behind(el);
+        const line = parseFloat(s.borderBottomWidth) > 0 && !clear(s.borderBottomColor);
+        // The plate a photo lies on is the photo.
+        const photo = el.matches("img,video,canvas") ? el : el.querySelector("img,video,canvas");
+        const p = photo?.getBoundingClientRect();
+        if (p && p.width * p.height >= 0.8 * r.width * r.height) photos.push({ el, r });
+        else if (fill || line) blocks.push({ el, r });
+      }
+      if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+        const ink = inkOf(el);
+        if (ink.width > 1 && ink.height > 1) texts.push({ el, r: ink });
+      }
+    });
+    const found = [];
+    let headings = 0;
+    main.querySelectorAll("h2,h3").forEach((h) => {
+      if (!visible(h) || floats(h) || h.closest('article,li,[role="listitem"]')) return;
+      const ink = inkOf(h);
+      if (ink.width < 2 || ink.height < 2) return;
+      headings += 1;
+      // querySelectorAll walks top-down, so the last block holding it is the nearest.
+      const card = blocks.filter((b) => b.el !== h && b.el.contains(h)).pop()?.el;
+      const near = ({ el, r }) =>
+        !el.contains(h) && !h.contains(el) && (!card || card.contains(el))
+        && Math.min(r.right, ink.right) - Math.max(r.left, ink.left) > 8 && !floats(el);
+      const above = [...blocks, ...photos].filter((b) => b.r.bottom <= ink.top + 1 && near(b)).sort((a, b) => b.r.bottom - a.r.bottom)[0];
+      const below = [...blocks, ...photos, ...texts].filter((b) => b.r.top >= ink.bottom - 1 && near(b)).sort((a, b) => a.r.top - b.r.top)[0];
+      if (!above || !below || photos.includes(above)) return;
+      const between = texts.filter((t) => t.r.top >= above.r.bottom - 1 && t.r.bottom <= ink.top + 2 && near(t));
+      if (between.some((t) => ink.top - t.r.bottom > EYEBROW_GAP || t.r.height > EYEBROW_HEIGHT)) return;
+      const top = Math.min(ink.top, ...between.map((t) => t.r.top));
+      const over = Math.round(top - above.r.bottom);
+      const under = Math.round(below.r.top - ink.bottom);
+      if (over < TIGHT && under - over >= STEP) {
+        found.push(`"${(h.textContent || "").trim().slice(0, 40)}" ${over}px under the block above, ${under}px over its own content, at y=${Math.round(ink.top + scrollY)}`);
+      }
+    });
+    const out = found.map((detail) => ({ severity: "WARN", checkName: "Heading pressed under the block above it", detail }));
+    return { out, metrics: { headings } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -1144,6 +1453,9 @@ export async function screenChecks(page, label = "") {
   const numberRows = await numberRowChecks(page);
   const loneButtons = await loneButtonChecks(page);
   const buttonGroups = await buttonGroupChecks(page);
+  const navRows = await navRowChecks(page);
+  const repeatedFacts = await repeatedFactChecks(page);
+  const headingSpace = await headingSpaceChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -1154,6 +1466,9 @@ export async function screenChecks(page, label = "") {
     ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...headingSpace.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts, headingSpace };
 }

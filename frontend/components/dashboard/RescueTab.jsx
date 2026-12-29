@@ -21,6 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
@@ -32,6 +33,7 @@ import {
   MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLocationsOut,
 } from "@/lib/generated/api.zod";
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { agorotFromInput } from "@/lib/product-orders";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -64,8 +66,10 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
   const today = useIsraelToday(); // MEH-3805: «מחר» becomes «היום» at midnight without a reload
   const now = useNow().getTime();
   const t = useTranslations("rescue.dashboard");
+  const cityLabel = useCityLabel();
   const tItem = useTranslations("rescue.dashboard.item");
   const tError = useTranslations("error");
+  const tLine = useTranslations("producer.detail.order_sheet.free_line"); // the order sheet asks for a price in the same words
   const tSection = useTranslations("dashboard.producer.section_errors");
   const tLocations = useTranslations("settings.locations");
   const tAsk = useTranslations("ask_first");
@@ -345,6 +349,13 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
       setNotice(AT.publish, t("no_location"));
       return;
     }
+    // An emptied price field is not a free bag: only a typed 0 is.
+    const priceAgorot = agorotFromInput(form.price);
+    const worthAsked = agorotFromInput(form.worth) || 0; // empty or unreadable: no worth is claimed
+    if (priceAgorot === null || Number.isNaN(priceAgorot)) {
+      setNotice(AT.publish, tLine("error_price"));
+      return;
+    }
     // MEH-3702: the day and the hours on the Israel clock, not the device's —
     // a device on another zone sent the hours off by its own offset.
     // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside publish(), a click handler after hydration
@@ -363,13 +374,13 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
         producer_location_id: location.id,
         date, // Israel calendar day, not UTC (MEH-2678)
         qty_total: Number(form.qty_total),
-        price_agorot: Number(form.price) * 100,
+        price_agorot: priceAgorot,
         pickup_start: iso(form.from),
         pickup_end: iso(form.to),
         cancel_until: cancelUntil,
         // Buyers see a worth only above the price (worthAgorot), so one at
         // or below it is not sent at all.
-        ...(!isItem && Number(form.worth) > Number(form.price) ? { value_min_agorot: Math.round(Number(form.worth) * 100) } : {}),
+        ...(!isItem && worthAsked > priceAgorot ? { value_min_agorot: worthAsked } : {}),
         ...itemPayload(item),
       });
       setItem(EMPTY_ITEM);
@@ -470,7 +481,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     // MEH-2921 (c): exact point, but its town is not open for bags yet.
     <section className={`${RESCUE_CARD} space-y-2`} data-testid="rescue-not-in-pilot">
       <Heading level={2} size={3}>{t("publish_title")}</Heading>
-      <p className="text-sm text-text">{t("not_in_pilot", { city: exactLocation?.city || "" })}</p>
+      <p className="text-sm text-text">{t("not_in_pilot", { city: cityLabel(exactLocation?.city) || "" })}</p>
     </section>
   ) : (
     <div className="space-y-3">

@@ -5,7 +5,7 @@ Purpose:  What a group buy may still take — people, units, an open/closed
 Touches:  group_buys (read), group_buy_commits (counts), group_buy_waitlist
           (rows, offered_at), users (emails, read). Emails are queued by the
           caller through group_buy_notifications after the commit.
-Does NOT: own status transitions (routers/group_buys.py OWNER_TRANSITIONS),
+Does NOT: own status transitions (services/group_buy_state.py OWNER_TRANSITIONS),
           the funded latch (MEH-1651) or the below-goal flap (MEH-3311).
 Related:  routers/group_buys.py::commit_to_group_buy / ::cancel_commit /
           ::update_commit / ::update_group_buy_settings / waitlist routes;
@@ -24,6 +24,7 @@ from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import Session, object_session
 
 from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
+from app.rate_limit import TOO_MANY_TODAY, budget_left, within_budget
 from app.services import own_business  # MEH-3691
 from app.services.business_owner import owner_email
 from app.services.group_buy_notifications import (
@@ -49,9 +50,34 @@ OFFER_BATCH = 10
 
 JOINS_CLOSED = "בית העסק עצר את ההצטרפות לקבוצה הזאת"
 FULL = "קבוצת הרכישה מלאה"
-LAST_CALL_REFUSED = "ב-24 השעות האחרונות אי אפשר לבטל אם הקבוצה תרד מתחת ליעד"
+LAST_CALL_REFUSED = (
+    "אי אפשר לבטל עכשיו: נשארו פחות מ-24 שעות, ובלעדיכם הקבוצה תרד מתחת ליעד"
+)
 # MEH-3691: copy approved word for word by Sapir, 22/11.
 OWN_GROUP = "אי אפשר להצטרף לקבוצת הרכישה של בית עסק בבעלות החשבון הזה"
+
+
+# MEH-4900: joining, leaving and changing the quantity mail the business, and a
+# new pickup time mails everyone who joined.
+CHANGES_PER_MEMBER = "10/day"
+NOTICES_PER_GROUP = "10/day"
+
+
+def refuse_many_changes(gb: GroupBuy, user: User) -> None:
+    """One member joins, or changes her quantity, a few times a day."""
+    if not within_budget(CHANGES_PER_MEMBER, "group-buy-member", gb.id, user.id):
+        raise HTTPException(status_code=429, detail=TOO_MANY_TODAY)
+
+
+def refuse_many_notices(gb: GroupBuy, what: str, after: BackgroundTasks) -> None:
+    """A change that mails the members can be made a few times a day, each kind
+    on its own: moving the pickup time never blocks an allergen fix. It is
+    refused, not saved in silence, so nobody comes at an old hour. Counted once
+    the answer is sent, so a save that failed is free."""
+    scope = f"group-buy-{what}"
+    if not budget_left(NOTICES_PER_GROUP, scope, gb.id):
+        raise HTTPException(status_code=429, detail=TOO_MANY_TODAY)
+    after.add_task(within_budget, NOTICES_PER_GROUP, scope, gb.id)
 
 
 def refuse_own_group(gb: GroupBuy, user: User) -> None:
@@ -108,6 +134,16 @@ def is_full(gb: GroupBuy, people: int, units: int) -> bool:
         return True
     left = units_left(gb, units)
     return left is not None and left < 1
+
+
+def takes_joins(gb: GroupBuy) -> bool:
+    """People may still join: live, before its deadline, and the business did
+    not close joining. Room is a separate question (is_full)."""
+    return (
+        gb.status in ("open", "funded")
+        and gb.joins_closed_at is None
+        and bool(gb.deadline >= utc_now())
+    )
 
 
 def refuse_unless_room(
@@ -223,9 +259,7 @@ def offer_freed_place(
     """Places freed: email the next waitlisted visitors in line, one per free
     place (at most OFFER_BATCH a call), and stamp offered_at. The place is not
     held. Caller holds the row lock and commits. Returns how many were told."""
-    if gb.status not in ("open", "funded") or gb.joins_closed_at is not None:
-        return 0
-    if gb.deadline < utc_now():
+    if not takes_joins(gb):
         return 0
     people, units = counts(db, gb.id)
     free_people = (
@@ -241,10 +275,14 @@ def offer_freed_place(
         if row is None:
             break
         skip.add(row.id)
-        email = db.query(User.email).filter(User.id == row.user_id).scalar()
+        email = (
+            db.query(User.email)
+            .filter(User.id == row.user_id, User.email_verified.is_(True))
+            .scalar()
+        )
         if not email:
             continue  # an offer to nobody is not spent
-        row.offered_at = utc_now()
+        row.offered_at = utc_now()  # type: ignore[assignment]
         background_tasks.add_task(
             send_waitlist_place,
             str(email),

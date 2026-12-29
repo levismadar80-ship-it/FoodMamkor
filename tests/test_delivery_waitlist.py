@@ -15,9 +15,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from conftest import auth_header, make_producer, make_user
 
-from app.models import DeliveryWaitlistEntry
+from app.models import DeliveryArea, DeliveryWaitlistEntry
+from app.services.delivery_waitlist_requests import MAX_CITIES_PER_BUSINESS
 from app.services import delivery_waitlist as svc
 
 
@@ -63,6 +65,23 @@ class TestSignup:
         assert r.status_code == 200
         assert r.json()["status"] == "exists"
         assert len(_entries(db, p.id)) == 1
+
+    def test_one_address_waits_for_a_few_cities_of_a_business(self, client, db):
+        # MEH-4900: every entry is one email to an address nobody confirmed.
+        p, other = make_producer(db), make_producer(db, name="מאפייה אחרת")
+
+        def join(city, producer=p, email="dana@example.com"):
+            return client.post(
+                f"/producers/{producer.id}/delivery-waitlist",
+                json={"email": email, "city": city},
+            ).status_code
+
+        cities = ["חיפה", "עכו", "נהריה", "טבריה", "צפת", "עפולה"]
+        assert len(cities) == MAX_CITIES_PER_BUSINESS + 1
+        assert [join(c) for c in cities] == [201] * MAX_CITIES_PER_BUSINESS + [409]
+        assert join("חיפה") == 200  # already there: still «exists»
+        assert join("עפולה", email="noa@example.com") == 201
+        assert join("עפולה", producer=other) == 201
 
     def test_concurrent_duplicate_is_exists_not_500(self, client, db, monkeypatch):
         # The check-then-insert race: find_entry sees nothing, the UNIQUE
@@ -214,6 +233,53 @@ class TestNotify:
         assert sent == []
         assert _entries(db, p.id)[0].notified_at is None
 
+    @pytest.mark.parametrize("how", ["town", "nationwide"])
+    def test_whoever_waited_hears_once_the_page_is_back(self, db, monkeypatch, how):
+        """MEH-4467: a town added while the page was off the site (or by an
+        admin, or by turning nationwide delivery on) never sent the email the
+        site promised."""
+        sent = self._capture(monkeypatch)
+        p = make_producer(db, status="pending")
+        p.offers_delivery = True
+        p.delivery_nationwide = how == "nationwide"
+        if how == "town":
+            db.add(DeliveryArea(producer_id=p.id, city="חיפה"))
+        svc.add_entry(db, p, email="x@example.com", city="חיפה", user=None)
+        away = make_producer(db)
+        away.offers_delivery = True
+        svc.add_entry(db, away, email="y@example.com", city="חיפה", user=None)
+        db.commit()
+        assert svc.notify_reached(db) == 0
+        assert sent == []
+        p.status = "approved"
+        db.commit()
+        assert svc.notify_reached(db) == 1
+        assert len(sent) == 1
+        assert _entries(db, p.id)[0].notified_at is not None
+        assert _entries(db, away.id)[0].notified_at is None
+        assert svc.notify_reached(db) == 0
+        assert len(sent) == 1
+
+    def test_two_runs_at_once_send_one_email(self, db, monkeypatch):
+        """MEH-4467: the daily run meets the owner's own save in the middle."""
+        from sqlalchemy.orm import Session
+
+        p = make_producer(db)
+        svc.add_entry(db, p, email="x@example.com", city="חיפה", user=None)
+        db.commit()
+        producer_id, sent = p.id, []
+
+        def _send(to, *a, **k):
+            sent.append(to)
+            if len(sent) == 1:
+                with Session(db.get_bind()) as other:
+                    svc.notify_cities(other, producer_id, ["חיפה"])
+
+        monkeypatch.setattr("app.services.delivery_waitlist.send_email", _send)
+        svc.notify_cities(db, producer_id, ["חיפה"])
+        assert sent == ["x@example.com"]
+        assert _entries(db, producer_id)[0].notified_at is not None
+
     def test_send_failure_does_not_mark_notified(self, db, monkeypatch):
         # Pins the defensive branch only: the real send_email never raises
         # (fail-open), so a Resend failure is reported to Sentry, not retried.
@@ -282,6 +348,39 @@ class TestTrigger:
         )
         assert r.status_code == 200, r.text
         assert calls == [(p.id, ["תל אביב-יפו"])]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"delivery_area_cities": ["זכרון יעקב", "תל אביב-יפו"]},
+            {"delivery_areas": [{"city": "זכרון יעקב"}, {"city": "תל אביב-יפו"}]},
+        ],
+        ids=["city-list", "rows"],
+    )
+    def test_admin_edit_adding_a_city_tells_who_waits(
+        self, client, db, monkeypatch, body
+    ):
+        calls, alerts = [], []
+        monkeypatch.setattr(
+            "app.services.delivery_waitlist.notify_cities",
+            lambda db_, producer_id, cities: calls.append((producer_id, list(cities))),
+        )
+        monkeypatch.setattr(
+            "app.routers.alerts.fire_alerts",
+            lambda db_, producer_id, kind, content, cities: alerts.append(
+                (producer_id, kind, list(cities))
+            ),
+        )
+        p = make_producer(db, delivery_cities=["זכרון יעקב"])
+        admin = make_user(db, email="admin-town@example.com", role="admin")
+        url = f"/admin/producers/{p.id}"
+        r = client.put(url, json=body, headers=auth_header(admin))
+        assert r.status_code == 200, r.text
+        assert calls == [(p.id, ["תל אביב-יפו"])]
+        assert alerts == [(p.id, "delivery_area", ["תל אביב-יפו"])]
+        # The same list again adds no town, so nobody is told again.
+        assert client.put(url, json=body, headers=auth_header(admin)).status_code == 200
+        assert len(calls) == len(alerts) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -590,6 +689,19 @@ class TestHostConfirmAbuseGuards:
         # The 4th is told the truth — nothing was sent for it — not «check
         # your inbox», which is what already_sent means.
         assert statuses == ["sent"] * svc.HOST_CONFIRM_ADDRESS_CAP + ["limit_reached"]
+        assert len(sent) == svc.HOST_CONFIRM_ADDRESS_CAP
+
+    def test_spellings_of_one_inbox_share_the_cap(self, client, db, monkeypatch):
+        # MEH-4900: `+tag` and Gmail dots all land in one inbox.
+        sent = _capture_mail(monkeypatch)
+        p = make_producer(db)
+        spellings = ["dana.k@gmail.com", "danak+1@gmail.com", "d.anak@gmail.com"]
+        assert len(spellings) == svc.HOST_CONFIRM_ADDRESS_CAP
+        for email in [*spellings, "danak+4@gmail.com"]:
+            client.post(
+                f"/producers/{p.id}/delivery-waitlist",
+                json={"email": email, "city": "חיפה", "wants_to_host": True},
+            )
         assert len(sent) == svc.HOST_CONFIRM_ADDRESS_CAP
 
     def test_double_tap_with_box_is_exists_not_500(self, client, db, monkeypatch):

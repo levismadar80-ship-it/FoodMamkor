@@ -31,8 +31,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.services.business_owner import owner_account
+from app.services.order_access import active_staff_row
 from app.services.producer_queries import business_not_found
 from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
@@ -72,6 +74,7 @@ from app.schemas.schemas import (
     ReviewsPage,
 )
 from app.services import owner_email_prefs
+from app.services.analytics import is_internal_viewer
 from app.services.content_notifications import (
     notify_owner_new_review,
     notify_reviewer_reply,
@@ -80,7 +83,9 @@ from app.services.content_notifications import (
 # MEH-3258: the aggregate now also drops conflict-of-interest reviews, so it
 # lives with that rule. Re-exported under the old name — every call below
 # imports it from here.
+from app.services.producer_listing import is_business
 from app.services.review_conflicts import (
+    works_at,
     conflict_kind_columns,
     conflict_free,
     recompute_producer_rating as _recompute_producer_rating,
@@ -284,6 +289,19 @@ def public_reviewer_name(full_name: str | None) -> str | None:
     return parts[0]
 
 
+def _reviewer_name(user: User | None) -> str | None:
+    """The name a review shows. A Google or Apple sign-up that gave no name got
+    the start of her email address as one (auth.py): that is not hers to
+    publish, so the review stays unnamed (MEH-4467)."""
+    if user is None:
+        return None
+    name, email = str(user.name or ""), str(user.email or "")
+    filled_in = (user.google_id or user.apple_id) and (
+        name.strip().lower() == email.split("@")[0].lower()
+    )
+    return None if filled_in else public_reviewer_name(name)
+
+
 def _serialize(
     review: ProducerReview,
     viewer: User | None = None,
@@ -296,13 +314,15 @@ def _serialize(
         id=review.id,
         producer_id=review.producer_id,
         is_mine=viewer is not None and str(review.user_id) == str(viewer.id),
-        user_name=public_reviewer_name(review.user.name if review.user else None),
+        user_name=_reviewer_name(review.user),
         stars=review.stars,
         body=review.body,
         created_at=review.created_at.isoformat() if review.created_at else "",
         # MEH-1039: business-owner reply surfaced in the public GET payload.
         reply=review.reply,
-        reply_at=review.reply_at.isoformat() if review.reply_at else None,
+        reply_at=review.reply_at.isoformat()
+        if review.reply and review.reply_at
+        else None,
         # MEH-4127: «הזמנה דרך מהמקור» — the author received an order from
         # this business through the site.
         ordered_here=review.user_id in (ordered_here or set()),
@@ -327,6 +347,14 @@ def _ordered_here(
 # ---------------------------------------------------------------------------
 
 
+def _public_or_hers(viewer: User | None, producer_id: UUID) -> ColumnElement[bool]:
+    """Reviews are read where the page is: a live business for everyone, one
+    that is not live for its owner and the admin only (MEH-4900)."""
+    if is_internal_viewer(viewer, producer_id):
+        return Producer.kind == "producer"
+    return is_business()
+
+
 @router.get("/producers/{producer_id}/reviews", response_model=ReviewsPage)
 @limiter.limit("60/minute", key_func=public_read_key)
 def list_reviews_nested(
@@ -345,7 +373,7 @@ def list_reviews_nested(
         .filter(
             ProducerReview.producer_id == producer_id,
             ProducerReview.is_hidden.is_(False),
-            Producer.kind == "producer",
+            _public_or_hers(viewer, producer_id),
             # MEH-3258: an author who now owns this business or a competitor.
             conflict_free(),
         )
@@ -396,7 +424,7 @@ def list_reviews(
         .filter(
             ProducerReview.producer_id == producer_id,
             ProducerReview.is_hidden.is_(False),
-            Producer.kind == "producer",
+            _public_or_hers(viewer, producer_id),
             conflict_free(),  # MEH-3258
         )
         .order_by(ProducerReview.created_at.desc())
@@ -572,6 +600,16 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
             status_code=403,
             detail="אי אפשר לכתוב ביקורת על בית עסק בבעלות החשבון הזה",
         )
+    # MEH-4467: nor her order staff. The terms (11.2) say a review by someone
+    # with an interest in the business is not published.
+    staff = active_staff_row(db, user.id)
+    if staff is not None and str(staff.producer_id) == str(producer_id):
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "review_own_staff", "אי אפשר לכתוב ביקורת על בית עסק שאתם בצוות שלו"
+            ),
+        )
 
     # Guard 2b (MEH-2076): a business owner cannot review a DIRECT competitor —
     # any business whose category set intersects hers. Policy (Sapir 14/08):
@@ -580,10 +618,19 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     # Sits BEFORE the contact gate on purpose: it must hold no matter how the
     # reviewer got past that gate — a click today, a signed invite link once
     # MEH-1428 lands — so it cannot be attached to either of those paths.
-    if user.producer_id is not None and _shares_category(
-        db,
-        user.producer_id,  # type: ignore[arg-type]
-        producer_id,
+    # MEH-4900: a staff member is of the business as its owner is.
+    employer = works_at(db, user)
+    if employer is not None and str(employer) == str(producer_id):
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "review_own_workplace", "אי אפשר לכתוב ביקורת על בית עסק שעובדים בו"
+            ),
+        )
+    if any(
+        _shares_category(db, mine, producer_id)  # type: ignore[arg-type]
+        for mine in (user.producer_id, employer)
+        if mine is not None
     ):
         raise HTTPException(
             status_code=403,
@@ -714,6 +761,19 @@ class _BagRating:
     body: str | None
 
 
+class _AlreadyReviewed(Exception):
+    """Her review landed between the check and the insert (edit_on_race=False)."""
+
+
+@dataclass(frozen=True)
+class BagReviewTaken:
+    """What of a bag rating became public. The caller keeps the rest with the
+    bag, so nothing is lost and nothing is kept twice."""
+
+    comment: bool = False
+    photo: bool = False
+
+
 def _save_review(
     db: Session,
     background_tasks: BackgroundTasks,
@@ -768,7 +828,7 @@ def _save_review(
                 # would be here) — don't mask a different integrity error.
                 raise
             if not target.edit_on_race:
-                return review
+                raise _AlreadyReviewed from None
             _apply_review_edit(db, review, text, ai_status)
             db.commit()
             is_new_review = False  # the racing request already announced it
@@ -784,13 +844,24 @@ def _save_review(
 _MIN_BODY = 10
 
 
+def bag_review_goes_public(db: Session, producer_id: UUID, user: User) -> bool:
+    """Whether rating a bag of this business writes her public review. The bag
+    page asks before it shows the form, so the form says «on the business
+    page» only where that will happen."""
+    try:
+        _check_reviewable(db, producer_id, user)
+    except HTTPException:
+        return False
+    return _own_review(db, producer_id, user) is None
+
+
 def review_from_rescue_bag(
     db: Session,
     background_tasks: BackgroundTasks,
     producer_id: UUID,
     user: User,
     bag: RescueReviewCreate,
-) -> bool:
+) -> BagReviewTaken:
     """MEH-4242: a collected rescue bag rates the business, through the same
     writer as every other review. Before, the bag rating lived only in
     rescue_reviews and never reached the business rating, and its comment was
@@ -801,19 +872,17 @@ def review_from_rescue_bag(
     and where she already reviewed this business — a bag rating does not
     overwrite what she wrote (Google, Wolt: one review per person per place).
     The bag chips are saved by the caller either way. A comment the moderator
-    rejects is the 422 of the review form, raised before anything is written.
+    rejects is the 422 of the review form, raised before anything is written,
+    and so is the 403 of a photo that did not go through /upload/review-photo.
 
-    Returns whether her comment became the body of that review. When it did
-    not (no review was written, or the comment is shorter than the form's 10
-    characters, so the review is stars only), the caller keeps the comment
-    with the bag, so no text is lost.
+    A comment shorter than the form's 10 characters does not go public: the
+    review is stars only.
     """
-    try:
-        _check_reviewable(db, producer_id, user)
-    except HTTPException:
-        return False
-    if _own_review(db, producer_id, user) is not None:
-        return False
+    # Told «this stays with us», then her earlier review went: still private.
+    if not (bag.public and bag_review_goes_public(db, producer_id, user)):
+        return BagReviewTaken()
+    photos = [bag.photo_url] if bag.photo_url else []
+    review_photos.check_photos(db, None, user, photos)
     body = sanitize_text(bag.comment, max_length=500) if bag.comment else None
     if body is not None and len(body.strip()) < _MIN_BODY:
         body = None  # the review form's minimum; the bag keeps the text
@@ -821,8 +890,16 @@ def review_from_rescue_bag(
     target = _ReviewTarget(
         producer_id=producer_id, user=user, source="order", edit_on_race=False
     )
-    _save_review(db, background_tasks, target, _BagRating(bag.rating, body), None)
-    return body is not None
+    try:
+        review = _save_review(
+            db, background_tasks, target, _BagRating(bag.rating, body), None
+        )
+    except _AlreadyReviewed:
+        return BagReviewTaken()
+    if photos:
+        review_photos.sync_photos(db, review, user, photos)
+        db.commit()
+    return BagReviewTaken(comment=body is not None, photo=bool(photos))
 
 
 # ---------------------------------------------------------------------------
@@ -961,7 +1038,9 @@ def apply_review_reply(
     commits. Shared with the owner MCP tool (services/mcp_owner_reviews.py):
     the AI check before the write, and the reviewer's email on a first
     reply."""
-    first_reply = bool(data.reply) and not review.reply
+    # reply_at outlives a cleared reply, so a reply cleared and written again
+    # does not mail the reviewer a second time (MEH-4900).
+    first_reply = bool(data.reply) and review.reply_at is None
     if data.reply:
         # MEH-3259: AI check before any write — REJECTED is a 422 and the
         # stored reply stays as it was.
@@ -970,7 +1049,6 @@ def apply_review_reply(
         review.reply_at = utc_now()  # type: ignore[assignment]
     else:
         review.reply = None  # type: ignore[assignment]  # empty/blank → clear
-        review.reply_at = None  # type: ignore[assignment]
         review.reply_ai_moderation_status = None  # type: ignore[assignment]
     db.commit()
 
@@ -1096,7 +1174,6 @@ def clear_review_reply(
     if not review:
         raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     review.reply = None  # type: ignore[assignment]
-    review.reply_at = None  # type: ignore[assignment]
     review.reply_ai_moderation_status = None  # type: ignore[assignment]
     db.commit()
     return {"detail": "Reply removed", "id": str(review_id)}
@@ -1142,7 +1219,7 @@ def admin_list_reviews(
             conflict="owner" if is_owner else ("competitor" if is_competitor else None),
             # MEH-3259: the owner reply + its verdict.
             reply=r.reply,
-            reply_at=_iso_or_none(r.reply_at),
+            reply_at=_iso_or_none(r.reply_at) if r.reply else None,
             reply_ai_moderation_status=r.reply_ai_moderation_status,
             # MEH-3034: every photo, hidden ones included.
             photos=[AdminReviewPhotoOut.model_validate(p) for p in r.photos],

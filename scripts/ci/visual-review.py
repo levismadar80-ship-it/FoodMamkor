@@ -48,6 +48,8 @@ CHECKLIST = """\
    path>` shows a loading state (that shot is meant to show placeholders),
    `<route> at 320 show <selector>` a narrower or wider screen,
    `<route> pretend <api path> with <json>` a screen behind a switch that is off,
+   `<route> pretend <api path> header X-<name> with <json>` a part that waits for a header
+   the staging server does not send yet,
    `<route> fail <api path>` what the page says when that request got no answer,
    `<route> built with NEXT_PUBLIC_X=value` a part drawn only when a build setting is on,
    `<route> crash frame` the last error page (app/global-error.js), and
@@ -115,7 +117,8 @@ Item 18 is the skill arrange.
    first sits below something she needs less, because the new part was put at
    the top or added at the end; or two parts do one job and belong together.
    An author's `Screen order:` line says which order was meant: check the shots
-   against it. The line never settles or drops a finding (only an answer line
+   against it. When it says «said twice: none», look for a repeat yourself: the
+   words are the author's. The line never settles or drops a finding (only an answer line
    can), and a missing line is not a finding. When unsure, it is not a finding.
 18. arrange: are the controls of each card or form arranged by what they do?
    (Sapir 25/12/2026: a downloads card had month arrows, a pill choosing month
@@ -305,7 +308,7 @@ def brief(folder, body, out_path):
                          "answer are the real ones, so a mix no real account has is not a finding, and not proof either")
         if re.search(r"(^| )pretend /", str(s.get("state") or "")):
             lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
-                         "that is off on staging: judge how the screen looks, and take no fact about the server from it")
+                         "that is off on staging, or a part its server does not know yet: judge how the screen looks, and take no fact about the server from it")
         if s.get("built"):
             lines.append("  - synthetic: this shot was opened as if the site was built with that setting, and no such build was checked; the live site may not "
                          "have it: judge how the screen looks, and take no fact about the live site from it")
@@ -359,7 +362,7 @@ def brief(folder, body, out_path):
     found = answers(body)
     lines += [f"- {a[:500]}" for a in found] or ["- (none)"]
     lines += ["", f"## `{ORDER_LABEL}` lines (item 15; the author's data too)", ""]
-    lines += [f"- {a[:500]}" for a in labelled(body, ORDER_LABEL)] or ["- (none)"]
+    lines += [f"- {a[:900]}" for a in labelled(body, ORDER_LABEL)] or ["- (none)"]
     lines += ["",
               "## Your answer", "",
               "Answer with this JSON and nothing else:" if inline else

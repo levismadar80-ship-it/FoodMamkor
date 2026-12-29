@@ -53,6 +53,7 @@ import { pageDelivery } from "@/lib/order-delivery-terms";
 import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
+import { orderGroups } from "@/lib/order-scope";
 import OrdersWaiting from "@/components/dashboard/orders/OrdersWaiting";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrdersViewSwitch from "@/components/dashboard/orders/OrdersViewSwitch";
@@ -72,10 +73,12 @@ import { isRingOn, playOrderRing, setRingOn, unlockOrderRing } from "@/lib/order
 import Switch from "@/components/ui/Switch";
 import { useAuth } from "@/lib/auth-context";
 import { Link } from "@/i18n/navigation";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 import { prepayLink } from "@/lib/payment-info"; // MEH-4199
+import { withChangedOrder } from "@/lib/punch-card";
 import { loadProductsOrdering } from "@/lib/orderable-products";
 import { loadOwnerToolItems, loadStaffToolItems, toolLists } from "@/lib/owner-tool-items"; // MEH-4464, MEH-4461
 import { loadPrepList } from "@/lib/daily-stock-owner";
@@ -218,7 +221,7 @@ export default function OrdersPage() {
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
     return setData((/** @type {any} */ old) => ({
       ...old,
-      orders: old.orders.map((/** @type {any} */ o) => (o.id === updated.id ? updated : o)),
+      orders: withChangedOrder(old.orders, updated),
     }));
   };
 
@@ -231,11 +234,11 @@ export default function OrdersPage() {
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
       <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} timeMode={data.settings.time_mode} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
       {/* MEH-4432: placement A (Sapir 08/12), after the setup cards. It reads
           its list only once «הגדרות» is open, so the orders page load and
           the specs that stub it gain no request. */}
-      <OrderDestinationsCard active={tabs.section === "settings"} />
+      <OrderDestinationsCard active={tabs.section === "settings"} groups={orderGroups({ windows: data.windows, points: data.pickupPoints, ships: data.settings.shipping_enabled })} />
     </>
   );
 
@@ -258,23 +261,19 @@ export default function OrdersPage() {
             pills that competed with the tab pills below. */}
         {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
         {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
-        <Link
+        <ToolGuideLink
           href="/producer/dashboard/orders/preview"
-          data-testid="orders-preview-link"
-          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
-        >
-          <Eye size={16} aria-hidden="true" />
-          {t("preview_link")}
-        </Link>
+          label={<><Eye size={16} aria-hidden="true" />{t("preview_link")}</>}
+          testId="orders-preview-link"
+          className="gap-1.5"
+        />
         {/* MEH-3981: how ordering works, in plain words (/join/orders). */}
-        <Link
+        <ToolGuideLink
           href={ORDERS_GUIDE_PATH}
-          data-testid="orders-guide-link"
-          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-action-primary hover:underline underline-offset-4 focus-ring rounded-sm"
-        >
-          <Question size={16} aria-hidden="true" />
-          {tGuide("guide_link")}
-        </Link>
+          label={<><Question size={16} aria-hidden="true" />{tGuide("guide_link")}</>}
+          testId="orders-guide-link"
+          className="gap-1.5"
+        />
         </div>}
       </div>
       {/* MEH-3816 (design sweep #27): the owner's two alert switches live in
@@ -338,7 +337,7 @@ export default function OrdersPage() {
               {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
               <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
               {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
-              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} bare={noOrders} />
+              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} bare={noOrders} canPractice={setUp && !staffOf} />
               {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's.
                   Selling only group buys or bags: the orders file alone. */}
               {!staffOf && <OrderMonthCard filesOnly={!setUp && noOrders} />}

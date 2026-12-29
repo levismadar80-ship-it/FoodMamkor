@@ -16,6 +16,7 @@ import { detailToMessage } from "@/lib/errors";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
+import { validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
 import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/contact-topics";
@@ -28,6 +29,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -91,7 +93,7 @@ export default function ContactClient() {
     const errs = {};
     if (!form.name.trim()) errs.name = tField("required");
     if (!form.email.trim()) errs.email = tField("required");
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = tField("email_invalid");
+    else if (!validateEmail(form.email)) errs.email = tField("email_invalid");
     if (!form.message.trim()) errs.message = tField("required");
     return errs;
   };
@@ -200,6 +202,7 @@ export default function ContactClient() {
           </div>
 
           <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
+            <RequiredNote />
             {/* MEH-1145 Wave E2: plain labeled fields → ui/Input (canon 44px
                 boxed recipe; value/onChange/required pass through unchanged). */}
             <Input

@@ -143,7 +143,9 @@ export function StarRow({ value, size = 16, ariaLabel }) {
             style={{ width: size, height: size }}
             aria-hidden="true"
           >
-            <Star size={size} weight="regular" color={COLOR.border} />
+            {/* A partly filled star keeps a gold outline all round: with the pale
+                one its empty side vanished and the star looked cut off. */}
+            <Star size={size} weight="regular" color={fill > 0 ? COLOR.accent : COLOR.border} />
             {fill > 0 && (
               <span
                 className="absolute inset-y-0 start-0 overflow-hidden"
@@ -889,8 +891,7 @@ export default function ReviewsSection({
             // Centered CTA — justify-center is the direction-neutral horizontal-
             // center idiom (no physical props). Replaces the MEH-877 carousel.
             // One way only — no "show less" (MEH-1387 anti-pattern).
-            // MEH-2592: a full-width button, like Airbnb's «הצגת כל הביקורות».
-            // MEH-3052: the shared ShowMore (block) — one look site-wide.
+            // MEH-3052: the shared ShowMore — one look site-wide.
             <div className="mt-4">
               <ShowMore onClick={handleShowAll} busy={loading} label={t("show_all", { count: total })} />
             </div>

@@ -28,7 +28,7 @@ export const CLAIM_NAMESPACES = [
   "about", "about_badges", "about_business", "about_why_local", "accessibility",
   "badges", "business_features", "categories_page", "category_pages", "diet_pages",
   "directory", "group_buys_guide", "guides", "help", "holiday_pages", "home", "join",
-  "join_types", "kashrut", "mcp_docs", "orders_guide", "presence_check", "pricing",
+  "join_types", "kashrut", "listing_questions", "long_wait", "mcp_docs", "orders_guide", "presence_check", "pricing",
   "process", "recommend", "region_only_pages", "region_pages", "rescue_guide",
   "season_page", "seo", "shopper_faq", "whats_this",
 ];
@@ -66,7 +66,7 @@ export const OUTSIDE_SCOPE = {
     "hub_alert_hint", "empty_pages", "account_deleted", "order_status",
     "order_again", "product_price", "my_orders", "prepay", "order_repeat",
     "hub_faq", "time_of_day", "oauth_authorize", "dish_choice", "cart",
-    "choice_disclosure",
+    "choice_disclosure", "punch_card",
   ],
   "the public business page: its badge lines and notices do make claims, and are not covered yet": [
     "producer",
@@ -91,7 +91,7 @@ function claimKeys(messages) {
 const valueAt = (key) => key.split(".").reduce((o, k) => o?.[k], he);
 const sha12 = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 12);
 
-const UNBACKED_MAX = 1514;
+const UNBACKED_MAX = 1446;
 
 function readUnbacked() {
   const file = path.join(__dirname, "site-claims", "unbacked.txt");

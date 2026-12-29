@@ -108,6 +108,8 @@ env:WHATSAPP_COMMUNITY_INVITE_URL	none	a link shown on the site, nothing sent
 env:WHATSAPP_PHONE_NUMBER_ID	meta	WhatsApp Cloud API
 env:WHATSAPP_VERIFY_TOKEN	meta	WhatsApp webhook
 host:accounts.google.com	google	Google sign-in
+host:antigravity.google	ai_clients	an AI assistant the user connects (OAuth redirect)
+host:antigravity.google.com	ai_clients	an AI assistant the user connects (OAuth redirect)
 host:api.indexnow.org	none	tells search engines a public page changed; public URLs only
 host:api.pwnedpasswords.com	hibp	leaked-password check, 5-character hash prefix
 host:api.resend.com	resend	sending email
@@ -247,3 +249,4 @@ pip:uvicorn	none	server
 pip:webauthn	none	passkeys, checked on our server
 host:calendar.google.com	none	opens Google Calendar's «add by URL» page with the owner's own feed link; nothing personal is in that link (MEH-3962)
 host:challenges.cloudflare.com	cloudflare	the robot check on public forms (Turnstile)
+host:internal.invalid	none	a base that never resolves, for reading a path in the browser (lib/safe-redirect.js); no request is sent

@@ -10,11 +10,18 @@ after a WhatsApp code to the phone already on the draft, so a forwarded /v/
 link is not enough. A /c/ code claims as before.
 """
 
+import threading
+from datetime import timedelta
+
 import pytest
 
 from conftest import auth_header, make_producer, make_user
+from app.database import SessionLocal
 from app.models import Producer, User
+from app.models.models import PhoneOtpToken
+from app.models.share_links import ShareLink
 from app.services import share_links
+from app.utils.clock import utc_now
 
 CLAIM = "/producer-claim"
 PREVIEW = "/producer-claim/preview"
@@ -197,9 +204,15 @@ def test_an_unknown_code_or_a_jwt_shape_gets_the_same_404(client, db, token):
     assert client.post(PREVIEW, json={"token": token}).status_code == 404
 
 
-def test_new_link_request_with_a_preview_code_tells_nobody(client, db, monkeypatch):
-    # Unchanged by MEH-4370: the «send me a new link» route reads claim codes
-    # only, so a preview code notifies no admin.
+@pytest.mark.parametrize(
+    "days_ago, claimed, told", [(1, False, 1), (400, False, 0), (1, True, 0)]
+)
+def test_new_link_request_from_a_lapsed_preview_tells_the_admin(  # noqa: PLR0913
+    client, db, monkeypatch, days_ago, claimed, told
+):
+    """MEH-4467: this test used to expect that nobody is told, while the page
+    answers «קישור חדש בדרך למייל». Not for a page that has an owner, nor for a
+    link that lapsed long ago."""
     sent = []
     monkeypatch.setattr(
         "app.routers.producer_claim.notify_admin_claim_link_requested",
@@ -208,10 +221,14 @@ def test_new_link_request_with_a_preview_code_tells_nobody(client, db, monkeypat
     admin = make_user(db, role="admin")
     p = _draft(db)
     code = _preview_code(client, admin, p.id)
+    db.query(ShareLink).update({"expires_at": utc_now() - timedelta(days=days_ago)})
+    if claimed:
+        make_user(db, email="has-4467@example.com").producer_id = p.id
+    db.commit()
     r = client.post("/producer-claim/new-link-request", json={"token": code})
     assert r.status_code == 200, r.text
     assert r.json() == {"ok": True}
-    assert sent == []
+    assert len(sent) == told
 
 
 # --- The WhatsApp code (Sapir 06/12/2026, «כן, קוד בחיבור») -----------------
@@ -308,6 +325,41 @@ def test_five_codes_a_day_per_draft_across_accounts(client, db, monkeypatch):
     # 409, not 429: the page's own state, and errorMessage shows a 409's words.
     assert r.status_code == 409, r.text
     assert r.json()["detail"]["code"] == "claim_phone_code_daily_cap"
+
+
+def test_the_daily_cap_counts_codes_sent_at_the_same_moment(client, db, monkeypatch):
+    """The request waits for one that holds the business, then counts its code."""
+    monkeypatch.setattr("app.routers.producer_claim.CODES_PER_DAY", 1)
+    p = _draft(db)
+    code = _preview_code(client, make_user(db, role="admin"), p.id)
+    headers = auth_header(make_user(db, email="same-4370@example.com"))
+    producer_id, phone = p.id, p.phone
+    db.commit()
+    answers = []
+    first = SessionLocal()
+    try:
+        first.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
+        second = threading.Thread(
+            target=lambda: answers.append(
+                client.post(PHONE_CODE, json={"token": code}, headers=headers)
+            )
+        )
+        second.start()
+        second.join(timeout=1)
+        assert not answers, "it did not wait for the row"
+        first.add(
+            PhoneOtpToken(
+                producer_id=producer_id,
+                phone=phone,
+                code_hash="x" * 64,
+                expires_at=utc_now() + timedelta(minutes=10),
+            )
+        )
+        first.commit()
+    finally:
+        first.close()
+    second.join(timeout=20)
+    assert answers[0].status_code == 409, answers[0].text
 
 
 def test_a_second_send_kills_the_first_code(client, db, monkeypatch):

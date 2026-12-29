@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { readList } from "./_list-read";
 
 /**
  * MEH-1432 (MEH-1388 chunk 6 — closes the producer_locations epic): end-to-end
@@ -30,7 +31,7 @@ type Loc = {
 type Producer = { id: string | number; name?: string; locations?: Loc[] };
 
 async function fetchProducers(page: import("@playwright/test").Page): Promise<Producer[]> {
-  const res = await page.request.get("/api/producers");
+  const res = await readList(page.request, "/api/producers");
   expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
   const body = await res.json();
   expect(Array.isArray(body), "GET /producers must return an array").toBe(true);
@@ -257,18 +258,18 @@ async function clickCentremostCluster(
     (els, { c, box }) => {
       let hit: { x: number; y: number } | null = null;
       let bestDistance = Number.POSITIVE_INFINITY;
-      els.forEach((el) => {
+      for (const el of els) {
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0) return;
+        if (r.width === 0 || r.height === 0) continue;
         const x = r.x + r.width / 2;
         const y = r.y + r.height / 2;
-        if (x < box.x || x > box.x + box.width || y < box.y || y > box.y + box.height) return;
+        if (x < box.x || x > box.x + box.width || y < box.y || y > box.y + box.height) continue;
         const d = Math.hypot(x - c.x, y - c.y);
         if (d < bestDistance) {
           bestDistance = d;
           hit = { x, y };
         }
-      });
+      }
       return hit;
     },
     { c: centre, box: mapBox },

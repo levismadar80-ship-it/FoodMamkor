@@ -31,6 +31,7 @@ vi.mock("next-intl", () => {
   };
   return {
     useLocale: () => "he",
+    useMessages: () => ({}),
     useTranslations: (ns) => {
       if (!cache.has(ns)) cache.set(ns, make(ns));
       return cache.get(ns);
@@ -261,6 +262,7 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
       "/producer/dashboard/rescue", "/producer/dashboard/reviews", "/producer/dashboard/recipes",
       "/producer/dashboard/share",
       "/producer/dashboard/offer", // MEH-3785
+      "/producer/dashboard/punch-card",
     ]));
     for (const spoke of spokes) {
       NAV.pathname = spoke;

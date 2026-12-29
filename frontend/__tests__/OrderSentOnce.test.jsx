@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
+import en from "@/messages/en.json";
 import he from "@/messages/he.json";
 
 const { push, auth } = vi.hoisted(() => ({
@@ -151,6 +152,42 @@ describe("an order whose answer got lost", () => {
   });
 });
 
+describe("the site she orders on", () => {
+  // Her order emails come in this language, so a form that forgets to say it sends Hebrew ones.
+  const forms = {
+    "/product-orders": () => <OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={{ [BREAD]: 1 }} onClose={() => {}} />,
+    "/product-orders/custom": () => (
+      <CustomRequestSheet
+        producer={{ id: PRODUCER, name: "Bakery" }}
+        leadDays={2}
+        ways={["pickup"]}
+        // eslint-disable-next-line no-restricted-syntax -- a test body, never painted by the server
+        draft={{ day: addDays(israelToday(), 5), guests: "10", text: "Birthday cake", fulfilment: "pickup" }}
+        onClose={() => {}}
+      />
+    ),
+  };
+
+  it.each([
+    ["/product-orders", "en", { params: { locale: "en" } }],
+    ["/product-orders", "he", {}],
+    ["/product-orders/custom", "en", { params: { locale: "en" } }],
+    ["/product-orders/custom", "he", {}],
+  ])("%s on /%s is sent with %j", async (form, locale, options) => {
+    answers = [SENT];
+    render(
+      <NextIntlClientProvider locale={locale} messages={locale === "en" ? en : he} timeZone="Asia/Jerusalem">
+        {forms[form]()}
+      </NextIntlClientProvider>,
+    );
+    if (form === "/product-orders") await send();
+    else fireEvent.submit(screen.getByTestId("custom-request-sheet"));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const orders = vi.mocked(api.post).mock.calls.filter(([to]) => to === form);
+    expect(orders.map(([, , sentWith]) => sentWith)).toEqual([options]);
+  });
+});
+
 describe("sendOnce", () => {
   const body = { producer_id: PRODUCER, phone: "0501234567", customer_name: "דנה", code: "111111", items: [{ product_id: "a", qty: 1 }, { product_id: "b", qty: 2 }] };
   const fails = (status) => Object.assign(new Error("x"), status ? { response: { status } } : {});
@@ -172,6 +209,11 @@ describe("sendOnce", () => {
     expect(await keyOf({ phone: "+972 50-123-4567" })).toBe(first);
     expect(await keyOf({ items: body.items.toReversed() })).toBe(first);
     expect(await keyOf({ customer_name: "רות" })).not.toBe(first);
+  });
+
+  it("matches the same order after its price changed, so a lost answer is still found (MEH-3216)", async () => {
+    const first = await keyOf({ expected_total_agorot: 5600 });
+    expect(await keyOf({ expected_total_agorot: 8000 })).toBe(first);
   });
 
   it("sends from a browser without Array.toSorted (Chrome before 110, Firefox before 115)", async () => {

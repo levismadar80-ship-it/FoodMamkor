@@ -13,9 +13,10 @@ NOT_WRITABLE with a reason, or in the frozen list of 14/12, which only
 shrinks. Read as data (MEH-3531): the lists are configuration.
 """
 
-from app.schemas.catalog import ProductUpdate
+from app.schemas.catalog import ProductCreate, ProductUpdate
 from app.schemas.producer import ProducerUpdate
 from app.services.mcp_owner_page_writes import PAGE_FIELDS, PRODUCT_FIELDS
+from app.services.mcp_owner_product_setup import _SETTING_FIELDS
 from app.services.mcp_owner_profile import PROFILE_FIELDS
 
 # Fields decided against for the assistant, with the reason. A decision moves
@@ -23,7 +24,20 @@ from app.services.mcp_owner_profile import PROFILE_FIELDS
 # PRODUCT_FIELDS); a new dashboard field goes straight to one of those.
 _SEEN = "MEH-3625: what a form was opened with, not a detail of the record"
 PAGE_NOT_WRITABLE: dict[str, str] = {"seen": _SEEN}
-PRODUCT_NOT_WRITABLE: dict[str, str] = {"seen": _SEEN}
+_CLAIM = "a health claim to the customer; the owner ticks it herself in the dashboard"
+PRODUCT_NOT_WRITABLE: dict[str, str] = {
+    "seen": _SEEN,
+    "is_gluten_free": _CLAIM,
+    "is_lactose_free": _CLAIM,
+    "is_no_added_sugar": _CLAIM,
+    "is_low_carb": _CLAIM,
+    "packaging_supervisor": "kashrut: only from the stamp she photographs, checked by the admin",
+    "packaging_stamp_url": "kashrut: only from the stamp she photographs, checked by the admin",
+    "image_url": "photos stay in the dashboard (Sapir 13/12/2026)",
+    "cost_materials_agorot": "her private cost sheet; the dashboard's calculator fills it",
+    "cost_labour_agorot": "her private cost sheet; the dashboard's calculator fills it",
+    "price_range": "legacy text, being removed (MEH-2064); price_min_ils replaces it",
+}
 
 # The schema fields the assistant could not write on 14/12/2026 and that
 # nobody had decided for. Remove names as decisions land; never add one.
@@ -90,25 +104,8 @@ PAGE_UNDECIDED = frozenset(
         "whatsapp_group",
     }
 )
-PRODUCT_UNDECIDED = frozenset(
-    {
-        "available_weekdays",
-        "cost_labour_agorot",
-        "cost_materials_agorot",
-        "gluten_detail",
-        "image_url",
-        "is_gluten_free",
-        "is_lactose_free",
-        "is_low_carb",
-        "is_no_added_sugar",
-        "is_vegan",
-        "is_vegetarian",
-        "nuts_detail",
-        "packaging_stamp_url",
-        "packaging_supervisor",
-        "price_range",
-    }
-)
+# Empty since 27/12/2026: every product field is decided. Never add one.
+PRODUCT_UNDECIDED: frozenset[str] = frozenset()
 
 
 def _check(schema_fields, writable, not_writable, undecided, what):
@@ -146,8 +143,9 @@ def test_every_page_field_the_dashboard_saves_is_decided_for_the_assistant():
 
 def test_every_product_field_the_dashboard_saves_is_decided_for_the_assistant():
     _check(
-        set(ProductUpdate.model_fields),
-        set(PRODUCT_FIELDS.values()),
+        set(ProductUpdate.model_fields) | set(ProductCreate.model_fields),
+        # The sale days are saved by update_product_settings.
+        set(PRODUCT_FIELDS.values()) | set(_SETTING_FIELDS.values()),
         PRODUCT_NOT_WRITABLE,
         PRODUCT_UNDECIDED,
         "Product",
@@ -158,4 +156,4 @@ def test_the_frozen_lists_only_shrink():
     # The sizes on 14/12/2026; 23/12: the profile tool's fields count as
     # writable, so they left the page list. Lower them as decisions land; never raise.
     assert len(PAGE_UNDECIDED) <= 59
-    assert len(PRODUCT_UNDECIDED) <= 15
+    assert not PRODUCT_UNDECIDED

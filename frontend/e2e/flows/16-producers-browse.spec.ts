@@ -43,12 +43,26 @@ test.describe("Producers directory", () => {
 
 test("Hebrew mobile: no results explains the state and clears the search", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  const query = "איןתוצאותלשאילתתבדיקהבלעדיתארוכהמאוד";
+  // The empty answer is given here, not searched for: the real search also asks
+  // Google what the words mean, so whether it finds something changes from day
+  // to day (29/12: six businesses for random letters when the quota was used
+  // up). That nothing is found for gibberish is pinned in
+  // tests/test_meh4369_semantic_search.py. This test is about the screen.
+  const query = "קךגחכךלחגכטצפזקסטגחצרכזפטקגצחסכרטזפק";
+  const answered: (string | null)[] = [];
+  await page.route(/\/producers\?/, (route) => {
+    const asked = new URL(route.request().url()).searchParams;
+    // Only the list: not the page itself, nor Next's own data for a page.
+    if (route.request().resourceType() === "document" || asked.has("_rsc") || !asked.has("q")) return route.fallback();
+    answered.push(asked.get("q"));
+    return route.fulfill({ json: [], headers: { "x-total-count": "0", "access-control-expose-headers": "x-total-count" } });
+  });
   await page.goto(`/producers?q=${encodeURIComponent(query)}`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const empty = page.getByTestId("producers-filter-empty");
   await expect(empty.getByRole("status").getByRole("heading")).toContainText(query);
-  const recover = empty.getByRole("button", { name: "ניקוי הכול והצגת כל בתי העסק" });
+  expect(answered, "the empty answer came from this test").toContain(query);
+  const recover = empty.getByRole("button", { name: "ניקוי הכול" });
   await expect(recover).toBeEnabled();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await recover.focus();
@@ -80,6 +94,8 @@ test("Hebrew mobile: heart ink stays visible and logistics do not float", async 
     divider: getComputedStyle(box).borderTopWidth,
   }));
   expect(gap.clearance).toBeLessThanOrEqual(10);
-  // Sapir 15/12: the flat white card has no rule above the logistics.
-  expect(gap.divider).toBe("0px");
+  // One thin line above the logistics: the short card Sapir picked 26/12, in
+  // place of the 15/12 card with no line (docs/DESIGN.md «Fact lines»; the
+  // same 1px is pinned on the home grid, manual/home-03).
+  expect(gap.divider).toBe("1px");
 });

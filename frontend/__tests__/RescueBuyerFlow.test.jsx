@@ -81,6 +81,7 @@ let authUser = null;
 
 vi.mock("@/lib/auth-context", () => ({
   useOptionalAuth: () => ({ user: authUser }),
+  useAuth: () => ({ user: null, loading: false }), // the heart of the row
 }));
 
 vi.mock("@/lib/rescue", async (importOriginal) => {
@@ -160,6 +161,7 @@ function order(over = {}) {
 
 let RescueSection;
 let RescueList;
+let TopBar;
 let RescueHomeModule;
 let RescueConfirmation;
 
@@ -173,6 +175,7 @@ beforeEach(async () => {
   fetchOffers.mockResolvedValue([offer()]);
   ({ default: RescueSection } = await import("@/components/rescue/RescueSection"));
   ({ default: RescueList } = await import("@/components/rescue/RescueList"));
+  ({ TopBar } = await import("./helpers/top-bar")); // the same module registry as the page
   ({ default: RescueHomeModule } = await import("@/components/rescue/RescueHomeModule"));
   ({ default: RescueConfirmation } = await import("@/components/rescue/RescueConfirmation"));
 });
@@ -235,23 +238,12 @@ describe("the list — 0 / 1 / many", () => {
     expect(screen.queryByTestId("rescue-list-loading")).toBeNull();
   });
 
-  it("1 bag uses the singular count, not '1 בתי עסק'", async () => {
-    fetchOffers.mockResolvedValue([offer()]);
+  // 27/12/2026: no «4 סלים» line under the list; the other three tabs have none.
+  it.each([[1], [2], [4]])("%i bags: one row each, each with the business's heart", async (n) => {
+    fetchOffers.mockResolvedValue(Array.from({ length: n }, (_, i) => offer({ id: `bag-${i}` })));
     render(<RescueList />);
-    const count = await screen.findByTestId("rescue-list-count");
-    expect(count.textContent).toBe("סל אחד");
-  });
-
-  it("2 bags use the Hebrew DUAL, which en.json has no branch for", async () => {
-    fetchOffers.mockResolvedValue([offer({ id: "a" }), offer({ id: "b" })]);
-    render(<RescueList />);
-    expect((await screen.findByTestId("rescue-list-count")).textContent).toBe("שני סלים");
-  });
-
-  it("many bags use the plural with the number", async () => {
-    fetchOffers.mockResolvedValue(["a", "b", "c", "d"].map((id) => offer({ id })));
-    render(<RescueList />);
-    expect((await screen.findByTestId("rescue-list-count")).textContent).toBe("4 סלים");
+    expect(await screen.findAllByTestId("rescue-bag-row")).toHaveLength(n);
+    expect(screen.getAllByTestId("card-heart")).toHaveLength(n);
   });
 
   it("a failed fetch is not an empty list — different copy", async () => {
@@ -291,13 +283,12 @@ describe("the home module — only when the town has bags", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("1 bag: heading names the town, link says «לכל הסלים», no town field, no count line", async () => {
+  it("1 bag: heading names the town, link says «לכל הסלים», no town field", async () => {
     render(<RescueHomeModule city="חיפה" />);
     expect((await screen.findByTestId("rescue-home-module")).textContent).toContain("טוב שנשאר בחיפה");
     expect(screen.getByTestId("rescue-home-all").textContent).toBe(lookup("rescue.home.all"));
     expect(screen.getAllByTestId("rescue-bag-row")).toHaveLength(1);
     expect(screen.queryByTestId("city-input")).toBeNull();
-    expect(screen.queryByTestId("rescue-list-count")).toBeNull();
   });
 
   it("many bags: three rows, and the link counts all of them", async () => {
@@ -322,15 +313,15 @@ describe("the home module — only when the town has bags", () => {
 });
 
 describe("the full list — the town arrives late (staging 5/11)", () => {
-  it("the field follows the town, and the town-less answer cannot overwrite it", async () => {
+  it("the city button follows the town, and the town-less answer cannot overwrite it", async () => {
     let releaseTownless;
     fetchOffers
       .mockImplementationOnce(() => new Promise((r) => { releaseTownless = r; }))
       .mockResolvedValueOnce([]);
-    const { rerender } = render(<RescueList initialCity="" />);
-    rerender(<RescueList initialCity="תל אביב-יפו" />);
+    const { rerender } = render(<><TopBar route="/rescue" /><RescueList initialCity="" /></>);
+    rerender(<><TopBar route="/rescue" /><RescueList initialCity="תל אביב-יפו" /></>);
     expect((await screen.findByTestId("rescue-list-empty")).textContent).toContain("תל אביב-יפו");
-    expect(screen.getByTestId("city-input").value).toBe("תל אביב-יפו");
+    expect(await screen.findByTestId("header-bar-location")).toHaveTextContent("תל אביב-יפו");
     releaseTownless([offer()]);
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId("rescue-bag-row")).toBeNull();
@@ -667,7 +658,7 @@ describe("the review", () => {
     expect(submit.disabled).toBe(false);
     fireEvent.click(submit);
     await waitFor(() =>
-      expect(submitReview).toHaveBeenCalledWith("ord1", { rating: 4, contents_tags: ["bread"] }),
+      expect(submitReview).toHaveBeenCalledWith("ord1", { rating: 4, contents_tags: ["bread"], public: false }),
     );
   });
 

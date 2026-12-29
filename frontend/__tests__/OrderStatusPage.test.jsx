@@ -27,6 +27,12 @@ const ID = "0a000000-0000-4000-8000-00000000000a";
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const TOKEN = "t".repeat(43);
 
+/** Whether the second test id comes after the first in the page. */
+function followsInPage(first, second) {
+  const at = screen.getByTestId(first).compareDocumentPosition(screen.getByTestId(second));
+  return Boolean(at & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
 function order(over = {}) {
   return {
     id: ID,
@@ -200,6 +206,20 @@ describe("what each status shows", () => {
     expect(screen.getByTestId("order-headline").textContent).toBe("ההזמנה אושרה");
   });
 
+  // MEH-4035: the business gave a later hour.
+  it("a late order says the new hour and the one before it, only until it is ready", () => {
+    const late = { handover_start: "2030-01-07T08:30:00Z", handover_end: "2030-01-07T09:30:00Z", late_from: { start: "2030-01-07T08:00:00Z", end: "2030-01-07T09:00:00Z" } };
+    let view = show(order({ status: "confirmed", ...late }));
+    const text = screen.getByTestId("order-late").textContent.replace(/[\u2060\u2066\u2069]/g, "");
+    expect(text).toBe("בית העסק מתעכב. השעה החדשה: 10:30–11:30, במקום 10:00–11:00.השעה לא מתאימה? אפשר לפנות לבית העסק.");
+    view.unmount();
+    view = show(order({ status: "ready", ...late }));
+    expect(screen.queryByTestId("order-late")).toBeNull();
+    view.unmount();
+    show(order({ status: "confirmed" }));
+    expect(screen.queryByTestId("order-late")).toBeNull();
+  });
+
   it("confirmed pickup: when and where, the code with its line, what to pay", () => {
     show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", final_total_agorot: 5600 }));
     const when = screen.getByTestId("order-when").textContent;
@@ -210,6 +230,51 @@ describe("what each status shows", () => {
     expect(screen.getByTestId("order-code").textContent).toContain("4821");
     expect(screen.getByText("את הקוד אומרים לבית העסק באיסוף")).toBeTruthy();
     expect(screen.getByText("לתשלום לבית העסק: 56 ₪")).toBeTruthy();
+  });
+
+  // MEH-3593: the place's «הוראות איסוף», under the line that names the place,
+  // so a buyer without an account (WhatsApp only) reads them too.
+  it("confirmed pickup: the pickup instructions under the address line", () => {
+    show(order({ status: "confirmed", pickup_code: "4821", pickup_address: "הרצל 12, רחובות", pickup_note: "נכנסים מהכניסה האחורית" }));
+    expect(screen.getByTestId("order-pickup-note").textContent.replace(/[\u2066-\u2069]/g, "")).toBe("הוראות איסוף: נכנסים מהכניסה האחורית");
+    expect(followsInPage("order-when", "order-pickup-note")).toBe(true);
+    expect(followsInPage("order-pickup-note", "order-add-to-calendar")).toBe(true);
+  });
+
+  it.each([
+    ["no note (or an approximate place, which the API sends none for)", { status: "confirmed", pickup_address: "רחובות", pickup_note: null }],
+    ["a delivery", { status: "confirmed", fulfilment: "delivery", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+    ["a pickup whose address line is empty", { status: "confirmed", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+    ["a pending order", { status: "pending", pickup_address: null, pickup_note: "נכנסים מהכניסה האחורית" }],
+  ])("no pickup instructions for %s", (_name, over) => {
+    show(order(over));
+    expect(screen.queryByTestId("order-pickup-note")).toBeNull();
+  });
+
+  // MEH-3593: the reminder to check the order at the hand-over.
+  it.each([
+    ["a pickup that is ready", { status: "ready" }, he.order_status.check_pickup],
+    ["a delivery the business approved", { status: "confirmed", fulfilment: "delivery" }, he.order_status.check_delivery],
+    ["a parcel the business approved", { status: "confirmed", fulfilment: "shipping" }, he.order_status.check_delivery],
+  ])("%s: the reminder to check the order", (_name, over, text) => {
+    show(order({ pickup_code: "4821", ...over }));
+    expect(screen.getByTestId("order-check").textContent).toBe(text);
+  });
+
+  it("the reminder to check the order stands under the pickup code", () => {
+    show(order({ status: "ready", pickup_code: "4821" }));
+    expect(followsInPage("order-code", "order-check")).toBe(true);
+  });
+
+  it.each([
+    ["a pickup not ready yet", { status: "confirmed" }],
+    ["a pickup the buyer can't come to", { status: "ready", cant_come: true }],
+    ["an order whose time passed, when the page asks if it arrived", { status: "ready", answer_options: ["received", "not_received"] }],
+    ["a pending delivery", { status: "pending", fulfilment: "delivery" }],
+    ["an order already handed over", { status: "handed" }],
+  ])("no reminder to check the order for %s", (_name, over) => {
+    show(order(over));
+    expect(screen.queryByTestId("order-check")).toBeNull();
   });
 
   // MEH-4199: the server sends the link only while the order is owed for at
@@ -441,7 +506,7 @@ describe("the page around it", () => {
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(notFound).not.toHaveBeenCalled();
     const box = screen.getByTestId("order-link-inactive");
-    expect(box.textContent).toContain("הקישור להזמנה הזאת כבר לא פעיל.");
+    expect(box.textContent).toContain("הקישור הזה כבר לא פעיל.");
     expect(within(box).getByRole("link")).toHaveAttribute("href", "/my-orders");
   });
 
@@ -487,13 +552,13 @@ describe("the business photo", () => {
     // The business is named beside it, so the photo is decorative.
     expect(img.getAttribute("alt")).toBe("");
     expect(container.querySelector("[data-testid='order-headline']").textContent).toBe("ההזמנה אושרה");
-    expect(screen.getByTestId("order-business-name").textContent).toBe("\u2068המאפייה של רותי\u2069");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
   it("names the business once, under the headline, in every status", () => {
     show(order({ status: "cancelled", can_cancel: false, producer_image_url: PHOTO }));
     expect(screen.getByTestId("order-headline").textContent).not.toContain("המאפייה של רותי");
-    expect(screen.getByTestId("order-business-name").textContent).toBe("\u2068המאפייה של רותי\u2069");
+    expect(screen.getByTestId("order-business-name").textContent).toBe("המאפייה של רותי");
   });
 
   it("a cancelled order she may have paid for says whom to ask about the money", () => {
@@ -516,6 +581,25 @@ describe("a note on a dish (MEH-4073)", () => {
   it("the buyer sees her note under that dish", () => {
     show(order({ items: [{ name: "חלה", qty: 2, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }] }));
     expect(screen.getByTestId("order-line-note").textContent).toBe("הערה: ⁨בלי שומשום⁩");
+  });
+});
+
+describe("how to keep each dish, once handed (MEH-4866)", () => {
+  const dish = (name, storage_info) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, storage_info });
+  const rows = () => screen.queryAllByTestId("order-line-storage").map((n) => n.textContent);
+
+  it("0, 1 and many: only the lines whose business wrote it, each under its own dish", () => {
+    show(order({ status: "handed", can_cancel: false, items: [dish("חלה", null)] }));
+    expect(rows()).toEqual([]);
+    cleanup();
+    show(order({ status: "handed", can_cancel: false, items: [dish("חלה", "לשמור בהקפאה")] }));
+    expect(rows()).toEqual(["אחסון ותוקף: ⁨לשמור בהקפאה⁩"]);
+    cleanup();
+    show(order({ status: "handed", can_cancel: false, items: [dish("חלה", "בקירור, עד 3 ימים"), dish("עוגה", null), dish("כדורים", "לשמור בהקפאה")] }));
+    expect(rows()).toEqual(["אחסון ותוקף: ⁨בקירור, עד 3 ימים⁩", "אחסון ותוקף: ⁨לשמור בהקפאה⁩"]);
+    const items = within(screen.getByTestId("order-lines")).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[1]).queryByTestId("order-line-storage")).toBeNull();
   });
 });
 

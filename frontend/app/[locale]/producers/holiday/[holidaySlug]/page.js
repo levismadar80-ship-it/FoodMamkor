@@ -34,6 +34,7 @@ import { producerPath } from "@/lib/producer-path";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
+import { holidayOrderByLine, loadHolidayOrderBy } from "@/lib/holiday-order-by"; // MEH-4870
 import { landingMetadata } from "@/lib/landing-listing";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
 import { categoryHref } from "@/lib/region-pages";
@@ -140,7 +141,10 @@ export default async function HolidayLandingPage({ params }) {
   const today = israelToday();
   const day = nextHolidayDay(entry.key, today);
   // Events and group buys around the holiday; [] when none or the read fails.
-  const offers = day ? await loadHolidayOffers(day, today) : [];
+  // MEH-4870: when each business stops taking orders for it; {} on a failed read.
+  const [offers, orderBy] = day
+    ? await Promise.all([loadHolidayOffers(day, today), loadHolidayOrderBy(items, day)])
+    : [[], {}];
   const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "longYear") }) : "";
   const path = holidayPagePath(entry.slug);
   // MEH-4605: the category page when it exists AND shows them all (it lists
@@ -164,7 +168,7 @@ export default async function HolidayLandingPage({ params }) {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="holiday-page">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12" data-testid="holiday-page">
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       )}
@@ -185,7 +189,12 @@ export default async function HolidayLandingPage({ params }) {
           <BusinessListHeading />
           <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((p) => (
-              <ProducerCard key={p.id} producer={p} referrer="holiday-landing" />
+              <ProducerCard
+                key={p.id}
+                producer={p}
+                referrer="holiday-landing"
+                orderByLine={holidayOrderByLine(orderBy[p.id], locale, tP)}
+              />
             ))}
           </div>
         </>

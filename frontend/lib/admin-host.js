@@ -12,6 +12,7 @@
 import { hostOf, MAIN_ORIGIN } from "./business-host";
 import { isOwnerPreview } from "./owner-preview";
 import { MARKET, siteHost } from "./site-region";
+import { splitLocale } from "../i18n/languages.js";
 
 const ADMIN_HOST = siteHost("admin");
 const ADMIN_ORIGIN = `https://${ADMIN_HOST}`;
@@ -26,9 +27,9 @@ export const ADMIN_MOVED = false;
 
 // What the admin host serves besides /admin: the sign-in screens it needs.
 const SIGN_IN_PATHS = new Set(["/login", "/forgot-password", "/reset-password"]);
-// A pending workshop or group buy opens only with the admin's own token, which
+// A pending workshop or group buy, or a hidden test business, opens only with the admin's own token, which
 // lives on this host (lib/owner-preview.js).
-const PREVIEW_PATH = /^\/(?:experiences|group-buys)\/[^/]+$/;
+const PREVIEW_PATH = /^\/(?:experiences|group-buys|producer)\/[^/]+$/;
 
 /** @param {string} path without a locale prefix */
 const isAdminPath = (path) => path === "/admin" || path.startsWith("/admin/");
@@ -43,13 +44,13 @@ const isAdminPath = (path) => path === "/admin" || path.startsWith("/admin/");
  */
 export function adminHostRoute(hostHeader, pathname, search, moved = ADMIN_MOVED) {
   const host = hostOf(hostHeader);
-  const path = pathname.replace(/^\/(?:he|en)(?=\/|$)/, "") || "/";
+  const path = splitLocale(pathname).bare;
   if (host !== ADMIN_HOST) {
     if (!moved || !MAIN_HOSTS.has(host) || !isAdminPath(path)) return null;
     return { redirect: `${ADMIN_ORIGIN}${pathname}${search}` };
   }
   if (path === "/") {
-    return { redirect: `${ADMIN_ORIGIN}${pathname.startsWith("/en") ? "/en" : ""}/admin` };
+    return { redirect: `${ADMIN_ORIGIN}${splitLocale(pathname).prefix}/admin` };
   }
   if (isAdminPath(path) || SIGN_IN_PATHS.has(path)) return { serve: true };
   if (PREVIEW_PATH.test(path) && isOwnerPreview(new URLSearchParams(search))) return { serve: true };

@@ -93,6 +93,8 @@ def make_queue(db: Any) -> dict[str, str]:
     _requests(db)
     draft = _draft(db, PUBLISH)
     draft.images = [PHOTO]
+    draft.has_physical_location = True
+    draft.by_arrangement = True  # MEH-4467: a page goes live only with this answer
     db.add(Product(producer_id=draft.id, name="לחם כפרי"))
     detach = _named(db, DETACH)
     invite = _named(db, INVITE)
@@ -113,6 +115,7 @@ def make_queue(db: Any) -> dict[str, str]:
             images=[PHOTO],
             phone_verified=True,
             has_physical_location=True,
+            by_arrangement=True,
             offers_delivery=False,
         )
     )

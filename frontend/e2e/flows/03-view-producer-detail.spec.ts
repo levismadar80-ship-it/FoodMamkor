@@ -84,16 +84,19 @@ test.describe("Producer detail", () => {
     // necessarily a crash.
     await assertDetailRendered(page, producer, href, pageErrors);
     await expect(page.locator("h1").first()).toBeVisible();
-    // The unified PrimaryContactButton, a standalone WhatsApp button, or
-    // «להזמנה» on a business that takes orders on the site (MEH-4001).
+    // The page's one way to act. A business that takes orders on the site has
+    // no contact button from md up: its products, with «הוספה», are right below
+    // (Sapir 28/12), and a phone gets the floating «להזמנה». The seed's ids are
+    // random, so whichever kind comes first is the one this test opens.
     // :visible filters out the md:hidden mobile CTA that appears first in DOM.
+    const contact = '[data-testid="primary-contact-button"]:visible, [data-testid="whatsapp-cta"]:visible';
+    const order =
+      '[data-testid="site-order-cta"]:visible, [data-testid="sticky-site-order-cta"]:visible, ' +
+      '[data-testid="order-add"]:visible';
+    const way = producer.takes_site_orders ? `${order}, ${contact}` : contact;
     await expect(
-      page
-        .locator(
-          '[data-testid="primary-contact-button"]:visible, [data-testid="whatsapp-cta"]:visible, ' +
-            '[data-testid="site-order-cta"]:visible',
-        )
-        .first(),
+      page.locator(way).first(),
+      producer.takes_site_orders ? "no way to order on the site" : "no contact button",
     ).toBeVisible();
   });
 });

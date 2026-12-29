@@ -13,6 +13,7 @@ import reactRuntime from "./eslint-rules/react-runtime.mjs";
 import oneOwner from "./eslint-rules/one-owner.mjs";
 import structural from "./eslint-rules/structural.mjs";
 import pageDirection from "./eslint-rules/page-direction.mjs";
+import languageTable from "./eslint-rules/language-table.mjs";
 import tsParser from "@typescript-eslint/parser";
 import testingLibrary from "eslint-plugin-testing-library";
 import vitestPlugin from "@vitest/eslint-plugin";
@@ -343,6 +344,13 @@ export default [
     rules: { "page-direction/no-pinned-rtl": "warn", "page-direction/arrow-follows-page": "warn" },
   },
 
+  // MEH-4467: the site's languages are one table (i18n/languages.js).
+  {
+    files: ["{app,components,lib,hooks}/**/*.{js,jsx,mjs,ts,tsx}"],
+    plugins: { "language-table": languageTable },
+    rules: { "language-table/no-two-languages": "warn" },
+  },
+
   // AST coverage supplements the legacy guards until coverage/exception parity is proven.
   {
     files: ["{app,components,lib,hooks}/**/*.{ts,tsx}"],
@@ -361,6 +369,7 @@ export default [
       "structural/chip-row-gate": "warn",
       "structural/saved-city-render": "warn",
       "structural/reduced-motion-scroll": "warn",
+      "structural/card-rail-owner": "warn",
     },
   },
 

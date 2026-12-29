@@ -99,6 +99,7 @@ vi.mock("next/image", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   MapPin: (props) => <svg {...props} />,
   Faders: (props) => <span {...props} />,
+  MapTrifold: (props) => <span {...props} />, // HeaderMapLink
   Sparkle: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
@@ -237,7 +238,7 @@ describe("Header", () => {
     // The page has not hydrated: both texts wait for globals.css, and a tap asks for the dialog.
     expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality").closest("[data-saved-city-off]")).not.toBeNull();
     // MEH-4467: under 360px the short word stands in for the full one.
-    expect(screen.getByText("home.location.choose_locality_short")).toHaveClass("min-[360px]:hidden");
+    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality_short")).toHaveClass("min-[360px]:hidden");
     rerender(<><Header /><PageToolbar /></>);
     expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^חיפה\?$/);
     fireEvent.click(screen.getByTestId("header-discovery-location"));
@@ -279,7 +280,7 @@ describe("Header", () => {
       expect(button("header-search-mobile")).not.toMatch(/\sdisabled=""/);
     });
 
-    it.each(["/help", "/producer/dashboard", "/admin/help", "/admin/copy"])("on %s, which has its own search, the header shows none and «/» goes to the page's field", (path) => {
+    it.each(["/help", "/admin/help", "/admin/copy"])("on %s, which has its own search, the header shows none and «/» goes to the page's field", (path) => {
       pathnameRef.current = path;
       render(<><Header /><main><input type="search" aria-label="חיפוש בשאלות" /></main></>);
       expect(screen.queryByTestId("header-search-mobile")).toBeNull();
@@ -300,6 +301,19 @@ describe("Header", () => {
       expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
       fireEvent.keyDown(document, { key: "/" });
       expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+    });
+
+    // MEH-4467: before the dashboard registers its search, the field already
+    // says the owner's words (desktop and phone), so the text does not change under her eyes.
+    it.each([
+      ["an owner", { role: "producer", producer_id: "p1" }, 2],
+      ["an organizer", { role: "producer", producer_id: "p1", producer_kind: "organizer" }, 0],
+      ["order staff", { role: "consumer", staff_of: "p1" }, 0],
+    ])("on a dashboard page, %s", (_n, user, count) => {
+      pathnameRef.current = "/producer/dashboard/insights";
+      userRef.current = user;
+      render(<Header />);
+      expect(screen.queryAllByRole("button", { name: "search.offer_scope.owner_label" })).toHaveLength(count);
     });
 
     it("off /producers, desktop and mobile search open the search sheet", async () => {
@@ -392,16 +406,17 @@ describe("Header", () => {
 
   describe("navigation (MEH-789/MEH-907 chrome)", () => {
     // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header is
-    // logo, search in the middle, and the account — no page links. «גלו»,
-    // «מפה» and «אודות» are on BottomNav (phone) and the Footer (desktop).
+    // logo, search in the middle, and the account — no page links. The phone
+    // has one, the map (HeaderMapLink, hidden from md up).
     it("renders no page links, only the logo, the search and the account (MEH-3080)", () => {
       render(<Header />);
-      for (const name of ["גלו", "מפה", "אודות"]) {
+      for (const name of ["גלו", "אודות"]) {
         expect(screen.queryAllByRole("link", { name })).toHaveLength(0);
       }
       const hrefs = screen.queryAllByRole("link").map((a) => a.getAttribute("href"));
       expect(hrefs).toContain("/");
-      expect(hrefs).not.toContain("/map");
+      expect(hrefs.filter((href) => href === "/map")).toHaveLength(1);
+      expect(screen.getByTestId("header-map")).toHaveClass("md:hidden");
       expect(hrefs).not.toContain("/about");
       expect(screen.getByTestId("header-search")).toBeInTheDocument();
     });
@@ -431,10 +446,9 @@ describe("Header", () => {
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
         expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
         expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
-        // Home draws its own bar (HomeHero); the owner's home has its
-        // own field (lib/page-search.js); every other page has one, 44px high.
+        // Home draws its own bar (HomeHero); every other page has one, 44px high.
         const phoneSearches = screen.queryAllByTestId("header-search-mobile");
-        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/producer/dashboard", "/admin"].includes(path) ? [] : [true]);
+        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/admin"].includes(path) ? [] : [true]);
       },
     );
 
@@ -543,7 +557,8 @@ describe("Header", () => {
       render(<Header />);
       const avatarBtn = screen.getByLabelText("תפריט של דנה");
       expect(avatarBtn).toBeInTheDocument();
-      expect(avatarBtn.textContent).toContain("ד");
+      // Decorative inside a control named for the person: the letter is drawn, not text.
+      expect(avatarBtn.innerHTML).toContain('data-initial="ד"');
     });
 
     it("keeps the dropdown closed by default", () => {
@@ -830,6 +845,15 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
       expect(screen.getByRole("banner")).not.toContainElement(sheet);
     },
   );
+
+  it("the map and the favourites, with no corner button, keep the assistant's button on a computer", () => {
+    for (const path of ["/map", "/favorites"]) {
+      pathnameRef.current = path;
+      const view = render(<Header />);
+      expect(screen.getByTestId("header-assistant"), path).not.toHaveClass("md:hidden");
+      view.unmount();
+    }
+  });
 
   it("the assistant's button is beside the search on a phone, and not in the owner's or admin's screens (MEH-4821)", () => {
     const { unmount } = render(<Header />);

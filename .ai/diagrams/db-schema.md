@@ -212,9 +212,21 @@ erDiagram
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
+        date available_from "26/12/2026: first pickup day it is sold (Israel), NULL = no bound"
+        date available_until "26/12/2026: last pickup day it is sold; past = off every public read; CHECK >= available_from"
+        smallint min_order_qty "27/12/2026: fewest units one order takes; NULL = no rule; CHECK 2..99, a whole number of steps"
+        smallint order_qty_step "27/12/2026: ordered in multiples of this; NULL = any number; CHECK 2..99"
+        uuid_array pairs_with "27/12/2026: up to 3 of the business own products offered beside it; NULL = none; no FK"
         boolean ships "MEH-4293: can go in a nationwide parcel, default false"
         int cost_materials_agorot "MEH-3962: unit cost, materials + packaging, owner-only, CHECK 0..1M (agorot)"
         int cost_labour_agorot "MEH-3962: unit cost, her own work, owner-only, CHECK 0..1M (agorot)"
+        int sale_price_agorot "sale price while sale_started_at..sale_ends_at, CHECK 0..1M (agorot); prior price = price_min (services/product_sale.py)"
+        timestamptz sale_started_at "nullable; when the running or last sale began"
+        timestamptz sale_ends_at "nullable; kept after the end: next sale waits 30 days"
+        timestamptz price_changed_at "nullable = unknown (read as updated_at); last change of the regular price"
+        smallint multi_buy_qty "«3 ב-100»: how many make a set, 2..20; NULL = no deal (services/product_multi_buy.py)"
+        int multi_buy_price_agorot "the set price, CHECK with multi_buy_qty, < qty × price_min"
+        jsonb qty_discounts "percent off from a quantity, up to 3 steps [min_qty, percent]; NULL = none, never with multi_buy_qty"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
         string external_id "MEH-4422: id in the source; unique with connection_id"
         string source_hash "MEH-4422: hash of the last synced values"
@@ -243,6 +255,12 @@ erDiagram
         smallint shipping_transit_days "MEH-4293: nullable, 1..14, shown to the buyer"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
+        smallint punch_card_needed "27/12/2026: 2..20 orders fill a card; NULL = never set"
+        string punch_card_reward "27/12/2026: the gift, <= 80 chars"
+        timestamp punch_card_started_at "27/12/2026: orders handed before it do not count"
+        jsonb punch_card_off_spans "27/12/2026: orders handed while it was off do not count"
+        jsonb punch_card_past_rewards "27/12/2026: a full card keeps the gift it was promised"
+        timestamp punch_card_stopped_at "27/12/2026: NULL while the card is on"
         timestamp created_at
         timestamp updated_at
     }
@@ -280,6 +298,8 @@ erDiagram
         uuid user_id FK "nullable, SET NULL; guest orders have none"
         string source "MEH-4200: site | owner (added by the business, born confirmed, no messages)"
         string via_app "MEH-2109: the AI app a buyer ordered through, NULL from the site"
+        string buyer_locale "MEH-4467: a language code (en), the site she ordered on; NULL reads as Hebrew"
+        int cancel_cutoff_hours "MEH-4900: the cancelling hours the order was sent with, NULL on older orders"
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"
@@ -295,7 +315,12 @@ erDiagram
         string inspiration_image_url "MEH-4390: nullable, the buyer's own upload"
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
+        timestamp late_from_start "MEH-4035: nullable, the first agreed hour once the business runs late"
         text note
+        string gift_recipient_name "MEH-4876: whom a gift is for, NULL = not a gift"
+        string gift_recipient_phone "MEH-4876: the phone to arrange the delivery on, never sent to"
+        string gift_message "MEH-4876: the greeting"
+        string runs_out "MEH-4875: replace|ask when a product runs out, NULL = take it off"
         int estimated_total_agorot
         int final_total_agorot "nullable until the business confirms"
         int delivery_fee_agorot
@@ -313,6 +338,8 @@ erDiagram
         timestamp arrival_cant_at "16/12: buyer tapped «לא מסתדר לי»"
         string buyer_answer "MEH-3180: came received not_received paid_more"
         timestamp buyer_answer_at "MEH-3180: when she wrote it"
+        timestamp thanked_at "MEH-4867: when the buyer sent a private thank-you"
+        timestamp punch_gift_at "27/12/2026: on the order that filled a punch card, when the gift was given"
         string status_token_hash "MEH-3263: sha256 of the buyer's token; partial UNIQUE"
         string idempotency_key "MEH-3263: client UUID per attempt; partial UNIQUE"
         string delivery_city "MEH-3263: canonical city, delivery only"
@@ -355,6 +382,7 @@ erDiagram
         string delivery_city "nullable"
         text delivery_address "nullable"
         text note "nullable"
+        string runs_out "MEH-4875: replace|ask, nullable"
         jsonb items "[{product_id, variant_id, qty}]"
         timestamp last_slot_start "the latest week made or skipped"
         smallint skipped_in_row "3 → stopped"
@@ -474,7 +502,7 @@ erDiagram
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
-        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready buyer_cant_come day_of change_accepted expired change_unanswered change_email no_show_email"
+        string kind "new_order business_reminder confirmed change_proposed closed buyer_cancelled day_before review_request received closed_email ready_email ready buyer_cant_come day_of change_accepted expired change_unanswered change_email no_show_email buyer_thanks"
         string channel "whatsapp email"
         string outcome "pending sent failed skipped"
         timestamp send_after "due time; moved to the end of Shabbat/chag for an observant business"
@@ -564,6 +592,7 @@ erDiagram
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
         int unit_materials_agorot "nullable, cost copied at order time (MEH-3962)"
         int unit_labour_agorot "nullable, cost copied at order time (MEH-3962)"
+        int discount_agorot "NOT NULL default 0: the «3 ב-100» saving on this line; line total = unit_price_agorot * qty - discount_agorot"
         jsonb options "nullable; picked add-ons copied at order time [{group, name, price_agorot, qty}] (MEH-4572)"
     }
 
@@ -925,8 +954,9 @@ erDiagram
     reports {
         uuid id PK
         uuid producer_id FK
-        uuid user_id FK "reporter"
+        uuid reporter_id FK "nullable — NULL = a visitor with no account (MEH-1266)"
         string reason
+        string category "nullable — food_safety | misleading | order | other (MEH-1266)"
         string status "open|resolved|dismissed (MEH-1266)"
         timestamp resolved_at "MEH-1266"
         uuid resolved_by FK "users, ON DELETE SET NULL (MEH-1266)"
@@ -1127,6 +1157,14 @@ erDiagram
         string email_hash "HMAC-SHA256 of the email, app secret"
         timestamp pickup_end "purged 30 days after"
         timestamp created_at
+    }
+
+    product_order_no_show_tombstones {
+        uuid id PK "MEH-4467 — no FK, no order"
+        string phone_hash "HMAC-SHA256 of the phone, app secret"
+        timestamp closed_at "purged 90 days after"
+        timestamp created_at
+        timestamp updated_at
     }
 
     retired_slugs {

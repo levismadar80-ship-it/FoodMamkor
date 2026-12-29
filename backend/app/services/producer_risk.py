@@ -32,7 +32,7 @@ import re
 import secrets
 from uuid import UUID
 
-from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
+from app.config import ai_fast_request_kwargs
 from app.database import SessionLocal
 from app.models import Producer
 from app.services.ai_client import build_client
@@ -41,8 +41,6 @@ from app.services.moderation_schemas import RISK_SCORE_SCHEMA
 
 logger = logging.getLogger(__name__)
 
-# Hardcoded per spec — out-of-scope to make configurable in v1.
-_MODEL = AI_FAST_MODEL  # MEH-2335: single source in app.config
 # MEH-2335: reasoning is up to 500 chars of free text inside the JSON; a
 # truncated reply parses to (None, None). 500 tokens keeps clear of that.
 _MAX_TOKENS = 500
@@ -144,7 +142,7 @@ def _truncate_reasoning(raw: object) -> str | None:
 # nothing object-shaped can be recovered (caller fails open → NULL columns).
 _TRAILING_COMMA_RE = re.compile(r",(\s*[}\]])")
 _CODE_FENCE_OPEN_RE = re.compile(r"^```[a-zA-Z0-9_-]*\s*")
-_CODE_FENCE_CLOSE_RE = re.compile(r"\s*```$")
+_CODE_FENCE_CLOSE_RE = re.compile(r"(?:(?<!\s)\s+)?```$")
 
 
 def _extract_json_object(raw: str) -> dict[str, Any] | None:

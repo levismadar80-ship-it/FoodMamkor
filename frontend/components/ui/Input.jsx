@@ -1,10 +1,55 @@
 // @ts-check
 "use client";
 
-import { forwardRef, useId } from "react";
+import { forwardRef, useCallback, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
 import { useScopedAutoComplete } from "./autofill-scope";
+import { handTo, listenForCommas } from "@/lib/number-comma";
+
+/**
+ * The caller's ref; on a number field, one that also reads commas.
+ * @param {string} type
+ * @param {import("react").ForwardedRef<HTMLInputElement>} ref
+ */
+function useFieldRef(type, ref) {
+  const numberRef = useCallback(
+    (/** @type {HTMLInputElement} */ node) => {
+      const stop = listenForCommas(node);
+      const letGo = handTo(ref, node);
+      return () => {
+        stop();
+        letGo();
+      };
+    },
+    [ref],
+  );
+  return type === "number" ? numberRef : ref;
+}
+
+/** The full-size field beside an adornment. @param {boolean} isLtr @param {boolean} pill */
+function adornedPad(isLtr, pill) {
+  if (isLtr) return "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3";
+  if (pill) return "w-full min-h-12 rounded-full border bg-surface ps-12 pe-4 text-text";
+  return "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text";
+}
+
+/** @param {boolean} hasError @param {boolean} showSuccess */
+function stateBorder(hasError, showSuccess) {
+  if (hasError) return "border-error";
+  return showSuccess ? "border-primary" : "border-control focus:border-primary";
+}
+
+/** The line under a full-size field. @param {{ id: string, good: boolean, bad: boolean, children: import("react").ReactNode }} props */
+function FieldMessage({ id, good, bad, children }) {
+  if (!good) return <span id={id} className={bad ? "text-xs text-error" : "text-xs text-fg-muted"}>{children}</span>;
+  return (
+    <span id={id} className="text-xs text-primary inline-flex items-center gap-1">
+      <Check size={12} weight="bold" aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
 
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
@@ -12,6 +57,10 @@ const TYPE_DEFAULTS = {
   // MEH-4467: an address in a Hebrew field drew as «…//:https».
   url: { dir: "ltr" },
 };
+
+/** Room for the adornment in a compact field; an LTR input swaps sides as in `md`.
+ * @param {boolean} isLtr */
+const compactPad = (isLtr) => (isLtr ? "text-end pe-7 [html[dir=ltr]_&]:text-start [html[dir=ltr]_&]:ps-7 [html[dir=ltr]_&]:pe-2" : "ps-7");
 
 /**
  * Input — labelled text field primitive (MEH-602).
@@ -30,13 +79,16 @@ const TYPE_DEFAULTS = {
  * Sizes  : md (default, 44px, the labelled form field) | sm (px-3 py-2
  *          text-sm) | xs (px-2 py-1 text-sm, a control inside a row). sm/xs
  *          take their look from ui/field.jsx and do not support
- *          startAdornment / success / successText (ignored). A password field
+ *          success / successText (ignored). A password field
  *          with an eye toggle is components/PasswordInput.jsx, not this.
  *          `size` here is the visual size, not the native character-width
  *          attribute.
  * inline : render the bare <input> with no wrapper and no w-full, for a field
  *          inside a row; the caller sets the width in className and gives it
  *          an aria-label (or a <label htmlFor> of its own).
+ *
+ * pill   : the round 48px shape of the site search in the header, for a page's
+ *          main search field (/help). Needs a startAdornment, md size.
  *
  * invalid: mark the field red (+ aria-invalid) with no message of its own, for
  *          a caller that renders the error text itself; `error` does both.
@@ -55,6 +107,9 @@ const TYPE_DEFAULTS = {
  * normally, pe-10 when dir="ltr" (the adornment stays at the page's start
  * side while an ltr input's "ps" is its left — MEH-992 ₪ parity). On an LTR
  * page (/en) both start on the left, so the pads swap back (MEH-4564).
+ * A text adornment is a unit (currency, «%»), so it is also the field's description
+ * for a screen reader; an icon stays decoration (MEH-4467). A price field shows
+ * the currency here and not in its name: PriceFieldCurrencyGuard.test.js.
  * success — primary-family tint only: DESIGN.md "success = primary" and
  * ADR-019 forbid new state-color tokens. error always wins over success.
  *
@@ -70,6 +125,9 @@ const TYPE_DEFAULTS = {
  *
  * `ref` reaches the native <input> (MEH-3146), for a caller that focuses it.
  *
+ * type="number": a typed or pasted comma is read, not dropped
+ * (lib/number-comma.js): «12,50» is 12.50 and «1,250» is 1250.
+ *
  * @type {import("react").ForwardRefExoticComponent<{
  *   label?: import("react").ReactNode,
  *   helperText?: import("react").ReactNode,
@@ -77,6 +135,7 @@ const TYPE_DEFAULTS = {
  *   success?: boolean,
  *   successText?: import("react").ReactNode,
  *   startAdornment?: import("react").ReactNode,
+ *   pill?: boolean,
  *   size?: "md" | "sm" | "xs",
  *   inline?: boolean,
  *   invalid?: boolean,
@@ -111,8 +170,10 @@ const Input = forwardRef(function Input({
   size = "md",
   inline = false,
   invalid = false,
+  pill = false,
   ...rest
 }, ref) {
+  const fieldRef = useFieldRef(type, ref);
   // Vercel Web Interface Guidelines (15/12/2026 audit): an email field turns
   // off spellcheck and autocapitalise. No autofill token by default: many
   // email/tel fields hold someone else's details (an admin typing a
@@ -133,27 +194,42 @@ const Input = forwardRef(function Input({
   const showSuccess = !hasError && !!success;
   const successMessage = showSuccess && successText;
   const message = error || successMessage || helperText;
+  // MEH-4467: the unit written in the field is read out with it.
+  const unitId = typeof startAdornment === "string" && startAdornment ? `${inputId}-unit` : null;
+  /** @param {unknown} shown */
+  const describedBy = (shown) => [rest["aria-describedby"], shown && describedById, unitId].filter(Boolean).join(" ");
+  const unitProps = unitId ? { "aria-describedby": describedBy(message) } : {};
+  const isLtr = (rest.dir ?? typeDefaults.dir) === "ltr";
 
   // MEH-3136: the compact sizes and the inline form. The "md" block below is
   // untouched so its class string and DOM stay byte-identical.
   if (size !== "md" || inline) {
     // No success state here: an error or the helper text only.
     const compactMessage = error || helperText;
-    const compact = (
+    const compactEl = (
       <input
-        ref={ref}
+        ref={fieldRef}
         id={inputId}
         type={type}
         disabled={disabled}
         required={required || undefined}
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
-        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${className}`.trim()}
+        className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${startAdornment ? compactPad(isLtr) : ""} ${className}`.replace(/\s+/g, " ").trim()}
         {...typeDefaults}
         {...rest}
+        {...(unitId ? { "aria-describedby": describedBy(compactMessage) } : {})}
         autoComplete={autoComplete}
       />
     );
+    const compact = startAdornment ? (
+      <span className={`relative block ${inline ? "w-fit max-w-full" : ""}`.trim()}>
+        <span id={unitId ?? undefined} aria-hidden="true" className="absolute inset-y-0 start-2 flex items-center text-sm text-fg-muted pointer-events-none">
+          {startAdornment}
+        </span>
+        {compactEl}
+      </span>
+    ) : compactEl;
     if (inline && !label && !compactMessage) return compact;
     return (
       <FieldShell id={inputId} label={label} required={required} message={compactMessage} describedById={describedById} invalid={hasError}>
@@ -164,7 +240,7 @@ const Input = forwardRef(function Input({
 
   const inputEl = (
     <input
-      ref={ref}
+      ref={fieldRef}
       id={inputId}
       type={type}
       disabled={disabled}
@@ -175,22 +251,16 @@ const Input = forwardRef(function Input({
         // DO NOT reorder/reword the default branches — the no-adornment,
         // no-success class string must stay byte-identical (D1 snapshot lock).
         // Clearing pad follows the input's own dir (see header: MEH-992 parity).
-        startAdornment
-          ? (rest.dir ?? typeDefaults.dir) === "ltr"
-            ? "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3"
-            : "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text"
-          : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
+        startAdornment ? adornedPad(isLtr, pill) : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
         "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
-        hasError
-          ? "border-error"
-          : showSuccess
-            ? "border-primary"
-            : "border-control focus:border-primary",
+        stateBorder(hasError, showSuccess),
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
-        className,
+        // An LTR amount stands beside its unit, not across the field from it.
+        unitId && isLtr ? `text-end [html[dir=ltr]_&]:text-start ${className}` : className,
       ].join(" ")}
       {...typeDefaults}
       {...rest}
+      {...unitProps}
       autoComplete={autoComplete}
     />
   );
@@ -213,8 +283,9 @@ const Input = forwardRef(function Input({
           {/* REUSES: group-buys/page.js MEH-992 ₪ span — generalized;
               decorative only, so hidden from AT and click-through. */}
           <span
+            id={unitId ?? undefined}
             aria-hidden="true"
-            className="absolute inset-y-0 start-3 flex items-center text-fg-muted pointer-events-none"
+            className={`absolute inset-y-0 flex items-center pointer-events-none ${pill ? "start-4 text-primary" : "start-3 text-fg-muted"}`}
           >
             {startAdornment}
           </span>
@@ -224,23 +295,7 @@ const Input = forwardRef(function Input({
         inputEl
       )}
 
-      {message &&
-        (successMessage ? (
-          <span
-            id={describedById}
-            className="text-xs text-primary inline-flex items-center gap-1"
-          >
-            <Check size={12} weight="bold" aria-hidden="true" />
-            {successText}
-          </span>
-        ) : (
-          <span
-            id={describedById}
-            className={hasError ? "text-xs text-error" : "text-xs text-fg-muted"}
-          >
-            {message}
-          </span>
-        ))}
+      {message && <FieldMessage id={describedById} good={!!successMessage} bad={hasError}>{successMessage || message}</FieldMessage>}
     </div>
   );
 });

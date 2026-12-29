@@ -10,6 +10,7 @@ import api from "@/lib/api";
 import { useAdminList } from "@/lib/use-admin-list";
 import { useAuth } from "@/lib/auth-context";
 import { useAdminAction } from "@/lib/use-admin-action";
+import { PrivateName } from "@/components/PrivateScreen";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import BlockUserConfirm from "@/components/admin/BlockUserConfirm";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -23,6 +24,7 @@ import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import Pagination from "@/components/Pagination";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -37,6 +39,7 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState("all");
   const [expanded, setExpanded] = useState(null);
   const [favorites, setFavorites] = useState({});
+  const [favoritesFailed, setFavoritesFailed] = useState(null); // the user whose list did not load
   const [confirm, setConfirm] = useState(null); // { userId, userName, userEmail?, action: "promote"|"demote"|"delete" }
   // MEH-3375: the user an admin is about to block; the confirm shows what the
   // block takes down (business + open bookings) before the click.
@@ -120,16 +123,21 @@ export default function AdminUsersPage() {
       load();
     });
 
-  const toggleExpand = async (u) => {
+  const loadFavorites = (id) =>
+    api.get(`/admin/users/${id}/favorites`)
+      .then((r) => {
+        setFavorites((all) => ({ ...all, [id]: r.data }));
+        setFavoritesFailed((failed) => (failed === id ? null : failed));
+      })
+      .catch(() => setFavoritesFailed(id));
+
+  const toggleExpand = (u) => {
     if (expanded === u.id) {
       setExpanded(null);
       return;
     }
     setExpanded(u.id);
-    if (!favorites[u.id]) {
-      const r = await api.get(`/admin/users/${u.id}/favorites`);
-      setFavorites({ ...favorites, [u.id]: r.data });
-    }
+    if (!favorites[u.id]) loadFavorites(u.id);
   };
 
   // MEH-2890: the server says which account is protected (SUPER_ADMIN_EMAIL in
@@ -171,14 +179,14 @@ export default function AdminUsersPage() {
         {(list.data || !loadError) && <span role="status" className="text-sm text-muted">{t("users.count", { count: users.length })}</span>}
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
         <Input inline size="md"
           placeholder={t("users.search_placeholder")}
           aria-label={t("users.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && searchUsers()}
-          className="flex-1"
+          className="flex-1 md:min-w-56"
         />
         <Select inline size="sm"
           value={role}
@@ -294,7 +302,7 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")} data-empty={u.favorites_count ? undefined : ""}>
-                      <Pressable onClick={() => toggleExpand(u)} className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
+                      <Pressable data-testid="admin-user-favorites" onClick={() => toggleExpand(u)} className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
                         {u.favorites_count}
                         <Heart size={14} weight="fill" className="text-danger-500" aria-hidden="true" />
                       </Pressable>
@@ -305,19 +313,16 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex items-center gap-2">
                         {/* Routine action stays inline */}
-                        {canToggleBlock(u) && <Pressable
+                        {canToggleBlock(u) && <PrivateName id={`block-${u.id}`}>{`${u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}: ${u.name || u.email}`}</PrivateName>}
+                        {canToggleBlock(u) && <Button
                           // MEH-3375: unblocking stays one click; blocking asks first.
                           onClick={() => (u.is_blocked ? toggleBlock(u.id) : setBlockTarget(u))}
                           busy={isBusy(`block:${u.id}`)}
-                          aria-label={`${u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}: ${u.name || u.email}`}
-                          className={`inline-flex min-h-touch items-center text-xs px-2 py-1 rounded-lg md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed ${
-                            u.is_blocked
-                              ? "border border-primary bg-surface text-primary hover:bg-green-50"
-                              : "text-muted hover:text-danger-600"
-                          }`}
+                          aria-labelledby={`block-${u.id}`}
+                          variant={u.is_blocked ? "outlined" : "ghost"} size="sm"
                         >
                           {u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}
-                        </Pressable>}
+                        </Button>}
                         {/* Privilege-escalation actions in the overflow menu (MEH-1023).
                             Guards reuse isSuperAdmin/isMe — same conditions as before. */}
                         <AdminRowMenu
@@ -369,6 +374,13 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                   </tr>
+                  {expanded === u.id && !favorites[u.id] && favoritesFailed === u.id && (
+                    <tr key={u.id + "-fav-error"} className="bg-background/30">
+                      <td colSpan={7} className="px-6 py-3 text-xs">
+                        <AdminLoadError onRetry={() => loadFavorites(u.id)} testId="admin-user-favorites-error" />
+                      </td>
+                    </tr>
+                  )}
                   {expanded === u.id && favorites[u.id] && (
                     <tr key={u.id + "-fav"} className="bg-background/30">
                       <td colSpan={7} className="px-6 py-3 text-xs">
@@ -393,41 +405,15 @@ export default function AdminUsersPage() {
             </tbody>
       </DataTable>
 
-      {/* MEH-1046: pagination controls. Prev/next are text buttons in flex flow —
-          direction-neutral, no physical positioning (rtl.md logical-props rule). */}
       {users.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
-          <label className="flex items-center gap-2 text-muted">
-            {t("users.pagination.page_size")}
-            <Select inline size="xs"
-              value={pageSize}
-              onChange={(e) => changePageSize(Number(e.target.value))}
-            >
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </Select>
-          </label>
-          <div className="flex items-center gap-3">
-            <Pressable
-              onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="min-h-touch px-3 py-1.5 rounded-md border border-border md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
-            >
-              {t("users.pagination.prev")}
-            </Pressable>
-            <span className="text-muted">
-              {t("users.pagination.page_of", { page: currentPage, total: totalPages })}
-            </span>
-            <Pressable
-              onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="min-h-touch px-3 py-1.5 rounded-md border border-border md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
-            >
-              {t("users.pagination.next")}
-            </Pressable>
-          </div>
-        </div>
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onChange={setPage}
+          perPage={pageSize}
+          onPerPageChange={changePageSize}
+          perPageOptions={[25, 50, 100]}
+        />
       )}
 
       {/* Confirmation modal.

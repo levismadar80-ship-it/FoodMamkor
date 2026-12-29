@@ -21,9 +21,11 @@ Unit cases pass `now` in explicitly. Israel is UTC+2 in December.
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
+from fastapi import HTTPException
 
 from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.services import product_order_handover as handover_service
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.order_date_filter import producer_ids_open_on
 from app.services.product_order_slots import (
@@ -359,6 +361,12 @@ def test_a_day_order_can_be_agreed_until_its_span_ends(monkeypatch):
     # 10:00 Israel: after the 08:00 span start, before its 20:00 end.
     monkeypatch.setattr(actions, "utc_now", lambda: datetime(2026, 12, 15, 8, 0, tzinfo=UTC))
     actions._check_confirmable(order, False, None)  # noqa: SLF001
+    # 21:00 Israel: the span ended, so the day order is late too.
+    with monkeypatch.context() as later:
+        later.setattr(actions, "utc_now", lambda: datetime(2026, 12, 15, 19, 0, tzinfo=UTC))
+        with pytest.raises(HTTPException) as over:
+            actions._check_confirmable(order, False, None)  # noqa: SLF001
+        assert over.value.detail == actions.SLOT_PASSED_DETAIL
     hourly = _order(date(2026, 12, 15), time_coordinated=False)
     with pytest.raises(Exception) as late:
         actions._check_confirmable(hourly, False, None)  # noqa: SLF001
@@ -410,18 +418,18 @@ def test_a_day_order_proposal_carries_the_hour_it_is_confirmed_for(
 
 def test_messages_say_coordinated_until_the_hour_is_agreed():
     order = _order(date(2026, 12, 15))
-    assert outbox._hours_text(order) == outbox.COORDINATED_HOURS  # noqa: SLF001
-    assert outbox.COORDINATED_HOURS in outbox._when_day(order)  # noqa: SLF001
+    assert facts._hours_text(order) == facts.COORDINATED_HOURS  # noqa: SLF001
+    assert facts.COORDINATED_HOURS in outbox._when_day(order)  # noqa: SLF001
     agreed = datetime(2026, 12, 15, 8, 30, tzinfo=UTC)  # 10:30 Israel
     order.handover_start = agreed
     order.handover_end = agreed + timedelta(hours=1)
-    assert outbox._hours_text(order) == "10:30–11:30"  # noqa: SLF001
-    assert outbox.COORDINATED_HOURS not in outbox._when_day(order)  # noqa: SLF001
+    assert facts._hours_text(order) == "10:30–11:30"  # noqa: SLF001
+    assert facts.COORDINATED_HOURS not in outbox._when_day(order)  # noqa: SLF001
     template = outbox._buyer_template("confirmed", order, "מאפייה", "https://x")  # noqa: SLF001
     assert (template.starts, template.ends) == ("10:30", "11:30")
     # An hour order never reads as coordinated (control).
     hourly = _order(date(2026, 12, 15), time_coordinated=False)
-    assert outbox._hours_text(hourly) == "08:00–20:00"  # noqa: SLF001
+    assert facts._hours_text(hourly) == "08:00–20:00"  # noqa: SLF001
 
 
 # --- the «open on date» filter ------------------------------------------------

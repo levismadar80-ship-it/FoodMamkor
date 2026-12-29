@@ -27,7 +27,8 @@ import Pressable from "@/components/ui/Pressable";
 import ShowMore from "@/components/ui/ShowMore";
 import { dayLabel, groupOrders, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import useOrderSeen from "@/lib/use-order-seen"; // MEH-4858
-import OrderCard, { isUnpriced, useLineText } from "./OrderCard";
+import OrderCard, { isUnpriced } from "./OrderCard";
+import useLineText from "./use-line-text";
 import OrdersBulkSelect from "./OrdersBulkSelect";
 
 // More than this and the rest wait behind «כל ההזמנות שמחכות».
@@ -51,7 +52,7 @@ function WaitingRow({ order, onOpen }) {
       >
         <span className="min-w-0 flex-1 space-y-0.5">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="min-w-0 flex-1 basis-24 truncate font-bold text-text">{order.customer_name}</span>
+            <span className="min-w-0 flex-1 basis-24 truncate own-direction font-bold text-text">{order.customer_name}</span>
             <span className="max-w-full text-sm font-semibold text-text">
               {isUnpriced(order) ? t("card.custom_no_price") : t("card.total", { total: shekelsText(toPayAgorot(order)) })}
             </span>

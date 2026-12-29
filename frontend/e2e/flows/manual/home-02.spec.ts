@@ -333,11 +333,14 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(scope(page).getByTestId("geo-empty-notice")).toHaveText(PROD.geo_empty);
     await expect(scope(page).getByTestId("location-filter-chip"), "the location chip is dropped").toHaveCount(0);
     await expect(cards(page), "the grid is never left empty").toHaveCount(PAGE_SIZE);
-    const radii = seen.producers.filter((u) => u.searchParams.has("radius_km")).map((u) => u.searchParams.get("radius_km"));
+    // The «סינון» numbers are asked of the list on screen when the browser is
+    // idle (facets=true&limit=1, lib/use-facet-counts.js, Sapir 26/12): not a search.
+    const searches = seen.producers.filter((u) => u.searchParams.get("facets") !== "true");
+    const radii = searches.filter((u) => u.searchParams.has("radius_km")).map((u) => u.searchParams.get("radius_km"));
     // The «היכרות» band asks once for itself, always at 30 km (HomeFeaturedForPlace.jsx),
     // with the same parameters as the grid's retry. A second retry would make a third «30».
     expect([...radii].sort(), "one search at 15, one widening retry at 30, and the band's own at 30").toEqual(["15", "30", "30"]);
-    const fallback = seen.producers.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
+    const fallback = searches.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
     expect(fallback.map((u) => u.searchParams.get("sort")), "the fallback lists everyone, nearest first").toEqual(["distance"]);
   });
 
@@ -713,7 +716,7 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await page.keyboard.press("Escape");
       await expect(search).toBeFocused();
       await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
-      const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה", exact: true });
+      const map = page.getByTestId("header-map");
       await expect(map).toBeVisible(FIRST_PAINT);
       await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);
       await cards(page).last().scrollIntoViewIfNeeded();

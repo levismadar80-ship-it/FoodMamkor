@@ -16,6 +16,7 @@
 import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { Plus, Ticket } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useOwnerList } from "@/lib/use-owner-list";
@@ -37,12 +38,16 @@ import StatePill from "@/components/ui/StatePill";
 import TeamNote from "@/components/dashboard/TeamNote";
 import SignupCountField from "@/components/dashboard/SignupCountField";
 import WorkshopDateCounts, { countsPerDate } from "@/components/dashboard/WorkshopDateCounts";
+import ItemPreviewLink from "@/components/dashboard/ItemPreviewLink";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
+import { guidePath } from "@/lib/owner-guides";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
 import { deleteMayMail, courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
+import { buttonLook } from "@/components/ui/button-look";
 
 const STATUS_TONE = {
   approved: "success",
@@ -79,6 +84,7 @@ function showsSignupField(ex, today) {
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tAsk = useTranslations("ask_first");
+  const tGuides = useTranslations("dashboard.producer.guides");
   const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tReg = useTranslations("registration.list");
@@ -188,7 +194,7 @@ export default function ManageExperiencesPage() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <Heading level={2} size={4} className="truncate">{ex.title}</Heading>
+            <Heading level={2} size={4} className="line-clamp-2 break-words">{ex.title}</Heading>
             {past ? (
               <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : cancelled ? null : (
@@ -200,13 +206,16 @@ export default function ManageExperiencesPage() {
               <StatePill tone="neutral">{t("badge_inactive")}</StatePill>
             )}
           </div>
-          <p className="text-xs text-fg-muted mt-1">
-            {ex.by_arrangement
-              ? tWhen("when_by_arrangement")
-              : (!day && ex.recurring_schedule?.trim()) ||
-                formatEventDate(day || ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-            {ex.city ? ` · ${ex.city}` : ""}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4">
+            <p className="text-xs text-fg-muted">
+              {ex.by_arrangement
+                ? tWhen("when_by_arrangement")
+                : (!day && ex.recurring_schedule?.trim()) ||
+                  formatEventDate(day || ex.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
+              {ex.city ? <> · <CityName city={ex.city} /></> : ""}
+            </p>
+            {!past && !cancelled && <ItemPreviewLink kind="experiences" id={ex.id} title={ex.title} />}
+          </div>
         </div>
         {/* What the team wrote back, above the buttons as in «מתכונים»: the
             badge alone said «נדרשים תיקונים» and not which. */}
@@ -266,7 +275,7 @@ export default function ManageExperiencesPage() {
         Array.isArray(items) && items.length > 0 ? (
           <Link
             href="/producer/dashboard/experiences/new"
-            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+            className={buttonLook("primary", "sm")}
           >
             <Plus size={18} weight="bold" aria-hidden="true" />
             {t("create_cta")}
@@ -277,6 +286,7 @@ export default function ManageExperiencesPage() {
       {/* MEH-999: the list pages had NO back link at all — entered from the
           Tools tab (tools/page.js:81), so back goes to Tools. */}
 
+      <ToolGuideLink href={guidePath("events-workshops")} label={tGuides("rows.events_workshops")} testId="experiences-guide-link" className="mb-3" />
       {loadFailed ? (
         <ListLoadError message={tReg("load_error")} onRetry={retry} testId="manage-experiences-error" />
       ) : items === null ? (

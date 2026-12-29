@@ -97,8 +97,9 @@ def test_one_line_under_worth_checking_and_only_once(db, mail):
     assert _send(db) == 1
     assert (
         "כדאי לבדוק\n"
-        "- מאפיית שקד: בעמוד כתוב «המאפייה כשרה מהדרין», ואין אצלנו תעודת כשרות "
-        f"בתוקף. לעדכון: {SITE}/admin/producers/{p.id}/edit\n"
+        "- מאפיית שקד: בטקסט של בית העסק כתוב «המאפייה כשרה מהדרין», ואין אצלנו "
+        "תעודת כשרות בתוקף, אז המשפט לא מוצג באתר. "
+        f"לעדכון: {SITE}/admin/producers/{p.id}/edit\n"
     ) in mail.call_args.args[2]
     assert _send(db, days=1) == 0
 

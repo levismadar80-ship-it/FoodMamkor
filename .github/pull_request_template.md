@@ -32,8 +32,8 @@ Siblings:
 
 ## Guardrail change
 
-<!-- Removes or weakens a deny entry, hook, guard, merge condition, gate job, lint rule, blocking date, or deletes a test?
-"Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date or message link>".
+<!-- Removes or weakens a deny entry, hook, guard, merge condition, gate job, lint rule, blocking date, a written rule, or deletes a test?
+"Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date> cmsg_<message id>".
 scripts/checks/guardrail-shrink-guard.sh blocks without it (rule 32). Otherwise delete this section.
 Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12).
 Touches money code (`is_money_file` in scripts/checks/pr-evidence-guard.sh)? Add "Money review: <what the fresh reviewer found with adversarial-review-money.md>" (blocks from 3/1/2027). -->
@@ -51,6 +51,12 @@ Adds a test file? "New tests: <why no existing file fits> — <the real failure 
 
 Reuse:
 New tests:
+
+<!-- Adds a library to package.json or pyproject.toml, a work tool included? In plain words, for Sapir:
+"New library: <name> — <what it does>, <why we need it and what else you looked at>, <its licence>".
+One line each; pr-evidence-guard.sh blocks without it. Otherwise delete this line. -->
+
+New library:
 
 ---
 
@@ -85,7 +91,9 @@ remembering.
 - [ ] `.claude/rules/` updated if this PR changed a dependency's behaviour or a build/test/deploy command (a stale rule line is injected into every session — see `.claude/rules/frontend.md` § Maintenance)
 - [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the «Shared components» table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
 - [ ] UI change: a `Screenshots:` link: the artifact link from the `PR screenshots` comment (390 WebKit + 1280 Chromium, captured by CI) (rules 23, 38). Skip for docs-only
-- [ ] A part added to an existing screen: a `Screen order:` line with the whole screen's order (docs/DESIGN.md «Screen order»)
+- [ ] A changed screen: `Screen order: <parts in order>; said twice: <what, or none>; removed: <what, or none>`, or `n/a — <reason>` (docs/DESIGN.md «Screen order», `whole-screen-guard.sh`)
+- [ ] Pictures CI did not take: `Own pictures: <what the CI pictures do not show>`
+- [ ] A changed look: `Screens: phone: …; tablet: …; computer: …`, or `Screens: n/a — <why>` (`three-screens-guard.sh`)
 - [ ] Anything a simulator cannot prove is listed under «סיכון שנותר» — never as a step for a person (MEH-3151)
 - [ ] CHANGELOG.md updated (skip for docs-only PRs)
 - [ ] HANDOFF.md updated with session summary

@@ -88,7 +88,7 @@ The reviewer is rule 5a.
    harness-assigned one included: re-cut `git checkout -B
    feature/meh-XXXX-<slug> origin/staging` per ticket before the first commit
    (lowercase slug, `meh-<number>`; `levismadar80/` also passes).
-   Held by `check-branch-name.sh` + `Branch name gate`.
+   Held by `check-branch-name.sh` + CI.
 4. **Plan before coding + interview mode.** Propose in plain text, wait for
    `go`. A card worked from the queue needs none: its description is the
    approved spec (ADR-032). **When Sapir is away (MEH-4378)** the thread decides
@@ -165,9 +165,9 @@ The reviewer is rule 5a.
 2. **Verify key components after refactor.** ProducerCard, Header, BottomNav
    still import and render.
 3. **One PR = one change.** Never bundle refactor + feature or docs + code.
-4. **Mobile evidence before merging UI changes.** CC captures and reads a
-   phone (375 or 390) and a desktop (1280 or 1440) screenshot of the
-   most-affected pages (rules 23, 38).
+4. **Mobile evidence before merging UI changes.** CC designs, captures,
+   reads phone, tablet, desktop (390/768/1440; rules 23, 38).
+   PR line `Screens:` (`three-screens-guard.sh`).
 5. **RTL logical properties.** See [rtl.md](./rtl.md).
 6. **Guard tests (401/403/409) must send schema-valid payloads.** A 422 proves
    nothing; use the `valid_*_payload()` fixtures in `tests/conftest.py`.
@@ -424,6 +424,8 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     write one line in the first reply and in the PR body: `Skills: <names>` or
     `Skills: none fit — <why>`. Re-check the table when the task turns into a
     new kind of work; a draft of Hebrew copy in a doc or a card counts as copy.
+    One screen and one goal per run, what must not change written first;
+    after each change see phone, empty, loading and error (Sapir 26/12).
     - Never claim a skill this session did not run: write `<name> not run —
       <why>`. `skills-line-guard.sh` fails a PR body without the line, and
       `.claude/hooks/pr_skills_gate.py` blocks a PR that names a skill not run.
@@ -453,7 +455,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
     | Metadata, landing pages, sitemap, JSON-LD | `seo-audit`, `schema-markup`, `ai-seo`; Small Business plugin: `small-business:seo-ai-visibility` for showing up in Google and AI answers |
     | Email flows | `email-sequence` |
-    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (these win over the generic `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `mehamakor-business-photos`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
+    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (these win over generic `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `mehamakor-business-photos`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-social-comments`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
     | Pricing, plans, upgrade prompts; charging businesses, receipts, refunds | `pricing-strategy`, `paywall-upgrade-cro`; `israeli-billing-receipts` for anything that charges |
     | Personal data, consent, terms, legal | `israeli-privacy-shield`, `israeli-ecommerce-compliance`, `hebrew-legal-research` |
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
@@ -465,7 +467,7 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     | Linear grooming | `backlog-groom` |
     | A vendor that gets user data, the DPA register, a new outside service | Legal plugin: `legal:vendor-check`, `legal:compliance-check`; still `israeli-privacy-shield`. Signing a DPA or accepting terms stays with the owner |
     | Numbers from PostHog or the database, a weekly report | Data plugin: `data:analyze`, then `data:validate-data` before the numbers reach the owner |
-    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
+    | Any code PR | `simplify` before each commit (rule 51); `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
 
     **Plugin skills (MEH-4731).** A name with a colon (`legal:vendor-check`)
     comes from a plugin on the owner's claude.ai account and loads only in a
@@ -494,7 +496,9 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
 48. **A PR that adds something a user can meet says where users hear about
     it (Sapir 09/12, MEH-4506).** Read [code-change.md](./code-change.md) before editing product code.
 
-49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).** Read [ci-and-merge.md](./ci-and-merge.md) before creating a scheduled task or a recurring check.
+49. **No Claude scheduled task for a recurring check (Sapir 16/12).** Read [ci-and-merge.md](./ci-and-merge.md) first.
+
+52. **Orders, price, stock:** [code-change.md](./code-change.md).
 
 ---
 

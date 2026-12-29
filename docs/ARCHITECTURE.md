@@ -91,6 +91,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Tests + release checklist + E2E locators → [`docs/TESTING.md`](./TESTING.md) · [`docs/RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md) · [`docs/E2E-LOCATORS.md`](./E2E-LOCATORS.md)
 - Reliability target, speed in visitors' browsers, error budget, slowness alerts → [`docs/SLO.md`](./SLO.md)
 - Whole-site page checks (sweep script + checklist) → [`docs/qa/discovery-page-checklist.md`](./qa/discovery-page-checklist.md)
+- Before a change to orders: the whole order, buyer to driver → [`docs/qa/order-journey-checklist.md`](./qa/order-journey-checklist.md)
 - Moderation + admin pages → [`docs/MODERATION.md`](./MODERATION.md) · [`docs/ADMIN.md`](./ADMIN.md)
 - Feature status + session log → [`docs/FEATURES.md`](./FEATURES.md) · [`docs/CHANGELOG.md`](./CHANGELOG.md)
 - Prompt templates (Linear issues, CC tasks, design) → [`docs/templates/`](./templates/README.md)
@@ -124,6 +125,8 @@ cause was that the existing thing could not be found.
 | Catalog sync contract (snapshot shape, open Catalog API, not served yet) | `docs/api/catalog-v1.openapi.yaml` (ADR-044) | — (reviewer question: a catalog connector or ingest change matches the spec) |
 | Who may call each API path (anyone · signed in · owner · admin), and why each open write is open | `docs/ROUTE_ACCESS.md` — generated from the mounted app; reasons in `docs/route-access-public.tsv` (MEH-4454) | `tests/test_meh4454_route_access_map.py` |
 | API path with no caller on the site | `scripts/checks/unwired-route-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
+| Field the server accepts that no screen sends | `scripts/checks/unwired-field-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
+| Which exception lists exist, and who holds each | `scripts/checks/exception-lists.tsv` | `scripts/checks/exception-lists-guard.sh` |
 | DB table | `docs/DATA.md` «DB Schema» | `tests/test_meh3604_map_of_maps.py` |
 | DB column, type, CHECK, index, privacy category | `docs/DB_SCHEMA.md` — generated (MEH-3929) | `tests/test_db_schema_doc.py` |
 | Status column and its values | `docs/STATE_MACHINES.md` | `tests/test_state_machines_doc_sync.py` (columns only, not transitions) |

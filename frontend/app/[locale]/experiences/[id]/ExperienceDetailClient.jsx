@@ -38,12 +38,16 @@ import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { downloadIcs } from "@/lib/event-ics";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
+import { comingDate } from "@/lib/event-date-filter";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { SkeletonDetail } from "@/components/Skeleton";
 import { splitBringList } from "@/lib/bring-list";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
+import ItemPreviewBar from "@/components/ItemPreviewBar";
+import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Card from "@/components/ui/Card";
 import Avatar from "@/components/ui/Avatar";
@@ -57,7 +61,10 @@ import MiniMap from "@/components/MiniMapLazy";
 import OffNotice from "@/components/ui/OffNotice";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
+import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { isDefaultLocale } from "@/i18n/languages";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -87,6 +94,27 @@ function endTimeFrom(start, minutes) {
 // «נשארו N מקומות» shows at this many spots or fewer (approved 4/11).
 const FEW_SPOTS = 3;
 
+/** Approved at once: it shows on the site only when its business does (MEH-4467). */
+function JustApproved({ live }) {
+  const t = useTranslations("experiences");
+  return (
+    <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
+      {live ? t("detail.just_published") : t("new.toast_waiting")}
+    </div>
+  );
+}
+
+/**
+ * MEH-4316: the API sends a host her own address and pin and hides both from
+ * customers (GET /experiences/{id}); a preview has to hide them the same way.
+ */
+const asCustomersSee = (/** @type {any} */ ex) =>
+  ex && { ...ex, address: null, ...(ex.location_type === "home" ? { lat: null, lng: null } : {}) };
+
+/** MEH-4316: the owner's preview shows the sign-up before the approval too. */
+const takesSignUps = (/** @type {any} */ ex, /** @type {boolean} */ isPast, /** @type {boolean} */ preview) =>
+  (ex.status === "approved" || preview) && !isPast && ex.is_active !== false;
+
 /**
  * MEH-3199: `initialExperience` is the page's own server fetch (page.js
  * getExperience), so the first HTML already carries the workshop. The client
@@ -115,7 +143,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const search = useSearchParams();
   const justSubmitted = search.get("pending") === "1";
 
-  const [ex, setEx] = useState(initialExperience);
+  const [loaded, setLoaded] = useState(initialExperience);
+  const { preview, inert } = useItemPreview((user) => Boolean(user.id) && user.id === loaded?.host?.id);
+  const ex = preview ? asCustomersSee(loaded) : loaded;
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -125,7 +155,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     if (!id) return;
     api
       .get(`/experiences/${id}`)
-      .then((r) => setEx(r.data))
+      .then((r) => setLoaded(r.data))
       // MEH-3199: a failed refetch never blanks a page the server already drew,
       // unless the answer is that the workshop is no longer public.
       .catch((error) =>
@@ -155,7 +185,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
   if (loading) {
     return (
-      <SkeletonDetail width="max-w-[1100px]" label={t("loading")} />
+      <SkeletonDetail width="max-w-7xl" label={t("loading")} />
     );
   }
 
@@ -208,7 +238,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-2991: the host's WhatsApp link comes from the one contact table
   // (lib/contact-method.js) — null for no number or a landline, which
   // WhatsApp cannot reach. MEH-2768: no recipient-less fallback.
-  const waitlistHref = hostBiz ? contactHref("whatsapp", { phone: hostBiz.producer_phone }, waitText) : null;
+  const waitlistHref = contactHref("whatsapp", { phone: ex.host?.producer_phone }, waitText);
 
   // MEH-2549: the event page's structure (MEH-2548) in the experience's
   // gold — cover + date tile, host byline, one details card with share +
@@ -234,8 +264,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // With a date open it reads like any recurring workshop, from that date —
   // never from the placeholder.
   const firstSession = byArrangement ? (ex.sessions ?? [])[0] : null;
-  const shownDate = firstSession?.date ?? ex.event_date;
-  const shownTime = firstSession ? firstSession.time : ex.event_time;
+  const next = comingDate(ex, today);
+  const shownDate = firstSession?.date ?? next.event_date;
+  const shownTime = firstSession ? firstSession.time : next.event_time;
   const isCourse = meetings.length > 0;
   const isPast = when === "past";
   // A course is over after its last meeting, not after the first.
@@ -245,16 +276,19 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const hasCoords = ex.lat != null && ex.lng != null;
   // Address-built Waze / Google only for a public venue: a home address is
   // gated (MEH-1417) and must not leak through a link either.
+  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
+  const placeSaysCity = cityLabel(ex.city) === ex.city && endsInCity(ex.address, ex.city); // guard-ok: asks if the page shows the town as stored or translated
   const nav = !hasCoords && ex.location_type === "public" ? addressNavLinks(ex.address, ex.city) : null;
   const day = formatEventDate(shownDate, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(shownDate, locale, { month: locale === "he" ? "long" : "short" });
+  const month = formatEventDate(shownDate, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
   // A full experience swaps the sign-up CTA for a WhatsApp waitlist message.
   const isFull = ex.max_participants != null && ex.spots_left === 0;
-  const fewLeft = !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
+  // MEH-4467: only while someone can still sign up (the event page's rule).
+  const fewLeft = !isPast && !isCancelled && !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
   // A host-cancelled experience drops from the feed but its link still opens;
   // it must not offer sign-up or a waitlist.
-  const showCta = isApproved && !isPast && ex.is_active !== false;
+  const showCta = takesSignUps(ex, isPast, preview);
   // A minimum of 1 opens on any sign-up, so there is nothing to say (and
   // «ב-1 נרשמים» would read wrong).
   const showMin = ex.min_participants != null && ex.min_participants > 1 && !isPast;
@@ -280,6 +314,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
     "flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-3 rounded-full border border-primary text-primary text-sm font-semibold hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
+    <PreviewModeProvider active={inert}>
+    {preview && <ItemPreviewBar kind="experiences" />}
     <div className="pb-12" data-testid="experience-detail">
       {/* MEH-2992: one shared masthead (was a byte-identical copy per page).
           MEH-2989: no date tile on the cover — the date row carries it. */}
@@ -290,7 +326,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         testIdPrefix="experience"
       />
 
-      <div className="max-w-[1100px] mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
+      <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
           <Breadcrumb
             items={[
@@ -307,9 +343,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
           {/* MEH-4150: the AI approved it, so it went up at once. */}
           {justSubmitted && ex.status === "approved" && (
-            <div className="bg-green-50 border border-primary text-primary rounded-md p-4 mb-4">
-              {t("just_published")}
-            </div>
+            <JustApproved live={!!hostBiz} />
           )}
 
           {banner && !justSubmitted && (
@@ -367,7 +401,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   letterClassName="text-sm font-bold"
                 />
                 <span>{t("host_label")} {hostName}</span>
-                <CaretLeft size={14} className="text-primary ltr:rotate-180" aria-hidden="true" />
+                <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
               </Link>
             ) : (
               <p data-testid="experience-byline" className="text-base text-text">
@@ -387,7 +421,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
         </div>
 
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">
+        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
           <div className="bg-surface border border-border rounded-lg overflow-hidden lg:shadow-lg" data-testid="experience-info">
             {/* MEH-2476: a recurring experience leads with its schedule, so the
                 date below reads as a start, not as the only occasion. */}
@@ -457,7 +491,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 <div className={infoRow}>
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
                   <p className="text-text" data-testid="experience-place">
-                    {[cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
+                    {[!placeSaysCity && cityLabel(ex.city), ex.address, placeLabel].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="experience-nav-links" />}
@@ -499,7 +533,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 </div>
               </div>
             )}
-            {isApproved && (
+            {(isApproved || showCta) && (
               <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
                 {/* MEH-4821: the mark moves the phone's chat button aside for
                     the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
@@ -511,7 +545,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     itemId={ex.id}
                     title={ex.title}
                     method={ex.registration_method}
-                    phone={hostBiz?.producer_phone}
+                    phone={ex.host?.producer_phone}
                     producerId={hostBiz?.producer_id}
                     producerName={hostName}
                     url={ex.registration_url}
@@ -530,7 +564,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     ].filter(Boolean).join(" · ")}
                   />
                 )}
-                {/* MEH-2549: share + add-to-calendar, as on the event page. */}
+                {/* MEH-2549: share + add-to-calendar, as on the event page.
+                    Not before the approval: the link opens for nobody else. */}
+                {isApproved && !preview && (
                 <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"
@@ -552,6 +588,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     </Pressable>
                   )}
                 </div>
+                )}
               </div>
             )}
           </div>
@@ -597,5 +634,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         </div>
       </div>
     </div>
+    </PreviewModeProvider>
   );
 }

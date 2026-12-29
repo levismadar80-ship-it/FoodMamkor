@@ -19,6 +19,7 @@ vi.mock("next/dynamic", async () => ({
   default: (await import("./helpers/real-dynamic")).realDynamic(),
 }));
 
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
 import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import CustomRequestRow from "@/components/public/CustomRequestRow";
@@ -71,6 +72,16 @@ describe("the custom request form", () => {
     auth.value = null;
   });
 
+  it("MEH-4467: someone with an allergy is told to talk to the business here too", () => {
+    render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
+    expect(screen.getByTestId("order-sheet-allergy")).toBeInTheDocument();
+  });
+
+  it("MEH-4467: a line under the address asks for the apartment, floor and entry code", () => {
+    render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["delivery"]} onClose={() => {}} />));
+    expect(screen.getByTestId("custom-request-address-details")).toHaveAccessibleDescription(he.producer.detail.order_sheet.address_details_hint);
+  });
+
   /** @param {Record<string, string>} values */
   const fill = (values) => {
     for (const [id, value] of Object.entries(values)) {
@@ -94,6 +105,15 @@ describe("the custom request form", () => {
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders/custom")?.[1];
     expect(sent).toMatchObject({ code: null, customer_name: "דנה לוי", guests: 8 });
     expect(vi.mocked(api.post).mock.calls.some(([url]) => url === "/product-orders/phone-code")).toBe(false);
+  });
+
+  it("MEH-4467: a sign-in that resolves after the form opened still fills her name and phone, and keeps what she typed", () => {
+    const { rerender } = render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
+    fireEvent.change(screen.getByTestId("custom-request-name"), { target: { value: "דנה" } });
+    auth.value = { user: { name: "דנה לוי", phone: "972501234567", phone_verified: true } };
+    rerender(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
+    expect(screen.getByTestId("custom-request-name").value).toBe("דנה");
+    expect(screen.getByTestId("custom-request-sheet").querySelector("input[type=tel]").value).toContain("501234567");
   });
 
   it("sends day, guests, text and the code, and lands on the status page", async () => {
@@ -141,7 +161,7 @@ describe("the custom request form", () => {
     const signIn = screen.getByTestId("custom-request-photo-signin");
     expect(signIn.textContent).toContain("צירוף תמונה");
     expect(signIn.getAttribute("aria-describedby")).toBe("custom-request-photo-login");
-    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("כדי לצרף תמונה לדוגמה צריך להתחבר לאתר");
+    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("כדי לצרף תמונה צריך להתחבר");
     expect(screen.queryByTestId("custom-request-photo-input")).toBeNull();
   });
 

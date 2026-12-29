@@ -54,7 +54,7 @@ import Dialog from "./Dialog";
 import { FieldShell, fieldClasses } from "./field";
 import InlineMessage from "./InlineMessage";
 import { dateTimeFormat } from "@/lib/intl-cache";
-import { MARKET } from "@/lib/site-region";
+import { isDefaultLocale, languageOf } from "@/i18n/languages";
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const NOON = 12;
@@ -98,14 +98,12 @@ export function loadCalendar() {
 
 const DISPLAY_OPTIONS = /** @type {const} */ ({ weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
 
-// The month as a word on /en: 12/11 is read as two different days.
-const EN_DISPLAY_OPTIONS = /** @type {const} */ ({ ...DISPLAY_OPTIONS, month: "short" });
+// The month as a word in any other language: 12/11 is read as two different days.
+const MONTH_IN_WORDS = /** @type {const} */ ({ ...DISPLAY_OPTIONS, month: "short" });
 
 /** «יום ה׳, 17.12.2026»; on /en «Thu, Dec 17, 2026». @param {Date} d @param {string} [locale] */
 export function formatFieldDate(d, locale) {
-  return locale === "en"
-    ? dateTimeFormat("en-US", EN_DISPLAY_OPTIONS).format(d)
-    : dateTimeFormat(MARKET.locale, DISPLAY_OPTIONS).format(d);
+  return dateTimeFormat(languageOf(locale).dateTag, isDefaultLocale(locale) ? DISPLAY_OPTIONS : MONTH_IN_WORDS).format(d);
 }
 
 /**

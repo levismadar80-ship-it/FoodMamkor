@@ -107,6 +107,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_buyer_cancelled": True,
     "order_buyer_cant_come": False,
     "order_change_accepted": True,
+    "order_buyer_thanks": True,  # MEH-4867
     "order_expired": True,
     "order_change_unanswered": True,
     "order_change": False,  # its deadline passes
@@ -162,6 +163,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "registration_moved": False,
     "registration_dropped": True,
     "registration_updated": False,
+    "pickup_updated": False,
     "registration_reminder": False,
     "owner_new_interest": True,
     "interest_date_opened": False,
@@ -219,17 +221,20 @@ RESEND_COOLDOWN = timedelta(minutes=10)
 _LOCK_TIMEOUT_MS = 500
 
 # Emails to a business that hold a customer's name, phone or address.
+# tests/test_meh3404_email_log.py fails when a kind that may be sent again is
+# neither here nor on its reviewed list of kinds without them.
 CUSTOMER_DETAIL_KINDS = frozenset(
     {
         "access_request",
-        "blocked_orders_business",
         "order_new_order",
         "order_buyer_cancelled",
         "order_change_accepted",
+        "order_buyer_thanks",
         "order_expired",
         "order_change_unanswered",
         "order_repeat_skipped_business",
         "order_repeat_stopped_business",
+        "blocked_orders_business",
         "group_buy_joined",
         "group_buy_funded",
         "owner_new_registration",

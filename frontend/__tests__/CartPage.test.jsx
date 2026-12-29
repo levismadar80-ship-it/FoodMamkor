@@ -137,6 +137,38 @@ describe("/cart", () => {
     expect(Boolean(screen.queryByTestId("cart-continue"))).toBe(!contact);
   });
 
+  // «סה״כ» leaves out the delivery fee, so a business that delivers says so.
+  it.each([
+    ["delivers", ["pickup", "delivery"], false, true],
+    ["ships a product that can travel", ["pickup", "shipping"], true, true],
+    ["ships, but not this product", ["pickup", "shipping"], false, false],
+    ["pickup only", ["pickup"], false, false],
+  ])("delivery-fee note: the business %s", async (_case, ways, ships, shown) => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu`) {
+        const slots = ways.map((fulfilment) => ({ ...OPEN_SLOT, fulfilment }));
+        return { data: menu(BAKERY, [{ ...product(BREAD, "חלה", 2800), ships }], null, slots) };
+      }
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    await screen.findByTestId("cart-total");
+    expect(screen.queryByTestId("cart-delivery-later")?.textContent ?? null).toBe(shown ? he.cart.delivery_fee_later : null);
+  });
+
+  // The header has no menu: it leaves out what the card's read found gone.
+  it.each([
+    ["a product gone from the menu", BAKERY, { [BREAD]: 2, [GONE]: 3 }, "2"],
+    ["a business that stopped taking orders", CLOSED, { [GONE]: 3 }, null],
+  ])("the header's number leaves out %s", async (_case, id, picks, shown) => {
+    saveCart(id, picks);
+    show(<><HeaderCartLink /><CartClient /></>);
+    await waitFor(() => expect(screen.queryByTestId("header-cart-count")?.textContent ?? null).toBe(shown));
+    expect(listSavedCarts()[0].picks).toEqual(picks);
+  });
+
   it("the stepper saves the new quantity, and − to 0 takes the cart out", async () => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);
@@ -259,6 +291,24 @@ describe("/cart", () => {
       expect((await within(card).findByTestId("cart-min-short")).textContent).toContain("22");
       fireEvent.click(within(card).getByTestId("order-plus"));
       await waitFor(() => expect(within(card).queryByTestId("cart-min-short")).toBeNull());
+    } finally {
+      READS[`/producers/${BAKERY}/order-menu`] = menu(BAKERY, [product(BREAD, "חלה", 2800)]);
+    }
+  });
+
+  it("«3 ב-100»: the minimum counts the deal price, as the server does, and the saving is shown", async () => {
+    const deal = { ...product(BREAD, "חלה", 2800), multi_buy: { qty: 3, price_agorot: 7500 } };
+    READS[`/producers/${BAKERY}/order-menu`] = menu(BAKERY, [deal], 8000);
+    try {
+      saveCart(BAKERY, { [BREAD]: 3 });
+      show(<CartClient />);
+      const card = await screen.findByTestId("cart-business");
+      // 3 × 28 = 84 at the unit price, but the set costs 75: 5 short of 80.
+      expect((await within(card).findByTestId("cart-min-short")).textContent).toContain("5");
+      expect(within(card).getByTestId("cart-deal-saving").textContent.replaceAll("\u00A0", " ")).toBe("הנחת כמות−9 ₪");
+      expect(within(card).getByTestId("cart-total").textContent).toContain("75");
+      fireEvent.click(within(card).getByTestId("order-minus"));
+      await waitFor(() => expect(within(card).queryByTestId("cart-deal-saving")).toBeNull());
     } finally {
       READS[`/producers/${BAKERY}/order-menu`] = menu(BAKERY, [product(BREAD, "חלה", 2800)]);
     }

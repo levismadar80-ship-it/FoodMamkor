@@ -1,5 +1,5 @@
 {
-  "_doc": "One file owns each UI job. A second file that does the job fails scripts/checks/one-owner-per-job.sh. `known` = copies that existed on 15/12/2026; it only shrinks (fold the copy into the owner, then delete its line). Findings and fold plan: docs/audits/2026-12-duplicate-components.md.",
+  "_doc": "One file owns each job, on the site and on the server. A second file that does the job fails scripts/checks/one-owner-per-job.sh. `known` = copies that existed on 15/12/2026; it only shrinks (fold the copy into the owner, then delete its line). Findings and fold plan: docs/audits/2026-12-duplicate-components.md.",
   "jobs": [
     {
       "id": "site-search",
@@ -88,6 +88,13 @@
       "known": []
     },
     {
+      "id": "group-buy-full",
+      "what": "whether a group buy still has room for one more person",
+      "owner": "frontend/lib/group-buy-join.js",
+      "signal": ">=\\s*(Number\\()?\\w+\\??\\.max_participants|units_left\\s*(===?\\s*0|<=\\s*0|<\\s*1)\\b|groupBuyJoined\\([^)]*\\)\\s*>=",
+      "known": []
+    },
+    {
       "id": "combobox",
       "what": "a type-ahead list with arrow-key focus (aria-activedescendant)",
       "owner": "frontend/lib/use-combobox.js",
@@ -144,6 +151,13 @@
       ]
     },
     {
+      "id": "email-shape",
+      "what": "decide whether a typed text looks like an email address",
+      "owner": "frontend/lib/validators.js",
+      "signal": "\\[\\^[^\\]]{0,6}@[^\\]]{0,6}\\]\\+@",
+      "known": []
+    },
+    {
       "id": "copied-state",
       "what": "the «הועתק» flip after copying",
       "owner": "frontend/lib/use-copied.js",
@@ -155,6 +169,13 @@
       "what": "upload an image and track busy / error",
       "owner": "frontend/lib/image-upload.js",
       "signal": "\\.post\\(\\s*[`\"'](/api)?/upload(/|[\"'`])|fetch\\(\\s*[`\"'](/api)?/upload(/|[\"'`])",
+      "known": []
+    },
+    {
+      "id": "shekels-to-agorot",
+      "what": "turn a price in shekels into the whole agorot the API stores (19.9 * 100 is 1989.9999999999998, which the server refuses)",
+      "owner": "frontend/lib/money.js",
+      "signal": "[aA]gorot\\w*[\"']?\\s*[:=][^,;]*\\*\\s*(100|AGOROT\\w*)\\b|\\*\\s*AGOROT\\w*|\\bshekels\\([^;]*\\)\\s*\\*\\s*100\\b",
       "known": []
     },
     {
@@ -174,6 +195,103 @@
         {
           "file": "frontend/components/Footer.jsx",
           "note": "Mehamakor's own profiles, YouTube included."
+        }
+      ]
+    },
+    {
+      "id": "group-buy-status",
+      "what": "write a group buy's status",
+      "owner": "backend/app/services/group_buy_state.py",
+      "signal": "\\b(gb|group_buy|group|buy)\\.status\\s*=(?!=)",
+      "known": []
+    },
+    {
+      "id": "public-recipe",
+      "what": "decide which recipes the public may see",
+      "owner": "backend/app/services/offer_supply.py",
+      "signal": "ProducerRecipe\\.moderation_status\\s*==\\s*[\\\"']approved",
+      "known": []
+    },
+    {
+      "id": "not-a-sale",
+      "what": "list the order statuses that are not a sale",
+      "owner": "backend/app/models/product_orders.py",
+      "signal": "[(\\[{]\\s*[\\\"']declined[\\\"'],\\s*[\\\"']cancelled[\\\"'],\\s*[\\\"']expired[\\\"'],\\s*[\\\"']no_show",
+      "known": []
+    },
+    {
+      "id": "new-event-row",
+      "what": "build a new event",
+      "owner": "backend/app/services/event_writes.py",
+      "signal": "(?<!class )(?<![\\w.])Event\\(",
+      "known": []
+    },
+    {
+      "id": "new-workshop-row",
+      "what": "build a new workshop",
+      "owner": "backend/app/services/experience_writes.py",
+      "signal": "(?<!class )(?<![\\w.])Experience\\(",
+      "known": []
+    },
+    {
+      "id": "new-group-buy-row",
+      "what": "open a new group buy",
+      "owner": "backend/app/services/group_buy_writes.py",
+      "signal": "(?<!class )(?<![\\w.])GroupBuy\\(",
+      "known": []
+    },
+    {
+      "id": "order-message-kind",
+      "what": "ask which order message this is",
+      "instead": "What differs between messages is a column of KINDS in product_order_outbox.py",
+      "owner": "backend/app/services/product_order_outbox.py",
+      "ownerCount": 2,
+      "signal": "\\bkind\\s*(==|!=|in\\b)\\s*[({\\[]?\\s*[\\\"'](new_order|business_reminder|buyer_cancelled|buyer_cant_come|change_accepted|expired|change_unanswered|confirmed|change_proposed|day_before|day_of|ready|closed|received|review_request|ready_email|closed_email|change_email|no_show_email)[\\\"']",
+      "known": [
+        {
+          "file": "backend/app/services/order_destination_outbox.py",
+          "count": 4,
+          "note": "step 2 waits for the reminder; WhatsApp copies are for a new order only."
+        },
+        {
+          "file": "backend/app/services/product_order_news.py",
+          "count": 5,
+          "note": "when a message is no longer relevant."
+        },
+        {
+          "file": "backend/app/services/product_order_unreached_alert.py",
+          "count": 3,
+          "note": "the alert is about new orders."
+        },
+        {
+          "file": "backend/app/services/product_order_no_show_email.py",
+          "count": 1,
+          "note": "finds its own row."
+        }
+      ]
+    },
+    {
+      "id": "order-scope",
+      "what": "which of a business's orders a staff member or an extra address gets",
+      "owner": "backend/app/services/order_scope.py",
+      "signal": "\\.orders_scope\\b",
+      "known": [
+        {
+          "file": "backend/app/routers/producer_staff.py",
+          "count": 1,
+          "note": "shows the saved choice on the owner's card; decides nothing."
+        }
+      ]
+    },
+    {
+      "id": "pickup-point-name",
+      "what": "join a point's own name with its city (the owner's name often holds the city or the pickup days, so each is said once)",
+      "owner": "frontend/lib/pickup-point-name.js",
+      "signal": "\\.label\\b[^;]{0,80}\\.city\\b[^;]*\\.join\\(|\\$\\{[^}]*\\.label\\b[^}]*\\}[^`]{0,20}\\$\\{[^}]*\\.city\\b|\\blabelNamesCity\\(",
+      "known": [
+        {
+          "file": "frontend/lib/label-names-city.js",
+          "note": "defines the test for a named city that the owner file asks."
         }
       ]
     }

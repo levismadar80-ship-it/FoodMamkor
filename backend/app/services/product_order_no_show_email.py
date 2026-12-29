@@ -18,8 +18,10 @@ from sqlalchemy.orm import Session
 from app import pricing
 from app.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderNotification
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services.product_order_copy import no_show_text
+from app.services.buyer_language import buyer_words
 from app.utils.clock import utc_now
 
 # Time for the business to undo a «לא הגיע» tapped by mistake.
@@ -57,15 +59,19 @@ def write_no_show(
     """MEH-3180: she is marked «לא הגיע», and where to say it is wrong."""
     # Imported here: product_order_create -> product_order_state -> the outbox.
     from app.services.product_order_buyer_answer import contests_no_show
-    from app.services.product_order_create import NO_SHOW_LIMIT, NO_SHOW_WINDOW
+    from app.services.product_order_no_show import NO_SHOW_LIMIT, NO_SHOW_WINDOW
 
     if not pricing.BUYER_REPORTS_OPEN:  # closed since the mark
         return "switched_off"
     if contests_no_show(order):
         return "answered"
-    address, link = outbox._buyer_address(buyer), outbox.buyer_link(order)
+    address, link = outbox._buyer_address(buyer), facts.buyer_link(order)
     if address is None or link is None:
         return "no_address"
-    name, day = outbox.wa_param(str(producer.name)), outbox._day(order.slot_start)
-    subject, body = no_show_text(name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days)
-    return outbox._Message(outbox._mail(address, subject, body, test, "order_no_show"))
+    words = buyer_words(order)
+    name = facts.wa_param(str(producer.name))
+    day = facts._day(order.slot_start, words)
+    subject, body = no_show_text(
+        name, day, link, NO_SHOW_LIMIT, NO_SHOW_WINDOW.days, words
+    )
+    return outbox._buyer_mail(order, address, (subject, body), test, "order_no_show")

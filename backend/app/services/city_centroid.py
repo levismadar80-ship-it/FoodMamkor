@@ -40,7 +40,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.data.cities import city_key, town_key
+from app.data.cities import canonical_city, city_key, town_key
 from app.models.models import City
 
 Centroid = tuple[float, float]
@@ -53,7 +53,7 @@ def _usable(value: object) -> bool:
     # a stray boolean would read as latitude 1. Mirrors submission_gate.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    return not math.isnan(value)
+    return math.isfinite(value)
 
 
 def _as_centroid(row: City | None) -> Centroid | None:
@@ -116,6 +116,13 @@ def _bundled_centroid(clean: str) -> Centroid | None:
     return found or by_key.get(city_key(clean)) or by_key.get(town_key(clean))
 
 
+def known_town(name: str | None) -> str | None:
+    """The one spelling of a town in Israel, or None for any other text (a
+    street address, an area, a typing error). Reads only the bundled file."""
+    town = canonical_city(name)
+    return town if town and _bundled_centroid(town) else None
+
+
 def city_centroid(db: Session, name: str | None) -> Centroid | None:
     """`(lat, lng)` of the town's seeded centre, or None.
 
@@ -170,3 +177,8 @@ def follow_town(
     if not (place.city or "").strip() or town_key(place.city) == town_key(town_before):
         return
     place.lat, place.lng = city_centroid(db, place.city) or (None, None)
+
+
+def bundled_city_names() -> tuple[str, ...]:
+    """Every town name in the bundled file (services/address_line.py)."""
+    return tuple(_bundled()[0])

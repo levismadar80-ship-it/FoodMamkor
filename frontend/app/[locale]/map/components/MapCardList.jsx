@@ -6,10 +6,11 @@ import { Leaf } from "@phosphor-icons/react";
 import BusinessListHeading from "@/components/BusinessListHeading";
 import MapProducerCard from "@/components/MapProducerCard";
 import { ArrangementHeading } from "@/components/WhenFilter";
+import { useSlowLoading } from "@/lib/slow-loading";
 import { startsArrangement } from "@/lib/date-match";
 import MapRescueRow from "./MapRescueRow"; // MEH-3824
 import { SkeletonBlock } from "@/components/Skeleton";
-import { VisitRouteRow } from "./VisitRoute"; // MEH-4784
+import MapPickedCardPanel from "./MapPickedCardPanel";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Pressable from "@/components/ui/Pressable";
@@ -48,10 +49,15 @@ export default function MapCardList({
   // MEH-4784: the pin she tapped (a branch, a pickup point), null for a pick
   // from the list. Belongs to the active row only.
   selectedLocation = null,
+  // Off in the phone's sheet, where the picked card over the map carries the
+  // same actions (Sapir 26/12). The desktop opens them under the active row.
+  pickedPanel = true,
   cardRefs,
   onCardMouseEnter,
   onCardMouseLeave,
   onCardClick,
+  // Clears the pick; the X and Escape live in MapPickedCardPanel.
+  onClosePicked = null,
   onResetAll,
   // MEH-2425: the reset button only renders when a filter is actually on —
   // "clear filters" under an unfiltered empty area offers nothing to clear.
@@ -71,11 +77,13 @@ export default function MapCardList({
   onRetry = null,
 }) {
   const t = useTranslations();
-  if (loading && visibleProducers.length === 0) {
+  const isFirstLoad = loading && visibleProducers.length === 0;
+  const loaderRef = useSlowLoading(isFirstLoad); // MEH-4316
+  if (isFirstLoad) {
     return (
       // REUSES: frontend/components/MapBottomSheet.jsx:25 SheetListSkeleton —
       // same geometry (h-20 bars), same role="status" + label recipe.
-      <div data-testid="sidebar-list-skeleton" role="status" aria-label={t("common.skeleton.loading_businesses")}>
+      <div ref={loaderRef} data-testid="sidebar-list-skeleton" role="status" aria-label={t("common.skeleton.loading_businesses")}>
         {[0, 1, 2, 3].map((i) => (
           <SkeletonBlock as="div" key={i} className="rounded-lg h-20 mb-3" aria-hidden="true" />
         ))}
@@ -111,16 +119,20 @@ export default function MapCardList({
           // (category-color border + 6% tint, rendered inside MapProducerCard) —
           // the wrapper no longer paints its own active border/tint, which would
           // double up with the pin-echo. `active` is still passed to the card below.
-          className={`${hoveredProducerId === p.id ? "ring-2 ring-primary rounded-lg" : ""} transition`}
+          // The hover ring skips the active card for the same reason: a tap on a
+          // phone leaves the card hovered, and it was framed twice.
+          className={`${hoveredProducerId === p.id && activeProducerId !== p.id ? "ring-2 ring-primary rounded-lg" : ""} ${pickedPanel && activeProducerId === p.id ? "relative rounded-md bg-background shadow-lg" : ""} transition`}
         >
           <MapProducerCard
             producer={p}
             active={activeProducerId === p.id}
             onClick={onCardClick}
           />
-          {/* MEH-3824: the picked business's bag today, under its card only. */}
-          {activeProducerId === p.id && <MapRescueRow producer={p} />}
-          {activeProducerId === p.id && <VisitRouteRow producer={p} location={selectedLocation} />}
+          {/* The bag today (MEH-3824) is inside the panel; the phone's list
+              keeps it alone, under the picked card. */}
+          {activeProducerId === p.id && (pickedPanel
+            ? <MapPickedCardPanel producer={p} location={selectedLocation} onClose={onClosePicked} />
+            : <MapRescueRow producer={p} />)}
         </div>
         </Fragment>
       ))}

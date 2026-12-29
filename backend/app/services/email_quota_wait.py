@@ -4,7 +4,8 @@ Module:   email_quota_wait
 Purpose:  When the email plan's quota is used up, a queued email waits for it
           to come back (the next day) instead of spending its retries in the
           next hour and closing as failed.
-          An email sent directly joins the queue when it is still true later.
+          An email sent directly whose one try failed joins the queue when it
+          is still true later (keep_for_later).
 Touches:  the queue row it is given (send_after, last_error), never committed;
           email_outbox in a session of its own (keep_for_later).
 Does NOT: detect the refusal (email.quota_was_reached does), or keep an email
@@ -28,9 +29,35 @@ QUOTA_WAIT = timedelta(hours=1)
 ORDER_GIVE_UP = timedelta(days=1)
 
 
+# True for the next half hour, which is how long the queue's own retries take
+# (2, 4, 8 and 16 minutes), but not for the next day: a place that is offered
+# for 24 hours, a bag to collect today, a moved date. These join the queue when
+# a send fails, and never wait there for the quota.
+TRUE_FOR_MINUTES = frozenset(
+    {
+        "group_buy_back_at_goal_business",
+        "group_buy_below_goal",
+        "group_buy_below_goal_business",
+        "group_buy_pickup_changed",
+        "group_buy_waitlist_place",
+        "page_hidden",
+        "pickup_updated",
+        "prepay_refund",
+        "registration_moved",
+        "registration_updated",
+        "rescue_business",
+        "rescue_cancelled",
+        "rescue_reserved",
+        "waitlist_offer",
+    }
+)
+
+
 def hold(row: Any, now: datetime) -> bool:
     """Hold the row if the send just made on this thread met the quota."""
     if not email_service.quota_was_reached():
+        return False
+    if str(getattr(row, "kind", "")) in TRUE_FOR_MINUTES:
         return False
     row.last_error, row.send_after = "quota", now + QUOTA_WAIT
     return True
@@ -51,10 +78,14 @@ def keep_for_later(  # noqa: PLR0913 — the same fields send_email takes
     html: str | None,
     reply_to: str | None,
 ) -> None:
-    """Queue a directly sent email that the quota refused. Only a kind the
-    admin may also send again (EMAIL_KINDS): the rest are secrets or tied to
-    their hour. In its own session, and never raises: send_email's contract."""
-    if kind is None or not EMAIL_KINDS.get(kind, False):
+    """Queue a directly sent email whose one try failed. A kind the admin may
+    also send again (EMAIL_KINDS) always; one that is true for minutes only
+    when the quota is not the reason. The rest are secrets, or mailings that
+    can be missed. In its own session, and never raises: send_email's
+    contract."""
+    later = kind is not None and EMAIL_KINDS.get(kind, False)
+    soon = kind in TRUE_FOR_MINUTES and not email_service.quota_was_reached()
+    if kind is None or not (later or soon):
         return
     try:
         # Lazy: email_outbox imports this module.

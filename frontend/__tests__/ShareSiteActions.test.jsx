@@ -27,7 +27,7 @@ vi.mock("next-intl", async () => {
     fn.raw = fn;
     return fn;
   };
-  return { useTranslations: make, useLocale: () => "he" };
+  return { hasLocale: (locales, locale) => locales.includes(locale), useTranslations: make, useLocale: () => "he" };
 });
 vi.mock("@/i18n/navigation", () => ({
   // MEH-3059: Footer prefetches «כל בתי העסק» on intent via router.prefetch.
@@ -79,7 +79,7 @@ describe("ShareSiteActions", () => {
   it("full: «שתפו» + copy link + email — and no WhatsApp action", () => {
     render(<ShareSiteActions layout="full" />);
     expect(screen.getByTestId("share-native")).toHaveTextContent(SHARE);
-    expect(screen.getByTestId("share-copy")).toHaveTextContent("העתיקו קישור");
+    expect(screen.getByTestId("share-copy")).toHaveTextContent("העתקת הקישור");
     expect(screen.getByTestId("share-email")).toHaveTextContent("שתפו במייל");
     noWhatsApp();
   });

@@ -70,7 +70,7 @@ At send time every delivery re-reads its destination: removed, paused or no long
 - **Owner-entered orders** (`source = owner`) owe the business nothing, as today.
 
 ### 6. Phases
-1. **Destinations for WhatsApp and email** (MEH-4424): tables, outbox fan-out, ladder steps 1–2, cancel to every destination, pause after failures, owner API. No UI yet.
+1. **Destinations for WhatsApp and email** (MEH-4424): tables, outbox fan-out, ladder steps 1–2, cancel to every destination, pause after failures, owner API. No UI yet. (The owner chooses step 1 or 2 on screen since 26/12/2026, MEH-4467.)
 2. **Dashboard screen + verification flow + quiet hours; web push to the dashboard** (`backend/app/services/push.py` exists). Needs approved Hebrew copy.
 3. **«Last call» at 20 hours + admin queue.** A new notice kind on the owner route means replacing the `kind` CHECK of `product_order_notifications`, which is not expand-only: its own revision, its own review, and new copy.
 4. **Webhook** (Standard Webhooks signing, retries up to 24 hours, auto-pause), only when a business asks.
@@ -83,6 +83,12 @@ Sapir asked (08/12, «מאשרת תתקן את כל מה שאמרת») to close 
 - **Email verification**: a 256-bit token (sha256 stored), 7 days, at most one email per destination every 10 minutes, and only a send that left starts that clock. The page confirms on a button click only.
 - **Per business** (§2's «rate-limited per business»): adds and resends share 10 a day per business, on top of the per-IP limits.
 - Still phase 2: the screen itself (placement study first), quiet hours, push. The routes sit in `unwired-route-baseline.txt` as `pending-ui` until then.
+
+## Amendment 26/12/2026 — each helper gets one kind of orders (MEH-4467)
+Sapir asked why a branch hears about every branch, and approved on a card that staff and couriers are narrowed too. Shopify limits staff to locations and Square limits team members to theirs; one of three choices covers both here: every order, one pickup point's, or deliveries only. It is one rule (`backend/app/services/order_scope.py`) for order staff and for these addresses, so what a person sees and what they are told never differ. `orders_scope` is additive on both tables; the owner's own route always gets everything. The owner may change an address's choice without a new confirmation: the person already agreed to get this business's orders.
+
+## Amendment 26/12/2026 — the admin routes are removed (MEH-4856)
+The four routes `/admin/producers/{id}/order-destinations…` (list, add, remove, resume) never got a screen, and the owner's screen covers the need, so they are gone. This replaces «Only the owner or an admin manages destinations» in §2 and «an admin add stays attested» in the 08/12 amendment: **only the owner manages destinations, and every address is confirmed by the person on it.** A destination paused for failures has no resume: the owner removes it and adds it again, and the person confirms again. An opt-out stays final. Rows that an admin added earlier keep their `verified_at` and work as before.
 
 ## Schema (phase 1)
 Two new tables, expand-only (ADR-007): `producer_order_destinations` (business, channel, address, label, step, pickup_location_id CASCADE, staff_id CASCADE, verified_at, verify_hash, verify_expires_at, failures, paused_at, pause_reason, removed_at, created_at; unique (producer_id, channel, address) among rows not removed) and `product_order_destination_deliveries` (order, destination, kind, outcome, send_after, attempts, last_error, sent_at; unique (order_id, kind, destination_id)). The deliveries live in their own table, not in `product_order_notifications`, because that table's unique index is (order, kind, channel): adding the destination means replacing that index, and the code still running during a deploy infers its `ON CONFLICT` from the old index, so order creation would fail for that window. The dispatcher reads both tables with the same composing code. Contract later: when the owner route becomes destination rows too, the two lanes fold into one (a card when phase 2 starts).

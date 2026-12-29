@@ -70,8 +70,8 @@ legend:800 → controls/zoom/search:1000 → BottomNav pill:1000 →
 address suggestions:1010 → global header/nav (+ account dropdown):1050 →
 cookie banner:1100 → account scrim + sheet:1110–1111 →
 product sheet:1120 → filter-sheet:1200 → Toaster (toast stack):2000 →
-modals:9000 → interrupt modals:9500 → chat panel + desktop FAB / tooltips:9999 →
-skip link / «sign in again» cover:10000 → custom cursor dot:10001 (top of the scale, MEH-2300)
+modals:9000 → interrupt modals:9500 → toasts over a window:9600 → chat panel + desktop FAB / tooltips:9999 →
+skip link / «sign in again» cover:10000 → custom cursor dot:10001 (top, MEH-2300)
 ```
 
 ### The full live table (MEH-2093 chunk C · MEH-3169 names)
@@ -98,20 +98,21 @@ phantom owner. Why a tier is where it is:
 | `tooltip` | 9999 | 3 | `components/ui/Tooltip.jsx` · `InfoTooltip.jsx` | tooltips |
 | `chat` | 9999 | 2 | `components/ChatWidget.jsx` (inline style) · `components/owner-assistant/OwnerAssistantPanel.jsx` | chat panel; the dashboard assistant's panel (never on screen together) |
 | `modal-interrupt` | 9500 | 1 | `components/ui/Dialog.jsx` (`interrupt`; the sign-in prompt) | **interrupt modals**, above an ordinary modal |
-| `modal` | 9000 | 5 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals**; centred dialogs use the one shell `components/ui/Dialog.jsx` |
-| `toast` | 2000 | 1 | `components/Toaster.jsx` | toast stack — **below** both modal tiers, deliberately |
+| `modal` | 9000 | 6 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals**; centred dialogs use the one shell `components/ui/Dialog.jsx` |
+| `toast` | 2000 | 1 | `components/Toaster.jsx` | toasts, no window open |
+| `toast-over-window` | 9600 | 1 | `components/Toaster.jsx` | toasts over a window |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
-| `filter-sheet` | 1200 | 2 | `components/FilterSheet.jsx` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
+| `filter-sheet` | 1200 | 3 | `components/FilterSheet.jsx`, `ui/discovery-chip.js` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
 | `popover-sheet-scrim` | 1200 | 1 | `components/ui/Popover.jsx` | Popover mobile sheet scrim |
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet and its scrim (scrim first, so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay, a sibling of the isolated map wrapper |
 | `product-sheet` | 1120 | 1 | `components/public/ProductSheet.jsx` | product sheet, above the cookie banner |
 | `account-sheet` | 1111 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the cookie banner, which covered «התנתקות» (23/12) |
 | `account-scrim` | 1110 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header and the nav-progress bar like any modal sheet |
-| `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
+| `cookie-banner` | 1100 | 4 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only, MEH-4347) · `lib/panel-position.js` | cookie banner |
 | `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the reading line on an article: above the header, under the navigation bar |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen: above the header, below every sheet or modal |
-| `header` | 1050 | 3 | `components/Header.jsx` · `home/HomeHero.jsx` (the phone and the desktop search, docked in the header on scroll) | global sticky header, **its own stacking context**. It carries no `transform` (MEH-4059); a sheet or menu that must cover the page is portalled out of it (`HeaderPointerEvents.test.jsx`) |
+| `header` | 1050 | 4 | `components/Header.jsx` · `home/HomeHero.jsx` (docked searches) · `lib/panel-position.js` | global sticky header, **its own stacking context**. It carries no `transform` (MEH-4059); a sheet or menu that must cover the page is portalled out of it (`HeaderPointerEvents.test.jsx`) |
 | `chat-launcher` | 1050 | 1 | `components/ChatWidget.jsx` (inline style) | desktop chat launcher: above BackToTop, below every sheet, the cookie banner and toasts |
 | `autocomplete` | 1010 | 3 | `components/AddressSearch.jsx` · `CitiesAutocomplete.jsx` · `CitySearch.jsx` | suggestion lists: above Leaflet panes (400), controls (1000) and attribution (1001); below the header |
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
@@ -119,7 +120,7 @@ phantom owner. Why a tier is where it is:
 | `map-controls` | 1000 | 8 | `map/components/MapPane.jsx` · `MapKey.jsx` · `NearMePill.jsx` · `app/globals.css` (Leaflet zoom + corner controls) | map chrome; DOM order lifts MapKey's panel. MiniMap's buttons are NOT here: local `z-10` inside an `isolate` wrapper (MEH-2148) |
 | `save-bloom` | 1040 | 1 | `lib/save-bloom.js` (inline style) | the seeds that open from a heart on save: over the cards and the BottomNav pill, under the header |
 | `cart-fly` | 1054 | 1 | `lib/fly-to-cart.js` (inline style) | the product photo on its way to the bag: over the header, under every sheet or modal |
-| `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
+| `bottom-nav` | 1000 | 2 | `components/BottomNav.jsx` · `lib/panel-position.js` | mobile BottomNav pill |
 | `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
 | `hero-suggestions` | 1000 | 1 | `components/HeroSearch.jsx` | home hero search dropdowns |
 | `map-legend` | 800 | 1 | `map/components/MapPane.jsx` | /map desktop legend |

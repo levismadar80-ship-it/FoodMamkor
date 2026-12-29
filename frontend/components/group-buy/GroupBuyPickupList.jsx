@@ -17,6 +17,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import Button from "@/components/ui/Button";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { SkeletonBlock } from "@/components/Skeleton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { GroupBuyPickupsSchema } from "@/lib/api-responses";
@@ -119,7 +121,10 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
       </Button>
       {open && (
         <div className="mt-2 space-y-2">
-          {error && <InlineMessage>{error}</InlineMessage>}
+          {error && (data
+            ? <InlineMessage>{error}</InlineMessage>
+            : <ListLoadError inline message={error} onRetry={() => load(false)} testId="group-buy-pickups-load-error" />)}
+          {!error && !data && <SkeletonBlock as="div" watch className="h-5 w-40 rounded" aria-busy="true" data-testid="group-buy-pickups-loading" />}
           {data && HINT_BY_STATE[data.mark_state] && (
             <p className="text-xs text-fg-muted" data-testid="group-buy-pickups-wait">{t(HINT_BY_STATE[data.mark_state])}</p>
           )}

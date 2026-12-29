@@ -114,7 +114,7 @@ const FILLED = {
   // five images and four categories are what MT:MEH-1158:1-2 specify, and the
   // cap is 3 + overflow — so these two numbers are the ones that make the
   // "+2" and "+1" assertions mean anything.
-  images: [1, 2, 3, 4, 5].map((n) => ({ id: n, url: IMG(n) })),
+  images: [1, 2, 3, 4, 5].map((n) => IMG(n)),
   categories: [
     { id: 1, name: "לחמים ואפייה" },
     { id: 2, name: "גבינות" },
@@ -485,7 +485,9 @@ test.describe("edit tab — required/optional chip", () => {
 
   // MT:MEH-2138-C:2 — an EXACT partition, which is the only form that can fail
   // in both directions: a new required card and a demoted one both red it.
-  test("«חובה» marks exactly the five submission gates, and nothing else", async ({ page }) => {
+  // MEH-4467: «איך הלקוחות מקבלים» joined the gate; its card is «delivery»
+  // (lib/edit-accordion-chips.js CODE_TO_ANCHOR), so there are six.
+  test("«חובה» marks exactly the six submission gates, and nothing else", async ({ page }) => {
     await stubEdit(page);
     await page.goto("/producer/dashboard/edit");
     await expect(
@@ -506,7 +508,7 @@ test.describe("edit tab — required/optional chip", () => {
     }
 
     expect(required.sort()).toEqual(
-      ["categories", "contact-channels", "images", "locations", "products"].sort(),
+      ["categories", "contact-channels", "delivery", "images", "locations", "products"].sort(),
     );
     // The other half of the partition: everything else is «לא חובה», and there is
     // no third state. Asserted as a count so a card carrying neither chip —

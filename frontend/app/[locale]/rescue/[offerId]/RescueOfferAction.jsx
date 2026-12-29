@@ -119,7 +119,7 @@ export default function RescueOfferAction({ offer, reservation }) {
         <>
           <RescueErrorLine errorKey={errorKey} />
           <div ref={buttonRef}>{button(t(words.cta), "rescue-reserve")}</div>
-          <NotAPartyLine name={offer.producer?.name} loadSeller={() => loadBagSeller(offer.id)} testId="rescue-not-a-party" />
+          <NotAPartyLine name={offer.producer?.name} loadSeller={offer.price_agorot ? () => loadBagSeller(offer.id) : null} testId="rescue-not-a-party" />
           <p className="font-body-sm text-sm text-fg-muted text-center" data-testid="rescue-section-terms">
             {cutoffPassed ? t("section.no_cancel") : t("section.cancel_until", { time: cancelUntil })}
           </p>
@@ -169,7 +169,7 @@ function ReservedBag({ offer, order, busy, errorKey, reviewed, onReviewed, onCan
       </RescueConfirmation>
       <RescueErrorLine errorKey={errorKey} />
       {/* The review only once the business marked it handed (409 before). */}
-      {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} onDone={onReviewed} />}
+      {order.status === "handed" && !reviewed && <RescueReview orderId={order.id} goesPublic={order.review_goes_public} onDone={onReviewed} />}
       {reviewed && (
         <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-review-thanks">{t("review.thanks")}</p>
       )}
@@ -213,7 +213,7 @@ function PriceRow({ offer, price, t }) {
   const high = typeof offer.value_max_agorot === "number" && low !== null && offer.value_max_agorot > low ? offer.value_max_agorot : null;
   const [min, max] = rangePair(shekels(low), shekels(high));
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex flex-wrap items-start gap-3">
       <div className="leading-tight">
         <b className="block font-headline-display font-bold text-3xl text-text numeric" data-testid="rescue-offer-price">
           {t("row.price", { price })}

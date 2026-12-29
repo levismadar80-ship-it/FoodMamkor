@@ -21,6 +21,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
+from app.services.staff_membership import end_staff_membership
 from app.models.models import (
     ContactMessage,
     DeliveryWaitlistEntry,
@@ -33,10 +34,12 @@ from app.models.models import (
     NewsletterSubscriber,
     OutboundMessage,
     OutreachLead,
+    ProducerLocation,
     ProducerReview,
     Report,
     RescueOffer,
     RescueOrder,
+    RescueReview,
     ReviewPhoto,
 )
 from app.sentry import capture_background_exception
@@ -52,12 +55,16 @@ from app.services import (
 from app.services.booking_cancellations import delist_business  # MEH-3227
 from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
-from app.services.group_buy_delist import withdraw_user_commits  # MEH-2503
+from app.services.group_buy_delist import (  # MEH-2503
+    offer_places_she_leaves,
+    withdraw_user_commits,
+)
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
 from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
 from app.services.rescue_business_emails import queue_business_refund_email
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
 from app.services.signup_race import canonical_email
+from app.services.user_phone_verify import is_opted_out, is_verified
 
 logger = logging.getLogger(__name__)
 
@@ -233,6 +240,7 @@ def delete_user_and_data(
     # MEH-4467: what she may have paid ahead is told to each business first.
     queue_mails(background_tasks, user_leaving_mails(db, user.id))
     withdraw_user_commits(db, user, background_tasks)
+    offer_places_she_leaves(db, user, background_tasks)  # MEH-4467
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
     release_reserved_bags(db, user, background_tasks)
@@ -309,6 +317,25 @@ def _review_photo_urls(db: Session, user: User, producer_id: UUID | None) -> lis
     return [str(url) for (url,) in photos.all()]
 
 
+def _bag_photo_urls(db: Session, user: User, producer_id: UUID | None) -> list[str]:
+    """MEH-4467: the photos kept with a bag rating, hers and those on bags of
+    her own business (both cascade, as in `_review_photo_urls`)."""
+    photos = (
+        db.query(RescueReview.photo_url)
+        .join(RescueOrder, RescueReview.order_id == RescueOrder.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+        .filter(
+            RescueReview.photo_url.isnot(None),
+            or_(
+                RescueOrder.user_id == user.id,
+                ProducerLocation.producer_id == producer_id,
+            ),
+        )
+    )
+    return [str(url) for (url,) in photos.all()]
+
+
 def _capture_image_urls(
     db: Session, user: User, producer_id: UUID | None
 ) -> tuple[list[str], str | None]:
@@ -326,6 +353,7 @@ def _capture_image_urls(
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
     captured_urls += _review_photo_urls(db, user, producer_id)
+    captured_urls += _bag_photo_urls(db, user, producer_id)
     return captured_urls, old_story_card_url
 
 
@@ -369,6 +397,24 @@ def _phone_forms(phone: str | None) -> set[str]:
     return {canonical, "+" + canonical, "0" + canonical[3:]}
 
 
+def _strangers_opt_out(db: Session, user: User) -> UUID | None:
+    """The «הסר» of a phone that this account never proved, or None.
+
+    Any number can be typed on an account. Erasing its latest «הסר» would let
+    WhatsApp templates reach its holder again, so that one row stays, as in the
+    nightly purge (services/retention_messages.py)."""
+    phone = canonical_il_msisdn(user.phone or "")  # type: ignore[arg-type]
+    if phone is None or is_verified(user) or not is_opted_out(db, phone):
+        return None
+    latest = (
+        db.query(InboundMessage.id)
+        .filter(InboundMessage.from_phone == phone)
+        .order_by(InboundMessage.received_at.desc())
+        .first()
+    )
+    return latest[0] if latest else None
+
+
 def _erase_contact_trail(
     db: Session, user: User, producer_id: UUID | None, background_tasks: BackgroundTasks
 ) -> None:
@@ -381,17 +427,22 @@ def _erase_contact_trail(
       phone and, when her business goes with her, the business phone.
     - email_log (MEH-3404): the rows of the emails we sent her, by account and
       by the fingerprint of her address.
+    - producer_staff: an invitation to a business's staff that is still open.
     - outreach_leads: the lead is about a business and stays; only the
       suggester's name and email are cleared, with her update consent.
 
     Kept on purpose: event/experience registrations. They were handed to the
     business for that date and the policy gives them their own window
     («נמחקים 30 יום אחרי המועד», retention_purge.REGISTRATION_RETENTION_DAYS).
+    Only a VERIFIED address reaches the rows matched by address: sign-up, sign-in
+    and an email change work before it is proved, so an unverified account can
+    carry a stranger's address. Its own rows (by user_id) still go; the rest
+    waits for its window in docs/data/retention.tsv, or for the unsubscribe link.
     A phone match can also clear a WhatsApp log of another account that
     typed the same number; users.phone is not unique, and the log is the
     admin inbox, not anyone's account data.
     """
-    email = canonical_email(str(user.email or ""))
+    email = canonical_email(str(user.email or "")) if user.email_verified else ""
     email_log.erase_for_account(db, user.id, email)
     if email:
         db.query(NewsletterSubscriber).filter(
@@ -419,6 +470,12 @@ def _erase_contact_trail(
             },
             synchronize_session=False,
         )
+    # MEH-4467: an invitation she never accepted has no account on it, so it
+    # does not cascade. Only an address she proved is hers.
+    # REUSES: services/staff_membership.py::end_staff_membership — the one
+    # owner of "the pending invites sent to a proved address".
+    if user.email and user.email_verified:
+        end_staff_membership(db, None, str(user.email))
     waitlist = db.query(DeliveryWaitlistEntry).filter(
         DeliveryWaitlistEntry.user_id == user.id
     )
@@ -435,9 +492,13 @@ def _erase_contact_trail(
         if producer is not None:
             phones |= _phone_forms(producer.phone)  # type: ignore[arg-type]
     if phones:
-        db.query(InboundMessage).filter(InboundMessage.from_phone.in_(phones)).delete(
-            synchronize_session=False
+        messages = db.query(InboundMessage).filter(
+            InboundMessage.from_phone.in_(phones)
         )
+        kept = _strangers_opt_out(db, user)
+        if kept is not None:
+            messages = messages.filter(InboundMessage.id != kept)
+        messages.delete(synchronize_session=False)
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )

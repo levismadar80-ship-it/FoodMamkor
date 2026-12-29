@@ -182,7 +182,14 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #      material change; §10.6 the four-month cancellation right; §14 rules
 #      of conduct; the business terms §1 workshops and events. No re-consent; stamped on the next
 #      acceptance only.
-TERMS_VERSION: str = "2026-12v12"
+#   v13 ("2026-12v13") — MEH-2109: §12 also covers signing up and reserving a
+#      surprise bag through an AI assistant (texts checked by Opus; Sapir
+#      26/12 delegated the approval). No re-consent; stamped on the next
+#      acceptance only.
+#   v14 ("2026-12v14") — refs MEH-2109 (Sapir 27/12): business terms §3, what a business
+#      may do with customer details it lets its AI assistant see. No re-consent;
+#      stamped on the next acceptance only.
+TERMS_VERSION: str = "2026-12v14"
 
 # Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;

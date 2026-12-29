@@ -18,6 +18,8 @@ import he from "../messages/he.json";
 const get = vi.fn();
 const post = vi.fn();
 const put = vi.fn();
+// The heart of the row (CardHeart) reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }), useOptionalAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), post: (...a) => post(...a), put: (...a) => put(...a) },
 }));

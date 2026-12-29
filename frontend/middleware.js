@@ -127,9 +127,8 @@ function reportFiveHundredToSentry(url, status) {
 // /organizers/<slug> joined 14/11 (measured 200 on production; backend 404s an
 // unknown slug; app/[locale]/organizers/ holds only [slug]).
 const ENTITY_404_SEGMENTS = new Set(["events", "group-buys", "experiences", "organizers"]);
-// The two of them whose page renders an owner/admin preview (lib/owner-preview.js).
-// /events/<id> has no preview branch, so it keeps its 404 check on ?preview=1.
-const OWNER_PREVIEW_SEGMENTS = new Set(["group-buys", "experiences"]);
+// Those whose page renders an owner/admin preview (lib/owner-preview.js).
+const OWNER_PREVIEW_SEGMENTS = new Set(["events", "group-buys", "experiences", "producer"]);
 
 // MEH-3024: static routes under app/[locale]/producer/ besides [id]. The
 // MEH-3024 case in MiddlewareProducerId404.test.js reads the directory and
@@ -163,10 +162,8 @@ function isPrefetch(request) {
 //
 // Owner check (the MEH-1632 trap for /producer/<id>): the backend also 404s an
 // ANONYMOUS caller for an event of a not-yet-approved business, and this fetch
-// is anonymous. That costs the owner nothing here, because the page's own
-// server fetch (events/[id]/page.js getEvent) is anonymous too and already
-// calls notFound() for her — the UI was the not-found page before this check;
-// only the status code changes from 200 to 404.
+// is anonymous. Her own way in is ?preview=1, which skips this check
+// (OWNER_PREVIEW_SEGMENTS, MEH-4316) and lets the browser ask with her token.
 // MEH-2977: the same reasoning holds for /group-buys/<id> and /experiences/<id>
 // (anonymous 404 for a non-public one; their pages' own fetch is anonymous too).
 async function entityExists(url) {
@@ -191,21 +188,25 @@ async function dietPageExists(slug) {
   const entry = getDietPage(slug);
   if (!isDietPageBacked(entry)) return false;
   const url = `${API_URL}/producers?${entry.filterParam}=true&limit=1&offset=0`;
-  try {
-    const res = await existenceFetch(url);
-    if (!res.ok) {
-      report(`backend answered ${res.status} for ${url} — failing open`);
-      return true;
+  // MEH-4900: kept for a minute like the other lookups, so a page asked again
+  // and again costs one backend read.
+  return cachedLookup(url, async () => {
+    try {
+      const res = await existenceFetch(url);
+      if (!res.ok) {
+        report(`backend answered ${res.status} for ${url} — failing open`);
+        return { value: true, keep: false };
+      }
+      const raw = res.headers?.get?.("x-total-count") ?? null;
+      const total = Number(raw);
+      // Number("") is 0, so a blank header must be caught before it reads as zero.
+      if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return { value: true, keep: false };
+      return { value: total >= DIET_PAGE_MIN, keep: true };
+    } catch (err) {
+      report(`fetch threw for ${url} — failing open`, err);
+      return { value: true, keep: false };
     }
-    const raw = res.headers?.get?.("x-total-count") ?? null;
-    const total = Number(raw);
-    // Number("") is 0, so a blank header must be caught before it reads as zero.
-    if (raw === null || raw.trim() === "" || !Number.isFinite(total)) return true;
-    return total >= DIET_PAGE_MIN;
-  } catch (err) {
-    report(`fetch threw for ${url} — failing open`, err);
-    return true;
-  }
+  });
 }
 
 // MEH-3336: { moved: "<slug>" } for a renamed business, else false. Only a
@@ -442,7 +443,7 @@ export default async function middleware(request) {
     // be Hebrew (re-encoding it raw would send %25D7… and mint a false 404).
     exists = await entityExists(`${API_URL}/${segs[0]}/${encodeURIComponent(decodeSlugParam(segs[1]))}`);
   } else if (segs.length === 2 && segs[0] === "producer" && segs[1] &&
-    !PRODUCER_STATIC_CHILDREN.has(segs[1]) && !isPrefetch(request)) {
+    !PRODUCER_STATIC_CHILDREN.has(segs[1]) && !isPrefetch(request) && !ownerPreview) {
     // MEH-3024: /producer/<id> — see the MEH-1632 → MEH-3024 note above.
     // MEH-3708: the same lookup also returns the business's slug.
     exists = await producerIdTarget(API_URL, decodeSlugParam(segs[1]), report);

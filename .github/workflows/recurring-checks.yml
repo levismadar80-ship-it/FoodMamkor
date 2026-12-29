@@ -69,7 +69,7 @@ jobs:
             }
             const title = 'PR ירוקים שלא נכנסו לתור';
             const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (!rows.length) {
               if (existing) await github.rest.issues.update({ owner, repo, issue_number: existing.number, state: 'closed' });
               return;
@@ -126,7 +126,7 @@ jobs:
               ['שורות WARN ו-FAIL מ-`scripts/checks/run-all.sh`, ו-workflow מתוזמן בלי שורה ב-`docs/ops/recurring-checks.md`.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n'));
             async function upsert(github, context, title, body) {
               const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
-              const existing = open.find((i) => !i.pull_request && i.title === title);
+              const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
               if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
               else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
             }
@@ -234,7 +234,7 @@ jobs:
               'אחרי שהדוח מוכן, סוגרים את ה-issue.',
             ].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner, repo, title, body });
 
@@ -371,7 +371,7 @@ jobs:
             }
             async function upsert(title, body) {
               const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
-              const existing = open.find((i) => !i.pull_request && i.title === title);
+              const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
               if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
               else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
             }
@@ -396,7 +396,7 @@ jobs:
             const q = new Date().toISOString().slice(0, 7);
             const title = `בדיקה רבעונית: פרטיות, תקנון ונגישות — ${q}`;
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
-            if (open.some((i) => !i.pull_request && i.title === title)) return;
+            if (open.some((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]')) return;
             await github.rest.issues.create({
               owner: context.repo.owner, repo: context.repo.repo,
               title,
@@ -420,7 +420,7 @@ jobs:
     name: AI readers golden set (staging)
     # Real owner texts through staging's own AI routes, as the demo owner
     # (scripts/ai_golden/run.py --staging, MEH-4554). Staging pays the model
-    # calls with its own key: about 6 short calls a week. No new secret.
+    # calls with its own key: about 40 short calls a week. No new secret.
     if: github.event.schedule == '13 8 * * 0' || inputs.job == 'ai_golden'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -461,7 +461,7 @@ jobs:
               : 'הבדיקה לא קיבלה תשובה מ-staging (כניסה, HTTP או מגבלת קצב). זו לא טעות של ה-AI: בודקים את staging ואת הסודות של הבדיקה.';
             const body = [lead, '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
 
@@ -503,13 +503,16 @@ jobs:
             const report = fs.readFileSync(process.env.RUNNER_TEMP + '/age.txt', 'utf8');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const stale = process.env.CODE === '1';
-            const title = stale ? 'staging: נתוני הדוגמה ישנים, האיפוס השבועי לא רץ' : 'staging: בדיקת גיל הנתונים לא קיבלה תשובה';
-            const lead = stale
+            const copies = process.env.CODE === '3';
+            const title = stale ? 'staging: נתוני הדוגמה ישנים, האיפוס השבועי לא רץ' : copies ? 'staging: חסרים העותקים של בתי העסק שפורסמו' : 'staging: בדיקת גיל הנתונים לא קיבלה תשובה';
+            const lead = copies
+              ? 'האיפוס רץ, אבל חסרים ב-staging עותקים של בתי העסק מהאתר החי. בודקים בלוג של האיפוס את השורות שמתחילות ב-«live copies».'
+              : stale
               ? 'העסקים לדוגמה ב-staging בני יותר משבוע, או שהעסק הראשי חסר. האיפוס של מוצאי שבת לא רץ. מריצים אותו לפי docs/DEPLOYMENT.md «Resetting staging data» ובודקים למה הוא נעצר.'
               : 'הבדיקה לא קיבלה תשובה מ-staging (סוד, HTTP או זמן). זה לא אומר שהנתונים ישנים.';
             const body = [lead, '', '```', report.slice(0, 20000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
 
@@ -576,7 +579,7 @@ jobs:
             const title = process.env.CODE === '1' ? 'בקשה אקראית הפילה את השרת' : 'בדיקת הקלט האקראי: אין תשובה מההרצה';
             const body = ['כאן רק הכמות, כי הריפו ציבורי. איזו כתובת נפלה רואים בהרצה מקומית עם אותו seed: `scripts/ops/api_fuzz.sh`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner, repo, title, body });
       - name: Red when there was no clean answer
@@ -622,7 +625,7 @@ jobs:
             const title = process.env.CODE === '1' ? 'סריקת האתר החי: יש ממצא מסוג חדש' : 'סריקת האתר החי: אין תשובה מההרצה';
             const body = ['כאן רק הכמות, כי הריפו ציבורי. את הפירוט רואים בהרצה מקומית: `python3 scripts/ops/passive_scan.py`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner, repo, title, body });
       - name: Red when there was no clean answer
@@ -697,6 +700,6 @@ jobs:
             const title = missed ? 'בדיקת מוטציות: באג מכוון שאף טסט לא תפס' : 'בדיקת מוטציות: ההרצה לא הושלמה';
             const body = ['```', report.slice(-60000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
-            const existing = open.find((i) => !i.pull_request && i.title === title);
+            const existing = open.find((i) => !i.pull_request && i.title === title && i.user.login === 'github-actions[bot]');
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });

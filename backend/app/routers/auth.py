@@ -64,9 +64,12 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    email_taken_error,  # MEH-4467
     user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services.staff_membership import end_staff_membership  # MEH-4138
+from app.services.business_push import end_push_elsewhere  # MEH-4650
+from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
     verify_email_session,
@@ -83,6 +86,7 @@ from app.services.oauth_verifiers import (
 from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
+from app.services.sanitization import person_name
 from app.database import get_db
 from app.middleware import refuse_other_sites, refuse_page_opens  # MEH-4467
 from app.models import Producer, User
@@ -489,7 +493,8 @@ def google_auth(
 
     google_id = user_info["sub"]
     email = user_info.get("email", "")
-    name = (user_info.get("name") or "")[:200]  # MEH-4443: users.name is String(200)
+    # MEH-4443: users.name is String(200)
+    name = person_name(user_info.get("name") or "")[:200]
 
     # Check if user exists by google_id or email
     is_new = False
@@ -497,10 +502,8 @@ def google_auth(
     if not user:
         user = user_by_email(db, email)
         if not user:
-            # MEH-375 (YF-4): re-host the Google avatar only on the
-            # paths that will keep it. Existing-user-with-avatar logins
-            # skip the upload entirely, eliminating the per-login
-            # orphan storm.
+            # MEH-375 (YF-4): re-host the Google avatar only here, on the
+            # path that keeps it, never on a later sign-in.
             picture = _upload_google_avatar_or_none(user_info.get("picture"))
             # Create new user — Google already verified the email
             new_user = User(
@@ -529,25 +532,15 @@ def google_auth(
             # let an account linked to a DIFFERENT Google identity through,
             # marked verified and signed in.
             if user.google_id != google_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "google")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 
     _record_oauth_terms(db, user, data.terms_accepted)
 
-    # MEH-138 + MEH-375: backfill avatar_url for existing users that
-    # don't have one yet — and only those. is_new path already set
-    # avatar_url above; skip to avoid a second upload (which would
-    # orphan the new-user upload above).
-    if not is_new and not user.avatar_url:
-        picture = _upload_google_avatar_or_none(user_info.get("picture"))
-        if picture:
-            user.avatar_url = picture  # type: ignore[assignment]
-            db.commit()
-
+    # DO NOT fill an empty avatar here from the Google picture: the person may
+    # have removed it on /settings, and each sign-in would put it back
+    # (MEH-4856). It is taken once, when the account is created above.
     if is_new:
         background_tasks.add_task(
             _send_welcome_email,
@@ -689,15 +682,19 @@ def me_out(db: Session, user: User) -> UserOut:
 def logout_all_devices(
     request: Request,
     response: Response,
+    body: LogoutAllIn | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Token:
     """Invalidate all existing sessions by incrementing token_version.
 
     Returns a new token for the current session so the caller stays
-    authenticated. All other devices receive 401 on their next request.
+    authenticated. All other devices receive 401 on their next request,
+    and none of them hears the business's new orders any more (MEH-4650):
+    only this browser's notification, named in the body, stays on.
     """
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
+    end_push_elsewhere(db, user, body.keep_endpoint if body else None)
     db.commit()
     db.refresh(user)
     return Token(access_token=issue_session(response, user))
@@ -760,10 +757,7 @@ def apple_auth(
             # account was registered via a different method (password or another OAuth).
             # MEH-3104: same as Google — the provider id must be THIS one.
             if user.apple_id != apple_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
+                raise email_taken_error(user, "apple")
             user.email_verified = True  # type: ignore[assignment]
             db.commit()
 
@@ -1081,7 +1075,7 @@ def delete_account(
     deletion commits so they don't keep counting reviews that no longer exist.
     """
     assert_deletable(user, door="self")
-    verify_deletion_credentials(user, body)
+    verify_deletion_credentials(db, user, body)
     user_email = user.email
     user_name = user.name
     # MEH-2952: captured BEFORE the row is deleted — a test account's

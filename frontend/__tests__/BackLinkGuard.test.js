@@ -33,7 +33,7 @@ const EXEMPT_FILES = new Set([
 ]);
 const EXEMPT_KEYS = new Set([
   "events.detail.back_to_all", // #4422
-  "experiences.detail.back_to_all", "experiences.detail.all_experiences", // #4422
+  "experiences.detail.back_to_all", // #4422
   "group_buys.detail.back_to_list_arrow", // unused key, no caller
 ]);
 
@@ -64,12 +64,12 @@ export function handRolledBackLinks(src) {
   return hits;
 }
 
-function arrowedBackLabels(messages, prefix = "") {
+function arrowedBackLabels(messages, prefix = "", exempt = EXEMPT_KEYS) {
   const out = [];
   for (const [k, v] of Object.entries(messages)) {
     const key = prefix ? `${prefix}.${k}` : k;
-    if (v && typeof v === "object") out.push(...arrowedBackLabels(v, key));
-    else if (typeof v === "string" && BACK_KEY.test(key) && /^\s*[→←]|[→←]\s*$/.test(v) && !EXEMPT_KEYS.has(key)) out.push(`${key}: ${v}`);
+    if (v && typeof v === "object") out.push(...arrowedBackLabels(v, key, exempt));
+    else if (typeof v === "string" && BACK_KEY.test(key) && /^\s*[→←]|[→←]\s*$/.test(v) && !exempt.has(key)) out.push(`${key}: ${v}`);
   }
   return out;
 }
@@ -130,6 +130,8 @@ describe("MEH-3060 — back links are <BackLink>", () => {
       if (hits.length) offenders.push(`${rel}: ${hits.join(", ")}`);
     }
     expect(offenders).toEqual([]);
+    const stale = [...EXEMPT_FILES].filter((rel) => handRolledBackLinks(fs.readFileSync(path.join(ROOT, rel), "utf8")).length === 0);
+    expect(stale, "EXEMPT_FILES with nothing left to exempt: delete the entry").toEqual([]);
   }, 60_000);
 
   it("a back label names the place it leads to: one label, one place", () => {
@@ -147,6 +149,9 @@ describe("MEH-3060 — back links are <BackLink>", () => {
       const messages = JSON.parse(fs.readFileSync(path.join(ROOT, "messages", `${lang}.json`), "utf8"));
       expect(arrowedBackLabels(messages), lang).toEqual([]);
     }
+    const he = JSON.parse(fs.readFileSync(path.join(ROOT, "messages", "he.json"), "utf8"));
+    const arrowed = arrowedBackLabels(he, "", new Set()).map((hit) => hit.split(":")[0]);
+    expect([...EXEMPT_KEYS].filter((key) => !arrowed.includes(key)), "EXEMPT_KEYS with no arrow left: delete the entry").toEqual([]);
   });
 });
 

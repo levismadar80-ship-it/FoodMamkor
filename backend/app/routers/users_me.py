@@ -27,7 +27,6 @@ from app.auth import (
     generate_fingerprint,
     get_current_user,
     hash_password,
-    verify_password,
 )
 from app.database import get_db
 from app.models import User
@@ -111,10 +110,7 @@ def _change_email(
     # this, a stolen session could change the address, ask for a password
     # reset there and take the account. MEH-3425: wrong passwords are capped
     # per account, and an account with no password gets its own message.
-    # MEH-3425: lock this user's row first. Test-then-spend on the counter
-    # is two steps around a ~100 ms bcrypt; without the lock a burst of
-    # parallel wrong guesses all pass the check before any is counted.
-    db.query(User).filter(User.id == user.id).with_for_update().one()
+    email_change_guard.lock_account(db, user)
     email_change_guard.check_current_password(
         user.id,  # type: ignore[arg-type]
         user.password_hash,  # type: ignore[arg-type]
@@ -195,10 +191,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     - MEH-3104: the OLD address gets a notice that the address changed.
     """
     # MEH-375: snapshot avatar BEFORE mutation so we can destroy the
-    # prior Cloudinary asset AFTER db.commit succeeds. The destroy site
-    # uses a value-changed guard (old != new), which covers both the
-    # current swap path and any future null-clear handler refactor
-    # without depending on the handler's "skip when None" idiom.
+    # prior Cloudinary asset AFTER db.commit succeeds.
     old_avatar = user.avatar_url
 
     # MEH-1626 chunk 2: name/phone are domain-typed on ProfileUpdate now, and
@@ -214,15 +207,14 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     # louder than the old handler-side check, and it can no longer be swallowed.
     sent = data.model_fields_set
     email_changed: str | None = None  # the raw verify token when it changed
-    from app.services.image_ownership import assert_own_new_images  # MEH-3247
-
-    assert_own_new_images(user, data.avatar_url, old_avatar)
 
     if "name" in sent and data.name is not None:
         user.name = data.name  # type: ignore[assignment]
 
-    if data.avatar_url is not None:
-        user.avatar_url = data.avatar_url  # type: ignore[assignment]
+    # MEH-4856: `null` is the one value the schema lets through, and it means
+    # «remove my photo».
+    if "avatar_url" in sent:
+        user.avatar_url = None  # type: ignore[assignment]
 
     if data.city is not None:
         user.city = data.city.strip() or None  # type: ignore[assignment]
@@ -269,10 +261,8 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
         _set_refresh_cookie(response, user)
         _set_fingerprint_cookie(response, generate_fingerprint())
 
-    # MEH-375: post-commit destroy of the prior avatar when its value
-    # changed, regardless of how the change happened (PATCH swap or
-    # future null-clear handler refactor). External-cleanup rule —
-    # destroy only after commit so a constraint failure leaves DB and
+    # MEH-375: post-commit destroy of a removed avatar. External-cleanup
+    # rule: destroy only after commit so a constraint failure leaves DB and
     # Cloudinary in sync.
     if old_avatar and old_avatar != user.avatar_url:
         from app.cloudinary_utils import destroy_image
@@ -280,6 +270,19 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
         destroy_image(old_avatar, context="users_me.update_profile avatar", db=db)  # type: ignore[arg-type]
 
     return me_out(db, user)
+
+
+def _check_password_again(db: Session, user: User, password: str) -> None:
+    """The row is free again on return: the checks of the new password that
+    follow ask an outside service."""
+    email_change_guard.lock_account(db, user)
+    email_change_guard.check_current_password(
+        user.id,  # type: ignore[arg-type]
+        user.password_hash,  # type: ignore[arg-type]
+        password,
+    )
+    db.commit()
+    db.refresh(user)
 
 
 @router.patch("/password", status_code=status.HTTP_204_NO_CONTENT)
@@ -320,20 +323,15 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
             ),
         )
     # MEH-306: bcrypt verify blocks ~50-200ms; offload to a thread
-    # so the async handler doesn't block the event loop.
-    if not await asyncio.to_thread(
-        verify_password,
-        data.current_password,
-        user.password_hash,  # type: ignore[arg-type]
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="הסיסמה הנוכחית שגויה",
-        )
+    # so the async handler doesn't block the event loop. MEH-4900: wrong tries
+    # are counted per account, whatever the IP.
+    await run_db_worker_for_session(
+        db, _check_password_again, db, user, data.current_password
+    )
     # MEH-306: full policy + reuse check. current_hash blocks "rotate to
     # the same password" — common pattern when users are forced to "change"
     # but don't want to remember a new one. HIBP fail-open is internal.
-    # Order matters: verify_password (above) runs first so a wrong-current
+    # Order matters: the password check (above) runs first so a wrong-current
     # caller gets 403, not 422. Per workflow rule 6 (guard test invariant).
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:

@@ -70,18 +70,14 @@ class TestExperienceEdit:
         other = make_user(db, email="b@t.com")
         ex = _make_experience(db, host, status="approved")
 
-        resp = client.delete(
-            f"/experiences/{ex.id}", headers=auth_header(other)
-        )
+        resp = client.delete(f"/experiences/{ex.id}", headers=auth_header(other))
         # MEH-1001: 404 (was 403) — non-owner must not confirm existence.
         assert resp.status_code == 404
 
     def test_owner_can_delete(self, client, db):
         host = make_user(db)
         ex = _make_experience(db, host)
-        resp = client.delete(
-            f"/experiences/{ex.id}", headers=auth_header(host)
-        )
+        resp = client.delete(f"/experiences/{ex.id}", headers=auth_header(host))
         assert resp.status_code == 200
         assert db.query(Experience).filter(Experience.id == ex.id).first() is None
 
@@ -89,9 +85,7 @@ class TestExperienceEdit:
         host = make_user(db, email="h@t.com")
         admin = make_user(db, role="admin", email="a@t.com")
         ex = _make_experience(db, host)
-        resp = client.delete(
-            f"/experiences/{ex.id}", headers=auth_header(admin)
-        )
+        resp = client.delete(f"/experiences/{ex.id}", headers=auth_header(admin))
         assert resp.status_code == 200
 
     def test_mine_returns_all_statuses_for_owner(self, client, db):
@@ -187,15 +181,27 @@ class TestExperienceCancelToggle:
         resp = client.put(
             f"/experiences/{ex.id}",
             json={
-                "description": (
-                    "תיאור חדש וארוך דיו שמכיל יותר מעשרים תווים אמיתיים."
-                )
+                "description": ("תיאור חדש וארוך דיו שמכיל יותר מעשרים תווים אמיתיים.")
             },
             headers=auth_header(host),
         )
         assert resp.status_code == 200
         db.refresh(ex)
         assert ex.status == "pending"
+
+    def test_an_edit_of_a_waiting_one_is_read_again(self, client, db, monkeypatch):
+        """MEH-4900: the verdict the admin sees is about the text she sees."""
+        _mock_moderation(monkeypatch, status="FLAGGED")
+        host = make_user(db)
+        ex = _make_experience(db, host, status="pending", moderation_status="APPROVED")
+        resp = client.put(
+            f"/experiences/{ex.id}",
+            json={"description": "תיאור אחר לגמרי, ארוך דיו כדי לעבור את הבדיקה."},
+            headers=auth_header(host),
+        )
+        assert resp.status_code == 200
+        db.refresh(ex)
+        assert (ex.status, ex.moderation_status) == ("pending", "FLAGGED")
 
 
 # ---------- Sign-up count (MEH-2663) ----------
@@ -222,7 +228,9 @@ class TestExperienceSignupCount:
         db.refresh(ex)
         assert ex.status == "approved"  # not bumped back to pending
 
-    def test_count_and_toggle_together_still_no_re_moderation(self, client, db, monkeypatch):
+    def test_count_and_toggle_together_still_no_re_moderation(
+        self, client, db, monkeypatch
+    ):
         _mock_moderation(monkeypatch, status="APPROVED")
         host = _make_host(db)
         ex = _make_experience(db, host, status="approved", max_participants=8)
@@ -329,7 +337,10 @@ class TestExperienceMinParticipants:
             headers=auth_header(host),
         )
         assert resp.status_code == 422
-        assert detail_text(resp.json()["detail"]) == "המינימום לא יכול להיות גדול מהמקסימום"
+        assert (
+            detail_text(resp.json()["detail"])
+            == "המינימום לא יכול להיות גדול מהמקסימום"
+        )
 
     def test_public_list_carries_min(self, client, db):
         host = _make_host(db)
@@ -400,7 +411,7 @@ class TestExperienceMinParticipants:
             calls.append(1)
             raise AssertionError("moderation must not run on a min-only edit")
 
-        import app.routers.experiences as router_mod
+        import app.services.experience_writes as router_mod
 
         monkeypatch.setattr(router_mod, "validate_experience", _boom)
         host = _make_host(db)
@@ -435,9 +446,7 @@ class TestExperiencePinPrivacy:
     lat/lng must be hidden too, or MEH-1404's MiniMap redraws the exact
     residence as a pin. Public (commercial) venues keep their pin."""
 
-    def test_stranger_home_experience_hides_coords_and_address(
-        self, client, db
-    ):
+    def test_stranger_home_experience_hides_coords_and_address(self, client, db):
         host = _make_host(db)
         ex = _make_experience(
             db,
@@ -478,9 +487,7 @@ class TestExperiencePinPrivacy:
             lat=32.0853,
             lng=34.7818,
         )
-        body = client.get(
-            f"/experiences/{ex.id}", headers=auth_header(host)
-        ).json()
+        body = client.get(f"/experiences/{ex.id}", headers=auth_header(host)).json()
         assert body["address"] == "רחוב הגפן 5"
         assert body["lat"] is not None
         assert body["lng"] is not None
@@ -496,9 +503,7 @@ class TestExperiencePinPrivacy:
             lat=32.0853,
             lng=34.7818,
         )
-        body = client.get(
-            f"/experiences/{ex.id}", headers=auth_header(admin)
-        ).json()
+        body = client.get(f"/experiences/{ex.id}", headers=auth_header(admin)).json()
         assert body["lat"] is not None
         assert body["lng"] is not None
 
@@ -549,6 +554,9 @@ class TestHostBusinessLink:
         assert host["producer_slug"] == "meh2476-farm"
         assert host["producer_name"] == producer.name
         assert host["producer_phone"] == "0521234567"
+        # MEH-4467: the business only; the account's own name and id stay here.
+        assert host["id"] == str(producer.id)
+        assert host["name"] == producer.name
 
     def test_detail_carries_the_business(self, client, db):
         producer = self._approved_with_business(db)
@@ -561,7 +569,9 @@ class TestHostBusinessLink:
         but no link is built to a business page that 404s for everyone else."""
         host = _make_host(db, producer_status="pending")
         ex = _make_experience(db, host, status="approved")
-        host_out = client.get(f"/experiences/{ex.id}", headers=auth_header(host)).json()["host"]
+        host_out = client.get(
+            f"/experiences/{ex.id}", headers=auth_header(host)
+        ).json()["host"]
         assert host_out["name"] == host.name
         assert host_out.get("producer_id") is None
         assert host_out.get("producer_slug") is None

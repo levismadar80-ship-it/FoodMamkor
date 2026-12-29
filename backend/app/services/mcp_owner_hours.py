@@ -1,16 +1,13 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner opening hours PR)
 """
 Module:   mcp_owner_hours
-Purpose:  Owner MCP tools for opening hours: list the places of the business
-          (branch, pickup point, market stand) with their hours, and change
-          the hours of one place. Preview, then confirm, like every owner
-          write tool.
+Purpose:  Owner MCP tool for opening hours: change the hours of one place.
+          Preview, then confirm, like every owner write tool.
 Touches:  producer_locations.opening_hours, only through the dashboard's own
           save (routers/producer_me_locations.update_owner_location: the same
           AI check of a live page's text and the same follow-ups) · the owner
           tools' shared write budget.
-Does NOT: add, remove or move a place, or change its address, kind or which
-          one is primary (the dashboard, LocationsEditor). Special hours for a
+Does NOT: list, add, change or delete a place (mcp_owner_places.py). Special hours for a
           holiday or a closed day are update_page_details (order_window).
 Related:  services/mcp_owner_page_writes.py (preview, token, budget) ·
           routers/producer_me_locations.py update_my_location ·
@@ -30,7 +27,6 @@ from app.models import ProducerLocation
 from app.schemas.catalog import ProducerLocationUpdate
 from app.routers.producer_me_locations import update_owner_location
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.mcp_owner_page import _READ, _require
 from app.services.mcp_owner_page_writes import (
     _CONFIRM,
     _WRITE,
@@ -44,7 +40,7 @@ from app.services.mcp_owner_page_writes import (
 )
 
 _LOCATIONS_URL = "producer/dashboard/edit"
-# The dashboard's field has no length cap; this keeps one tool call sane.
+# Tighter than the dashboard's own cap (limits.OPENING_HOURS_MAX).
 _HOURS_MAX = 300
 
 
@@ -68,17 +64,6 @@ def _owner_places(db: Session, producer_id: Any) -> list[ProducerLocation]:
     )
 
 
-def tool_list_my_locations(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    if arguments:
-        raise ToolInputError("list_my_locations takes no arguments")
-    _require(ctx, "business:read")
-    places = _owner_places(ctx.db, ctx.session.producer.id)
-    return {
-        "locations": [_place_hours(loc) for loc in places],
-        "dashboard_url": site_url(_LOCATIONS_URL),
-    }
-
-
 def _own_place(ctx: Any, raw: Any, lock: bool = False) -> ProducerLocation:
     try:
         location_id = UUID(str(raw))
@@ -90,7 +75,9 @@ def _own_place(ctx: Any, raw: Any, lock: bool = False) -> ProducerLocation:
         ProducerLocation.id == location_id,
         ProducerLocation.producer_id == ctx.session.producer.id,
     )
-    loc = (query.with_for_update() if lock else query).first()
+    # Read again under the lock: the session may hold the row from before it.
+    locked = query.populate_existing().with_for_update()
+    loc = (locked if lock else query).first()
     if loc is None:
         raise ToolInputError("No place with that id in this business.")
     return loc  # type: ignore[no-any-return]
@@ -155,20 +142,6 @@ def tool_update_opening_hours(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
 
 HOURS_TOOLS: list[dict[str, Any]] = [
     {
-        "name": "list_my_locations",
-        "title": "My places and their hours",
-        "description": (
-            "The places of her business (branch, pickup point, market stand) "
-            "with each one's opening hours and its location_id."
-        ),
-        "inputSchema": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": False,
-        },
-        "annotations": _READ,
-    },
-    {
         "name": "update_opening_hours",
         "title": "Change opening hours",
         "description": (
@@ -194,6 +167,5 @@ HOURS_TOOLS: list[dict[str, Any]] = [
 ]
 
 HOURS_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
-    "list_my_locations": tool_list_my_locations,
     "update_opening_hours": tool_update_opening_hours,
 }

@@ -7,7 +7,8 @@
  * so tomorrow = 19/11 and the weekend = Fri 20/11 + Sat 21/11.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { withTopBar } from "./helpers/top-bar";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -78,11 +79,13 @@ import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
+const show = withTopBar("/", FreshSwr);
+
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const keysIn = (testId) => [...screen.getByTestId(testId).querySelectorAll("[data-key]")].map((b) => b.dataset.key);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
-  render(<EventsClient />, { wrapper: FreshSwr });
+  show(<EventsClient />);
   await screen.findByText("event today");
 };
 
@@ -134,14 +137,14 @@ describe("matchesWhen", () => {
 // one row, city · «סינון» · categories · view toggle. «מתי» lives in
 // «סינון», as the delivery day does on /producers; the categories stay on
 // the row with «הכל» first.
-const isOn = (el) => (el.dataset.active ?? el.getAttribute("aria-pressed")) === "true";
+const isOn = (el) => (el.dataset.active ?? el.getAttribute("aria-checked") ?? el.getAttribute("aria-pressed")) === "true";
 // «סינון» loads its sheet on first open (next/dynamic), so opening waits for it.
 const openFilters = async () => {
   if (screen.queryByTestId("events-sheet-when")) return;
-  fireEvent.click(screen.getByTestId("events-filters-button"));
+  fireEvent.click(screen.getByTestId("header-filters-button"));
   await screen.findByTestId("events-sheet-when");
 };
-const when = async (k) => { await openFilters(); return chip(k); };
+const when = async (k) => { await openFilters(); return screen.queryByTestId(`events-sheet-chip-${k}`); };
 
 describe("the chips on the list", () => {
   it("«מתי» sits in «סינון»; the row holds the categories, «הכל» first", async () => {
@@ -184,10 +187,10 @@ describe("the chips on the list", () => {
 
   it("«סינון» counts a picked date", async () => {
     await mount();
-    const button = screen.getByTestId("events-filters-button");
-    expect(button).not.toHaveTextContent("· 1");
+    const button = screen.getByTestId("header-filters-button");
+    expect(button).not.toHaveTextContent("1");
     fireEvent.click(await when("when:today"));
-    expect(button).toHaveTextContent("· 1");
+    expect(button).toHaveTextContent("1");
   });
 
   it("switching to the other tab clears the shortcut; it never reaches the URL or the API", async () => {
@@ -206,7 +209,7 @@ describe("the chips on the list", () => {
     api.get.mockResolvedValue({
       data: [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
     });
-    render(<EventsClient />, { wrapper: FreshSwr });
+    show(<EventsClient />);
     await screen.findByText("event today");
     expect(await when("when:today")).not.toBeNull();
     expect(chip("when:tomorrow")).toBeNull();
@@ -223,7 +226,7 @@ describe("the chips on the list", () => {
           : [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
       }),
     );
-    render(<EventsClient />, { wrapper: FreshSwr });
+    show(<EventsClient />);
     await screen.findByText("event today");
     fireEvent.click(await when("when:today"));
     fireEvent.click(chip("טעימות"));
@@ -245,21 +248,22 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
     const filters = useHeaderDiscoveryToolbar("/");
     return <Pressable onClick={filters?.onOpen}>Open event filters</Pressable>;
   }
-  render(<><HeaderTrigger /><EventsClient /></>);
+  show(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");
-  // The phone takes the row's controls from the top bar; the slots hide below md.
-  expect(screen.getByTestId("events-chips-category").parentElement).toHaveClass("max-md:hidden");
-  expect(screen.getByTestId("events-filters-button").parentElement).toHaveClass("max-md:hidden");
+  // The phone takes city and «סינון» from the top bar; the categories stay on
+  // the page, under the header, at every width (Sapir 26/12).
+  expect(screen.getByTestId("events-chips-category").parentElement).not.toHaveClass("max-md:hidden");
+  expect(screen.getByTestId("events-chips-category").parentElement).toHaveClass("max-md:sticky");
   fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
   const refinements = await screen.findByTestId("events-sheet-refinements");
-  // Review 15/12: two short headings, not one «filter by…» line under «סינון».
   const whenGroup = within(refinements).getByTestId("events-sheet-when");
   expect(within(refinements).getByText("events.list.sheet_when")).toBeInTheDocument();
-  expect(within(whenGroup).getAllByRole("button").every((b) => /when_/.test(b.textContent))).toBe(true);
-  const shortcut = within(whenGroup).getByRole("button", { name: /when_tomorrow/ });
-  expect(shortcut).toHaveAttribute("aria-pressed", "false");
+  expect(within(refinements).queryByTestId("events-sheet-category")).toBeNull();
+  expect(within(whenGroup).getAllByRole("switch").every((b) => /when_/.test(b.textContent))).toBe(true);
+  const shortcut = within(whenGroup).getByRole("switch", { name: /when_tomorrow/ });
+  expect(shortcut).toHaveAttribute("aria-checked", "false");
   fireEvent.click(shortcut);
-  expect(shortcut).toHaveAttribute("aria-pressed", "true");
+  expect(shortcut).toHaveAttribute("aria-checked", "true");
   expect(shown()).toEqual(["tomorrow"]);
   fireEvent.click(screen.getByTestId("filter-sheet-close"));
   const applied = screen.getByTestId("events-applied-filters");
@@ -267,4 +271,25 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   fireEvent.click(within(applied).getByTestId("events-active-when:tomorrow"));
   expect(shown()).toContain("today");
   expect(screen.queryByTestId("events-applied-filters")).toBeNull();
+});
+
+describe("a recurring workshop's coming dates", () => {
+  it("«מחר» lists a workshop whose first date passed and whose next is tomorrow", async () => {
+    const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-19", time: "18:00" }] };
+    api.get.mockResolvedValue({ data: [...ROWS, weekly] });
+    await mount();
+    fireEvent.click(await when("when:tomorrow"));
+    expect(await screen.findByText("event weekly")).toBeInTheDocument();
+    expect(screen.queryByText("event today")).toBeNull();
+  });
+
+  it("«מחר» dates the card by tomorrow's session when there is one today too", async () => {
+    const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-18", time: "08:15" }, { date: "2026-11-19", time: "18:45" }] };
+    api.get.mockResolvedValue({ data: [...ROWS, weekly] });
+    await mount();
+    fireEvent.click(await when("when:tomorrow"));
+    expect(await screen.findByText("event weekly")).toBeInTheDocument();
+    expect(screen.getByText(/18:45/)).toBeInTheDocument();
+    expect(screen.queryByText(/08:15/)).toBeNull();
+  });
 });

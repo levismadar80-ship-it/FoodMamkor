@@ -22,13 +22,14 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import { orderLineName } from "@/lib/product-variants";
 import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
+import { placeOnce } from "@/lib/pickup-point-name"; // MEH-4467
 import useWeighedLine from "@/lib/use-weighed-line"; // MEH-3962
 import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
 import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
 
 /** MEH-4299: section headings in brand green over a light rule, on screen and paper.
  *  `!` because Heading's own `text-text` is emitted later in the CSS. */
-const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary/30 pb-1 print:break-after-avoid";
+const SECTION_HEADING = "font-bold text-lg border-b border-primary/30 pb-1 print:break-after-avoid";
 
 /** @param {{ lines: any[] | null, tools: any, failed: boolean, onRetry: () => void }} props  tools: the prep day (group_buys, bags) */
 function PackList({ lines, tools, failed, onRetry }) {
@@ -79,12 +80,12 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
         <div key={index} className="rounded-lg border border-border bg-surface px-4" data-testid="order-day-group">
           {named && group.label && (
             <Heading level={3} variant="sans" className="pt-3 font-semibold text-base text-text">
-              {t("group", { label: isolate(group.label), count: group.orders.length })}
+              {t("group", { label: isolate(placeOnce(group.label)), count: group.orders.length })}
             </Heading>
           )}
           {onlyHref && (
             <Link href={onlyHref(group.label)} className="inline-flex items-center min-h-touch text-sm font-semibold print:hidden" data-testid="order-day-only-link">
-              {t("only_group", { label: isolate(group.label || title) })}
+              {t("only_group", { label: isolate(placeOnce(group.label) || title) })}
             </Link>
           )}
           <ul className="divide-y divide-border">

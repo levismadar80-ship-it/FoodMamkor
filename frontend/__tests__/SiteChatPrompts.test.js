@@ -1,0 +1,40 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { SITE_PROMPT_IDS, siteChatPrompts, sitePromptKey } from "@/lib/site-chat-prompts";
+import { rootClientMessages } from "@/lib/client-messages";
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
+
+const knowledge = readFileSync(join(process.cwd(), "../backend/app/routers/chat.py"), "utf8");
+
+const words = (messages, id) => sitePromptKey(id).split(".").reduce((node, key) => node?.[key], messages);
+
+describe("the site assistant's suggested questions", () => {
+  it.each(["/", "/producers", "/producers/region/north", "/map", "/favorites", "/events", "/experiences/1", "/group-buys", "/cart", "/join/pricing", "/about", null])(
+    "%s offers three different questions",
+    (path) => expect(new Set(siteChatPrompts(path)).size).toBe(3),
+  );
+
+  it("fits the page, and a similar address is not mistaken for it", () => {
+    expect(siteChatPrompts("/group-buys/7")[0]).toBe("group_buy");
+    expect(siteChatPrompts("/join")[0]).toBe("register");
+    expect(siteChatPrompts("/eventsfoo")).toBe(siteChatPrompts("/"));
+  });
+
+  // The chat is mounted by the site layout, so it reads only what that ships.
+  it("has words for every question on every page, in both languages, and no words left over", () => {
+    for (const messages of [he, en].map(rootClientMessages)) {
+      expect(SITE_PROMPT_IDS.filter((id) => !words(messages, id))).toEqual([]);
+      const used = SITE_PROMPT_IDS.map(sitePromptKey);
+      expect(Object.keys(messages.chat.prompts).filter((id) => !used.includes(`chat.prompts.${id}`))).toEqual([]);
+    }
+  });
+
+  it("only offers what the assistant can answer", () => {
+    for (const id of SITE_PROMPT_IDS) {
+      if (he.chat.answers[id]) continue; // answered from the messages file
+      expect(knowledge, id).toContain(`**${words(he, id).replace(/\?$/, "")}`);
+    }
+  });
+});

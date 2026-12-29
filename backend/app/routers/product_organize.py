@@ -16,7 +16,7 @@ History:  MEH-3055 (creation); MEH-3472 (logic moved to
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.auth import require_producer
@@ -36,6 +36,7 @@ from app.schemas.product_organize import (
 from app.schemas.schemas import ProductGroupOut, ProductOut
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services import product_organize as svc
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 
@@ -44,19 +45,12 @@ router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 # so "order" would 422 there before reaching this router.
 
 
-def _my_producer(user: User, db: Session) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if producer is None:
-        raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
-    return producer
-
-
 @router.get("/product-groups", response_model=list[ProductGroupOut])
 def list_my_product_groups(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    return svc.groups_of(_my_producer(user, db))
+    return svc.groups_of(get_producer_or_404(db, user.producer_id))
 
 
 @router.put("/product-groups", response_model=list[ProductGroupOut])
@@ -70,9 +64,20 @@ def replace_my_product_groups(
 ) -> list[dict[str, Any]]:
     """The whole ordered list in one write: add (no id), rename, reorder,
     delete (absent). Products of a deleted group become ungrouped."""
-    producer = _my_producer(user, db)
-    # MEH-4242: a group name is a public chip on the business page. Checked
-    # before replace_groups takes the producer row lock.
+    producer = get_producer_or_404(db, user.producer_id)
+    # Checked before replace_groups takes the producer row lock.
+    check_group_names(background_tasks, producer, user, body)
+    return svc.replace_groups(db, producer, body)
+
+
+def check_group_names(
+    background_tasks: BackgroundTasks,
+    producer: Producer,
+    user: User,
+    body: ProductGroupsIn,
+) -> None:
+    """MEH-4242: a group name is a public chip on the business page. The
+    owner's AI tools check here too (services/mcp_owner_sections.py)."""
     approved_edit_moderation.check_list(
         background_tasks,
         producer,
@@ -81,7 +86,6 @@ def replace_my_product_groups(
         "product_groups",
         bool(producer.is_test or getattr(user, "is_test", False)),
     )
-    return svc.replace_groups(db, producer, body)
 
 
 @router.put("/product-order", response_model=list[ProductOut])
@@ -108,7 +112,11 @@ def set_my_product_group(
     db: Session = Depends(get_db),
 ) -> Product:
     return svc.assign_group(
-        db, _my_producer(user, db), product_id, body.group_id, include_drafts=False
+        db,
+        get_producer_or_404(db, user.producer_id),
+        product_id,
+        body.group_id,
+        include_drafts=False,
     )
 
 
@@ -123,7 +131,9 @@ def move_products_between_groups(
     db: Session = Depends(get_db),
 ) -> list[Product]:
     moves = [(m.group_id, m.product_ids) for m in body.moves]
-    return svc.assign_many(db, _my_producer(user, db), moves, include_drafts=False)
+    return svc.assign_many(
+        db, get_producer_or_404(db, user.producer_id), moves, include_drafts=False
+    )
 
 
 # MEH-3478: an AI suggestion for the products in no group. Saves nothing; one
@@ -146,4 +156,6 @@ def suggest_product_groups(
     user: User = Depends(_mark_groups),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    return svc.suggestion_for(db, _my_producer(user, db), include_drafts=False)
+    return svc.suggestion_for(
+        db, get_producer_or_404(db, user.producer_id), include_drafts=False
+    )

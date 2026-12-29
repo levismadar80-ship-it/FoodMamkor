@@ -28,7 +28,8 @@ from app.database import get_db
 from app.limits import enforce_cap
 from app.models import Producer, User
 from app.models.producer_faqs import ProducerFaq
-from app.rate_limit import get_real_client_ip, limiter
+from app.rate_limit import limiter
+from app.routers.product_describe import _business_key
 from app.schemas.producer_faqs import (
     FaqConflictOut,
     ProducerFaqEditIn,
@@ -62,7 +63,7 @@ _NOT_FOUND = api_error_detail("faq_not_found", "השאלה כבר נמחקה. ר
 _ORGANIZER = api_error_detail("faq_organizer", "שאלות ותשובות זמינות לבתי עסק בלבד.")
 
 
-def _faq_business(db: Session, user: User) -> Producer:
+def faq_business(db: Session, user: User) -> Producer:
     producer = (
         db.query(Producer).filter(Producer.id == user.producer_id).first()
         if user.producer_id
@@ -76,7 +77,7 @@ def _faq_business(db: Session, user: User) -> Producer:
     return producer
 
 
-def _own_faq(
+def own_faq(
     db: Session, producer: Producer, faq_id: UUID, *, lock: bool = False
 ) -> ProducerFaq:
     query = db.query(ProducerFaq).filter(ProducerFaq.id == faq_id)
@@ -89,7 +90,7 @@ def _own_faq(
     return row
 
 
-def _check_texts(
+def check_faq_texts(
     background_tasks: BackgroundTasks,
     producer: Producer,
     user: User,
@@ -99,32 +100,20 @@ def _check_texts(
     saved and one line in the admin digest, fail-open → saved. Both texts go
     together, also on an edit: «כן» instead of «לא» says nothing alone.
     A business not approved yet is checked too, because its answers go public
-    the moment it is approved. There a FLAGGED text sends no line; the admin
-    reads the answers on the edit page before approving."""
+    the moment it is approved. A FLAGGED text sends its line there too."""
     fields, surface, label = moderation.ITEM_CHECKS["faq"]
     texts = moderation.changed_texts(None, data.model_dump(), fields)
     if moderation.check_or_reject(texts, surface) == "FLAGGED":
-        # fire_content_edit itself skips a business that is not approved.
         moderation.fire_content_edit(
             background_tasks, producer, [label], True, _test_cause(producer, user)
         )
 
 
-@router.post("/producers/me/faqs", response_model=ProducerFaqOut, status_code=201)
-@limiter.limit("30/hour")
-def create_my_faq(
-    request: Request,  # required by slowapi
-    data: ProducerFaqNewIn,
-    background_tasks: BackgroundTasks,
-    user: User = Depends(require_verified_producer),
-    db: Session = Depends(get_db),
-) -> ProducerFaq:
-    producer = _faq_business(db, user)
-    # MEH-3022: the cap before the AI call, so a full business spends nothing.
-    enforce_cap(faqs_query(db, producer.id).count(), "faqs")
-    _check_texts(background_tasks, producer, user, data)
-    # The cap again under a row lock, so two parallel saves cannot both pass
-    # it. Taken after the AI call, so the lock is not held while it runs.
+def add_faq(db: Session, producer: Producer, data: ProducerFaqNewIn) -> ProducerFaq:
+    """Save a new pair whose texts were already checked. The cap is asked under
+    a row lock, so two parallel saves cannot both pass it; the lock is taken
+    after the AI call, so it is not held while that runs. The owner's AI tools
+    save through here too (services/mcp_owner_page_content.py)."""
     db.query(Producer).filter(Producer.id == producer.id).with_for_update().first()
     enforce_cap(faqs_query(db, producer.id).count(), "faqs")
     row = ProducerFaq(
@@ -138,6 +127,37 @@ def create_my_faq(
     return row
 
 
+def edit_faq(
+    db: Session, producer: Producer, faq_id: UUID, data: ProducerFaqEditIn
+) -> ProducerFaq:
+    """Save an edit whose texts were already checked."""
+    # Read again: an admin may have deleted it while the AI check ran.
+    row = own_faq(db, producer, faq_id, lock=True)
+    data = merge_row_edit(db, row, data, ProducerFaqOut, linked=FAQ_LINKED)
+    # What another window changed and this form did not is left out: it stays.
+    for field in data.model_fields_set - {"seen"}:
+        setattr(row, field, getattr(data, field))
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.post("/producers/me/faqs", response_model=ProducerFaqOut, status_code=201)
+@limiter.limit("30/hour")
+def create_my_faq(
+    request: Request,  # required by slowapi
+    data: ProducerFaqNewIn,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_verified_producer),
+    db: Session = Depends(get_db),
+) -> ProducerFaq:
+    producer = faq_business(db, user)
+    # MEH-3022: the cap before the AI call, so a full business spends nothing.
+    enforce_cap(faqs_query(db, producer.id).count(), "faqs")
+    check_faq_texts(background_tasks, producer, user, data)
+    return add_faq(db, producer, data)
+
+
 @router.put("/producers/me/faqs/{faq_id}", response_model=ProducerFaqOut)
 @limiter.limit("60/hour")
 def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
@@ -148,8 +168,8 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> ProducerFaq:
-    producer = _faq_business(db, user)
-    row = _own_faq(db, producer, faq_id)
+    producer = faq_business(db, user)
+    row = own_faq(db, producer, faq_id)
     if row.question == data.question and row.answer == data.answer:
         # Nothing changed: no AI call. Saving it as it is says it is still
         # right, so an old one stops being asked about.
@@ -157,16 +177,8 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
             confirm_faq(db, producer.id, faq_id)
             db.refresh(row)
         return row
-    _check_texts(background_tasks, producer, user, data)
-    # Read again: an admin may have deleted it while the AI check ran.
-    row = _own_faq(db, producer, faq_id, lock=True)
-    data = merge_row_edit(db, row, data, ProducerFaqOut, linked=FAQ_LINKED)
-    # What another window changed and this form did not is left out: it stays.
-    for field in data.model_fields_set - {"seen"}:
-        setattr(row, field, getattr(data, field))
-    db.commit()
-    db.refresh(row)
-    return row
+    check_faq_texts(background_tasks, producer, user, data)
+    return edit_faq(db, producer, faq_id, data)
 
 
 @router.post("/producers/me/faqs/{faq_id}/confirm", response_model=None)
@@ -178,15 +190,10 @@ def confirm_my_faq(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """«כן, עדיין נכונה» on an old answer: the text stays, its date moves."""
-    producer = _faq_business(db, user)
+    producer = faq_business(db, user)
     if not confirm_faq(db, producer.id, faq_id):
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     return {"detail": "confirmed"}
-
-
-def _faq_check_key(request: Request) -> str:
-    key = getattr(request.state, "ai_key", None)
-    return key or get_real_client_ip(request)
 
 
 def _mark_faq_owner(
@@ -200,7 +207,7 @@ def _mark_faq_owner(
 
 @router.post("/producers/me/faqs/check", response_model=list[FaqConflictOut])
 @limiter.limit("20/hour")
-@limiter.limit("30/day", key_func=_faq_check_key)
+@limiter.limit("30/day", key_func=_business_key)
 def check_my_faqs(
     request: Request,  # required by slowapi
     user: User = Depends(_mark_faq_owner),
@@ -208,7 +215,7 @@ def check_my_faqs(
 ) -> list[dict[str, Any]]:
     """Her own answers that contradict her page. Reads only; an AI that is off
     or failing answers an empty list."""
-    producer = _faq_business(db, user)
+    producer = faq_business(db, user)
     faqs = faqs_of(db, producer.id)
     if not faqs:
         return []
@@ -236,7 +243,7 @@ def faqs_from_my_site(
 ) -> dict[str, Any]:
     """The questions and answers on the business's own website, for her to look
     over. Saves nothing. The address is the one on her page, never the body's."""
-    producer = _faq_business(db, user)
+    producer = faq_business(db, user)
     website: Any = producer.website  # typed as a Column without the mypy plugin
     existing = [row.question for row in faqs_query(db, producer.id)]
     # MEH-3481: no pooled connection is held through the outside fetch.
@@ -253,8 +260,8 @@ def delete_my_faq(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = _faq_business(db, user)
-    db.delete(_own_faq(db, producer, faq_id))
+    producer = faq_business(db, user)
+    db.delete(own_faq(db, producer, faq_id))
     db.commit()
     return {"detail": "deleted"}
 

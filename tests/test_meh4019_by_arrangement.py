@@ -6,14 +6,14 @@ once; the «הסרה» link removes one; an interest is kept 180 days.
 """
 
 import secrets
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 
 from app.models.email_outbox import EmailOutbox
 from app.models.models import Experience, Registration
 from app.services import billing_ledger
-from app.services.experience_interest import INTEREST_MAX
+from app.services.experience_interest import INTEREST_MAX, notify_date_opened
 from app.services.retention_purge import _purge_registrations
 from app.utils.clock import israel_today
 
@@ -75,7 +75,7 @@ def _interest_row(db, ex, email, **kw):
 
 @pytest.fixture(autouse=True)
 def _no_ai(monkeypatch):
-    import app.routers.experiences as exr
+    import app.services.experience_writes as exr
 
     monkeypatch.setattr(
         exr, "validate_experience", lambda payload: {"status": "APPROVED"}
@@ -274,6 +274,25 @@ class TestDateOpened:
         assert _put(client, host, ex, sessions=[_s(D1), _s(D2)]).status_code == 200
         assert len(_mails(db, "interest_date_opened")) == 2
 
+    def test_one_date_of_its_own_opens_a_date_too(self, client, db):
+        """MEH-4467 (7): only a workshop that listed dates mailed them."""
+        host, ex = _workshop(db, max_participants=5)
+        assert _join(client, ex, "a@example.com").status_code == 201
+        res = _put(
+            client,
+            host,
+            ex,
+            by_arrangement=False,
+            is_recurring=False,
+            event_date=D1.isoformat(),
+            event_time="10:00",
+        )
+        assert res.status_code == 200, res.text
+        got = _mails(db, "interest_date_opened")
+        assert got == [("a@example.com", f"נפתח מועד ל«{ex.title}»")]
+        body = db.query(EmailOutbox).filter_by(kind="interest_date_opened").one()
+        assert D1.strftime("%d.%m.%Y") in body.body
+
     def test_removed_and_added_again_mails_nobody_twice(self, client, db):
         host, ex = _workshop(db)
         assert _join(client, ex, "a@example.com").status_code == 201
@@ -281,6 +300,37 @@ class TestDateOpened:
         assert _put(client, host, ex, sessions=[]).status_code == 200
         assert _put(client, host, ex, sessions=[_s(D1)]).status_code == 200
         assert len(_mails(db, "interest_date_opened")) == 1
+
+    def test_switched_to_one_date_mails_the_interested(self, client, db):
+        # MEH-4467: a single date is a date too, once, and not a past one.
+        host, ex = _workshop(db)
+        assert _join(client, ex, "a@example.com").status_code == 201
+        res = _put(
+            client,
+            host,
+            ex,
+            by_arrangement=False,
+            is_recurring=False,
+            event_date=D1.isoformat(),
+            event_time="10:00",
+        )
+        assert res.status_code == 200, res.text
+        assert len(_mails(db, "interest_date_opened")) == 1
+        body = db.query(EmailOutbox).filter_by(kind="interest_date_opened").one()
+        assert D1.strftime("%d.%m.%Y") in body.body
+        assert _put(client, host, ex, min_participants=4).status_code == 200
+        assert len(_mails(db, "interest_date_opened")) == 1
+
+    def test_one_date_already_past_mails_nobody(self, client, db):
+        host, ex = _workshop(db)
+        assert _join(client, ex, "a@example.com").status_code == 201
+        ex.by_arrangement, ex.is_recurring = False, False
+        ex.event_date = israel_today() - timedelta(days=1)
+        db.flush()
+        assert notify_date_opened(db, ex) == 0
+        ex.event_date, ex.event_time = israel_today(), time(0, 0)  # began at midnight
+        db.flush()
+        assert notify_date_opened(db, ex) == 0
 
     def test_an_edit_without_a_new_date_mails_nobody(self, client, db):
         host, ex = _workshop(db)
@@ -305,7 +355,7 @@ class TestDateOpened:
         host, ex = _workshop(db)
         # MEH-4150: a real APPROVED re-publishes at once; FLAGGED keeps the
         # page in moderation, which is the case this test is about.
-        import app.routers.experiences as exr
+        import app.services.experience_writes as exr
 
         monkeypatch.setattr(
             exr, "validate_experience", lambda payload: {"status": "FLAGGED"}

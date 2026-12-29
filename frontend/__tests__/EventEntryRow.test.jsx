@@ -281,4 +281,40 @@ describe("EventEntryRow", () => {
     expect(screen.getByTestId("save-experience").getAttribute("data-id")).toBe("9");
     expect(screen.queryByTestId("save-event")).toBeNull();
   });
+
+  it("prints the month, except under a heading that names it (26/12)", () => {
+    const entry = toEventEntry(EVENT, "events", t);
+    const { unmount } = render(<EventEntryRow entry={entry} freeLabel="free" />);
+    expect(screen.getByText("נובמבר")).not.toHaveClass("sr-only");
+    unmount();
+    render(<EventEntryRow entry={entry} freeLabel="free" underMonth />);
+    expect(screen.getByText("נובמבר")).toHaveClass("sr-only");
+  });
+
+  it("draws no tag for «אחר», and still draws a real category", () => {
+    const { unmount } = render(<EventEntryRow entry={toEventEntry({ ...EVENT, category: "אחר" }, "events", t)} freeLabel="free" />);
+    expect(screen.queryByText("אחר")).toBeNull();
+    unmount();
+    render(<EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="free" />);
+    expect(screen.getByText("שוק")).toBeTruthy();
+  });
+});
+
+// MEH-4467: a full event is said on its row, by the rule of its sign-up button.
+describe("«no places» on a row", () => {
+  const FULL = { max_participants: 10, spots_left: 0 };
+  it.each([
+    ["an event with no place left", "events", { ...EVENT, ...FULL }, true],
+    ["a workshop with no place left", "experiences", { ...EXPERIENCE, ...FULL }, true],
+    ["every date of a workshop is full", "experiences", { ...EXPERIENCE, max_participants: 10, spots_left: null, sessions: [{ spots_left: 0 }, { spots_left: 0 }] }, true],
+    ["one date still has a place", "experiences", { ...EXPERIENCE, max_participants: 10, spots_left: null, sessions: [{ spots_left: 0 }, { spots_left: 1 }] }, false],
+    ["one place left", "events", { ...EVENT, max_participants: 10, spots_left: 1 }, false],
+    ["no limit", "events", { ...EVENT, max_participants: null, spots_left: null }, false],
+    ["nobody signs up, people just come", "events", { ...EVENT, ...FULL, registration_method: "none" }, false],
+    ["by arrangement, no date", "experiences", { ...EXPERIENCE, ...FULL, by_arrangement: true }, false],
+    ["cancelled", "experiences", { ...EXPERIENCE, ...FULL, is_active: false }, false],
+  ])("%s", (_name, tab, row, shown) => {
+    render(<EventEntryRow entry={toEventEntry(row, tab, t)} freeLabel="חינם" />);
+    expect(Boolean(screen.queryByTestId("event-row-full"))).toBe(shown);
+  });
 });

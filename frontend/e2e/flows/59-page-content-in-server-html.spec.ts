@@ -3,6 +3,7 @@ import { stableCatalog } from "./_stable-catalog";
 import { producerPath } from "../../lib/producer-path.js";
 import { isSlugShaped } from "../../lib/slug.js";
 import staticRoutes from "../../lib/static-routes.json";
+import { readList } from "./_list-read";
 
 /**
  * MEH-3987 — the page's own content is in the HTML the server sends.
@@ -109,7 +110,7 @@ test.describe("MEH-3987 page content comes in the server HTML", () => {
     test(`first row of ${live.feed}${live.path ? "" : ", its business"}: its page has a heading in the raw HTML`, async ({ request }, testInfo) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
       test.skip(testInfo.project.name !== "desktop", "raw HTML, no viewport: one project is enough");
-      const feed = await request.get(live.feed);
+      const feed = await readList(request, live.feed);
       expect(feed.ok(), `control: ${live.feed} must answer`).toBe(true);
       const body = await feed.json();
       // Businesses other specs create and delete mid-run are left out (MEH-3845).

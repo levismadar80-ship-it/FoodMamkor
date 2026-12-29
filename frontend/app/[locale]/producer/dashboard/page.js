@@ -2,7 +2,7 @@
 "use client";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
@@ -20,8 +20,7 @@ import HolidayIcon from "@/components/HolidayIcon";
 import ProfileCompletenessCard from "@/components/ProfileCompletenessCard";
 import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
 import PresenceGaps from "@/components/producer/PresenceGaps"; // MEH-4407
-import OwnerAttentionCard, { hasAttention } from "@/components/producer/OwnerAttentionCard";
-import DashboardSearch from "@/components/producer/DashboardSearch";
+import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
@@ -65,9 +64,8 @@ import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
  * Purpose:  The slim Overview index of the dashboard hub (MEH-964). Shows the
  *           at-a-glance surfaces, what waits for the owner first (MEH-4467):
  *           greeting, status banners (and the welcome card until the page is
- *           live), «מה ממתין לטיפול», the search, the 7-day numbers (before the
- *           search when nothing waits), the welcome line of a live business,
- *           one announcement, the checklist, then availability and customer
+ *           live), «מה ממתין לטיפול», the 7-day numbers, the welcome line of a
+ *           live business, one announcement, the checklist, then availability and customer
  *           questions as closed rows, and one list: community · «מה חדש» · help.
  * Touches:  GET /producers/me/dashboard, /producers/me/analytics,
  *           /producers/me; POST /producers/me/availability-state.
@@ -129,6 +127,7 @@ export default function ProducerDashboardPage() {
   const tError = useTranslations("error");
   const tSignup = useTranslations("auth.register.producer.success");
   const tHoliday = useTranslations("holidays");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
   const { user, loading: authLoading } = useAuth();
   const passkeyOffer = usePasskeyOffer();
   // One card per visit: closing the welcome does not bring the passkey offer up in its place.
@@ -312,7 +311,7 @@ export default function ProducerDashboardPage() {
         warnClosedDayOrders(
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside the save handler, after hydration; nothing is drawn from it
           { from: israelToday(), until: vacationUntil || null, openEnded: !vacationUntil },
-          { t: (key, values) => t(`closed_day_orders.${key}`, values), locale },
+          { t: tClosed, locale },
         );
       } else {
         showToast.success(t("availability.saved"));
@@ -550,6 +549,9 @@ export default function ProducerDashboardPage() {
       embedded={embedded}
       quiet={stopped}
       producer={profile}
+      // MEH-3902: the assistant's offer is a quiet line inside the draft card,
+      // not a second card above it (visual review on #8046, 27/12).
+      assistant={!isOrganizer && producer.status === "draft" ? <OwnerAssistantNudge producer={profile} variant="link" /> : null}
       onPhoneVerified={() =>
         setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
       }
@@ -595,8 +597,6 @@ export default function ProducerDashboardPage() {
           approved+complete state, so the card renders exactly once). */}
       {/* MEH-2460: an organizer's checklist is the draft banner (photo,
           description, event, phone) — this card counts products / location. */}
-      {/* MEH-3902: the assistant offers to help, above the checklist. */}
-      {completenessFirst && profile && !isOrganizer && <OwnerAssistantNudge producer={profile} />}
       {completenessFirst && profile && !isOrganizer && !welcomeHostsChecklist && checklist(false)}
       {/* MEH-1261 F2: profile fetch failed → say so where the completeness
           card would render (completenessFirst is true when profile is null). */}
@@ -673,19 +673,6 @@ export default function ProducerDashboardPage() {
       )}
     </>
   );
-
-  // MEH-4037: «מה תרצו לעשות?». Not for an organizer (no tools to find);
-  // order staff never reach this page.
-  const search = !isOrganizer && (
-    <DashboardSearch
-      canAsk={Boolean(user.producer_id)}
-      ordersTab={Boolean(ordersSettings?.ok && ordersSettings.value !== null)}
-    />
-  );
-  // MEH-4467 (Sapir 23/12): the home opens on what waits for her. Nothing
-  // waiting → on the numbers, and the search follows them.
-  const tasksWait = hasAttention(data?.attention, profile, { isOrganizer, hasWorkshops: hasWorkshops(profile) });
-  const numbersFirst = isApproved && !tasksWait;
 
   const availability = !isOrganizer && isApproved && (
         <AvailabilityStatusCard
@@ -906,10 +893,7 @@ export default function ProducerDashboardPage() {
 
       {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
 
-      {/* Keyed: when a refetch flips the order the two move, they are not
-          drawn again (a typed search would be lost). */}
-      {(numbersFirst ? ["numbers", "search"] : ["search", "numbers"])
-        .map((key) => <Fragment key={key}>{key === "numbers" ? numbers : search}</Fragment>)}
+      {numbers}
 
       {isApproved && welcomeCard}
       {news}
@@ -1023,7 +1007,7 @@ export default function ProducerDashboardPage() {
 
       {/* MEH-1355: shared support modal for the rejected + inactive banners
           (and, MEH-3106, the help row above). */}
-      {supportOpen && <SupportContactSheet onClose={() => setSupportOpen(false)} />}
+      {supportOpen && <SupportContactSheet canAsk={Boolean(user.producer_id)} onClose={() => setSupportOpen(false)} />}
     </div>
   );
 }
@@ -1057,14 +1041,14 @@ function ZeroStateShareButton({ slug }) {
       .catch(() => showToast.error(tFollowers("share_error")));
   };
   return (
-    <Pressable
+    <Button
       type="button"
       data-testid="overview-zero-share"
       onClick={() => shareOrCopy({ url, text: tVanity("wa_text_template", { url: "" }).trim(), copy })}
-      className="mt-4 text-sm rounded-full px-4 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
+      size="sm" className="mt-4"
     >
       {tShare("trigger")}
-    </Pressable>
+    </Button>
   );
 }
 

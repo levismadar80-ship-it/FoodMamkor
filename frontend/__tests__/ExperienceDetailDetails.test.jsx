@@ -107,6 +107,14 @@ describe("MEH-2476 — experience details", () => {
     expect(screen.getByTestId("experience-place").textContent).toContain(he.experiences.new.location_home);
   });
 
+  it.each([
+    ["הרצל 5, חיפה", 1],
+    ["הרצל 5", 1],
+  ])("MEH-4467: with the address «%s» the city is said once", async (address, times) => {
+    await renderWith({ location_type: "public", address, city: "חיפה" });
+    expect(screen.getByTestId("experience-place").textContent.split("חיפה").length - 1).toBe(times);
+  });
+
   it("host with an approved business: her business is linked and WhatsApp reaches her", async () => {
     await renderWith({
       host: {
@@ -176,6 +184,16 @@ describe("MEH-2476 — experience details", () => {
   it("a cap reads «עד N משתתפים», not «N מתוך N»", async () => {
     await renderWith({ max_participants: 8, spots_left: 8, participants_count: 0 });
     expect(screen.getByTestId("experience-capacity").textContent).toBe("עד 8 משתתפים");
+  });
+
+  // MEH-4467: nobody can sign up here, so no «נשארו 2 מקומות» either.
+  it.each([
+    ["ahead", {}, "נשארו 2 מקומות"],
+    ["past", { event_date: "2026-11-10" }, "עד 8 משתתפים"],
+    ["cancelled", { is_active: false }, "עד 8 משתתפים"],
+  ])("two places left, workshop %s", async (_state, facts, text) => {
+    await renderWith({ max_participants: 8, spots_left: 2, ...facts });
+    expect(screen.getByTestId("experience-capacity").textContent).toBe(text);
   });
 
   it("no cap → no capacity line", async () => {

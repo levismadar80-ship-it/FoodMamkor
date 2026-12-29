@@ -27,6 +27,7 @@ import { detailToMessage } from "@/lib/errors";
 import { MAX_GROUPS_PER_DISH, loadGroups, setDishGroups } from "@/lib/option-groups";
 import { showToast } from "@/lib/toast";
 import { useKeyedRead } from "@/lib/use-keyed-read";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /** @typedef {import("@/lib/option-groups").Group} Group */
 
@@ -52,12 +53,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
   const [error, setError] = useState("");
 
   /** @param {string} id */
-  const toggle = (id) => setTicked((s) => {
-    const next = new Set(s);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  });
+  const toggle = (id) => setTicked((s) => toggleInSet(s, id));
 
   const save = async () => {
     if (ticked.size > MAX_GROUPS_PER_DISH) {
@@ -85,7 +81,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
     <fieldset className="space-y-2" data-testid="product-option-groups-field">
       <legend className="text-sm font-medium text-text">{t("dish_legend")}</legend>
       {loadError ? <ListLoadError inline message={t("load_failed")} onRetry={() => setAttempt((n) => n + 1)} testId="product-option-groups-load-error" /> : null}
-      {!library && !loadError && <SkeletonBlock className="block h-10 w-full" data-testid="product-option-groups-loading" />}
+      {!library && !loadError && <SkeletonBlock watch className="block h-10 w-full" data-testid="product-option-groups-loading" />}
       {library && library.length === 0 && <p className="text-xs text-fg-muted" data-testid="product-option-groups-none">{t("dish_none")}</p>}
       {library && library.length > 0 && (
         <>

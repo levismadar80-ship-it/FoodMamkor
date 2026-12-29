@@ -27,15 +27,15 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `free_delivery` (bool, MEH-4074), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). A `query` no word matches falls back to meaning (MEH-4369), then to search phrases from Haiku (MEH-4341, 500 a day site-wide), the same chain as `/producers?q=` |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `free_delivery` (bool, MEH-4074), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). Words only: a `query` no word matches answers empty, with no fallback to meaning or Haiku as `/producers?q=` has. The assistant words the next search itself, and the daily AI share stays for the site (MEH-4900) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
-| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
-| `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business |
-| `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
-| `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
+| `search_events` | `query` (title, kind, town, place, description, business name), `city`, `category` or `categories` (שוק / קטיף / טעימות / אחר), `business` (a slug), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
+| `search_experiences` | `query` (title, kind, town, description, business name), `city`, `category` or `categories`, `business`, `from_date`, `to_date`, `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business; with a date range, a recurring workshop is found by each of its coming dates, and «בתיאום מראש» has no date |
+| `search_group_buys` | `query` (title, product, town, description, business, pickup town), `city`, `status` (the site's three tabs: open, funded, fulfilled; default open), `business`, `limit` | group buys of the asked status (open ones before their deadline): title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business; each row has its status and whether joining is closed |
+| `search_rescue_bags` | `city` (the pickup town), `query`, `day` (today / tomorrow), `pickup_hours` (until_12, 12_to_16, 16_to_20, from_20), `diet` (kosher = verified certificate, vegan), `bag_type` (meal, bakery, deli, produce), `sort` (time, cheap, rating), `business`, `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
-| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet); the facts sending refuses on (MEH-4620): **day_orders** (the latest hour a same-day order is taken), **lead_time_hours**, **made_on_days** (weekdays a product is made), **contains_alcohol** per product and **alcohol_ok** (whether the business may sell it to her). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, `sold_from` / `sold_until` when sold only between dates (MEH-4881), `min_order_qty` / `order_qty_step` (the fewest units one order takes, all sizes together, and its multiples: `send_order` refuses others), `goes_with` (ids of products on this menu the business suggests with it), price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet); the facts sending refuses on (MEH-4620): **day_orders** (the latest hour a same-day order is taken), **lead_time_hours**, **made_on_days** (weekdays a product is made), **contains_alcohol** per product and **alcohol_ok** (whether the business may sell it to her). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
 | `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
@@ -330,13 +330,28 @@ Rate limits match larger remote MCP servers, which limit per user or token
 before tool dispatch (Buildkite 50/min per user; MongoDB Atlas 500/min per user
 and 2,000/min per IP): ours are per connection and per IP.
 
+## The listing pages' filters
+
+`backend/app/listing_filters.py` is the one list of the filters of `/events`,
+`/experiences`, `/group-buys` and `/rescue`. The site reads it
+(`frontend/lib/server-constants.json`), the tools are held to it
+(`backend/app/services/mcp_listing_args.py`,
+`tests/test_meh2109_mcp_activity_parity.py`), and
+`frontend/__tests__/ListingFilters.test.js` fails, when not on the list: a bag
+chip or sort, a date shortcut, a group-buy status chip, a new group in the
+events panel, a filter read from the address of `/events` or `/group-buys`, and
+a new searchable page. A filter drawn in some other new way is not caught
+there; add it to the list by hand (a new parameter of a list route is caught).
+
 ## In the browser (WebMCP) and discovery
 
 - **WebMCP.** Every page registers one tool, `search_businesses`, on
   `document.modelContext` (or the early-preview `navigator.modelContext`), so
   an agent running in the visitor's browser can search without scraping. It
   calls this server (`/api/mcp`) and returns the server's JSON text (Chrome's
-  documented return is a string); a tool error throws.
+  documented return is a string); a tool error throws. Its arguments are the
+  server's own `search_businesses` schema, copied into
+  `frontend/lib/webmcp-search-tool.json` and held equal by a test.
   A browser without WebMCP does nothing. Code:
   `frontend/components/WebMcpTools.jsx`, mounted once in
   `frontend/app/[locale]/layout.js`.
@@ -408,8 +423,8 @@ asks. The public server above is untouched and stays anonymous.
 | URL | `https://mehamakor.co.il/api/mcp/owner` |
 | Auth | OAuth 2.1 bearer token; no token → `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/mcp/owner", scope="business:read business:write"` |
 | Discovery | `/.well-known/oauth-protected-resource[/api/mcp/owner]` (RFC 9728) · `/.well-known/oauth-authorization-server` (RFC 8414) |
-| Clients | CIMD (`client_id` = an https URL on claude.ai, claude.com, chatgpt.com, openai.com) or dynamic registration (`POST /api/oauth/register`, RFC 7591). Public clients only, PKCE S256 only |
-| Redirect URIs | the published callbacks of Claude (`claude.ai`, `claude.com`), ChatGPT (`chatgpt.com`), Perplexity (`www.perplexity.ai`, `enterprise.perplexity.ai`) and Gemini (Google's relay `oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/…`, six in one registration); compared exactly. One client = one app |
+| Clients | CIMD (`client_id` = an https URL on claude.ai, claude.com, chatgpt.com, openai.com, or exactly `https://antigravity.google/oauth/client-metadata.json`) or dynamic registration (`POST /api/oauth/register`, RFC 7591). Public clients only, PKCE S256 only |
+| Redirect URIs | the published callbacks of Claude (`claude.ai`, `claude.com`), ChatGPT (`chatgpt.com`), Perplexity (`www.perplexity.ai`, `enterprise.perplexity.ai`), Gemini (Google's relay `oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/…`, six in one registration) and Antigravity (`https://antigravity.google/oauth-callback` for its app, IDE and CLI, `https://antigravity.google.com/oauth/callback` for Remote Agents); compared exactly. One client = one app |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
 | Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
@@ -418,6 +433,11 @@ asks. The public server above is untouched and stays anonymous.
 - **Claude:** Settings → Connectors → Add custom connector →
   `https://mehamakor.co.il/api/mcp/owner`. Claude finds the sign-in itself.
 - **ChatGPT:** Settings → Connectors (developer mode) → the same URL.
+- **Antigravity:** app: Plugins → Installed → MCP Servers → Add MCP Server →
+  Custom → the same URL, then Authenticate. IDE: … → MCP Servers → Manage MCP
+  Servers → View raw config, with the URL in `serverUrl`. CLI: `agy mcp add`,
+  then `/mcp`. The URL must equal the metadata's `resource` exactly
+  ([docs](https://antigravity.google/docs/mcp/)).
 
 ## Owner tools
 
@@ -425,15 +445,40 @@ asks. The public server above is untouched and stays anonymous.
 |---|---|---|
 | `get_my_business` | `business:read` | name, page URL, live or not, dashboard link |
 | `get_my_page` | `business:read` | what the page tools can change: order hours per weekday, special dates, payment, delivery fee / free-delivery threshold / minimum order, pause or vacation |
-| `list_my_products` | `business:read` | her non-draft products (`limit` ≤ 50, `offset`): price, unit, stock, ingredients, allergens, storage |
+| `list_my_products` | `business:read` | her non-draft products (`limit` ≤ 50, `offset`): price, unit, stock, ingredients, allergens, storage, `sold_from` / `sold_until` (the first and last pickup day, MEH-4881), `min_order_qty` / `order_qty_step`, `goes_with` |
 | `update_page_details` | `business:write` | order hours, special dates, payment, delivery costs; `clear` removes a value |
 | `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
-| `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
+| `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage, `sold_from` / `sold_until`, `min_order_qty` / `order_qty_step`, `goes_with` (up to 3 of her other products); `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
 | `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook, TikTok) |
 | `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
 | `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
-| `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
+| `get_product_settings` | `business:read` | one product's sizes with ids, ordering limits (days ahead, per day, sale days, shipping) and the add-on groups it uses |
+| `update_product_settings` | `business:write` | the same limits, for one or many products at once. A product with no price is not opened for ordering and alcohol is not shipped: both are refused at the preview |
+| `set_product_sizes` | `business:write` | a product's whole list of sizes, through `replace_variants` (the dashboard's own save) and the AI check of new names. A size sent without its id is matched by name; a field left out of a size she has stays |
+| `list_addon_groups` | `business:read` | her add-on groups with options, prices, ids and the products that use each |
+| `save_addon_group` | `business:write` | add or change a group through `services/product_options.py`, and choose which products use it. Its AI check runs before the lock. The preview runs the save inside a savepoint and undoes it, so it shows exactly what will be left |
+| `set_addon_stock` | `business:write` | one add-on ran out, or is back, on every product that uses its group |
+| `delete_addon_group` | `business:write` | delete a group for good; orders already sent keep their copy |
+| `list_my_faqs` | `business:read` | her questions and answers, which are old enough to go over, and the topics customers asked the chat that her page does not answer |
+| `save_faq` | `business:write` | add a pair, change one, or (faq_id alone) say an old answer is still right. The dashboard's own AI check and cap; the check runs before the lock |
+| `delete_faq` | `business:write` | delete a pair for good |
+| `list_my_updates` | `business:read` | the updates on her page now, and the page video with its check |
+| `publish_update` | `business:write` | post an update for 7, 30 or 90 days, through the dashboard's save: AI check, cap, and the alert to people who saved the business (the preview says so). No photo |
+| `delete_update` | `business:write` | take an update down for good |
+| `set_page_video` | `business:write` | send a video link, which waits for the admin's check, or take the video off |
+| `list_my_sections` | `business:read` | the sections her products are arranged in, each with its products in the page's order, and the products in no section |
+| `save_sections` | `business:write` | the whole ordered list of sections: add, rename, reorder, hours, delete. A section left out without being named in `remove` is refused, so none vanishes by mistake. New names pass the dashboard's AI check |
+| `arrange_products` | `business:write` | move products to a section or out of one, or put them first on the page |
+| `set_order_times` | `business:write` | the whole week of hand-over times, through the dashboard's save; a time may be for one pickup point or delivery zone, hers only |
+| `answer_holiday_hours` | `business:write` | open as usual, or closed, on the coming holiday days she has not set |
+| `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand) with hours, phone, pickup days, order cutoff and pickup note; the street is never sent, and a pickup note of a place whose street is hidden is not sent either |
+| `get_customer_numbers` | `business:read` | how many customers she has, came back, are new or went quiet; numbers only, never who they are |
+| `list_my_customers` | `business:read` + the customer details switch | who ordered since 15/1/2027: name, how many orders, the day of the last one; no phone, sum or note. Not offered to the dashboard assistant |
+| `get_prep_list` | `business:read` | «מה להכין»: per day, today and six days on, how many of each product, size and add-on are ordered (confirmed / waiting), with group buys and rescue bags; counts only |
+| `get_month_summary` | `business:read` | «סיכום החודש»: orders, total, payments received by method, cost and what is left, top products; the dashboard's own report, without who paid |
+| `save_location` | `business:write` | add a place by its town, or change one; a street address and pin stay in the dashboard |
+| `delete_location` | `business:write` | delete a place, saying what goes with it (order times, alerts, surprise bags) |
 | `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
 | `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |
 | `create_event` | `business:write` | add an event (market, harvest, tasting, other), once or weekly until a date, through the dashboard's create path (caps, AI check, follower alerts). No photo: that stays in the dashboard |
@@ -456,11 +501,19 @@ asks. The public server above is untouched and stays anonymous.
 | `get_my_stats` | `business:read` | her page's numbers from `producer_analytics` (views, search appearances, WhatsApp and contact taps, shared-link visits per 7 / 30 days / all time, followers, rating, top cities, group-buy joins); the pickup-host emails are left out |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
-| `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
+| `get_punch_card` | `business:read` | her punch card (כרטיסייה, 27/12/2026): on or off, how many orders, the gift, since when it counts, and the customers with a full card (name and `gift_order_id`) |
+| `update_punch_card` | `business:write` | switch it on or off, change the number or the gift through `product_order_punch.save_card` (the AI check of the gift's text runs). While it is on the number only goes down |
+| `mark_punch_gift` | `business:write` | mark that the gift for a full card was handed over, or take the mark back (`given=false`). `order_id` is the `gift_order_id` |
+| `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first, each with the customer's `punch_card` when there is one |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
+| `edit_order_items` | `business:write` | change the products of a confirmed or ready order: a quantity, a line off (`qty` 0), a menu product or a free line added. Lines not named stay. The preview tries the change and takes it back, so `order_after` is the real result; the customer is not messaged |
+| `update_order_status` | `business:write` | one mark on one order (`action`): ready, handed (optional pickup code), paid / unpaid, no_show / undo_no_show, cancel, stop_repeat. A mark the order cannot take is refused at the preview |
+| `sold_out_for_day` | `business:write` | «נגמר» for a day: takes a product off every open order of that day through `sold_out_for_day`, and marks it out of stock. The preview lists each order and what happens to it; the token binds that list |
+| `record_payment` | `business:write` | a payment she received on an order (a deposit, the balance); in full marks it paid. No money moves. A repeated confirm answers `already_applied` and records nothing; deleting one stays on the order card |
+| `add_order` | `business:write` | an order she took by phone, through the dashboard's own form checks, born confirmed; without `slot_start` it lists the free times; a whole-day slot also needs `handover_from`, the hour agreed. One confirm makes one order. The customer's name, phone and address go in and are not in any answer; an order with alcohol stays in the dashboard |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
@@ -489,13 +542,13 @@ The order tools answer only when ordering is switched on
   another order or move, and it dies when the order changes underneath it. MCP
   hints are advice to the client, not a guarantee; this makes the confirmation
   step something the server holds.
-- **No phone and no street address.** An AI app gets the customer's name and
-  city, not her phone or address; those stay in the dashboard
+- **No phone and no street address.** An AI app gets the delivery town, when it
+  is a town the site knows, and not the customer's phone or address; those stay in the dashboard
   (`dashboard_url` in every answer). The owner rarely needs them in a chat, and
-  a chat transcript is a place they would otherwise be copied to. Free text
-  is passed as written (the customer's note, an item note, the owner's own
-  note), so a number a customer typed there reaches the app; the instructions
-  tell it to treat that text as data.
+  a chat transcript is a place they would otherwise be copied to. The
+  customer's name and notes need the switch («Customer details» below); with it
+  on they are passed as written, so a number a customer typed there reaches the
+  app, and the instructions tell it to treat that text as data.
 - **What is previewed is what is applied.** The preview returns `will_apply`,
   the exact arguments the token is bound to. Agorot must be whole numbers as
   sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
@@ -506,6 +559,30 @@ The order tools answer only when ordering is switched on
   the move rolls back and comes back as a tool error, never a 500.
 - **No `producer_id` argument**, as for every owner tool: the business comes
   from the connection.
+
+## Customer details
+
+A customer's name (`customer_name`), her note on an order (`customer_note`) and
+her note on one line (`items[].note`) leave only through a connection whose
+`oauth_grants.customer_details_since` is set. The owner sets it: an unticked line
+on the consent page, or the switch «פרטי לקוחות» on that app's row in her
+settings. It is not an OAuth scope, so an app can neither ask for it nor lose a
+connection over it, and no tool changes it.
+
+- `services/mcp_customer_details.py` `guarded` wraps the whole handler table of
+  the owner server, so a new tool hides them without doing anything.
+- Off is the default, for connections made before 27/12/2026 too. In place of
+  each value the answer says it is hidden and gives the link to the switch.
+- The switch is read on every call: off works on the next one. What the app has
+  already read stays with the company that runs it; the card says so.
+- Her own note on an order (`owner_note`), phones and streets are never sent.
+- With the switch on, names on the orders themselves have no start date: the
+  policy told customers about those before 27/12/2026 too. What the owner types
+  herself (a proposal's note, an off-menu line) is not checked for names.
+- `list_my_customers` counts only orders from `CUSTOMER_LIST_FROM`, the day
+  /privacy names to customers. Never move it earlier; moving it later changes
+  the policy too (`tests/test_meh2109_customer_details_switch.py` holds the two).
+- The dashboard assistant has no consent step and never gets any of it.
 
 ## What ends a connection
 
@@ -697,11 +774,11 @@ no business.
 | | |
 |---|---|
 | Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). The consent page has its customer variant (step 4: `/oauth/authorize` words a customer audience as her orders and lets an account with no business approve, `frontend/__tests__/OAuthAuthorizePage.test.jsx`). Her order tools (step 3) hold what the page promises: nothing is sent, cancelled or answered before she confirms in the chat (preview, then confirm, as on the owner server) |
-| Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
+| Scopes | `orders:read`, `orders:write`, `signups:write` (owner scopes are refused here, and the reverse) |
 | Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
 | Connections | one per customer × app, at most 10 per customer (least recently used goes) |
 | Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
-| Tools | the public catalog tools, and her order tools (below) |
+| Tools | the public catalog tools, her order tools, and sign-ups and bags (below) |
 
 Her order tools (`backend/app/services/mcp_customer_orders.py`,
 `tests/test_meh2109_customer_order_tools.py`). The customer is the
@@ -709,7 +786,7 @@ connection's account; no tool takes a user, a name or a phone.
 
 | Tool | Scope | Does |
 |---|---|---|
-| `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`) |
+| `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`), each with her `punch_card` at that business when there is one |
 | `get_my_order` | `orders:read` | one of them, each line with the add-ons she picked (MEH-4572); someone else's order and no order give the same answer |
 | `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
 | `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |
@@ -742,6 +819,34 @@ connection's account; no tool takes a user, a name or a phone.
   business approves today.
 - **What the app does not get:** her masked phone and the seller's id number
   (both on the site).
+
+Sign-ups and surprise bags (`backend/app/services/mcp_customer_signups.py`,
+`tests/test_meh2109_customer_signups.py`). All three need `signups:write`, a
+scope of its own, so a connection she approved for orders cannot book a place;
+it is told to connect again. All three need a verified email.
+
+| Tool | Does |
+|---|---|
+| `sign_up_for_event` | the site's event sign-up (`sign_up_for_event` in `routers/registrations.py`): capacity, waitlist, emails |
+| `sign_up_for_experience` | the same for a workshop; one with dates answers with the dates to choose from, one «בתיאום מראש» records her interest |
+| `reserve_rescue_bag` | `services/rescue_writes.reserve`: every check the site's reserve runs; the answer carries her pickup code |
+
+- **Name, phone and email from her account**, never an argument, and the
+  preview shows what the business will receive.
+- **The site's robot check (Turnstile) is not run here.** Her connected
+  account and her yes stand in for it, with 3 sign-ups an hour and 10 a day to
+  one address (the site's numbers, counted apart from the site's own limit).
+- **No cancel link in an answer.** A registration's cancel token is in her
+  email only.
+- **A repeated confirm books nothing twice**, also after she cancels: the token
+  covers her earlier sign-ups or reservations of the item. A waitlisted
+  customer takes a freed place with a new preview.
+- A bag preview runs every check reserving runs (`refuse_reservation`), and
+  says whether the business asks for payment first. The business sees the
+  pickup code only.
+- There is no cancel tool for a sign-up or a bag; she cancels from the email
+  or «ההזמנות שלי».
+- The assistant's name is not stored on a sign-up or a bag (no column).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Token budget: rules for every tool (Topaz 19/12/2026)
@@ -787,6 +892,20 @@ large servers (GitHub, Cloudflare) did:
     question cost, beside right/wrong (the eval step of Anthropic's
     mcp-builder skill). Run it before and after a change to the tools.
 
+## A new feature reaches the agents (Sapir 26/12/2026)
+
+`tests/test_meh2109_agent_actions.py` reads every route the app serves (admin
+and public reads aside) and fails on one that `tests/agent_actions.tsv` does
+not decide: `tool:` with the tool that does it, or `no:` with the reason. A
+field added to a form an agent already fills goes into the tool or into
+`tests/agent_action_fields.tsv`. What was open on 26/12 is frozen in
+`tests/agent_actions_frozen.txt`; a new feature can't be left open.
+
+The dashboard assistant and the owner server run one tool list
+(`services/mcp_owner_tools.py`), so a tool built once reaches both. Tools
+stay hand-written and are not generated from the API: a new field can be a
+claim («gluten free»), so a person writes its description or its reason.
+
 ## Decisions and why
 
 - **The route reads the body; the SDK gets it replayed (outage 07/12/2026).**
@@ -806,12 +925,13 @@ large servers (GitHub, Cloudflare) did:
 - **An allowlist of apps**, like Square's remote MCP server
   ([docs](https://developer.squareup.com/docs/mcp)). A consent screen for any
   app on the internet is a phishing surface (OWASP MCP cheat sheet). Another
-  app is one line in `REDIRECT_URIS` / `CIMD_HOSTS`
+  app is one line in `REDIRECT_URIS` / `CIMD_HOSTS` / `CIMD_URLS`
   (`backend/app/services/oauth_clients.py`). The allowlist is by exact
   callback URI, not by origin: an open redirect anywhere else on claude.ai or
   chatgpt.com must not be able to receive a code. Sapir 08/12/2026: «רק את
   הגדולים» — Claude, ChatGPT, Perplexity, Gemini; not Le Chat, and the
-  consumer Copilot cannot add a server.
+  consumer Copilot cannot add a server. Antigravity (Google) joined on
+  26/12/2026: its two published callbacks, and one exact CIMD document.
 - **The name she sees comes from the callback**, never from the client's own
   `client_name` (`app_name_for`): a client cannot call itself «מהמקור» while
   its codes go elsewhere. The consent screen's «תחזרו אל» names
@@ -849,6 +969,7 @@ large servers (GitHub, Cloudflare) did:
 | `backend/app/services/oauth_clients.py` | CIMD, dynamic registration, the allowlists |
 | `backend/app/services/mcp_owner_tools.py` | the owner tools (`get_my_business` in chunk A) |
 | `backend/app/services/mcp_owner_orders.py` | the order tools, preview-and-confirm |
+| `backend/app/services/mcp_owner_order_edit.py` | `edit_order_items` |
 | `frontend/app/[locale]/oauth/authorize/` | the consent page |
 | `tests/test_owner_mcp_oauth.py` | the whole connection, end to end |
 | `tests/test_owner_mcp_orders.py` | the order tools: ownership, the confirm token, no phone |

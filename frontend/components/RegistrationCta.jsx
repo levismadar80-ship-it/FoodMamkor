@@ -21,7 +21,9 @@
  *           re-checks everything (routers/registrations.py).
  * Related:  app/[locale]/experiences/[id]/ExperienceDetailClient.jsx,
  *           app/[locale]/events/[id]/EventDetailClient.jsx
- * History:  MEH-2991 (20/11): a WhatsApp / call / question tap is counted for
+ * History:  MEH-4316 (26/12): in the owner's preview everything shows and
+ *           nothing acts: no sign-up is sent, no link opens, nothing counts.
+ *           MEH-2991 (20/11): a WhatsApp / call / question tap is counted for
  *           the business (trackChannelClick, `producerId`).
  *           MEH-3315 (18/11): «כמה אנשים» 1–10 (party_size); a workshop stops
  *           at its max_participants (MEH-4467).
@@ -57,13 +59,15 @@ import Pressable from "@/components/ui/Pressable";
 import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
+import RequiredNote from "@/components/ui/RequiredNote";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
+import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
+import { fieldSetter } from "@/lib/field-setter";
+import { validateEmail } from "@/lib/validators";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -86,9 +90,10 @@ function fieldsFrom(detail) {
 
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
-  const tCta = useTranslations("registration.cta");
+  const tEvents = useTranslations("events");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
+  const isPreview = usePreviewMode();
   const [listFull, setListFull] = useState("");
   const [form, setForm] = useState(/** @type {Record<string, string>} */ ({ name: "", phone: "", email: "", party: "1", session: "" }));
   // MEH-3112: a signed-in visitor finds her own details already in place.
@@ -110,11 +115,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     document.getElementById(hasSessions ? "signup-session" : "signup-name")?.focus();
   }, [hasSessions]);
 
-  const set = (field) => (e) => {
-    const { value } = e.target;
-    setForm((f) => ({ ...f, [field]: value }));
-    setErrors((errs) => (errs[field] ? { ...errs, [field]: undefined } : errs));
-  };
+  const set = fieldSetter(setForm, setErrors);
 
   const validate = () => {
     /** @type {Record<string, string>} */
@@ -122,7 +123,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     if (hasSessions && !chosen) errs.session = t("session_required");
     for (const f of ["name", "phone", "email"]) if (!form[f].trim()) errs[f] = t("required");
     if (!errs.name && (form.name.match(LETTERS_RE) || []).length < 2) errs.name = t("name_short");
-    if (!errs.email && !EMAIL_RE.test(form.email.trim())) errs.email = t("email_invalid");
+    if (!errs.email && !validateEmail(form.email)) errs.email = t("email_invalid");
     if (!errs.phone && String(form.phone).replace(/\D/g, "").length < 9) errs.phone = t("phone_invalid");
     return errs;
   };
@@ -188,7 +189,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3" data-testid="registration-form">
+    <form onSubmit={isPreview ? holdForm : submit} noValidate className="space-y-3" data-testid="registration-form">
+      <RequiredNote />
       {banner && (
         <InlineMessage variant="box" className="rounded-md p-3">
           {banner}
@@ -209,7 +211,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {/* MEH-3447: why the button now says waitlist — the line a full item shows. */}
       {isFullSession(chosen) && (
         <p className="text-sm font-semibold text-text" data-testid="registration-session-full">
-          {tCta("full")}
+          {tEvents("no_places")}
         </p>
       )}
       <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
@@ -275,8 +277,8 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {paid && !waitlist && !interest && (
         <p className="text-xs text-fg-muted leading-relaxed text-start" data-testid="registration-cancel-terms">{t("cancel_terms")}</p>
       )}
-      <Pressable type="submit" disabled={sending} className={BTN} data-testid="registration-submit">
-        {sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
+      <Pressable type="submit" disabled={sending || isPreview} className={BTN} data-testid="registration-submit">
+        {isPreview ? t("preview_submit") : sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
       </Pressable>
       {/* MEH-4467: who sells, by law, where a price is paid. A host with no
           business page has no details to show. */}
@@ -326,20 +328,37 @@ function resolveAction({ method, phone, url, isFull, waitlistHref, title, intere
   return { kind: "form", waitlist: Boolean(isFull), questionHref, questionExternal: Boolean(mobile) };
 }
 
-/** The action as a link — every kind except the on-site form and «full». */
-function ActionLink({ action, label, testId, onClick }) {
-  const external = action.kind !== "phone";
+// As ContactCard: visible, out of the tab order, announced as disabled.
+const PREVIEW_INERT = { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 };
+
+/** The preview's submit: Enter in a field sends the form too. */
+const holdForm = (/** @type {import("react").FormEvent} */ e) => e.preventDefault();
+
+/** A link off the site. In the owner's preview it shows and does nothing. */
+function ContactLink({ href, onClick, external, ...rest }) {
+  const isPreview = usePreviewMode();
   return (
     <ExternalLink
+      {...(isPreview ? PREVIEW_INERT : { href, onClick })}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      {...rest}
+    />
+  );
+}
+
+/** The action as a link — every kind except the on-site form and «full». */
+function ActionLink({ action, label, testId, onClick }) {
+  return (
+    <ContactLink
       href={action.href}
       onClick={onClick}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      external={action.kind !== "phone"}
       className={BTN}
       data-testid={testId}
       data-inline-cta=""
     >
       {label}
-    </ExternalLink>
+    </ContactLink>
   );
 }
 
@@ -373,6 +392,7 @@ function ActionLink({ action, label, testId, onClick }) {
 export default function RegistrationCta(props) {
   const { kind, itemId, title, waitlistLabel, onWaitlistClick, barNote } = props;
   const t = useTranslations("registration.cta");
+  const tEvents = useTranslations("events"); // one key with the list rows (MEH-4467)
   const tSignup = useTranslations("registration.signup");
   const tCommon = useTranslations("common.aria");
   // null = closed · "inline" = in the card (desktop) · "sheet" = full screen (phone)
@@ -466,18 +486,18 @@ export default function RegistrationCta(props) {
   const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
   const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
   const question = formAction && action.questionHref && (
-    <ExternalLink
+    <ContactLink
       href={action.questionHref}
+      external={action.questionExternal}
       onClick={() => {
         trackChannelClick(props.producerId, action.questionExternal ? "whatsapp" : "phone");
         if (action.questionExternal) trackOffSite("question");
       }}
-      {...(action.questionExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="block text-center text-sm text-primary underline underline-offset-2 min-h-touch leading-[44px]"
       data-testid="registration-question"
     >
       {t("question")}
-    </ExternalLink>
+    </ContactLink>
   );
 
   return (
@@ -497,7 +517,7 @@ export default function RegistrationCta(props) {
           onClose={closeForm}
           openBtnRef={openBtnRef}
           onActionClick={onActionClick}
-          fullText={t("full")}
+          fullText={tEvents("no_places")}
           noneText={t("none")}
           success={success}
           whenText={whenText}

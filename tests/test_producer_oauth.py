@@ -13,7 +13,7 @@ from app.config import settings
 from app.models import Producer, User
 from app.routers import auth as auth_router
 import app.routers.auth_register_producer as reg_router  # MEH-3293
-from conftest import make_user
+from conftest import auth_header, make_user
 from app.api_errors import detail_text
 
 
@@ -120,6 +120,35 @@ class TestProducerOAuthSignup:
         # Same user — no duplicate row.
         assert db.query(User).filter(User.email == EMAIL).count() == 1
 
+    @pytest.mark.parametrize(
+        ("path", "body"),
+        [
+            ("/auth/google", {"id_token": "ignored"}),
+            (
+                "/auth/register/producer/oauth",
+                {"provider": "google", "id_token": "ignored"},
+            ),
+        ],
+    )
+    def test_a_removed_photo_does_not_come_back_at_the_next_sign_in(
+        self, client, db, google_verified, path, body
+    ):
+        """MEH-4856: both routes used to refill an empty photo from Google."""
+        first = client.post(path, json=body)
+        assert first.status_code == 200, first.text
+        user = db.query(User).filter(User.email == EMAIL).one()
+        assert user.avatar_url  # taken once, when the account is created
+
+        removed = client.patch(
+            "/users/me", json={"avatar_url": None}, headers=auth_header(user)
+        )
+        assert removed.status_code == 200, removed.text
+
+        again = client.post(path, json=body)
+        assert again.status_code == 200, again.text
+        db.refresh(user)
+        assert user.avatar_url is None
+
     # MEH-166 email-collision guard ---------------------------------------
 
     def test_email_collision_with_password_account_returns_409(
@@ -186,6 +215,43 @@ class TestProducerOAuthSignup:
         )
         assert resp.status_code == 409
         assert "access_token" not in resp.json()
+        assert resp.json()["detail"]["code"] == "oauth_email_other_identity"
+
+    @pytest.mark.parametrize(
+        "url,body",
+        [
+            ("/auth/register/producer/oauth", {"provider": "google", "id_token": "x"}),
+            ("/auth/google", {"id_token": "x"}),
+        ],
+    )
+    def test_the_refusal_names_the_way_that_opens_the_account(
+        self, client, db, google_verified, monkeypatch, url, body
+    ):
+        """MEH-4467: an account made with Apple has no password, so «sign in
+        with a password» sent its owner to a dead end."""
+        monkeypatch.setattr(settings, "google_client_id", "cid")
+        db.add(User(email=EMAIL, name="יעל", apple_id="apple-1", role="consumer"))
+        db.commit()
+        resp = client.post(url, json=body)
+        assert resp.status_code == 409, resp.text
+        assert resp.json()["detail"]["code"] == "oauth_email_has_apple"
+
+    @pytest.mark.parametrize(
+        "kwargs,tried,code",
+        [
+            ({"password_hash": "x", "google_id": "g"}, "apple", "has_password"),
+            ({"google_id": "g"}, "apple", "has_google"),
+            ({"apple_id": "a"}, "google", "has_apple"),
+            ({"google_id": "g"}, "google", "other_identity"),
+            ({"apple_id": "a"}, "apple", "other_identity"),
+        ],
+    )
+    def test_each_kind_of_account_gets_its_own_way_in(self, kwargs, tried, code):
+        from app.services.signup_race import email_taken_error
+
+        error = email_taken_error(User(email=EMAIL, name="יעל", **kwargs), tried)
+        assert error.status_code == 409
+        assert error.detail["code"] == f"oauth_email_{code}"
 
     # Already a producer -------------------------------------------------
 

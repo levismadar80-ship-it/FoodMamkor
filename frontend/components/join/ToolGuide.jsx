@@ -23,6 +23,7 @@ import { CaretDown } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import SampleScreen from "@/components/join/SampleScreen";
+import RememberGuide from "@/components/RememberGuide";
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -207,7 +208,8 @@ function CustomerScreens({ ctx, keys }) {
   );
 }
 
-/** Rows between hairlines: a title and its line, no box around each.
+/** Rows between hairlines: a title and its line, no box around each, and the
+ * row's own screen under it when the page has one (`owner_codes`, MEH-4316).
  * @param {{ ctx: Ctx, rows: { key: string, title: string }[], numbered?: boolean }} props */
 function GuideRows({ ctx, rows, numbered = false }) {
   const List = numbered ? "ol" : "ul";
@@ -219,6 +221,7 @@ function GuideRows({ ctx, rows, numbered = false }) {
           <div>
             <Heading level={3}>{title}</Heading>
             {ctx.body(`${key}_body`)}
+            <Screen ctx={ctx} shotKey={key} className="mt-4 max-w-xs" />
           </div>
         </li>
       ))}
@@ -287,7 +290,7 @@ function GuideFooter({ ctx, tOrders }) {
 
 /**
  * @param {{
- *   locale: string, ns: string, testId: string, ctaHref: string,
+ *   locale: string, ns: string, path: string, testId: string, ctaHref: string,
  *   answers: string[], customerSteps: number, ownerItems: string[],
  *   setupSteps: number, handover?: string[], faq: string[],
  *   shots?: Record<string, GuideShot>,
@@ -300,7 +303,7 @@ function GuideFooter({ ctx, tOrders }) {
  *   a step (`customer_1`, `setup_2`, `owner_email`) is shown under its
  *   title, with `<key>_alt` as its text.
  */
-export default async function ToolGuide({ locale, ns, testId, ctaHref, answers, customerSteps, ownerItems, setupSteps, handover = [], faq, shots = {} }) {
+export default async function ToolGuide({ locale, ns, path, testId, ctaHref, answers, customerSteps, ownerItems, setupSteps, handover = [], faq, shots = {} }) {
   const t = await guideTranslator(locale, ns);
   const tJoin = await getTranslations({ locale, namespace: "join" });
   const tOrders = await getTranslations({ locale, namespace: "orders_guide" });
@@ -319,6 +322,7 @@ export default async function ToolGuide({ locale, ns, testId, ctaHref, answers, 
   };
   return (
     <div className="min-h-svh bg-background text-text" data-testid={testId}>
+      <RememberGuide href={path} />
       <GuideHeader ctx={ctx} />
       <Answers ctx={ctx} answers={answers} />
       <div className={`${WRAP} flex flex-col gap-16 pb-16 pt-14 md:gap-28 md:pb-24 md:pt-24`}>

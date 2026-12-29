@@ -49,10 +49,42 @@ export async function subscribeToPush() {
   }
 }
 
+/**
+ * MEH-4650: this browser's push subscription, or null. Never registers or
+ * subscribes, and never waits on `serviceWorker.ready` (which hangs when no
+ * worker is registered). Throws when the browser refuses the read.
+ */
+export async function currentPushSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+/**
+ * MEH-4650: this browser's push address, or null on any failure. «Sign out of
+ * all devices» sends it so this browser's order notifications stay on while
+ * the other devices' end.
+ * @returns {Promise<string | null>}
+ */
+export async function currentPushEndpoint() {
+  try {
+    if (!("serviceWorker" in navigator)) return null;
+    const sub = await currentPushSubscription();
+    return sub ? sub.endpoint : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function requestPushPermission() {
   if (!("Notification" in window)) return false;
   if (Notification.permission === "granted") return true;
   if (Notification.permission === "denied") return false;
   const result = await Notification.requestPermission();
   return result === "granted";
+}
+
+/** The browser's current subscription, without registering anything. */
+export async function currentSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  return reg ? reg.pushManager.getSubscription() : null;
 }

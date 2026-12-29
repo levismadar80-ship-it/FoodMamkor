@@ -1106,6 +1106,10 @@ cannot see:** a tunnel (`railway connect`, ssh) to another database shows up
 as `localhost` and passes the host check — never point a local
 `DATABASE_URL` at a tunnel and run this.
 
+The last step copies the published businesses from the live site's public pages
+(docs/SEED_COVERAGE.md «Copies of the published businesses»). When the live site
+does not answer, the reset still ends well, with the demo businesses alone.
+
 Before the first `--confirm`, take a backup of staging (`docs/BACKUPS.md`).
 If a seed step fails after the wipe, the script says so and exits 1: the
 database is empty or half-seeded until `--confirm` runs again cleanly.
@@ -2004,7 +2008,7 @@ Create the cron service once after this PR merges to staging.
 7. Deploy. Watch the first scheduled run in **Deployments → Logs**:
    - Expect: `Backup OK — mehamakor_production_<timestamp>.dump (<bytes> bytes)`.
 
-### B. R2 lifecycle rule — 7-day retention
+### B. R2 lifecycle rule — 28-day retention
 
 Configure once in Cloudflare. Independent of the script: backup creation
 and retention are deliberately separate failure modes (one breaking does
@@ -2012,7 +2016,9 @@ not break the other).
 
 1. Cloudflare dashboard → **R2** → bucket `mehamakor-backups`.
 2. **Settings** → **Object lifecycle rules** → **Add rule**.
-3. Action: **Delete objects after a number of days** → `7`.
+3. Action: **Delete objects after a number of days** → `28` (it was `7` until
+   27/12/2026: a fault found after a week had no copy to restore from; 28 plus
+   the rule's own day stays inside the 30 days below).
 4. Prefix filter: leave blank (apply to all objects in the bucket).
 5. Save.
 

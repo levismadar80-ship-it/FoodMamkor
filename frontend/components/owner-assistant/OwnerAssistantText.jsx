@@ -36,6 +36,7 @@ const SHARED_PAGES = /** @type {Record<string, string>} */ ({
   experiences: "chat.pages.experiences",
   group_buys: "chat.pages.group_buys",
   offer: "producer.offer.card_title",
+  punch_card: "dashboard.producer.punch_card.title",
 });
 const SHARED_ANCHORS = /** @type {Record<string, string>} */ ({
   images: "dashboard.producer.images.heading",
@@ -73,6 +74,7 @@ export default function OwnerAssistantText({ text, onNavigate }) {
   const label = (/** @type {{ ns: string, key: string }} */ p) =>
     p.ns === "owner" && SHARED_PAGES[p.key] ? t(SHARED_PAGES[p.key])
       : p.ns === "anchor" ? t(SHARED_ANCHORS[p.key])
+      : p.ns === "guide" ? t(`dashboard.producer.guides.rows.${p.key}`)
       : p.ns === "owner" ? tOwner(p.key) : tSite(p.key);
   return (
     <>

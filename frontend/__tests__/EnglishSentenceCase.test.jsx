@@ -18,7 +18,7 @@ const PHRASES = [
   "Ruth's Bakery", "Ruach HaSadeh Bakery", "Lehem VeZman Bakery", "Gindi Farm", "Hanamal Market",
   "the North", "the South", "Carmel Coast", "Hefer Valley", "Tel Aviv", "Fresh-Picked vs Supermarket Produce",
   // Buttons and tabs quoted as they read on the screen.
-  "Tap Share, then Add to Home Screen", "In Edit profile", "in Insights", "Go to Insights", "About and Behind the business",
+  "Tap Share, then Add to Home Screen", "In Edit profile", "Choose Authenticate", "in Insights", "Go to Insights", "About and Behind the business",
   "The Take orders on the site",
   // Kashrut supervisors, called by their name.
   "Badatz Eda Haredit", "Badatz Beit Yosef", "Rabbi Landa", "Rabbi Rubin", "Yoreh Deah", "Rabbi Mahpud",
@@ -27,7 +27,7 @@ const PHRASES = [
 const WORDS = new Set((
   "Mehamakor Google Apple Facebook Instagram WhatsApp Wolt Waze Claude Haiku Cloudinary Excel Cursor "
   + "Hebrew English Israel Israeli Sephardic Rabbinate Sapir Schnapp Ruth Levi Ruach Meshek Dvir Moshav Ometz Barnea Badatz Chabad Ale Habayta "
-  + "Haifa Jerusalem Pardes Hanna Zichron Ya'akov Be'er Sheva Bat Hefer Galilee Krayot Hadera Carmel Sharon Gush Dan Shfela "
+  + "Haifa Jerusalem Pardes Hanna Zikhron Ya'akov Be'er Sheva Bat Hefer Galilee Krayot Hadera Carmel Sharon Gush Dan Shfela "
   + "Shabbat Sun Thu Friday Fridays Fri Saturday June Tu BiShvat Rosh Hashana Hashanah Yom Kippur Sukkot Passover Hanukkah Purim"
 ).split(" "));
 const ACRONYMS = new Set(["HACCP", "JSON", "HTML", "HTTPS", "WEBP"]);

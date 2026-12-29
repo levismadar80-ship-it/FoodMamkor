@@ -12,7 +12,8 @@
  * Related:  components/public/OrderSheetRepeat.jsx,
  *           app/[locale]/order/[id]/OrderRepeatBlock.jsx,
  *           components/dashboard/orders/OrderRepeatControl.jsx
- * History:  MEH-3933 (creation, 27/11/2026) · MEH-4467 (canRepeatWeekly)
+ * History:  MEH-3933 (creation, 27/11/2026) · MEH-4467 (canRepeatWeekly; its line above
+ *           the products was removed 27/12/2026, Sapir: nothing under «מוצרים»)
  */
 
 import api from "@/lib/api";
@@ -32,7 +33,7 @@ const WEEK_HOURS = 7 * 24;
 /**
  * Can anything on this menu be ordered every week? The rules the server
  * refuses by (product_order_repeat.start_repeat, and no parcel): not alcohol,
- * not asked for more than a week ahead, by pickup or delivery, on a day the
+ * not asked for more than a week ahead, not sold only until a day, by pickup or delivery, on a day the
  * product is made. A business that asks for a whole week's notice on every
  * order is out too: next week's order is made when this week's slot begins.
  * @param {import("@/lib/order-cart").OrderMenu | null} menu
@@ -44,6 +45,7 @@ export function canRepeatWeekly(menu) {
     (p) =>
       p.in_stock &&
       !p.contains_alcohol &&
+      !p.available_until &&
       (p.lead_days ?? 0) <= REPEAT_LEAD_DAYS_MAX &&
       slotsForProducts(byHand, [p]).length > 0,
   );

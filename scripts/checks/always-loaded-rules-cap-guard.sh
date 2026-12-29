@@ -57,9 +57,15 @@ ROOM=100
 # 0 = scoped: closed YAML frontmatter on line 1 whose `paths:` narrows the file.
 # An empty list, or a glob that matches everything, narrows nothing.
 is_scoped() {
-  tr -d '\r' < "$1" | awk '
+  # awk reads the file itself: with `tr |` in front, awk's early exit could kill
+  # tr in the middle of a write, and pipefail then called a scoped file not scoped.
+  awk '
+    { gsub(/\r/, "") }
     NR == 1 { if ($0 != "---") exit; next }
-    /^---[[:space:]]*$/ { closed = 1; exit }
+    # Read to the end: leaving early breaks the pipe under `tr`, and with
+    # pipefail a scoped file then counts as always loaded, now and then.
+    closed { next }
+    /^---[[:space:]]*$/ { closed = 1; next }
     /^[A-Za-z_-]+:/ { inpaths = /^paths:/; line = $0; sub(/^[A-Za-z_-]+:/, "", line) }
     !/^[A-Za-z_-]+:/ { line = $0 }
     inpaths {
@@ -72,7 +78,7 @@ is_scoped() {
         if (w[i] ~ /^[.\/*]*$/) all = 1
       }
     }
-    END { exit !(closed && globs && !all) }'
+    END { exit !(closed && globs && !all) }' "$1"
 }
 
 # Every file that holds working rules an agent loads. AGENTS.md is a symlink to

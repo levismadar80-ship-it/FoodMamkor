@@ -77,7 +77,7 @@ const BASE = {
   whatsapp: "050-1234567",
   phone_verified: true,
   categories: [{ id: 2, name: "לחמים ואפייה" }],
-  images: [{ id: 1, url: IMG }],
+  images: [IMG],
   products: [{ id: 1, name: "חלה" }],
   short_description: "מאפייה שכונתית",
   description: "מאפייה שכונתית קטנה בלב חיפה",
@@ -165,12 +165,12 @@ const saveBtn = (page: Page) => body(page).getByRole("button", { name: /^(שמי
 const regionChips = (page: Page) => body(page).locator("button[aria-pressed]");
 const regionChip = (page: Page, name: RegExp) => regionChips(page).filter({ hasText: name });
 /** One remove button per selected city chip, in whichever autocomplete is mounted. */
-const cityChips = (page: Page) => body(page).getByRole("button", { name: /^הסר / });
-const cityChip = (page: Page, city: string) => body(page).getByRole("button", { name: `הסר ${city}` });
+const cityChips = (page: Page) => body(page).getByRole("button", { name: /^הסרת / });
+const cityChip = (page: Page, city: string) => body(page).getByRole("button", { name: `הסרת ${city}` });
 // `input`: the card also holds a native <select> (order lead days, #7152), which is a combobox too.
 const combobox = (page: Page) => body(page).locator('input[role="combobox"]');
 const feeInput = (page: Page) => body(page).locator("#delivery-fee");
-const freeAboveInput = (page: Page) => body(page).getByLabel("משלוח חינם מעל (₪)");
+const freeAboveInput = (page: Page) => body(page).getByLabel("משלוח חינם מעל");
 
 const EXCLUDED_LABEL = "משלוחים לכל הארץ, חוץ מהערים האלה:";
 const CITIES_LABEL = "ערים שמשלוחים אליהן";

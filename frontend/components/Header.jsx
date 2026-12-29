@@ -22,7 +22,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // messages the page already has). Measured 10/11: +121 KB JS on /map and
 // +137 KB on /events after load, gone when only those prefetches are blocked.
 // Navigation still works; it fetches on tap. Guarded by ChromePrefetchGuard.test.js.
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import { useHydrated } from "@/lib/use-client-store";
@@ -32,6 +32,7 @@ import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySea
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { SEARCH_SCOPES } from "@/lib/offer-search";
 import { pageHasOwnSearch } from "@/lib/page-search";
+import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import "@/lib/use-back-closes"; // its popstate listener has to be added before Next's (see the file)
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
@@ -39,6 +40,8 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import HeaderMapLink, { yieldsToMap } from "@/components/HeaderMapLink";
+import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
@@ -47,11 +50,14 @@ import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { localePrefix } from "@/i18n/languages";
+import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
-const HeaderSearchSheet = dynamic(optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet"), { ssr: false });
+const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet"), { ssr: false, loading: WindowLoading });
 
 /**
  * MEH-1703 chunk 2 — ORDER stays here, identity comes from the registry.
@@ -104,6 +110,55 @@ function WorkAreaAccount({ user, authLoading, logout }) {
   if (!authLoading) return null;
   // Its place while /auth/me answers, so the search beside it does not shrink.
   return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
+}
+
+/**
+ * MEH-4847: the header's search words, out of Header() so the component stays
+ * readable (sonarjs/cognitive-complexity). Pure: the same path, page toolbar
+ * and translations give the same labels as when this sat inline.
+ * @param {string | null} pathname
+ * @param {any} mobileToolbar
+ * @param {(key: string) => string} t
+ * @param {any} user
+ */
+function headerSearchLabels(pathname, mobileToolbar, t, user) {
+  const fromHome = pathname === "/";
+  // What the page's own search covers, from the one list the page reads too.
+  // A page that registered without a search of its own (nothing on it yet)
+  // gets the whole site's search and its words.
+  const offerSearchKey = !mobileToolbar || mobileToolbar.scopedSearch ? SEARCH_SCOPES[pathname]?.label ?? null : null;
+  // The owner's words from the first frame, before the dashboard registers its
+  // search; order staff and an organizer keep the site's.
+  const ownerPending = !mobileToolbar && isOwnerDashboardRoute(pathname) && (!user || (user.role === "producer" && user.producer_kind !== "organizer"));
+  const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel ?? (ownerPending ? t("search.offer_scope.owner_label") : undefined);
+  // The header action stays short while the search sheet names its business scope.
+  const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
+  const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
+  // The phone pill shows a short «חיפוש» (the long «חפשו מוצר או בית עסק»
+  // was cut to «חפשו מוצר או בי…» at 390px; Amazon «Search Amazon», Wolt
+  // «חיפוש באתר»: a placeholder fits its box). The long words stay in its
+  // name, which always contains what it shows (WCAG 2.5.3, review 15/12).
+  // A scoped page (group buys, bags) says the scope in the name and in the
+  // sheet: next to the city and «סינון», even «חיפוש בקבוצות» was cut at 390
+  // to «חיפוש בק…» (22/12).
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness || offerSearchKey ? t("nav.search_label") : searchLabel ?? t("nav.search_label"));
+  // The desktop field has room for the full words, so it never takes the
+  // phone's short label (Sapir 15/12: a phone-only fix had shortened the
+  // desktop field to «חיפוש» on every page). One label per width, so a
+  // change to one cannot leak into the other.
+  const desktopSearchLabel = committedSearch || searchLabel || t("home.search.sr_label");
+  const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
+  // A hub's city narrows its offers, not the separate global business search.
+  const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
+  return {
+    offerSearchKey,
+    searchLabel,
+    searchActionLabel,
+    visibleSearchLabel,
+    desktopSearchLabel,
+    mobileSearchName,
+    mobileSearchScope,
+  };
 }
 
 /**
@@ -224,37 +279,28 @@ export default function Header() {
   // pickup), so the button is named the way their desktop row is.
   const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);
   // Route-owned controls reserve their width even before their client lists register.
-  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
-  // What the page's own search covers, from the one list the page reads too.
-  // A page that registered without a search of its own (nothing on it yet)
-  // gets the whole site's search and its words.
-  const offerSearchKey = !mobileToolbar || mobileToolbar.scopedSearch ? SEARCH_SCOPES[pathname]?.label ?? null : null;
-  const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel;
-  // The header action stays short while the search sheet names its business scope.
-  const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
-  const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
-  // The phone pill shows a short «חיפוש» (the long «חפשו מוצר או בית עסק»
-  // was cut to «חפשו מוצר או בי…» at 390px; Amazon «Search Amazon», Wolt
-  // «חיפוש באתר»: a placeholder fits its box). The long words stay in its
-  // name, which always contains what it shows (WCAG 2.5.3, review 15/12).
-  // A scoped page (group buys, bags) says the scope in the name and in the
-  // sheet: next to the city and «סינון», even «חיפוש בקבוצות» was cut at 390
-  // to «חיפוש בק…» (22/12).
-  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness || offerSearchKey ? t("nav.search_label") : searchLabel ?? t("nav.search_label"));
-  // The desktop field has room for the full words, so it never takes the
-  // phone's short label (Sapir 15/12: a phone-only fix had shortened the
-  // desktop field to «חיפוש» on every page). One label per width, so a
-  // change to one cannot leak into the other.
-  const desktopSearchLabel = committedSearch || searchLabel || t("home.search.sr_label");
-  const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
-  // A hub's city narrows its offers, not the separate global business search.
-  const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
+  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/rescue"].includes(pathname);
+  const {
+    offerSearchKey,
+    searchLabel,
+    searchActionLabel,
+    visibleSearchLabel,
+    desktopSearchLabel,
+    mobileSearchName,
+    mobileSearchScope,
+  } = headerSearchLabels(pathname, mobileToolbar, t, user);
   const intent = useIntentPrefetch(); // MEH-3628
   const inWorkArea = isWorkArea(pathname);
   // MEH-4821: beside the search on every phone page (HomeHero draws home's).
-  // From md up only a business page has it; elsewhere the corner button is on.
+  // From md up it stays where no corner button floats: a business page, the
+  // map and the favourites. Elsewhere the corner button is on.
   const askBusiness = mobileToolbar?.askBusiness;
   const showAssistant = askBusiness || (!inWorkArea && !fromHome);
+  const assistantOnDesktop = !!askBusiness || assistantInHeaderOnly(pathname);
+  // The two sides keep one width, so the search stays on the page's axis
+  // (spec 76). On a business page the search gives way instead.
+  const [logoSide, actionSide] = askBusiness ? ["md:min-w-32", "md:min-w-max"]
+    : assistantOnDesktop ? ["md:min-w-[12.5rem]", "md:min-w-[12.5rem]"] : ["md:min-w-32", "md:min-w-32"];
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -282,16 +328,7 @@ export default function Header() {
   }, []);
 
   // MEH-39: close the avatar dropdown when the user clicks outside it.
-  useEffect(() => {
-    if (!userMenuOpen) return;
-    const onDocMouseDown = (e) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
-        setUserMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDocMouseDown);
-    return () => document.removeEventListener("mousedown", onDocMouseDown);
-  }, [userMenuOpen]);
+  useDismiss(userMenuOpen, [userMenuRef], () => setUserMenuOpen(false), { escape: false });
 
   // Close the avatar dropdown on route change so it doesn't look stuck
   // during the fade. (MEH-789 PR-B: the drawer's menuOpen reset left with it.)
@@ -401,6 +438,17 @@ export default function Header() {
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
+  // The one city · search · «סינון» bar, the same on a phone and on a computer.
+  const listBar = {
+    showLocation: hasDiscoveryArea,
+    locationLabel: mobileToolbar?.locationLabel,
+    savedCity: mobileToolbar?.savedCity ?? SAVED_CITY_PENDING,
+    locationAriaName: t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area"),
+    onLocation: () => requestDiscoveryLocation(pathname ?? "/"),
+    onSearch: (/** @type {HTMLElement} */ target) => openSearch(target),
+    toolbar: mobileToolbar, reserveFilter,
+  };
+
   return (
     <>
       <header
@@ -455,7 +503,10 @@ export default function Header() {
           // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
           // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
           // first-paint offset the map and --chrome-top use. None from md.
-          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
+          // inline-size: the bar row below asks how many rem the bar is wide
+          // (no gutter from md, so the header's width). Here and not on the
+          // <header>: containment there is what MEH-4059 keeps off it.
+          className="relative flex flex-col items-center px-[16px] py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0 [container-type:inline-size]"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -498,7 +549,7 @@ export default function Header() {
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6 md:border-b",
+            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:grid-flow-row-dense md:gap-3 lg:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -539,13 +590,19 @@ export default function Header() {
             // Only on the narrowest phones: the full search label needs
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
-            "gap-[8px] md:gap-8 md:px-8 lg:px-12",
+            // Sapir 26/12: from md the logo and the account sit on the edges of
+            // the page column (max-w-7xl px-4), as they do on a phone. The bar
+            // stayed full width with its own px-8 / px-12, so at 1440 the logo
+            // was 48px outside the content, and further out on a wider screen.
+            // /map has no column: the map fills the screen, and so does the bar.
+            "gap-[8px] md:gap-8",
+            pathname === "/map" ? "md:px-4" : "md:px-[max(1rem,calc((100%-80rem)/2+1rem))]",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
-          <div className="flex shrink-0 items-center md:min-w-32 md:justify-self-start">
+          <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
             <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
@@ -577,7 +634,24 @@ export default function Header() {
               hold. A field with its label at the start and the brand's filled
               magnifier at the end (Airbnb's header search). It opens the same
               HeaderSearchSheet. */}
-          <div className="hidden min-w-0 items-center gap-2 md:flex">
+          {/* With enlarged text the box takes a row of its own under the logo and
+              the account: squeezed between them its buttons lay over each other. */}
+          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${hasDiscoveryArea && !noShopperSearch ? BAR_ROW_IF_BIG_TEXT : ""}`}>
+          {/* On a list page and the map it is home's own bar, city · search ·
+              «סינון» in one box (Sapir 26/12: one component on every page), so
+              the page under it keeps only its categories. */}
+          {hasDiscoveryArea && !noShopperSearch ? <>
+            <DiscoverySearchBar wide className="w-full" {...listBar}
+              locationTestId="header-bar-location"
+              searchTestId="header-search"
+              searchLabel={desktopSearchLabel}
+              shortSearchLabel={assistantOnDesktop ? visibleSearchLabel : undefined}
+              // With the short word in it, which a narrow bar shows instead.
+              searchAriaLabel={mobileSearchName}
+              filterTestId="header-filters-button" />
+            {/* Where the page's «סינון» panel opens from lg up (FilterSheet). */}
+            <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
+          </> :
           <Pressable
             onClick={(e) => openSearch(e.currentTarget)}
             aria-label={searchActionLabel}
@@ -592,12 +666,15 @@ export default function Header() {
             data-testid="header-search"
           >
             <SearchPillContent label={desktopSearchLabel} iconEnd />
-          </Pressable>
+          </Pressable>}
           </div>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end min-w-0 justify-end items-center gap-[4px] md:gap-3">
+          {/* Where the assistant joins it from md up, it is wider than the
+              8rem the grid reserves: the column then takes the row's real width
+              and the search gives way, or the button covers the search. */}
+          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end md:col-start-3 min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -616,22 +693,20 @@ export default function Header() {
                 so on home the header leaves it out (HomeHero renders it), as on
                 every page with a search of its own (lib/page-search.js). */}
             {!noShopperSearch && (
-              <DiscoverySearchBar className="md:hidden flex-1"
-                showLocation={hasDiscoveryArea}
+              <DiscoverySearchBar className="md:hidden flex-1" {...listBar}
                 locationTestId="header-discovery-location"
-                locationLabel={mobileToolbar?.locationLabel}
-                savedCity={mobileToolbar?.savedCity ?? SAVED_CITY_PENDING}
-                locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
-                onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"
                 searchLabel={visibleSearchLabel ?? t("nav.search_label")}
+                twoLineLabel={isOwnerDashboardRoute(pathname)}
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
-                searchContext={mobileSearchScope}
-                onSearch={(target) => openSearch(target)}
-                toolbar={mobileToolbar} reserveFilter={reserveFilter} />
+                searchContext={mobileSearchScope} />
             )}
+            {/* The map's one phone entry (the bottom bar has no map tab). On
+                home HomeHero draws it, beside the search it draws there. */}
+            {!fromHome && <HeaderMapLink />}
             {/* Before the cart, so the cart keeps its place on a business page. */}
-            {showAssistant && <AssistantButton askBusiness={askBusiness} className={askBusiness ? "" : "md:hidden"} />}
+            {showAssistant && <AssistantButton askBusiness={askBusiness}
+              className={`${assistantOnDesktop ? "" : "md:hidden"} ${yieldsToMap(pathname)}`} />}
             {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
                 place and shape (OwnerAssistant portals it in). */}
             <span id="header-owner-tools" className="contents" />
@@ -664,7 +739,7 @@ export default function Header() {
                   <LoginAccount
                     label={t("nav.login")}
                     // MEH-3026 (F2): signing in from a page returns her to it.
-                    href={loginLinkFor(pathname, locale === "en" ? "/en" : "")}
+                    href={loginLinkFor(pathname, localePrefix(locale))}
                   />
                 )}
               </span>
@@ -686,7 +761,8 @@ export default function Header() {
         initialQuery={fromHome ? homeSearchSeed ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
         onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
         scopedSearch={mobileToolbar?.scopedSearch}
-        scopeSearchLabel={offerSearchKey ? searchLabel : undefined}
+        scopeSearchLabel={offerSearchKey || isOwnerDashboardRoute(pathname) ? searchLabel : undefined}
+        ownerTools={isOwnerDashboardRoute(pathname)}
         onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
         // The row sits in the search of the whole site, so it opens the chat
         // about the whole site, on a business page too.
@@ -750,6 +826,7 @@ const MENU_ROW =
   "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
 
 function UserMenu({ user, logout, open, setOpen, menuRef }) {
+  const nameId = useId();
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
 
@@ -911,6 +988,10 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
     // mobile account, so the top-bar avatar is gated off mobile (was a
     // double account entry; matches the :47 docstring "logo + search only").
     <div ref={menuRef} className="relative hidden md:block">
+      {/* MEH-4467: the button is named by this masked text, not by an
+          aria-label: the session recorder masks text, and sends an aria-label
+          as it is. Beside the button, so its own text stays the visible one. */}
+      <span id={nameId} hidden data-clarity-mask="true">{t("account.menu.aria", { name: user.name })}</span>
       <Pressable
         type="button"
         ref={triggerRef}
@@ -918,11 +999,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         onKeyDown={onTriggerKeyDown}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("account.menu.aria", { name: user.name })}
+        aria-labelledby={nameId}
         className="w-[34px] h-[34px] rounded-full flex items-center justify-center focus-ring"
       >
         {/* MEH-3069: the shared circle (photo or one initial). */}
-        <Avatar src={user.avatar_url} name={user.name} size={34} />
+        <Avatar src={user.avatar_url} name={user.name} size={34} decorative />
       </Pressable>
 
       {open && (
@@ -944,7 +1025,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" decorative />
             </span>
             <div className="min-w-0">
-              <p className="font-bold text-base text-text m-0 truncate">{user.name}</p>
+              <p data-clarity-mask="true" className="font-bold text-base text-text m-0 truncate own-direction">{user.name}</p>
               <p className="text-xs text-fg-muted mt-0.5 m-0">{t("account.sheet.connected")}</p>
             </div>
           </div>
@@ -1030,6 +1111,13 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
     </div>
   );
 }
+
+// 48rem is the narrowest header (768px) at the normal text size, so only
+// enlarged text gets here: 150% on a tablet, 200% on a computer up to 1535px.
+// Spanning all three columns it can't fit beside the logo, so it flows to the
+// next row; the account keeps column 3 of the first row by the grid's dense
+// packing (no row or order placement, MEH-2747).
+const BAR_ROW_IF_BIG_TEXT = "[@container_(max-width:47.9rem)]:col-span-full";
 
 // MEH-3080: the header's search entry looks like a field (Airbnb's header
 // pill): a bordered pill holding the brand's filled magnifier and the words

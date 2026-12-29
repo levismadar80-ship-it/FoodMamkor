@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
-import NextDeliveryLine from "@/components/NextDeliveryLine";
+import NextDeliveryLine, { useDayNamedByNext } from "@/components/NextDeliveryLine";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import { daysText } from "@/lib/delivery-days";
 import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
@@ -101,20 +101,12 @@ export function matchDeliveryCity({ city, nationwide, excluded = [], areas = [] 
   return {
     status: "yes",
     city: area.city,
-    day: dayLine(area),
     // MEH-3485: every day of the city, for «המשלוח הבא ל…».
     days: daysOfRow(area),
     minOrder: area.min_order ?? null,
     // MEH-3511: the city's zone row — its delivery time and own cutoff.
     area,
   };
-}
-
-// MEH-3484: every day of the city as stored, «שני וחמישי»; the verdict line
-// names `days` in the page's language.
-function dayLine(area) {
-  const days = daysOfRow(area);
-  return days.length ? daysText(days, "he") : null;
 }
 
 // status → i18n key, so the verdict line stays a flat lookup rather than a
@@ -124,6 +116,33 @@ const VERDICT_KEY = {
   yes: "checker.yes",
   no: "checker.no",
 };
+
+/**
+ * Secondary line: «{day} · מינימום {min}», each half only when the row carries
+ * it. The ₪ amount takes the page's direction, like every price. Truthiness,
+ * not != null, so a 0 minimum reads as "no minimum" here exactly as it does in
+ * the list row (DeliveryBlock.jsx), never «מינימום 0₪». A single day the date
+ * under it names is left out (Sapir 27/12).
+ * @param {{ minOrder?: number | null, next: Parameters<typeof useDayNamedByNext>[0] }} props
+ */
+function DayAndMinimum({ minOrder = null, next }) {
+  const t = useTranslations("group_buys.delivery");
+  const locale = useNamesLocale();
+  const day = useDayNamedByNext(next) ? null : daysText(next.days, locale) || null;
+  const price = minOrder ? formatPrice(minOrder) : null;
+  if (!day && !price) return null;
+  return (
+    <p className="mt-0.5 text-sm text-fg-muted ms-6" data-testid="checker-day-min">
+      {day}
+      {day && price ? <span aria-hidden="true"> · </span> : null}
+      {price && (
+        <>
+          {t("min_order")} <span>{price}</span>
+        </>
+      )}
+    </p>
+  );
+}
 
 export default function DeliveryChecker({
   offersDelivery = false,
@@ -136,7 +155,6 @@ export default function DeliveryChecker({
 }) {
   const t = useTranslations("group_buys.delivery");
   const cityLabel = useCityLabel();
-  const locale = useNamesLocale();
   // Two states on purpose. `city` is what the field shows; `checked` is the
   // city the verdict below describes, and it is only set when the visitor
   // COMMITS one (picks a suggestion, or hits Enter) — never per keystroke:
@@ -210,13 +228,11 @@ export default function DeliveryChecker({
 
   const result = matchDeliveryCity({ city: checked, nationwide, excluded, areas });
   const positive = result?.status === "yes" || result?.status === "yes_nationwide";
-  // Secondary line: "{day} · מינימום {min}" — each half rendered only when the
-  // row carries it. The ₪ amount takes the page's direction, like every price.
-  // Truthiness, not != null, so a 0 minimum reads as "no minimum" here exactly
-  // as it does in the list row below (DeliveryBlock.jsx:41) — otherwise the
-  // checker would claim "מינימום 0₪" for a row that renders nothing.
-  const price = result?.minOrder ? formatPrice(result.minOrder) : null;
-  const day = result?.status === "yes" ? daysText(result.days, locale) || null : null;
+  // The one set of inputs for the date under the verdict and for the day line,
+  // so the two agree on what is said.
+  const nextArgs = result?.status === "yes"
+    ? { days: result.days, producer, cutoff: cutoffOfRow(result.area), upcoming: upcomingOfRows([result.area]) }
+    : null;
 
   return (
     // MEH-2592 C: a round field (CitySearch's `pill`) under its label. No green
@@ -315,17 +331,7 @@ export default function DeliveryChecker({
               )}
               {t(VERDICT_KEY[result.status], { city: cityLabel(result.city) })}
             </p>
-            {(day || price) && (
-              <p className="mt-0.5 text-sm text-fg-muted ms-6">
-                {day}
-                {day && price ? <span aria-hidden="true"> · </span> : null}
-                {price && (
-                  <>
-                    {t("min_order")} <span>{price}</span>
-                  </>
-                )}
-              </p>
-            )}
+            {nextArgs && <DayAndMinimum minOrder={result.minOrder} next={nextArgs} />}
             {result.status === "yes" && (
               <DeliveryTerms
                 daysMin={result.area.delivery_days_min}
@@ -335,16 +341,7 @@ export default function DeliveryChecker({
                 testid="checker-terms"
               />
             )}
-            {result.status === "yes" && (
-              <NextDeliveryLine
-                days={result.days}
-                producer={producer}
-                city={result.city}
-                cutoff={cutoffOfRow(result.area)}
-                upcoming={upcomingOfRows([result.area])}
-                className="mt-0.5 ms-6"
-              />
-            )}
+            {nextArgs && <NextDeliveryLine {...nextArgs} city={result.city} className="mt-0.5 ms-6" />}
             {/* MEH-2626: the WhatsApp updates link — positive answer only, and
                 only when the business has one (the pill self-gates on the
                 link, so no empty wrapper renders). Below the verdict's own

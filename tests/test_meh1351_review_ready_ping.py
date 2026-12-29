@@ -15,7 +15,12 @@ from tests.conftest import auth_header, make_category, make_producer, make_user
 
 def _pending_producer_user(db, *, images=None, category=None, license_no=None):
     producer = make_producer(
-        db, name="משק הפינג", status="pending", images=images, category=category
+        db,
+        name="משק הפינג",
+        status="pending",
+        images=images,
+        category=category,
+        by_arrangement=True,
     )
     if license_no is not None:
         producer.producer_license_number = license_no

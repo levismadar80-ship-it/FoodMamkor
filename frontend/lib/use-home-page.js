@@ -14,6 +14,7 @@ import { israelToday } from "@/lib/israel-date";
 import { readOrderDate } from "@/lib/order-date";
 import { getUserLocation, roundCoord } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
+import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { rememberNearMe, rememberedNearMe } from "@/lib/home-near-me";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
@@ -54,6 +55,7 @@ import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // server only as client references).
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { splitLocale } from "@/i18n/languages";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
 const PAGE_SIZE = HOME_FIRST_PAGE;
@@ -225,6 +227,7 @@ export function useHomePage({
   const router = useRouter();
   // MEH-3139: the old flat-key remap is gone; callers pass next-intl keys.
   const t = useTranslations();
+  const tError = useTranslations("error");
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
   // MEH-2863: home is kept alive on Back (React Activity), so the mount effect
   // below runs again when it is shown again. Train 11 (v1.5.47) caught one
@@ -284,6 +287,10 @@ export function useHomePage({
   // skeletons where the cards should be and the whole SSR win is invisible.
   // The skeleton still reserves the same space on the no-server-data path.
   const [producersLoading, setProducersLoading] = useState(!initialProducers);
+  // MEH-4467: the re-read of a feed that did not load, or null. Without it a
+  // failed city choice left the old businesses under «עסקים באזור <the city>».
+  const [retryFeed, setRetryFeed] = useState(/** @type {(() => unknown) | null} */ (null));
+  const feedRead = useRef(0);
   // MEH-3887: a filtered URL holds a skeleton until its own list lands, so the
   // server's default list is never swapped under the reader.
   useHomeFilterGate(producersLoading);
@@ -510,7 +517,7 @@ export function useHomePage({
     const stashOnLink = (e) => {
       if (!isListDepartureClick(e)) return;
       const link = e.target instanceof Element ? e.target.closest('[data-testid="home-minimap"] a[href]') : null;
-      const opensMap = link instanceof HTMLAnchorElement && /^\/(?:en\/)?map\/?$/.test(link.pathname);
+      const opensMap = link instanceof HTMLAnchorElement && /^\/map\/?$/.test(splitLocale(link.pathname).bare);
       stashHomeReturnPosition(opensMap ? "map" : null);
     };
     document.addEventListener("click", stashOnLink, true);
@@ -578,6 +585,7 @@ export function useHomePage({
   // MEH-3080: one setter for a feed the browser fetched: the rows, how many the
   // API says there are (its X-Total-Count; missing → the rows are all of it).
   const showFeed = (rows, total) => {
+    setRetryFeed(null);
     setProducers(rows);
     setProducersTotal(Number.isFinite(total) && total >= rows.length ? total : null);
   };
@@ -585,7 +593,8 @@ export function useHomePage({
   const loadProducers = (params = {}) => {
     setProducersLoading(true);
     setListParams(params);
-    api
+    const read = ++feedRead.current;
+    return api
       .get("/producers", { params })
       .then((r) => {
         // Rule-19: validate the home grid feed (NOT the map feed — that's
@@ -614,7 +623,10 @@ export function useHomePage({
           setVisibleCount(PAGE_SIZE);
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        // A newer read decides what is shown.
+        if (read === feedRead.current) setRetryFeed(() => () => loadProducers(params));
+      })
       .finally(() => setProducersLoading(false));
   };
 
@@ -744,6 +756,7 @@ export function useHomePage({
   const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters, quiet = false } = {}) => {
     setGeoLoading(true);
     setProducersLoading(true);
+    const read = ++feedRead.current;
     const chipParams = buildChipParams(chipsState);
     const catParam = { ...categoryParams(filtersState), ...whenParams(filtersState) };
     const fetchAtRadius = (radius) =>
@@ -757,7 +770,7 @@ export function useHomePage({
           return parsed.success ? { rows: parsed.data, total: keptTotal(r, parsed.data) } : { rows: [], total: null };
         });
     };
-    fetchAtRadius(GEO_RADIUS_KM)
+    return fetchAtRadius(GEO_RADIUS_KM)
       .then((page) =>
         page.rows.length > 0 || !allowExpansion ? page : fetchAtRadius(GEO_RADIUS_KM_RETRY)
       )
@@ -783,14 +796,20 @@ export function useHomePage({
         // Sapir 13/12 (Wolt / Airbnb never leave an empty page): «כולם», but
         // the nearest first (sort=distance has no radius, MEH-1829), so the
         // top of the list is still the best answer to «קרוב אליי».
-        loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
+        const everyone = loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
         // A remembered «קרוב אליי» (mount, quiet) pops no toast on load.
         if (!quiet) showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
         setGeoEmptyNotice(true);
+        // Still loading until «כולם» lands: ending here showed the default list
+        // for a moment, then swapped it (MEH-3887).
+        return everyone;
       })
-      .catch(() => {})
+      .catch(() => {
+        if (read !== feedRead.current) return;
+        setRetryFeed(() => () => loadProducersGeo(lat, lng, chipsState, { allowExpansion, filtersState, quiet }));
+      })
       .finally(() => {
         setProducersLoading(false);
         setGeoLoading(false);
@@ -1127,13 +1146,13 @@ export function useHomePage({
     try {
       const r = await api.get("/producers/random");
       const parsed = RandomProducerSchema.safeParse(r.data);
-      if (!parsed.success) return;
+      if (!parsed.success) throw new Error("unexpected /producers/random answer");
       const { slug, id } = parsed.data;
       router.push(producerPath({ slug, id }));
-    } catch {
-      // no-op — best-effort surprise
+    } catch (err) {
+      showToast.error(errorMessage(err, tError)); // MEH-4467: it used to say nothing
     }
-  }, [router]);
+  }, [router, tError]);
 
   // Derived values
   const visibleProducers = producers.slice(0, visibleCount);
@@ -1187,6 +1206,7 @@ export function useHomePage({
     filterSheetOpen,
     visibleCount,
     producersLoading,
+    retryFeed,
     geoLoading,
     recentlyViewed, recentlyViewedSettled,
     showNewUserHint,

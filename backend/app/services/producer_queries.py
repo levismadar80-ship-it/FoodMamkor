@@ -8,7 +8,6 @@ or background job that needs to hydrate or count Producer rows.
 
 from typing import Any, cast
 from datetime import date, datetime, timedelta
-from uuid import UUID
 
 import structlog
 from fastapi import HTTPException
@@ -553,15 +552,26 @@ def business_not_found() -> HTTPException:
     )
 
 
-def get_producer_or_404(db: Session, producer_id: UUID) -> Producer:
+def get_producer_or_404(
+    db: Session, producer_id: Any, *, lock: bool = False
+) -> Producer:
     """Fetch a single producer by id or raise the project-standard 404.
 
     Used by endpoints that need a presence check before performing a
     side-effect (click logging, follow toggle). Returns the full row so
     callers can read whichever fields they need; the cost is one row
     fetch versus a `SELECT 1`-style existence probe.
+
+    The one owner of this lookup (MEH-4467; tests/test_business_lookup_owner.py
+    keeps new copies out). An owner route passes ``user.producer_id``: None is
+    the same 404. ``lock=True`` holds the row until the commit, for a route
+    that reads the row and then writes by what it read. It is read again under
+    the lock, so a caller that held it before the wait decides on what it is now.
     """
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    query = db.query(Producer).filter(Producer.id == producer_id)
+    if lock:
+        query = query.with_for_update().populate_existing()
+    producer = query.first()
     if not producer:
         raise business_not_found()
     return producer
@@ -726,31 +736,26 @@ def create_primary_branch_location(
     return location
 
 
-def _demote_other_primaries(db: Session, producer_id: Any, keep_id: Any) -> None:
+def clear_other_primaries(db: Session, producer_id: Any, keep_id: Any) -> None:
     """Enforce the single-primary invariant in application code.
 
-    There is NO database constraint behind this — `producer_locations` has no
-    partial unique index on `is_primary` (models.py:848-858 declares only the
-    two CHECKs, and a9f4c2e7b1d3 creates only the plain city/producer indexes).
-    The invariant is upheld by every writer, so a writer that skips it corrupts
-    it silently. `producer_me.py:1827` (`_clear_other_primaries`) is the owner
-    path's copy of this; a service cannot import a router's private, so the
-    logic is restated rather than shared.
+    There is NO database constraint behind this: `producer_locations` has no
+    partial unique index on `is_primary`. The invariant is upheld by every
+    writer, so a writer that skips it corrupts it silently. The owner's and
+    the admin's location routes and the business edit all call this one.
 
-    Rows are mutated through the ORM rather than a bulk `.update()` so the
-    identity map stays consistent for anything already loaded in this session.
+    One UPDATE, sent at once (the session does not autoflush), so a read of
+    the primary right after it sees the new one. Rows already loaded in this
+    session are updated with it.
+
+    Every other row is written, not only the ones that read as primary: when
+    two requests make two different rows primary at once, the later UPDATE
+    does not see the earlier one's row as primary and would leave both so.
     """
-    stale = (
-        db.query(ProducerLocation)
-        .filter(
-            ProducerLocation.producer_id == producer_id,
-            ProducerLocation.is_primary.is_(True),
-            ProducerLocation.id != keep_id,
-        )
-        .all()
-    )
-    for row in stale:
-        row.is_primary = False  # type: ignore[assignment]
+    db.query(ProducerLocation).filter(
+        ProducerLocation.producer_id == producer_id,
+        ProducerLocation.id != keep_id,
+    ).update({ProducerLocation.is_primary: False})
 
 
 def _primary_location(db: Session, producer_id: Any) -> ProducerLocation | None:
@@ -863,7 +868,7 @@ def upsert_primary_branch_location(
     existing.address = producer.address
     existing.lat = producer.lat
     existing.lng = producer.lng
-    _demote_other_primaries(db, producer.id, keep_id=existing.id)
+    clear_other_primaries(db, producer.id, keep_id=existing.id)
     return existing
 
 

@@ -6,11 +6,11 @@ import { Truck, Phone, Clock } from "@phosphor-icons/react";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
-import { labelNamesCity } from "@/lib/label-names-city";
+import { pointNameParts } from "@/lib/pickup-point-name";
 import { telHref } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking"; // MEH-4467
 import { groupDeliveryAreas } from "@/lib/delivery-groups";
-import { daysText } from "@/lib/delivery-days";
+import { areWeekDays, daysText } from "@/lib/delivery-days";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
 import { getSingleOrderCutoff } from "@/lib/order-window-status";
 import DeliveryChecker from "@/components/DeliveryChecker";
@@ -339,7 +339,8 @@ function PickupRow({ loc, t, tMap, producer = null }) {
   const cityLabel = useCityLabel();
   const wazeUrl = nav?.waze ?? null;
   const gmapsUrl = nav?.google ?? null;
-  const heading = cityLabel(loc.label || loc.city);
+  // MEH-4467: what PickupSchedule and the city line say is left out of the name.
+  const { name, city } = pointNameParts(loc, { days: loc.pickup_days });
   const phone = (loc.phone || "").trim();
   const telLink = telHref(phone); // MEH-3461: the one tel: builder
   return (
@@ -349,11 +350,11 @@ function PickupRow({ loc, t, tMap, producer = null }) {
             when a distinct label owns it. MEH-4016: not when the label already
             names the city («באר שבע · איסוף בתיאום מראש · באר שבע»). */}
         <p className="font-medium text-text">
-          {heading}
-          {loc.city && loc.label && !labelNamesCity(loc.label, loc.city) && (
+          {cityLabel(name)}
+          {city && (
             <span className="font-normal text-fg-muted" data-testid="pickup-city">
               {" · "}
-              {cityLabel(loc.city)}
+              {cityLabel(city)}
             </span>
           )}
         </p>
@@ -652,6 +653,20 @@ export default function DeliveryBlock({
   // about regardless of mode. Group mode is a list of labelled sections;
   // hoist/flat are a single unlabelled section, so they share the same walk and
   // the same total. `arranged` goes last, matching the render order below.
+  /** @param {string[]} days */
+  const dayGroupLabel = (days) => {
+    const day = daysText(days, locale);
+    return areWeekDays(days) ? t("delivery_day_group", { day }) : day;
+  };
+  /** The line all the rows share: the order cutoff, when there is one, and the days. @param {string[]} days */
+  const sharedDaysLine = (days) => {
+    const day = daysText(days, locale);
+    const named = areWeekDays(days);
+    const leaves = t(named ? "dispatch_days" : "dispatch_text", { day });
+    if (!cutoff) return leaves;
+    const close = { day: cutoffDayLabel, time: cutoff.close };
+    return named ? t("order_cutoff_with_day", { ...close, delivery_day: day }) : `${t("order_cutoff", close)} · ${leaves}`;
+  };
   const areaSections =
     grouped == null
       ? []
@@ -662,7 +677,7 @@ export default function DeliveryBlock({
             // arranged bucket — delivery_day is owner-entered text, not an enum.
             ...grouped.groups.map((g) => ({
               key: `day:${g.day}`,
-              label: t("delivery_day_group", { day: daysText(daysOfRow(g.rows[0]), locale) }),
+              label: dayGroupLabel(daysOfRow(g.rows[0])),
               rows: g.rows,
               // MEH-3485: every row of a group shares its day set.
               days: daysOfRow(g.rows[0]),
@@ -806,13 +821,7 @@ export default function DeliveryBlock({
               >
                 {/* MEH-1646 (a): with a single-day order window the cutoff line
                     REPLACES dispatch_days — day still stated exactly once. */}
-                {cutoff
-                  ? t("order_cutoff_with_day", {
-                      day: cutoffDayLabel,
-                      time: cutoff.close,
-                      delivery_day: daysText(daysOfRow(grouped.rows[0]), locale),
-                    })
-                  : t("dispatch_days", { day: daysText(daysOfRow(grouped.rows[0]), locale) })}
+                {sharedDaysLine(daysOfRow(grouped.rows[0]))}
               </FactLine>
               {/* MEH-3485: one shared day set → one next-run date. */}
               {groupNext(grouped.rows, daysOfRow(grouped.rows[0]), producer, "-mt-1 mb-2")}

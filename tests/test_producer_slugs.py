@@ -95,6 +95,7 @@ def _admin_create_payload(**overrides):
         "description": "פירות אורגניים ישירות מהחקלאי",
         "city": "פרדס חנה-כרכור",
         "phone": "0522518862",
+        "by_arrangement": True,
     }
     payload.update(overrides)
     return payload

@@ -21,6 +21,7 @@
 
 import { SITE_PAGES } from "./site-pages.js";
 import { DASHBOARD_SUBPAGES } from "./business-features.js";
+import { dashboardGuideRows } from "./owner-guides.js";
 
 /** @type {Readonly<Record<string, string>>} path → label key */
 const OWNER_PAGES = Object.freeze({
@@ -38,6 +39,7 @@ const OWNER_PAGES = Object.freeze({
   "/producer/dashboard/google-profile": "google_profile",
   "/producer/dashboard/share": "share",
   "/producer/dashboard/offer": "offer",
+  "/producer/dashboard/punch-card": "punch_card",
   "/producer/dashboard/followers": "followers",
   "/producer/dashboard/whats-new": "whats_new",
 });
@@ -62,6 +64,10 @@ const OWNER_ANCHORS = Object.freeze({
   "faq": "faq",
 });
 
+/** The owner guides the assistant answers from (read_guide): path → guide key. */
+/** @type {Readonly<Record<string, string>>} */
+const GUIDE_PAGES = Object.freeze(Object.fromEntries(dashboardGuideRows().map((g) => [g.href, g.key])));
+
 const UUID_SEGMENT = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi;
 
 /**
@@ -84,7 +90,7 @@ const ANCHOR_RE = /#[a-z-]+/y;
 
 /**
  * @typedef {{ type: "text", value: string }
- *   | { type: "link", href: string, ns: "owner" | "anchor" | "site", key: string }} OwnerPart
+ *   | { type: "link", href: string, ns: "owner" | "anchor" | "site" | "guide", key: string }} OwnerPart
  */
 
 /** @param {string} raw @returns {Omit<Extract<OwnerPart, { type: "link" }>, "type"> | null} */
@@ -96,6 +102,7 @@ function resolve(raw) {
   }
   if (OWNER_PAGES[path]) return { href: path, ns: "owner", key: OWNER_PAGES[path] };
   if (SITE_PAGES[path]) return { href: path, ns: "site", key: SITE_PAGES[path] };
+  if (GUIDE_PAGES[path]) return { href: path, ns: "guide", key: GUIDE_PAGES[path] };
   return null;
 }
 
@@ -129,9 +136,11 @@ export function splitOwnerLinks(text) {
  * Open an edit card on the screen she is already on. Next's router changes
  * the hash with pushState, which fires no `hashchange`, so the edit hub would
  * not open the card; setting location.hash does fire it.
+ * The same card twice leaves the hash as it is, so the event is sent by hand.
  * @param {string} anchor
  */
 export function openEditCard(anchor) {
   if (typeof globalThis.location === "undefined") return;
-  globalThis.location.hash = anchor;
+  if (globalThis.location.hash === `#${anchor}`) globalThis.dispatchEvent(new Event("hashchange"));
+  else globalThis.location.hash = anchor;
 }

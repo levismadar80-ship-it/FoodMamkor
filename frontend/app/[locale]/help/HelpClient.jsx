@@ -3,23 +3,24 @@
 
 /**
  * Module:   HelpClient
- * Purpose:  The body of /help: the search field and the two lists of closed
- *           questions.
- * States:   no search → the first topic of each part, the other topics and the
- *           guides as closed rows; a search → only the rows that
- *           match: 0 (EmptyState with the way to write to us), 1 question
+ * Purpose:  The body of /help: the search field, the way to an order that
+ *           went wrong and the two lists of closed questions.
+ * States:   no search → the way to an order, the first topic of each part, the
+ *           other topics and the guides as closed rows; a search → only what
+ *           matches: 0 (EmptyState with the way to write to us), 1 question
  *           (it opens), many (closed, each topic they are in open).
  * Does NOT: ask the server; the whole list is on the page already.
  * Related:  lib/offer-search.js offersMatching (Hebrew word forms, the same
  *           rules as the site's other searches) · components/FaqRow.jsx.
- * History:  Refs MEH-4467 (creation).
+ * History:  Refs MEH-4467 (creation) · MEH-1266 (the way to an order).
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
-import FaqRow, { FaqList } from "@/components/FaqRow";
+import FaqRow from "@/components/FaqRow";
 import DisclosureRow from "@/components/ui/DisclosureRow";
+import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
@@ -52,7 +53,9 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
   const shownBusiness = matching(business, query);
   const shownGuides = offersMatching(guides, query, (g) => [g.title, g.preview, guidesTitle]);
   const questions = size(shownCustomers) + size(shownBusiness);
-  const count = questions + shownGuides.length;
+  const order = [{ title: t("order_problem.title"), body: t.markup("order_problem.body", { link: (chunks) => chunks }), words: t("order_problem.words") }];
+  const showOrder = offersMatching(order, query, (o) => [o.title, o.body, o.words]).length > 0;
+  const count = questions + shownGuides.length + (showOrder ? 1 : 0);
   const openOnly = searching && questions === 1;
   const businessTitle = tNav("group_business_heading");
 
@@ -62,16 +65,29 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
         <PageTitle kind="page" tone="primary" className="mb-5">{t("title")}</PageTitle>
         <Input
           type="search"
+          pill
           label={t("search_label")}
           placeholder={t("search_placeholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}
-          startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
+          startAdornment={<MagnifyingGlass size={20} aria-hidden="true" />}
           autoComplete="off"
           enterKeyHint="search"
         />
         <p role="status" className="sr-only">{searching ? t("count", { count }) : ""}</p>
+
+        {showOrder && (
+          <Card as="section" aria-labelledby="help-order-problem" className="mt-5">
+            <Heading level={2} size={4} id="help-order-problem">{order[0].title}</Heading>
+            <p className="mt-1 text-base">
+              {t.rich("order_problem.body", { link: (chunks) => <Link href="/my-orders">{chunks}</Link> })}
+            </p>
+            <p className="mt-1 text-base">
+              {t.rich("order_problem.guest", { link: (chunks) => <Link href="/contact" className="whitespace-nowrap">{chunks}</Link> })}
+            </p>
+          </Card>
+        )}
 
         {!searching && (
           <nav aria-label={t("parts_aria")} className="mt-3 flex gap-6">

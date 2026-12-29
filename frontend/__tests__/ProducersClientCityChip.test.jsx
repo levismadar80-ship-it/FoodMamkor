@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickDate, dateValue } from "./helpers/pick-date";
-import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { withTopBar } from "./helpers/top-bar";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
+
+const show = withTopBar("/producers");
 
 // MEH-1503: the "בעיר שלי" chip on /producers must consume the saved user city
 // (localStorage user_city — seeded from the profile on login by MEH-1485)
@@ -185,11 +188,11 @@ beforeEach(() => {
   setCityMock.mockClear();
 });
 
-describe("ProducersClient 'בעיר שלי' chip (MEH-1503)", () => {
+describe("the city in the header's bar on /producers (MEH-1503)", () => {
   it("saved city present → filters instantly (?city=) without opening the modal", () => {
     savedCity = "תל אביב-יפו";
-    render(<ProducersClient {...PROPS} />);
-    fireEvent.click(screen.getByTestId("chip-city"));
+    show(<ProducersClient {...PROPS} />);
+    fireEvent.click(screen.getByTestId("header-bar-location"));
 
     expect(new URLSearchParams(window.location.search).get("city")).toBe("תל אביב-יפו");
     expect(screen.queryByTestId("location-modal")).toBeNull();
@@ -198,26 +201,24 @@ describe("ProducersClient 'בעיר שלי' chip (MEH-1503)", () => {
     expect(setCityMock).toHaveBeenCalledWith("תל אביב-יפו");
   });
 
-  it("no saved city → opens LocationModal (current behavior preserved)", () => {
+  it("no saved city → opens LocationModal (current behavior preserved)", async () => {
     savedCity = null;
-    render(<ProducersClient {...PROPS} />);
-    fireEvent.click(screen.getByTestId("chip-city"));
+    show(<ProducersClient {...PROPS} />);
+    fireEvent.click(screen.getByTestId("header-bar-location"));
 
-    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
+    expect(await screen.findByTestId("location-modal")).toBeInTheDocument();
     expect(window.location.search).not.toContain("city=");
     expect(setCityMock).not.toHaveBeenCalled();
   });
 
-  it("active city filter → click clears it (toggle behavior preserved)", () => {
-    // Deep-link an active city filter; a saved city must NOT re-apply over a
-    // clear (the clear branch wins while cityFilter is active).
+  it("active city filter → a tap opens the dialog, to change or clear it", async () => {
     params = { city: "חיפה" };
-    savedCity = "תל אביב-יפו";
-    render(<ProducersClient {...PROPS} />);
-    fireEvent.click(screen.getByTestId("chip-city"));
-
-    expect(window.location.search).not.toContain("city=");
-    expect(screen.queryByTestId("location-modal")).toBeNull();
+    savedCity = "תל אביב-יפו"; // a saved city must not replace the chosen one
+    show(<ProducersClient {...PROPS} />);
+    expect(screen.getByTestId("header-bar-location")).toHaveTextContent("חיפה");
+    fireEvent.click(screen.getByTestId("header-bar-location"));
+    expect(await screen.findByTestId("location-modal")).toBeInTheDocument();
+    expect(setCityMock).not.toHaveBeenCalled();
   });
 });
 
@@ -228,21 +229,30 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   const pick = (name) =>
     fireEvent.click(within(screen.getByTestId("order-date")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
   const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.available_on);
-  const openPanel = () => fireEvent.click(screen.getByTestId("producers-filters-button"));
-  const show = () => { render(<ProducersClient {...PROPS} />); openPanel(); };
+  const openPanel = () => fireEvent.click(screen.getByTestId("header-filters-button"));
+  // Awaited: the panel holds its choices until their numbers come.
+  const showPanel = async () => {
+    show(<ProducersClient {...PROPS} />);
+    openPanel();
+    await screen.findByTestId("filter-sheet-body");
+    await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
+  };
   const TAG = "producers-active-when";
-  beforeEach(() => api.get.mockClear());
+  beforeEach(() => {
+    api.get.mockClear();
+    api.get.mockImplementation(() => Promise.resolve({ data: [], headers: { "x-total-count": "0" } }));
+  });
 
-  it("no date: three choices in the panel, no tag, nothing sent", () => {
-    show();
+  it("no date: three choices in the panel, no tag, nothing sent", async () => {
+    await showPanel();
     expect(within(screen.getByTestId("order-date")).getAllByRole("radio")).toHaveLength(3);
     expect(screen.queryByTestId(TAG)).toBeNull();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
   });
 
-  it("«היום» and «מחר» send that date, put it in the URL and show one tag", () => {
-    show();
+  it("«היום» and «מחר» send that date, put it in the URL and show one tag", async () => {
+    await showPanel();
     pick("today");
     expect(sentDates()).toContain("2026-12-01");
     pick("tomorrow");
@@ -251,8 +261,8 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(screen.getAllByTestId(TAG)).toHaveLength(1);
   });
 
-  it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", () => {
-    show();
+  it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", async () => {
+    await showPanel();
     pick("other");
     const field = screen.getByTestId("order-date-field");
     // At 390 the row scrolls sideways: her tap moves focus (and the view) to the field.
@@ -270,9 +280,13 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(sentDates()).toContain("2026-12-24");
   });
 
-  it("a shared link's date is read, fetched on load, and its tag clears it, field included", () => {
+  it("a shared link's date is read, fetched on load, and its tag clears it, field included", async () => {
     params = { order_date: "2026-12-24" };
-    show();
+    // The list stays loading, as it was when this case asserted at once: an
+    // empty answer turns the tags into the empty state's own words.
+    api.get.mockImplementation((_path, c) =>
+      c?.params?.facets ? Promise.resolve({ data: [], headers: {} }) : new Promise(() => {}));
+    await showPanel();
     expect(dateValue(screen.getByTestId("order-date-field"))).toBe("2026-12-24");
     expect(sentDates()).toContain("2026-12-24");
     fireEvent.click(screen.getByTestId(TAG));
@@ -311,8 +325,8 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     cleanup();
   });
 
-  it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", () => {
-    show();
+  it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", async () => {
+    await showPanel();
     pick("today");
     pick("other");
     const field = screen.getByTestId("order-date-field");
@@ -322,9 +336,9 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
   });
 
-  it("Back to a link without a date closes an open, empty «תאריך אחר»", () => {
+  it("Back to a link without a date closes an open, empty «תאריך אחר»", async () => {
     window.history.pushState({}, "", "/producers");
-    show();
+    await showPanel();
     pick("other");
     expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
     act(() => window.dispatchEvent(new PopStateEvent("popstate")));
@@ -333,15 +347,15 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
 
   it("a link with a city, days and a date sends the date and not the hidden days", () => {
     params = { city: "חיפה", delivery_days: "ראשון", order_date: "2026-12-24" };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const calls = api.get.mock.calls.map(([, c]) => c?.params || {});
     expect(calls.some((p) => p.available_on === "2026-12-24")).toBe(true);
     expect(calls.some((p) => p.delivery_days)).toBe(false);
   });
 
-  it("a link with a past date shows no date and sends none", () => {
+  it("a link with a past date shows no date and sends none", async () => {
     params = { order_date: "2026-11-01" };
-    show();
+    await showPanel();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
   });

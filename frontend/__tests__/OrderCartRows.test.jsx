@@ -156,14 +156,20 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.queryByTestId("order-open-line")).toBeNull();
   });
 
-  // MEH-4467: the weekly order is told where the customer picks products.
+  // Sapir 27/12: nothing to read stands between «מוצרים» and the products.
+  // This business takes weekly orders and has products with no allergen
+  // answer, the two notes that used to sit there (allergens now after the list).
   it.each([
-    ["no cart", { withMenu: false }, 0],
-    ["a dish that can come every week", {}, 1],
-    ["parcels only", { slots: [{ ...OFFERED_SLOT, fulfilment: "shipping" }] }, 0],
-  ])("the weekly line above the products: %s", (_name, props, lines) => {
+    ["no cart", { withMenu: false }],
+    ["a dish that can come every week", {}],
+  ])("no text line between the heading and the first product: %s", (_name, props) => {
     render(<Page {...props} />);
-    expect(screen.queryAllByTestId("weekly-order-line")).toHaveLength(lines);
+    const first = screen.getAllByTestId("product-row")[0];
+    const before = screen
+      .queryAllByText(/\S/, { selector: "#section-products p" })
+      .filter((line) => line.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before.map((line) => line.textContent)).toEqual([]);
+    expect(screen.getByTestId("products-allergens-note")).toBeInTheDocument();
   });
 
   // 23/12: the photo flies to the bag from here (lib/fly-to-cart.js), except in

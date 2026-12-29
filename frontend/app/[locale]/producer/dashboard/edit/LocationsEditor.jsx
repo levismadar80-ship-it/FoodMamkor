@@ -33,6 +33,7 @@
 
 import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
 // MEH-3512: pickup days + own order cutoff, as fields.
@@ -79,7 +80,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
-import { labelNamesCity } from "@/lib/label-names-city";
+import { pointNameParts } from "@/lib/pickup-point-name";
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
@@ -225,10 +226,10 @@ function toEditForm(loc) {
   };
 }
 
-/** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel */
-function locationLabel(loc, kindLabel) {
-  const name = loc.label || kindLabel;
-  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${loc.city}` : name;
+/** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel @param {(city: string) => string} cityLabel */
+function locationLabel(loc, kindLabel, cityLabel) {
+  const { name, city } = pointNameParts({ label: loc.label || kindLabel, city: loc.city });
+  return city ? `${name} · ${cityLabel(city)}` : name;
 }
 
 // MEH-3333: the admin edit page mounts this editor against
@@ -259,6 +260,7 @@ export default function LocationsEditor({
   reportDirty = noopReport,
 } = {}) {
   const t = useTranslations("settings.locations");
+  const cityLabel = useCityLabel();
   const tPlace = useTranslations("auth.register.producer");
   const tSaved = useTranslations("dashboard.producer.location");
   const tKind = useTranslations("settings.locations.kind");
@@ -325,7 +327,7 @@ export default function LocationsEditor({
   // arrive as a second, unannounced error.
   const sameCityMessage = useCallback(
     (params) => {
-      const city = params?.city;
+      const city = cityLabel(params?.city);
       const count = params?.existing_count ?? 1;
       const kind = params?.existing_kind;
       let head;
@@ -344,7 +346,7 @@ export default function LocationsEditor({
       }
       return `${head} ${t("errors.same_city.action")}`;
     },
-    [t, tKind],
+    [t, tKind, cityLabel],
   );
 
   // MEH-1943 chunk 1: the backend's location 422s carry a stable `code`; the
@@ -503,7 +505,7 @@ export default function LocationsEditor({
   }
 
   if (locations === null) {
-    return <SkeletonBlock as="div" className="h-16 rounded-lg" />;
+    return <SkeletonBlock as="div" watch className="h-16 rounded-lg" />;
   }
 
   return (
@@ -517,19 +519,20 @@ export default function LocationsEditor({
       </p>
 
       {locations.length === 0 && !adding ? (
-        // Enlarged text needs the empty state's own side padding for its words.
-        <div className="[container:no-locations/inline-size]">
-          <div className="[@container_no-locations_(max-width:12rem)]:-mx-6">
-            <EmptyState
-              icon={MapPin}
-              title={t("empty_title")}
-              ctaLabel={t("empty_cta")}
-              ctaOnClick={() => {
-                clearSaveError();
-                setAdding(true);
-              }}
-            />
-          </div>
+        // Enlarged text needs room for its words: the empty state drops its own
+        // side padding in a narrow card (compact), and nothing is pulled past
+        // the card (a -mx-6 ran 4px off a 375 screen at 200% text, spec 94, 27/12).
+        <div className="[container-type:inline-size]">
+          <EmptyState
+            compact
+            icon={MapPin}
+            title={t("empty_title")}
+            ctaLabel={t("empty_cta")}
+            ctaOnClick={() => {
+              clearSaveError();
+              setAdding(true);
+            }}
+          />
         </div>
       ) : null}
 
@@ -573,7 +576,7 @@ export default function LocationsEditor({
                   setEditingId(loc.id);
                 }}
                 onDelete={() => ask({
-                  title: tAsk("location.title", { name: locationLabel(loc, tKind(loc.kind)) }),
+                  title: tAsk("location.title", { name: locationLabel(loc, tKind(loc.kind), cityLabel) }),
                   body: tAsk("location.body"),
                   confirm: tAsk("location.confirm"),
                   run: () => handleDelete(loc.id),
@@ -624,6 +627,7 @@ export default function LocationsEditor({
 
 function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary }) {
   const t = useTranslations("settings.locations");
+  const cityLabel = useCityLabel();
   // MEH-2429: at 375 the name, "קבעו כראשי" and two 16px icons shared one
   // line, so names truncated to "איסוף — מרכז ז…" (staging, 27/10). The row
   // now wraps: the text block keeps at least 60% of the row, and the actions
@@ -650,7 +654,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
           </div>
           <div className="break-words text-xs text-fg-muted">
             {kindLabel}
-            {loc.city ? ` · ${loc.city}` : ""}
+            {loc.city ? ` · ${cityLabel(loc.city)}` : ""}
           </div>
         </div>
       </div>
@@ -1162,7 +1166,7 @@ function LocationForm({
         </summary>
 
         <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Field label={tForm("label_label")} hint={tForm("label_hint")}>
+          <Field label={tForm("label_label")} hint={tForm(form.kind === "branch" ? "label_hint" : "label_hint_days")}>
             <TextInput
               ref={labelRef}
               value={form.label}

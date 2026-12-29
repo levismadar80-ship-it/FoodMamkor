@@ -61,6 +61,7 @@ from app.services.review_conflicts import (
     recompute_after_owner_unlinked,
     reviewed_by_owners_of,
 )
+from app.services.producer_queries import get_producer_or_404
 
 logger = structlog.get_logger("mehamakor.admin_owned_merge")
 
@@ -113,7 +114,6 @@ REFUSALS: dict[str, dict[str, Any]] = {
         max=MAX_PRODUCTS,
     ),
 }
-NOT_FOUND = api_error_detail("merge_page_not_found", "בית העסק לא נמצא")
 
 
 def _refuse(code: str) -> HTTPException:
@@ -202,15 +202,6 @@ def _was_live(db: Session, other: Producer) -> bool:
     return False
 
 
-def _lock_page(db: Session, producer_id: UUID) -> Producer:
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().first()
-    )
-    if not producer:
-        raise HTTPException(status_code=404, detail=NOT_FOUND)
-    return producer
-
-
 @router.get(
     "/producers/{producer_id}/identity-matches",
     response_model=AdminIdentityMatchesOut,
@@ -224,9 +215,7 @@ def admin_identity_matches(
 ) -> AdminIdentityMatchesOut:
     """Every business that shares a strong signal with this one, and whether
     it may be merged into it."""
-    keep = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not keep:
-        raise HTTPException(status_code=404, detail=NOT_FOUND)
+    keep = get_producer_or_404(db, producer_id)
     out: list[AdminIdentityMatchOut] = []
     for m in matches_for_producer(db, producer_id):
         other = db.get(Producer, m.producer_id)
@@ -262,7 +251,10 @@ def merge_owned_into_this(  # noqa: PLR0913 — request + path + body + three Fa
         raise _refuse("merge_same_page")
     # Lock order: both producers in id order, then users (admin_draft_merge.py).
     first, second = sorted((keep_id, other_id), key=str)
-    locked = {first: _lock_page(db, first), second: _lock_page(db, second)}
+    locked = {
+        first: get_producer_or_404(db, first, lock=True),
+        second: get_producer_or_404(db, second, lock=True),
+    }
     keep, other = locked[keep_id], locked[other_id]
     blocked = _refusal(db, keep, other, lock=True)
     if blocked:

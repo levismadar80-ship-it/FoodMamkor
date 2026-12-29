@@ -1,0 +1,315 @@
+# Everything about a person, or that could be, that the API sends to someone who did not
+# sign in (MEH-4467). Held by tests/test_public_personal_fields.py; how: README.md here.
+# <Schema.field>	<why it may be public>   or, for an answer with no declared shape,
+# <METHOD /path>	<what it answers>. Not read: the body of a refusal (4xx).
+# Before adding a row: does a screen show it? If not, stop sending it.
+AppleAuthResponse.access_token	the caller's own session, right after she proved who she is
+AppleAuthResponse.email_sent	not personal: a yes or no
+AppleAuthResponse.token_type	the caller's own session, right after she proved who she is
+AuthorizeCheckOut.client_host	not a person: the site of the AI app that asks to connect
+AuthorizeCheckOut.client_name	not a person: the name of the AI app that asks to connect
+BulkOfferOut.product_name	not a person: a product, size, option or category
+BuyerOrderOut.business_note	what the business wrote to this buyer, to the holder of the order's token
+BuyerOrderOut.buyer_answer	the buyer's own answer to a change, to the holder of the order's token
+BuyerOrderOut.customer_name	the buyer's own name, to the holder of the order's token
+BuyerOrderOut.delivery_city	what the buyer herself wrote on this order, to the holder of the order's token
+BuyerOrderOut.gift_recipient_name	the name the buyer wrote for her gift, back to the holder of the order's token; the order page shows it
+BuyerOrderOut.note	what the buyer herself wrote on this order, to the holder of the order's token
+BuyerOrderOut.phone_masked	the buyer's own phone, last digits only, to the holder of the order's token
+BuyerOrderOut.pickup_address	where the buyer collects this order; the order's own token is the key
+BuyerOrderOut.pickup_navigation_address	where the buyer collects this order; the order's own token is the key
+BuyerOrderOut.pickup_note	how to collect this order, as the business wrote it; the order's own token is the key
+BuyerOrderOut.producer_name	the business's own public name, as on its page
+BuyerOrderOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
+BuyerOrderOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+CategoryHit.name	not a person: a product, size, option or category
+CategoryOut.name	not a person: a product, size, option or category
+CategoryRequestOut.admin_notes	always empty in this answer: the request was just made; the admin reads and writes it
+CategoryRequestOut.requested_name	the category name the caller just typed, sent back
+CeremonyOptions.options	a passkey challenge made by the WebAuthn library; the same shape for everyone
+CityPoint.lat	not personal: the middle of a town
+CityPoint.lng	not personal: the middle of a town
+DeliveryAreaOut.zone_name	not personal: a delivery area the business named
+DeliveryWaitlistOut.host_confirm	not personal: whether a confirmation email went out
+EventOut.lat	where a public event takes place; the owner wrote it for visitors
+EventOut.lng	where a public event takes place; the owner wrote it for visitors
+EventOut.location	where a public event takes place; the owner wrote it for visitors
+EventOut.owner_image_url	a photo from the public gallery of whoever holds the event, a business or an organizer
+EventOut.owner_kind	not a person: the page the event belongs to
+EventOut.owner_slug	not a person: the page the event belongs to
+EventOut.producer_name	the public name of whoever holds the event, a business or an organizer, as on its page
+EventOut.producer_phone	the phone that whoever holds the event published; the contact button of an event
+ExperienceDetailOut.address	sent to the host and the admin only; null for everyone else (routers/experiences.py)
+ExperienceDetailOut.admin_feedback	the owner and the admin only; null for everyone else (routers/experiences.py)
+ExperienceDetailOut.host	the business behind the workshop; each field has its own row under ExperienceHostOut
+ExperienceDetailOut.lat	the pin of a public venue; null for a workshop at a home unless the host or the admin asks
+ExperienceDetailOut.lng	the pin of a public venue; null for a workshop at a home unless the host or the admin asks
+ExperienceDetailOut.location_type	not personal: a home or a public venue
+ExperienceDetailOut.moderation_reason	the owner and the admin only; null for everyone else (routers/experiences.py)
+ExperienceDetailOut.moderation_suggestion	the owner and the admin only; null for everyone else (routers/experiences.py)
+ExperienceDetailOut.owner_image_url	a photo from the business's public gallery
+ExperienceDetailOut.rejection_reason	the owner and the admin only; null for everyone else (routers/experiences.py)
+ExperienceHostOut.id	the business's id; the host's account id only when the host or an admin opens a workshop with no public business
+ExperienceHostOut.name	the business's name; the host's own name only when the host or an admin opens a workshop with no public business
+ExperienceHostOut.producer_id	the business's id and address on the site; null without a public business
+ExperienceHostOut.producer_name	the business's own public name, as on its page
+ExperienceHostOut.producer_phone	the business's published phone; the contact button of a workshop
+ExperienceHostOut.producer_slug	the business's id and address on the site; null without a public business
+ExperienceListOut.host	the business behind the workshop; each field has its own row under ExperienceHostOut
+ExperienceListOut.location_type	not personal: a home or a public venue
+ExperienceListOut.owner_image_url	a photo from the business's public gallery
+GET /	a status word; no person in it
+GET /.well-known/oauth-authorization-server	addresses of the sign-in service for AI apps (RFC 8414, RFC 9728)
+GET /.well-known/oauth-protected-resource	addresses of the sign-in service for AI apps (RFC 8414, RFC 9728)
+GET /.well-known/oauth-protected-resource/api/mcp/admin	addresses of the sign-in service for AI apps (RFC 8414, RFC 9728)
+GET /.well-known/oauth-protected-resource/api/mcp/customer	addresses of the sign-in service for AI apps (RFC 8414, RFC 9728)
+GET /.well-known/oauth-protected-resource/api/mcp/owner	addresses of the sign-in service for AI apps (RFC 8414, RFC 9728)
+GET /auth/verify-email	the caller's own session; the token from the email is the key
+GET /calendar/orders/{token}.ics	the owner's orders in her calendar app, with each buyer's first name and items, no phone or address; the secret address is the key, she can replace it
+GET /cart-reminders/unsubscribe/one-click	a line that says it worked; the token from the email is the key
+GET /cities	a list of town names
+GET /health	a status word for the uptime monitor; no person in it
+GET /health/ai	a status word for the uptime monitor; no person in it
+GET /health/email	a status word for the uptime monitor; no person in it
+GET /health/liveness	a status word for the uptime monitor; no person in it
+GET /health/places	a status word for the uptime monitor; no person in it
+GET /health/readiness	a status word for the uptime monitor; no person in it
+GET /health/whatsapp	a status word for the uptime monitor; no person in it
+GET /holiday-mode	whether the site is in its holiday display, no person in it
+GET /mcp	the public AI connector; what it returns is listed in services/mcp_output_docs.py, business details only
+GET /mcp/admin	answers only to a signed-in account's own token, checked in the handler
+GET /mcp/customer	answers only to a signed-in account's own token, checked in the handler
+GET /mcp/owner	answers only to a signed-in account's own token, checked in the handler
+GET /newsletter/unsubscribe/one-click	a line that says it worked; the token from the email is the key
+GET /openapi-public.json	the description of the public API, no data
+GET /order-destinations/unsubscribe/one-click	a line that says it worked; the token from the email is the key
+GET /owner-emails/unsubscribe/one-click	a line that says it worked; the token from the email is the key
+GET /producers/count	one number: how many businesses are listed
+GET /producers/{producer_id}/kashrut-cert/{badge_code}	the picture of the kashrut certificate the business shows on its page
+GET /push-vapid-key	the public half of the browser-push key
+GET /webhook/whatsapp	an answer to Meta or Resend, whose signature or token is checked
+GET /weekly-summary/unsubscribe/one-click	a line that says it worked; the token from the email is the key
+GoogleAuthResponse.access_token	the caller's own session, right after she proved who she is
+GoogleAuthResponse.email_sent	not personal: a yes or no
+GoogleAuthResponse.token_type	the caller's own session, right after she proved who she is
+GoogleCodeResponse.id_token	the caller's own Google sign-in, for the code she just brought from Google
+GoogleRatingOut.user_rating_count	not personal: how many ratings Google counts
+GroupBuyCommitOut.user_id	the caller's own account id, inside her own sign-up; without sign-in there is no sign-up in the answer
+GroupBuyDetail.delivery_note	what the business wrote for everyone who joins
+GroupBuyDetail.fulfillment_note	what the business wrote for everyone who joins
+GroupBuyDetail.pickup_location	the branch a group buy is collected from, as public as the business made it
+GroupBuyDetail.pickup_note	what the business wrote for everyone who joins
+GroupBuyDetail.producer_name	the business's own public name, as on its page
+GroupBuyDetail.product_name	not a person: a product, size, option or category
+GroupBuyDetail.refund_note	what the business wrote for everyone who joins
+GroupBuyDetail.user_commit	about the caller herself; empty without sign-in
+GroupBuyDetail.user_committed	about the caller herself; empty without sign-in
+GroupBuyDetail.user_waitlisted	about the caller herself; empty without sign-in
+GroupBuyOut.delivery_note	what the business wrote for everyone who joins
+GroupBuyOut.fulfillment_note	what the business wrote for everyone who joins
+GroupBuyOut.pickup_location	the branch a group buy is collected from, as public as the business made it
+GroupBuyOut.pickup_note	what the business wrote for everyone who joins
+GroupBuyOut.producer_name	the business's own public name, as on its page
+GroupBuyOut.product_name	not a person: a product, size, option or category
+GroupBuyPickupLocationOut.address	the branch's address, needed to collect; an approximate branch gives its city only (MEH-829)
+GroupBuyPickupLocationOut.lat	the branch's address, needed to collect; an approximate branch gives its city only (MEH-829)
+GroupBuyPickupLocationOut.lng	the branch's address, needed to collect; an approximate branch gives its city only (MEH-829)
+HandoverItemOut.name	not a person: a product, size, option or category
+HandoverItemOut.variant_name	not a person: a product, size, option or category
+HandoverListOut.business_name	the business's own public name, as on its page
+HandoverOptionOut.name	not a person: a product, size, option or category
+HandoverOrderOut.customer_name	for a driver, or a pickup host, who gets the first name only; one day's orders, the link's own token is the key, it ends 24 hours after the last handover (MEH-4232)
+HandoverOrderOut.customer_phone	for a driver, never a pickup host; one day's orders, the link's own token is the key, it ends 24 hours after the last handover (MEH-4232)
+HandoverOrderOut.delivery_address	for a driver, never a pickup host; one day's orders, the link's own token is the key, it ends 24 hours after the last handover (MEH-4232)
+HandoverOrderOut.delivery_city	what a driver needs for one day's orders; the link's own token is the key (MEH-4232)
+HolidayHoursResultOut.business_name	the business's own public name, as on its page
+IdentityCheckMatch.owner_email	masked; tells an owner which address her page already has. Accepted disclosure, see POST /producer-identity-check in docs/route-access-public.tsv
+LeadsSyncBusiness.claim_link	not open: needs the secret in the X-Leads-Sync-Token header; keeps our own outreach sheet in step
+LeadsSyncBusiness.has_owner	not open: needs the secret in the X-Leads-Sync-Token header; keeps our own outreach sheet in step
+LeadsSyncBusiness.name	not open: needs the secret in the X-Leads-Sync-Token header; the name of a business or of a lead in our sheet
+LeadsSyncBusiness.phones	not open: needs the secret in the X-Leads-Sync-Token header; keeps our own outreach sheet in step
+LeadsSyncLead.instagram	not open: needs the secret in the X-Leads-Sync-Token header; keeps our own outreach sheet in step
+LeadsSyncLead.name	not open: needs the secret in the X-Leads-Sync-Token header; the name of a business or of a lead in our sheet
+LeadsSyncLead.notes	not open: needs the secret in the X-Leads-Sync-Token header; keeps our own outreach sheet in step
+LeadsSyncLead.phones	not open: needs the secret in the X-Leads-Sync-Token header; keeps our own outreach sheet in step
+LeadsSyncLead.reason	not open: needs the secret in the X-Leads-Sync-Token header; keeps our own outreach sheet in step
+MenuDeliveryRow.name	read just now from the menu the caller uploaded, or her own list; nothing is stored
+MenuExisting.name	read just now from the menu the caller uploaded, or her own list; nothing is stored
+MenuExisting.same_name	read just now from the menu the caller uploaded, or her own list; nothing is stored
+MenuRow.name	read just now from the menu the caller uploaded, or her own list; nothing is stored
+MenuSize-Output.name	read just now from the menu the caller uploaded, or her own list; nothing is stored
+NameMatch.name	the name of a business already on the site, so an owner sees she is listed
+OfferHit.producer_name	the business's own public name, as on its page
+OrderCreatedOut.business_note	what the business wrote to this buyer, to the holder of the order's token
+OrderCreatedOut.buyer_answer	the buyer's own answer to a change, to the holder of the order's token
+OrderCreatedOut.customer_name	the buyer's own name, to the holder of the order's token
+OrderCreatedOut.delivery_city	what the buyer herself wrote on this order, to the holder of the order's token
+OrderCreatedOut.gift_recipient_name	the name the buyer wrote for her gift, back to the holder of the order's token; the order page shows it
+OrderCreatedOut.note	what the buyer herself wrote on this order, to the holder of the order's token
+OrderCreatedOut.phone_masked	the buyer's own phone, last digits only, to the holder of the order's token
+OrderCreatedOut.pickup_address	where the buyer collects this order; the order's own token is the key
+OrderCreatedOut.pickup_navigation_address	where the buyer collects this order; the order's own token is the key
+OrderCreatedOut.pickup_note	how to collect this order, as the business wrote it; the order's own token is the key
+OrderCreatedOut.producer_name	the business's own public name, as on its page
+OrderCreatedOut.refund_note	what the business wrote to this buyer, to the holder of the order's token
+OrderCreatedOut.seller_id_number	the seller's number, for the buyer of this order; the order's own token is the key
+OrderCreatedOut.status_token	the key to the order just sent, given once to the buyer who sent it
+OrderLineOptionOut.name	not a person: a product, size, option or category
+OrderLineOut.name	not a person: a product, size, option or category
+OrderLineOut.note	part of one order, to the holder of the order's token
+OrderLineOut.variant_name	not a person: a product, size, option or category
+OrderMenuOut.business_id_number	the seller's number, for the order sheet; with #8251 a buyer gets a fixed «reload the page» sentence here, and the number only from /seller
+OrderMenuPointOut.address	the pickup point's address as the business made it public, needed to choose one
+OrderMenuProductOut.name	not a person: a product, size, option or category
+OrderMenuProductOut.serve_hours	not personal: from which hour to which hour a dish is served
+OrderMenuSlotOut.location_id	not personal: the id of a pickup place
+OrderMenuSlotOut.zone_name	not personal: a delivery area the business named
+OrderMenuVariantOut.name	not a person: a product, size, option or category
+OrganizerPublicOut.contact_email	the email the organizer chose to publish on the page
+OrganizerPublicOut.contact_name	the organizer's name as typed for the page
+OrganizerPublicOut.facebook	the account the owner chose to publish; a button on the page
+OrganizerPublicOut.instagram	the account the owner chose to publish; a button on the page
+OrganizerPublicOut.name	the organizer's public name, the title of the page
+OrganizerPublicOut.owner_bio	what the owner wrote and uploaded for the «about» part of her page
+OrganizerPublicOut.owner_photo_url	what the owner wrote and uploaded for the «about» part of her page
+OrganizerPublicOut.phone	the phone the organizer publishes on the page
+OrganizerPublicOut.primary_contact_method	not personal: which contact button comes first
+OrganizerPublicOut.tiktok	the account the owner chose to publish; a button on the page
+OrganizerPublicOut.whatsapp_group	the updates group the owner publishes; a button on the page
+OrganizerSlugOut.name	the organizer's public name, the title of the page
+OutreachPrefillResponse.instagram	the business details we already hold, to the holder of the link we sent that business
+OutreachPrefillResponse.name	the business details we already hold, to the holder of the link we sent that business
+OutreachPrefillResponse.phone	the business details we already hold, to the holder of the link we sent that business
+OwnerInvitePublicOut.email	the whole address the invite was sent to, unmasked, to the holder of the invite's token
+OwnerInvitePublicOut.producer_name	the business's own public name, as on its page
+POST /auth/check-password	a yes, a no or a line that says it was sent; no account details
+POST /auth/forgot-password	a yes, a no or a line that says it was sent; no account details
+POST /auth/owner-invite/email-code	a yes, a no or a line that says it was sent; no account details
+POST /auth/register/producer	without sign-in the same line for every address, so it never says who has an account; a session only for a signed-in account that opens a business
+POST /auth/reset-password	a yes, a no or a line that says it was sent; no account details
+POST /auth/reset-password/check	a yes, a no or a line that says it was sent; no account details
+POST /auth/verify-email	the caller's own session; the token from the email is the key
+POST /cart-reminders/unsubscribe	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /cart-reminders/unsubscribe/one-click	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /contact	a line that says it was received
+POST /delivery-waitlist/host-confirm	a line that says it worked; the token from the email is the key
+POST /delivery-waitlist/unsubscribe	a line that says it worked; the token from the email is the key
+POST /mcp	the public AI connector; what it returns is listed in services/mcp_output_docs.py, business details only
+POST /mcp/admin	answers only to a signed-in account's own token, checked in the handler
+POST /mcp/customer	answers only to a signed-in account's own token, checked in the handler
+POST /mcp/owner	answers only to a signed-in account's own token, checked in the handler
+POST /newsletter	a line that says it was received
+POST /newsletter/confirm	a line that says it worked; the token from the email is the key
+POST /newsletter/unsubscribe	a line that says it worked; the token from the email is the key
+POST /newsletter/unsubscribe/one-click	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /oauth/register	the OAuth exchange with an AI app; its own code or token is the key
+POST /oauth/revoke	the OAuth exchange with an AI app; its own code or token is the key
+POST /oauth/token	the OAuth exchange with an AI app; its own code or token is the key
+POST /order-destinations/unsubscribe	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /order-destinations/unsubscribe/one-click	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /order-destinations/verify	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /owner-emails/unsubscribe	not personal: a fixed sentence and which kind of email stopped; the link's own token is the key
+POST /owner-emails/unsubscribe/one-click	not personal: a fixed sentence and which kind of email stopped; the link's own token is the key
+POST /producers/{producer_id}/report	not personal: that the report was received
+POST /producers/{producer_id}/whatsapp-click	a count; the answer has nothing in it
+POST /product-orders/phone-code	not personal: a fixed sentence, the same for every caller; the code itself goes only to the phone
+POST /upload/request-photo	the address of the photo the caller just uploaded
+POST /webhook/resend	an answer to Meta or Resend, whose signature or token is checked
+POST /webhook/whatsapp	an answer to Meta or Resend, whose signature or token is checked
+POST /weekly-summary/unsubscribe	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+POST /weekly-summary/unsubscribe/one-click	not personal: a fixed sentence, the same for every caller; the link's own token is the key
+PageFreshnessConfirmOut.business_name	the business's own public name, as on its page
+PasskeyRequired.options	a passkey challenge made by the WebAuthn library; the same shape for everyone
+ProducerClaimPreviewOut.category_names	not personal: the categories of the business
+ProducerClaimPreviewOut.name	the business's own public name, as on its page
+ProducerClaimPreviewOut.phone_code_required	not personal: a yes or no
+ProducerClaimPreviewOut.phone_hint	the last digits of the business's phone, to the holder of the page's own link
+ProducerDetailOut.contact_email	the email the owner chose to publish; the email button on the page and the card
+ProducerDetailOut.contact_name	the owner's name as she typed it for her page; the owner card on the page and on an order
+ProducerDetailOut.extra_hours	free-form on paper; hours of a service beside the opening hours (kitchen, takeout), fixed kinds, checked when saved
+ProducerDetailOut.facebook	the account the owner chose to publish; a button on the page
+ProducerDetailOut.has_physical_location	not personal: a yes or no
+ProducerDetailOut.instagram	the account the owner chose to publish; a button on the page
+ProducerDetailOut.lat	the pin on the map; a place marked approximate gets a rounded point (MEH-829)
+ProducerDetailOut.lng	the pin on the map; a place marked approximate gets a rounded point (MEH-829)
+ProducerDetailOut.name	the business's own public name, as on its page
+ProducerDetailOut.order_window	free-form on paper; the days orders are taken, checked when saved
+ProducerDetailOut.owner_bio	what the owner wrote and uploaded for the «about» part of her page
+ProducerDetailOut.owner_photo_url	what the owner wrote and uploaded for the «about» part of her page
+ProducerDetailOut.payment_info	free-form on paper; ways to pay, a pay link and a note the owner publishes, only the keys schemas.py allows
+ProducerDetailOut.phone	the phone the owner publishes; the call and WhatsApp buttons
+ProducerDetailOut.phone_verified	not personal: a yes or no about the number already shown
+ProducerDetailOut.primary_contact_method	not personal: which contact button comes first
+ProducerDetailOut.secondary_phone	a second phone the owner publishes; shown in the contact card
+ProducerDetailOut.secondary_phone_label	a second phone the owner publishes; shown in the contact card
+ProducerDetailOut.special_hours	free-form on paper; holiday opening hours with a note the owner publishes, checked when saved
+ProducerDetailOut.testimonial_images	pictures of praise the owner chose to show and an admin approved; a picture can hold a customer's name, so the approval is the check
+ProducerDetailOut.tiktok	the account the owner chose to publish; a button on the page
+ProducerDetailOut.top_product_name	not a person: a product, size, option or category
+ProducerDetailOut.whatsapp_group	the updates group the owner publishes; a button on the page
+ProducerHit.name	the business's own public name, as on its page
+ProducerListOut.contact_email	the email the owner chose to publish; the email button on the page and the card
+ProducerListOut.extra_hours	free-form on paper; hours of a service beside the opening hours (kitchen, takeout), fixed kinds, checked when saved
+ProducerListOut.facebook	the account the owner chose to publish; a button on the page
+ProducerListOut.has_physical_location	not personal: a yes or no
+ProducerListOut.instagram	the account the owner chose to publish; a button on the page
+ProducerListOut.lat	the pin on the map; a place marked approximate gets a rounded point (MEH-829)
+ProducerListOut.lng	the pin on the map; a place marked approximate gets a rounded point (MEH-829)
+ProducerListOut.name	the business's own public name, as on its page
+ProducerListOut.order_window	free-form on paper; the days orders are taken, checked when saved
+ProducerListOut.phone	the phone the owner publishes; the call and WhatsApp buttons
+ProducerListOut.phone_verified	not personal: a yes or no about the number already shown
+ProducerListOut.primary_contact_method	not personal: which contact button comes first
+ProducerListOut.special_hours	free-form on paper; holiday opening hours with a note the owner publishes, checked when saved
+ProducerListOut.top_product_name	not a person: a product, size, option or category
+ProducerLocationOut.lat	the pin on the map; a place marked approximate gets a rounded point (MEH-829)
+ProducerLocationOut.lng	the pin on the map; a place marked approximate gets a rounded point (MEH-829)
+ProducerLocationOut.phone	the phone the owner gave for this branch; shown with the branch
+ProducerLocationOut.pickup_note	how to collect, as the business wrote it for customers
+ProducerOAuthSignupResponse.access_token	the caller's own session, right after she proved who she is
+ProducerOAuthSignupResponse.email_sent	not personal: a yes or no
+ProducerOAuthSignupResponse.token_type	the caller's own session, right after she proved who she is
+ProducerRecipeOut.moderation_notes	always null on the public pages; the owner and the admin get it signed in
+ProductCardOut.name	not a person: a product, size, option or category
+ProductCardOut.producer_name	the business's own public name, as on its page
+ProductGroupOut.hours	not personal: from which hour to which hour a dish is served
+ProductGroupOut.name	not a person: a product, size, option or category
+ProductHit.name	not a person: a product, size, option or category
+ProductHit.producer_name	the business's own public name, as on its page
+ProductOptionGroupOut.name	not a person: a product, size, option or category
+ProductOptionOut.name	not a person: a product, size, option or category
+ProductOut.name	not a person: a product, size, option or category
+ProductSourceOut.name	the farm or maker the business says a product comes from
+ProductVariantOut.name	not a person: a product, size, option or category
+ProposalOut.note	part of one order, to the holder of the order's token
+RescueOfferDetailOut.item_name	not a person: a product, size, option or category
+RescueOfferDetailOut.lat	the pin of an exact pickup place; withheld for an approximate one (MEH-829)
+RescueOfferDetailOut.lng	the pin of an exact pickup place; withheld for an approximate one (MEH-829)
+RescueOfferDetailOut.pickup_note	how to collect, as the business wrote it for customers
+RescueOfferDetailOut.reason	not a person: why the food is left over, one of three fixed words
+RescueOfferPublicOut.item_name	not a person: a product, size, option or category
+RescueOfferPublicOut.reason	not a person: why the food is left over, one of three fixed words
+RescueProducerDetail.location_address	where a bag is collected; an approximate place gives its town only (MEH-829)
+RescueProducerDetail.location_city	where a bag is collected; an approximate place gives its town only (MEH-829)
+RescueProducerDetail.name	the business's own public name, as on its page
+RescueProducerSummary.location_address	where a bag is collected; an approximate place gives its town only (MEH-829)
+RescueProducerSummary.location_city	where a bag is collected; an approximate place gives its town only (MEH-829)
+RescueProducerSummary.name	the business's own public name, as on its page
+RescueTodayOut.item_name	not a person: a product, size, option or category
+RescueTodayOut.location_id	not personal: the id of a pickup place
+ReviewOut.user_name	first name and the first letter of the family name, as the reviewer was told (MEH-3221)
+SeasonalRecipeOut.producer_name	the business's own public name, as on its page
+SellerDetailsOut.name	the seller's name the law asks to give before a purchase; sent only when the reader opens the seller's details
+SellerDetailsOut.number	the seller's number the law asks to give before a purchase; sent only when the reader opens the seller's details
+SignupScanOut.address	read just now from the web page the caller named; nothing is stored
+SignupScanOut.facebook	read just now from the web page the caller named; nothing is stored
+SignupScanOut.instagram	read just now from the web page the caller named; nothing is stored
+SignupScanOut.name	read just now from the web page the caller named; nothing is stored
+SignupScanOut.phone	read just now from the web page the caller named; nothing is stored
+SignupScanOut.reason	not a person: why a business's site could not be read, a fixed code
+SignupScanOut.whatsapp_link	read just now from the web page the caller named; nothing is stored
+StaffInvitePreviewOut.business_name	the business's own public name, as on its page
+StaffInvitePreviewOut.invited_email	masked; the address the invite was sent to, to the holder of the invite's token
+SupervisorBodyOut.name	not a person: the body that supervises kashrut
+Token.access_token	the caller's own session, right after she proved who she is
+Token.token_type	the caller's own session, right after she proved who she is

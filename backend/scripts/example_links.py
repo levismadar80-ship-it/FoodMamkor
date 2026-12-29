@@ -14,7 +14,8 @@ Usage:    (after the demo seeds of scripts/e2e/start-local-backend.sh)
           will not open.
 Touches:  the local database only: share_links, favorite_share_links,
           producer_staff, producer_order_destinations, order_handover_links,
-          delivery_waitlist, and the invite columns of one demo draft.
+          delivery_waitlist, the invite columns of one demo draft, and the
+          password of one demo owner who waits for approval.
 Does NOT: run on any database host that is not this machine. No link here may
           ever exist on staging or production: each one is a live key.
           Does NOT send an email or call an outside service.
@@ -62,6 +63,7 @@ CONSUMER = "state-buyer-1@example.com"
 ADMIN = "demo-admin@example.com"
 OWNER = "demo-owner@example.com"
 INVITED = "demo-consumer@example.com"
+WAITING_OWNER = "state-pending-owner@example.com"
 MAIL = "example-link@example.com"
 DIET_PAGE_MIN = 5  # frontend/lib/diet-pages.js; the test compares the two
 DIET_PARAMS = (
@@ -310,7 +312,7 @@ def order_in_every_status(db: Any) -> int:
 
 
 def _buyer_order(db: Any) -> str:
-    from app.services.product_order_outbox import buyer_link
+    from app.services.product_order_facts import buyer_link
 
     from app.services.one_time_secret import token_hash
 
@@ -659,12 +661,24 @@ def make_all(db: Any) -> tuple[dict[str, str], dict[str, str]]:
     return made, failed
 
 
+def let_the_waiting_owner_sign_in(db: Any) -> None:
+    """The owner of a business that waits for approval, the only one who may
+    open /producer/dashboard/preview. The seed gives her a password nobody
+    knows; here, on this machine only, she gets the demo owner's."""
+    from app.auth import hash_password
+
+    password = os.environ.get("DEMO_OWNER_PASSWORD")
+    if password:
+        _user(db, WAITING_OWNER).password_hash = hash_password(password)
+
+
 def main() -> None:
     _refuse_remote()
     check = "--check" in sys.argv[1:]
     db = SessionLocal()
     try:
         made, failed = make_all(db)
+        let_the_waiting_owner_sign_in(db)
         if check:
             db.rollback()
         else:

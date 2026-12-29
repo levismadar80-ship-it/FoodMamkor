@@ -17,6 +17,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 // Server-rendered inside GuideArticle: the /ssr build has no React context.
 import { CaretLeft } from "@phosphor-icons/react/ssr";
+import { isDefaultLocale } from "@/i18n/languages";
 
 /** Shown at phone width even on desktop: the screenshot is a 390px screen. */
 const SHOT_WIDTH = 360;
@@ -28,7 +29,7 @@ const SHOT_WIDTH = 360;
  * }} props
  */
 export default function GuideDashboardLink({ place, label, testId }) {
-  const showShot = useLocale() === "he";
+  const showShot = isDefaultLocale(useLocale());
   // One link for the screenshot and its label: one tab stop, one name. The
   // screenshot is decorative (alt=""): the label already names the place, and
   // an alt would make a screen reader say it twice.

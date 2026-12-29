@@ -21,7 +21,6 @@ pair	dashboard.producer.dietaryScope.conflict_gluten
 pair	dashboard.producer.pricing.scope_helper
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2
-pair	events.list.subtitle
 pair	group_buys_guide.setup_2_body
 pair	guides.customer_messages.body.s8
 pair	guides.delivery_days.body.s1.i0
@@ -34,7 +33,6 @@ pair	guides.pricing_calculator.empty_event
 pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
 pair	mcp_docs.sections.data.body
-pair	oauth_authorize.customer_business_note
 pair	orders_guide.after_wa
 pair	orders_guide.faq_shabbat_a
 pair	phone_verify.error_no_phone
@@ -160,12 +158,10 @@ sibling	dashboard.producer.request_review.title	dashboard.producer.request_revie
 sibling	dashboard.producer.video.input_label	dashboard.producer.video.help
 sibling	dashboard.producer.video.replace_label	dashboard.producer.video.help
 sibling	events.form.repeat.label	events.form.repeat.until_hint
-sibling	events.list.title	events.list.empty_experiences_body
 sibling	google_profile.link_title	google_profile.lead
 sibling	google_profile.search_label	google_profile.lead
 sibling	google_profile.title	google_profile.lead
 sibling	group_buys.dashboard.form.heading	group_buys.dashboard.form.concept_intro
-sibling	group_buys.dashboard.form.tier_units_label	group_buys.dashboard.form.tiers_help
 sibling	guides.asking_for_reviews.title	guides.asking_for_reviews.subtitle
 sibling	guides.index.heading	guides.index.meta_description
 sibling	guides.index.heading	guides.index.og_description

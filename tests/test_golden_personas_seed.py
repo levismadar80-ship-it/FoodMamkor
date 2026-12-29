@@ -199,6 +199,8 @@ def test_golden_seed_is_idempotent(db, passwords, bakery_category, monkeypatch):
     owner = db.query(User).filter(User.email == "golden-products@example.com").one()
     db.refresh(owner)
     assert verify_password(OWNER_PW + "-rotated", owner.password_hash)
+    # A session opened before this run ends.
+    assert owner.password_changed_at is not None
 
 
 def test_golden_rerun_moves_past_dates_back_into_the_future(

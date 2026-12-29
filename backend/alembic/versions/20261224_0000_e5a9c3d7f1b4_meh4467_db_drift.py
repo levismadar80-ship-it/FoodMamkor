@@ -34,7 +34,6 @@ revision already describes.
 """
 
 # squawk-ok: require-lock-timeout — the CONCURRENTLY recipe of docs/MIGRATIONS.md «נעילות»
-# squawk-ok: online-branch — online it also drops an index left INVALID, column defaults and one NOT NULL, and turns text into varchar; no row is changed or deleted
 
 from typing import Sequence, Union
 

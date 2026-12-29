@@ -88,10 +88,6 @@
       "text": "מעבר לעברית",
       "approved": "on the live site in v1.5.50"
     },
-    "nav.lang_switch_target_name": {
-      "text": "English",
-      "approved": "on the live site in v1.5.50"
-    },
     "nav.lang_he": {
       "text": "עברית",
       "approved": "on the live site in v1.5.50"
@@ -244,6 +240,10 @@
       "text": "כל בתי העסק",
       "approved": "on the live site in v1.5.50"
     },
+    "nav.footer.season": {
+      "text": "מה בעונה עכשיו",
+      "approved": "Sapir 26/12/2026 22:24 IL, decision card «איך לסדר את גלו בפוטר?»: «בעונה + קטגוריות, AI ל'עלינו'»"
+    },
     "nav.footer.why_local": {
       "text": "למה מקומי?",
       "approved": "on the live site in v1.5.50"
@@ -256,13 +256,13 @@
       "text": "אוכל טוב לא שומרים לעצמנו",
       "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
     },
-    "nav.footer.newsletter_label": {
-      "text": "עדכונים במייל",
-      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מייל לניוזלטר»"
+    "nav.footer.newsletter_benefit": {
+      "text": "לפני החגים: בתי עסק מקומיים להזמין מהם",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
-    "nav.footer.newsletter_placeholder": {
+    "nav.footer.newsletter_label": {
       "text": "כתובת מייל",
-      "approved": "on the live site in v1.5.50"
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
     "nav.footer.newsletter_submit": {
       "text": "להירשם",
@@ -347,6 +347,14 @@
       "approved": "on the live site in v1.5.50"
     },
     {
+      "item": "producers.filters.category_all -> /categories",
+      "approved": "Sapir 26/12/2026 22:24 IL, decision card «איך לסדר את גלו בפוטר?»: «בעונה + קטגוריות, AI ל'עלינו'»"
+    },
+    {
+      "item": "nav.footer.season -> /producers/season",
+      "approved": "Sapir 26/12/2026 22:24 IL, decision card «איך לסדר את גלו בפוטר?»: «בעונה + קטגוריות, AI ל'עלינו'»"
+    },
+    {
       "item": "nav.favorites -> /favorites",
       "approved": "#7427: the page is for guests too; the link is generic UI copy (Sapir 09/12)"
     },
@@ -367,10 +375,6 @@
       "approved": "on the live site in v1.5.50"
     },
     {
-      "item": "nav.footer.ai_order -> /mcp#customers",
-      "approved": "on the live site in v1.5.50"
-    },
-    {
       "item": "nav.footer.group_about_heading",
       "approved": "on the live site in v1.5.50"
     },
@@ -381,6 +385,10 @@
     {
       "item": "nav.footer.how_it_works -> /about#what-you-can-do",
       "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.ai_order -> /mcp#customers",
+      "approved": "Sapir 26/12/2026 22:24 IL, decision card «איך לסדר את גלו בפוטר?»: «בעונה + קטגוריות, AI ל'עלינו'» (moved from «גלו» to «עלינו»; wording on the live site in v1.5.50)"
     },
     {
       "item": "nav.footer.why_local -> /about/why-local",
@@ -447,12 +455,16 @@
       "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «אוכל טוב — לא שומרים לעצמנו»"
     },
     {
-      "item": "nav.footer.newsletter_label",
-      "approved": "no yes from Sapir found; reworded after v1.5.50, where it was «מייל לניוזלטר»"
+      "item": "nav.footer.newsletter_benefit",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
     {
-      "item": "nav.footer.newsletter_placeholder",
-      "approved": "on the live site in v1.5.50"
+      "item": "nav.footer.newsletter_label",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
+    },
+    {
+      "item": "nav.footer.newsletter_label",
+      "approved": "approved by Sapir in the release thread of PR #8046, 27/12/2026: «לאשר את שניהם»"
     },
     {
       "item": "nav.footer.newsletter_submit",

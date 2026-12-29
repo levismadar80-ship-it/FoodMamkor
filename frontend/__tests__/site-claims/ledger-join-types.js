@@ -17,7 +17,7 @@ const C5 = { says: "each size has its own price", check: "pytest:tests/test_meh3
 const C6 = { says: "a deposit is taken first, and the balance marks the order paid", check: "pytest:tests/test_order_payments.py::test_a_deposit_then_the_balance_marks_it_paid" };
 const C7 = { says: "the customer pays through the business's own link", check: "pytest:tests/test_meh4199_order_prepay_link.py::test_a_confirmed_unpaid_order_shows_the_link" };
 const C8 = { says: "the contact button opens the channel the business chose, here a phone call", check: "vitest:__tests__/ProductSheet.test.jsx::phone primary → tel: link, same tab, no WhatsApp tracking" };
-const C25 = { says: "or its own site", check: "vitest:__tests__/ProductSheet.test.jsx::website primary → 'לאתר של העסק' + UTM-tagged href in a new tab, rel keeps noopener and DROPS noreferrer" };
+const C25 = { says: "or its own site", check: "vitest:__tests__/ProductSheet.test.jsx::website primary → 'לאתר של בית העסק' + UTM-tagged href in a new tab, rel keeps noopener and DROPS noreferrer" };
 const C9 = { says: "the list shows only real businesses, and only when there are three", check: "vitest:__tests__/JoinTypePages.test.jsx::hides the list with two businesses, and when the API is down" };
 const C10 = { says: "special holiday hours are saved and shown", check: "pytest:tests/test_meh2264_special_hours_b.py::test_owner_put_writes_special_hours_and_detail_read_carries_it" };
 const C11 = { says: "the day sheet shows what to pack and who collects", check: "vitest:__tests__/OrderDaySheet.test.jsx::shows what to pack, the places, and a delivery with Waze and a call" };
@@ -267,7 +267,7 @@ export const JOIN_TYPES_CLAIMS = {
   },
   "join_types.dairy_eggs.q1_a": {
     sha: "28ddb4b9e50c",
-    claims: [{ says: "a checked licence gives the verified badge", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" }, { says: "only a checked, unexpired certificate counts as kosher", check: "pytest:tests/test_meh986_kosher_verified.py::test_kosher_filter_excludes_free_text_only_producer" }, { says: "and an expired one does not", check: "pytest:tests/test_meh986_kosher_verified.py::test_kosher_filter_excludes_expired_cert" }, { says: "the verified badge shows on the card", check: "vitest:__tests__/ProducerCard.test.jsx::renders the verified badge via BadgeRow when verification_tier='verified'" }, { says: "the kosher badge shows on the business page", check: "vitest:__tests__/ProducerHeaderMetaLines.test.jsx::with kashrut badges: ONE outlined kosher chip in the tags row, BELOW the status line" }],
+    claims: [{ says: "a checked licence gives the verified badge", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" }, { says: "only a checked, unexpired certificate counts as kosher", check: "pytest:tests/test_meh986_kosher_verified.py::test_kosher_filter_excludes_free_text_only_producer" }, { says: "and an expired one does not", check: "pytest:tests/test_meh986_kosher_verified.py::test_kosher_filter_excludes_expired_cert" }, { says: "the verified badge shows on the card", check: "vitest:__tests__/ProducerCard.test.jsx::renders the verified badge via BadgeRow when verification_tier='verified'" }, { says: "the kosher badge shows on the business page", check: "vitest:__tests__/ProducerHeaderMetaLines.test.jsx::with kashrut badges: ONE outlined kosher chip in the tags row, above the status line (Sapir 28/12)" }],
   },
   "join_types.dairy_eggs.q1_q": {
     sha: "f04be6479cc0",

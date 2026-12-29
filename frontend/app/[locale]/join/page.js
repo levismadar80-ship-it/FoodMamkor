@@ -34,7 +34,7 @@ export const instant = false;
  *
  * Purpose:  The canonical door for recruiting business owners. Order (SPEC §1):
  *           hero → photo → three benefits (MEH-4024; the full tool list moved to
- *           /join/tools) → page video → four steps (step 1 holds «what to
+ *           /join/tools) → page video → three steps (step 1 holds «what to
  *           prepare», closed) → FAQ, which opens with the comparison (3 rows) and
  *           the draft offer as closed rows → closing band (full brand green,
  *           meets the footer). A sticky «פותחים חנות» bar covers the middle,
@@ -136,7 +136,6 @@ const FAQ_KEYS = ["cost", "integrations", "orders", "customers", "leave"];
 // MEH-2799 (Sapir, 07/11): the site's FAQ pattern — a <details> accordion
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
-const FAQ_OPEN = new Set();
 
 export default async function JoinPage({ params }) {
   const { locale } = await params;
@@ -149,7 +148,7 @@ export default async function JoinPage({ params }) {
   const pricingValues = await pricingCopyValuesToday();
   const sample = t("features.sample_label");
 
-  const steps = ["1", "2", "3", "4"].map((n) => ({
+  const steps = ["1", "2", "3"].map((n) => ({
     numeral: n,
     title: t(`how.step${n}_title`),
     text: t(`how.step${n}_text`),
@@ -231,12 +230,12 @@ export default async function JoinPage({ params }) {
             </Link>
           </p>
         </section>
-        {/* ── How it works — 4 numbered spreads (MEH-4024: the signup video left) ── */}
+        {/* ── How it works — 3 numbered steps (MEH-4024: the signup video left) ── */}
         <section className="mb-14 sm:mb-20" data-testid="join-how">
           <SectionHeading className="sm:text-center mb-10">
             {t("how.heading")}
           </SectionHeading>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 sm:gap-y-10">
+          <div className="grid grid-cols-1 gap-y-5 sm:gap-y-8">
             {steps.map((step) => (
               <div key={step.numeral}>
                 <div className="flex items-center gap-3 mb-1">
@@ -287,7 +286,7 @@ export default async function JoinPage({ params }) {
               </Link>
             </JoinFaqRow>
             {FAQ_KEYS.map((key) => (
-              <JoinFaqRow key={key} title={faqQ(key)} testId="join-faq-item" open={FAQ_OPEN.has(key)}>
+              <JoinFaqRow key={key} title={faqQ(key)} testId="join-faq-item">
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
                 <p className="relative leading-relaxed text-text/85 whitespace-pre-line">

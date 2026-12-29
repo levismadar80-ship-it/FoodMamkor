@@ -20,12 +20,14 @@ import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import useMyProducts from "@/hooks/useMyProducts";
 import useImageUpload from "@/lib/image-upload";
+import { agorotFromInput } from "@/lib/product-orders";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { MARKET } from "@/lib/site-region";
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
@@ -44,6 +46,7 @@ export const EMPTY_ITEM = { kind: "bag", productId: OTHER, name: "", description
 export function itemPayload(item) {
   if (item.kind !== "item") return {};
   const fromList = item.productId !== OTHER;
+  const regularAgorot = agorotFromInput(item.regularPrice) || 0; // empty or unreadable: none is claimed
   return {
     ...(item.reason ? { reason: item.reason } : {}),
     ...(fromList ? { product_id: item.productId } : {}),
@@ -55,9 +58,7 @@ export function itemPayload(item) {
     // «טוב שנשאר»: the regular price of an item that is not on the list. The
     // server keeps it only above the price asked; a listed product's own
     // regular price is copied by the server instead.
-    ...(!fromList && Number(item.regularPrice) > 0
-      ? { value_min_agorot: Math.round(Number(item.regularPrice) * 100) }
-      : {}),
+    ...(!fromList && regularAgorot > 0 ? { value_min_agorot: regularAgorot } : {}),
   };
 }
 
@@ -134,9 +135,11 @@ export default function RescueItemFields({ value, onChange }) {
           {!fromList && (
             <Input
               label={t("regular_price")}
+              startAdornment={MARKET.currencySymbol}
               type="number"
               inputMode="decimal"
               min={0}
+              step="any"
               value={value.regularPrice}
               onChange={(e) => set({ regularPrice: e.target.value })}
               helperText={t("regular_price_helper")}

@@ -22,7 +22,7 @@
  */
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside } from "@/lib/tab-stops";
 import { watchInReach } from "@/lib/watch-in-reach";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -154,23 +154,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
         onClose();
         return;
       }
-      if (e.key !== "Tab" || !dialogRef.current) return;
-      const items = tabStops(dialogRef.current);
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      // Focus can fall out to <body> when the focused control unmounts (the
-      // submit button, once the confirmation replaces the form) — pull it back.
-      if (!dialogRef.current.contains(document.activeElement)) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (e.key === "Tab") keepTabInside(e, dialogRef.current);
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -187,6 +171,7 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
       aria-labelledby="registration-sheet-title"
       className="fixed inset-0 z-modal bg-surface flex flex-col"
       data-testid="registration-sheet"
+      data-clarity-mask="true"
     >
       <div className="relative border-b border-border px-4 py-2 shrink-0" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
         {/* × at the inline END + the heading reserves its width (rtl.md, MEH-2038). */}

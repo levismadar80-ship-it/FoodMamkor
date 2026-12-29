@@ -75,7 +75,10 @@ from app.models.models import (
     User,
 )
 from app.rate_limit import limiter, public_read_key
-from app.routers.reviews import review_from_rescue_bag  # MEH-4242: one review writer
+from app.routers.reviews import (  # MEH-4242: one review writer
+    bag_review_goes_public,
+    review_from_rescue_bag,
+)
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
 from app.schemas.rescue import (
@@ -150,6 +153,7 @@ from app.services.rescue_payment import (  # MEH-3897
     queue_paid_refunds,
     set_paid,
 )
+from app.services.booking_cancellations import tell_bag_allergens_changed  # MEH-4467
 from app.services.rescue_writes import (  # MEH-3554
     active_no_shows,
     add_review,
@@ -368,7 +372,11 @@ def rescue_offer_seller(
     offer = (
         db.get(RescueOffer, offer_id) if row and row["state"] == "available" else None
     )
-    if offer is None or capabilities.orders_stopped(db, offer.location.producer_id):
+    if (
+        offer is None
+        or offer.price_agorot == 0  # MEH-4900: a gift has no seller
+        or capabilities.orders_stopped(db, offer.location.producer_id)
+    ):
         raise HTTPException(
             status_code=404,
             detail=api_error_detail("rescue_bag_not_found", "הסל הזה לא נמצא"),
@@ -461,7 +469,14 @@ def list_my_reservations(
     dropping the code. See `_business_cancelled_ids` for how they are told
     apart from a buyer's own cancel without a column for it.
     """
-    return my_reservations(db, user_id=current_user.id, today=israel_today())
+    rows = my_reservations(db, user_id=current_user.id, today=israel_today())
+    for row in rows:
+        row["review_goes_public"] = (
+            row["status"] == "handed"
+            and not row["reviewed"]
+            and bag_review_goes_public(db, row["producer_id"], current_user)
+        )
+    return rows
 
 
 @router.get(
@@ -479,6 +494,32 @@ def list_my_reservation_history(
     with the business name — the bags in the one «ההזמנות שלי» list. Only the
     caller's rows; capped at `HISTORY_MAX_ROWS`."""
     return my_reservation_history(db, user_id=current_user.id)
+
+
+def mail_reservation(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    user: User,
+    offer: RescueOffer,
+    order: RescueOrder,
+) -> None:
+    """Queue the two emails of a committed reservation; never raises."""
+    # The reservation is committed. Nothing about preparing the email may turn
+    # it into a 500: the buyer would read that as "not reserved" and retry.
+    try:
+        queue_reservation_email(
+            background_tasks,
+            user,
+            offer,
+            order,
+            RescueClock(israel_today(), utc_now()),
+        )
+        queue_business_reservation_email(  # MEH-3313
+            background_tasks, db, offer, order, today=israel_today()
+        )
+    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
+        capture_background_exception(exc, task="rescue_reservation_email")
+        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
 
 
 @router.post(
@@ -500,22 +541,7 @@ def create_order(
     order, offer = reserve(
         db, user=current_user, body=body, today=israel_today(), lock=_offer_for_update
     )
-    # The reservation is committed. Nothing about preparing the email may turn
-    # it into a 500: the buyer would read that as "not reserved" and retry.
-    try:
-        queue_reservation_email(
-            background_tasks,
-            current_user,
-            offer,
-            order,
-            RescueClock(israel_today(), utc_now()),
-        )
-        queue_business_reservation_email(  # MEH-3313
-            background_tasks, db, offer, order, today=israel_today()
-        )
-    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
-        capture_background_exception(exc, task="rescue_reservation_email")
-        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+    mail_reservation(background_tasks, db, current_user, offer, order)
     return created_order_payload(order, offer)
 
 
@@ -542,7 +568,7 @@ def mark_handed(
 
 @router.post(
     "/orders/{order_id}/paid",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("60/minute")
@@ -552,7 +578,7 @@ def mark_paid(
     body: RescuePaidIn,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> RescueOrderOut | RescueOrder:
+) -> RescueHandedOut | RescueOrder:
     """MEH-3897: the business marks the prepay received (its own Bit / PayBox,
     MEH-3895), or undoes a mistaken mark with `paid: false`."""
     return set_paid(
@@ -562,7 +588,7 @@ def mark_paid(
 
 @router.post(
     "/orders/{order_id}/no-show",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
 )
 # MEH-3709: the old spelling, kept so a browser still on the previous frontend
@@ -570,7 +596,7 @@ def mark_paid(
 # MEH-3711 removes it once the new frontend has been on production a week.
 @router.post(
     "/orders/{order_id}/no_show",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,
     dependencies=[Depends(require_rescue_enabled)],
     include_in_schema=False,
     deprecated=True,
@@ -582,7 +608,7 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> RescueOrderOut | RescueOrder:
+) -> RescueHandedOut | RescueOrder:
     """The business records that nobody came for the bag — only after
     `pickup_end`: before that the buyer may still be on their way, and a
     no-show blocks reserving again. The buyer is mailed each time (MEH-3226)."""
@@ -669,14 +695,14 @@ def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-424
     # Two commits, no transaction across them: if the bag row fails after the
     # business review was written, a retry finds her review, skips it and
     # saves the chips (only the owner mail of the failed request is lost).
-    comment_taken = review_from_rescue_bag(
+    public = review_from_rescue_bag(
         db,
         background_tasks,
         order.offer.location.producer_id,
         current_user,
         body,
     )
-    return add_review(db, order=order, body=body, keep_comment=not comment_taken)
+    return add_review(db, order=order, body=body, public=public)
 
 
 @admin_router.post(
@@ -725,7 +751,7 @@ def list_my_orders(
     (MEH-4461); the owner-only actions check the owner themselves.
     """
     return business_orders_today(
-        db, producer_id=access.producer_id, today=israel_today()
+        db, producer_id=access.producer_id, today=israel_today(), scope=access.scope
     )
 
 
@@ -880,11 +906,15 @@ def set_typical_items(
         "rescue_items",
         bool(current_user.is_test or (producer is not None and producer.is_test)),
     )
-    return save_typical_items(
+    saved = save_typical_items(
         db,
         producer_id=current_user.producer_id,  # type: ignore[arg-type]
         body=body,
     )
+    # MEH-4467: safety, as on a group buy: she reserved on the old list.
+    if producer and (stored["allergens"] or None) != (saved["allergens"] or None):
+        tell_bag_allergens_changed(db, producer, background_tasks)
+    return saved
 
 
 # ── MEH-3703: the weekly routine ────────────────────────────────────────────

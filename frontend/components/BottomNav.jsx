@@ -16,10 +16,9 @@ import { Link, usePathname } from "@/i18n/navigation";
 // MEH-1202: gate BottomNav OFF the producer detail page (shared route helper).
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Compass, MapTrifold, CalendarBlank, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { House, CalendarBlank, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
-import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
 import AccountSheet from "@/components/AccountSheet";
@@ -28,7 +27,7 @@ import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
-import { isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
+import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
 import Pressable from "@/components/ui/Pressable";
@@ -59,28 +58,27 @@ const FLAT_BAR_CLEARANCE = "calc(3.5rem + env(safe-area-inset-bottom, 0px))";
 const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none font-medium";
 // MEH-1703 chunk 3: the pill's destination sequence. Order lives HERE and not
 // in the registry because it genuinely differs per shell — the Header renders
-// home/map/whatsOn/about, this pill renders home/map/(whatsOn|about), and no single
+// none of them, this pill renders home/whatsOn/opportunities, and no single
 // declaration order describes both (the chunk-0 finding; see the SHAPE NOTE in
 // lib/nav-registry.js). The registry supplies identity — which items exist,
 // their hrefs and their i18n keys — and this array supplies sequence.
 //
 // Events appear only when the date-bound hub has supply. About stays in the
 // footer, so empty inventory does not substitute an unrelated destination.
-// MEH-3125 (Sapir 14/11): «הזדמנויות» (group buys + rescue bags) is a fifth
-// tab of its own, present only while its group has supply. With both groups
-// in supply the pill is גלו · מפה · אירועים · הזדמנויות · חשבון — the
+// MEH-3125 (Sapir 14/11): «הזדמנויות» (group buys + rescue bags) is a tab of
+// its own, present only while its group has supply.
+// MEH-4467 (Sapir 27/12): it stays its own tab beside «אירועים», and the map
+// moved to the header (HeaderMapLink.jsx) to make the room: גלו · אירועים ·
+// הזדמנויות · חשבון, and the cart after them (BottomNavCart) — the
 // Apple / Material cap of five.
-// MEH-4821: the cart is the fifth place now (a button of its own after the
-// tabs, BottomNavCart). So when both groups have supply they share the one
-// «אירועים» tab, whose page then shows all four hub tabs (ListingHubTabs).
-const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "opportunities"];
+const BOTTOM_NAV_ORDER = ["home", "whatsOn", "opportunities"];
 // Icons stay shell-local for the same reason: the pill's 22px Phosphor set is
 // a rendering decision, not an identity one, and the Header uses none of them.
 const BOTTOM_NAV_ICONS = {
-  home: Compass,
-  map: MapTrifold,
+  // A house, with the word «גלו»: the drawing says it is the home page, the
+  // word says what is there.
+  home: House,
   whatsOn: CalendarBlank,
-
 };
 // MEH-3125: which hub group each gated pill tab opens (lib/hub-landing.js).
 const HUB_GROUP_BY_GATE = {
@@ -106,8 +104,8 @@ function NavGlyph({ Icon, selected, route = false }) {
 }
 
 export default function BottomNav() {
+  const nameId = useId();
   const pathname = usePathname();
-  const scopedMapHref = useDiscoveryToolbarState(pathname || "/")?.mapHref;
   const { user, logout } = useAuth();
   const intent = useIntentPrefetch(); // MEH-3628
   const t = useTranslations();
@@ -147,16 +145,12 @@ export default function BottomNav() {
     "opportunity-supply": showGroupBuys || showRescue,
   };
 
-  // MEH-4821: at most five places in the bar, the cart included.
-  const hubsShareTab = gateOpen["listing-supply"] && gateOpen["opportunity-supply"];
-
   const isActive = (href) => {
     const path = pathname || "/";
     if (href === "/") return path === "/";
     // MEH-2975: the hub tab's href is whichever hub route has supply, so the
     // test is "is this a hub href", not "is this /events". MEH-3125: and only
     // its own group's routes — on /rescue «הזדמנויות» is current, not «אירועים».
-    if (hubsShareTab && isHubHref(href)) return isHubPath(path);
     for (const group of Object.values(HUB_GROUPS)) {
       if (isHubHref(href, group)) return isHubPath(path, group);
     }
@@ -175,7 +169,6 @@ export default function BottomNav() {
     // item is gated on supply (`dataGate`) or gives its slot up to one that is
     // (`yieldsTo`), not what the current supply is.
     .filter(({ item, surface }) => {
-      if (hubsShareTab && item.id === "opportunities") return false;
       if (item.dataGate in HUB_GROUP_BY_GATE) return gateOpen[item.dataGate];
       if (surface.yieldsTo in HUB_GROUP_BY_GATE) return !gateOpen[surface.yieldsTo];
       return true;
@@ -314,7 +307,7 @@ export default function BottomNav() {
     [
       "group relative w-full min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-touch rounded-full focus-ring",
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
-      active ? "text-text" : "text-fg-muted",
+      active ? "text-primary" : "text-fg-muted",
     ].join(" ");
   const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(({ href }) => isActive(href));
   const slotCount = destinations.length + 1;
@@ -324,7 +317,8 @@ export default function BottomNav() {
   // bottom-16) is the single bottom chrome layer — BottomNav stacked a SECOND
   // fixed bottom bar under it. Gate BottomNav OFF this route so mobile shows one
   // bottom layer, not two. Placed after every hook so rules-of-hooks holds.
-  if (isProducerDetail(pathname)) return null;
+  // The private preview of that page has the same bar at its bottom.
+  if (isProducerDetail(pathname) || isDraftPreview(pathname)) return null;
   // MEH-3818: on the no-pill routes below, the server HTML already carries the
   // no-pill clearance, so whatever reads --bottom-nav-clearance (the cookie
   // banner, toasts) is placed right from the first paint. Before, the var
@@ -387,13 +381,12 @@ export default function BottomNav() {
                   transform: `translateX(calc(var(--bottom-nav-dir) * ${selectedIndex} * (100% + var(--bottom-tab-gap))))`,
                 }}
               >
-                <span className="absolute inset-x-[12%] inset-y-1 rounded-full bg-text/[0.075]" />
+                <span className="absolute inset-x-[12%] inset-y-1 rounded-full bg-primary/[0.14]" />
               </span>
             </span>
           )}
           {destinations.map((tab) => {
             const active = isActive(tab.href);
-            const href = tab.id === "map" && scopedMapHref ? scopedMapHref : tab.href;
             const Icon = tab.Icon;
             const selected = active && !sheetOpen;
             return (
@@ -402,10 +395,10 @@ export default function BottomNav() {
                 className="relative flex-1 flex"
               >
                 <Link prefetch={false}
-                  href={href}
+                  href={tab.href}
                   // MEH-3628: load the page from the first touch (Sapir 21/11);
                   // not the tab already open.
-                  {...(active ? {} : intent(href))}
+                  {...(active ? {} : intent(tab.href))}
                   className={tabCls(selected)}
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}
@@ -419,6 +412,8 @@ export default function BottomNav() {
 
           {/* Account — toggles the sheet (not a route). Avatar when logged in. */}
           <div className="relative flex-1 flex">
+            {/* Masked text, not an aria-label: see Header.jsx UserMenu (MEH-4467). */}
+            {user && <span id={nameId} hidden data-clarity-mask="true">{t("account.menu.aria", { name: user.name })}</span>}
             <Pressable
               type="button"
               data-replay-tap="" // a tap before React runs is kept (MEH-4467)
@@ -430,23 +425,22 @@ export default function BottomNav() {
               }}
               aria-haspopup="dialog"
               aria-expanded={sheetOpen}
-              aria-label={
-                user
-                  ? t("account.menu.aria", { name: user.name })
-                  : t(accountTab.surface.labelKey)
-              }
+              aria-label={user ? undefined : t(accountTab.surface.labelKey)}
+              aria-labelledby={user ? nameId : undefined}
               className={tabCls(sheetOpen)}
             >
               {user ? (
                 // Avatar: green token circle + white initial (MEH-20 treatment,
                 // old raw-hex green → bg-primary token); image when one is set.
                 // MEH-3069: the shared circle (ui/Avatar).
-                // MEH-3539: decorative — the button's aria-label names the person.
+                // MEH-3539: decorative — the hidden text beside the button names the person.
                 <Avatar src={user.avatar_url} name={user.name} size={24} className="z-10" decorative />
               ) : (
                 <NavGlyph Icon={User} selected={sheetOpen} />
               )}
-              <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
+              <span data-clarity-mask={user ? "true" : undefined} className={TAB_LABEL_CLS}>
+                {user?.name ? user.name.split(" ")[0] : t("nav.account")}
+              </span>
             </Pressable>
           </div>
           </div>

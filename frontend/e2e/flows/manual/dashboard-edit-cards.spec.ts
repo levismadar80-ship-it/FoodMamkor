@@ -110,7 +110,8 @@ const FULL = {
   owner_photo_url: "https://res.cloudinary.com/demo/image/upload/owner.jpg",
 };
 
-type Overrides = Partial<typeof FULL> & Record<string, unknown>;
+type NullableFields = "city" | "phone" | "whatsapp" | "primary_contact_method";
+type Overrides = Partial<Omit<typeof FULL, NullableFields>> & Partial<Record<NullableFields, string | null>> & Record<string, unknown>;
 const profile = (o: Overrides = {}) => ({ ...FULL, ...o });
 
 type EditOpts = {
@@ -259,7 +260,7 @@ test.describe("edit tab — unsaved-changes guard", () => {
 // ── MT:MEH-1173 — the description card ─────────────────────────────────────
 
 test.describe("edit tab — description card", () => {
-  const assistOpen = (page: Page) => cardBody(page, "bio").getByRole("button", { name: "צרו תיאור עם AI" });
+  const assistOpen = (page: Page) => cardBody(page, "bio").getByRole("button", { name: "כתיבה עם AI" });
   const generateBtn = (page: Page) => cardBody(page, "bio").getByRole("button", { name: "צרו תיאור", exact: true });
   const q1 = (page: Page) => cardBody(page, "bio").getByPlaceholder(/ריבות פרי עונה/);
 

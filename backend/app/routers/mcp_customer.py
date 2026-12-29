@@ -15,7 +15,7 @@ Related:  routers/mcp_owner.py (same shape) · routers/mcp.py (the anonymous
 History:  MEH-2109 step 2b (04/12/2026).
 """
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -45,7 +45,9 @@ def _customer_unauthorized(invalid: bool) -> Response:
 @router.post("/mcp/customer", response_model=None)
 @limiter.limit("120/minute", key_func=connection_key("mcp-customer"))
 async def mcp_customer_post(
-    request: Request, db: Session = Depends(get_db)
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
 ) -> Response:
     if not oauth_server.customer_enabled():
         return Response(status_code=404)
@@ -61,7 +63,9 @@ async def mcp_customer_post(
     if session is None:
         return _customer_unauthorized(invalid=True)
     return await serve(
-        request, CUSTOMER_SERVER, CustomerContext(db=db, session=session)
+        request,
+        CUSTOMER_SERVER,
+        CustomerContext(db=db, session=session, tasks=background_tasks),
     )
 
 

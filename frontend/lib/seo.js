@@ -27,8 +27,8 @@ import {
   brandNameFor,
 } from "./constants";
 import { createTranslator } from "next-intl";
-import he from "../messages/he.json";
-import en from "../messages/en.json";
+import { MESSAGES } from "../i18n/messages";
+import { knownLocale, languageOf, LOCALES } from "../i18n/languages";
 import { parseHours, resolveStoreHours } from "./hours";
 import { primaryPoint } from "./producer-points.js";
 import { instagramUrl } from "./social-links";
@@ -38,7 +38,7 @@ import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
 // Review #3726: deadlines are naive UTC — parse as UTC, never as local time.
 import { parseNaiveUtc } from "./dates";
-import { groupBuyJoined } from "./group-buy-progress"; // MEH-4802
+import { groupBuyJoinState } from "./group-buy-join";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -59,19 +59,16 @@ export { SITE_URL };
 // seo.producer.country (MEH-2774). Producer name/description and DB category
 // names are user content with no message-key translation, so they stay as-is
 // (locale-invariant), per the issue's "name/address unchanged" rule.
-const IN_LANGUAGE = { he: MARKET.locale, en: "en-US" };
 // MEH-2774: the producer title/description templates and the country crumb
 // live in messages/{he,en}.json under seo.producer. An unknown locale reads
 // Hebrew (the default locale), never a raw key.
-const SEO_MESSAGES = { he, en };
-const BRAND_FOR = { he: BRAND_NAME, en: BRAND_NAME_LATIN };
 // Server-only module (no client component imports lib/seo — guarded by
 // SeoServerOnly.test.js), so the two message files never reach a browser
 // bundle. One translator per locale.
 const SEO_T = {};
 function producerSeoT(locale) {
-  const loc = SEO_MESSAGES[locale] ? locale : "he";
-  SEO_T[loc] ??= createTranslator({ locale: loc, messages: SEO_MESSAGES[loc], namespace: "seo.producer" });
+  const loc = knownLocale(locale);
+  SEO_T[loc] ??= createTranslator({ locale: loc, messages: MESSAGES[loc], namespace: "seo.producer" });
   return SEO_T[loc];
 }
 const countryLabel = (locale) => producerSeoT(locale)("country");
@@ -83,10 +80,10 @@ const countryLabel = (locale) => producerSeoT(locale)("country");
 function localCategory(producer, locale) {
   const first = producer?.categories?.[0];
   const name = first?.name || "";
-  const names = (SEO_MESSAGES[locale] ?? SEO_MESSAGES.he).category_names ?? {};
+  const names = MESSAGES[knownLocale(locale)].category_names ?? {};
   return first?.slug && Object.hasOwn(names, first.slug) ? names[first.slug] : name;
 }
-const brandFor = (locale) => BRAND_FOR[locale] ?? BRAND_NAME;
+const brandFor = brandNameFor;
 
 // MEH-3035: English names for schema.org paymentAccepted (a language-neutral
 // structured field). Keys = lib/payment-info.js PAYMENT_METHODS.
@@ -503,6 +500,9 @@ function productOffer(p) {
       priceCurrency: MARKET.currency,
     };
   }
+  // The season she set: a product not on sale yet, or on sale until a day.
+  if (p.available_from) offer.availabilityStarts = p.available_from;
+  if (p.available_until) offer.availabilityEnds = p.available_until;
   return offer;
 }
 
@@ -773,7 +773,7 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     "@id": `${pageUrl}#webpage`,
     url: pageUrl,
     name: title,
-    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
+    inLanguage: languageOf(locale).dateTag,
     isPartOf: { "@id": `${SITE_URL}#website` },
     primaryImageOfPage: structuredImageUrl(producer.images?.[0]) || undefined,
     breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
@@ -842,7 +842,7 @@ export function buildOrganizationNode() {
       "@type": "ContactPoint",
       contactType: "customer support",
       url: `${SITE_URL}/contact`,
-      availableLanguage: ["he", "en"],
+      availableLanguage: LOCALES,
     },
     address: { "@type": "PostalAddress", addressCountry: "IL" },
   };
@@ -866,7 +866,7 @@ function buildWebSiteNode(locale = "he") {
     url: SITE_URL,
     name: BRAND_NAME,
     alternateName: BRAND_NAME_LATIN,
-    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
+    inLanguage: languageOf(locale).dateTag,
     publisher: { "@id": `${SITE_URL}#organization` },
   };
 }
@@ -1140,6 +1140,20 @@ function experienceEnd(date, time, durationMinutes) {
 }
 
 /**
+ * Who holds the workshop, with the public business page when there is one.
+ * MEH-3348 (the page), MEH-4467: a host with a business is named by it; her own
+ * name is not for a search engine.
+ */
+function experienceOrganizer(host) {
+  const organizer = host.producer_name
+    ? { "@type": "Organization", name: host.producer_name }
+    : { "@type": "Person", name: host.name };
+  if (host.producer_slug) organizer.url = `${SITE_URL}/${encodeURIComponent(host.producer_slug)}`;
+  else if (host.producer_id) organizer.url = `${SITE_URL}/producer/${host.producer_id}`;
+  return organizer;
+}
+
+/**
  * MEH-2478: schema.org/Event JSON-LD for /experiences/[id]. Google's event
  * docs ask for one Event per page with name + startDate + location, so this
  * returns null — no Event markup at all — unless the experience has a
@@ -1198,13 +1212,7 @@ export function buildExperienceJsonLd(experience, locale = "he") {
   };
   if (experience.description) ev.description = experience.description;
   if (experience.image_url) ev.image = structuredImageUrl(experience.image_url) || undefined;
-  if (experience.host?.name) {
-    ev.organizer = { "@type": "Person", name: experience.host.name };
-    // MEH-3348: the host's public business page, when she has one.
-    const host = experience.host;
-    if (host.producer_slug) ev.organizer.url = `${SITE_URL}/${encodeURIComponent(host.producer_slug)}`;
-    else if (host.producer_id) ev.organizer.url = `${SITE_URL}/producer/${host.producer_id}`;
-  }
+  if (experience.host?.name) ev.organizer = experienceOrganizer(experience.host);
   // MEH-3348: endDate = start + duration, only with a start time.
   const end = time ? experienceEnd(date, time, experience.duration_minutes) : null;
   if (end) ev.endDate = end;
@@ -1266,24 +1274,13 @@ export function buildOrganizerJsonLd(organizer, locale = "he") {
   };
 }
 
-/**
- * MEH-2478: the ONE rule for "this group buy can still be joined" — open or
- * funded (MEH-3289: a funded group takes joiners until full) AND before its
- * deadline. The deadline job (MEH-3287) runs once a day, so status alone is
- * not enough. Shared by the sitemap and the Offer availability below.
- */
-export function isGroupBuyLive(groupBuy, now = new Date()) {
-  const joinable = groupBuy?.status === "open" || groupBuy?.status === "funded";
-  if (!joinable || !groupBuy.deadline) return false;
-  const deadline = parseNaiveUtc(groupBuy.deadline);
-  return deadline != null && deadline > now;
-}
-
-/** Review #3726: commits at the cap — joining is refused, so it is not InStock. */
-function isGroupBuyFull(groupBuy) {
-  const max = Number(groupBuy?.max_participants);
-  return Number.isFinite(max) && max > 0 && groupBuyJoined(groupBuy) >= max;
-}
+/** What a search engine is told for each join state (lib/group-buy-join.js). */
+const GROUP_BUY_AVAILABILITY = {
+  open: "https://schema.org/InStock",
+  full: "https://schema.org/SoldOut",
+  closed: "https://schema.org/OutOfStock",
+  ended: "https://schema.org/OutOfStock",
+};
 
 /**
  * MEH-2478: schema.org Product + Offer for /group-buys/[id]. The offer is the
@@ -1305,11 +1302,7 @@ export function buildGroupBuyJsonLd(groupBuy, locale = "he", now = new Date()) {
     "@type": "Offer",
     price,
     priceCurrency: MARKET.currency,
-    availability: !isGroupBuyLive(groupBuy, now)
-      ? "https://schema.org/OutOfStock"
-      : isGroupBuyFull(groupBuy)
-        ? "https://schema.org/SoldOut"
-        : "https://schema.org/InStock",
+    availability: GROUP_BUY_AVAILABILITY[groupBuyJoinState(groupBuy, now)],
     url,
   };
   // Review #3726: the deadline's ISRAEL date — a naive-UTC 22:30 on 1 Nov is
@@ -1402,7 +1395,7 @@ export function buildDietPageJsonLd({
       ? {
           "@type": "FAQPage",
           "@id": `${pageUrl}#faq`,
-          inLanguage: IN_LANGUAGE[locale] ?? IN_LANGUAGE.he,
+          inLanguage: languageOf(locale).dateTag,
           mainEntity: questions.map((f) => ({
             "@type": "Question",
             name: f.question,

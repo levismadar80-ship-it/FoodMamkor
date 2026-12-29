@@ -39,6 +39,7 @@ from app.services.product_order_create import (
     NOT_FOUND_DETAIL,
     RESTING_DETAIL,
     Created,
+    _check_business_burst,
     _check_business_room,
     _check_buyer,
     _conflict,
@@ -181,6 +182,7 @@ def create_custom_request(
     body: CustomRequestIn,
     user: User | None,
     device: str | None = None,  # MEH-3684, as in create_order
+    buyer_locale: str | None = None,  # MEH-4467, as in create_order
 ) -> Created:
     """Write the request and return it with the buyer's status token. Every
     check an order makes of the buyer runs here too: her own business,
@@ -207,6 +209,7 @@ def create_custom_request(
     if row.shabbat_observant and rest_end_if_inside(now) is not None:
         raise _conflict(RESTING_DETAIL)
     _check_business_room(db, producer.id)
+    _check_business_burst(db, producer.id)
     _check_day(producer, row, body.day)
     city, address = _delivery_place(db, producer, body)
     start, end = _day_span(body.day)
@@ -235,6 +238,8 @@ def create_custom_request(
         is_custom=True,
         guests=body.guests,
         inspiration_image_url=image_url,
+        buyer_locale=buyer_locale,
+        cancel_cutoff_hours=row.cancel_cutoff_hours,
     )
     db.add(order)
     try:

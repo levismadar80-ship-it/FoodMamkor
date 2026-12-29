@@ -27,11 +27,13 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
-import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import RowOrderControl from "@/components/public/RowOrderControl"; // MEH-4692
+import { addedInSheet } from "@/lib/dish-choice"; // MEH-4692
 import { hasNumericPrice } from "@/lib/product-price";
 import { pickedOf } from "@/lib/product-variants";
 import { hasOptions } from "@/lib/dish-choice";
-import { tabStops } from "@/lib/tab-stops";
+import { useDialogEscape } from "@/hooks/useDialogFocus";
+import { keepTabInside } from "@/lib/tab-stops";
 import {
   getWhatsAppHref,
   normalizePhone,
@@ -99,6 +101,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
+import { languageOf } from "@/i18n/languages";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
 // (primary_contact_method) instead of hardcoding WhatsApp. MEH-4147: icon +
@@ -199,11 +202,10 @@ export default function ProductSheet({
   // and every prefill that opens a chat with a specific business ends with it
   // on its own final line. Read from there rather than restating the string.
   const tChips = useTranslations("whatsapp.question_chips");
-  // MEH-2045: `/en` really is LTR (layout.js:201 — `locale === "he" ? "rtl" :
-  // "ltr"`), so the arrow-key mapping and the chevron GLYPHS both have to flip.
+  // MEH-2045: `/en` really is LTR (i18n/languages.js), so the arrow-key mapping and the chevron GLYPHS both have to flip.
   // The chevron POSITIONS do not: they are logical (start-/end-) and mirror
   // themselves, same as Lightbox.jsx:209,218.
-  const isRtl = useLocale() === "he";
+  const isRtl = languageOf(useLocale()).dir === "rtl";
   const isPreview = usePreviewMode(); // MEH-3622: no share button in the owner's preview
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
@@ -264,6 +266,7 @@ export default function ProductSheet({
     else if (!forward && canPrev) onPrev();
   };
 
+  useDialogEscape(true, onClose); // from the first moment: the sheet loads on demand
   useEffect(() => {
     // Focus moves to the close button on open and RETURNS to whatever opened
     // the sheet on close (the grid row / signature card button).
@@ -272,24 +275,7 @@ export default function ProductSheet({
     const releaseScroll = acquireScrollLock(document.body);
 
     const onKey = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const els = tabStops(dialogRef.current);
-      if (!els.length) return;
-      const first = els[0];
-      const last = els[els.length - 1];
-      // MEH-3271: focus that has left the panel is pulled back in.
-      const outside = !dialogRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (e.key === "Tab") keepTabInside(e, dialogRef.current);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -563,7 +549,7 @@ export default function ProductSheet({
               ~60% of the panel. It collapses to a short band instead. */}
           <div
             className={`relative w-full overflow-hidden rounded-t-2xl ${
-              bare ? "h-[4.25rem]" : `bg-background ${fullFrame ? "aspect-[4/3]" : "h-28"}`
+              bare ? "h-[4.25rem]" : `bg-background ${fullFrame ? "aspect-[4/3] max-h-[45svh]" : "h-28"}`
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}
             onTouchEnd={canPage ? onTouchEnd : undefined}

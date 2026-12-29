@@ -20,7 +20,7 @@ vi.mock("next-intl", () => ({
       "modals.location.search_label": "חיפוש עיר",
       "modals.location.search_placeholder": "הקלידו שם עיר…",
       "modals.location.aria_label": "בחירת עיר",
-      "modals.location.close_aria": "סגור",
+      "modals.location.close_aria": "סגירה",
       "modals.location.geo_button": "קרוב אליי",
       "modals.location.geo_loading": "מחפשת...",
       "modals.location.geo_failure": "לא הצלחנו לקבל את המיקום שלך",
@@ -36,7 +36,7 @@ vi.mock("next-intl", () => ({
       "modals.login_prompt.login_cta": "היכנסו",
       "modals.login_prompt.dismiss_cta": "אולי אחר כך",
       // report.* — ReportButton mounts via ModalFocusReturn tests (PR-C4a chunk 4a)
-      "report.trigger": "דיווח על עסק",
+      "report.trigger": "דיווח על בית עסק",
       "report.form_heading": "דווח על עסק",
       "report.reason_placeholder": "מה הבעיה? כמה מילים מספיקות…",
       "report.submit": "שלח דיווח",
@@ -150,12 +150,13 @@ describe("LoginPromptModal focus return (MEH-158)", () => {
 describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
   it("returns focus to trigger button when modal is cancelled", async () => {
     render(<ReportButton producerId={1} />);
-    const trigger = screen.getByText("דיווח על עסק");
+    const trigger = screen.getByText("דיווח על בית עסק");
     trigger.focus();
     expect(trigger).toHaveFocus();
 
-    await act(async () => { fireEvent.click(trigger); });
-    await act(async () => { fireEvent.click(screen.getByText("ביטול")); });
+    fireEvent.click(trigger);
+    const cancel = await screen.findByText("ביטול");
+    await act(async () => { fireEvent.click(cancel); });
 
     expect(trigger).toHaveFocus();
   });
@@ -163,9 +164,9 @@ describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
   it("modal has role=dialog and aria-modal", async () => {
     render(<ReportButton producerId={1} />);
     await act(async () => {
-      fireEvent.click(screen.getByText("דיווח על עסק"));
+      fireEvent.click(screen.getByText("דיווח על בית עסק"));
     });
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveAttribute("aria-labelledby", "report-dialog-title");

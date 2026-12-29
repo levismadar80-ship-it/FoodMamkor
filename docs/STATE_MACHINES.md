@@ -31,8 +31,11 @@ when the line has moved.
   `POST /mcp/owner`) makes three of the business's moves, through the same
   `services/product_order_actions.py` functions as the dashboard:
   pending → confirmed (`confirm_order`), pending → declined
-  (`decline_order`), pending → change_proposed (`propose_order_change`). Each needs a
-  preview and a confirm token first; no new state or transition.
+  (`decline_order`), pending → change_proposed (`propose_order_change`). `update_order_status`
+  (`services/mcp_owner_order_status.py`) makes the later ones: ready, handed,
+  no_show (and back) and cancelled. Each needs a preview and a confirm token
+  first; no new state or transition.
+  `edit_order_items` changes an order's lines and never its status.
   The customer MCP server (`services/mcp_customer_orders.py`,
   `POST /mcp/customer`, MEH-2109 step 3) makes the buyer's moves through the
   same functions as the site: it creates an order (`send_order` →
@@ -87,6 +90,14 @@ when the line has moved.
   product moves pending → declined or confirmed / ready → cancelled through
   `business_simple_move`, with the note «אזל המלאי של …». Orders that keep
   other lines keep their status (a line and the total change, no event row).
+  Order edit (26/12/2026): `PUT /producers/me/product-orders/{order_id}/lines`
+  changes the lines of a `confirmed` / `ready` order and never its
+  status; it writes one event row whose `from_status` equals `to_status`, with
+  the change in `note` (`backend/app/services/product_order_edit.py`).
+  Running late (27/12/2026, MEH-4035): `POST /producers/me/product-orders/{order_id}/late`
+  moves the hour of a `confirmed` order to a later one the same day and never
+  its status; it writes one event row whose `from_status` equals `to_status`,
+  with both hours in `note` (`backend/app/services/product_order_late.py`).
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
@@ -159,7 +170,7 @@ approved, `kind='producer'`, not a test row. Events use `is_live_owner_row`
 | From → to | Who | Where | Guard |
 |---|---|---|---|
 | → draft | owner registers | `routers/auth.py` | — |
-| → approved | admin creates | `routers/admin.py` | pre-approved unless `as_draft` |
+| → approved | admin creates | `routers/admin.py` | pre-approved unless `as_draft`; a page that does not say how customers receive the goods is refused (MEH-4467) |
 | draft → pending | owner | `routers/producer_me_review.py` `submit_for_review` | draft only; `submission_missing_items` |
 | draft → approved | admin, for an ownerless draft whose owner agreed in writing | `routers/producer_draft_preview.py` `publish_draft_with_consent` | ownerless draft only; consent note required; `_assert_approvable` (phone gate overridden; a missing licence does not block, MEH-3026); `assert_slug_decided` (an English address, MEH-3914) |
 | rejected → pending | owner | `routers/producer_me_review.py` `request_producer_review` | row lock; resubmission cap |
@@ -168,7 +179,7 @@ approved, `kind='producer'`, not a test row. Events use `is_live_owner_row`
 | non-draft → approved | admin | `routers/admin_decisions.py` → `services/producer_approval.py` | `_assert_approvable`; `assert_slug_decided` (an English address, MEH-3914) |
 | non-draft → rejected | admin | `routers/admin_decisions.py` `reject_producer` | if it was approved: `delist_business` |
 | approved ⇄ inactive | admin | `routers/admin.py` `toggle_status` | un-pause re-runs the approval gates; pause calls `hide_business` → `delist_business` |
-| inactive → approved | the owner, accepting an owner invite | `routers/producer_owner_invite.py` `accept_owner_invite`, `routers/producer_owner_invite_existing.py` `accept_owner_invite_existing` (both via `_accept_plan`) | the invite-time gates (`services/invite_gate.py`) re-checked: a missing photo keeps it `inactive` (MEH-3026: the licence is not checked), owner still linked (MEH-3268) |
+| inactive → approved | the owner, accepting an owner invite | `routers/producer_owner_invite.py` `accept_owner_invite`, `routers/producer_owner_invite_existing.py` `accept_owner_invite_existing` (both via `_accept_plan`) | the invite-time gates (`services/invite_gate.py`) re-checked: a missing photo, or no word on how customers receive the goods (MEH-4467), keeps it `inactive` (MEH-3026: the licence is not checked), owner still linked (MEH-3268) |
 | approved → inactive | admin blocks the only owner | `routers/admin_extra.py` `block_user` → `services/admin_user_writes.py` `toggle_user_block` → `hide_business` | a co-owner who can sign in keeps it up |
 | any → (status via plain edit) | — | refused in `routers/admin.py` | — |
 | deleted | admin / owner's account deletion | `routers/admin.py`, `services/user_deletion.py` | `delist_business` first |
@@ -190,9 +201,10 @@ admin), `is_active` (the host's own cancel). Since MEH-4150 a real APPROVED
 verdict on submit, or on a content edit of an approved workshop, publishes it at once (pending →
 approved by `services/content_publish.py` `publish_experience`, from
 `routers/experiences.py`); FLAGGED and the fail-open APPROVED
-(`moderation_common.auto_publishable`) leave it pending for the admin. A content
-edit the model does not really approve sends an approved workshop back to
-pending. Public = approved, active, host
+(`moderation_common.auto_publishable`) leave it pending for the admin. An edit
+of the text, a link or the picture that the model does not really approve sends
+an approved workshop back to pending, with a line in the admin's morning digest;
+a date, places, price or map pin does not (`experience_writes._needs_review`). Public = approved, active, host
 business live, and a future date (a recurring workshop stays open after its
 first date).
 
@@ -205,7 +217,8 @@ and `interest_notified_at` marks the one email sent when the host opens a date
 (`services/experience_interest.py`).
 A waitlist row is an offer queue, not a held spot: a cancel emails the first
 waitlisted visitor not yet offered (`waitlist_offered_at` stamped), and whoever
-submits the form first takes the place. At most 50 waiting per item
+submits the form first takes the place. An owner's edit that opens a workshop
+place emails it too (`offer_open_places`, MEH-4801). At most 50 waiting per item
 (`services/registration_waitlist.py` `WAITLIST_MAX`, 409 `waitlist_full`).
 Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 (NULL · attended · no_show) is the owner's note on a registered row, set by
@@ -220,10 +233,10 @@ Places are people: capacity sums `party_size` (MEH-3315). `attendance`
 | waitlisted → cancelled | the holder of the emailed link; host cancels the item; business delisted | `cancel_registration` · `services/booking_cancellations.py` | as the registered rows below |
 | registered → cancelled | the holder of the emailed link | `routers/registrations.py` `cancel_registration` | row lock; ledger voided when the item is still upcoming; an upcoming item emails the next waitlisted visitor (`registration_waitlist.offer_next`) |
 | registered → cancelled | host cancels or deletes the item | `services/booking_cancellations.py` `cancel_item_signups` | items that did not start yet (day and hour, `services/date_rules.py`), a course until its last meeting (MEH-4467), and every recurring workshop (MEH-2871); ledger voided, except for a course that began |
-| registered → cancelled | the host removes an upcoming date of a recurring workshop (MEH-3441) | `services/booking_cancellations.py` `cancel_session_signups`, from `routers/experiences.py` `update_experience` | that date's registered and waitlisted rows only; one cancel email each |
+| registered → cancelled | the host removes an upcoming date of a recurring workshop (MEH-3441) | `services/booking_cancellations.py` `cancel_session_signups`, from `services/experience_writes.py` `update_experience` | that date's registered and waitlisted rows only; one cancel email each |
 | registered → cancelled | the business leaves the live state | `services/booking_cancellations.py` `delist_business` | same |
 | → interested | anyone (no account), on a workshop «בתיאום מראש» with no upcoming date (MEH-4019) | `services/experience_interest.py` `sign_up`, from `register_for_experience` | item row locked; fewer than 50 interested; a repeat email is a silent success; owner email «מתעניין חדש», no ledger row |
-| interested (stamped, status unchanged) | the workshop is public with an upcoming date, after an owner/admin edit or admin approval | `experience_interest.notify_date_opened`, from `routers/experiences.py` `update_experience_row` and `services/content_publish.py` `publish_experience` (admin approve or auto-publish, MEH-4150) | approved, active, live business; only rows with `interest_notified_at` NULL; one email each, once ever |
+| interested (stamped, status unchanged) | the workshop is public with an upcoming date, after an owner/admin edit or admin approval | `experience_interest.notify_date_opened`, from `services/experience_writes.py` `update_experience_row` and `services/content_publish.py` `publish_experience` (admin approve or auto-publish, MEH-4150) | approved, active, live business; only rows with `interest_notified_at` NULL; one email each, once ever |
 | interested → cancelled | the holder of the «הסרה» link | `routers/registrations.py` `cancel_registration` | no ledger, no owner email |
 | purged | scheduler | `services/retention_purge.py` | 30 days after the date; an `interested` row 180 days after it was left |
 
@@ -250,8 +263,10 @@ and every transition re-reads the row under a lock.
 ## 5. Group buy (`group_buys.status`)
 
 open → funded → fulfilled, and open / funded → cancelled. Fulfilled and
-cancelled are terminal. Owner and admin share one transition table
-(`routers/group_buys.py` `OWNER_TRANSITIONS`). A group buy is born `open`, by
+cancelled are terminal. `services/group_buy_state.py` holds the one table and
+`move`, the only place that writes the status (a pair outside the table raises;
+`one-owner-per-job.sh` fails a second writer). Owner and admin share its
+`OWNER_TRANSITIONS`. A group buy is born `open`, by
 the dashboard or by the owner MCP `create_group_buy` (both through
 `create_group_buy_for`, MEH-2109). A commit is a row: it exists or
 it does not, and after pickup the business may mark it `handed_at` or
@@ -259,7 +274,7 @@ it does not, and after pickup the business may mark it `handed_at` or
 
 | Transition | Who | Where | Guard |
 |---|---|---|---|
-| join | logged-in user | `routers/group_buys.py` | row lock; public; open or funded; before the deadline; joins not stopped by the business (`joins_closed_at`); people cap and units cap (`max_units`, `services/group_buy_capacity.py::refuse_unless_room`); one commit per user |
+| join | logged-in user with a verified email | `routers/group_buys.py` | row lock; public; open or funded; before the deadline; joins not stopped by the business (`joins_closed_at`); people cap and units cap (`max_units`, `services/group_buy_capacity.py::refuse_unless_room`); one commit per user |
 | leave | the user | `routers/group_buys.py` | open or funded; before the deadline; in the last 24 h a leave that drops a funded group below its minimum is refused (`refuse_last_call_drop`, MEH-3592) |
 | stop / reopen joins | owner / admin | `routers/group_buy_capacity.py` `PATCH /settings` | open or funded; before the deadline. Writes `joins_closed_at`, not `status` |
 | waitlist row: waiting → offered | automatic, when a place frees (leave, smaller quantity, raised cap, reopened joins) | `services/group_buy_capacity.py::offer_freed_place` | `offered_at` stamped; offered again after 24 h if the place went to someone else; the row is deleted when she joins or leaves the list |
@@ -285,10 +300,10 @@ funded on purpose: the owner fulfils or cancels it.
 | Newsletter | subscribed (row) · gone | form, signed unsubscribe link (`routers/marketing.py`) |
 | Weekly summary to owners | on · opted out (one way, by link) | `routers/marketing.py` |
 | Favorite alerts | per favorite: which alerts, WhatsApp opt-in | `routers/alerts.py`; removing the favorite removes them |
-| Queued email (`email_outbox.outcome`, MEH-3535) | pending → sent / skipped (a final non-send answer, or `stale` after 2 days) / failed (5 tries, a provider error or a crash on the row each spending one); a try that fails keeps it pending with a later `send_after` | the outbox dispatcher (`services/email_outbox.py:dispatch_due`), run by the worker or the web scheduler; except rows of `kind="admin_digest"` (MEH-4148), which `_claim` skips and only `services/admin_digest.py:send_morning_digest` moves pending → sent, all together, when its 08:00 email was sent |
+| Queued email (`email_outbox.outcome`, MEH-3535) | pending → sent / skipped (a final non-send answer, or `stale` after 2 days) / failed (5 tries, a provider error or a crash on the row each spending one); a try that fails keeps it pending with a later `send_after`. A mail sent directly (`send_email`) that fails for a passing reason (429, 5xx, network) is put here too, with a time limit for the kinds that go stale (`services/email_quota_wait.py`) | the outbox dispatcher (`services/email_outbox.py:dispatch_due`), run by the worker or the web scheduler; except rows of `kind="admin_digest"` (MEH-4148), which `_claim` skips and only `services/admin_digest.py:send_morning_digest` moves pending → sent, all together, when its 08:00 email was sent |
 | Sent email (`email_log.outcome`, MEH-3404) | written once, no transitions: sent / redirected (outside production, to the admin) / failed (Resend refused or did not answer). Whether it arrived is not stored: `services/email_log.py` `_statuses` derives it from `email_events` when the list is read. «Send again» writes a new row and stamps `resent_at` on this one | not within 10 minutes of the first send or of the last resend (`RESEND_COOLDOWN`), claimed in the UPDATE; only kinds marked True in `EMAIL_KINDS`; a customer's details only to an account that still runs the same business; never after a spam complaint |
 | Copy of an order to a business's extra destination (`product_order_destination_deliveries.outcome`, MEH-4424) | pending → sent / skipped (removed, paused, unverified, `not_relevant` once the order is answered or closed, `no_template`, `stale` after 6 h) / failed (a refusal at once, or 5 tries) | `services/order_destination_outbox.py:dispatch_due`, in the order tick (worker or web scheduler); rows are owed by `product_order_outbox.py` `_owe_born` and the buyer-cancel branch |
-| Extra order destination (`producer_order_destinations`: `paused_at` + `pause_reason`, `removed_at`, MEH-4424) | unverified (an owner's add, `verified_at` NULL; an admin add is verified at once) → live (MEH-4432: the code sent back from that very WhatsApp number, or the email link's «מאשרים» press; a new code kills the old one) · live → paused (`failures`: 3 address failures in a row, not counting one the owner route shared; `opted_out`: at once) → live again (admin resume, `failures` only; never an opt-out, and a removed opted-out address cannot be re-added) · live/paused → removed (soft once it received an order, else deleted) | the dispatcher (`order_destination_outbox.py:_count`) the admin routes (`routers/admin_order_destinations.py`), the owner routes (`routers/producer_me_order_destinations.py`) and `services/order_destination_verify.py` (called from the WhatsApp webhook and the email page) |
+| Extra order destination (`producer_order_destinations`: `paused_at` + `pause_reason`, `removed_at`, MEH-4424) | unverified (the owner's add, `verified_at` NULL) → live (MEH-4432: the code sent back from that very WhatsApp number, or the email link's «מאשרים» press; a new code kills the old one) · live → paused (`failures`: 3 address failures in a row, not counting one the owner route shared; `opted_out`: at once) → no resume: after `failures` the owner removes it and adds it again, and the person confirms again; a removed opted-out address cannot be re-added · live/paused → removed (soft once it received an order, else deleted) | the dispatcher (`order_destination_outbox.py:_count`), the owner routes (`routers/producer_me_order_destinations.py`) and `services/order_destination_verify.py` (called from the WhatsApp webhook and the email page) |
 | Order staff (`producer_staff.status`, MEH-3526) | pending → active (the invited person accepts: one conditional UPDATE, `routers/producer_staff.py` `accept_staff_invite`; the token is cleared) · active → revoked (the owner removes, `remove_staff`; the staff member leaves, `leave_staff`; the account becomes a business owner through a claim, an owner invite or a business registration, `services/staff_membership.py` `end_staff_membership`) · a pending invite the owner withdraws is deleted, not revoked (`remove_staff`), so withdrawn invites leave no rows; a pending invite is also deleted when the account of the invited address becomes a business owner, once that address is proved (claim, owner invite, a verified business registration, or `verify_email` for an owner who registered unverified; `end_staff_membership`, MEH-4138). A pending row past `expires_at` (7 days) stays pending, stops counting toward the cap of 5 and is minted again by a new invite to the same address. An active row grants order access only while the business still has an owner (`services/order_access.py`) | owner, invited person |
 | Weekly repeat of an order (`product_order_repeats.state`, MEH-3933) | active → stopped, one way. Stopped by the buyer (`POST /product-orders/status/repeat/stop`), by the business or its staff (`POST /producers/me/product-orders/{id}/repeat/stop`), or by the job after 3 weeks in a row it could not make (`stopped_by` = customer · business · system). Born active only from an order sent with `repeat_weekly`. While active, the hourly job (09:00–20:00 Israel) makes next week's order once this week's slot has begun, through `create_order`; a week the business cannot take, or last week's order declined or expired, adds one to `skipped_in_row`, a made one resets it, Shabbat for an observant business waits, weeks missed while the job did not run are passed over uncounted. A week whose sum changed since the last approved week (`price_change`) is born `pending` and stays so until the business answers, also with automatic approval on (24/12/2026). Born only from a logged-in buyer's order without alcohol. Deleted, not stopped, when the buyer deletes her account | buyer, business, `services/product_order_repeat.py` |
 | Praise screenshot (an entry's `status` inside `producers.testimonial_images` JSONB, MEH-4271) | pending → approved / rejected; approved → rejected (the admin takes a live one down, «מופיעים בדפים»); rejected → approved (the same admin route allows it, no screen offers it). Born pending on upload, never set back to pending; deleted (not a state) by the owner, which destroys the asset. Only approved is public (`ProducerDetailOut.testimonial_images`). Never a review and never in the rating | owner uploads and deletes (`routers/testimonials.py`), admin approves, rejects or takes down (`PUT /admin/producers/{id}/testimonials/{tid}`), all through `services/testimonials.py` |
@@ -334,15 +349,15 @@ section above when it has transitions worth drawing.
 | `product_order_events.to_status` | log of `product_orders.status` |
 | `home_products.moderation_status` | router not mounted (audit §8) |
 | `category_requests.status` | pending → approved / rejected, admin only (`routers/category_requests.py`) |
-| `products.packaging_stamp_status` | NULL (nothing submitted) → pending (owner uploads a stamp photo or edits the body name) → approved / rejected (admin, `/admin/kashrut`). pending → approved also by the AI check queued after the owner's save (`services/packaging_stamp_auto.py`, MEH-4406), only when the photo is a package stamp whose printed body is the one she typed, and only for the same photo and name still pending; it never rejects. Only `approved` shows «על האריזה: בהשגחת X» on the page (MEH-4254) |
+| `products.packaging_stamp_status` | NULL (nothing submitted) → pending (owner uploads a stamp photo or edits the body name) → approved / rejected (admin, `/admin/kashrut`). pending → approved also by the AI check queued after the owner's save (`services/packaging_stamp_auto.py`, MEH-4406), only when the photo is a package stamp whose printed body is the one she typed, and only for the same photo and name still pending; it never rejects, and approves nothing for a business an admin once rejected (MEH-4900). approved → pending also when the product gets a new name (MEH-4900). Only `approved` shows «על האריזה: בהשגחת X» on the page (MEH-4254) |
 | `kashrut_badge_requests.status` | pending → approved / rejected, approved → revoked, admin only (`routers/admin_kashrut.py`); MEH-3081: an admin may also create a row already approved (`POST /admin/producers/{id}/kashrut`, a certificate for a business with no account). MEH-4159: a certificate-badge code (`CERT_BADGE_CODES`) moves the same way but writes only its own row (`expires_on`), never `producers.kashrut_*`, and approve/reject/revoke send it no mail. MEH-4467: any kashrut code but `rabanut` is approved only while `rabanut` is live, and `rabanut` is revoked last |
 | `producer_name_change_requests.status` | pending → approved / rejected, admin only (`routers/producer_name_requests.py`). Both mail the owner (MEH-4467) |
 | `reports.status` | open → resolved / dismissed, admin only (`routers/reports.py`). The reports page resolves a business's open reports after «השהה עסק», only when toggle-status answered `inactive` (MEH-3524) |
-| `outreach_leads.status` | admin's own pipeline label (`routers/admin_outreach.py`, and the admin MCP tool `admin_update_lead` in `services/mcp_admin_writes.py`, which may not set `registered` nor move a lead out of `declined`); → `registered` automatically when the owner signs up through the lead's prefill link (`services/outreach_lead_registration.py`, MEH-3026), which also burns the link (MEH-4105); `declined` → `new`, and source → `self_request`, when anyone sends the public own-business form (`POST /business-suggestions` with `own_business=true`) with the lead's name and city (`routers/business_suggestions.py` `_update_existing_for_own_request`, MEH-4399) — anonymous, so the admin checks the name, city and phone before sending a page. Every move stamps `status_changed_at` (MEH-2638); 180 days after `declined`/`registered` the daily retention job clears the suggester's name, email and reason (`services/retention_purge.py` `_erase_old_suggesters`) |
+| `outreach_leads.status` | admin's own pipeline label (`routers/admin_outreach.py`, and the admin MCP tool `admin_update_lead` in `services/mcp_admin_writes.py`, which may not set `registered` nor move a lead out of `declined`); → `registered` automatically when the owner signs up through the lead's prefill link (`services/outreach_lead_registration.py`, MEH-3026), which also burns the link (MEH-4105); the public own-business form (`POST /business-suggestions` with `own_business=true`) never moves a `declined` lead: the request is written in its note for the admin (`routers/business_suggestions.py` `_update_existing_for_own_request`, MEH-4399, MEH-4900). Every move stamps `status_changed_at` (MEH-2638); 180 days after `declined`/`registered` the daily retention job clears the suggester's name, email and reason (`services/retention_purge.py` `_erase_old_suggesters`) |
 | `catalog_connections.status` | 6 |
 | `social_posts.status` | 6 |
 | `ai_visibility_runs.status` | running → done (every question asked, or each model stopped at its limit) / failed (an error outside a single call, `error`); one way, a new test is a new row. Written only by `services/ai_visibility_runner.py` `run_one`; a `running` row older than 3 hours no longer blocks a new batch (`running_run`) |
-| `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve, admin set or remove) → `ok` / `broken` by a liveness check that is phase 2 of MEH-339 and NOT built yet (today nothing writes `ok` or `broken`); `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
+| `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve or remove) → `ok` / `broken` by a liveness check that is phase 2 of MEH-339 and NOT built yet (today nothing writes `ok` or `broken`); `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
 
 ## Combinations that are still open
 

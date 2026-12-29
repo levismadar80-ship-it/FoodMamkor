@@ -91,7 +91,7 @@ def changed_lines(old: PriceList, new: PriceList) -> list[str]:
             _price_text(old.min_charge_agorot),
         ),
         (
-            "ימים לכתוב לנו על הזמנה שלא התקיימה, מקבלת הסיכום החודשי",
+            "עד כמה ימים מהסיכום החודשי אפשר לדווח לנו על הזמנה שלא התקיימה",
             str(new.dispute_days),
             str(old.dispute_days),
         ),
@@ -175,7 +175,7 @@ def build_price_change_email(
         "הקודמת. אין צורך לעשות דבר. מי שלא רוצה את המחירים החדשים יכול להפסיק "
         "בכל רגע לקבל הזמנות והרשמות בתשלום דרך מהמקור.\n\n"
         f"המחירון המלא: {settings.frontend_url}/he/join/pricing\n"
-        f"המסלול שלכם היום: {_choose_link()}\n\n"
+        f"לצפייה במסלול שלכם: {_choose_link()}\n\n"
         "צוות מהמקור"
     )
     return f"מהמקור: המחירים לבתי עסק משתנים ב-{day}", body

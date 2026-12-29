@@ -102,7 +102,8 @@ def test_menu_of_a_business_that_takes_orders(client, db, flag_on):
     ]
     assert {s["fulfilment"] for s in menu["slots"]} == {"pickup"}
     # What a buyer is shown before ordering on the order sheet (§14ג).
-    assert menu["business_id_number"] == "512345678"
+    # MEH-4467: the number can be the owner's ID number; it stays on the site.
+    assert "512345678" not in json.dumps(menu, default=str)
 
 
 @pytest.mark.parametrize(
@@ -333,3 +334,19 @@ def test_a_range_stays_a_range_when_its_sizes_have_no_price(flag_on, client, db)
     db.commit()
     [row] = _ok(client, "get_order_menu", {"slug": producer.slug})["products"]
     assert (row["price_ils"], row["price_max_ils"]) == (40, 60)
+
+
+def test_menu_shows_the_sale_price_and_the_regular_one(client, db, flag_on):
+    """An AI agent quotes what the order is charged, and can say «במקום»."""
+    from datetime import timedelta
+
+    from app.utils.clock import utc_now
+
+    producer, challah = _shop(db)
+    challah.sale_price_agorot = 2200
+    challah.sale_started_at = utc_now() - timedelta(days=1)
+    challah.sale_ends_at = utc_now() + timedelta(days=5)
+    db.commit()
+    menu = _ok(client, "get_order_menu", {"slug": producer.slug})
+    (row,) = menu["products"]
+    assert (row["price_ils"], row["instead_of_ils"]) == (22.0, 28.0)

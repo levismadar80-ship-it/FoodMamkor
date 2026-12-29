@@ -2,8 +2,10 @@
 Module:   owner_products
 Purpose:  The owner's own product rows: the lookup that keeps a draft (the
           admin import's until approved) and another business's product out,
-          and the rules a product PUT applies to the row as it will be.
-Touches:  products.
+          and the rules a product PUT applies to the row as it will be; the
+          whole list of sizes and the ordering fields, which the dashboard and
+          the owner's AI tools save through one place (refs MEH-2109).
+Touches:  products, product_variants.
 Does NOT: route, authorize, run the AI check or commit — that stays in
           `routers/producer_me.py` (update_my_product / delete_my_product).
 Related:  backend/app/routers/producer_me.py::update_my_product ·
@@ -23,8 +25,12 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
+from app.limits import enforce_cap
 from app.models import Product
+from app.models.catalog import ProductVariant
 from app.models.catalog_sync import CatalogConnection
+from app.services.product_daily_stock import refuse_quantity_rule
+from app.schemas.product_variants import ProductVariantIn
 
 
 # MEH-4425: the columns a catalog source may write (services/catalog_ingest.py).
@@ -40,7 +46,8 @@ def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
     or an admin through admin_product_organize), so a sync never overwrites
     them (ADR-044 §4, «owner edits win»). Only for a product that came from a
     source, only fields whose value really changes. A lock is never cleared
-    here; going back to «follow the source» is a later card."""
+    here; the sync frees a stock lock once the sheet says the same
+    (`catalog_ingest._follow_again_when_agreed`, MEH-4467)."""
     if product.connection_id is None:
         return
     changed = {
@@ -106,6 +113,36 @@ def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Prod
     return product
 
 
+def own_pairs(
+    db: Session, product: Product, ids: list[UUID] | None
+) -> list[UUID] | None:
+    """The products offered beside this one («מתאים גם»), as stored: each once,
+    in her order, NULL for none. 422 for the product itself or another
+    business's. One already stored and deleted since is dropped quietly: a
+    screen or an app that read it back must not be refused for it."""
+    wanted = list(dict.fromkeys(ids or []))
+    if not wanted:
+        return None
+    own = {
+        row.id
+        for row in db.query(Product.id).filter(
+            Product.id.in_(wanted),
+            Product.id != product.id,
+            Product.producer_id == product.producer_id,
+            Product.is_draft.is_(False),
+        )
+    }
+    stored = set(cast(list[UUID] | None, product.pairs_with) or [])
+    if any(i not in own and i not in stored for i in wanted):
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "product_pair_not_own", "אפשר לבחור רק מוצרים אחרים של בית העסק"
+            ),
+        )
+    return [i for i in wanted if i in own] or None
+
+
 def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
     """Check the price pair, write the payload, then normalize the allergens
     against the stored row. The caller commits."""
@@ -130,6 +167,17 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
                 "מחיר «עד» צריך להיות גדול או שווה למחיר «מ-»",
             ),
         )
+    # The season's two ends, checked as the row will be, like the price pair.
+    first = payload.get("available_from", product.available_from)
+    last = payload.get("available_until", product.available_until)
+    if first is not None and last is not None and last < first:
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "product_season_order", "תאריך הסיום לא יכול להיות לפני תאריך ההתחלה"
+            ),
+        )
+    refuse_quantity_rule(product, payload)
     # MEH-4425: a person's edit of a synced product wins over the source.
     mark_owner_edits(product, payload)
     for field, value in payload.items():
@@ -158,3 +206,48 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
     # is the stronger claim, whichever of the two this PUT sent.
     if product.allergens or product.may_contain:
         product.no_allergens = False  # type: ignore[assignment]
+
+
+def replace_variants(
+    db: Session, product: Product, items: list[ProductVariantIn]
+) -> list[ProductVariant]:
+    """Replace the product's whole list. An id of an existing variant keeps
+    that row (renamed, repriced, moved); any other row is deleted. Order lines
+    that named a deleted variant keep their copied name (SET NULL)."""
+    # Here, not at the top: product_options reaches product_import through the
+    # schemas, and that module imports this one.
+    from app.services.product_options import carry_size_renames  # MEH-4467
+
+    # MEH-3022: the per-product cap, a 409 in Hebrew. The schema's own
+    # max_length is the looser bound on the request body.
+    if items:
+        enforce_cap(len(items) - 1, "variants")
+    existing = {v.id: v for v in product.variants}
+    kept: list[ProductVariant] = []
+    renames: dict[str, str] = {}  # MEH-4467: old name → new, for add-on prices
+    for position, item in enumerate(items):
+        row = existing.pop(item.id, None) if item.id is not None else None
+        if row is None:
+            row = ProductVariant(product_id=product.id)
+            db.add(row)
+        elif row.name != item.name:
+            renames[row.name] = item.name
+        row.name = item.name
+        row.price_agorot = item.price_agorot
+        row.in_stock = item.in_stock
+        row.position = position
+        kept.append(row)
+    for gone in existing.values():
+        db.delete(gone)
+    db.flush()
+    carry_size_renames(db, product, renames)
+    return kept
+
+
+def apply_ordering(product: Product, fields: dict[str, Any]) -> None:
+    mark_owner_edits(product, fields)  # a catalog sync keeps her «אזל»
+    for field, value in fields.items():
+        setattr(product, field, value)
+    # MEH-4293: alcohol never ships (no age check at the door).
+    if product.contains_alcohol:
+        setattr(product, "ships", False)

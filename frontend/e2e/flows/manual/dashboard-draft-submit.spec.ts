@@ -95,7 +95,7 @@ const ALL_DONE = {
   instagram: null,
   short_description: "מאפייה שכונתית",
   description: "מאפייה שכונתית קטנה בלב חיפה",
-  images: [{ id: 1, url: IMG }],
+  images: [IMG],
   products: [{ id: 1, name: "חלה" }],
   categories: [{ id: 2, name: "לחמים ואפייה" }],
   // hours.js:177-183 reads opening_hours off the PRIMARY location (MEH-2142).
@@ -193,16 +193,18 @@ test.describe("draft card — matrix cells", () => {
   });
 
   // (many × open) — every row missing: the first one open, and WhatsApp open
-  // too (MEH-3886), so the code button is reachable from the start.
-  test("everything missing — four rows, the first and WhatsApp open, no chips", async ({ page }) => {
+  // too (MEH-3886), so the code button is reachable from the start. With no
+  // place and no hours, «איך הלקוחות מקבלים» is missing too (MEH-4467: shown
+  // only while missing, lib/submission-gate.js declaresReceiving), so five.
+  test("everything missing — five rows, the first and WhatsApp open, no chips", async ({ page }) => {
     await stubOverview(page, NOTHING_DONE);
     await openOverview(page);
-    await expect(missingRows(page)).toHaveCount(4);
+    await expect(missingRows(page)).toHaveCount(5);
     await expect(checklist(page).getByTestId(/^completeness-open-(?!cta)/)).toHaveCount(2);
     await expect(checklist(page).getByTestId("completeness-open-phone_verified")).toBeVisible();
     await expect(checklist(page).getByText("חובה", { exact: true })).toHaveCount(0);
     await expect(checklist(page).getByText("מומלץ", { exact: true })).toHaveCount(0);
-    await expect(page.getByTestId("completeness-counter")).toHaveText("0 מתוך 4");
+    await expect(page.getByTestId("completeness-counter")).toHaveText("0 מתוך 5");
   });
 
   // (0 missing) — «הכול מוכן», one tap posts, toast names the window.
@@ -220,8 +222,10 @@ test.describe("draft card — matrix cells", () => {
   });
 
   test("the rows are the gate's, in this order — no recommended row in draft", async ({ page }) => {
-    // Hours and owner photo unset: in draft they must not appear at all.
-    await stubOverview(page, { ...PHONE_UNVERIFIED, owner_photo_url: null, locations: [{ ...ALL_DONE.locations[0], opening_hours: null }] });
+    // Hours and owner photo unset: in draft they must not appear at all. The
+    // page says «בתיאום מראש», so with no hours it still says how customers
+    // get the goods (MEH-4467) and the receiving row stays away too.
+    await stubOverview(page, { ...PHONE_UNVERIFIED, by_arrangement: true, owner_photo_url: null, locations: [{ ...ALL_DONE.locations[0], opening_hours: null }] });
     await openOverview(page);
     await expect(checklistRows(page)).toHaveCount(4);
     for (const [i, label] of DRAFT_LABELS.entries()) {

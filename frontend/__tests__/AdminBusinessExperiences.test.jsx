@@ -12,6 +12,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { pickDate } from "./helpers/pick-date";
 import api from "@/lib/api";
 import ExperienceForm from "@/components/ExperienceForm";
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel";
@@ -190,6 +191,23 @@ describe("AdminBusinessExperiencesPanel", () => {
     await waitFor(() => expect(showToast.success).toHaveBeenCalledWith(A.updated));
   });
 
+  it.each([
+    ["a live business: it is on the site", { producer_id: "p1" }, T.toast_published],
+    ["a business not up yet: it waits for the shop", {}, T.toast_waiting],
+  ])("a new one approved at once, %s", async (_name, host, line) => {
+    const { showToast } = await import("@/lib/toast");
+    showToast.success.mockClear();
+    api.post.mockResolvedValue({ data: { ...ROW, id: "ex-9", host } });
+    apiState.rows = [ROW];
+    wrap(<AdminBusinessExperiencesPanel producerId="p1" hasOwner />);
+    fireEvent.click(screen.getByTestId("admin-business-experience-copy"));
+    pickDate(document.getElementById("experience-date"), "2026-12-10");
+    fireEvent.click(screen.getByTestId("experience-owner-consent"));
+    fireEvent.click(screen.getByRole("button", { name: T.submit_cta }));
+    await waitFor(() => expect(showToast.success).toHaveBeenCalledWith(line));
+    expect(screen.queryByTestId("experience-owner-consent")).toBeNull();
+  });
+
   it("no owner account but rows listed: rows shown, explanation instead of add", () => {
     apiState.rows = [ROW];
     wrap(<AdminBusinessExperiencesPanel producerId="p1" hasOwner={false} />);
@@ -251,10 +269,13 @@ describe("AdminBusinessExperiencesPanel", () => {
       ROW,
       { ...ROW, id: "ex-2", title: "סדנה שבוטלה", is_active: false },
       { ...ROW, id: "ex-3", title: "סדנה שעברה", event_date: "2026-01-01" },
+      // MEH-4467: today is 26/11 here, so the course still has a meeting ahead.
+      { ...ROW, id: "ex-4", title: "קורס באמצע", event_date: "2026-11-20", course_meetings: [{ date: "2026-11-20", time: "10:00" }, { date: "2026-12-04", time: "10:00" }] },
     ];
     wrap(<AdminBusinessExperiencesPanel producerId="p1" hasOwner />);
     const items = screen.getByTestId("admin-business-experiences-list").querySelectorAll("li");
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
+    expect(items[3].textContent).not.toContain(M.badge_past);
     expect(items[1].textContent).toContain(M.badge_inactive);
     expect(items[2].textContent).toContain(M.badge_past);
     expect(items[0].textContent).not.toContain(M.badge_past);

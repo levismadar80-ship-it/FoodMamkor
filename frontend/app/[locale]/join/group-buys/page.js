@@ -29,6 +29,7 @@ const SHOTS = {
   customer_2: PRODUCT_SHOTS["group-buys-customer-2-pick-amount"],
   customer_3: PRODUCT_SHOTS["group-buys-customer-3-confirmed"],
   owner: PRODUCT_SHOTS["group-buys-owner-progress"],
+  owner_codes: PRODUCT_SHOTS["group-buys-owner-funded"],
 };
 
 export async function generateMetadata({ params }) {
@@ -43,6 +44,7 @@ export default async function GroupBuysGuidePage({ params }) {
     <ToolGuide
       locale={locale}
       ns="group_buys_guide"
+      path={GROUP_BUYS_GUIDE_PATH}
       testId="group-buys-guide"
       ctaHref="/producer/dashboard/group-buys"
       answers={["cost", "no_goal", "too_many"]}

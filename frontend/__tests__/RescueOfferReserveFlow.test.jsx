@@ -290,6 +290,12 @@ describe("the bag page — the review", () => {
     expect(await screen.findByTestId("rescue-review")).toBeTruthy();
   });
 
+  it("asks for words and a photo only when the server says the rating goes public", async () => {
+    fetchMyOrders.mockResolvedValue([order({ status: "handed", review_goes_public: true })]);
+    await renderPage();
+    expect(await screen.findByTestId("rescue-review-comment")).toBeTruthy();
+  });
+
   it("handed and already reviewed does not ask again", async () => {
     fetchMyOrders.mockResolvedValue([order({ status: "handed", reviewed: true })]);
     await renderPage();
@@ -604,7 +610,7 @@ describe("the bag page — the free-cancel line under the button (MEH-2737)", ()
 
   it("past the cutoff it says the bag can no longer be cancelled, never a time that has passed", async () => {
     await renderPage(offer({ cancel_until: new Date(Date.now() - 60_000).toISOString() }));
-    expect((await screen.findByTestId("rescue-section-terms")).textContent).toBe("את הסל הזה כבר אי אפשר לבטל");
+    expect((await screen.findByTestId("rescue-section-terms")).textContent).toBe("שימו לב: אם תשריינו עכשיו, לא תוכלו לבטל באתר");
   });
 });
 

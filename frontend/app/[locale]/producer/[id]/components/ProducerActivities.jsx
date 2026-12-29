@@ -7,14 +7,14 @@ import { CaretLeft, MapPin, Truck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4698
-import { useNow } from "@/lib/use-israel-today";
+import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { groupBuyDiscountPct, groupBuyFulfillment, groupBuyJoined } from "@/lib/group-buy-progress";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import OfferCard from "@/components/ui/OfferCard";
-import { parseNaiveUtc } from "@/lib/dates";
-import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
+import { groupBuyJoinState } from "@/lib/group-buy-join";
+import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
 import { useEventLinks } from "@/lib/preview-mode";
 
 // MEH-2602: the business page lists its open group buys and upcoming
@@ -33,7 +33,7 @@ import { useEventLinks } from "@/lib/preview-mode";
 //   shows the host cover, as its own page does (MEH-4486).
 // - A group buy is a compact card with no photo: the 16:9 photo on the hub
 //   card is the business's own image, which this page already shows at the
-//   top. The hub card (GroupBuysClient.jsx GroupBuyCard) is unchanged.
+//   top. The hub card (GroupBuyListRow.jsx) is unchanged.
 const EVENTS_PREVIEW = 2;
 // MEH-2827 PR 7 (board FinalGroupBuyFlow, Sapir 08/11): two group buys, the
 // rest behind the same show-all text button the events use. Order unchanged.
@@ -56,10 +56,8 @@ function byDateTime(a, b) {
 
 /** MEH-4698: the same gate as offer_supply.attach_bulk_offers on the server. */
 function bulkJoinable(gb, now) {
-  const notExpired = (parseNaiveUtc(gb.deadline)?.getTime() ?? 0) >= now;
-  const fullOfPeople = typeof gb.max_participants === "number" && groupBuyJoined(gb) >= gb.max_participants;
   const roomForMinimum = gb.units_left == null || gb.units_left >= Number(gb.bulk_min_units);
-  return (gb.status === "open" || gb.status === "funded") && notExpired && !gb.joins_closed && !fullOfPeople && roomForMinimum;
+  return groupBuyJoinState(gb, now) === "open" && roomForMinimum;
 }
 
 function GroupBuyRow({ gb }) {
@@ -72,12 +70,13 @@ function GroupBuyRow({ gb }) {
   // clock right after. Never the clock itself while rendering: under
   // cacheComponents that can drop the page from the server HTML.
   const now = useNow().getTime();
-  const daysLeft = groupBuyDaysLeft(gb.deadline, now);
+  // Full or stopped: the card must not ask for more people (MEH-4467).
+  const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const remaining = Math.max(0, gb.min_participants - joined);
   // MEH-3289 · MEH-3588: from the minimum on, the count alone (see the group-buy page).
-  const progress = joined >= gb.min_participants
+  const progress = joined >= gb.min_participants || noMoreJoins
     ? t("progress_joined", { commits: joined })
     : t("progress_label", { commits: joined, min: gb.min_participants });
 
@@ -127,11 +126,11 @@ function GroupBuyRow({ gb }) {
             className={`min-w-0 grow basis-24 text-xs font-bold ${funded ? "text-primary" : "text-text"}`}
             data-testid="group-buy-progress-line"
           >
-            {funded ? t("funded_banner") : remaining === 0 ? progress : td("remaining_to_open", { n: remaining })}
+            {funded ? t("funded_banner") : remaining === 0 || noMoreJoins ? progress : td("remaining_to_open", { n: remaining })}
           </span>
         </>
       }
-      bandEnd={<span suppressHydrationWarning>{daysLeft > 0 ? t("days_left", { days: daysLeft }) : t("expired")}</span>}
+      bandEnd={<span suppressHydrationWarning><GroupBuyTimeLeft gb={gb} now={now} /></span>}
     />
   );
 }
@@ -141,6 +140,7 @@ function GroupBuyRow({ gb }) {
  */
 export default function ProducerActivities({ producerId, events = [], experiences: givenExperiences, groupBuys: givenGroupBuys }) {
   const t = useTranslations("producer.detail.sections");
+  const today = useIsraelToday(); // the server's day while hydrating, never the clock (lib/event-entry.js)
   // MEH-3819: the page reads the lists (useProducerActivities) so they paint
   // with it; this component reads them itself only when it is given none.
   const given = givenExperiences !== undefined && givenGroupBuys !== undefined;
@@ -175,14 +175,14 @@ export default function ProducerActivities({ producerId, events = [], experience
 
   const entries = useMemo(() => {
     const list = [
-      ...events.map((ev) => toEventEntry(ev, "events", noT)),
-      ...experiences.map((ex) => toEventEntry(ex, "experiences", noT)),
+      ...events.map((ev) => toEventEntry(ev, "events", noT, today)),
+      ...experiences.map((ex) => toEventEntry(ex, "experiences", noT, today)),
       // MEH-3009: no owner initial either — every row here is this business's
       // own, so its letter on each photo would only repeat the page title.
       // MEH-4181: no link on the draft preview (useEventLinks).
     ].map((e) => ({ ...e, who: null, ownerInitial: "", ...(eventLinks ? {} : { href: null }) }));
     return list.sort(byDateTime);
-  }, [events, experiences, eventLinks]);
+  }, [events, experiences, eventLinks, today]);
 
   const shown = showAll ? entries : entries.slice(0, EVENTS_PREVIEW);
 
@@ -200,7 +200,7 @@ export default function ProducerActivities({ producerId, events = [], experience
             ))}
           </div>
           {entries.length > EVENTS_PREVIEW && !showAll && (
-            // MEH-3052: the shared ShowMore (block).
+            // MEH-3052: the shared ShowMore.
             <ShowMore
               onClick={() => setShowAll(true)}
               label={t("events.show_all_count", { count: entries.length })}

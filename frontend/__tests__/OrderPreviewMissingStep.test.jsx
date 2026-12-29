@@ -18,6 +18,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 import api from "@/lib/api";
 import OrderPreviewClient from "@/app/[locale]/producer/dashboard/orders/preview/OrderPreviewClient";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import OrderSheet from "@/components/public/OrderSheet";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -58,12 +59,19 @@ describe("OrderPreviewClient missing-step line", () => {
   it("products but no delivery hours → the hours line", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: menu({ slots: [] }) });
     page();
-    const line = await screen.findByTestId("order-preview-missing");
+    await screen.findByTestId("order-preview-missing");
+    // MEH-4467: a line of the preview band, not a second box under it.
+    const line = within(screen.getByTestId("order-preview-banner")).getByTestId("order-preview-missing");
     expect(line.getAttribute("data-step")).toBe("no_slots");
     expect(line.textContent).toContain(t.preview_no_slots);
-    // MEH-4467: a line of the preview band, not a second box under it.
-    expect(line.closest('[role="status"]')).toBe(screen.getByTestId("order-preview-banner"));
     expect(screen.getByRole("link", { name: t.preview_fix_link }).getAttribute("href")).toBe("/producer/dashboard/orders");
+  });
+
+  it("MEH-4882: no pickup place but delivery times: the band says an order can be sent", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: menu({ slots: [{ ...SLOT, fulfilment: "delivery" }], pickup_needs_place: true }) });
+    page();
+    expect((await screen.findByTestId("order-preview-missing")).getAttribute("data-step")).toBe("no_place");
+    expect(screen.getByTestId("order-preview-banner").textContent).toContain(t.practice_banner);
   });
 
   it("MEH-4561: pickup hours with nowhere to pick up → the address line, linking to her places", async () => {
@@ -109,11 +117,13 @@ describe("OrderPreviewClient missing-step line", () => {
   });
 });
 
-describe("OrderSheet seller line", () => {
+describe("OrderSheet seller line in the owner's preview", () => {
   const sheet = (m) =>
     render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderSheet producer={{ id: PRODUCER, name: "מאפייה", city: "חיפה" }} menu={m} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+        <PreviewModeProvider ownerOrderMenu>
+          <OrderSheet producer={{ id: PRODUCER, name: "מאפייה", city: "חיפה" }} menu={m} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+        </PreviewModeProvider>
       </NextIntlClientProvider>,
     );
 

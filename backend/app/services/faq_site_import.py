@@ -51,10 +51,15 @@ _ENDS = {"footer", "nav", "form", "aside", "h1"}
 # Closing one of these ends the answer: what follows is another part of the page.
 _PARTS = {"main", "article", "section"}
 # A link that only opens something on the same page.
-_NOWHERE = re.compile(r"\s*(?:#|javascript:|$)", re.I)
+_NOWHERE = re.compile(r"^\s*(?:#|javascript:|$)", re.I)
 # Read at most this much: ten questions reach the owner (MAX_FAQS).
 _MAX_PAIRS = 60
 _RAW_ANSWER_MAX = 20_000
+_RAW_QUESTION_MAX = 2000
+# MEH-4891: and this much answer text from one page, all questions together.
+_RAW_PAGE_MAX = 200_000
+_SPACES = re.compile(r"\s+")
+_LINE_END = re.compile(r"<(?:br|/p|/li|/div)\b[^<>]{0,200}>", re.I)
 
 
 @dataclass(frozen=True)
@@ -83,9 +88,25 @@ class _FaqReader(HTMLParser):
         self._href: str | None = None
         self._sink: str | None = None  # what the text being read belongs to
         self._question = ""
-        self._buf: list[str] = []
+        self._buf: list[str] = []  # through _keep: empty until real text
+        self._kept = 0  # how many characters _buf holds
         self._link_buf: list[str] = []
         self._kind = "headed"
+
+    def _keep(self, text: str) -> None:
+        """Adds to the text being read, up to what one answer may hold. A run
+        of white space counts once (the page's own indentation is not text),
+        and none is kept before the first word, so an empty _buf means that
+        nothing was said yet."""
+        text = _SPACES.sub(lambda m: "\n" if "\n" in m[0] else " ", text)
+        if not self._buf:
+            text, self._kept = text.lstrip(), 0
+        elif self._buf[-1].endswith("\n"):
+            text = text.lstrip()
+        text = text[: _RAW_ANSWER_MAX - self._kept]
+        if text:
+            self._buf.append(text)
+            self._kept += len(text)
 
     def _close_answer(self) -> None:
         if self._question and self._buf and self._sink == "answer":
@@ -115,7 +136,7 @@ class _FaqReader(HTMLParser):
         elif tag in _ENDS or tag == "details":
             self._close_answer()
         elif tag in _BLOCKS and self._sink == "answer":
-            self._buf.append("\n")
+            self._keep("\n")
         if tag == "a" and a.get("href"):
             self._href, self._link_buf = a["href"].strip(), []
 
@@ -134,7 +155,7 @@ class _FaqReader(HTMLParser):
 
     def _fold_closes(self, tag: str) -> None:
         text, self._toggle = "".join(self._toggle or []), None
-        blank = not "".join(self._buf).strip()
+        blank = not self._buf
         # «Did this help?» under an answer that has begun is part of the page.
         inside = self._in_details() or (
             self._kind == "headed"
@@ -152,7 +173,7 @@ class _FaqReader(HTMLParser):
             if listed:
                 self._question = ""
         elif tag == "a" and self._sink == "answer":
-            self._buf.append(text)  # a button's own word («copy») is not the answer
+            self._keep(text)  # a button's own word («copy») is not the answer
 
     def _heading_opens(self, tag: str) -> None:
         if self._sink == "summary":
@@ -185,7 +206,7 @@ class _FaqReader(HTMLParser):
         self._items -= tag == "li" and self._items > 0
         ends = tag in _PARTS or own_item
         if ends and self._kind != "details" and self._sink == "answer":
-            if "".join(self._buf).strip():  # else the answer is in the next part
+            if self._buf:  # else the answer is in the next part
                 self._close_answer()
             elif own_item:
                 self._item = -1  # the answer comes after the question's own item
@@ -212,7 +233,7 @@ class _FaqReader(HTMLParser):
             if self._toggle is not None:
                 self._toggle.append(data)
             elif self._sink:
-                self._buf.append(data)
+                self._keep(data)
             if self._href:
                 self._link_buf.append(data)
 
@@ -232,10 +253,7 @@ def _from_json_ld(blocks: list[str]) -> Iterable[tuple[str, str]]:
             name = node.get("name")
             if isinstance(name, str) and isinstance(text, str):
                 # The answer may carry its own markup; its lines are kept.
-                yield (
-                    name,
-                    re.sub(r"<(?:br|/p|/li|/div)\b[^>]*>", "\n", text, flags=re.I),
-                )
+                yield name, _LINE_END.sub("\n", text[:_RAW_ANSWER_MAX])
 
 
 def _answer_lines(text: str) -> str:
@@ -256,8 +274,16 @@ def _shorten(answer: str) -> str:
 
 def _offered(pairs: Iterable[tuple[str, str]]) -> list[SiteFaq]:
     out: dict[str, SiteFaq] = {}
+    room = _RAW_PAGE_MAX
     for raw_question, raw_answer in islice(pairs, _MAX_PAIRS):
-        question = " ".join((sanitize_text(raw_question[:2000], 2000) or "").split())
+        if room <= 0:
+            break
+        room -= len(raw_question[:_RAW_QUESTION_MAX]) + len(raw_answer)
+        question = " ".join(
+            (
+                sanitize_text(raw_question[:_RAW_QUESTION_MAX], _RAW_QUESTION_MAX) or ""
+            ).split()
+        )
         answer = _answer_lines(
             sanitize_text(raw_answer[:_RAW_ANSWER_MAX], _RAW_ANSWER_MAX) or ""
         )
@@ -288,7 +314,7 @@ def read_questions(
     reader.feed(html)
     reader.close()
     faq_page = faq_page or bool(_FAQ_LINK.search(reader.title))
-    pairs = [*_from_json_ld(reader.json_ld), *reader.details]
+    pairs = [*islice(_from_json_ld(reader.json_ld), _MAX_PAIRS), *reader.details]
     if faq_page:
         # Folds last: a table of contents is also links that end with «?», and
         # the question's own heading further down has the answer.

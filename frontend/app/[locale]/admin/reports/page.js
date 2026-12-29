@@ -16,9 +16,9 @@ import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import { reportCategoryKey } from "@/lib/report-categories";
 import { useAdminList } from "@/lib/use-admin-list";
 import { SkeletonList } from "@/components/Skeleton";
-import Pressable from "@/components/ui/Pressable";
 import StatePill from "@/components/ui/StatePill";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
@@ -30,6 +30,13 @@ const KIND_LABEL_KEYS = {
 };
 
 const CONFLICT = 409;
+
+/** The business is already off the site, so there is nothing left to suspend. */
+const pageHidden = (r) => Boolean(r.producer_status) && r.producer_status !== "approved";
+const isFoodSafety = (/** @type {any} */ report) => report.category === "food_safety";
+// Food safety is handled the same day (docs/ADMIN.md), so it leads the queue.
+const bySafetyThenCount = (/** @type {any} */ a, /** @type {any} */ b) =>
+  Number(b.reports.some(isFoodSafety)) - Number(a.reports.some(isFoodSafety)) || b.report_count - a.report_count;
 
 /**
  * Close every report of a group. One that is closed already (409: another
@@ -114,7 +121,7 @@ export default function AdminReportsPage() {
             {t("reports.no_reports")}
           </Card>
         ) : (
-          <AdminPagedList rows={reports.slice().sort((a, b) => b.report_count - a.report_count)} className="space-y-3">
+          <AdminPagedList rows={reports.slice().sort(bySafetyThenCount)} className="space-y-3">
             {(shown) =>
               shown.map((r) => (
                 <div
@@ -124,8 +131,8 @@ export default function AdminReportsPage() {
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-24 flex-1">
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1 basis-56">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Heading level={3} size={4}>{r.producer_name}</Heading>
                         {r.auto_flagged && (
                           <StatePill tone="error">{t("reports.auto_flag_badge")}</StatePill>
@@ -135,26 +142,29 @@ export default function AdminReportsPage() {
                         {t("reports.report_count", { count: r.report_count })}
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {r.producer_status && r.producer_status !== "approved" ? (
-                        <span className="text-xs text-fg-muted self-center" data-testid="report-page-hidden">
+                    <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+                      {pageHidden(r) && (
+                        <span className="text-xs text-fg-muted" data-testid="report-page-hidden">
                           {t("reports.page_hidden")}
                         </span>
-                      ) : (
-                      <Pressable
+                      )}
+                      <ActionRow className="max-sm:grow">
+                      {!pageHidden(r) && (
+                      <Button
                         onClick={() => suspendProducer(r)}
                         busy={isBusy(`suspend:${r.producer_id}`)}
-                        className="bg-warning-200 text-warning-900 min-h-touch md:min-h-8 px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        variant="dangerOutlined" size="sm"
                       >
                         {t("reports.actions.suspend")}
-                      </Pressable>
+                      </Button>
                       )}
-                      <Pressable
+                      <Button
                         onClick={() => setDismissTarget(r)}
-                        className="bg-surface border border-border min-h-touch md:min-h-8 px-3 py-1.5 rounded-md text-xs"
+                        variant="outlined" size="sm"
                       >
                         {t("reports.actions.ignore")}
-                      </Pressable>
+                      </Button>
+                      </ActionRow>
                     </div>
                   </div>
                   <ul className="mt-3 space-y-2">
@@ -177,9 +187,15 @@ export default function AdminReportsPage() {
                             )}
                           </p>
                         )}
+                        {rep.category && (
+                          <p className={`font-medium mb-1 ${isFoodSafety(rep) ? "text-danger-600" : ""}`} data-testid="report-category">
+                            {tRoot(reportCategoryKey(rep.category))}
+                          </p>
+                        )}
                         <p>{rep.reason}</p>
                         <p className="text-fg-muted mt-1">
                           {formatEventDate(rep.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
+                          {rep.guest && ` · ${t("reports.from_guest")}`}
                         </p>
                       </li>
                     ))}

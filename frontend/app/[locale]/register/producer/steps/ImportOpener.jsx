@@ -47,10 +47,12 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import LongWaitNote from "@/components/ui/LongWaitNote";
 import Pressable from "@/components/ui/Pressable";
 import PageTitle from "@/components/ui/PageTitle";
 import ImportPreview from "./ImportPreview";
 import { useMissingFields } from "@/lib/use-missing-fields";
+import { SITE_SCAN_TIMEOUT_MS } from "@/lib/presence-read";
 
 const MAX_MENU_FILES = 5;
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
@@ -133,11 +135,13 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
   const tRoot = useTranslations();
   // MEH-4590: the screenshot steps, shared with the dashboard (MenuImportScreenshots.jsx).
   const ts = useTranslations("screenshot_import");
+  const tWait = useTranslations("long_wait");
   const { url, consentedAt } = typed;
   const owner = consentedAt !== "";
   const tMissing = useTranslations("forms.missing");
   const missing = useMissingFields([{ id: "import-url", problem: !url.trim() && tMissing("site_link") }]);
   const [busy, setBusy] = useState(false);
+  const [part, setPart] = useState({ n: 1, total: 1 });
   const [error, setError] = useState("");
   // MEH-4590: leaving during a read (the phone's Back too): the answer that
   // comes back later is dropped.
@@ -177,7 +181,10 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     setBusy(true);
     setError("");
     try {
-      const res = await api.post("/register/producer/import/scan", { url: url.trim(), owner_confirmed: true }, ...(await robotCheck()));
+      const res = await api.post("/register/producer/import/scan", { url: url.trim(), owner_confirmed: true }, {
+        timeout: SITE_SCAN_TIMEOUT_MS, // the default 15 s cut a slow site (MEH-4316)
+        ...(await robotCheck())[0],
+      });
       if (gen !== readGen.current) return;
       const parsed = ScanOut.safeParse(res.data);
       const data = parsed.success ? parsed.data : null;
@@ -231,9 +238,10 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
     if (files.length === 0 || needOwner()) return;
     const gen = ++readGen.current;
     setBusy(true);
+    setPart({ n: 1, total: 1 });
     setError("");
     try {
-      const out = await readMenuInBatches(files, readBatch);
+      const out = await readMenuInBatches(files, readBatch, (p) => { if (gen === readGen.current) setPart(p); });
       if (gen !== readGen.current) return;
       if (out.rows.length === 0) throw out.lastError ?? new Error("empty");
       showPreview({
@@ -275,11 +283,12 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {ownerBox}
         {message}
         <ActionRow>
-          <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy} data-testid="import-scan">
+          <Button type="submit" loading={busy} loadingText={tWait("reading_site")} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
           <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
         </ActionRow>
+        {busy && <LongWaitNote />}
       </form>
     );
   }
@@ -295,13 +304,14 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
         <ActionRow>
-          <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-pick"
+          <Button type="button" loading={busy} loadingText={t("reading")} data-testid="import-pick"
             leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {t("file_cta")}
           </Button>
           <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
         </ActionRow>
+        {busy && <LongWaitNote />}
       </section>
     );
   }
@@ -317,13 +327,14 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
         <ActionRow>
-          <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-wolt-pick"
+          <Button type="button" loading={busy} loadingText={part.total > 1 ? tWait("reading_part", part) : t("reading")} data-testid="import-wolt-pick"
             leadingIcon={<Storefront size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {ts("pick")}
           </Button>
           <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
         </ActionRow>
+        {busy && <LongWaitNote part={part} />}
       </section>
     );
   }

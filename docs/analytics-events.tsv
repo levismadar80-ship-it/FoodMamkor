@@ -30,6 +30,7 @@ map_pin_opened	a business pin was opened on the map (phone or desktop)
 order_again_clicked	«order again» was clicked on an order's status page
 order_change_confirmed	a customer confirmed changing her own order (the order is cancelled and its lines reopen the business menu; line count only)
 order_form_opened	a buyer opened the order form on a business page (no business, no products, never the owner's preview)
+order_shabbat_reminder_added	a weekly calendar entry to order for Shabbat was downloaded from an order's status page (the weekday only, Sunday = 0; never the business) (MEH-4871)
 order_weekly_shown	the order form showed «order this again every week», once per open form; only a signed-in buyer gets it
 order_weekly_ticked	a buyer ticked «order this again every week» (each tick; a tick is not yet a sent order)
 order_date_filter	the order-date filter was used on the business list
@@ -42,6 +43,7 @@ owner_assistant_open	the dashboard assistant was opened
 owner_assistant_photo	a business owner sent photos to the dashboard assistant
 owner_assistant_saved	a business owner saved what the dashboard assistant suggested
 owner_assistant_unanswered	the dashboard assistant could not answer (with the topic)
+owner_search_no_result	a search in the dashboard found nothing (only the dashboard screen, never what was typed; once per opening)
 personal_match_apply	a visitor set their personal preferences (only that they were set; the answers stay on the device)
 personal_match_clear	a visitor cleared their personal preferences
 presence_check_started	the online-presence check was started (which kinds of places were picked, no business details)

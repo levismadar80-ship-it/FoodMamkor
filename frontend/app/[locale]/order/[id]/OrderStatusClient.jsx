@@ -49,7 +49,8 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
-import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, thankBusiness, tokenFromHash } from "@/lib/buyer-order";
+import { hoursText } from "@/lib/order-late";  // MEH-4035
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -66,8 +67,10 @@ const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
+import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
+import PunchCard from "@/components/public/PunchCard";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
 import OrderAccountOffer from "./OrderAccountOffer";  // MEH-4005
 import OrderProgress from "./OrderProgress";  // MEH-4119
@@ -75,6 +78,7 @@ import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
+import OrderThanks from "./OrderThanks";  // MEH-4867
 import OrderSentTo from "./OrderSentTo";  // MEH-4859
 
 const Skeleton = /** @type {any} */ (SkeletonList);
@@ -105,6 +109,18 @@ function WhenLine({ start, end, kind, address, where, open = false }) {
   if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
   if (kind === "when_pickup") return <p data-testid="order-when">{t("when_pickup_no_address", values)}</p>;
   return <p data-testid="order-when">{t("when_delivery", values)}</p>;
+}
+
+/** MEH-4035: the business gave a later hour. Only until the order is ready. @param {{ order: any }} props */
+function LateNote({ order }) {
+  const t = useTranslations("order_status");
+  if (!order.late_from || order.status !== "confirmed") return null;
+  return (
+    <div className="rounded-md bg-warning-50 p-3 text-warning-800" role="status" data-testid="order-late">
+      <p className="font-semibold">{t("late", { now: hoursText(handoverOf(order)), was: hoursText(order.late_from) })}</p>
+      <p>{t("late_help")}</p>
+    </div>
+  );
 }
 
 /** @param {{ order: any }} props */
@@ -138,6 +154,8 @@ function Lines({ order }) {
           <span className="min-w-0">
             {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+            {/* MEH-4866: once handed, how to keep it, in the business's own words. */}
+            {line.storage_info && <span className="block text-xs text-fg-muted whitespace-pre-line break-words" data-testid="order-line-storage">{t("line_storage", { text: isolate(line.storage_info) })}</span>}
           </span>
         </li>
       ))}
@@ -265,7 +283,7 @@ function ChangeDialog({ order, onlyStop, onConfirm, onClose, busy, error }) {
     <Dialog labelledBy={id} size="sm" onClose={onClose} testId={id} dismissible={!busy}>
       <div className="space-y-4">
         <Heading level={2} size={4} id={id}>{t(onlyStop ? "change_repeat_failed_title" : "change_confirm")}</Heading>
-        {!onlyStop && <p className="text-sm text-fg-muted">{t("change_body", { business_name: isolate(order.producer_name) })}</p>}
+        {!onlyStop && <p className="text-sm text-fg-muted">{t("change_body")}</p>}
         {!onlyStop && order.repeat === "active" && <OrderChangeScope scope={scope} disabled={busy} onPick={setScope} />}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
@@ -303,6 +321,11 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
   const router = useRouter();
   const view = statusView(order);
   const canReview = order.status === "handed" && Boolean(order.review_url);
+  const reviewButton = canReview ? (
+    <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
+      {t("write_review")}
+    </Button>
+  ) : null;
   const [state, setState] = useState(
     /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
   );
@@ -337,7 +360,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
   const confirmChange = async (/** @type {import("./OrderChangeScope").ChangeScope} */ scope) => {
     // A second tap while the cancel runs must not reach the clear below.
     if (inFlight.current) return;
-    if (!stashOrderAgain(order.producer_id, order.items, "change")) {
+    if (!stashOrderAgain(order.producer_id, order.items, "change", false, Boolean(order.gift_recipient_name))) {
       setState({ changing: true, error: t("change_no_storage") });
       return;
     }
@@ -384,7 +407,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
             {t(view.headline)}
           </SectionHeading>
           {order.producer_name && (
-            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{isolate(order.producer_name)}</p>
+            <p className="text-sm text-fg-muted truncate own-direction" data-testid="order-business-name">{order.producer_name}</p>
           )}
         </div>
       </div>
@@ -403,24 +426,29 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
         <p className="text-text"><RefundNote name={order.producer_name} testId="order-refund-note" /></p>
       )}
       {/* MEH-3620: the business's verified-review link, sent only once handed.
-          MEH-4467: right under the status, not below the business and the seller. */}
-      {(canReview || canOrderAgain(order)) && (
+          MEH-4467: right under the status, not below the business and the seller.
+          MEH-4867: beside the thank-you while she can still send one. */}
+      {order.punch_card && <PunchCard name={order.producer_name} card={order.punch_card} />}
+      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} review={reviewButton} onThank={() => run(thankBusiness)} />
+      {((reviewButton && !order.can_thank) || canOrderAgain(order)) && (
         <ActionRow data-testid="order-next">
-          {canReview && (
-            <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
-              {t("write_review")}
-            </Button>
-          )}
+          {!order.can_thank && reviewButton}
           {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
         </ActionRow>
       )}
+      {order.gift_recipient_name && <p className="text-text" data-testid="order-gift-for">{t("gift.for", { name: isolate(order.gift_recipient_name) })}</p>}
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
       {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{t("proposal_pending")}</p>}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
+      <LateNote order={order} />
       {view.when && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
+      )}
+      {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
+      {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
+        <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
       )}
       {/* Under the agreed time it explains: «אושרה» is not «מוכנה», and a business may skip «מוכנה». */}
       {order.fulfilment === "pickup" && (order.status === "confirmed" || (order.status === "ready" && order.cant_come)) && (
@@ -449,6 +477,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </Card>
       )}
+      {/* MEH-3593: after the code, in the order she does it: says the code, then checks the bag. */}
+      {view.check && <p className="text-fg-muted" data-testid="order-check">{t(view.check)}</p>}
       {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}
       <OrderPickupDay order={order} />
       {view.proposal && (
@@ -480,13 +510,16 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
         </div>
       )}
+      {/* MEH-4871: next week's order, so after everything about this one: its
+          lines, its sum and its business. */}
+      <OrderShabbatReminder order={order} />
       {/* MEH-4118: the business first, then us — closed until she asks. */}
       <OrderProblemHelp
         producerId={order.producer_id}
         customerName={order.customer_name}
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
-      {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {state.error && !state.asking && !state.changing && !order.can_thank && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
       {/* Alone, the cancel keeps its own width: it is not the main action. */}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (

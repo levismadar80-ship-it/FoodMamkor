@@ -50,13 +50,35 @@ _ORGANIZER = api_error_detail(
 )
 
 
-def _posting_producer(db: Session, user: User) -> Producer:
+def posting_producer(db: Session, user: User) -> Producer:
     if not user.producer_id:
         raise HTTPException(status_code=403, detail=_NO_BUSINESS)
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if producer is None:
         raise HTTPException(status_code=403, detail=_NO_BUSINESS)
     return producer
+
+
+def updates_business(db: Session, user: User) -> Producer:
+    """T10 (docs/business-types.md): an event organizer has no business page to
+    post on; the dashboard hides the card, and the server agrees."""
+    producer = posting_producer(db, user)
+    if producer.kind == "organizer":
+        raise HTTPException(status_code=403, detail=_ORGANIZER)
+    return producer
+
+
+def own_post(
+    db: Session, producer: Producer, post_id: UUID, *, lock: bool = False
+) -> ProducerPost:
+    query = db.query(ProducerPost).filter(ProducerPost.id == post_id)
+    if lock:
+        query = query.populate_existing().with_for_update()
+    post = query.first()
+    # IDOR: another business's post answers exactly like a missing one.
+    if post is None or post.producer_id != producer.id:
+        raise HTTPException(status_code=404, detail=_NOT_FOUND)
+    return post
 
 
 @router.get("/producers/me/posts", response_model=list[ProducerPostOut])
@@ -66,7 +88,7 @@ def list_my_posts(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[ProducerPost]:
-    producer = _posting_producer(db, user)
+    producer = posting_producer(db, user)
     return list(live_posts_query(db, producer.id))
 
 
@@ -79,16 +101,23 @@ def create_my_post(
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> ProducerPost:
-    producer = _posting_producer(db, user)
-    # T10 (docs/business-types.md): an event organizer has no business page to
-    # post on; the dashboard hides the card, and the server agrees.
-    if producer.kind == "organizer":
-        raise HTTPException(status_code=403, detail=_ORGANIZER)
+    producer = updates_business(db, user)
     # MEH-3022: the cap before the AI call, so a full business spends nothing.
     enforce_cap(live_post_count(db, producer.id), "posts")
     # MEH-3247, strict (MEH-4254): the photo is exactly her own upload to our
     # cloud. A link to another host could change after it is shown.
     assert_own_upload(user, data.image_url)
+    verdict = check_post_text(background_tasks, producer, user, data)
+    return add_post(db, producer, data, verdict, background_tasks)
+
+
+def check_post_text(
+    background_tasks: BackgroundTasks,
+    producer: Producer,
+    user: User,
+    data: ProducerPostCreate,
+) -> str | None:
+    """The AI check of a new update; its verdict goes to `add_post`."""
     # MEH-4184 contract, before anything is written: REJECTED → 422,
     # FLAGGED → saved and one line in the admin digest, fail-open → saved.
     # Unlike other items, a business not approved yet is checked too: its
@@ -96,11 +125,24 @@ def create_my_post(
     fields, surface, label = moderation.ITEM_CHECKS["post"]
     texts = moderation.changed_texts(None, {"body": data.body}, fields)
     verdict = moderation.check_or_reject(texts, surface)
-    public = producer.status == "approved"
-    if verdict == "FLAGGED" and public:
+    # MEH-4900: also before the page is up, when nothing else shows her this.
+    if verdict == "FLAGGED":
         moderation.fire_content_edit(
             background_tasks, producer, [label], True, _test_cause(producer, user)
         )
+    return verdict
+
+
+def add_post(
+    db: Session,
+    producer: Producer,
+    data: ProducerPostCreate,
+    verdict: str | None,
+    background_tasks: BackgroundTasks,
+) -> ProducerPost:
+    """Save an update whose text was already checked, and queue the alert to
+    the people who saved the business. The owner's AI tools save through here
+    too (services/mcp_owner_page_content.py)."""
     # The cap again under a row lock, so two parallel posts cannot both pass
     # it. Taken after the AI call, so the lock is not held while it runs.
     db.query(Producer).filter(Producer.id == producer.id).with_for_update().first()
@@ -119,7 +161,7 @@ def create_my_post(
     db.refresh(post)
     # A borderline post waits for the admin's look before it reaches anyone's
     # phone: a sent alert cannot be taken back by a delete.
-    if public and verdict != "FLAGGED":
+    if producer.status == "approved" and verdict != "FLAGGED":
         fire_new_post_alert(background_tasks, db, producer, post)
     return post
 
@@ -132,12 +174,8 @@ def delete_my_post(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = _posting_producer(db, user)
-    post = db.query(ProducerPost).filter(ProducerPost.id == post_id).first()
-    # IDOR: another business's post answers exactly like a missing one.
-    if post is None or post.producer_id != producer.id:
-        raise HTTPException(status_code=404, detail=_NOT_FOUND)
-    db.delete(post)
+    producer = posting_producer(db, user)
+    db.delete(own_post(db, producer, post_id))
     db.commit()
     return {"detail": "deleted"}
 

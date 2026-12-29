@@ -55,8 +55,9 @@ beforeEach(() => vi.clearAllMocks());
 
 const show = async (over) => {
   state.gb = { ...BASE, ...over };
-  render(<GroupBuyDetailClient id="gb-1" />);
+  const { unmount } = render(<GroupBuyDetailClient id="gb-1" />);
   await screen.findByText("קבוצת רכישה לדוגמה", { selector: "h1" });
+  return unmount;
 };
 
 describe("MEH-4802: people who joined off the site", () => {
@@ -96,6 +97,24 @@ describe("join form: units left and line total", () => {
     expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(screen.getByTestId("group-buy-waitlist-join")).toBeTruthy();
   });
+
+  it("units run out under a people cap with room: no «places left» beside «full»", async () => {
+    const close = await show({ max_units: 6, units_left: 1, max_participants: 20 });
+    expect(screen.getByTestId("group-buy-spots-left")).toBeTruthy(); // control: it is shown while there is room
+    close();
+    await show({ max_units: 6, units_left: 0, max_participants: 20 });
+    expect(text("group-buy-full")).toBe("full");
+    expect(screen.queryByTestId("group-buy-spots-left")).toBeNull();
+  });
+
+  it.each([
+    ["open", {}, true],
+    ["sold out", { max_units: 6, units_left: 0 }, false],
+    ["the business stopped joins", { joins_closed: true }, false],
+  ])("the price for a large order, group %s", async (_name, over, shown) => {
+    await show({ bulk_min_units: 10, bulk_price_per_unit: 9, ...over });
+    expect(Boolean(screen.queryByTestId("group-buy-bulk-offer"))).toBe(shown);
+  });
 });
 
 describe("waitlist (full group)", () => {
@@ -112,6 +131,9 @@ describe("waitlist (full group)", () => {
     expect(text("group-buy-waitlisted")).toBe("waitlisted");
     expect(screen.queryByTestId("group-buy-waitlist-join")).toBeNull();
     fireEvent.click(screen.getByText("waitlist_leave"));
+    // Leaving gives up the place in line, so it asks first (MEH-3135).
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByTestId("ask-first-confirm"));
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/group-buys/gb-1/waitlist"));
   });
 });
@@ -144,6 +166,18 @@ describe("participant", () => {
     fireEvent.change(input, { target: { value: "4" } });
     fireEvent.click(save);
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: 4 }));
+  });
+
+  it("a quantity that cannot be read is not saved as 1", async () => {
+    await show({ ...member, max_units: 10, units_left: 3 });
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "" } });
+    Object.defineProperty(input, "validity", { value: { badInput: true } });
+    input.reportValidity = vi.fn();
+    vi.mocked(api.patch).mockClear();
+    fireEvent.click(screen.getByTestId("group-buy-qty-save"));
+    expect(input.reportValidity).toHaveBeenCalledOnce();
+    expect(api.patch).not.toHaveBeenCalled();
   });
 
   it("funded: the «ביטול» section names the last-day rule", async () => {
@@ -229,10 +263,16 @@ describe("owner settings", () => {
     fireEvent.click(screen.getByTestId("group-buy-joins-switch"));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { joins_open: false }));
     unmount();
-    render(<GroupBuyOwnerSettings gb={{ ...gb, joins_closed: true }} onSaved={vi.fn()} />);
+    render(<GroupBuyOwnerSettings gb={{ ...gb, status: "funded", joins_closed: true }} onSaved={vi.fn()} />);
+    // A funded group stays under its own public tab, so the note doesn't say it left the lists.
     expect(text("group-buy-joins-closed-owner")).toBe("closed_note");
     fireEvent.click(screen.getByTestId("group-buy-settings-toggle"));
     expect(screen.getByTestId("group-buy-joins-switch").textContent).toBe("reopen");
+  });
+
+  it("an open group closed to joins: the note says it left the lists", () => {
+    render(<GroupBuyOwnerSettings gb={{ ...gb, status: "open", joins_closed: true }} onSaved={vi.fn()} />);
+    expect(text("group-buy-joins-closed-owner")).toBe("closed_note_unlisted");
   });
 
   // MEH-3597 (Sapir 21/11): the pickup time changes here too.

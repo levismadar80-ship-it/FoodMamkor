@@ -151,9 +151,8 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     וגיטהאב ואת גוגל»):** a test that fails, the cause, the fix, the search for
     the same shape everywhere, then a guard so it cannot be written again.
     Prefer a lint rule or a type over a sentence in a rule file. The PR reports
-    found, fixed and left, and what the guard cannot see; it never says «there
-    are no more». [Sources and
-    precedent](../../docs/rules-notes/code-change.md).
+    found, fixed and left, and what the guard cannot see, never «there are no
+    more». [Sources](../../docs/rules-notes/code-change.md).
 
     **The same failure a second time means the first fix was a plaster:** the
     second PR changes what allowed it (a default, a type, a generated file)
@@ -165,5 +164,22 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     message lost, or a release rolled back or hotfixed. Its actions are sorted
     into Mitigate, Repair, Prevent and Detect, each with an owner and a card or PR.
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
-    and blocks from 30/12. It reads the lines; whether the cause is the real one
-    and the search wide enough, the rule-5a reviewer reads.
+    and blocks from 30/12. It reads the lines; the rule-5a reviewer judges the
+    cause and the search.
+
+---
+
+51. **Changed code is simplified before each commit (Sapir 26/12/2026).** Run the
+    `simplify` skill on the changed files, except in a commit of docs or tests
+    only. It changes no behaviour. Claude Code asks for it by itself because the
+    skill sits in the repo (code.claude.com/docs/en/skills, «Run your checks
+    before each commit»); no check here proves that it ran.
+
+52. **A change to orders, prices or stock is tested with what it touches,
+    and every review finding ends in a fix, a card or a reason.**
+    - Such a diff gets a test that runs it with each place that reads the same
+      value (cart, order sheet, dashboard, emails, MCP quote, repeat orders,
+      rescue bags, group buys); the rule-5a reviewer names it.
+    - A review or audit finding is fixed in the PR, gets a Linear card (full:
+      a GitHub issue labelled `needs-card`), a row in `docs/TECH_DEBT.md`, or
+      its reason in the PR body.

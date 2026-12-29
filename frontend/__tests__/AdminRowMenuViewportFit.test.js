@@ -22,8 +22,8 @@
  * implementation, 7 pass. Both runs are pasted in the PR body.
  */
 
-import { describe, it, expect } from "vitest";
-import { clamp, computeMenuTop, MENU_GAP_PX, MENU_PAD_PX } from "@/lib/panel-position";
+import { afterEach, describe, it, expect } from "vitest";
+import { clamp, clearBand, computeMenuTop, MENU_GAP_PX, MENU_PAD_PX } from "@/lib/panel-position";
 
 const VH = 812;
 const PANEL = 154;
@@ -78,5 +78,47 @@ describe("clamp — the shared primitive Popover already owned", () => {
     // max < min — without the floor this would return the smaller of the two
     // and place the panel ABOVE the top edge.
     expect(clamp(8, 100, -50)).toBe(8);
+  });
+});
+
+// MEH-4821: the menu fitted the window and still opened under the cookie notice.
+describe("clearBand — the screen between the pinned bars", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  const bar = (className, position, top, bottom) => {
+    const el = document.createElement("div");
+    el.className = className;
+    el.style.position = position;
+    el.getBoundingClientRect = () => ({ top, bottom, height: bottom - top });
+    document.body.append(el);
+  };
+  const H = window.innerHeight;
+
+  it("is the whole screen when no bar is up", () => {
+    expect(clearBand()).toEqual({ top: 0, bottom: H });
+  });
+
+  it("runs from the header to the higher of the notice and the navigation", () => {
+    bar("z-header", "sticky", 0, 56);
+    bar("z-bottom-nav", "fixed", H - 56, H);
+    bar("z-cookie-banner", "fixed", H - 125, H - 64);
+    expect(clearBand()).toEqual({ top: 56, bottom: H - 125 });
+  });
+
+  it("skips a bar that is not drawn, one scrolled away, and one not stuck yet", () => {
+    bar("z-bottom-nav", "fixed", 0, 0);
+    bar("z-header", "sticky", -60, -4);
+    bar("z-header", "sticky", 300, 356);
+    expect(clearBand()).toEqual({ top: 0, bottom: H });
+  });
+
+  it("flips a menu that would reach under the notice, and never up under the header", () => {
+    // Below fits the 812 window (700 + 4 + 90 = 794) but not above a notice at 740.
+    const low = { top: 656, bottom: 700 };
+    expect(computeMenuTop(low, 90, VH)).toBe(704);
+    expect(computeMenuTop(low, 90, 740, MENU_GAP_PX, MENU_PAD_PX, 56)).toBe(656 - MENU_GAP_PX - 90);
+    // No room on either side: held between the bars.
+    const top = computeMenuTop({ top: 100, bottom: 144 }, 90, 220, MENU_GAP_PX, MENU_PAD_PX, 56);
+    expect(top).toBe(220 - 90 - MENU_PAD_PX);
   });
 });

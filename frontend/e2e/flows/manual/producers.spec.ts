@@ -4,16 +4,9 @@ import { detailPath } from "../_producer-fixture";
 import { createTranslator } from "next-intl";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
-// The four app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e
-// has no allowJs, so each import is TS7016 — the same shape as
-// e2e/flows/33-admin-producers-tab.spec.ts:56. Suppressed per line, not globally.
-// @ts-expect-error TS7016 — generated zod module, no .d.ts
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { allBadges } from "../../../lib/badges.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
-// @ts-expect-error TS7016 — JS lib, no .d.ts
 import { GATED_DIET_KEYS } from "../../../lib/producer-filters.js";
 import { heAxisCopy } from "../_axis-label";
 
@@ -75,7 +68,7 @@ import { heAxisCopy } from "../_axis-label";
  *           `producer-card`, `badge-overflow`, `badge-overflow-popover` (+
  *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window` (+
  *           `-closed`),
- *           `card-rating`, `location-line`, `producers-filters-button`,
+ *           `card-rating`, `location-line`, `header-filters-button`,
  *           `chip-<key>`, `active-search-chip`. Added under this chunk
  *           (attribute-only, ProducersClient.jsx): `producers-search-form`,
  *           `producers-category-row`, `producers-category-label`,
@@ -413,7 +406,7 @@ async function gotoProducers(page: Page, path: string): Promise<void> {
 }
 
 function listingFilters(page: Page): Locator {
-  return page.locator(':is([data-testid="header-discovery-filters"],[data-testid="producers-filters-button"]):visible');
+  return page.locator(':is([data-testid="header-discovery-filters"],[data-testid="header-filters-button"]):visible');
 }
 
 function headerSearch(page: Page): Locator {
@@ -532,8 +525,8 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     // refinements row above the list, as Airbnb and Etsy split them.
     const toolbar = scope(page).getByTestId("producers-results-toolbar");
     await expect(toolbar).toHaveCount(1);
-    // 15/12: a chosen category heads the count («בשר ודגים · N בתי עסק»).
-    await expect(toolbar.getByTestId("producers-results-counter")).toContainText(
+    // 26/12: the count alone; the category is named by its lit chip and its tag.
+    await expect(toolbar.getByTestId("producers-results-counter")).toHaveText(
       icu(P_HE.discovery.result_count, PRODUCERS.length),
     );
     await expect(toolbar.getByTestId("producers-clear-all")).toHaveCount(0);
@@ -645,7 +638,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await gotoFiltered(page, `/producers?city=${encodeURIComponent(city)}&vegetarian=1`);
     // One city control at every width (MEH-3080): the bar's on desktop, the
     // header's on a phone.
-    const control = page.getByTestId(info.project.name === "desktop" ? "producers-bar-location" : "header-discovery-location").filter({ visible: true });
+    const control = page.getByTestId(info.project.name === "desktop" ? "header-bar-location" : "header-discovery-location").filter({ visible: true });
     await expect(control).toContainText(city);
     const line = scope(page).getByTestId("producers-active-refinements");
     // Control: the line IS rendered with its other removable tag, so a zero

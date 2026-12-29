@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
-import { SCANNED, type ScanEntry } from "../axe-routes";
+import { pagesOf, type ScanEntry } from "../axe-routes";
 import {
   GUEST_PAGES,
   SIGNED_IN_ROLES,
@@ -48,6 +48,7 @@ const CHROME: Record<string, string[]> = {
   "/api/users/me/orders/any": [],
   "/api/producers/me/order-settings": ["/producer/dashboard/orders"],
   "/api/admin/dashboard": ["/admin"],
+  "/api/rescue/offers": ["/rescue"], // the menu shows the rescue row when there is an offer
 };
 const isChrome = (read: string, route: string) => read in CHROME && !CHROME[read].includes(route);
 
@@ -58,8 +59,18 @@ const EXTRA = "a side block that is left out; the page's own subject is on scree
  * here and shows no message fails, so a new read on a listed page is seen.
  */
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
-  "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
-  "/producers": [[/^\/api\/categories$/, FROM_SERVER]],
+  "/dev/viewport-home": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
+  "/": [
+    [/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER],
+    // The home grid has the same «סינון» panel; same decision as /producers below.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
+  "/producers": [
+    [/^\/api\/categories$/, FROM_SERVER],
+    // Sapir, 27/12/2026, by delegating the decision («תחקור מה כדאי לעשות מאשרת מה שתחליט»): the «סינון»
+    // numbers are left out when their read fails; every choice stays (lib/use-facet-counts.js). The list read itself still has to say it.
+    [/^\/api\/producers\?facets$/, "the «סינון» numbers only; every choice stays and the panel asks again when opened (MEH-4239)"],
+  ],
   "/producer/[id]": [
     // This address is not drawn by the server (the /[slug] page is). With one review or more the section says it failed, with a retry
     // (ReviewsSection.test.jsx «a failed read shows an error with a retry»), so this line is for a business whose own record counts none.
@@ -79,12 +90,13 @@ const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   "/group-buys/[id]": [[/^\/api\/(group-buys|producers)\/[^/]+$/, FROM_SERVER]],
   "/register/producer": [[/^\/api\/categories$/, "read for step 3, which says it with a retry (register-categories-failed)"]],
   "/register/organizer": [[/^\/api\/categories$/, "an organizer picks no category"]],
+  "/order/[id]": [[/^\/api\/producers\/[^/]+$/, "the business's own link and contact button are left out; the order is on screen (OrderBusinessLinks)"]],
   "/producer/dashboard/edit": [[/^\/api\//, "each card reads for itself and says so when it is opened"]],
   "/producer/dashboard/events/new": [[/^\/api\/producers\/me\/locations$/, "the saved places are a convenience; the city and address fields stay (EventPlaceField)"]],
 };
 
 /** What the site says when something did not load. */
-const SAYS_FAILED = /לא הצלחנו|לא הצליח|שגיאה ב|נכשל|השתבש|לא זמין/;
+const SAYS_FAILED = /לא הצלחנו|לא הצליח|שגיאה ב|נכשל|השתבש|משהו נתקע|לא זמין/;
 /**
  * A short line that says there is nothing. Not a question («אין עדיין
  * חשבון?»), not a sentence of a guide, and not «אין הטבה פעילה», a choice in
@@ -108,9 +120,10 @@ async function breakReads(page: Page, how: "failed" | "slow"): Promise<Reads> {
     },
   };
   await page.route("**/api/**", async (route) => {
-    const { pathname } = new URL(route.request().url());
+    const { pathname, searchParams } = new URL(route.request().url());
     if (route.request().method() !== "GET" || SESSION.test(pathname)) return route.fallback();
-    reads.seen.push(pathname);
+    // The «סינון» numbers are their own read of the list address; mark it so it can be told apart.
+    reads.seen.push(searchParams.get("facets") === "true" ? `${pathname}?facets` : pathname);
     if (how === "failed") {
       return route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }); // backend/app/middleware.py
     }
@@ -219,7 +232,7 @@ const CHECKS = [
 for (const { name, expectOn } of CHECKS) {
   test.describe(`${name}, public pages`, () => {
     for (const entry of GUEST_PAGES) {
-      test(entry.route, async ({ page }) => {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         await expectOn(page, entry);
       });
     }
@@ -232,8 +245,8 @@ for (const { name, expectOn } of CHECKS) {
       test.skip(reason !== null, reason ?? "");
       test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
-      for (const entry of SCANNED[role]) {
-        test(entry.route, async ({ page }) => {
+      for (const entry of pagesOf(role)) {
+        test(entry.route, entry.details ?? {}, async ({ page }) => {
           await expectOn(page, entry);
           expect(new URL(page.url()).pathname, "still signed in").not.toMatch(/\/login$/);
           await keepRefreshedSession(page, role);

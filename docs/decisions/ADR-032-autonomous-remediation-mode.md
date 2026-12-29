@@ -142,3 +142,10 @@ superseded by this ADR or retained with a staleness guard is an open decision
   because it is the number this decision was wrongly cited as
 - **MEH-1030** — the same class: a registry that stops matching and disables
   itself with no error
+
+## Amendment 2026-12-26: which RED items get the reviewer
+
+Sapir, 25/12/2026: a model review only for money, sign-in, privacy and data
+(testing.md «Rule 5a»). §2.5 holds for a RED item of those kinds; another RED
+item stops before merge only on the automatic checks and §2's proof. The ADR-016
+tiers do not change. Approved 26/12, cmsg_012An1cYf6zVpChkmTfa5HWa1mQra2Pw9YK3VwNK7uRLvL.

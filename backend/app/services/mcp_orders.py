@@ -45,7 +45,7 @@ from app.services.product_order_guards import (
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_quote import quote_order
-from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.clock import ISRAEL_TZ, israel_iso, utc_now
 from app.utils.weekdays import days_of
 
 # A week of slots is what the order sheet offers at a glance; the agent asks
@@ -188,12 +188,24 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
         "price_is_estimate": product["price_is_estimate"],
         "in_stock": product["in_stock"],
         "lead_days": product["lead_days"],
+        "sold_from": israel_iso(product.get("available_from")),
+        "sold_until": israel_iso(product.get("available_until")),
+        "min_order_qty": product.get("min_order_qty"),
+        "order_qty_step": product.get("order_qty_step"),
+        "goes_with": [str(i) for i in product.get("pairs_with") or []],
         # MEH-4572 chunk D: a slot must start inside them (Israel time).
         "serve_hours": product.get("serve_hours"),
         # MEH-4620: the facts send_order refuses on, so she picks right first.
         "made_on_days": _day_names(product.get("available_weekdays")),
         "contains_alcohol": bool(product.get("contains_alcohol")),
     }
+    if product.get("sale"):  # price_ils is already the sale price
+        out["instead_of_ils"] = _ils(product["sale"]["regular_agorot"])
+    if product.get("multi_buy"):  # «3 ב-100»: quote_order and send_order apply it
+        deal = product["multi_buy"]
+        out["deal"] = {"qty": deal["qty"], "price_ils": _ils(deal["price_agorot"])}
+    if product.get("qty_discounts"):  # percent off every unit from min_qty up
+        out["quantity_discounts"] = product["qty_discounts"]
     if product.get("option_groups"):
         out["option_groups"] = [_menu_group(g) for g in product["option_groups"]]
     if product["variants"]:
@@ -204,6 +216,12 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
                 "price_ils": _ils(v["price_agorot"]),
                 "price_is_estimate": v["price_is_estimate"],
                 "in_stock": v["in_stock"],
+                # A percent off every size: each one's regular price.
+                **(
+                    {"instead_of_ils": _ils(v["regular_agorot"])}
+                    if v.get("regular_agorot") is not None
+                    else {}
+                ),
             }
             for v in product["variants"]
         ]
@@ -319,8 +337,6 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         # The order sheet tells the buyer the same before she sends.
         "approval": _APPROVAL_AUTO if menu["auto_confirm"] else _APPROVAL_BY_HAND,
         "auto_confirm": menu["auto_confirm"],
-        # Shown to the buyer before ordering, as on the order sheet (§14ג).
-        "business_id_number": menu["business_id_number"],
         "min_order_ils": _ils(menu["min_order_agorot"]),
         "cancel_cutoff_hours": menu["cancel_cutoff_hours"],
         # MEH-4620: a day business («השעה בתיאום»): a slot is a whole day and
@@ -441,6 +457,8 @@ def quote_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     return {
         "business": producer.name,
         "goods_ils": _ils(out.subtotal_agorot),
+        # «3 ב-100»: why goods_ils is below menu price × quantity.
+        "deal_saving_ils": _ils(out.deal_saving_agorot),
         "delivery_fee_ils": _ils(out.delivery_fee_agorot),
         "total_ils": _ils(out.total_agorot),
         "total_is_estimate": out.has_estimate,

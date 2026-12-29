@@ -18,10 +18,8 @@ History:  MEH-3962 (creation, 09/12/2026).
 
 from typing import Any
 
-from app.models.product_orders import WEIGHED_PRICE_UNITS, ProductOrder
-
-# A cancelled, refused, lapsed or not-collected order earned nothing to keep.
-_NO_SALE = ("declined", "cancelled", "expired", "no_show")
+from app.models.product_orders import NOT_A_SALE, WEIGHED_PRICE_UNITS, ProductOrder
+from app.services import product_multi_buy  # «3 ב-100»: the one line sum
 
 
 def line_cost(product: Any, variant: Any) -> dict[str, int | None]:
@@ -53,13 +51,13 @@ def _line_costs(order: ProductOrder) -> tuple[int, int] | None:
 
 
 def _lines_total(order: ProductOrder) -> int:
-    return sum(int(line.unit_price_agorot) * int(line.qty) for line in order.items)
+    return product_multi_buy.lines_total_agorot(order.items)
 
 
 def order_margin(order: ProductOrder) -> dict[str, int] | None:
     """{materials_agorot, labour_agorot, left_agorot} for the goods of the
     order, or None when the figure would be a guess."""
-    if order.status in _NO_SALE or not order.items:
+    if order.status in NOT_A_SALE or not order.items:
         return None
     has_estimate = any(line.price_is_estimate for line in order.items)
     if has_estimate and order.final_total_agorot is None:

@@ -39,6 +39,7 @@
 import { expect } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
+import { readList } from "./_list-read";
 
 export type FeedProducer = {
   id: string;
@@ -95,7 +96,7 @@ export async function pickProducer(
   requirement: { label: string; matches: (p: FeedProducer) => boolean },
   { feedQuery = "/api/producers" }: { feedQuery?: string } = {},
 ): Promise<FeedProducer> {
-  const res = await request.get(feedQuery);
+  const res = await readList(request, feedQuery);
   if (!res.ok()) {
     throw new Error(
       `GET /producers returned ${res.status()} — the E2E backend is unreachable or erroring. ` +

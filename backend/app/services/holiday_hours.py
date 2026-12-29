@@ -36,12 +36,12 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import HolidayHoursReminder, Producer
 from app.schemas.schemas import _special_hours_validator
-from app.services.business_owner import verified_owner
+from app.services.business_owner import link_still_hers, verified_owner
 from app.services import owner_email_prefs as prefs
 from app.services.email import send_email
 
 # REUSES: services/page_freshness.py _owner — the earliest verified owner.
-from app.services.producer_link_token import make_producer_token, read_producer_token
+from app.services.producer_link_token import make_producer_token, read_producer_link
 from app.services.hebrew_calendar import (
     NISAN,
     SIVAN,
@@ -277,13 +277,13 @@ def refresh_as_usual(producer: Any) -> None:
 
 def apply_choice(
     db: Session, producer: Any, choice: str, today: date | None = None
-) -> int:
+) -> list[str]:
     """Fill every missing day of the open season: «as_usual» copies the
     weekday's weekly ranges and marks the date `as_usual` (the page says
     «שעות רגילות בחג»), «closed» writes the CLOSED marker. Dates already set
     are never touched; the owner's past dates (up to 30 days back, which
     readers already ignore) are dropped, because the validator refuses
-    them. Returns how many dates were written; 0 when nothing is missing.
+    them. Returns the dates written (YYYY-MM-DD); empty when nothing is missing.
     Raises SeasonClosed outside a season, and ValueError when the result
     does not validate (the 60-date cap, or a stored entry that no longer
     passes); the routes answer those 404 and 409. Commits."""
@@ -295,7 +295,7 @@ def apply_choice(
         raise SeasonClosed()
     days = missing_days(producer, season, today)
     if not days:
-        return 0
+        return []
     special = dict(producer.special_hours or {})
     # Past dates are dropped first: the validator refuses a date older than
     # 30 days, and readers ignore past dates anyway.
@@ -310,7 +310,7 @@ def apply_choice(
             }
     producer.special_hours = _special_hours_validator(special)
     db.commit()
-    return len(days)
+    return [h.day.isoformat() for h in days]
 
 
 # ---------------------------------------------------------------------------
@@ -318,13 +318,26 @@ def apply_choice(
 # ---------------------------------------------------------------------------
 
 
-def create_holiday_token(producer_id: UUID, now: datetime | None = None) -> str:
-    return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now)
+def create_holiday_token(
+    producer_id: UUID, now: datetime | None = None, owner_id: UUID | None = None
+) -> str:
+    return make_producer_token(
+        producer_id, LINK_SCOPE, LINK_TTL, now, owner_id=owner_id
+    )
 
 
-def decode_holiday_token(token: str) -> UUID | None:
-    """The producer id, or None on ANY failure. Never raises."""
-    return read_producer_token(token, LINK_SCOPE)
+def business_for_token(db: Session, token: str) -> Any:
+    """The live business a mailed link may answer for, locked, or None. A link
+    mailed to an owner who no longer has the business is dead
+    (business_owner.link_still_hers). Links mailed before the owner was in
+    them carry none and work until they expire (LINK_TTL)."""
+    link = read_producer_link(token, LINK_SCOPE)
+    if link is None:
+        return None
+    producer = live_business(db, link[0])
+    if producer is None or not link_still_hers(db, link[0], link[1]):
+        return None
+    return producer
 
 
 def _live_clause() -> Any:
@@ -497,7 +510,7 @@ def send_holiday_hours_emails(
                 counters["already"] += 1
                 continue
             claimed = True
-            token = create_holiday_token(pid, now)
+            token = create_holiday_token(pid, now, owner.id)
             link = f"{base}{CONFIRM_PATH}?token={token}"
             subject, body = build_holiday_email(
                 season,

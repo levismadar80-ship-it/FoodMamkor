@@ -9,6 +9,7 @@ import { formatEventDate } from "@/lib/format-date";
 import { Eye, EyeSlash, Star, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
+import { PrivateName } from "@/components/PrivateScreen";
 import InfoTooltip from "@/components/InfoTooltip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
@@ -97,7 +98,7 @@ function ReviewBody({ text, rowId, t }) {
           aria-expanded={expanded}
           aria-controls={bodyId}
           data-testid="review-body-toggle"
-          className="mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? t("reviews.collapse") : t("reviews.expand")}
         </Pressable>
@@ -266,13 +267,13 @@ export default function AdminReviewsPage() {
         </span>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
         <Input inline size="md"
           placeholder={t("reviews.search_placeholder")}
           aria-label={t("reviews.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1"
+          className="flex-1 md:min-w-56"
         />
         <Select inline size="sm"
           value={starFilter}
@@ -425,6 +426,7 @@ export default function AdminReviewsPage() {
                     </td>
                     <td className="px-4 py-3" data-cell="actions" data-line="full">
                       <div className="flex flex-wrap md:flex-col items-start gap-2">
+                        <PrivateName id={`hide-${r.id}`}>{t(r.is_hidden ? "reviews.unhide_aria" : "reviews.hide_aria", { user: r.user_name || t("reviews.default_user") })}</PrivateName>
                         <Pressable
                           type="button"
                           data-toggle-for={r.id}
@@ -432,9 +434,7 @@ export default function AdminReviewsPage() {
                           aria-disabled={togglingIds.has(r.id)}
                           data-testid={r.is_hidden ? "review-unhide" : "review-hide"}
                           className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"
-                          aria-label={t(r.is_hidden ? "reviews.unhide_aria" : "reviews.hide_aria", {
-                            user: r.user_name || t("reviews.default_user"),
-                          })}
+                          aria-labelledby={`hide-${r.id}`}
                         >
                           {r.is_hidden ? <Eye size={14} /> : <EyeSlash size={14} />}
                           {t(r.is_hidden ? "reviews.unhide" : "reviews.hide")}
@@ -451,12 +451,13 @@ export default function AdminReviewsPage() {
                             {t("reviews.keep_hidden")}
                           </Pressable>
                         )}
+                        <PrivateName id={`delete-${r.id}`}>{t("reviews.delete_aria", { user: r.user_name || t("reviews.default_user") })}</PrivateName>
                         <Pressable
                           type="button"
                           onClick={() => handleDelete(r)}
                           disabled={deletingId === r.id}
                           className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-400/40 min-h-touch md:min-h-8"
-                          aria-label={t("reviews.delete_aria", { user: r.user_name || t("reviews.default_user") })}
+                          aria-labelledby={`delete-${r.id}`}
                         >
                           <Trash size={14} />
                           {deletingId === r.id ? t("reviews.deleting") : t("reviews.delete")}

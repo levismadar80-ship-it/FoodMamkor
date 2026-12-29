@@ -85,8 +85,11 @@ export const HomeCategoryGrid = forwardRef(
               row rest at scroll 0. Without it the snap pulled the row by those
               4px, and Chrome counted a 254px jump when the HTML arrived in
               pieces (e2e/flows/64). -mx-1: the tiles keep the page's edge. */}
+          {/* md: seven columns, one per tile, so the last is never alone on a
+              second line (26/12). */}
           <div role="group" aria-label={t("producers.filters.category_label")}
-            className="relative -mx-1 flex min-w-0 snap-x snap-proximity scroll-px-1 gap-2 overflow-x-auto p-1 min-[480px]:gap-3 md:mx-0 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
+            // eslint-disable-next-line structural/card-rail-owner -- seven tiles at most, and both grids hold seven or more columns
+            className="relative -mx-1 flex min-w-0 snap-x snap-proximity scroll-px-1 gap-2 overflow-x-auto p-1 min-[480px]:gap-3 md:mx-0 [scrollbar-width:thin] md:grid md:grid-cols-7 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
             <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
@@ -115,6 +118,10 @@ export const HomeCategoryGrid = forwardRef(
  */
 function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false, onNavigate }) {
   const intent = useIntentPrefetch();
+  // The URL can be valid yet fail at the image optimizer/CDN. Reuse the
+  // category's existing no-photo glyph for that URL only; a changed photo
+  // should be tried normally, and another category must stay unaffected.
+  const [failedImages, setFailedImages] = useState(/** @type {Map<string, string|null>} */ (new Map()));
   return (
     <>
         {tiles.map((tile, idx) => {
@@ -137,7 +144,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
           };
           const body = (
             <>
-                {tile.image ? (
+                {tile.image && failedImages.get(tile.key) !== tile.image ? (
                   <span className={frame} data-testid="home-category-image-frame">
                     <Image
                       data-testid="home-category-image"
@@ -147,6 +154,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
                       sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, (min-width: 480px) 76px, 19vw"}
                       className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
                       priority={!directory && idx < 2}
+                      onError={() => setFailedImages((prior) => new Map(prior).set(tile.key, tile.image))}
                     />
                   </span>
                 ) : (

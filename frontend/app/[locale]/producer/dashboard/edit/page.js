@@ -45,6 +45,8 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, usePathname, Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { categoryLabel } from "@/lib/category-label";
+import CityName from "@/components/i18n/CityName";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
@@ -111,6 +113,7 @@ import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
+import useTextOffers from "@/hooks/useTextOffers"; // MEH-2572
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -204,6 +207,29 @@ export default function ProducerDashboardEditPage() {
   );
 }
 
+/** The business as the page shows it: places she moved since it was read.
+ * @param {any} profile @param {any[] | null} liveLocations */
+const withLiveLocations = (profile, liveLocations) => profile && { ...profile, locations: liveLocations ?? profile.locations };
+
+/**
+ * Reads the business again. Whether a card holds unsaved typing is read when
+ * the answer lands, so what she typed meanwhile is not reseeded (MEH-2572).
+ * @param {{ anyDirty: boolean, setProfile: Function, setLiveLocations: Function, setFillKey: Function }} setters
+ * @returns {(onReseed?: () => void) => Promise<void>}
+ */
+function useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey }) {
+  const dirtyNow = useRef(false);
+  useEffect(() => { dirtyNow.current = anyDirty; }, [anyDirty]);
+  return (onReseed) =>
+    api.get("/producers/me").then((r) => {
+      setProfile(r.data);
+      setLiveLocations(null);
+      if (dirtyNow.current) return;
+      onReseed?.();
+      setFillKey((/** @type {number} */ k) => k + 1);
+    }, () => {});
+}
+
 function EditPageInner() {
   const router = useRouter();
   const pathname = usePathname();
@@ -213,6 +239,7 @@ function EditPageInner() {
   const rawGroup = searchParams.get("group");
   const group = GROUP_KEYS.includes(rawGroup) ? rawGroup : null;
   const t = useTranslations("dashboard.producer");
+  const tRoot = useTranslations();
   // MEH-1116: accordion titles + one-line status summaries.
   const tAcc = useTranslations("dashboard.producer.edit_accordion");
   const tExtraHours = useTranslations("producer.extra_hours");
@@ -341,9 +368,10 @@ function EditPageInner() {
 
   // MEH-3902: the dashboard assistant saved fields — read the business again,
   // as the «ספרו לנו על העסק» panel's onSaved does below.
-  useOwnerPageUpdated(() => {
-    api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); }, () => {});
-  });
+  const reloadCards = useReloadCards({ anyDirty, setProfile, setLiveLocations, setFillKey });
+  useOwnerPageUpdated(() => { reloadCards(); });
+  // Here, above the cards' key, so the offers outlive the reseed an accept makes.
+  const textOffers = useTextOffers(withLiveLocations(profile, liveLocations), reloadCards);
 
   useEffect(() => {
     if (authLoading) return;
@@ -499,7 +527,7 @@ function EditPageInner() {
   // is empty, and a dashed pill under it read as an empty button (MEH-4467).
   // Products' first name comes from the initial payload join — the
   // live in-card CRUD only feeds the count (payload-only constraint).
-  const categoryNames = (profile.categories || []).map((c) => c.name);
+  const categoryNames = (profile.categories || []).map((c) => categoryLabel(tRoot, c));
   // MEH-1258: masked license value for the header preview/summary — bullets +
   // last 4 digits (7-10-digit Ministry-of-Health numbers stay identifiable
   // without exposing the whole value in the always-visible header).
@@ -603,6 +631,7 @@ function EditPageInner() {
     deliveryQuestion: tChips("delivery_to_my_area"),
     orderingQuestion: tChips("ordering_q"),
     paymentQuestion: tChips("payment_q"),
+    cancelQuestion: tChips("cancel_q"),
   }).items.length;
 
   // MEH-1408: hub-tile props per group — completion "{done}/{total}", the
@@ -850,6 +879,9 @@ function EditPageInner() {
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
+            textOffers={textOffers}
+            onOpenCard={jumpToCard}
+            blocked={anyDirty}
           />
         </EditAccordionCard>
 
@@ -1166,7 +1198,7 @@ function EditPageInner() {
           <EditAccordionCard
             anchorId="organizer-city"
             title={t("organizer_city.heading")}
-            summary={profile.city || ""}
+            summary={profile.city ? <CityName city={profile.city} /> : ""}
             open={openKey === "organizerCity"}
             onToggle={() => toggleKey("organizerCity")}
           >

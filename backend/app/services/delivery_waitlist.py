@@ -5,6 +5,10 @@ Purpose:  The one owner of the waitlist's two writes — adding an entry
           (POST /producers/{id}/delivery-waitlist, routers/producers.py) and
           the once-only email fan-out when a business adds a city to its
           delivery areas (PUT /producers/me → BackgroundTasks → notify_cities).
+          MEH-4467: notify_reached is the daily catch-up for every other way a
+          city is reached (the page came back to the site, an admin's edit,
+          nationwide delivery turned on); run_delivery_waitlist_catchup
+          runs it at 10:20 Israel, never on Shabbat or a festival.
 Touches:  delivery_waitlist rows; services.email.send_email (Resend, fail-open).
 Does NOT: decide whether a business is live (that is `is_business()` from
           producer_listing, composed here exactly as the favorite alerts do —
@@ -34,10 +38,15 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.data.cities import city_key, city_variants, town_key
 from app.database import end_transaction
+from app.market import MARKET
 from app.models import DeliveryWaitlistEntry, Producer, User
+from app.rate_limit import within_mailbox_budget
+from app.sentry import capture_background_exception
 from app.services.email import send_email
 from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
 from app.services.registration_emails import _button
+from app.services.listing_delivery_filters import _delivery_city_condition
+from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.producer_listing import is_business
 from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
@@ -246,6 +255,29 @@ def notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         end_transaction(db)
 
 
+def notify_reached(db: Session) -> int:
+    """MEH-4467: mail everyone still waiting whose business is on the site and
+    delivers to her town today. Returns how many (business, town) pairs were due.
+    notify_cities hears only of a town the owner adds to a live page."""
+    waiting = (
+        db.query(DeliveryWaitlistEntry.producer_id, DeliveryWaitlistEntry.city)
+        .join(Producer, Producer.id == DeliveryWaitlistEntry.producer_id)
+        .filter(DeliveryWaitlistEntry.notified_at.is_(None), is_business())
+        .distinct()
+        .all()
+    )
+    reached = [
+        (producer_id, city)
+        for producer_id, city in waiting
+        if db.query(Producer.id)
+        .filter(Producer.id == producer_id, _delivery_city_condition(city))
+        .first()
+    ]
+    for producer_id, city in reached:
+        _notify_cities(db, producer_id, [city])
+    return len(reached)
+
+
 def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     """Mail every not-yet-notified entry whose city_key is among `cities`.
 
@@ -258,9 +290,10 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     means "handed to the mailer once", not "delivered". There is no retry;
     a delivery failure is visible in Sentry, not in this table. The
     `except` below is defence for a mailer that one day raises; in that case
-    the row stays un-notified and the next add of the same city retries it.
+    the row stays un-notified and the daily catch-up retries it.
     Nothing is sent for a business that is not live (MEH-2513: every link
-    points at a page that is a 404 for the public).
+    points at a page that is a 404 for the public); notify_reached mails her
+    once the page is back.
     """
     keys = {k for c in cities for k in _stored_keys(c)}
     if not keys:
@@ -270,8 +303,8 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     )
     if producer is None:
         return
-    entries = (
-        db.query(DeliveryWaitlistEntry)
+    waiting = (
+        db.query(DeliveryWaitlistEntry.id)
         .filter(
             DeliveryWaitlistEntry.producer_id == producer_id,
             DeliveryWaitlistEntry.city_key.in_(keys),
@@ -279,7 +312,22 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         )
         .all()
     )
-    for entry in entries:
+    for (entry_id,) in waiting:
+        # MEH-4467: held until it is stamped, so the daily run and an owner's
+        # save at the same minute never mail one person twice.
+        entry = (
+            db.query(DeliveryWaitlistEntry)
+            .filter(
+                DeliveryWaitlistEntry.id == entry_id,
+                DeliveryWaitlistEntry.notified_at.is_(None),
+            )
+            .with_for_update(skip_locked=True)
+            .populate_existing()
+            .first()
+        )
+        if entry is None:
+            db.commit()
+            continue
         subject, body, html = _email_copy(
             producer.name,  # type: ignore[arg-type]
             entry.city,  # type: ignore[arg-type]
@@ -301,6 +349,7 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
             logger.warning(
                 "delivery_waitlist: send failed for entry %s: %s", entry.id, exc
             )
+            db.commit()  # lets the row go, still un-notified
             continue
         entry.notified_at = utc_now()  # type: ignore[assignment]
         db.commit()
@@ -377,9 +426,8 @@ def claim_host_confirm_send(
     an address can burn its cap with three other business/city combos, so
     the real request answers "limit_reached" for up to 24 h — the cost is a
     one-day delay on an opt-in, not data exposure, and the route's per-IP
-    limit makes it manual work; (b) the key is the normalised string, so
-    Gmail `+tag` / dot aliases count as separate addresses — the per-IP
-    limit is the backstop for that inbox-flood shape."""
+    limit makes it manual work. Spellings of one inbox (a `+tag`, Gmail dots)
+    share one budget, counted in memory beside the rows (MEH-4900)."""
     db.execute(
         text("SELECT pg_advisory_xact_lock(hashtext(:email))"),
         {"email": entry.email},
@@ -399,7 +447,55 @@ def claim_host_confirm_send(
         )
         .count()
     )
-    if sent_to_address >= HOST_CONFIRM_ADDRESS_CAP:
+    if sent_to_address >= HOST_CONFIRM_ADDRESS_CAP or not within_mailbox_budget(
+        f"{HOST_CONFIRM_ADDRESS_CAP}/day", "host-confirm", str(entry.email)
+    ):
         return "limit_reached"
     entry.host_confirm_sent_at = now  # type: ignore[assignment]
     return "send"
+
+
+# ---------- the daily catch-up (MEH-4467) ----------
+
+WAITLIST_CATCHUP_CRON = "20 10 * * *"
+WAITLIST_CATCHUP_TZ = MARKET.time_zone
+
+
+# REUSES: app/services/document_expiry_email.py — heartbeat + fresh session,
+# never raises into the scheduler thread.
+@heartbeat(
+    "delivery-waitlist-daily",
+    cron_monitor_config(WAITLIST_CATCHUP_CRON, timezone=WAITLIST_CATCHUP_TZ),
+)
+def run_delivery_waitlist_catchup() -> None:
+    from app.database import SessionLocal
+    from app.services.hebrew_calendar import is_rest_day
+    from app.utils.clock import israel_today
+
+    if is_rest_day(israel_today()):
+        return
+    db = SessionLocal()
+    try:
+        due = notify_reached(db)
+        logger.info("[DELIVERY-WAITLIST] run complete, %d due", due)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="delivery_waitlist_catchup")
+        logger.error("[DELIVERY-WAITLIST] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+def register_delivery_waitlist_catchup(scheduler: Any) -> None:
+    """MEH-4467: daily at 10:20 Israel."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    scheduler.add_job(
+        run_delivery_waitlist_catchup,
+        CronTrigger.from_crontab(WAITLIST_CATCHUP_CRON, timezone=WAITLIST_CATCHUP_TZ),
+        id="meh_4467_delivery_waitlist_daily",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3600,
+    )

@@ -193,7 +193,12 @@ def test_invalid_day_key_rejected_422(client, db):
         headers=auth_header(user),
     )
     assert resp.status_code == 422, resp.text
-    assert "funday" in resp.text
+    # The answer names the field and the keys it takes, and does not repeat what
+    # was sent (MEH-4891).
+    [error] = resp.json()["detail"]
+    assert (error["type"], error["loc"]) == ("not_in_list", ["body", "order_window"])
+    assert len(error["ctx"]["allowed"]) == 7 and "sunday" in error["ctx"]["allowed"]
+    assert "funday" not in resp.text
 
 
 def test_invalid_time_format_rejected_422(client, db):

@@ -53,7 +53,7 @@ vi.mock("@/lib/api", () => ({
   default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) },
 }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
-vi.mock("@/lib/constants", () => ({ BRAND_NAME: "מהמקור" }));
+vi.mock("@/lib/constants", () => ({ brandNameFor: () => "מהמקור" }));
 
 import FooterSlot from "@/components/FooterSlot";
 
@@ -125,6 +125,32 @@ describe("FooterSlot on one-task pages (MEH-4467)", () => {
     expect(footer).toHaveAttribute("data-site-footer");
     expect(screen.getByTestId("language-toggle")).toBeInTheDocument();
   });
+
+  it.each([
+    "/c/a-token",
+    "/claim",
+    "/claim/a-token",
+    "/delivery-waitlist/unsubscribe",
+    "/freshness/confirm",
+    "/holiday-hours/confirm",
+    "/order-destinations/verify",
+    "/owner-invite/a-token",
+    "/staff-invite/a-token",
+  ])("a page opened from a personal link has no newsletter under it: %s", (path) => {
+    mockPathname = path;
+    render(<FooterSlot />);
+    expect(screen.getByTestId("dashboard-footer")).toHaveAttribute("data-site-footer");
+    expect(screen.queryByText("nav.footer.newsletter_heading")).not.toBeInTheDocument();
+  });
+
+  it.each(["/categories", "/claims-example", "/favorites", "/v/a-token"])(
+    "keeps the full footer on a page people browse: %s",
+    (path) => {
+      mockPathname = path;
+      render(<FooterSlot />);
+      expect(screen.getByText("nav.footer.newsletter_heading")).toBeInTheDocument();
+    },
+  );
 
   it("keeps the dashboard footer without either", () => {
     mockPathname = "/producer/dashboard";

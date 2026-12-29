@@ -198,8 +198,7 @@ class Producer(ProducerNotificationColumns, Base):
     # MEH-2952 (MEH-2892 §C.3): a seeded test business that may run on
     # production for the post-release smoke. Hidden from every public list,
     # search and count by `producer_listing.is_business()` (the one rule;
-    # `include_test=True` only where a guard test allows it: by-slug, whose
-    # answer then says `noindex`, chunk 3). Expand-only, NOT NULL + server
+    # `include_test=True` only where a guard test allows it). Expand-only, NOT NULL + server
     # default false (revision b8cb5480552f). Writers: the seed script and an
     # admin toggle only (chunk 4) — never a self-service form, never a public
     # response (tests/test_meh2952_is_test_guards.py).
@@ -868,7 +867,7 @@ class Producer(ProducerNotificationColumns, Base):
         back_populates="producer",
         cascade="all, delete-orphan",
         foreign_keys="Product.producer_id",
-        primaryjoin="and_(Producer.id == Product.producer_id, Product.is_draft.is_(False), Product.hidden_by_admin_at.is_(None))",
+        primaryjoin=lambda: Product.public_of(Producer),
         order_by="[Product.position.is_(None), Product.position]",
     )
     delivery_areas = relationship(
@@ -966,10 +965,8 @@ class Producer(ProducerNotificationColumns, Base):
             # BOTH ends of the window, not just the far one. Omitting the
             # starts_at half served a scheduled offer as live from the moment it
             # was created — measured: starts_at 2026-09-01 returned on
-            # 2026-08-02. The dashboard does not expose starts_at yet, so it was
-            # unreachable through the UI, but the API accepts it and the
-            # revision docstring already promised "a future date is a scheduled
-            # offer". The code contradicted its own documentation.
+            # 2026-08-02. Nothing writes starts_at since MEH-4856 (no screen ever
+            # sent it); the check stays for a row that still holds one.
             started = offer.starts_at is None or offer.starts_at <= today
             if offer.is_active and started and offer.expires_at >= today:
                 return offer
@@ -1473,7 +1470,6 @@ from app.models.rescue import (  # noqa: E402
     RescueOrder as RescueOrder,
     RescueReview as RescueReview,
     RescueTypicalItems as RescueTypicalItems,
-    _check_in as _check_in,
 )
 
 

@@ -381,7 +381,7 @@ export const ProducerListSchema = z.object({
   // `z.string()` and not `z.enum()` on the two availability fields — a new
   // backend state value must cost a dot, never a producer.
   trust_tier: z.number().nullable().optional(),              // → TrustBadge ("מובילת קהילה"; tier 5 retired MEH-2509), ProducerCard.jsx:353-354 gate `>= 4`
-  favorites_count: z.number().nullable().optional(),         // → heart counter seed, ProducerCard.jsx:161/:166
+  favorites_count: z.number().nullable().optional(),         // no card shows it since 26/12/2026 (Sapir: it helps no visitor); kept for the row contract
   short_description: z.string().nullable().optional(),       // → card description line, ProducerCard.jsx:202
   // MEH-2137: the featured-product vote by IDENTITY. Declared even though no
   // card reads it yet — z.object strips undeclared keys silently, so a field
@@ -501,8 +501,8 @@ export const ProducerListSchema = z.object({
   // `.nullable()`, not a truthiness-friendly default: delivery_fee=0 is a
   // VALUE ("משלוח חינם"), not an absence — same distinction DeliveryBlock.jsx
   // and MEH-1942 already pin for the per-area field. Both declared even
-  // though ProducerCard only renders delivery_fee (free_delivery_above stays
-  // a detail-page-only display, PR body §"card scope") — declaring is what
+  // though at first ProducerCard rendered only delivery_fee (since 26/12 it
+  // also states free_delivery_above, «חינם מעל») — declaring is what
   // stops the strip; a field can be declared without being rendered here.
   delivery_fee: z.number().nullable().optional(),
   free_delivery_above: z.number().nullable().optional(),
@@ -584,6 +584,9 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // none. Declared because z.object strips undeclared keys: without it the
   // «לבקשת הזמנה אישית» row never shows.
   custom_request_lead_days: z.number().int().nullable().optional(),
+  // MEH-4467: «עד מתי אפשר לבטל הזמנה?» on the business page; null = takes no orders
+  // on the site, 0 = until the handover starts. Declared because z.object strips.
+  order_cancel_cutoff_hours: z.number().int().nullable().optional(),
   // MEH-4145: «מזמינים לפחות X ימים מראש» in the page header. null = not stated.
   order_lead_days: z.number().int().nullable().optional(),
   // MEH-4572: «הכי מוזמנים» — product ids, most ordered first (business page
@@ -600,6 +603,8 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
         // MEH-4572 chunk D: {start, end} HH:MM on the Israel clock; null =
         // served whenever the business takes orders.
         hours: z.object({ start: z.string(), end: z.string() }).nullable().optional(),
+        // lib/product-group-icons.js: null = matched by name, "none" = no icon.
+        icon: z.string().nullable().optional(),
       }),
     )
     .nullable()

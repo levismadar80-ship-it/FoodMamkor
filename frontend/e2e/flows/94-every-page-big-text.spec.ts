@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { SCANNED, type ScanEntry } from "../axe-routes";
+import { pagesOf, type ScanEntry } from "../axe-routes";
 import {
   GUEST_PAGES,
   SIGNED_IN_ROLES,
@@ -13,6 +13,7 @@ import {
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
+import { readList } from "./_list-read";
 
 /**
  * Spec:  94-every-page-big-text (MEH-4467)
@@ -48,12 +49,12 @@ const CRASH_HEADING = he.errors.boundary.heading;
  * The page that was asked for: a 200 with a heading is also what a redirect to
  * another page and the site's own crash screen give, and their controls fit.
  */
-async function expectAsked(page: Page, target: string): Promise<void> {
+async function expectAsked(page: Page, target: string, lands?: string): Promise<void> {
   const [, businessId] = /^\/producer\/([0-9a-f-]{36})$/.exec(target) ?? [];
   // A business page moves to the business's own short address: that one, no other.
   const business = businessId ? await (await page.request.get(`/api/producers/${businessId}`)).json() : null;
-  const asked = business?.slug ? `/${business.slug}` : new URL(target, page.url()).pathname;
-  expect(decodeURI(new URL(page.url()).pathname), `${target} stays on its own address`).toBe(decodeURI(asked));
+  const asked = lands ?? (business?.slug ? `/${business.slug}` : new URL(target, page.url()).pathname);
+  await expect.poll(() => decodeURI(new URL(page.url()).pathname), { message: `${target} stays on its own address` }).toBe(decodeURI(asked));
   await expect(page.getByRole("heading", { name: CRASH_HEADING }), `${target} did not crash`).toHaveCount(0);
   expect(rawKeys(await page.locator("body").innerText()), `${target} shows words, not the name of a missing message`).toEqual([]);
 }
@@ -70,7 +71,7 @@ async function open(page: Page, entry: ScanEntry): Promise<void> {
   expect(res?.status(), `${target} answers 200`).toBe(200);
   await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible();
   await expectLoaded(page, reads, target);
-  await expectAsked(page, target);
+  await expectAsked(page, target, entry.lands);
 }
 
 async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
@@ -198,7 +199,7 @@ test("control: a 200 that shows another page is refused", async ({ page }) => {
 
 test.describe("200% text on every public page", () => {
   for (const entry of GUEST_PAGES) {
-    test(entry.route, async ({ page }) => {
+    test(entry.route, entry.details ?? {}, async ({ page }) => {
       await expectFits(page, entry);
     });
   }
@@ -211,8 +212,8 @@ for (const role of SIGNED_IN_ROLES) {
     test.skip(reason !== null, reason ?? "");
     test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
-    for (const entry of SCANNED[role]) {
-      test(entry.route, async ({ page }) => {
+    for (const entry of pagesOf(role)) {
+      test(entry.route, entry.details ?? {}, async ({ page }) => {
         await expectFits(page, entry);
         // A lost session lands on /login, whose controls would all fit.
         expect(new URL(page.url()).pathname, "still signed in").not.toMatch(/\/login$/);
@@ -235,7 +236,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
   test.use({ storageState: async ({}, use) => use(sessionOf("admin")) });
 
   test("delivery fields, zones and opening hours stay on the screen", async ({ page }) => {
-    const res = await page.request.get("/api/producers?limit=100");
+    const res = await readList(page.request, "/api/producers?limit=100");
     const rows = (await res.json()) as Array<{ id: string; name: string; offers_delivery?: boolean }>;
     // Not stableCatalog: the business it leaves out, «delivery-days-demo», has the zones.
     const delivering = rows
@@ -252,7 +253,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
   // One section a test: all eight in one took 37-47 s on WebKit, of the 45 s a
   // test has, and the last section was cut off (MEH-4888, run 52038596414).
   const firstForm = async (page: Page): Promise<string> => {
-    const res = await page.request.get("/api/producers?limit=100");
+    const res = await readList(page.request, "/api/producers?limit=100");
     const [row] = stableCatalog((await res.json()) as Array<{ id: string }>);
     return `/admin/producers/${row.id}/edit`;
   };
@@ -281,7 +282,7 @@ test.describe("200% text on the edit form of every business that delivers", () =
  * seeded businesses; the first by id has a photo on some seeds only).
  */
 test("200% text on the page of a business with no photo keeps the words of its name", async ({ page }) => {
-  const res = await page.request.get("/api/producers?limit=100");
+  const res = await readList(page.request, "/api/producers?limit=100");
   const rows = stableCatalog((await res.json()) as Array<{ id: string; images?: unknown[] }>);
   const bare = rows.filter((row) => !row.images?.length).slice(0, MOST_BUSINESSES);
   expect(bare.length, "a seeded business has no photo").toBeGreaterThan(0);

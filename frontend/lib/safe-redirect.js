@@ -10,6 +10,7 @@
  * History:  MEH-810 (creation) — open-redirect hardening; sibling of MEH-805;
  *           MEH-837 (added /register OAuth-success as a second consumer).
  */
+import { splitLocale } from "../i18n/languages.js";
 
 // Accept only a leading single "/" NOT followed by "/" or "\".
 // Rejects: absolute ("https://evil.com"), protocol-relative ("//evil.com"),
@@ -28,7 +29,21 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
  */
 export function safeInternalRedirect(raw, fallback = "/") {
   if (typeof raw !== "string" || raw === "") return fallback;
-  return INTERNAL_PATH.test(raw) && !CONTROL_CHARS.test(raw) ? raw : fallback;
+  return isInternalPath(raw) ? raw : fallback;
+}
+
+/**
+ * One of our own paths, also after the browser resolves it: "/x/..//name" reads
+ * as internal and ends as "//name", another site (MEH-4900).
+ * @param {string} path
+ */
+function isInternalPath(path) {
+  if (!INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path)) return false;
+  try {
+    return INTERNAL_PATH.test(new URL(path, "http://internal.invalid").pathname);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -44,9 +59,9 @@ export function safeInternalRedirect(raw, fallback = "/") {
  */
 export function landingPath(raw, fallback = "/") {
   const path = safeInternalRedirect(raw, fallback);
-  const onEnglish = typeof window !== "undefined" && /^\/en(?=\/|$)/.test(window.location.pathname);
-  if (!onEnglish || /^\/en(?=[/?#]|$)/.test(path)) return path;
-  return `/en${path.replace(/^\/(?=[?#]|$)/, "")}`;
+  const prefix = typeof window === "undefined" ? "" : splitLocale(window.location.pathname).prefix;
+  if (!prefix || splitLocale(path).prefix) return path;
+  return `${prefix}${path.replace(/^\/(?=[?#]|$)/, "")}`;
 }
 
 /**
@@ -65,7 +80,7 @@ export function loginHrefBackHere() {
   // Callers push with next/navigation's router, which adds no locale prefix,
   // so an /en reader would otherwise land on the Hebrew login page (the
   // MEH-1157 family). Hebrew is the as-needed default and carries no prefix.
-  const prefix = /^\/en(?=\/|$)/.test(pathname) ? "/en" : "";
+  const prefix = splitLocale(pathname).prefix;
   return `${prefix}/login?redirect=${encodeURIComponent(pathname + search)}`;
 }
 
@@ -92,7 +107,7 @@ const NO_RETURN =
  *          the home page, the auth screens and the token flows.
  */
 export function loginLinkFor(path, localePrefix = "") {
-  if (typeof path !== "string" || !INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path) || NO_RETURN.test(path)) return "/login";
+  if (typeof path !== "string" || !isInternalPath(path) || NO_RETURN.test(path)) return "/login";
   return `/login?redirect=${encodeURIComponent(localePrefix + path)}`;
 }
 
@@ -110,9 +125,8 @@ const TOKEN_PAGES =
  * @returns {boolean}
  */
 export function isReturnablePath(path) {
-  if (typeof path !== "string" || !INTERNAL_PATH.test(path) || CONTROL_CHARS.test(path)) return false;
-  const stripped = path.replace(/^\/(?:he|en)(?=\/|$|\?)/, "");
-  const bare = stripped.startsWith("/") ? stripped : `/${stripped}`;
+  if (typeof path !== "string" || !isInternalPath(path)) return false;
+  const { bare } = splitLocale(path);
   return !NO_RETURN.test(bare) && !TOKEN_PAGES.test(bare);
 }
 
@@ -120,7 +134,6 @@ export function isReturnablePath(path) {
 export function loginLinkBackHere() {
   if (typeof window === "undefined") return "/login";
   const { pathname, search } = window.location;
-  const prefix = /^\/en(?=\/|$)/.test(pathname) ? "/en" : "";
-  const bare = pathname.replace(/^\/(?:he|en)(?=\/|$)/, "") || "/";
+  const { prefix, bare } = splitLocale(pathname);
   return loginLinkFor(bare + search, prefix);
 }

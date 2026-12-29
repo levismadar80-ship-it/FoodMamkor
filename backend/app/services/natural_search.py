@@ -467,9 +467,13 @@ def _cap_words(groups: list[Group]) -> list[Group]:
     kept: list[Group] = []
     total = 0
     full = False
+    tags: set[tuple[str, str | None]] = set()
     for g in groups:
         if g.kind in TAG_KINDS:
-            kept.append(g)
+            # MEH-4900: the same diet twice asks the same thing twice.
+            if (g.kind, g.code) not in tags:
+                tags.add((g.kind, g.code))
+                kept.append(g)
             continue
         if full or total + len(g.words) > budget:
             full = True
@@ -524,8 +528,7 @@ def allergen_free_product(code: str) -> ColumnElement[bool]:
     (MEH-3445). `= ANY(NULL)` is NULL, hence the explicit IS NULL branches.
     """
     return and_(
-        Product.is_draft.is_(False),
-        Product.hidden_by_admin_at.is_(None),  # MEH-3926
+        Product.on_public_page(),  # MEH-3926
         or_(Product.no_allergens.is_(True), Product.allergens.is_not(None)),
         or_(Product.allergens.is_(None), ~Product.allergens.any(code)),
         or_(Product.may_contain.is_(None), ~Product.may_contain.any(code)),

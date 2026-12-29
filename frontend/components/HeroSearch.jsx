@@ -25,7 +25,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useCombobox } from "@/lib/use-combobox";
 import { avatarInitial } from "@/components/ui/Avatar";
 import api from "@/lib/api";
-import { categoriesForLetter, EMPTY_RESULT, letterRank, listState, MAX_PER_SECTION, resultRows, searchKeyAction, visibleResults } from "@/lib/hero-search-model";
+import { categoriesForLetter, EMPTY_RESULT, isQuestion, letterRank, listState, MAX_PER_SECTION, resultRows, searchKeyAction, visibleResults } from "@/lib/hero-search-model";
 import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
 import { AssistantRow } from "@/components/AssistantButton";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
@@ -36,6 +36,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -209,12 +210,13 @@ export default function HeroSearch({
   onDraftChange = undefined,
   onSearch = undefined,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
-  /** @type {((from: "search" | "no_results") => void) | undefined} */
+  /** @type {((from: "search" | "no_results", ask?: string) => void) | undefined} */
   onAskAssistant = undefined,
 }) {
   const t = useTranslations("search.hero");
   // The two product lines were written with this group (MEH-4019).
   const tProducts = useTranslations("search.smart");
+  const tCart = useTranslations("producer.detail.order_cart");
   const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const router = useRouter();
@@ -271,13 +273,7 @@ export default function HeroSearch({
   };
 
   // Outside-click closes dropdown.
-  useEffect(() => {
-    const handler = (e) => {
-      if (!containerRef.current?.contains(e.target)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismiss(isOpen, [containerRef], () => setIsOpen(false), { escape: false });
 
   // MEH-1685: the ONE capped view of the results — both the rendered rows and
   // the keyboard model read from it, so arrow keys can never land on a row
@@ -580,8 +576,12 @@ export default function HeroSearch({
           )}
 
           {/* Right under «no results», before the long lists of suggestions:
-              this is where a question helps most (MEH-4821). */}
-          {foundNothing && onAskAssistant && <AssistantRow onClick={() => onAskAssistant("no_results")} />}
+              this is where a question helps most (MEH-4821). Typed words
+              that are a question get it too, whatever the search found; the
+              assistant is asked those words. */}
+          {(foundNothing || isQuestion(trimmed)) && onAskAssistant && (
+            <AssistantRow onClick={() => onAskAssistant(foundNothing ? "no_results" : "search", trimmed)} />
+          )}
 
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
@@ -658,6 +658,7 @@ export default function HeroSearch({
                     <div className="font-medium">{highlightMatch(product.name, trimmed, { inverted: true })}</div>
                     <div className="text-xs text-fg-muted mt-0.5">
                       {tProducts("product_by_prefix")} {product.producer_name}
+                      {product.in_stock === false && ` · ${tCart("sold_out")}`}
                     </div>
                   </Row>
                 );

@@ -191,7 +191,7 @@ describe("RescueOfferPage — an available bag", () => {
   it("under the reserve button: the deal is with the business, Mehamakor is not a party", async () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-not-a-party");
-    expect(line.textContent).toMatch(/^את העסקה עושים ישירות מול מאפיית ההצלה\. מהמקור לא המוכרת ולא צד לעסקה\.פרטי המוכר/);
+    expect(line.textContent).toMatch(/^העסקה היא מול מאפיית ההצלה, לא מול מהמקור\.פרטי המוכר/);
     // MEH-4467: who sells, before she reserves; closed until she asks.
     expect(screen.getByTestId("rescue-not-a-party-details")).not.toBeVisible();
   });
@@ -217,6 +217,14 @@ describe("RescueOfferPage — an available bag", () => {
   it("no rating line when the business has no reviews", async () => {
     await renderWith(offer({ producer: { ...offer().producer, avg_rating: null, reviews_count: 0 } }));
     expect(screen.queryByTestId("rescue-offer-rating")).toBeNull();
+  });
+
+  // Sapir 26/12: an average only from 3 reviews, as on every card.
+  it.each([[1, "ביקורת אחת"], [2, "שתי ביקורות"], [3, null]])("%i reviews: the average shows only from 3", async (n, words) => {
+    await renderWith(offer({ producer: { ...offer().producer, avg_rating: 5, reviews_count: n } }));
+    const count = screen.queryByTestId("rescue-offer-review-count");
+    expect(Boolean(screen.queryByTestId("rescue-offer-rating"))).toBe(words === null);
+    expect(count ? count.textContent : null).toBe(words);
   });
 
   it("the business's own short description sits in its row", async () => {

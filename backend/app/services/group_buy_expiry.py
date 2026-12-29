@@ -40,6 +40,7 @@ from app.services.group_buy_pricing import (
     freeze_final_price,
     participant_unit_price,
 )
+from app.services.group_buy_state import move
 from app.services.prepay_refunds import (
     Mail,
     group_buy_cancel_mails,
@@ -48,6 +49,7 @@ from app.services.prepay_refunds import (
 )
 from app.utils.clock import utc_now
 from app.utils.money import format_price
+from app.sentry import one_row
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +60,7 @@ def member_emails(db: Session, gb: GroupBuy) -> list[str]:
         db.query(User.email)
         .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
+        .filter(User.email_verified.is_(True))  # MEH-4900
     )
     return [email for (email,) in rows if email]
 
@@ -69,7 +72,8 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
     run selects nothing. Rows are locked (SKIP LOCKED) so a join or an owner's
     status change in the same instant is never overwritten; a row skipped now
     is picked up on the next run. Emails go out after the commit, from plain
-    values, and one failure never stops the rest.
+    values, and one failure never stops the rest: neither
+    an email nor a group that cannot be closed (`one_row`).
     """
     cutoff = now or utc_now()
     due = (
@@ -81,34 +85,41 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
     outbox: list[tuple[str, str, str, bool, bool, str]] = []
     refunds: list[Mail] = []
     closed: list[tuple[list[str], BusinessNews, bool]] = []
+    expired = 0
     for gb in due:
-        # MEH-3897: a group that was funded and fell back may hold payments.
-        refund = group_buy_cancel_mails(db, gb, "expired")
-        refunds += refund
-        payers = group_payers(db, gb)
-        producer = db.get(Producer, gb.producer_id)
-        name = str(producer.name) if producer else ""
-        test_cause = bool(producer and producer.is_test)  # MEH-2952
-        for email in member_emails(db, gb):
-            outbox.append(
+        with one_row(db, "group_buy_expiry", str(gb.id)):
+            # MEH-3897: a group that was funded and fell back may hold payments.
+            refund = group_buy_cancel_mails(db, gb, "expired")
+            payers = group_payers(db, gb)
+            producer = db.get(Producer, gb.producer_id)
+            name = str(producer.name) if producer else ""
+            test_cause = bool(producer and producer.is_test)  # MEH-2952
+            mails = [
                 (
                     email,
-                    gb.title,  # type: ignore[arg-type]
+                    str(gb.title),
                     name,
                     test_cause,
                     email in payers,
                     str(gb.producer_id),
                 )
-            )
-        if producer and not refund:  # the refund note opens with the same news
-            news = business_closed_below_goal(
-                str(gb.title or ""),
-                capacity.all_people(gb, len(gb.commits)),  # MEH-4802
-                int(gb.min_participants),
-                outside=capacity.outside(gb)[0],
-            )
-            closed.append((owner_emails(db, producer), news, test_cause))
-        gb.status = "cancelled"  # type: ignore[assignment]
+                for email in member_emails(db, gb)
+            ]
+            own_news: list[tuple[list[str], BusinessNews, bool]] = []
+            if producer and not refund:  # the refund note opens with the same news
+                closing = business_closed_below_goal(
+                    str(gb.title or ""),
+                    capacity.all_people(gb, len(gb.commits)),  # MEH-4802
+                    int(gb.min_participants),
+                    outside=capacity.outside(gb)[0],
+                )
+                own_news.append((owner_emails(db, producer), closing, test_cause))
+            move(gb, "cancelled")
+            db.flush()
+            refunds += refund
+            outbox += mails
+            closed += own_news
+            expired += 1
     db.commit()
     for email, title, name, test_cause, paid, producer_id in outbox:
         try:
@@ -125,9 +136,9 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
     send_mails(refunds)
     for emails, news, test_cause in closed:
         send_business_news(emails, news, test_cause=test_cause)
-    if due:
-        logger.info("[group-buy] expired %d unfunded group buy(s)", len(due))
-    return len(due)
+    if expired:
+        logger.info("[group-buy] expired %d unfunded group buy(s)", expired)
+    return expired
 
 
 def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
@@ -159,28 +170,33 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
     outbox: list[tuple[str, str, str, str, str, str, bool]] = []
     stamped = 0
     for gb in due:
-        units = committed_units(gb.commits)
-        price = freeze_final_price(gb, units)
-        if price is None:  # a JSON null / empty / all-malformed tiers list
-            continue
-        stamped += 1
-        producer = db.get(Producer, gb.producer_id)
-        name = str(producer.name) if producer else ""
-        test_cause = bool(producer and producer.is_test)
-        group = format_price(gb.price_per_unit_group)  # type: ignore[arg-type]
-        # MEH-4439: each participant is told her own price (a big buyer pays
-        # the bulk price), so the mail never states more than she owes.
-        rows = (
-            db.query(User.email, GroupBuyCommit.quantity)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        )
-        for email, quantity in sorted({(str(e), q or 1) for e, q in rows if e}):
-            own = format_price(participant_unit_price(gb, units, quantity))
-            outbox.append(
-                (email, str(gb.title), name, str(gb.id), own, group, test_cause)
+        with one_row(db, "group_buy_final_price", str(gb.id)):
+            units = committed_units(gb.commits)
+            price = freeze_final_price(gb, units)
+            if price is None:  # a JSON null / empty / all-malformed tiers list
+                continue
+            producer = db.get(Producer, gb.producer_id)
+            name = str(producer.name) if producer else ""
+            test_cause = bool(producer and producer.is_test)
+            group = format_price(gb.price_per_unit_group)  # type: ignore[arg-type]
+            # MEH-4439: each participant is told her own price (a big buyer pays
+            # the bulk price), so the mail never states more than she owes.
+            rows = (
+                db.query(User.email, GroupBuyCommit.quantity)
+                .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
+                .filter(GroupBuyCommit.group_buy_id == gb.id)
+                .filter(User.email_verified.is_(True))  # MEH-4900
+                .all()
             )
+            mails = []
+            for email, quantity in sorted({(str(e), q or 1) for e, q in rows if e}):
+                own = format_price(participant_unit_price(gb, units, quantity))
+                mails.append(
+                    (email, str(gb.title), name, str(gb.id), own, group, test_cause)
+                )
+            db.flush()
+            outbox += mails
+            stamped += 1
     db.commit()
     for email, title, name, gb_id, final, group, test_cause in outbox:
         try:

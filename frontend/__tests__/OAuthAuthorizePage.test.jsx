@@ -87,6 +87,29 @@ describe("OAuth consent page", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?code=c1&state=s1"));
   });
 
+  it("customer details start unticked, and go with the approval only when ticked", async () => {
+    answer({ "/oauth/authorize/check": OK, "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=c1" } });
+    const sent = () => apiPost.mock.calls.filter(([path]) => path === "/oauth/authorize/approve").map(([, body]) => body);
+    const { unmount } = render(<OAuthAuthorizeClient />);
+    expect(await screen.findByTestId("oauth-customer-details")).not.toBeChecked();
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).not.toHaveProperty("customer_details");
+    unmount();
+    render(<OAuthAuthorizeClient />);
+    fireEvent.click(await screen.findByTestId("oauth-customer-details"));
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent()[1].customer_details).toBe(true);
+  });
+
+  it.each(["customer", "admin"])("a %s connection has no customer-details line", async (audience) => {
+    answer({ "/oauth/authorize/check": { ...OK, audience } });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    expect(screen.queryByTestId("oauth-customer-details")).toBeNull();
+  });
+
   it("cancel follows the server's access_denied redirect", async () => {
     answer({
       "/oauth/authorize/check": OK,
@@ -172,6 +195,13 @@ describe("OAuth consent page", () => {
     expect(screen.getByText("customer_login_body")).toBeTruthy();
     expect(screen.getByText("login_link")).toBeTruthy();
     expect(screen.queryByText("login_body")).toBeNull();
+  });
+
+  it("taking a place for her has its own line on the consent", async () => {
+    answer({ "/oauth/authorize/check": { ...CUSTOMER_OK, scopes: [...CUSTOMER_OK.scopes, "signups:write"] } });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    expect(screen.getByText("customer_scope_signups")).toBeTruthy();
   });
 
   it("a permission the page has no words for is shown with the broadest wording", async () => {

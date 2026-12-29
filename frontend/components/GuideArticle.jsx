@@ -32,6 +32,7 @@ import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import ReadingProgress from "@/components/ReadingProgress";
+import RememberGuide from "@/components/RememberGuide";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
 import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
@@ -216,7 +217,7 @@ function renderBlock(block, i, Sub = "h3") {
         </GuideDetails>
       );
     // A ready-to-copy text is not a quote, so it gets a box of its own
-    // (MEH-4467). The bar below stays for words someone really said.
+    // (MEH-4467). The tint below is for words someone really said.
     case "message":
       return (
         <Card key={key} className="my-5 text-base leading-[1.8] text-text">
@@ -227,7 +228,7 @@ function renderBlock(block, i, Sub = "h3") {
       return (
         <blockquote
           key={key}
-          className="border-s-4 border-primary ps-4 py-2.5 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
+          className="rounded-lg px-4 py-3 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
         >
           <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </blockquote>
@@ -351,6 +352,7 @@ export default async function GuideArticle({
     <section className="min-h-svh bg-background text-text">
       <article className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <ReadingProgress />
+        {slug && <RememberGuide href={guidePath(slug)} />}
         <header className="mb-8 sm:mb-10">
           <p className="text-xs sm:text-sm mb-3 text-accent">
             {t("eyebrow", { minutes: readMinutes })}

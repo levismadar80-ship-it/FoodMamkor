@@ -9,8 +9,8 @@
  * Touches:  GET /admin/videos/pending; POST /admin/producers/{id}/video/approve
  *           and /reject. A YouTube video plays here from youtube-nocookie;
  *           Instagram and Facebook open in a new tab.
- * Does NOT: set a video directly (PUT /admin/producers/{id}/video, from the
- *           business's edit page — not wired yet), or check liveness (phase 2, not built).
+ * Does NOT: set a video directly (the owner sends the link), or check liveness
+ *           (phase 2, not built).
  * Related:  app/[locale]/admin/name-change-requests/page.js (the queue idiom),
  *           backend/app/routers/producer_video.py.
  * History:  MEH-339 (creation, 04/12/2026).
@@ -35,6 +35,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import SHARED from "@/lib/server-constants.json";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 
 /** @param {any} data */
 function parseQueue(data) {
@@ -177,9 +178,9 @@ export default function AdminVideosPage() {
         <AdminLoadError testId="admin-videos-load-error" message={t("load_error")} onRetry={() => mutate()} />
       )}
       {!error && rows.length === 0 && (
-        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="video-queue-empty">
+        <AdminEmpty testId="video-queue-empty">
           {t("empty")}
-        </div>
+        </AdminEmpty>
       )}
       <AdminPagedList rows={rows} className="space-y-6">
         {(shown) =>

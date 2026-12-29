@@ -3,9 +3,13 @@ import { beforeEach, vi } from "vitest";
 import { _resetExistenceLookup } from "../lib/existence-lookup";
 import "./helpers/waitfor-last-check";
 import { installStallReport } from "./helpers/stall-report";
+import { installWindowWords } from "./helpers/window-words";
 
 // A failed test reports sampled timer lateness (stall-report.js).
 installStallReport();
+
+// A window left open with too much explaining text fails its test (window-words.js).
+installWindowWords();
 
 // MEH-4605: the middleware's existence-lookup cache and timeout breaker live
 // at module level; many tests mock fetch differently for the same slug.
@@ -18,6 +22,12 @@ beforeEach(() => {
 // loaded before a test file's vi.mock keeps the real imports.
 beforeEach(async () => {
   (await import("../lib/use-kept-draft")).forgetKeptDrafts();
+});
+
+// The filter panel's numbers are shared for a few seconds between callers of
+// the same list (lib/use-facet-counts.js); each test asks afresh.
+beforeEach(async () => {
+  (await import("../lib/use-facet-counts")).resetFacetCountsShare();
 });
 
 // MEH-729: jsdom omits a few browser APIs that components touch during

@@ -3,6 +3,7 @@
  * (MEH-2866: ADMIN_TRANSITIONS = OWNER_TRANSITIONS), sends expected_status,
  * and reloads on a 409.
  */
+import { getToasts } from "@/lib/toast";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -66,8 +67,8 @@ describe("the business line under a title (MEH-4467)", () => {
 });
 
 describe("the frontend map mirrors the server's table", () => {
-  it("equals OWNER_TRANSITIONS in backend/app/routers/group_buys.py", () => {
-    const src = readFileSync(path.resolve(__dirname, "../../backend/app/routers/group_buys.py"), "utf8");
+  it("equals OWNER_TRANSITIONS in backend/app/services/group_buy_state.py", () => {
+    const src = readFileSync(path.resolve(__dirname, "../../backend/app/services/group_buy_state.py"), "utf8");
     const block = src.match(/OWNER_TRANSITIONS = frozenset\(\s*\{([\s\S]*?)\}\s*\)/);
     expect(block, "OWNER_TRANSITIONS not found — did it move?").not.toBeNull();
     const pairs = [...block[1].matchAll(/\("(\w+)",\s*"(\w+)"\)/g)].map((m) => `${m[1]}>${m[2]}`).sort();
@@ -76,13 +77,21 @@ describe("the frontend map mirrors the server's table", () => {
     expect(mine).toEqual(pairs);
   });
 
-  it("the admin route enforces that same table (ADMIN_TRANSITIONS = OWNER_TRANSITIONS)", () => {
+  it("the admin route enforces that same table (one check for owner and admin)", () => {
     // Review of #4258: the comparison above is only right while the admin
-    // route checks OWNER_TRANSITIONS. If ADMIN_TRANSITIONS ever becomes its
-    // own table, this goes red and the map above must follow it instead.
-    const src = readFileSync(path.resolve(__dirname, "../../backend/app/routers/group_buys.py"), "utf8");
-    expect(src).toMatch(/^ADMIN_TRANSITIONS = OWNER_TRANSITIONS$/m);
-    expect(src).toMatch(/_refuse_unless_allowed\(gb, status, expected_status, ADMIN_TRANSITIONS\)/);
+    // route checks OWNER_TRANSITIONS. The admin route moves the group through
+    // change_group_buy_status(by="admin"), whose one check reads that table
+    // (MEH-4467 moved both out of routers/group_buys.py). If the admin gets
+    // its own table, this goes red and the map above must follow it instead.
+    const read = (file) => readFileSync(path.resolve(__dirname, "../../backend/app", file), "utf8");
+    const route = read("routers/group_buys.py");
+    const admin = route.slice(route.indexOf("def admin_update_status("));
+    expect(admin).toMatch(/change_group_buy_status\([\s\S]*?by="admin"/);
+    const writes = read("services/group_buy_writes.py");
+    const change = writes.slice(writes.indexOf("def change_group_buy_status("));
+    expect(change).toMatch(/^ {4}_refuse_unless_allowed\(gb, new_status, expected_status\)$/m);
+    const refuse = writes.slice(writes.indexOf("def _refuse_unless_allowed("), writes.indexOf("def change_group_buy_status("));
+    expect(refuse).toMatch(/not in OWNER_TRANSITIONS:/);
   });
 });
 
@@ -99,6 +108,9 @@ describe("buttons per status (0 / 1 / many)", () => {
   });
 });
 
+// MEH-4467: the answer is a toast, seen from any row of the list.
+const said = (type) => getToasts().filter((x) => x.type === type).map((x) => x.message);
+
 describe("the request and a 409", () => {
   it("sends expected_status = the status on screen", async () => {
     apiMock.patch.mockResolvedValue({ data: {} });
@@ -114,20 +126,20 @@ describe("the request and a 409", () => {
     const before = apiMock.get.mock.calls.length;
     fireEvent.click(screen.getByTestId("gb-move-cancelled"));
     confirmAsked(apiMock.patch);
-    expect(await screen.findByText("קבוצת הרכישה השתנתה")).toBeInTheDocument();
+    await waitFor(() => expect(said("error")).toContain("קבוצת הרכישה השתנתה"));
     await waitFor(() => expect(apiMock.get.mock.calls.length).toBeGreaterThan(before));
   });
 
-  it("the error is cleared by the next action that succeeds", async () => {
+  it("the next action that succeeds says so", async () => {
     apiMock.patch.mockRejectedValueOnce({ response: { status: 409, data: { detail: "קבוצת הרכישה השתנתה" } } });
     apiMock.patch.mockResolvedValueOnce({ data: {} });
     await renderWith([gb(7, "funded")]);
     fireEvent.click(screen.getByTestId("gb-move-fulfilled"));
-    expect(await screen.findByText("קבוצת הרכישה השתנתה")).toBeInTheDocument();
+    await waitFor(() => expect(said("error")).toContain("קבוצת הרכישה השתנתה"));
     fireEvent.click(await screen.findByTestId("gb-move-cancelled"));
     confirmAsked();
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByText("קבוצת הרכישה השתנתה")).not.toBeInTheDocument());
+    await waitFor(() => expect(said("success")).toHaveLength(1));
   });
 });
 

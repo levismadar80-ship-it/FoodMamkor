@@ -122,7 +122,7 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     const clipped = await list.getByRole("option").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
     expect(clipped, "no option may be truncated").toBe(0);
     await list.getByRole("option", { name: "ראשון לציון", exact: true }).click();
-    await expect(page.getByTestId("map-bar-location")).toContainText("ראשון לציון");
+    await expect(page.getByTestId("header-bar-location")).toContainText("ראשון לציון");
   });
 
   test("mobile: the city search in the Area picker submits the selected option, not the prefix", async ({ page }, info) => {
@@ -474,7 +474,6 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
         /* eslint-enable playwright/no-conditional-in-test, playwright/no-conditional-expect */
         const trigger = filtersButton(shell);
         await expect(trigger).toHaveAccessibleName(new RegExp(`^${FILTERS_BTN}`));
-        await expect(shell.getByTestId("map-filters-button")).toBeHidden();
         const fb = await box(trigger);
         const row = await box(shell.getByTestId("map-service-row"));
         expect(fb.height).toBeGreaterThanOrEqual(44);
@@ -578,10 +577,7 @@ test.describe("manual › /map desktop ↔ phone: one control, one place (MEH-27
       expect(desktop.has(id), `desktop inventory saw ${id}`).toBe(true);
       expect(mobile.has(id), `phone inventory saw ${id}`).toBe(true);
     }
-    // «סינון»: desktop's sits in the shell; the phone's is the top bar's filter
-    // icon (mobile discovery bar, MEH-3080), outside the shell — both open the
-    // same sheet. Checked here so the SHELL_ONLY row below cannot hide a loss.
-    expect(desktop.has("map-filters-button"), "desktop inventory saw map-filters-button").toBe(true);
+    // City and «סינון» are the header bar's at every width, outside both shells.
     await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
 
     const moved = [...desktop]
@@ -657,10 +653,18 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
     // a moment later would otherwise pass.
     await expect.poll(() => new URL(page.url()).search, { timeout: 10_000 }).toBe("");
     await expect(shellOf(page, info).getByTestId("map-card"), "the unfiltered list is drawn").toHaveCount(PRODUCERS.length, FIRST_PAINT);
-    expect(catalog.seen, "one /producers request: the unfiltered mount load").toHaveLength(1);
-    expect(catalog.seen[0].searchParams.getAll("category")).toEqual([]);
-    expect(catalog.seen[0].searchParams.get("near_city")).toBeNull();
-    expect(catalog.seen[0].searchParams.get("delivery_city")).toBeNull();
+    // The «סינון» numbers are asked of the same list when the browser is idle
+    // (facets=true&limit=1, lib/use-facet-counts.js, Sapir 26/12): not a load.
+    const loads = catalog.seen.filter((u) => u.searchParams.get("facets") !== "true");
+    expect(loads, "one /producers list load: the unfiltered mount load").toHaveLength(1);
+    expect(loads[0].searchParams.getAll("category")).toEqual([]);
+    expect(loads[0].searchParams.get("near_city")).toBeNull();
+    expect(loads[0].searchParams.get("delivery_city")).toBeNull();
+    // And the numbers, if asked yet, were asked of that same unfiltered list.
+    for (const facets of catalog.seen.filter((u) => u.searchParams.get("facets") === "true")) {
+      expect(facets.searchParams.getAll("category"), "the numbers' ask keeps no dropped category").toEqual([]);
+      expect(facets.searchParams.get("near_city"), "the numbers' ask keeps no dropped city").toBeNull();
+    }
   });
 });
 
@@ -684,13 +688,20 @@ test("mobile: keyword, exact category and delivery days survive list → map →
     u.searchParams.getAll("category").includes(category),
     ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day)),
     !u.searchParams.has("near_city"),
+    // Each page also asks for the filter counts with the same filters
+    // (lib/use-facet-counts.js), whenever the browser is idle. Not its list.
+    !u.searchParams.has("facets"),
   ].every(Boolean);
   await page.goto(`/producers?${query}`);
   await expect.poll(() => catalog.seen.some(matches)).toBe(true);
   const beforeMap = catalog.seen.length;
-  // The phone's one way to the map is the bottom nav, which carries the filters.
-  await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
-  await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
+  // The phone's one way to the map is the header's map button, which carries the filters.
+  await expect(page.getByTestId("header-map")).toHaveAttribute("href", /\/map\?/);
+  await expect(page.getByTestId("header-map")).toBeInViewport();
+  await page.getByTestId("header-map").click();
+  // The header reads the same on both pages, so without this the reload below
+  // can reload the list the click was still leaving.
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/map$/);
   await expect.poll(() => catalog.seen.slice(beforeMap).some(matches)).toBe(true);
   await expect(page.getByTestId("header-discovery-scope")).toContainText("שישי");
   await expect(page.getByTestId("header-search-mobile")).toContainText("לחם מחמצת");
@@ -736,9 +747,10 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   const delivery = page.getByTestId("producers-active-filter-has_delivery");
   await expect(delivery).toBeVisible();
   await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);
-  // The phone's one way to the map is the bottom nav, which carries the filters.
-  await expect(page.getByTestId("bottom-nav").locator('a[href*="/map?"]')).toBeInViewport();
-  await page.getByTestId("bottom-nav").locator('a[href*="/map?"]').click();
+  // The phone's one way to the map is the header's map button, which carries the filters.
+  await expect(page.getByTestId("header-map")).toHaveAttribute("href", /\/map\?/);
+  await expect(page.getByTestId("header-map")).toBeInViewport();
+  await page.getByTestId("header-map").click();
   const activeOnMap = page.locator('[data-testid="map-active-filter-tag"][data-filter-key="has_delivery"]').filter({ visible: true });
   await expect(activeOnMap).toHaveCount(1);
   await page.getByTestId("map-matching-list").filter({ visible: true }).click();

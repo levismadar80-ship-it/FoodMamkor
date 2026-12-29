@@ -52,10 +52,10 @@ const MENU = {
   slots: [{ start: "2026-11-20T08:00:00Z", end: "2026-11-20T09:00:00Z", fulfilment: "pickup", alcohol_ok: true }],
 };
 
-function renderSheet(picks, { onChange = vi.fn(), onClose = vi.fn() } = {}) {
+function renderSheet(picks, { onChange = vi.fn(), onClose = vi.fn(), menu = MENU } = {}) {
   const view = (nextPicks) => (
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={nextPicks} onChange={onChange} onClose={onClose} />
+      <OrderSheet producer={{ id: PRODUCER }} menu={menu} picks={nextPicks} onChange={onChange} onClose={onClose} />
     </NextIntlClientProvider>
   );
   const utils = render(view(picks));
@@ -108,6 +108,51 @@ describe("OrderSheet lines (MEH-4002)", () => {
     expect(within(small).getByTestId("order-plus")).toBeDisabled();
     fireEvent.click(within(small).getByTestId("order-minus"));
     expect(onChange).toHaveBeenLastCalledWith(jam(SMALL), 1);
+  });
+
+  it("a percent sale: each variant's line shows its own regular price", () => {
+    const sizes = [{ id: SMALL, price_agorot: 1350, regular_agorot: 1500 }, { id: BIG, price_agorot: 2250, regular_agorot: 2500 }];
+    const onSale = MENU.products.map((p) => p.id === JAM
+      ? { ...p, sale: { ...sizes[0], percent: 10, sizes, ends_at: "2099-01-01T00:00:00Z" }, variants: p.variants.map((v, i) => ({ ...v, ...sizes[i] })) }
+      : p);
+    renderSheet({ [jam(SMALL)]: 1, [jam(BIG)]: 1 }, { menu: { ...MENU, products: onSale } });
+    const was = lines().map((l) => within(l).getByTestId("order-sheet-line-was").textContent.replaceAll("\u00A0", " "));
+    expect(was).toEqual(["במקום 15 ₪", "במקום 25 ₪"]);
+    expect(within(lines()[1]).getByTestId("order-sheet-line-price")).toHaveTextContent("22.50 ₪");
+  });
+
+  describe("how many units are missing for a quantity discount", () => {
+    const steps = [{ min_qty: 5, percent: 10 }, { min_qty: 10, percent: 15 }];
+    const menuWith = (id, over) => ({ ...MENU, products: MENU.products.map((p) => (p.id === id ? { ...p, left: null, ...over } : p)) });
+    const nudges = () => screen.queryAllByTestId("order-sheet-deal-nudge").map((el) => el.textContent.replaceAll("\u00A0", " "));
+
+    it.each([
+      [2, []], // less than half way
+      [3, ["עוד שתי יחידות ותקבלו 10% הנחה על המוצר הזה"]],
+      [4, ["עוד יחידה אחת ותקבלו 10% הנחה על המוצר הזה"]],
+      [5, ["עוד 5 יחידות ותקבלו 15% הנחה על המוצר הזה"]], // on to the next step
+      [10, []], // the last one is reached
+    ])("%i units, 10%% from 5 and 15%% from 10", (qty, expected) => {
+      renderSheet({ [BREAD]: qty }, { menu: menuWith(BREAD, { qty_discounts: steps }) });
+      expect(nudges()).toEqual(expected);
+    });
+
+    it.each([[1, []], [2, ["עוד יחידה אחת ותקבלו 3 ב-70 ₪"]], [3, []], [5, ["עוד יחידה אחת ותקבלו 3 ב-70 ₪"]]])("%i units, 3 for 70", (qty, expected) => {
+      renderSheet({ [BREAD]: qty }, { menu: menuWith(BREAD, { multi_buy: { qty: 3, price_agorot: 7000 } }) });
+      expect(nudges()).toEqual(expected);
+    });
+
+    it("two options of one product count together and say it once, under the last", () => {
+      const variants = MENU.products[3].variants.map((v) => ({ ...v, left: null }));
+      renderSheet({ [jam(SMALL)]: 2, [jam(BIG)]: 1 }, { menu: menuWith(JAM, { qty_discounts: steps, variants }) });
+      expect(nudges()).toHaveLength(1);
+      expect(within(lines()[1]).getByTestId("order-sheet-deal-nudge")).toBeInTheDocument();
+    });
+
+    it("says nothing when today's stock can't reach it, or with no discount", () => {
+      renderSheet({ [BREAD]: 3, [PRETZEL]: 3 }, { menu: menuWith(BREAD, { left: 4, qty_discounts: steps }) });
+      expect(nudges()).toEqual([]);
+    });
   });
 
   it("a line the menu no longer sells says so and prints no price", () => {

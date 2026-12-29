@@ -20,15 +20,27 @@ from __future__ import annotations
 
 import importlib.util
 import inspect
+import math
 import os
 import sys
 import typing
 import uuid
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
+from typing import Annotated
 
 import annotated_types
-from pydantic import BaseModel
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    WrapValidator,
+    field_validator,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "backend") not in sys.path:
@@ -45,11 +57,11 @@ _SPEC.loader.exec_module(am)
 
 from app import limits  # noqa: E402
 from app.database import Base  # noqa: E402
-from app.models.models import Event, Product  # noqa: E402
+from app.models.models import Event, Experience, Product  # noqa: E402
 from app.rate_limit import limiter  # noqa: E402
 from app.utils.clock import israel_today  # noqa: E402
 from conftest import auth_header, make_producer, make_user  # noqa: E402
-from app.api_errors import detail_text
+from app.api_errors import detail_text  # noqa: E402
 
 _WRITE = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -177,6 +189,97 @@ def test_guard2_every_request_list_has_max_length():
 
 
 # --------------------------------------------------------------------------
+# Guard 4 — every text in a request body has a size, every number is finite
+# --------------------------------------------------------------------------
+
+_HUGE = "א" * 60_000
+_SMALL_ENOUGH = 20_000
+_SHAPES = {
+    "text": _HUGE,
+    "list": [_HUGE],
+    "dict": {"a": _HUGE},
+    "list of dicts": [{"a": _HUGE}],
+    "infinity": float("inf"),
+}
+# Read once, compared or decoded, and never stored or sent on.
+_NOT_STORED = {
+    "seen": "compared with the row for an edit conflict (schemas/seen.py)",
+    "credential": "a passkey answer, checked by the webauthn library",
+}
+_BOUNDED_ELSEWHERE = {
+    "GroupHoursIn.start": "HH:MM only, checked together with `end`",
+    "GroupHoursIn.end": "HH:MM only, checked together with `start`",
+    "StaticPageUpdate.body": "a whole page of the site, written by the admin",
+    "StoryCardUploadRequest.image_data": "a picture; the route checks its size",
+}
+
+
+def _field_alone(model: type[BaseModel], field: str) -> TypeAdapter:
+    """One field with its own validators, without the checks across fields."""
+    info = model.model_fields[field]
+    parts: list[object] = [info.annotation, field, *info.metadata]
+    wrap = {"before": BeforeValidator, "after": AfterValidator, "wrap": WrapValidator}
+    for deco in model.__pydantic_decorators__.field_validators.values():
+        if field in deco.info.fields or "*" in deco.info.fields:
+            # Python 3.12 unbinds a method that is bound already; 3.13 does not.
+            func = deco.func
+            if not inspect.ismethod(func):
+                func = func.__get__(None, model)
+            parts.append(wrap[deco.info.mode](func))
+    return TypeAdapter(Annotated[tuple(parts)])
+
+
+def _lets_through(model: type[BaseModel], field: str, value: object) -> bool:
+    try:
+        kept = _field_alone(model, field).validate_python(value)
+    except ValidationError:
+        return False
+    if isinstance(value, float):
+        return isinstance(kept, (float, Decimal)) and not math.isfinite(kept)
+    return len(str(kept)) > _SMALL_ENOUGH  # a validator may cut it
+
+
+def unbounded_values(models) -> list[str]:
+    return sorted(
+        f"{m.__name__}.{f} ({shape})"
+        for m in models
+        for f in m.model_fields
+        if f not in _NOT_STORED and f"{m.__name__}.{f}" not in _BOUNDED_ELSEWHERE
+        for shape, value in _SHAPES.items()
+        if _lets_through(m, f, value)
+    )
+
+
+def test_guard4_control_sees_what_is_open_and_what_is_bounded():
+    class _Open(BaseModel):
+        text: str
+        items: list[str] = Field(max_length=3)
+        point: float
+
+    class _Bounded(BaseModel):
+        text: str = Field(max_length=10)
+        items: list[Annotated[str, Field(max_length=10)]] = Field(max_length=3)
+        point: float = Field(ge=-90, le=90)
+        cut: str
+
+        @field_validator("cut")
+        @classmethod
+        def _cut(cls, v: str) -> str:
+            return v[:10]
+
+    assert unbounded_values({_Open}) == [
+        "_Open.items (list)",
+        "_Open.point (infinity)",
+        "_Open.text (text)",
+    ]
+    assert unbounded_values({_Bounded}) == []
+
+
+def test_guard4_every_request_value_is_bounded():
+    assert unbounded_values(_body_models()) == []
+
+
+# --------------------------------------------------------------------------
 # Guard 3 — every business-owned table is capped or exempt with a reason
 # --------------------------------------------------------------------------
 
@@ -247,7 +350,9 @@ def test_product_cap_refuses_the_next_product_in_hebrew(client, db):
         "/producers/me/products", json=payload, headers=auth_header(user)
     )
     assert over.status_code == 409
-    assert over.json()["detail"].startswith(f"אפשר להוסיף עד {limits.MAX_PRODUCTS} מוצרים")
+    assert over.json()["detail"].startswith(
+        f"אפשר להוסיף עד {limits.MAX_PRODUCTS} מוצרים"
+    )
 
 
 def test_event_cap_counts_upcoming_only(client, db):
@@ -439,3 +544,58 @@ def test_delivery_cities_over_cap_is_refused_in_hebrew(client, db):
     )
     assert r.status_code == 422
     assert limits.DELIVERY_CITIES_DETAIL in r.text
+
+
+def test_a_past_workshop_moved_to_a_new_date_meets_the_cap(client, db):
+    """MEH-4467: 30 upcoming and one past; giving the past one a new date, or
+    making it regular, would have made 31."""
+    user, _producer = _owner(db)
+    today = israel_today()
+
+    def workshop(title, day):
+        ex = Experience(
+            title=title,
+            description="לשים בצק יחד",
+            category="workshop",
+            host_user_id=user.id,
+            status="approved",
+            event_date=day,
+        )
+        db.add(ex)
+        return ex
+
+    past = workshop("סדנה שהייתה", today - timedelta(days=20))
+    rejected = workshop("סדנה שנדחתה", today + timedelta(days=9))
+    rejected.status = "rejected"
+    cap = limits.CAPS["experiences"]
+    rows = [workshop(f"סדנה {i}", today + timedelta(days=i + 2)) for i in range(cap)]
+    db.commit()
+    day = (today + timedelta(days=5)).isoformat()
+    for change in ({"event_date": day}, {"is_recurring": True}):
+        r = client.put(f"/experiences/{past.id}", json=change, headers=auth_header(user))
+        assert r.status_code == 409, r.text
+    # A rejected one holds no slot, and an edit sends it back to review.
+    r = client.put(
+        f"/experiences/{rejected.id}",
+        json={"title": "סדנה בשם חדש"},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 409, r.text
+    # Cancelling it leaves it rejected, so the cap has nothing to say.
+    r = client.put(
+        f"/experiences/{rejected.id}",
+        json={"is_active": False},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 200, r.text
+    # One that already holds a slot moves freely, and a free slot is usable.
+    ok = client.put(
+        f"/experiences/{rows[0].id}", json={"event_date": day}, headers=auth_header(user)
+    )
+    assert ok.status_code == 200, ok.text
+    db.delete(db.get(Experience, rows[1].id))
+    db.commit()
+    ok = client.put(
+        f"/experiences/{past.id}", json={"event_date": day}, headers=auth_header(user)
+    )
+    assert ok.status_code == 200, ok.text

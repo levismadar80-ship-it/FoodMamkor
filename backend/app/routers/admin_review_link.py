@@ -21,13 +21,14 @@ from sqlalchemy.orm import Session
 
 from app.auth import REVIEW_INVITE_TTL_DAYS, require_admin
 from app.database import get_db
-from app.models import Producer, User
+from app.models import User
 from app.rate_limit import limiter
 from app.schemas.reviews import AdminReviewInviteLinkOut
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
 from app.models.utc_datetime import as_utc
+from app.services.producer_queries import get_producer_or_404
 
 router = APIRouter(prefix="/admin/producers", tags=["admin"])
 logger = structlog.get_logger("admin_review_link")
@@ -45,12 +46,7 @@ def create_admin_review_link(
     """The business's 30-day review-invite URL, for an approved business only
     (the page the link opens is live only then — same rule as the owner's
     route). A fresh call re-mints; earlier links keep working until expiry."""
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("business_not_found", "בית העסק לא נמצא"),
-        )
+    producer = get_producer_or_404(db, producer_id)
     if producer.status != "approved":
         raise HTTPException(
             status_code=409,

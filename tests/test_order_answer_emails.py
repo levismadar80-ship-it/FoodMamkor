@@ -5,7 +5,7 @@ Purpose:  The business hears, by email, about a move it did not make: the buyer
           answer, or the buyer's). The buyer with an account hears of a
           proposed change by email when the WhatsApp cannot reach her.
 Related:  backend/app/services/product_order_news.py (business_news),
-          product_order_outbox.py (_change_proposal_email, _EMAIL_FALLBACK), order_destination_outbox.owe_news,
+          product_order_outbox.py (_change_proposal_email, KINDS), order_destination_outbox.owe_news,
           product_order_copy (ORDER_NEWS, CHANGE_EMAIL)
 History:  MEH-4467 (creation; the skills sweep found that the business learned
           of these only by opening its orders screen)
@@ -22,6 +22,7 @@ from app.models.order_destinations import ORDER_DESTINATION_DELIVERY_KINDS
 from app.models.product_orders import PRODUCT_ORDER_NOTICE_KINDS
 from app.services import order_destination_outbox as lane
 from app.services import product_order_copy as copy
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp
 from app.services.product_order_state import Actor, apply_transition
@@ -76,7 +77,7 @@ def test_the_business_gets_one_email_with_the_approved_words(
     assert mail[2] == text.format(
         customer="נועה כהן",  # a link in the buyer's name never becomes a button
         day=outbox._day(order.slot_start),
-        link=outbox.business_link(),
+        link=facts.business_link(),
     )
 
 
@@ -127,7 +128,7 @@ def test_an_extra_address_never_gets_cancelled_words_for_an_unknown_kind(db):
 def test_the_new_business_emails_hold_a_name_so_a_resend_checks_the_account():
     from app.services.email_log import CUSTOMER_DETAIL_KINDS
 
-    assert {f"order_{kind}" for kind in MOVES} <= CUSTOMER_DETAIL_KINDS
+    assert {f"order_{kind}" for kind in copy.ORDER_NEWS} <= CUSTOMER_DETAIL_KINDS
     # The mail after a customer is blocked names them and their orders.
     assert "blocked_orders_business" in CUSTOMER_DETAIL_KINDS
 
@@ -196,12 +197,10 @@ def test_every_whatsapp_that_costs_the_buyer_her_order_has_an_email_behind_it():
     email twin or a reason here; a new kind fails until it is decided."""
     twin_owed_at_once = {"confirmed"}  # both channels from the start (MEH-4008)
     reminder_only = {"day_before", "day_of"}  # she already has the confirmation
-    buyer_whatsapp = set(PRODUCT_ORDER_NOTICE_KINDS) - set(
-        outbox._BUSINESS_KINDS + outbox._BUYER_EMAIL_KINDS
-    )
-    assert buyer_whatsapp == (
-        set(outbox._EMAIL_FALLBACK) | twin_owed_at_once | reminder_only
-    )
+    assert set(outbox.KINDS) == set(PRODUCT_ORDER_NOTICE_KINDS)
+    buyer_whatsapp = {k for k, row in outbox.KINDS.items() if row.buyer_whatsapp}
+    has_twin = {k for k, row in outbox.KINDS.items() if row.email_instead}
+    assert buyer_whatsapp == has_twin | twin_owed_at_once | reminder_only
 
 
 def test_the_revision_and_the_model_name_the_same_destination_kinds():

@@ -22,6 +22,7 @@ vi.mock("next-intl", () => ({
       "producers.distance_approx": `כ-${values.n} ק״מ`,
       "producer.card.favorites.login_cta": "התחברי",
       "error.generic": "משהו השתבש, נסו שוב",
+      generic: "משהו השתבש, נסו שוב", // the same key, read through useTranslations("error")
       "producer.card.favorites.remove": "הסר ממועדפים",
       "producer.card.favorites.add": "הוסף למועדפים",
       "producer.card.favorites.aria": "שמירה",
@@ -37,7 +38,6 @@ vi.mock("next-intl", () => ({
       "fulfillment.arranged": "בתיאום מראש",
       "fulfillment.partner_stores": "נמכר בחנויות",
       "filter_axes.site_orders.label": "הזמנה במהמקור",
-      "producers.card_order_channel.whatsapp": heMessages.producers.card_order_channel.whatsapp,
       "producers.card_order_channel.website": heMessages.producers.card_order_channel.website,
       // MEH-4698: the quantity price line.
       "producer.card.bulk_offer": `הנחת כמות על ${values.product}: מ-${values.units} ${values.unit} בהזמנה אחת, ${values.price} ליחידה`,
@@ -54,10 +54,6 @@ vi.mock("next-intl", () => ({
     // MEH-3080: the business page header's review count, reused on the card.
     if (key === "producer.detail.header.review_count") {
       return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
-    }
-    if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for «נשמר # פעמים».
-      return `נשמר ${values.count} פעמים`;
     }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —
@@ -375,17 +371,11 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.queryByText(/₪/)).not.toBeInTheDocument();
   });
 
-  // MEH-4698: the one exception — the quantity price line for a big buyer.
-  it("a bulk offer: the only price on the card is inside its line", () => {
-    render(
-      <ProducerCard
-        producer={{ ...fullProducer, bulk_offer: { group_buy_id: "g", product_name: "קמח", unit: "שק", min_units: 10, price_per_unit: "80.00" } }}
-      />,
-    );
-    const line = screen.getByTestId("card-bulk-offer");
-    const card = screen.getByTestId("producer-card");
-    expect(line.textContent).toMatch(/₪/);
-    expect(card.textContent.replace(line.textContent, "")).not.toMatch(/₪/);
+  // Sapir 26/12: the quantity price for a business buyer stays on the group-buy row only.
+  it("a bulk offer adds no price to the card", () => {
+    const bulk_offer = { group_buy_id: "g", product_name: "קמח", unit: "שק", min_units: 10, price_per_unit: "80.00" };
+    render(<ProducerCard producer={{ ...fullProducer, bulk_offer }} />);
+    expect(screen.getByTestId("producer-card").textContent).not.toMatch(/₪|80/);
   });
 
   it("renders no price even when price_range is set", () => {
@@ -393,9 +383,14 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.queryByText(/₪/)).not.toBeInTheDocument();
   });
 
-  it("folds rating into the name row when reviews_count >= 3", () => {
+  it("shows the rating after the town, on its line, when reviews_count >= 3", () => {
     render(<ProducerCard producer={fullProducer} />);
     const rating = screen.getByTestId("card-rating");
+    // Before the town it would push the town down on rated cards only.
+    expect(screen.getByTestId("card-context").lastElementChild).toBe(rating);
+    expect(screen.getByTestId("card-place").compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // A sign before the town on a phone only: wider, the category opens the line.
+    expect(within(screen.getByTestId("card-place")).getByTestId("icon-pin")).toHaveClass("sm:hidden");
     expect(rating).toHaveAttribute("dir", "ltr");
     // MEH-990: leading ★ glyph is now a Phosphor Star icon (no text node).
     expect(rating.querySelector('[data-testid="icon-star"]')).toBeInTheDocument();
@@ -410,21 +405,11 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
   });
 
-  // MEH-3080 (home research 11/12): one or two reviews → the count alone, in
-  // the rating's slot — no star, no average — and the empty slot is not drawn
-  // beside it, so the row keeps one height.
-  it.each([
-    [1, "ביקורת אחת"],
-    [2, "שתי ביקורות"],
-  ])("%i review(s): shows the count without stars or average", (n, text) => {
-    const { container } = render(
-      <ProducerCard producer={{ ...fullProducer, reviews_count: n, avg_rating: 5 }} />,
-    );
-    expect(screen.getByTestId("card-review-count")).toHaveTextContent(text);
+  // Sapir 26/12: a count with no average helps no one choose; the business page has it.
+  it.each([1, 2])("%i review(s): no count, stars or average", (n) => {
+    render(<ProducerCard producer={{ ...fullProducer, reviews_count: n, avg_rating: 5 }} />);
+    expect(screen.getByTestId("card-context").textContent).not.toMatch(/ביקור|5\.0/);
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("card-rating-slot")).not.toBeInTheDocument();
-    expect(container.querySelectorAll('[data-testid="icon-star"]')).toHaveLength(0);
-    expect(container.textContent).not.toMatch(/5\.0/);
   });
 
   it("0 reviews: no count or reserved row; 3+: stars, no count line", () => {
@@ -636,9 +621,12 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
   });
 
-  it("with no city and no distance, the category-only line shows from sm", () => {
-    render(<ProducerCard producer={{ ...fullProducer, city: null }} />);
+  it("with no city and no distance, the category-only line shows from sm; a rating still shows", () => {
+    const { rerender } = render(<ProducerCard producer={{ ...fullProducer, city: null, reviews_count: 0 }} />);
     expect(screen.getByTestId("card-context")).toHaveClass("hidden", "sm:flex");
+    rerender(<ProducerCard producer={{ ...fullProducer, city: null }} />);
+    expect(screen.getByTestId("card-context")).not.toHaveClass("hidden");
+    expect(screen.getByTestId("card-rating")).toBeInTheDocument();
   });
 
   it("falls back to top_product_name when short_description is null", () => {
@@ -779,7 +767,7 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 35 ₪");
   });
 
-  it("joins every service with « · », and «הזמנה במהמקור» gets its own green line", () => {
+  it("puts a grey sign before every service, and «הזמנה במהמקור» gets its own green line", () => {
     render(
       <ProducerCard
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
@@ -787,38 +775,42 @@ describe("ProducerCard — Phase B anatomy", () => {
     );
     const line = screen.getByTestId("card-fulfillment");
     expect(line).toHaveTextContent("משלוח: 29 ₪ איסוף עצמי חנות");
-    // MEH-4467: each fact draws its dot before it, and the box clips the first
-    // dot of every row, so no row starts or ends with one.
-    expect(line.parentElement.className).toContain("overflow-x-clip");
-    expect([...line.children].map((fact) => fact.className.includes("before:content-['·']"))).toEqual([true, true, true]);
+    // Sapir 26/12: one sign per fact, hidden from screen readers (the word says it).
+    expect([...line.children].map((fact) => fact.querySelector("[aria-hidden]")?.getAttribute("data-testid"))).toEqual(["icon-truck", "icon-walk", "icon-storefront"]);
+    expect(line.className).toMatch(/text-fg-muted/);
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);
     expect(orders.className).toMatch(/font-semibold/);
   });
 
-  it("no site orders → no «הזמנה במהמקור» line; nothing declared → «בתיאום מראש»", () => {
+  it("no site orders → no «הזמנה במהמקור» line; nothing declared → nothing said", () => {
     render(<ProducerCard producer={{ ...minimalProducer }} />);
     expect(screen.queryByTestId("card-site-orders")).toBeNull();
+    // Nor an empty strip under a divider (Sapir 26/12: only what the business said).
+    expect(screen.getByTestId("card-logistics")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("card-logistics")).toHaveClass("empty:border-transparent");
+  });
+
+  it("the business said «בתיאום מראש» → the card says it", () => {
+    render(<ProducerCard producer={{ ...minimalProducer, by_arrangement: true }} />);
     expect(screen.getByTestId("card-fulfillment")).toHaveTextContent(/^בתיאום מראש$/);
   });
 
   it.each([
-    ["הזמנה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
-    ["הזמנה באתר העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
+    ["הזמנה באתר בית העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
   ])("labels the card on every list: %s", (label, fields) => {
     // The same card on home and in every list: no referrer is needed (25/12).
     render(<ProducerCard producer={{ ...minimalProducer, ...fields }} />);
     expect(screen.getByTestId("card-external-orders")).toHaveTextContent(label);
-    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("בתיאום מראש");
+    expect(screen.queryByTestId("card-fulfillment")).toBeNull();
   });
 
-  it("a WhatsApp-first business gets the approved «הזמנה בוואטסאפ» label and no site-order line", () => {
+  it("a WhatsApp-first business gets no order line: the page says it (Sapir 26/12, less text)", () => {
     render(<ProducerCard producer={{
       ...minimalProducer, name: "TboniBos", primary_contact_method: "whatsapp", phone: "0501234567",
     }} referrer="home" />);
-    const channel = screen.getByTestId("card-external-orders");
-    expect(channel).toHaveTextContent(/^הזמנה בוואטסאפ$/);
+    expect(screen.queryByTestId("card-external-orders")).toBeNull();
     expect(screen.queryByTestId("card-site-orders")).toBeNull();
   });
 
@@ -862,13 +854,6 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(classes).not.toContain("border");
     expect(classes).toContain("bg-surface-card");
     expect(classes.filter((name) => /^shadow(-|$)/.test(name))).toEqual([]);
-  });
-
-  it("keeps the dot with the fact before it, so a wrapped line never starts with one", () => {
-    render(<ProducerCard producer={{ ...minimalProducer, delivers: true, delivery_nationwide: true, offers_pickup: true }} />);
-    const facts = within(screen.getByTestId("card-fulfillment")).getAllByTestId(/^card-fulfillment-/);
-    expect(facts.length).toBeGreaterThan(1);
-    for (const fact of facts) expect(fact.textContent.trim().startsWith("·")).toBe(false);
   });
 });
 
@@ -970,17 +955,10 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     expect(screen.getByTestId("card-heart-glyph").querySelector("[data-ink]")).toHaveAttribute("fill", "none");
   });
 
-  it("the saved count follows every new server count, also back to the one before an own tap", async () => {
-    authState.user = { id: "u1", producer_id: null };
-    const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
-    const view = render(at(7));
-    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("card-heart"));
-    expect(await screen.findByText("נשמר 8 פעמים")).toBeInTheDocument();
-    view.rerender(at(8));
-    expect(screen.getByText("נשמר 8 פעמים")).toBeInTheDocument();
-    view.rerender(at(7));
-    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
+  // Sapir 26/12: «מה זה עוזר לי שכתוב נשמר 9 פעמים».
+  it("never says how many people saved the business", () => {
+    const { container } = render(<ProducerCard producer={{ ...fullProducer, favorites_count: 42 }} />);
+    expect(container.textContent).not.toMatch(/42|נשמר/);
   });
 });
 
@@ -1078,10 +1056,8 @@ describe("ProducerCard — heart (Phase C)", () => {
     fireEvent.click(heart);
     expect(heart).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(heart).toHaveAttribute("aria-pressed", "false"));
-    expect(toastSpy).toHaveBeenCalledWith(
-      "error",
-      expect.stringMatching(/השתבש/),
-    );
+    // The heart goes back first; what is said about it follows.
+    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith("error", expect.stringMatching(/השתבש/)));
   });
 
   it("hides the heart when the viewer is the producer's owner", () => {
@@ -1214,7 +1190,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
       expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.kosher).tooltip);
       // Asserted against the config rather than a copied literal: a paraphrase
       // in the component would pass a hardcoded string but not this.
-      expect(heBadgeCopy(BADGE_CONFIG.lactose_free).tooltip).toBe("לעסק יש מוצרים ללא לקטוז מסומנים בקטלוג.");
+      expect(heBadgeCopy(BADGE_CONFIG.lactose_free).tooltip).toBe("לבית העסק יש מוצרים ללא לקטוז מסומנים בקטלוג.");
     });
 
     it("renders label only — no empty line — for a badge with no tooltip", () => {
@@ -1473,5 +1449,18 @@ describe("ProducerCard — every card in a row keeps the row's size", () => {
     const card = screen.getByTestId("producer-card");
     expect(card.className).not.toMatch(/(^|\s)active:scale-/);
     expect(card.className).toMatch(/(^|\s)h-full(\s|$)/);
+  });
+});
+
+// MEH-4870: only the holiday pages pass a line; every other list stays as it was.
+describe("ProducerCard — «הזמנה עד» on a holiday page", () => {
+  it("shows the line under the name, quieter once closed, and nothing without one", () => {
+    const { rerender } = render(<ProducerCard producer={minimalProducer} orderByLine={{ text: "הזמנה עד ד׳ 10.2", closed: false }} />);
+    expect(screen.getByTestId("card-order-by")).toHaveTextContent("הזמנה עד ד׳ 10.2");
+    expect(screen.getByTestId("card-order-by")).toHaveClass("text-primary");
+    rerender(<ProducerCard producer={minimalProducer} orderByLine={{ text: "ההזמנות לחג נסגרו", closed: true }} />);
+    expect(screen.getByTestId("card-order-by")).toHaveClass("text-fg-muted");
+    rerender(<ProducerCard producer={minimalProducer} />);
+    expect(screen.queryByTestId("card-order-by")).not.toBeInTheDocument();
   });
 });

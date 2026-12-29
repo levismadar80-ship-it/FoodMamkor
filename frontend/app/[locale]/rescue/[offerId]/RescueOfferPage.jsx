@@ -13,6 +13,7 @@ import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
 import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 import RatingCompact from "@/components/ui/RatingCompact";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { bagDay, fetchOffer, pickupEnds } from "@/lib/rescue";
@@ -27,6 +28,7 @@ import RescueOfferDetails from "./RescueOfferDetails";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 /**
  * Module:   RescueOfferPage
@@ -47,6 +49,7 @@ import { hebrewLang } from "@/lib/hebrew-lang";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const tRoot = useTranslations();
   const cityLabel = useCityLabel();
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
@@ -111,7 +114,7 @@ export default function RescueOfferPage({ offerId }) {
     return (
       <Shell t={t}>
         <p className="sr-only" role="status">{t("offer_page.loading")}</p>
-        <SkeletonBlock as="div" className="h-[210px] w-full rounded-md" />
+        <SkeletonBlock as="div" watch className="h-[210px] w-full rounded-md" />
         <SkeletonBlock as="div" className="h-8 w-2/3 mt-5" />
       </Shell>
     );
@@ -142,7 +145,7 @@ export default function RescueOfferPage({ offerId }) {
           testIdPrefix="rescue-offer"
         />
       )}
-      <div className="max-w-[1100px] mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
+      <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
             <p className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
@@ -178,8 +181,14 @@ export default function RescueOfferPage({ offerId }) {
             )}
             <span className="flex items-center gap-2 text-sm text-fg-muted">
               {town && <span>{cityLabel(town)}</span>}
-              {producer.reviews_count > 0 && typeof producer.avg_rating === "number" && (
+              {/* From 3 reviews, as on every card; one or two → how many, no average. */}
+              {hasCardRating(producer) && (
                 <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-offer-rating" />
+              )}
+              {cardReviewCountOnly(producer) > 0 && (
+                <span className="whitespace-nowrap" data-testid="rescue-offer-review-count">
+                  {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
+                </span>
               )}
             </span>
           </OwnerRow>
@@ -193,7 +202,7 @@ export default function RescueOfferPage({ offerId }) {
           />
         </div>
 
-        <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">
+        <aside className={`mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY}`}>
           <RescueOfferAction offer={offer} reservation={reservation} />
         </aside>
 
@@ -211,7 +220,7 @@ export default function RescueOfferPage({ offerId }) {
  *  state of the page is left without one. */
 function Shell({ t, children }) {
   return (
-    <div className="max-w-[1100px] mx-auto px-4 pt-5 pb-12">
+    <div className="max-w-7xl mx-auto px-4 pt-5 pb-12">
       <h1 className="sr-only">{t("section.title")}</h1>
       {children}
     </div>

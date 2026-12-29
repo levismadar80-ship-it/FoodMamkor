@@ -9,7 +9,7 @@ Touches:  producers.delivery_zones (JSONB), delivery_areas (zone_name,
           free_delivery_above).
 Does NOT: validate (schemas/catalog.py DeliveryZoneIn + check_zones), or
           replace the city list (services/producer_me_writes.py _sync_delivery_areas,
-          services/admin_producer_writes.py _write_delivery_areas run first).
+          which the owner's save and the admin's edit both call).
 Related:  services/product_order_delivery.py (reads the copied threshold),
           services/listing_delivery_filters.py _delivery_day_condition (reads
           delivery_days).
@@ -216,9 +216,10 @@ def _hour_days(db: Session, producer_id: Any) -> dict[str, list[str]]:
     return days
 
 
-def _zones_take_hours(db: Session, producer: Producer) -> dict[str, dict[str, Any]]:
+def _zones_take_hours(
+    producer: Producer, days: dict[str, list[str]]
+) -> dict[str, dict[str, Any]]:
     """Write those days on the stored zones; returns the zones by name."""
-    days = _hour_days(db, producer.id)
     stored: Any = producer.delivery_zones or []
     zones = [
         {**z, "delivery_days": days[z["name"]]} if z.get("name") in days else z
@@ -229,6 +230,23 @@ def _zones_take_hours(db: Session, producer: Producer) -> dict[str, dict[str, An
     return {str(z.get("name")): z for z in zones}
 
 
+def zone_days_after(
+    db: Session, producer: Producer, times: list[tuple[str | None, int]]
+) -> dict[str, list[str]]:
+    """{zone: the days the page will name} for each zone whose days change if
+    she saves these (zone, weekday) times; what follow_order_hours will do."""
+    if not _takes_orders(db, producer):
+        return {}
+    days = {
+        str(z): [DELIVERY_DAYS[d] for d in sorted({d for n, d in times if n == z})]
+        for z in dict.fromkeys(name for name, _ in times)
+        if z
+    }
+    stored: Any = producer.delivery_zones or []
+    shown = {str(z.get("name")): z.get("delivery_days") for z in stored}
+    return {z: d for z, d in days.items() if z in shown and shown[z] != d}
+
+
 def follow_order_hours(db: Session, producer: Producer) -> None:
     """She saved her order hours, or switched ordering on: the page names the
     same days for each zone that has hours of its own. Nothing while ordering
@@ -236,11 +254,11 @@ def follow_order_hours(db: Session, producer: Producer) -> None:
     db.flush()
     if not _takes_orders(db, producer):
         return
-    zones = _zones_take_hours(db, producer)
-    named = set(_hour_days(db, producer.id))
+    days = _hour_days(db, producer.id)
+    zones = _zones_take_hours(producer, days)
     for area in _areas(db, producer):
         name = str(area.zone_name or "")
-        if name in named and name in zones:
+        if name in days and name in zones:
             _copy(area, name, zones[name])
 
 
@@ -286,7 +304,7 @@ def sync(
     stored: list[dict[str, Any]] = producer.delivery_zones or []  # type: ignore[assignment]
     by_name = {str(z.get("name")): z for z in stored}
     if stored and _takes_orders(db, producer):
-        by_name = _zones_take_hours(db, producer)
+        by_name = _zones_take_hours(producer, _hour_days(db, producer.id))
     _refuse_excluded_zone_city(producer, member)
     for area in areas:
         name = member.get(city_key(area.city))

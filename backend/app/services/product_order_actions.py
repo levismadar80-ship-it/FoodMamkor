@@ -47,6 +47,7 @@ from app.services.product_order_handover import (
 from app.services.product_order_menu import offered_slots
 from app.services.product_order_state import (
     Actor,
+    GIFT_RECIPIENT_RETENTION,
     SYSTEM,
     InvalidTransition,
     apply_transition,
@@ -73,6 +74,10 @@ TOO_EARLY_NO_SHOW_DETAIL = api_error_detail(
 # MEH-4293: a parcel is not collected, so nobody can fail to come for it.
 SHIPPING_NO_SHOW_DETAIL = api_error_detail(
     "order_no_show_shipping", "אי אפשר לסמן «הלקוח לא הגיע» בהזמנה שנשלחת בחבילה"
+)
+# MEH-4876: the nightly purge took the address, so it cannot be delivered again.
+DELIVERY_ERASED_DETAIL = api_error_detail(
+    "order_delivery_erased", "הפרטים למשלוח כבר נמחקו, ולכן אי אפשר להחזיר את ההזמנה"
 )
 PROPOSED_SLOT_DETAIL = "המועד המוצע לא נמצא בחלונות הזמן של בית העסק"
 SLOT_PASSED_DETAIL = "מועד ההזמנה כבר עבר, ולכן אי אפשר לאשר אותה"
@@ -177,13 +182,21 @@ def clear_proposal(order: ProductOrder) -> None:
     order.proposal_note = None  # type: ignore[assignment]
 
 
+def cutoff_for(order: ProductOrder, today: int) -> int:
+    """MEH-4900: the hours the buyer saw when she sent. A business that changes
+    them later can give her more time to cancel, never less. An order from
+    before the column follows the setting of today."""
+    sent_with = order.cancel_cutoff_hours
+    return today if sent_with is None else min(int(sent_with), today)
+
+
 def cutoff_hours(db: Session, order: ProductOrder) -> int:
     row = (
         db.query(ProducerOrderSettings.cancel_cutoff_hours)
         .filter(ProducerOrderSettings.producer_id == order.producer_id)
         .first()
     )
-    return int(row[0]) if row is not None else 0
+    return cutoff_for(order, int(row[0]) if row is not None else 0)
 
 
 def cancel_deadline(start: datetime, cutoff: int) -> datetime:
@@ -473,11 +486,8 @@ def business_hand_over(
     return order
 
 
-def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
-    """Two of the owner's marks close ordering to the buyer's phone for ninety
-    days (a mark by the order staff only closes the order, MEH-4467), so it can
-    only be said once the slot has actually passed."""
-    order = lock_order(db, order_id)
+def check_no_show(order: ProductOrder) -> None:
+    """409 for a parcel, or before the agreed time has passed."""
     if order.fulfilment == "shipping":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=SHIPPING_NO_SHOW_DETAIL
@@ -486,9 +496,28 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )
+
+
+def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
+    """Two of the owner's marks close ordering to the buyer's phone for ninety
+    days (a mark by the order staff only closes the order, MEH-4467), so it can
+    only be said once the slot has actually passed."""
+    order = lock_order(db, order_id)
+    check_no_show(order)
     _move(db, order, "no_show", actor, None)
     billing_ledger.take_back(db, "product_order", order.id)
     return order
+
+
+def _delivery_erased(order: ProductOrder) -> bool:
+    """MEH-4876: a gift the nightly purge has already taken the address of."""
+    closed: Any = order.closed_at
+    return bool(
+        order.fulfilment == "delivery"
+        and not order.delivery_address
+        and closed is not None
+        and closed < utc_now() - GIFT_RECIPIENT_RETENTION
+    )
 
 
 def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
@@ -499,6 +528,10 @@ def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOr
     )
     lock_business(db, producer_id)
     order = lock_order(db, order_id)
+    if _delivery_erased(order):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=DELIVERY_ERASED_DETAIL
+        )
     # While the order was closed its code was free for another order to take.
     # Checked BEFORE the status moves: the open-code unique index would refuse
     # two live orders with one code. An order still open keeps its own code.

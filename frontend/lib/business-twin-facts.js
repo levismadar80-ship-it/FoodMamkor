@@ -16,11 +16,12 @@
  */
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
-import { labelNamesCity } from "./label-names-city.js";
+import { pickupPointName } from "./pickup-point-name.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
 import { contactHref } from "./contact-method.js";
 import { resolveDeliveryFee } from "./delivery-fee.js";
+import { areWeekDays, deliveryDayText } from "./delivery-days.js";
 import { deliveryTimeMessage } from "./delivery-time.js";
 import { extraHoursOf } from "./extra-hours.js";
 import { DAY_KEYS, parseHours, resolveStoreHours, sameWeeklyHours } from "./hours.js";
@@ -38,10 +39,8 @@ import { availabilityLine } from "./product-weekdays.js";
 import { hasDeliverySection } from "./quick-answers.js";
 import { formatPrice, formatPriceRange, priceLabelText } from "./utils.js";
 import { rangesText, weekHoursText, weekWindowText } from "./week-hours-text.js";
-import he from "../messages/he.json";
-import en from "../messages/en.json";
+import { MESSAGES } from "../i18n/messages.js";
 
-const MESSAGES = { he, en };
 const HOURS = "producer.detail.hours";
 const WINDOW = "producer.detail.order_window";
 const DELIVERY = "group_buys.delivery";
@@ -153,8 +152,18 @@ function costTerms({ fee, from = false, freeAbove, minOrder }, t) {
   ];
 }
 
-/** Towns on the same terms share one line. @param {any} p @param {T} t @param {boolean} ownFee */
-function areaLines(p, t, ownFee) {
+/** The stored (Hebrew) days in the page's language. @param {string[]} days @param {"he" | "en"} locale */
+const dayNames = (days, locale) => days.map((day) => deliveryDayText(day, locale)).join(", ");
+
+/** @param {string[]} days @param {T} t @param {"he" | "en"} locale */
+function dayTerm(days, t, locale) {
+  if (!days.length) return null;
+  const key = !areWeekDays(days) ? "dispatch_text" : days.length === 1 ? "delivery_day_label" : "delivery_day_group";
+  return t(`${DELIVERY}.${key}`, { day: dayNames(days, locale) });
+}
+
+/** Towns on the same terms share one line. @param {any} p @param {T} t @param {"he" | "en"} locale @param {boolean} ownFee */
+function areaLines(p, t, locale, ownFee) {
   /** @type {Map<string, string[]>} */
   const towns = new Map();
   for (const area of p.delivery_areas || []) {
@@ -166,7 +175,7 @@ function areaLines(p, t, ownFee) {
     const key = joined([
       oneLine(area.zone_name),
       ...terms,
-      days.length ? t(`${DELIVERY}.${days.length === 1 ? "delivery_day_label" : "delivery_day_group"}`, { day: days.join(", ") }) : null,
+      dayTerm(days, t, locale),
       ...timeTerms(area, t),
     ]);
     towns.set(key, [...(towns.get(key) || []), oneLine(area.city)]);
@@ -174,26 +183,25 @@ function areaLines(p, t, ownFee) {
   return [...towns].map(([terms, cities]) => `- ${joined([cities.join(", "), terms], ": ")}`);
 }
 
-/** @param {any} loc @param {T} t */
-function pickupLine(loc, t) {
+/** @param {any} loc @param {T} t @param {"he" | "en"} locale */
+function pickupLine(loc, t, locale) {
   const days = (loc.pickup_days || []).filter(Boolean);
   const hours = loc.opening_hours ? weekHoursText(oneLine(loc.opening_hours), t) : "";
-  const [label, city] = [oneLine(loc.label), oneLine(loc.city)];
-  const place = joined([label, !labelNamesCity(label, city) && city], ", ");
+  const place = pickupPointName({ label: oneLine(loc.label), city: oneLine(loc.city) });
   // A name or hours that already say the pickup days make the days line a repeat.
   const showDays = days.length > 0 && !days.every((/** @type {string} */ d) => `${place} ${hours}`.includes(d));
   return `- ${t(`${DELIVERY}.pickup`)}: ${joined([
     place,
     hours,
-    showDays ? t(`${DELIVERY}.pickup_days`, { count: days.length, days: days.join(", ") }) : null,
+    showDays ? t(`${DELIVERY}.pickup_days`, { count: days.length, days: dayNames(days, locale) }) : null,
     ...timeTerms({ order_cutoff_day: loc.order_cutoff_day, order_cutoff_time: loc.order_cutoff_time }, t),
     // The invite to a WhatsApp group stays on the page (BUSINESS_FIELDS_NOT_SHOWN).
     oneLine(pickupNoteText(loc.pickup_note, loc.pickup_group_url)),
   ])}`;
 }
 
-/** @param {any} p @param {T} t */
-function deliveryLines(p, t) {
+/** @param {any} p @param {T} t @param {"he" | "en"} locale */
+function deliveryLines(p, t, locale) {
   if (!hasDeliverySection(p)) return [];
   const nationwide = Boolean(p.delivery_nationwide);
   // Nationwide, only a named zone has terms of its own (NationwideZones.jsx).
@@ -209,7 +217,7 @@ function deliveryLines(p, t) {
   ]);
   // The town rows carry a fee only where one line cannot: fees that differ.
   const fees = new Set(areas.map((/** @type {any} */ a) => a.delivery_fee ?? p.delivery_fee ?? null));
-  const rows = areaLines({ ...p, delivery_areas: areas }, t, nationwide || fees.size > 1);
+  const rows = areaLines({ ...p, delivery_areas: areas }, t, locale, nationwide || fees.size > 1);
   const points = (p.locations || []).filter((/** @type {any} */ l) => l?.kind === "pickup" || l?.kind === "market_stand");
   return [
     ...(nationwide ? [`- ${reach}`] : []),
@@ -217,7 +225,7 @@ function deliveryLines(p, t) {
     ...(nationwide && rows.length ? [`- ${t(`${DELIVERY}.zones_other_terms`)}`] : []),
     ...rows,
     ...(p.offers_delivery && !nationwide && !rows.length ? [`- ${t(`${DELIVERY}.arranged`)}`] : []),
-    ...points.map((/** @type {any} */ l) => pickupLine(l, t)),
+    ...points.map((/** @type {any} */ l) => pickupLine(l, t, locale)),
     ...(p.pickup_points && !points.length ? [`- ${t(`${DELIVERY}.pickup`)}`] : []),
   ];
 }
@@ -271,14 +279,14 @@ const variantText = (v, product, t) =>
     v.in_stock === false && `(${t("producer.detail.order_cart.sold_out")})`,
   ], " ");
 
-/** @param {any} product @param {T} t */
-function productLine(product, t) {
+/** @param {any} product @param {T} t @param {"he" | "en"} locale */
+function productLine(product, t, locale) {
   const variants = variantsOf(product);
   return `- ${joined([
     `${oneLine(product.name)}: ${twinPriceText(product, t)}`,
     variants.length > 1 && variants.map((v) => variantText(v, product, t)).join(", "),
     oneLine(product.description),
-    availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values)),
+    availabilityLine(product, (key, values) => t(`product_weekdays.${key}`, values), locale),
     productDietKeys(product).map((key) => t(`${PRODUCTS}.diet.${key}`)).join(", "),
     ...allergenTerms(product, t),
   ])}`;
@@ -291,13 +299,13 @@ const glutenFacilityLine = (p, t) =>
     ? t(`producer.detail.header.gluten_facility.${p.gluten_free_facility}`)
     : null;
 
-/** @param {any} p @param {T} t */
-function productLines(p, t) {
+/** @param {any} p @param {T} t @param {"he" | "en"} locale */
+function productLines(p, t, locale) {
   const rows = (p.products || []).filter((/** @type {any} */ x) => oneLine(x?.name));
   // As on the page: the question to ask, only while a product has no allergen answer.
   const askAllergens = rows.some((/** @type {any} */ x) => !allergensDeclared(x));
   const notes = [askAllergens && t(`${PRODUCTS}.allergens_note`), glutenFacilityLine(p, t)].filter(Boolean);
-  const lines = rows.map((/** @type {any} */ x) => productLine(x, t));
+  const lines = rows.map((/** @type {any} */ x) => productLine(x, t, locale));
   return [...lines, ...(lines.length && notes.length ? [""] : []), ...notes.flatMap((n, i) => (i ? ["", n] : [n]))];
 }
 
@@ -312,9 +320,9 @@ export function businessSections(p, locale, now) {
   const t = translator(locale);
   return [
     ...section(t(`${HOURS}.heading`), twinHoursLines(p, t, now)),
-    ...section(t(`${DELIVERY}.heading`), deliveryLines(p, t)),
+    ...section(t(`${DELIVERY}.heading`), deliveryLines(p, t, locale)),
     ...section(t("whatsapp.question_chips.payment_q"), paymentLines(p, t)),
-    ...section(t(`${PRODUCTS}.heading`), productLines(p, t)),
+    ...section(t(`${PRODUCTS}.heading`), productLines(p, t, locale)),
   ];
 }
 
@@ -337,7 +345,7 @@ export function factsToConfirm(p, locale, now) {
   const status = twinStatusLine(p, locale, now);
   const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
   // Nine pickup places say «איסוף עצמי» once, as their heading.
-  const delivery = bare(deliveryLines(p, t));
+  const delivery = bare(deliveryLines(p, t, locale));
   const pickup = `${t(`${DELIVERY}.pickup`)}: `;
   // A shop with no pickup place saved says only «איסוף עצמי»: that is pickup too, not delivery.
   const isPickup = (/** @type {string} */ line) => `${line}: `.startsWith(pickup);

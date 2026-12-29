@@ -84,6 +84,7 @@ from _test_meh3263_order_route__p01 import (  # noqa: F401
     test_a_number_that_is_not_an_israeli_mobile_is_refused,
     test_without_whatsapp_there_is_no_code_and_so_no_order,
     test_the_fourth_code_to_one_phone_within_an_hour_is_refused,
+    test_the_ninth_code_to_one_phone_in_a_day_is_refused,
     test_the_site_wide_ceiling_closes_the_feature_instead_of_sending,
     test_a_guest_sends_an_order_priced_by_the_server,
     test_the_request_cannot_carry_a_price,
@@ -121,12 +122,14 @@ from _test_meh3263_order_route__p01 import (  # noqa: F401
     test_mask_phone_keeps_two_digits,
     test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after,
     test_a_pending_order_is_cancelled_even_an_hour_before_the_slot,
+    test_a_later_change_of_the_cutoff_never_takes_time_from_a_sent_order,
     test_the_business_sees_its_own_orders_and_only_those,
     test_another_businesss_order_is_404_for_every_action,
     test_confirming_sets_the_final_total_and_a_pickup_code,
     test_a_fixed_price_order_is_confirmed_at_its_estimate,
 )
 from _test_meh3263_order_route__p02 import (  # noqa: F401
+    test_ordering_switched_off_while_the_form_is_open_says_so,
     test_a_proposed_change_becomes_the_order_when_the_buyer_accepts,
     test_a_change_of_total_alone_keeps_the_slot,
     test_ready_then_handed_with_the_buyers_code,

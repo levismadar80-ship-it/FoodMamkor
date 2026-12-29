@@ -112,13 +112,14 @@ const INCOMPLETE = {
   has_physical_location: true,
   offers_delivery: false,
   delivery_areas: [],
+  partner_stores: [],
   phone_verified: false,
-  // MEH-3660: email confirmed, so the draft list stays the four gate rows.
+  // MEH-3660: email confirmed, so the draft list stays the gate rows alone.
   owner_email_verified: true,
 };
 
 /**
- * The same profile with all five requirements satisfied. `city` and `phone`
+ * The same profile with all six requirements satisfied. `city` and `phone`
  * are what a real registration carries; with them the completeness card agrees
  * with the gate on every REQUIRED row (its location row also wants a city, and
  * its contact row a phone or Instagram), so "nothing required is missing" is a
@@ -129,10 +130,12 @@ const COMPLETE = {
   ...INCOMPLETE,
   city: "חיפה",
   phone: "050-1234567",
-  images: [{ id: 1, url: "https://res.cloudinary.com/demo/image/upload/a.jpg" }],
+  images: ["https://res.cloudinary.com/demo/image/upload/a.jpg"],
   products: [{ id: 1, name: "חלה" }],
   categories: [{ id: 2, name: "לחמים ואפייה" }],
   locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.08, lng: 34.78 }],
+  // MEH-4467: how customers receive the goods, the sixth requirement; hours stay unset.
+  partner_stores: ["משק לדוגמה"],
   phone_verified: true,
   // MEH-3032: the owner's photo is a «מומלץ» step; set so hours stays the one open row.
   owner_photo_url: "https://res.cloudinary.com/demo/image/upload/owner.jpg",
@@ -144,7 +147,7 @@ const ORGANIZER_COMPLETE = {
   name: "שוק האיכרים בנמל",
   kind: "organizer",
   status: "draft",
-  images: [{ id: 1, url: "https://res.cloudinary.com/demo/image/upload/a.jpg" }],
+  images: ["https://res.cloudinary.com/demo/image/upload/a.jpg"],
   description: "שוק איכרים שבועי בנמל, כל יום שישי בבוקר",
   upcoming_events_count: 1,
   phone_verified: true,
@@ -222,8 +225,8 @@ const draftActions = (page: Page) => card(page).getByTestId("draft-submit-action
 /** The standalone banner with its own list — an organizer's draft surface only. */
 const draftBanner = (page: Page) => page.getByTestId("draft-submit-banner");
 const reviewBanner = (page: Page) => page.getByTestId("status-pending-banner");
-/** MEH-3659: the draft card's rows are the submit gate's, in this order. */
-const DRAFT_ROWS = ["details", "image", "product", "phone_verified"];
+/** MEH-3659: the draft card's rows are the submit gate's. MEH-4467: «receiving» is there only while it is missing. */
+const DRAFT_ROWS = ["details", "receiving", "image", "product", "phone_verified"];
 /** The one open row (the first not done) — tinted, with its own action. */
 const openRow = (page: Page, key: string) => card(page).getByTestId(`completeness-open-${key}`);
 /** Rows whose screen-reader status reads «עדיין חסר» (checklist_todo). */
@@ -260,11 +263,11 @@ test.describe("MEH-2100 — draft → submit for review", () => {
     await expect(draftBanner(page)).toHaveCount(0);
     await expect(page.getByTestId("draft-missing-list")).toHaveCount(0);
 
-    // MEH-3659: exactly the four gate rows (category + location share
+    // MEH-3659: exactly the five gate rows (category + location share
     // «פרטי העסק»), all missing — no recommended row before submission.
     await expect(card(page).getByRole("listitem")).toHaveCount(DRAFT_ROWS.length);
     await expect(missingRows(page)).toHaveCount(DRAFT_ROWS.length);
-    await expect(page.getByTestId("completeness-counter")).toHaveText("0 מתוך 4");
+    await expect(page.getByTestId("completeness-counter")).toHaveText("0 מתוך 5");
     // The first missing row is open, and so is WhatsApp (MEH-3886): the code
     // button never waits behind the other steps.
     await expect(card(page).getByTestId(/^completeness-open-(?!cta)/)).toHaveCount(2);
@@ -297,15 +300,16 @@ test.describe("MEH-2100 — draft → submit for review", () => {
   // must leave the actions not-ready and the CTA disabled. The field per code
   // is the one lib/submission-gate.js checks — images, products, categories,
   // and (physical business) locations via producerPoints(). phone_verified is
-  // the fifth rule; manual/dashboard-draft-submit's one-missing test covers it.
+  // the last rule; manual/dashboard-draft-submit's one-missing test covers it.
   const GATE_FIELD = {
     image: "images",
     product: "products",
     category: "categories",
     location: "locations",
+    receiving: "partner_stores",
   } as const;
   // The draft card row each gate code lands on (category + location share one).
-  const GATE_ROW = { image: "image", product: "product", category: "details", location: "details" } as const;
+  const GATE_ROW = { image: "image", product: "product", category: "details", location: "details", receiving: "receiving" } as const;
   for (const [code, field] of Object.entries(GATE_FIELD)) {
     test(`A-${code} — only «${code}» missing still blocks the submit`, async ({ page }) => {
       const profileRef = { current: { ...COMPLETE, [field]: INCOMPLETE[field] } };

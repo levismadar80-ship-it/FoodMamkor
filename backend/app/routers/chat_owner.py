@@ -28,9 +28,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from limits import parse as parse_limit
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import ai_fast_request_kwargs
-from app.api_errors import api_error_detail
 from app.database import get_db
 from app.models import Category, User
 from app.rate_limit import get_real_client_ip, limiter
@@ -103,7 +103,7 @@ LINES: dict[str, dict[str, str]] = {
         ),
         "offline": site_chat.OFFLINE_REPLY,
         # MEH-2109: a change to her page, waiting for her button.
-        "change_saved": "השינוי נשמר בחנות שלכם.",
+        "change_saved": "השינוי נשמר.",
         "change_failed": "השינוי לא נשמר בגלל תקלה. אפשר ללחוץ שוב בעוד רגע.",
         "change_stale": (
             "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהחנות שלכם עודכנה בינתיים. "
@@ -143,7 +143,7 @@ LINES: dict[str, dict[str, str]] = {
             "tomorrow, or fill in the details at /producer/dashboard/edit."
         ),
         "offline": "The assistant isn't available right now. Please try again later.",
-        "change_saved": "The change is saved on your page.",
+        "change_saved": "The change is saved.",
         "change_failed": "The change was not saved because of an error. You can press again in a moment.",
         "change_stale": (
             "The change was not saved: more than 15 minutes have passed or the "
@@ -322,7 +322,11 @@ def owner_chat(
 ) -> OwnerChatResponse:
     """Answer the owner inside her dashboard, or hand back a page draft."""
     api_messages = _messages(body)
-    lines = LINES[body.locale]
+    question = next(
+        (m["content"] for m in reversed(api_messages) if m["role"] == "user"), ""
+    )
+    answer_lang = owner_assistant.answer_language(question, body.locale)
+    lines = LINES[answer_lang]  # the fixed lines and cards follow her question too
     ctx = _context(db, user, body.section)
     client = site_chat._get_client()
     if client is None:
@@ -353,12 +357,25 @@ def owner_chat(
         "system": [
             cached_text_block(prompt),
             {"type": "text", "text": ctx.facts_block},
+            {
+                "type": "text",
+                "text": (
+                    f"{owner_assistant.ANSWER_LANGUAGE[answer_lang]}\n"
+                    f"{owner_assistant.LAST_LINE}"
+                ),
+            },
         ],
         "tools": tools,
     }
     try:
         response, change = owner_assistant_turn.run_turn(
-            client, turn_request, db, user, api_messages
+            client,
+            turn_request,
+            db,
+            user,
+            api_messages,
+            answer_lang=answer_lang,
+            rescue_on=rescue_on,
         )
     except Exception as e:  # noqa: BLE001 — network/quota; the widget stays up
         logger.warning("owner chat completion failed: %s", e)
@@ -407,7 +424,10 @@ def owner_chat_confirm(
     if is_error and payload.get("crashed"):
         logger.warning("owner chat change crashed: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_failed"])
-    if is_error or payload.get("applied") is not True:
+    # Pressed again after a lost answer: the first press saved it. «Not saved»
+    # would have her ask again, and a second order or payment would be written.
+    already = payload.get("already_applied") is True
+    if is_error or not (payload.get("applied") is True or already):
         # Never the tool's own text: it is written for a model, in English.
         logger.info("owner chat change refused: tool=%s", body.tool)
         return OwnerConfirmResponse(ok=False, reply=lines["change_stale"])

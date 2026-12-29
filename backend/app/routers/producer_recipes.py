@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.limits import enforce_cap
 from app.auth import require_producer, require_verified_producer
 from app.database import get_db
+from app.services.offer_supply import public_recipes_query, published_recipe
 from app.services.producer_listing import is_business  # MEH-2459
 from app.models import Producer, ProducerRecipe, Product, User
 from app.rate_limit import limiter, public_read_key
@@ -35,10 +36,11 @@ from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
 from app.services.auth_notifications import notify_admin_new_recipe
 from app.services.producer_recipe_moderation import validate_producer_recipe
+from app.services.registrations import lock_item
 from app.services.edit_conflict import merge_row_edit  # MEH-3625
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
-from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.image_ownership import assert_own_upload  # MEH-3247
 from app.services.cert_badges import in_season_now_clause  # MEH-4406
 
 router = APIRouter(tags=["producer-recipes"])
@@ -90,6 +92,12 @@ def _serialize(recipe: ProducerRecipe) -> dict[str, Any]:
         "updated_at": recipe.updated_at,
         "product_ids": [p.id for p in (recipe.products or [])],
     }
+
+
+def _serialize_public(recipe: ProducerRecipe) -> dict[str, Any]:
+    """The same shape for a reader of the page. moderation_notes is what the
+    reviewer wrote to the owner (MEH-4467), so it goes to her and the admin only."""
+    return {**_serialize(recipe), "moderation_notes": None}
 
 
 # ---------- M2M product validation ----------
@@ -190,7 +198,7 @@ def create_recipe_for(
         "recipes",
     )
     products = _validate_product_ids(db, user.producer_id, data.product_ids)  # type: ignore[arg-type]
-    assert_own_new_images(user, data.image_url)  # MEH-3247
+    assert_own_upload(user, data.image_url)  # MEH-3247, strict as a post (MEH-4900)
 
     verdict = validate_producer_recipe(data.model_dump(mode="json"))
     if verdict["status"] == "REJECTED":
@@ -381,6 +389,9 @@ def update_recipe_for(
     """The edit route's work on a recipe the caller owns, shared with the
     owner MCP tool: re-moderation of changed text, publish or admin ping,
     IndexNow. Returns the serialized recipe."""
+    # MEH-4900: held until the text the model read is saved, so a second edit
+    # waits and is read by the model itself.
+    lock_item(db, recipe)
     data = merge_row_edit(  # MEH-3625
         db,
         recipe,
@@ -390,7 +401,7 @@ def update_recipe_for(
         read=_serialize,
     )
     payload = data.model_dump(exclude_unset=True)
-    assert_own_new_images(user, payload.get("image_url"), recipe.image_url)  # MEH-3247
+    assert_own_upload(user, payload.get("image_url"), recipe.image_url)  # MEH-3247
     # MEH-1000: remember where the recipe stood BEFORE this edit — a
     # content change below always resets to "pending", and the admin ping
     # should fire only when the recipe (re-)ENTERS the queue (e.g.
@@ -419,8 +430,9 @@ def update_recipe_for(
     if content_changed:
         publish_now = _remoderate(recipe, was_approved=bool(prev_status == "approved"))
 
-    db.commit()
-    db.refresh(recipe)
+    if not publish_now:  # publish_recipe commits the edit and the approval as one
+        db.commit()
+        db.refresh(recipe)
 
     if publish_now:
         # MEH-4150: the model approved the new text — back on the site, and
@@ -500,8 +512,7 @@ def _published_recipe(
         .filter(
             ProducerRecipe.id == recipe_id,
             ProducerRecipe.producer_id == producer_id,
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
+            *published_recipe(),
         )
         .first()
     )
@@ -562,14 +573,11 @@ def list_in_season_recipes(
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     rows = (
-        db.query(ProducerRecipe, Producer.slug, Producer.name)
-        .join(Producer, ProducerRecipe.producer_id == Producer.id)
+        public_recipes_query(db)
+        .add_columns(Producer.slug, Producer.name)
         .filter(
-            is_business(),
             Producer.slug.isnot(None),
             in_season_now_clause(),  # MEH-4406: mark OR calendar season
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
         )
         .order_by(ProducerRecipe.created_at.desc())
         .limit(SEASONAL_RECIPES_LIMIT)
@@ -607,13 +615,12 @@ def list_public_recipes(
         .options(joinedload(ProducerRecipe.products))
         .filter(
             ProducerRecipe.producer_id == producer.id,
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
+            *published_recipe(),
         )
         .order_by(ProducerRecipe.created_at.desc())
         .all()
     )
-    return [_serialize(r) for r in rows]
+    return [_serialize_public(r) for r in rows]
 
 
 @router.get(
@@ -631,4 +638,4 @@ def get_public_recipe(
     recipe = _published_recipe(db, producer.id, recipe_id)
     if not recipe:
         raise HTTPException(status_code=404, detail="המתכון לא נמצא")
-    return _serialize(recipe)
+    return _serialize_public(recipe)

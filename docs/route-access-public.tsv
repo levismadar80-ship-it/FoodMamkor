@@ -58,6 +58,7 @@ POST /producers/search-impressions	anonymous count of which approved businesses 
 POST /producers/{producer_id}/contact-click	click count (anonymous for visitors, attributed when signed in)	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/delivery-waitlist	a visitor asks to be told when a business delivers to them	bots checked
 POST /producers/{producer_id}/item-click	anonymous count of a product or gallery photo opened on a business page (MEH-4623); only the business's own items, bots, the owner and admins count nothing, 20/minute per IP	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
+POST /producers/{producer_id}/report	whoever got sick from food reports it with no account (MEH-1266); 5/hour and 10/day per IP, the same words again within 10 minutes are dropped, approved pages only	bots checked
 POST /producers/{producer_id}/view	anonymous page-view count, no personal data	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /producers/{producer_id}/whatsapp-click	anonymous click count	bots no: a count sent by the page itself, with no form to check; sends nothing and costs nothing
 POST /product-orders	guest checkout: orders without an account, phone confirmed by code	bots no: needs a code sent to the phone, and asking for the code is checked; a signed-in buyer's own verified phone needs none
@@ -69,6 +70,7 @@ POST /product-orders/quote	price preview for the order form; stores nothing	bots
 POST /product-orders/status	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/accept-change	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/report	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
+POST /product-orders/status/thank	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/cancel	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/repeat/stop	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /registrations/{token}/cancel	the registration token in the path is the credential	bots no: the caller must already hold a token, a cookie or a signature
@@ -84,5 +86,6 @@ POST /owner-emails/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the tok
 POST /upload/request-photo	a business asking for a sample page has no account yet (MEH-4399); 10/hour per IP, 5 MB cap, magic bytes, EXIF/GPS stripped, fresh UUID in mehamakor/requests; never shown on the site, only the admin sees the URL	bots checked
 POST /cart-reminders/unsubscribe	the buyer stops the cart reminder email; the e-mailed token is the credential; 20/hour per IP (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
 POST /cart-reminders/unsubscribe/one-click	RFC 8058 one-click unsubscribe from the cart reminder email; the token is the credential (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
+POST /producers/me/push-subscription/sign-out	ended by a browser that is signing out, when its session has often expired; the push address in the body is a secret only that browser holds, and it can only turn its own notification off; 30/hour per IP (MEH-4650)	bots no: sends no message and stores nothing; without the secret address it does nothing
 POST /register/producer/import/read	read of the menu files a new owner uploads before signup, nothing saved (MEH-297); refused without the ownership tick, 8/hour and 12/day per IP, 40 reads a day site-wide	bots checked
 POST /register/producer/import/scan	read of the web page a new owner names before signup, nothing saved (MEH-297); refused without the ownership tick, 6/hour and 20/day per IP, outside_fetch guard	bots checked

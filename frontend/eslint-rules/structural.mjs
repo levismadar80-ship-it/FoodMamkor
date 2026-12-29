@@ -16,6 +16,7 @@
  *           scripts/checks/kept-page-motion-guard.sh). The six follow-up
  *           AST checks also supplement, not replace, the legacy scans.
  */
+import { splitLocale } from "../i18n/languages.js";
 
 /** True when the subtree names `slug` (an identifier or a `.slug` / `["slug"]` member). */
 function mentionsSlug(node) {
@@ -106,7 +107,7 @@ function isBarePath(node) {
   if (node.type === "ConditionalExpression") return isBarePath(node.consequent) || isBarePath(node.alternate);
   if (node.type === "CallExpression") return node.callee.name === "producerPath";
   const text = node.type === "TemplateLiteral" ? node.quasis[0].value.cooked : node.value;
-  return typeof text === "string" && text.startsWith("/") && !/^\/en(\/|$)/.test(text);
+  return typeof text === "string" && text.startsWith("/") && !splitLocale(text).prefix;
 }
 
 // MEH-4467: MEH-2578/2579 moved every Link to @/i18n/navigation; the same loss
@@ -826,6 +827,44 @@ const reducedMotionScroll = {
   },
 };
 
+/**
+ * A row of cards that a finger swipes on a phone and that turns into a grid on
+ * a computer breaks into a second line there, or hides the cards that do not
+ * fit (MEH-4467: five rows on the site did one or the other). CardRail is the
+ * row; a page's full list is a grid at every width and is left alone.
+ * Seen: the two classes in one string or template. Not seen: classes joined
+ * from variables, and a row that wraps (`md:flex-wrap`, right for chips); e2e/flows/69-viewport-parity.spec.ts measures those.
+ */
+const cardRailOwner = {
+  meta: {
+    type: "problem",
+    docs: { description: "A swiped row of cards is CardRail at every width" },
+    schema: [],
+    messages: {
+      wraps: "A swiped row that becomes a grid breaks into a second line on a computer. Use CardRail from @/components/ui/CardRail.",
+      hides: "This hides cards on a wide screen that a phone shows. Use CardRail from @/components/ui/CardRail.",
+    },
+  },
+  create(context) {
+    const check = (node, text) => {
+      if (/(^|\s)(max-(sm|md|lg|xl):)?overflow-x-(auto|scroll)(\s|$)/.test(text) && /(^|\s)(sm|md|lg|xl|2xl):grid(\s|$)/.test(text)) {
+        context.report({ node, messageId: "wraps" });
+      }
+      if (/(^|\s)(sm|md|lg|xl|2xl):\[&:nth-child\(n\+\d+\)\]:hidden(\s|$)/.test(text)) {
+        context.report({ node, messageId: "hides" });
+      }
+    };
+    return {
+      Literal(node) {
+        if (typeof node.value === "string") check(node, node.value);
+      },
+      TemplateLiteral(node) {
+        check(node, node.quasis.map((q) => q.value.cooked).join(" "));
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "structural" },
   rules: {
@@ -842,5 +881,6 @@ export default {
     "chip-row-gate": chipRowGate,
     "saved-city-render": savedCityRender,
     "reduced-motion-scroll": reducedMotionScroll,
+    "card-rail-owner": cardRailOwner,
   },
 };

@@ -17,6 +17,11 @@ from datetime import date, datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
+from app.schemas.product_sale import (
+    QtyDiscountStep,
+    MultiBuyOut,
+    ProductSaleOut,
+)  # sale price, «3 ב-100» (26/12)
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
@@ -150,8 +155,13 @@ class OrderWindowsOut(BaseModel):
 
 
 class ProductOrderingIn(BaseModel):
-    """The ordering fields of one product. is_orderable, in_stock and
-    contains_alcohol are required: the screen saves the whole row.
+    """The ordering fields of one product. Every field: omitted = keep.
+
+    MEH-4467: is_orderable, in_stock and contains_alcohol were required, so
+    the screen sent the whole row as it read it, and a card read before a
+    «נגמר» elsewhere put the product back on sale. Now it sends only what
+    changed; an explicit null is refused. contains_alcohol stays here though
+    no screen sends it any more: a tab opened before the change still does.
 
     MEH-2936: price_unit is optional and omitted means "keep". The owner's
     product form writes it now too, so an orders tab loaded before that edit
@@ -159,16 +169,23 @@ class ProductOrderingIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    is_orderable: bool
-    in_stock: bool
+    is_orderable: bool | None = None
+    in_stock: bool | None = None
     price_unit: PriceUnit | None = None
-    contains_alcohol: bool
+    contains_alcohol: bool | None = None
     # Daily stock (27/11): omitted = keep; null = no limit. Same for each
     # listed variant (an id not of this product is refused by the route).
     daily_limit: int | None = Field(default=None, ge=1, le=999)
     variant_limits: list["VariantLimitIn"] | None = Field(
         default=None, max_length=MAX_VARIANTS_PER_PRODUCT
     )
+    # The fewest units one order may ask for, and the step above it.
+    # Omitted = keep; null = no rule.
+    min_order_qty: int | None = Field(default=None, ge=2, le=99)
+    order_qty_step: int | None = Field(default=None, ge=2, le=99)
+    # «מתאים גם»: ids of her other products, in order. Omitted = keep; null or
+    # [] = none.
+    pairs_with: list[UUID] | None = Field(default=None, max_length=3)
     # MEH-3932: days ahead it must be ordered. Omitted = keep; null = none.
     lead_days: int | None = Field(default=None, ge=1, le=PRODUCT_LEAD_DAYS_MAX)
     # MEH-4293 stage 0: «אפשר לשלוח לכל הארץ». Omitted = keep.
@@ -181,11 +198,11 @@ class ProductOrderingIn(BaseModel):
             raise ValueError("price_unit cannot be null")
         return value
 
-    @field_validator("ships")
+    @field_validator("ships", "is_orderable", "in_stock", "contains_alcohol")
     @classmethod
     def _no_null_ships(cls, value: bool | None) -> bool | None:
         if value is None:
-            raise ValueError("ships cannot be null")
+            raise ValueError("cannot be null")
         return value
 
 
@@ -241,6 +258,9 @@ class ProductOrderingOut(BaseModel):
     contains_alcohol: bool
     daily_limit: int | None = None
     lead_days: int | None = None
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
+    pairs_with: list[UUID] | None = None
     ships: bool = False  # MEH-4293 stage 0
     variants: list[VariantLimitOut] = []
 
@@ -251,6 +271,8 @@ class MyProductOrderingOut(ProductOrderingOut):
 
     name: str
     has_price: bool
+    # «מתאים גם» may offer it beside another product (one tap adds it).
+    can_pair: bool = False
     # MEH-4000 follow-up: buyers waiting for it («לעדכן אותי»).
     restock_waiting: int = 0
 
@@ -274,6 +296,8 @@ class OrderMenuVariantOut(BaseModel):
     price_agorot: int
     price_is_estimate: bool
     in_stock: bool
+    # During a percent sale: price_agorot is the sale price, this the regular.
+    regular_agorot: int | None = None
 
 
 class OrderMenuProductOut(BaseModel):
@@ -288,12 +312,28 @@ class OrderMenuProductOut(BaseModel):
     price_is_estimate: bool
     in_stock: bool
     contains_alcohol: bool
+    # A running sale: price_min_agorot is already the sale price; this
+    # carries the regular price for «במקום X». None = no sale.
+    sale: ProductSaleOut | None = None
+    # «3 ב-100»: the order charges each full set this price. None = no deal.
+    multi_buy: MultiBuyOut | None = None
+    qty_discounts: list[QtyDiscountStep] | None = None
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64;
     # NULL = every day. The sheet offers only slots on days every line is made.
     available_weekdays: int | None = None
     # MEH-3932: the pickup day is at least today + lead_days (Israel clock);
     # NULL = no product rule. The sheet offers only such slots.
     lead_days: int | None = None
+    # The first and last pickup day it is sold (Israel days, both included);
+    # NULL = no bound. The sheet offers only slots between them.
+    available_from: date | None = None
+    available_until: date | None = None
+    # The fewest units one order may take over all its lines of the product,
+    # and the step above it; NULL = no rule. The order route refuses others.
+    min_order_qty: int | None = None
+    order_qty_step: int | None = None
+    # «מתאים גם»: ids of other products on this menu.
+    pairs_with: list[UUID] = []
     # MEH-4572 chunk D: {"start", "end"} HH:MM on the Israel clock, from the
     # dish's group; a slot must start inside them. NULL = any hour.
     serve_hours: dict[str, str] | None = None
@@ -348,6 +388,9 @@ class OrderMenuPointOut(BaseModel):
     address: str | None = None
 
 
+SELLER_NUMBER_AFTER_RELOAD = "יופיע אחרי רענון הדף"
+
+
 class OrderMenuOut(BaseModel):
     producer_id: UUID
     min_order_agorot: int | None
@@ -359,11 +402,12 @@ class OrderMenuOut(BaseModel):
     # weighed line still waits for her). The order sheet and the AI ordering
     # tools say so before the buyer sends.
     auto_confirm: bool = False
-    # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
-    # line (distance-selling disclosure). Always set for a buyer:
-    # takes_orders() needs it. MEH-3746: the owner's preview, readable before
-    # that, sends "" while she has not filled it in.
-    business_id_number: str
+    # MEH-4467: the owner's own number, in her preview only. It can be her ID
+    # number, so a buyer gets it from `/producers/{id}/seller` when she opens
+    # «פרטי המוכר». LEGACY(2027-02-28, MEH-4467): a page opened before this
+    # change does not load without the field and prints it after «מס׳ עוסק»; ""
+    # would tell her that the business never typed one.
+    business_id_number: str = SELLER_NUMBER_AFTER_RELOAD
     products: list[OrderMenuProductOut]
     slots: list[OrderMenuSlotOut]
     # MEH-3216 follow-up: slots the business's cap per slot has filled; the

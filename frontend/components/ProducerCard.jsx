@@ -10,10 +10,9 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import Image from "next/image";
-import { Clock, HeartStraight } from "@phosphor-icons/react";
+import { Clock, MapPin } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
-import CardBulkOffer from "./CardBulkOffer"; // MEH-4698
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
 import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -42,7 +41,7 @@ import Avatar from "@/components/ui/Avatar";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
+import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
@@ -57,6 +56,7 @@ import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/Bu
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import { isDefaultLocale } from "@/i18n/languages";
 
 /**
  * @param {object} props
@@ -140,8 +140,21 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
+/**
+ * MEH-4870: «הזמנה עד» on the holiday pages; no other list passes it.
+ * @param {{ line: { text: string, closed: boolean } | null }} props
+ */
+function CardOrderBy({ line }) {
+  if (!line) return null;
+  return (
+    <p className={`text-sm font-semibold leading-snug ${line.closed ? "text-fg-muted" : "text-primary"}`} data-testid="card-order-by">
+      {line.text}
+    </p>
+  );
+}
+
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", orderByLine?: { text: string, closed: boolean } | null }} props */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, orderByLine = null }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
   const cityLabel = useCityLabel();
@@ -156,25 +169,25 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // row instead of a chip. MEH-2744: that row then shows only the threshold.
   // MEH-3861: the same Israel day OfferBadge reads, so card and chip agree.
   const today = useIsraelToday();
-  const freeAbove = freeDeliveryThreshold(producer.active_offer, today);
+  const offerFreeAbove = freeDeliveryThreshold(producer.active_offer, today);
+  // Sapir 26/12: under «משלוח חינם» a card stated only the fee for a business
+  // whose terms say free from an order total (the filter counts that, MEH-4074).
+  // The business's own threshold now reaches the card too; an offer's wins.
+  // Not when a delivery city sets a different total of its own: the card has
+  // no city, so it would promise a total that holds in none of them.
+  const ownTotal = producer.free_delivery_above;
+  const areaTotals = producer.delivery_nationwide ? [] : (producer.delivery_areas ?? [])
+    .map((area) => area?.free_delivery_above)
+    .filter((total) => total != null && total !== ownTotal);
+  const ownFreeAbove = ownTotal != null && producer.delivery_fee !== 0 && areaTotals.length === 0
+    ? { value: ownTotal, unit: "ils" } : null;
+  const freeAbove = offerFreeAbove ?? ownFreeAbove;
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
   // visible pills and the detail page read.
   const tKashrut = useTranslations("kashrut");
   const withBadgeCopy = useBadgeCopy();
   const router = useRouter();
-  // The card's own heart moves the count at once; any new count from the
-  // server replaces it. MEH-4467: re-seeded during render when the server
-  // count changes (guarded), instead of an effect copying the prop back in.
-  const serverFavCount = producer.favorites_count ?? 0;
-  const [localFavCount, setLocalFavCount] = useState(serverFavCount);
-  const [favSeed, setFavSeed] = useState(serverFavCount);
-  if (favSeed !== serverFavCount) {
-    setFavSeed(serverFavCount);
-    setLocalFavCount(serverFavCount);
-  }
-  /** @param {number} delta */
-  const bumpFavCount = (delta) => setLocalFavCount((count) => Math.max(0, count + delta));
   // MEH-1592: collision boundary handed to the +N Popover and the badge
   // tooltips. Since MEH-3508 the badge strip's own popovers use
   // badgeStripRef below; this one serves the body's TrustBadge.
@@ -281,8 +294,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const hasRating = hasCardRating(producer);
-  // MEH-3080: 1–2 reviews → the count alone, in the rating's slot.
-  const reviewCountOnly = cardReviewCountOnly(producer);
 
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
@@ -304,7 +315,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // the category or the city gives way to the category, so no fact is said
   // twice. The category joins the place line from sm, where there is room.
   const leadText = addsCardFact(descriptionText, producer, category) ? descriptionText : "";
-  const showsContext = Boolean((leadText && category) || producer.city || distanceLabel);
+  const showsContext = Boolean((leadText && category) || producer.city || distanceLabel || hasRating);
 
   // MEH-1880 — derived "open for orders" line.
   //
@@ -414,6 +425,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       onClickCapture={flight.onClickCapture}
       onClick={handleRootClick}
       data-testid="producer-card"
+      data-row-card="4"
       {...card}
       className={[
         // Sapir 15/12: a flat white box on the cream page, with no border
@@ -490,7 +502,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               // card's title, so it was read twice, and a long one was cut
               // here («משק הבקר של…»). An unknown category gets no icon, never
               // a stand-in leaf (MEH-1441, MEH-2440).
-              <div className="absolute inset-0 grid place-items-center bg-background-alt" data-testid="card-no-photo">
+              <div className="absolute inset-0 grid place-items-center bg-background-alt [[data-ground=alt]_&]:bg-background" data-testid="card-no-photo">
                 {/* MEH-2833 (seed layer, board 7): one seed in the business's own
                     colour (seedColorFor(producer.id), fixed per business),
                     cropped in the START-top corner, opposite the heart
@@ -525,7 +537,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           </ViewTransition>
         </Link>
 
-        <CardHeart producer={producer} onCountChange={bumpFavCount} />
+        <CardHeart producer={producer} />
 
         {/* MEH-3508 (Sapir 20/11): the badges are back ON the photo, bottom-start,
             where they sat before MEH-3321 — under the name they pushed the card
@@ -700,67 +712,54 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
       </BusinessCardActionSurface>
 
-      {/* Identity then practical details, without empty rows to force
-          two neighboring cards' metadata onto the same baseline. */}
-      <div ref={cardBodyRef} className="min-w-0 p-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-1.5" data-testid="card-body">
-        <div className="min-w-0 flex flex-col gap-1" data-testid="card-identity">
-        {/* MEH-2837: below sm the rating sits UNDER the name (stacked) — side
-            by side in a 2-column grid at 390 it cut names early («חוות ערוגו…»).
-            sm and up unchanged. */}
-        <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 items-baseline">
-          <Link prefetch={false} {...intent} href={producerHref} className="block min-w-0 focus-ring">
-            {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
-            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-fast ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
-              {highlightQuery
-                ? highlightMatch(producer.name, highlightQuery)
-                : producer.name}
-            </h3>
-          </Link>
-          {hasRating && (
-            // MEH-1243 (🔒 §7) Google format ★ X.X (N) — the shared RatingCompact (MEH-3071).
-            <RatingCompact
-              avg={producer.avg_rating}
-              count={producer.reviews_count}
-              className="shrink-0 justify-self-start sm:justify-self-auto"
-              data-testid="card-rating"
-            />
-          )}
-          {/* MEH-3080 (home research 11/12): one or two reviews → how many,
-              in the rating's own text size. No star and
-              no average: the count is a fact, an average of two is not
-              (MEH-1243). Copy is the business page header's count. */}
-          {reviewCountOnly > 0 && (
-            <span
-              className="shrink-0 justify-self-start sm:justify-self-auto text-sm text-fg-muted"
-              data-testid="card-review-count"
-            >
-              {t("producer.detail.header.review_count", { count: reviewCountOnly })}
-            </span>
-          )}
-        </div>
+      {/* Name, description down to the place line, practical details: each starts
+          level with the next card's (globals.css «Align within each row only»).
+          A shorter name leaves a line under it only beside a longer one. */}
+      <div ref={cardBodyRef} className="min-w-0 p-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-1.5" data-testid="card-body" data-row-card-body="">
+        <div className="min-w-0 flex flex-col gap-1" data-testid="card-identity" data-row-card-words="">
+        {/* The name alone in its shared row, up to two lines, never cut. */}
+        <Link prefetch={false} {...intent} href={producerHref} className="block min-w-0 focus-ring">
+          {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
+          <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-fast ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
+            {highlightQuery
+              ? highlightMatch(producer.name, highlightQuery)
+              : producer.name}
+          </h3>
+        </Link>
 
-        <div className="min-w-0 flex flex-col gap-1" data-testid="card-context-zone">
+        <CardOrderBy line={orderByLine} />
+
+        <div className="min-w-0 flex flex-1 flex-col gap-1" data-testid="card-context-zone">
         {leadText ? (
-          // Two lines are kept even for a short text, so the place line sits at
-          // the same height on neighbouring cards. MEH-2487: line-clamp works
+          // Two lines are kept even for a short text, so the town below is level.
+          // One line cut 21 of 24 descriptions after three words (26/12). MEH-2487: line-clamp works
           // only on display:-webkit-box; never add a display utility here.
-          <p className="min-h-[2lh] text-sm leading-snug text-text/85 line-clamp-2 [overflow-wrap:anywhere]" data-testid="card-description" lang={hebrewLang(leadText)}>
+          <p className="min-h-[2lh] text-sm leading-snug text-fg-muted line-clamp-2 [overflow-wrap:anywhere]" data-testid="card-description" lang={hebrewLang(leadText)}>
             {/* bdi: on /en a Hebrew sentence keeps its full stop at its own end. */}
             <bdi>{keepNumbersWhole(leadText)}</bdi>
           </p>
         ) : category ? (
-          <p className="min-h-[2lh] text-sm leading-snug text-text/85" data-testid="location-line">{category}</p>
-        ) : null}
+          <p className="min-h-[2lh] text-sm leading-snug text-fg-muted line-clamp-2" data-testid="location-line">{category}</p>
+        ) : (
+          // Nothing to say: the line is kept, so the town stays level.
+          <span aria-hidden="true" className="block h-[2lh] text-sm leading-snug" />
+        )}
         {showsContext && (
           // One line, like every card line on Wolt and Airbnb (measured
           // 15/12): the category gives way with «…», and the place keeps
           // its room, so a city never drops to a line of its own.
           // On /en names are longer («Pardes Hanna-Karkur»): what does not fit
           // side by side takes a second line, so neither is cut (MEH-4467).
+          // Sapir 26/12: town first and never cut, rating at the far end. What
+          // does not fit beside a long town goes under it, so the town itself
+          // stays at one height across a row (the description above always takes two lines).
           <div
-            className={`min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${locale === "en" ? "flex-wrap" : ""} ${producer.city || distanceLabel ? "flex" : "hidden sm:flex"}`}
+            className={`min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs font-medium leading-snug text-fg-muted ${producer.city || distanceLabel || hasRating ? "flex" : "hidden sm:flex"}`}
             data-testid="card-context"
           >
+            {/* me-auto here, not ms-auto on the rating: a rating that drops
+                to its own line then starts at the line's start. */}
+            <span className={`me-auto flex min-w-0 max-w-full items-baseline ${isDefaultLocale(locale) ? "" : "flex-wrap"} ${producer.city || distanceLabel ? "" : "max-sm:hidden"}`}>
             {leadText && category && (
               <span className="flex min-w-0 max-w-full items-baseline">
                 <span className="min-w-0 truncate max-sm:hidden" data-testid="location-line">{category}</span>
@@ -772,39 +771,53 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               </span>
             )}
             {producer.city ? (
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate sm:max-w-[70%]"}`}>
+              // No percentage cap: the line shrink-wraps the town, so a cap of
+              // its own width cut «ירושלים» to «ירו…» on a wide card (VRT 27/12).
+              // «…» only when the town is wider than the whole line.
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${isDefaultLocale(locale) ? "sm:truncate" : ""}`}>
+                {/* From sm the category opens the line, so the pin would stand mid-line. */}
+                <MapPin size={14} weight="bold" className="me-1 inline-block align-text-bottom sm:hidden" aria-hidden="true" />
                 <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
             ) : distanceLabel ? (
               <span className="shrink-0" data-testid="distance-pill">{distanceLabel}</span>
             ) : null}
+            </span>
+            {hasRating && (
+              // MEH-1243 (🔒 §7) Google format ★ X.X (N) — the shared RatingCompact (MEH-3071).
+              <RatingCompact
+                avg={producer.avg_rating}
+                count={producer.reviews_count}
+                size="xs"
+                className="shrink-0"
+                data-testid="card-rating"
+              />
+            )}
+            {/* One or two reviews say nothing here (Sapir 26/12): a count without
+                an average helps no one choose. The business page has them. */}
+          </div>
+        )}
+        {/* MEH-3508: the recognition tier (a business fact, not a BADGE_CONFIG
+            badge) stays in the body, so the photo strip is always one line.
+            After the place line, so it never moves the town. MEH-1120: only the
+            recognition tiers (4 community-leader, 5 ambassador); verification
+            tiers belong to the BadgeRow seal above (ADR-022). */}
+        {hasMetaPills && (
+          <div
+            className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-2.5 max-w-full"
+            data-testid="card-meta-pills"
+          >
+            {showTrust && (
+              <TrustBadge tier={producer.trust_tier} compact avoidRef={cardBodyRef} />
+            )}
           </div>
         )}
 
-        {/* MEH-3508: the recognition tier (a business fact, not a BADGE_CONFIG
-            badge) stays in the body under the place line, so the photo
-            strip is always one line. «משלוחים בלבד» moved into the delivery
-            fact line below. Rendered only with content. */}
-        {hasMetaPills && (
-        <div
-          className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-2.5 max-w-full"
-          data-testid="card-meta-pills"
-        >
-          {/* MEH-1120 (MEH-1074 Task B): gate raised 3 → 4. Verification tiers
-              (2 phone / 3 business) are owned by the BadgeRow seal above
-              (verification_tier / ADR-022) — TrustBadge now only carries the
-              recognition tiers (4 community-leader, 5 ambassador), so it no
-              longer duplicates the "מאומת" seal on the card. */}
-          {showTrust && (
-            <TrustBadge tier={producer.trust_tier} compact avoidRef={cardBodyRef} />
-          )}
-        </div>
-        )}
         </div>
         </div>
 
-        <div className="flex flex-col gap-1" data-testid="card-logistics">
+        <div className="flex flex-col gap-1 border-t border-border pt-1.5 empty:border-transparent" data-testid="card-logistics">
         {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
             card's facts (the fee kept on the delivery word, MEH-1678/2602/
             2744), and «הזמנה במהמקור» in green when she can order here.
@@ -822,17 +835,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
             data-testid="card-vacation"
           >
-            <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
+            <Clock size={14} weight="bold" className="shrink-0 mt-[1px]" aria-hidden="true" />
             <span className="min-w-0">{vacationLabel}</span>
-          </p>
-        )}
-
-        {fridgeOpen && (
-          <p
-            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark"
-            data-testid="card-extra-open"
-          >
-            {statusText}
           </p>
         )}
 
@@ -841,7 +845,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             from the render moment (useNow), so it is in the server HTML and
             never arrives after the paint. Copy and tone come from the
             business page's status mapper — zero new keys in either locale. */}
-        {!fridgeOpen && statusText && (
+        {statusText && (
           // Tone from the mapper: `text-primary` open, `text-muted` closed —
           // the colours the page header uses. No new colour token.
           //
@@ -855,7 +859,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             className={`flex items-start gap-1 text-xs ${statusTone}`}
             data-testid={orderLineStatus?.branch === "opening_soon" ? "card-opening-soon" : extraOpen ? "card-extra-open" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
           >
-            <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
+            <Clock size={14} weight="bold" className="shrink-0 mt-[1px]" aria-hidden="true" />
             <span className="min-w-0">{statusText}</span>
           </p>
         )}
@@ -873,29 +877,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {/* MEH-2676: a thresholded free-delivery offer renders in the
             delivery row below instead — one delivery item, amount visible. */}
         {/* First-order promos stay on the business page; delivery cost stays here. */}
-        {!freeAbove && /** @type {{ offer_type?: string } | null | undefined} */ (producer.active_offer)?.offer_type !== "first_order" && (
+        {!offerFreeAbove && /** @type {{ offer_type?: string } | null | undefined} */ (producer.active_offer)?.offer_type !== "first_order" && (
           <OfferBadge offer={producer.active_offer} variant="chip" />
         )}
         {/* /MEH-1823 */}
-
-        {/* MEH-4698 (Topaz 16/12): the quantity price for a big buyer, from a
-            group buy that still takes joins. Nothing without one. The one
-            price on a discovery card: an approved exception to MEH-1210. */}
-        <CardBulkOffer offer={producer.bulk_offer} t={t} />
-
-        {localFavCount >= 5 && (
-          <p className="sr-only sm:not-sr-only sm:flex items-center gap-1 text-xs text-fg-muted">
-            {/* MEH-643/MEH-636: count heart recedes to fg-muted — never red. */}
-            <HeartStraight size={14} weight="fill" className="text-fg-muted" aria-hidden="true" />
-            {t("producer.card.favorites_count_short", { count: localFavCount })}
-          </p>
-        )}
         </div>
 
         {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
             — exact prices are a marketplace signal; they stay at product level
-            inside /producer. One exception (MEH-4698): the quantity price
-            line for a business buyer (CardBulkOffer). The prior MEH-1142 price-only footer (mt-auto span)
+            inside /producer. The quantity price for a business buyer (MEH-4698)
+            left the card on 26/12 (Sapir); the group-buy row says it. The prior MEH-1142 price-only footer (mt-auto span)
             is gone; p-4 supplies the card's bottom padding. */}
       </div>
     </article>

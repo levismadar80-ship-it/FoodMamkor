@@ -70,6 +70,10 @@ import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { clearFieldError, fieldSetter } from "@/lib/field-setter";
+import { MARKET } from "@/lib/site-region";
+import OptionalMark from "@/components/ui/OptionalMark";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -334,12 +338,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const debounceRef = useRef(null);
   const isEdit = mode === "edit";
 
-  const setField = (name) => (e) => {
-    const value = e?.target?.type === "checkbox" ? e.target.checked : e?.target?.value;
-    setForm((f) => ({ ...f, [name]: value }));
-    // A field being corrected stops shouting at the owner (GOV.UK).
-    setFieldErrors((errs) => (errs[name] ? { ...errs, [name]: undefined } : errs));
-  };
+  const setField = fieldSetter(setForm, setFieldErrors);
 
   // MEH-3751 follow-up (04/12): a draft replaces what it fills, the same as
   // EventForm's onDraft; a filled field stops showing its old error.
@@ -357,12 +356,12 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     setForm((f) => ({ ...f, city: value }));
     // Same "a field being corrected stops shouting" rule as setField — city
     // does not go through it because CitySearch reports a value, not an event.
-    setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
+    clearFieldError(setFieldErrors, "city");
   }, [setForm]);
 
   const setLocationType = useCallback((value) => {
     setForm((f) => ({ ...f, location_type: value }));
-    setFieldErrors((errs) => (errs.location_type ? { ...errs, location_type: undefined } : errs));
+    clearFieldError(setFieldErrors, "location_type");
   }, [setForm]);
 
   // MEH-2012: click-to-upload replaces the raw Cloudinary-URL input. Experiences
@@ -521,6 +520,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
+      <RequiredNote />
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
         <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
@@ -779,7 +779,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         <div className="w-1/2 pe-1.5 md:pe-2">
           <Input
             id="experience-duration"
-            label={t("field_duration")}
+            label={<>{t("field_duration")} <OptionalMark /></>}
             type="number"
             min="15"
             max="1440"
@@ -889,7 +889,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           <div>
             <Input
               id="experience-price"
-              label={t("field_price")}
+              label={<>{t("field_price")} <OptionalMark /></>}
+              startAdornment={MARKET.currencySymbol}
               type="number"
               min="0"
               step="1"
@@ -918,7 +919,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           </div>
           <Input
             id="experience-max-participants"
-            label={tEvent("field_max_participants_label_full")}
+            label={<>{tEvent("field_max_participants_label_full")} <OptionalMark /></>}
             type="number"
             min="1"
             value={form.max_participants}

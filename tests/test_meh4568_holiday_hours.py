@@ -66,7 +66,12 @@ def _link(body: str, choice: str) -> tuple[str, str]:
     payload = query["token"][0].split(".")[1]
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     assert claims["scope"] == "holiday_hours"
-    return hh.create_holiday_token(UUID(claims["producer_id"])), query["choice"][0]
+    # MEH-3256: the email names the account it went to; the fresh token keeps it.
+    owner_id = UUID(claims["owner_id"])
+    return (
+        hh.create_holiday_token(UUID(claims["producer_id"]), owner_id=owner_id),
+        query["choice"][0],
+    )
 
 
 class TestCalendar:
@@ -136,7 +141,7 @@ class TestMissingDays:
 class TestApplyChoice:
     def test_as_usual_copies_the_weekday_and_marks_it(self, db):
         p = _business(db)
-        assert hh.apply_choice(db, p, "as_usual", today=OPENS) == 2
+        assert len(hh.apply_choice(db, p, "as_usual", today=OPENS)) == 2
         assert p.special_hours[PESACH.isoformat()] == {
             "ranges": [{"open": "09:00", "close": "17:00"}],
             "as_usual": True,
@@ -147,10 +152,10 @@ class TestApplyChoice:
         own = {"ranges": [{"open": "08:00", "close": "12:00"}], "note": "ערב חג"}
         p.special_hours = {PESACH.isoformat(): own}
         db.commit()
-        assert hh.apply_choice(db, p, "closed", today=OPENS) == 1
+        assert len(hh.apply_choice(db, p, "closed", today=OPENS)) == 1
         assert p.special_hours[PESACH.isoformat()] == own
         assert p.special_hours[SHVII.isoformat()] == {"ranges": []}
-        assert hh.apply_choice(db, p, "closed", today=OPENS) == 0
+        assert hh.apply_choice(db, p, "closed", today=OPENS) == []
 
     def test_nothing_is_written_outside_a_season(self, db):
         p = _business(db)
@@ -290,6 +295,27 @@ class TestLinks:
         counts = hh.send_holiday_hours_emails(db, now=shavuot)
         assert counts["sent"] == 0 and counts["scanned"] == 0
 
+    @pytest.mark.parametrize("next_owner", [False, True])
+    def test_a_link_dies_when_the_business_leaves_her(
+        self, client, db, sent, on_opening_day, next_owner
+    ):
+        # MEH-3256: detached by the admin, or handed to the next owner.
+        p = _business(db)
+        hh.send_holiday_hours_emails(db, now=NOW)
+        token, choice = _link(sent[0]["body"], "closed")
+        her = db.query(User).filter(User.producer_id == p.id).one()
+        her.producer_id = None
+        if next_owner:
+            make_user(db, role="producer", email_verified=True).producer_id = p.id
+        db.commit()
+        res = client.post(
+            "/holiday-hours/confirm", json={"token": token, "choice": choice}
+        )
+        assert res.status_code == 404
+        assert res.json()["detail"]["code"] == "holiday_hours_dead_link"
+        db.refresh(p)
+        assert p.special_hours is None
+
     def test_dead_links_share_one_body(self, client, db):
         p = _business(db)
         expired = hh.create_holiday_token(
@@ -376,6 +402,28 @@ class TestReview:
         assert res.status_code == 404
         db.refresh(p)
         assert p.special_hours is None
+
+    def test_a_link_mailed_to_a_former_owner_is_dead(
+        self, client, db, sent, on_opening_day
+    ):
+        p = _business(db)
+        hh.send_holiday_hours_emails(db, now=NOW)
+        former = hh.verified_owner(db, p.id)
+        line = next(x for x in sent[0]["body"].splitlines() if "choice=closed" in x)
+        mailed = parse_qs(urlparse(line.strip()).query)["token"][0]
+        claims = json.loads(base64.urlsafe_b64decode(mailed.split(".")[1] + "=="))
+        assert claims["owner_id"] == str(former.id)
+        token = hh.create_holiday_token(p.id, owner_id=former.id)
+        former.producer_id = None
+        new_owner = make_user(db, role="producer", email_verified=True)
+        new_owner.producer_id = p.id
+        db.commit()
+        body = {"token": token, "choice": "closed"}
+        assert client.post("/holiday-hours/confirm", json=body).status_code == 404
+        db.refresh(p)
+        assert p.special_hours is None
+        body["token"] = hh.create_holiday_token(p.id, owner_id=new_owner.id)
+        assert client.post("/holiday-hours/confirm", json=body).status_code == 200
 
     def test_outside_a_season_the_link_is_dead(self, client, db, monkeypatch):
         monkeypatch.setattr(hh, "israel_today", lambda: OPENS - timedelta(days=1))

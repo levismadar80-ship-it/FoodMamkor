@@ -46,11 +46,17 @@ from app.services.edit_conflict import PRODUCT_LINKED, merge_row_edit  # MEH-362
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
 from app.services.owner_products import (
     apply_product_update,
+    own_pairs,
     not_owner_removed,
     remove_synced_product,
     synced_from_live_source,
 )
-from app.services.packaging_stamp import refresh_stamp_status, stamp_snapshot
+from app.services.packaging_stamp import (
+    StampSnapshot,
+    refresh_stamp_status,
+    stamp_changed,
+    stamp_snapshot,
+)
 from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
 from app.services.product_tags import sync_owner_tags, tag_columns
@@ -135,6 +141,8 @@ def update_owner_product(
         payload,
         bool(producer and _test_cause(producer, user)),
     )
+    if "pairs_with" in payload:
+        payload["pairs_with"] = own_pairs(db, product, payload["pairs_with"])
     before = stamp_snapshot(product)  # MEH-4254
     apply_product_update(product, payload)  # MEH-3569
     refresh_stamp_status(product, before)  # MEH-4254
@@ -146,19 +154,23 @@ def update_owner_product(
 
 
 def _queue_stamp_review(
-    background_tasks: BackgroundTasks, product: Product, before: tuple[Any, Any]
+    background_tasks: BackgroundTasks, product: Product, before: StampSnapshot
 ) -> None:
     """MEH-4406: a stamp this save sent to review is read once by the AI and
     approved when everything matches; a save that left it as it was reads
-    nothing (no AI spend on a price edit)."""
-    after = stamp_snapshot(product)
-    if product.packaging_stamp_status != "pending" or after == before:
+    nothing (no AI spend on a price edit). A product given a new name waits
+    for the admin: the photo cannot say which product it belongs to."""
+    if product.packaging_stamp_status != "pending" or not stamp_changed(
+        product, before
+    ):
         return
+    after = stamp_snapshot(product)
     background_tasks.add_task(
         auto_review_stamp,
         product.id,  # type: ignore[arg-type]
         str(after[1]),
         str(after[0]),
+        str(after[2]),
     )
 
 

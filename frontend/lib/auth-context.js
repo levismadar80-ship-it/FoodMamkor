@@ -37,9 +37,12 @@ import {
 } from "./use-user-city";
 import { forgetPersonalStorage, forgetWhoLeft, lastSignOut, leftOpen, markLeftOpen, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
+import { currentPushEndpoint } from "./push"; // MEH-4650
 import { runSignOutCleanups } from "./sign-out-cleanup";
+import { endOrderPushHere, settleOrderPushHere } from "./order-push-sign-out";
 import { setViewer } from "./viewer"; // MEH-4467
 import { forgetPageUse, pageInUse, pausePage, watchPageUse } from "./page-in-use"; // MEH-4467
+import { splitLocale } from "@/i18n/languages";
 
 const AuthContext = createContext(null);
 
@@ -74,6 +77,7 @@ export function AuthProvider({ children }) {
   const [signInAgain, setSignInAgain] = useState(false);
   const awaited = useRef(/** @type {any} */ (null));
   const t = useTranslations("auth.toasts");
+  const tHeart = useTranslations("favorites.button");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
   // user (derived client-side from user.created_at). Observability only.
@@ -225,7 +229,18 @@ export function AuthProvider({ children }) {
     if (signedInId) signOutSeen.current = lastSignOut();
   }, [signedInId, user, loading]);
   // Every way in ends here, the ones that store a token themselves included.
-  useEffect(() => { if (signedInId) forgetWhoLeft(signedInId); }, [signedInId]);
+  useEffect(() => {
+    if (!signedInId) return;
+    forgetWhoLeft(signedInId);
+  }, [signedInId]);
+  // MEH-4650: a sign-out made offline still has to end the order notification.
+  useEffect(() => {
+    if (loading) return;
+    const settlePush = () => settleOrderPushHere(signedInId);
+    settlePush();
+    window.addEventListener("online", settlePush);
+    return () => window.removeEventListener("online", settlePush);
+  }, [signedInId, loading]);
   useEffect(() => watchPageUse(), []);
   useEffect(() => () => pausePage(false), []); // the cover goes with this provider, so the pause goes too
 
@@ -323,6 +338,7 @@ export function AuthProvider({ children }) {
       showToast.success(t("favoritesMoved"), {
         id: "favorites-moved",
         icon: <HeartStraight size={18} weight="fill" />,
+        action: { label: tHeart("see_list"), href: "/favorites" },
       });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -454,8 +470,7 @@ export function AuthProvider({ children }) {
     resetSavedCache();
     resetRestockRequests();
     await api.post("/auth/logout").catch(() => {});
-    const onEnglish = /^\/en(\/|$)/.test(window.location.pathname);
-    window.location.replace(`${onEnglish ? "/en" : ""}/account-deleted`);
+    window.location.replace(`${splitLocale(window.location.pathname).prefix}/account-deleted`);
   };
 
   const logout = () => {
@@ -475,6 +490,7 @@ export function AuthProvider({ children }) {
     forgetPersonalStorage();
     clearGuestFavorites(); // MEH-4785: a save that never reached this account must not reach the next one
     forgetInThisTab();
+    endOrderPushHere(user?.id); // MEH-4650: this browser stops getting the business's orders
     api.post("/auth/logout").catch(() => {});
   };
 
@@ -507,7 +523,9 @@ export function AuthProvider({ children }) {
   // MEH-206 — invalidate all other sessions; backend increments
   // token_version and returns a fresh token for the current device.
   const logoutAllDevices = async () => {
-    const res = await api.post("/auth/logout-all-devices");
+    // MEH-4650: the other devices stop hearing new orders; this one keeps its own.
+    const keep = await currentPushEndpoint();
+    const res = await api.post("/auth/logout-all-devices", keep ? { keep_endpoint: keep } : undefined);
     localStorage.setItem("token", res.data.access_token);
     // MEH-4467: the other devices are out already. A failed re-read of the
     // profile must not come back to the card as «it did not work».

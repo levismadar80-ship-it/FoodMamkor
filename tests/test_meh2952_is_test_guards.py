@@ -3,7 +3,7 @@
 1. **include_test allowlist.** `is_business(include_test=True)` /
    `is_business_row(..., include_test=True)` keep test rows. Only the files in
    `INCLUDE_TEST_ALLOWED` may pass anything but a literal `False`; chunk 1
-   allows none. Chunk 3 adds by-slug (services/producer_detail.py since MEH-3559), chunk 4 the
+   allows only the order menu, for an admin. Chunk 4 the
    business's own dashboard and the admin screens.
 2. **No writer before chunk 4.** Nothing outside `tests/` writes `is_test`:
    no attribute assignment, no `is_test=` keyword, no `"is_test"` dict key,
@@ -37,16 +37,11 @@ REVISION = "b8cb5480552f"
 # ── guard 1 · include_test allowlist ───────────────────────────────────────
 
 #: Repo-relative paths allowed to pass include_test=<anything but False>.
-#: Chunk 1: none. Chunk 3: by-slug only (the business page's direct URL,
-#: served with noindex) — since MEH-3559 its lookup lives in
-#: backend/app/services/producer_detail.py.
-#: Chunk 4 needed none (the admin screens read the ids, not the predicate).
 #: MEH-4467 (Sapir's card, 23/12/2026): the order menu, for a signed-in admin
 #: only, so a real order can be tested on a hidden business. Everyone else is
 #: refused there; tests/test_meh4467_test_business_order.py holds both sides.
 INCLUDE_TEST_ALLOWED: frozenset[str] = frozenset(
     {
-        "backend/app/services/producer_detail.py",
         "backend/app/services/product_order_menu.py",
     }
 )
@@ -145,29 +140,16 @@ class TestIncludeTestAllowlist:
         assert "backend/app/routers/producers.py" in callers
         assert len(callers) >= 15, callers
 
-    def test_producers_router_keeps_test_rows_in_by_slug_only(self):
-        """The allowlist is per file; inside producer_detail.py the one call
-        must stay in producer_by_slug_or_raise (the by-slug lookup), so the
-        by-id lookup beside it cannot pick it up unseen (MEH-2952 chunk 3
-        review; the lookup moved out of routers/producers.py in MEH-3559)."""
-        path = BACKEND / "app/services/producer_detail.py"
-        source = path.read_text("utf-8")
-        lines = include_test_calls(source)
-        fn = next(
-            n
-            for n in ast.walk(ast.parse(source))
-            if isinstance(n, ast.FunctionDef) and n.name == "producer_by_slug_or_raise"
-        )
-        assert len(lines) == 1, lines
-        assert fn.lineno <= lines[0] <= fn.end_lineno, (lines, fn.lineno)
-
     def test_only_allowlisted_files_keep_test_rows(self):
         offenders = {}
         for path in _py_files(BACKEND / "app", BACKEND / "scripts"):
             rel = _rel(path)
             lines = include_test_calls(path.read_text("utf-8"))
-            if lines and rel not in INCLUDE_TEST_ALLOWED:
+            if lines:
                 offenders[rel] = lines
+        stale = INCLUDE_TEST_ALLOWED - offenders.keys()
+        assert not stale, f"INCLUDE_TEST_ALLOWED allows files that no longer need it: {stale}"
+        offenders = {f: v for f, v in offenders.items() if f not in INCLUDE_TEST_ALLOWED}
         assert offenders == {}, (
             "is_business(include_test=...) keeps seeded test rows on a public "
             f"surface. Allowed only in {sorted(INCLUDE_TEST_ALLOWED)} "
@@ -184,6 +166,10 @@ class TestIncludeTestAllowlist:
 #: site here with its reason. Counted 11/11/2026.
 INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     "backend/app/services/producer_listing.py": (3, "the rule itself"),
+    "backend/app/services/producer_approval.py": (
+        1,
+        "not public: a save on a live page keeps a way to receive the goods, a test page too (MEH-4467)",
+    ),
     "backend/app/routers/events.py": (
         1,
         "the feed; adds not_test_producer()",
@@ -220,6 +206,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
         "re-checks is_business(), so a test row sends nothing; not a public read",
+    ),
+    "backend/app/services/mcp_owner_page_content.py": (
+        1,
+        "MEH-2109: whether the owner's own MCP preview says her update may "
+        "alert followers; not a public read",
     ),
     "backend/app/services/rescue_writes.py": (
         1,
@@ -278,7 +269,7 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "the owner's own dashboard: the business-community invite row "
         "(_community_invite_url), shown to the owner only, test row or not",
     ),
-    "backend/app/routers/group_buys.py": (1, "the owner opening a group buy"),
+    "backend/app/services/group_buy_writes.py": (1, "the owner opening a group buy"),
     "backend/app/services/product_order_outbox.py": (
         1,
         "the review email (MEH-3624): a test business still runs it, as a "
@@ -295,15 +286,19 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "kashrut certs: a resource of the page itself, reopened in chunk 3 "
         "(moved from routers/producers.py, MEH-3559)",
     ),
+    "backend/app/routers/reports.py": (
+        1,
+        "MEH-1266: a guest reports the business from its own page (a write that "
+        "shows nothing), like POST review",
+    ),
     "backend/app/routers/reviews.py": (
         1,
         "POST review: a resource of the page itself, chunk 3",
     ),
     "backend/app/services/approved_edit_moderation.py": (
-        5,
-        "the owner's own save: AI check + admin ping only for an approved page"
-        " (MEH-4184 adds the event / group-buy check; MEH-4242 the list-name"
-        " check for variants, groups and the rescue bag)",
+        1,
+        "the owner's own save: _is_checked, the one rule for whose text the AI"
+        " reads, a live or a paused page (MEH-4900; five copies before it)",
     ),
     "backend/app/services/onboarding_followup.py": (
         1,
@@ -333,7 +328,8 @@ def _is_approved(node: ast.AST) -> bool:
 
 def inline_approved_checks(source: str) -> int:
     """Hand-written producer-approved checks: `x.status ==/!= "approved"` in
-    either order (multi-line included), or `x.status.in_([... "approved" ...])`.
+    either order (multi-line included), `x.status.in_([... "approved" ...])`, or
+    `x.status in / not in (... "approved" ...)`.
     Parsed, so comments and docstrings never count."""
     n = 0
     for node in ast.walk(ast.parse(source)):
@@ -342,6 +338,13 @@ def inline_approved_checks(source: str) -> int:
             if isinstance(node.ops[0], (ast.Eq, ast.NotEq)) and (
                 (_is_producer_status(left) and _is_approved(right))
                 or (_is_producer_status(right) and _is_approved(left))
+            ):
+                n += 1
+            elif (
+                isinstance(node.ops[0], (ast.In, ast.NotIn))
+                and _is_producer_status(left)
+                and isinstance(right, (ast.List, ast.Tuple, ast.Set))
+                and any(_is_approved(e) for e in right.elts)
             ):
                 n += 1
         elif (
@@ -379,6 +382,9 @@ class TestInlineApprovedChecks:
         assert (
             inline_approved_checks('Producer.status.in_(["approved", "pending"])') == 1
         )
+        assert inline_approved_checks('producer.status in ("approved", "x")') == 1
+        assert inline_approved_checks('p.status not in {"approved"}') == 1
+        assert inline_approved_checks('producer.status in ("pending",)') == 0
         real = (BACKEND / "app/routers/organizers.py").read_text("utf-8")
         assert inline_approved_checks(real) == 1
 
@@ -587,6 +593,12 @@ class TestNoWriterBeforeChunk4:
             if lines:
                 offenders[rel] = lines
         assert scanned > 100, scanned  # control: the walk found the tree
+        stale = [
+            rel
+            for rel in WRITERS_ALLOWED
+            if not is_test_writes((REPO / rel).read_text("utf-8"))
+        ]
+        assert not stale, f"WRITERS_ALLOWED allows files that no longer write it: {stale}"
         assert offenders == {}, (
             "is_test is written outside tests before chunk 4 (MEH-2952: writers "
             f"are the seed script and the admin toggle, chunk 4). {offenders}"

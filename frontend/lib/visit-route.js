@@ -147,6 +147,21 @@ export function removeRouteStop(key) {
 }
 
 /**
+ * «ביטול» on a removal: each stop back in the place it had.
+ * @param {RouteStop[]} before the route as it was @param {string[]} keys what was taken out
+ * @returns {boolean} false when the route filled up meanwhile and nothing was put back
+ */
+export function putRouteStopsBack(before, keys) {
+  const next = [...getRouteStops()];
+  before.forEach((stop, place) => {
+    if (keys.includes(stop.key) && !next.some((s) => s.key === stop.key)) next.splice(place, 0, stop);
+  });
+  if (next.length > MAX_ROUTE_STOPS) return false;
+  set(next);
+  return true;
+}
+
+/**
  * Puts a fresh copy of a stop in its place. Its key changes when the business
  * moved. Nothing happens when the stop left the route in the meantime.
  * @param {string} key @param {RouteStop} fresh

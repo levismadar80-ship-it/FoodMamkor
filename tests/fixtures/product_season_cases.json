@@ -1,0 +1,12 @@
+{
+  "about": "Whether a pickup day is inside a product's season. Read by tests/test_product_season.py and frontend/__tests__/ProductSeason.test.jsx.",
+  "cases": [
+    { "name": "no dates", "from": null, "until": null, "day": "2027-01-10", "open": true },
+    { "name": "the day before the first", "from": "2027-01-10", "until": null, "day": "2027-01-09", "open": false },
+    { "name": "the first day", "from": "2027-01-10", "until": null, "day": "2027-01-10", "open": true },
+    { "name": "the last day", "from": null, "until": "2027-01-20", "day": "2027-01-20", "open": true },
+    { "name": "the day after the last", "from": null, "until": "2027-01-20", "day": "2027-01-21", "open": false },
+    { "name": "between both", "from": "2027-01-10", "until": "2027-01-20", "day": "2027-01-15", "open": true },
+    { "name": "a one-day season", "from": "2027-01-10", "until": "2027-01-10", "day": "2027-01-10", "open": true }
+  ]
+}

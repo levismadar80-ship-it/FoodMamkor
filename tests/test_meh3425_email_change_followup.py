@@ -10,11 +10,15 @@
 
 Behaviour pinned, not implementation.
 """
+
 from unittest.mock import patch
 
 import pytest
 
-from app.auth import create_access_token, create_refresh_token
+from app.auth import create_access_token, create_refresh_token, hash_password
+from app.database import SessionLocal
+from app.models.models import User
+from app.routers import users_me
 from app.services import email_change_guard
 from conftest import auth_header, make_user
 
@@ -72,7 +76,9 @@ class TestWrongPasswordCapPerAccount:
             body = {"email": f"cap2-{n}@example.com", "current_password": PASSWORD}
             # Each change signs the old session out; carry on with a fresh one.
             db.refresh(user)
-            fresh = {"Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"}
+            fresh = {
+                "Authorization": f"Bearer {create_access_token(user.id, user.token_version)}"
+            }
             res = _patch_from(client, user, body, f"198.51.100.{n + 1}", headers=fresh)
             assert res.status_code == 200, res.text
 
@@ -94,7 +100,6 @@ class TestWrongPasswordCapPerAccount:
         body = {"email": "cap4-new@example.com", "current_password": PASSWORD}
         assert _patch_from(client, user, body, "192.0.2.80").status_code == 200
 
-
     def test_wrong_password_with_counter_down_is_still_403(
         self, client, db, trusted_proxy, monkeypatch
     ):
@@ -106,11 +111,16 @@ class TestWrongPasswordCapPerAccount:
         body = {"email": "cap5-new@example.com", "current_password": "wrong-one-123"}
         assert _patch_from(client, user, body, "192.0.2.81").status_code == 403
 
-    def test_missing_password_does_not_spend_the_counter(self, client, db, trusted_proxy):
+    def test_missing_password_does_not_spend_the_counter(
+        self, client, db, trusted_proxy
+    ):
         user = make_user(db, email="cap6@example.com")
         empty = {"email": "cap6-new@example.com"}
         for n in range(1, 7):
-            assert _patch_from(client, user, empty, f"192.0.2.{100 + n}").status_code == 403
+            assert (
+                _patch_from(client, user, empty, f"192.0.2.{100 + n}").status_code
+                == 403
+            )
         right = {"email": "cap6-new@example.com", "current_password": PASSWORD}
         assert _patch_from(client, user, right, "192.0.2.120").status_code == 200
 
@@ -138,7 +148,8 @@ class TestOtherDevicesSignedOut:
         new_fp = _set_cookie(res, "__Secure-Fgp")
         assert new_refresh and new_fp
         ok = client.post(
-            "/auth/refresh", cookies={"__Secure-Refresh": new_refresh, "__Secure-Fgp": new_fp}
+            "/auth/refresh",
+            cookies={"__Secure-Refresh": new_refresh, "__Secure-Fgp": new_fp},
         )
         assert ok.status_code == 200, ok.text
         stale = client.post(
@@ -151,11 +162,32 @@ class TestOtherDevicesSignedOut:
         user = make_user(db, email="so2@example.com")
         headers = auth_header(user)
         before = user.token_version
-        res = _patch_from(client, user, {"name": "שם אחר"}, "192.0.2.91", headers=headers)
+        res = _patch_from(
+            client, user, {"name": "שם אחר"}, "192.0.2.91", headers=headers
+        )
         assert res.status_code == 200, res.text
         db.refresh(user)
         assert user.token_version == before
         assert client.get("/auth/me", headers=headers).status_code == 200
+
+
+class TestOtherFieldsInTheSameSave:
+    def test_a_name_sent_with_a_new_email_is_saved_too(self, client, db):
+        """MEH-4900: taking the row lock must not undo what was set before it."""
+        user = make_user(db, email="both1@example.com")
+        res = _patch_from(
+            client,
+            user,
+            {
+                "name": "שם חדש",
+                "email": "both1-new@example.com",
+                "current_password": PASSWORD,
+            },
+            "192.0.2.97",
+        )
+        assert res.status_code == 200, res.text
+        db.refresh(user)
+        assert (user.name, user.email) == ("שם חדש", "both1-new@example.com")
 
 
 class TestAccountWithoutPassword:
@@ -173,3 +205,79 @@ class TestAccountWithoutPassword:
         assert res.json()["detail"] == email_change_guard.NO_PASSWORD_DETAIL
         db.refresh(user)
         assert user.email == "nopw@example.com"
+
+
+class TestTheSameCountOnEveryPasswordQuestion:
+    """MEH-4900: five wrong tries, whichever step asks and whatever the IP."""
+
+    def _ask(self, client, user, step, password, n):
+        headers = {**auth_header(user), "X-Real-IP": f"203.0.113.{n}"}
+        if step == "password":
+            return client.patch(
+                "/users/me/password",
+                json={"current_password": password, "new_password": "Qw8Er5Ty2Ui9"},
+                headers=headers,
+            )
+        return client.post(
+            "/auth/me/delete", json={"password": password}, headers=headers
+        )
+
+    @pytest.mark.parametrize("step", ["password", "delete"])
+    def test_locked_after_five(self, client, db, trusted_proxy, step):
+        user = make_user(db, email="again@example.com")
+        wrong = [
+            self._ask(client, user, step, "wrong-one-123", n).status_code
+            for n in range(1, 6)
+        ]
+        assert wrong == [403] * 5
+        assert self._ask(client, user, step, PASSWORD, 6).status_code == 429
+
+
+class TestAPasswordResetDuringTheChange:
+    """MEH-4467: the reset commits after this request read the row and before
+    it locked it. The old password must not move the account, and the reset's
+    sign-out must not be written over."""
+
+    NEW = "Rk8Wd3Vn6Tb5"  # guard-ok: test fixture, not a credential
+
+    def _reset_meanwhile(self, monkeypatch, user_id):
+        snapshot = users_me.snapshot_before_edit
+
+        def reset(*args):
+            with SessionLocal() as other:
+                row = other.get(User, user_id)
+                row.password_hash = hash_password(self.NEW)
+                row.token_version = (row.token_version or 1) + 1
+                other.commit()
+            return snapshot(*args)
+
+        monkeypatch.setattr(users_me, "snapshot_before_edit", reset)
+
+    def test_the_old_password_no_longer_moves_the_account(
+        self, client, db, monkeypatch
+    ):
+        user = make_user(db, email="reset1@example.com")
+        self._reset_meanwhile(monkeypatch, user.id)
+        body = {"email": "reset1-new@example.com", "current_password": PASSWORD}
+        res = _patch_from(client, user, body, "203.0.113.80")
+        assert res.status_code == 403, res.text
+        db.refresh(user)
+        assert user.email == "reset1@example.com"
+
+    def test_the_new_password_works_and_both_sign_outs_count(
+        self, client, db, monkeypatch
+    ):
+        user = make_user(db, email="reset2@example.com")
+        before = user.token_version or 1
+        self._reset_meanwhile(monkeypatch, user.id)
+        body = {
+            "name": "דנה לוי",
+            "email": "reset2-new@example.com",
+            "current_password": self.NEW,
+        }
+        res = _patch_from(client, user, body, "203.0.113.81")
+        assert res.status_code == 200, res.text
+        db.refresh(user)
+        # The name sent in the same request is kept: only the two columns are re-read.
+        assert (user.name, user.email) == ("דנה לוי", "reset2-new@example.com")
+        assert user.token_version == before + 2

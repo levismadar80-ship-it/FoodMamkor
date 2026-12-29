@@ -12,7 +12,7 @@
 * `backend/app/services/holiday_hours.py` — העונות, הימים החסרים, כתיבת התשובה ל-`special_hours`, הטוקן והמייל היומי.
 * `backend/app/models/holiday_hours.py` — שורה אחת לכל בית עסק: על איזו עונה נשאל וכיבוי התזכורת.
 * `backend/app/services/hebrew_calendar.py` — ימי החג עצמם.
-* `frontend/components/producer/HolidayHoursRow.jsx` — השורה בלוח הבקרה, מיד אחרי רמז החג.
+* `frontend/components/producer/HolidayHoursRow.jsx` — השורה בלוח הבקרה, מיד אחרי רמז החג. אחרי «סגורים בחג» מוצגות ההזמנות שכבר אושרו לימים האלה (`frontend/lib/closed-day-orders.js`, MEH-4467).
 * `frontend/hooks/useEmailLinkAction.js` — החלק המשותף לדפים שנפתחים מקישור במייל.
 
 **Flags.** אין. מחוץ לעשרת הימים שלפני עונה השאלה לא מופיעה והמייל לא יוצא.

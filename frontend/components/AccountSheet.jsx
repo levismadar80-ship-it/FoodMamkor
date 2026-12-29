@@ -20,7 +20,7 @@ import { InstallMenuAction } from "@/components/InstallPrompt";
 import { useHydrated } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside, tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   AccountSheet
@@ -120,20 +120,7 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
     items()[0]?.focus();
     const onKey = (e) => {
       if (e.key === "Escape") return onClose();
-      if (e.key !== "Tab") return;
-      const list = items();
-      if (!list.length) return;
-      const first = list[0];
-      const last = list[list.length - 1];
-      // MEH-3271: focus that has left the panel is pulled back in.
-      const outside = !panelRef.current?.contains(document.activeElement);
-      if (e.shiftKey && (document.activeElement === first || outside)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || outside)) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (e.key === "Tab") keepTabInside(e, panelRef.current);
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -175,6 +162,7 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
       <div
         ref={panelRef}
         role="dialog"
+        data-clarity-mask="true"
         aria-modal="true"
         aria-label={t("nav.account")}
         // MEH-4821: 8px above the flat bar, by the height the bar itself

@@ -21,7 +21,6 @@ import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";
 import OrderRepeatBlock from "@/app/[locale]/order/[id]/OrderRepeatBlock";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
 import { orderBody } from "@/lib/order-sheet";
-import WeeklyOrderLine from "@/components/public/WeeklyOrderLine";
 import { trackEvent } from "@/lib/analytics";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import { canRepeatWeekly, repeatWhen } from "@/lib/order-repeat";
@@ -163,7 +162,7 @@ describe("what is counted (MEH-4467)", () => {
   });
 });
 
-describe("the line above the products (MEH-4467)", () => {
+describe("canRepeatWeekly: what the server lets repeat (MEH-4467)", () => {
   // Eight days before the slot, so a dish asked for a week ahead still makes it.
   beforeEach(() => vi.useFakeTimers({ now: new Date(new Date(FRIDAY_9).getTime() - 8 * 86400000), toFake: ["Date"] }));
   afterEach(() => vi.useRealTimers());
@@ -185,8 +184,6 @@ describe("the line above the products (MEH-4467)", () => {
     ["no times", [dish()], [], false],
   ])("%s", (_, products, ways, can) => {
     expect(canRepeatWeekly(menuOf(products, ways))).toBe(can);
-    wrap(<WeeklyOrderLine menu={menuOf(products, ways)} pending={false} />);
-    expect(screen.queryByText(he.order_repeat.shop_line) !== null).toBe(can);
   });
 
   it("a business that asks for a week's notice on every order: no", () => {
@@ -200,25 +197,9 @@ describe("the line above the products (MEH-4467)", () => {
     expect(canRepeatWeekly(menuOf([dish({ available_weekdays: 1 << 5 })]))).toBe(true);
   });
 
-  it("not while the owner types a customer's order", () => {
-    render(
-      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <PreviewModeProvider ownerOrderMenu manualOrder><WeeklyOrderLine menu={menuOf([dish()])} pending={false} /></PreviewModeProvider>
-      </NextIntlClientProvider>,
-    );
-    expect(screen.queryByTestId("weekly-order-line")).toBeNull();
-  });
-
-  it("while the menu loads it holds its place, hidden from everyone", () => {
-    wrap(<WeeklyOrderLine menu={null} pending />);
-    const line = screen.getByTestId("weekly-order-line");
-    expect(line.className).toContain("invisible");
-    expect(line.getAttribute("aria-hidden")).toBe("true");
-  });
-
-  it("no menu: nothing", () => {
-    wrap(<WeeklyOrderLine menu={null} pending={false} />);
-    expect(screen.queryByTestId("weekly-order-line")).toBeNull();
+  it("a product sold only until a day: no, the server refuses it (MEH-4881)", () => {
+    expect(canRepeatWeekly(menuOf([dish({ available_until: "2099-01-20" })]))).toBe(false);
+    expect(canRepeatWeekly(menuOf([dish({ available_from: "2026-01-01" })]))).toBe(true);
   });
 });
 
@@ -249,7 +230,7 @@ describe("the buyer's status page", () => {
     const onChange = vi.fn();
     show(order({ repeat: "active" }), onChange);
     expect(screen.getByTestId("order-repeat").textContent).toContain(
-      "הזמנה קבועה: כל יום שישי בשעה 09:00. ההזמנה של השבוע הבא נשלחת לבית העסק אחרי המועד של השבוע.",
+      "הזמנה קבועה: כל יום שישי בשעה 09:00. ההזמנה הבאה תישלח לבית העסק אחרי האיסוף או המשלוח של השבוע.",
     );
     fireEvent.click(screen.getByTestId("order-repeat-stop"));
     expect(api.post).not.toHaveBeenCalled();

@@ -15,7 +15,7 @@
  *           own h1: the nine tools were all «כלים», and /admin had no titles).
  */
 import { useEffect } from "react";
-import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 
 /**
  * @param {string | null | undefined} label  the active tab's visible label
@@ -26,7 +26,7 @@ import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 export function dashboardTitle(label, locale, pending = 0) {
   if (!label) return null;
   const count = pending > 0 ? `(${pending}) ` : "";
-  return `${count}${label} | ${locale === "en" ? BRAND_NAME_LATIN : BRAND_NAME}`;
+  return `${count}${label} | ${brandNameFor(locale)}`;
 }
 
 /**

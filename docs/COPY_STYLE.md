@@ -25,7 +25,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Reader address is gender-neutral (plural, verbal noun, impersonal) | [ADR-037](./decisions/ADR-037-neutral-reader-address.md), [BRAND.md §9](./BRAND.md) | Partly: `scripts/checks/brand-lexicon-guard.sh` rules `slash-gender`, `feminine-address`. Feminine imperatives are not checked |
 | No slash or dot gender forms (`מסכים/ה`, `ספר/י`) | BRAND.md §9, ADR-037 | `brand-lexicon-guard.sh` `slash-gender` |
 | CTA / button voice: plural imperative | [ADR-014](./decisions/ADR-014-voice-rules-hebrew-hybrid.md) | Not enforced |
-| «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran` |
+| «בית עסק» / «בעלת עסק», never «יצרן» | BRAND.md §7, ADR-024, §2 below | `brand-lexicon-guard.sh` `yatzran`; «עסק» alone on the screens a customer chooses on: `CopyVariantsGuard.test.js` |
 | What a business gets here: «חנות אונליין במהמקור» in a first offer, «החנות שלכם» after it, «העמוד שלכם» for workshop hosts and market organizers | BRAND.md §11, [ADR-049](./decisions/ADR-049-owner-gets-a-site.md) | `owner-word-guard.sh`, `retired-wording-guard.sh` |
 | Not a marketplace; no home-cooking framing; not a periodical | BRAND.md §3 + §7 | `brand-lexicon-guard.sh` `marketplace`, `home-cooking`, `periodical` |
 | «קבוצת רכישה» is the feature's name | BRAND.md §7 (MEH-2827) | `brand-lexicon-guard.sh` `group-buy-term` |
@@ -43,6 +43,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | Forward arrow `→` vs `←` | §4 below | Not enforced. **Open: see §4** |
 | Approved strings and why | [COPY_BANK.md](./COPY_BANK.md) | Record, not a check |
 | Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page; a button or link drawn once in each row of a list counts once). A repeat built from two different keys is review only |
+| New words are picked by a reader who did not write them, against what the reader of the site wants to know | §10 below | Partly: `scripts/checks/hebrew-copy-skills-guard.sh` (the `Cold read:` entry names a separate reader and says how many strings were judged). Whether the choice is good is review only |
 | A working screen explains only what is needed now; the rest is behind a «?» | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen, where only keys named as one count (…hint, intro, help, body), and any new line over 14 words on a customer screen, toast or error; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
 
 Voice and tone stay in BRAND.md §4–7. This file owns the mechanics.
@@ -252,6 +253,12 @@ Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות»
   `frontend/lib/distinct-text.js`).
 - **One sentence says one thing.** «כדאי לוודא ישירות מול בית העסק» after
   «בית העסק מצהיר…» says «בית העסק» twice; «כדאי לשאול אותם ישירות» does not.
+- **A closed row's line leaves when its details are in view.** The line sums up
+  what is hidden; on a desktop the details are always open, so «ל־3 יישובים»
+  stood over «לכל אזורי המשלוח (3 יישובים)» (Sapir 26/12). Pass the closed line
+  as `closedSummary` of `ui/InfoDisclosureRow.jsx`, and leave in `summary` only
+  what the details do not say. Rendered check: `repeatedFactChecks` in
+  `frontend/e2e/_screen-checks.mjs` (a number with its noun, phone and desktop).
 - Labels next to their own field are not repeats: «איסוף או משלוח» beside each
   order's field is how a form reads.
 
@@ -312,6 +319,13 @@ For each line of explanation, the first answer that fits decides:
 
 An explanation longer than 14 words is almost always number 4.
 
+**A window is counted whole too** (Sapir 27/12/2026, on the order sheet: «למה
+כתוב כאן כל כך הרבה מלל»). Every line there was short, and each feature had added
+its own. `frontend/__tests__/helpers/window-words.js` fails any test that leaves
+a window (`role=dialog`) open with more than 50 explaining words; the two windows
+over it are listed there, and the list only shrinks. Before adding a line to a
+window, look at the whole window and take one out.
+
 On a customer screen, before a «?»: cut what the button beside it already does,
 what happens anyway, and a second reason. «אפשר לכתוב ביקורת עד 90 יום אחרי
 הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר
@@ -346,3 +360,56 @@ people sell or buy that nobody measured is written in the PR as an assumption.
 Nielsen Norman Group measured a concise version of one site 58% more usable and a
 scannable one 47% (nngroup.com, «Concise, SCANNABLE, and Objective», 1997; the
 numbers are from a search summary, the page itself was not reachable from here).
+
+## 10. The writer does not judge its own words (Sapir 28/12/2026)
+
+Sapir, on a question that had passed every check above: «מה זה השאלה אפשר לבטל
+את ההזמנה אפשר לנסח יותר חכם», then «צריך להוסיף את זה ככלל». The sentence was
+short, true and clear. It still made the reader dig for the one thing they came
+for. §9 and the cold read ask «is it understood?». This section asks «is it the
+right thing to say?».
+
+**Before writing**, one line for each new sentence: who reads it, where on the
+screen, and the question in their head, in their words («until when can I still
+change my mind?»). Then two or three versions that really differ, not one
+sentence with a word swapped.
+
+**A separate reader picks**: a fresh subagent that did not write the words. It
+gets the line, the versions with no mark of the favourite, and the strings
+around them. It is told to look for what is wrong, and may answer «none». Each
+version passes or fails on six questions, with a reason; one «no» is a fail:
+
+1. **The right question.** Does it speak to what the reader wants to know or do
+   here? A yes/no question whose real answer is a time, a price or a place fails.
+2. **The answer first.** Do the first words give it? «כן», «ניתן», the name of a
+   page and the conditions come after.
+3. **The thing by its name.** «האיסוף או המשלוח», not «המועד»; no «היא» or «זה»
+   that sends the reader back to look.
+4. **What to do.** If the reader has a next step, is it there or on the button
+   beside it?
+5. **True in every state.** 0, 1 and many; pickup only; the limit has passed. The
+   writer lists the states and checks them in the code (§6b). A state the reader
+   only guesses at comes back as a question, not as a fail.
+6. **Said aloud.** Would someone at the counter say it like this?
+
+| Failed | Why | Now |
+|---|---|---|
+| «אפשר לבטל הזמנה?» «כן, בעמוד ההזמנה, עד 24 שעות לפני המועד, כל עוד היא לא מוכנה.» | 1, 2, 3 | «עד מתי אפשר לבטל הזמנה?» «עד 24 שעות לפני האיסוף או המשלוח, כל עוד ההזמנה לא מוכנה.» |
+
+A sentence Sapir sends back is added to this table in the same PR that fixes
+it, so the next reader is shown what she rejects. At ten rows, drop the one that
+teaches least.
+
+The PR body says who judged, in the `Cold read:` entry: `Cold read: fresh Sonnet
+subagent, business page questions, 14 strings read, 2 judged, 1 rewritten`.
+
+Industry: Anthropic found that agents asked to rate their own work praise it
+with confidence, and that a separate evaluator is far easier to make strict; it
+gave writer and evaluator the same written criteria and showed the evaluator
+judged examples (anthropic.com/engineering/harness-design-long-running-apps,
+about design and code, not copy).
+
+Tried on 28/12 with ten sentences and no hint: a Sonnet reader failed the three
+that had already been rejected here (the cancel question, «כמה יחידות יוצאות
+ממנה», «לאן הולך המחיר») and passed three good ones. It also failed four others,
+mostly on states it guessed, which is why question 5 says who checks them.

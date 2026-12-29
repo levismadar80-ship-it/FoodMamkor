@@ -45,7 +45,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, check_in
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -91,6 +91,8 @@ PRODUCT_ORDER_STATUSES = (
     "expired",
     "no_show",
 )
+# MEH-4467: nothing was sold: refused, cancelled, lapsed or not collected.
+NOT_A_SALE = ("declined", "cancelled", "expired", "no_show")
 # MEH-4293 stage 0: a weekly window hands over by pickup or local delivery;
 # an order may also be «משלוח לכל הארץ» (shipping), which has no window of its
 # own (services/product_order_shipping.py makes its dispatch days). Weekly
@@ -163,6 +165,8 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "change_unanswered",  # to the business: the buyer did not answer its change
     "change_email",  # to the buyer: the «change» WhatsApp could not reach her
     "no_show_email",  # to the buyer, by email: marked «לא הגיע» (MEH-3180)
+    "buyer_thanks",  # to the business, by email: a private thank-you (MEH-4867)
+    "late_email",  # to the buyer, by email: the business runs late (MEH-4035)
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -170,19 +174,17 @@ PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")
 
 
-def _check_in(column: str, values: tuple[str, ...]) -> str:
-    """`col IN ('a', 'b')` from one tuple. REUSES: app/models/models.py
-    `_check_in` — repeated here (three lines) instead of imported, so this
-    module does not import models.py and models.py can import it at its end
-    without a cycle."""
-    return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))
-
-
 # MEH-4390: a custom request («בקשה להזמנה אישית») — how many guests it is
 # for, and how many days ahead the business needs (the revision repeats them).
 CUSTOM_REQUEST_MAX_GUESTS = 500
 CUSTOM_REQUEST_DEFAULT_LEAD_DAYS = 3
 CUSTOM_REQUEST_MAX_LEAD_DAYS = 30
+
+# «כרטיסייה ללקוחות»: how many orders fill a card, and how long the gift's
+# text may be (revision e7a2c5f9b1d4 repeats them).
+PUNCH_CARD_MIN_NEEDED = 2
+PUNCH_CARD_MAX_NEEDED = 20
+PUNCH_CARD_REWARD_MAX = 80
 
 # MEH-3216: the CHECK on business_id_number (the revision repeats it).
 BUSINESS_ID_PATTERN = "^[0-9]{9}$"
@@ -230,7 +232,17 @@ class ProducerOrderSettings(Base):
             name="producer_order_settings_lead_time_check",
         ),
         CheckConstraint(
-            _check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
+            "punch_card_needed BETWEEN "
+            f"{PUNCH_CARD_MIN_NEEDED} AND {PUNCH_CARD_MAX_NEEDED}",
+            name="producer_order_settings_punch_needed_check",
+        ),
+        CheckConstraint(
+            "punch_card_started_at IS NULL OR "
+            "(punch_card_needed IS NOT NULL AND punch_card_reward IS NOT NULL)",
+            name="producer_order_settings_punch_whole_check",
+        ),
+        CheckConstraint(
+            check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
             name="producer_order_settings_time_mode_check",
         ),
         CheckConstraint(
@@ -338,6 +350,16 @@ class ProducerOrderSettings(Base):
     shipping_fee_agorot = Column(Integer, nullable=True)
     shipping_free_above_agorot = Column(Integer, nullable=True)
     shipping_transit_days = Column(SmallInteger, nullable=True)
+    # Sapir 26/12/2026: «כרטיסייה ללקוחות» — a gift after `needed` orders. On =
+    # started and not stopped. Written only by services/product_order_punch.py.
+    punch_card_needed = Column(SmallInteger, nullable=True)
+    punch_card_reward = Column(String(PUNCH_CARD_REWARD_MAX), nullable=True)
+    punch_card_started_at = Column(UtcDateTime, nullable=True)
+    punch_card_stopped_at = Column(UtcDateTime, nullable=True)
+    # [[off, on], …] in ISO UTC: orders handed while it was off never count.
+    punch_card_off_spans = Column(JSONB(none_as_null=True), nullable=True)
+    # [[until, gift], …], oldest first: a full card keeps the gift it was promised.
+    punch_card_past_rewards = Column(JSONB(none_as_null=True), nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -373,7 +395,7 @@ class ProducerOrderWindow(UpdatedAt, Base):
             "end_time > start_time", name="producer_order_windows_time_check"
         ),
         CheckConstraint(
-            _check_in("fulfilment", WINDOW_FULFILMENTS),
+            check_in("fulfilment", WINDOW_FULFILMENTS),
             name="producer_order_windows_fulfilment_check",
         ),
         # MEH-4157: a pickup window may name a point, a delivery window a
@@ -464,11 +486,11 @@ class ProductOrder(OrderBuyerColumns, Base):
     __tablename__ = "product_orders"
     __table_args__ = (
         CheckConstraint(
-            _check_in("status", PRODUCT_ORDER_STATUSES),
+            check_in("status", PRODUCT_ORDER_STATUSES),
             name="product_orders_status_check",
         ),
         CheckConstraint(
-            _check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
+            check_in("fulfilment", PRODUCT_ORDER_FULFILMENTS),
             name="product_orders_fulfilment_check",
         ),
         CheckConstraint(
@@ -484,7 +506,7 @@ class ProductOrder(OrderBuyerColumns, Base):
         ),
         Index("ix_product_orders_pickup_location_id", "pickup_location_id"),
         CheckConstraint(
-            _check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
+            check_in("payment_status", PRODUCT_ORDER_PAYMENT_STATUSES),
             name="product_orders_payment_status_check",
         ),
         CheckConstraint(
@@ -500,12 +522,18 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_handover_check",
         ),
         CheckConstraint(
-            _check_in("source", PRODUCT_ORDER_SOURCES),
+            check_in("source", PRODUCT_ORDER_SOURCES),
             name="product_orders_source_check",
         ),
         CheckConstraint(
-            _check_in("channel", PRODUCT_ORDER_CHANNELS),
+            check_in("channel", PRODUCT_ORDER_CHANNELS),
             name="product_orders_channel_check",
+        ),
+        CheckConstraint(
+            # MEH-4467: the shape and not the list (app/data/site_languages.py),
+            # so a new language needs no migration.
+            "buyer_locale ~ '^[a-z]{2}$'",
+            name="product_orders_buyer_locale_check",
         ),
         CheckConstraint(
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
@@ -518,7 +546,7 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_custom_guests_check",
         ),
         CheckConstraint(
-            _check_in("buyer_answer", PRODUCT_ORDER_BUYER_ANSWERS),
+            check_in("buyer_answer", PRODUCT_ORDER_BUYER_ANSWERS),
             name="product_orders_buyer_answer_check",
         ),
         CheckConstraint(
@@ -557,6 +585,16 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="ck_product_orders_amounts",
         ),
         CheckConstraint(
+            "runs_out IS NULL OR runs_out IN ('replace', 'ask')",
+            name="product_orders_runs_out_check",
+        ),
+        # MEH-4876: a gift has a phone to arrange the delivery on.
+        CheckConstraint(
+            "(gift_recipient_name IS NULL) = (gift_recipient_phone IS NULL) AND "
+            "(gift_message IS NULL OR gift_recipient_name IS NOT NULL)",
+            name="product_orders_gift_check",
+        ),
+        CheckConstraint(
             "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
             name="product_orders_prepay_timing_check",
         ),
@@ -579,7 +617,21 @@ class ProductOrder(OrderBuyerColumns, Base):
     )
     handover_start = Column(UtcDateTime, nullable=True)
     handover_end = Column(UtcDateTime, nullable=True)
+    # MEH-4035: the hand-over's start before the business said it runs late;
+    # NULL = never late. The new time itself is handover_start/end, on an hour
+    # order too. Written once (a second delay keeps the first), only by
+    # services/product_order_late.py.
+    late_from_start = Column(UtcDateTime, nullable=True)
     note = Column(Text, nullable=True)
+    # MEH-4876: an order sent as a gift: who receives it, the phone to arrange
+    # the delivery on, and a greeting. NULL name = not a gift. Nothing is ever
+    # sent to this phone, and the buyer's page shows the name only.
+    # Caps: schemas/product_order_gift.py. Erased by product_order_privacy.
+    gift_recipient_name = Column(String(200), nullable=True)
+    gift_recipient_phone = Column(String(20), nullable=True)
+    gift_message = Column(String(300), nullable=True)
+    # MEH-4875: what the buyer wants when a product runs out; NULL = take it off.
+    runs_out = Column(String(10), nullable=True)
     estimated_total_agorot = Column(Integer, nullable=False)
     final_total_agorot = Column(Integer, nullable=True)
     delivery_fee_agorot = Column(
@@ -658,6 +710,13 @@ class ProductOrder(OrderBuyerColumns, Base):
     # Written by services/product_order_buyer_answer.py. Not a status.
     buyer_answer = Column(String(20), nullable=True)
     buyer_answer_at = Column(UtcDateTime, nullable=True)
+    # MEH-4867: when the buyer sent the business a private thank-you for an
+    # order she received; NULL = she did not. Never shown on the public site.
+    # Written only by services/product_order_thanks.py.
+    thanked_at = Column(UtcDateTime, nullable=True)
+    # Sapir 26/12/2026: on the order that filled a punch card, when the business
+    # handed the gift over. Written only by services/product_order_punch.py.
+    punch_gift_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(
@@ -672,6 +731,13 @@ class ProductOrder(OrderBuyerColumns, Base):
     # (source "site"), written once by product_order_create. Read by the
     # owner's «סיכום החודש» (services/product_order_month_report.py).
     channel = Column(String(10), nullable=True)
+    # MEH-4467: which site she ordered on. Only her own emails and the link to
+    # her order page read it (services/product_order_copy_en.py); the business
+    # is always written to in Hebrew. NULL on an order the business added.
+    buyer_locale = Column(String(2), nullable=True)
+    # MEH-4900: the business's cancel_cutoff_hours when the order was sent.
+    # NULL on older orders (services/product_order_actions.py::cutoff_for).
+    cancel_cutoff_hours = Column(Integer, nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.
@@ -721,7 +787,7 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
             "unit_price_agorot >= 0", name="product_order_items_price_check"
         ),
         CheckConstraint(
-            _check_in("price_unit", PRODUCT_PRICE_UNITS),
+            check_in("price_unit", PRODUCT_PRICE_UNITS),
             name="product_order_items_price_unit_check",
         ),
         Index("ix_product_order_items_order_id", "order_id"),
@@ -736,6 +802,9 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
         CheckConstraint(
             "unit_labour_agorot >= 0 AND unit_labour_agorot <= 1000000",
             name="product_order_items_unit_labour_agorot_check",
+        ),
+        CheckConstraint(
+            "discount_agorot >= 0", name="product_order_items_discount_check"
         ),
     )
 
@@ -784,6 +853,12 @@ class ProductOrderItem(CreatedAt, UpdatedAt, Base):
     # no cost on the product, a size line, or an order from before.
     unit_materials_agorot = Column(Integer, nullable=True)
     unit_labour_agorot = Column(Integer, nullable=True)
+    # «3 ב-100» (revision d8b2f4a6c0e3): what the deal took off this line.
+    # The line costs unit_price_agorot * qty - discount_agorot; read it through
+    # services/product_multi_buy.line_total_agorot, never by hand.
+    discount_agorot = Column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
 
     order = relationship("ProductOrder", back_populates="items")
     product = relationship("Product")
@@ -799,11 +874,11 @@ class ProductOrderEvent(UpdatedAt, Base):
     __tablename__ = "product_order_events"
     __table_args__ = (
         CheckConstraint(
-            _check_in("to_status", PRODUCT_ORDER_STATUSES),
+            check_in("to_status", PRODUCT_ORDER_STATUSES),
             name="product_order_events_to_status_check",
         ),
         CheckConstraint(
-            _check_in("actor", PRODUCT_ORDER_ACTORS),
+            check_in("actor", PRODUCT_ORDER_ACTORS),
             name="product_order_events_actor_check",
         ),
         # MEH-4443: the largest length the API accepts (revision 87f92b7a76b5).
@@ -894,15 +969,15 @@ class ProductOrderNotification(UpdatedAt, OutboxRowColumns, Base):
     __tablename__ = "product_order_notifications"
     __table_args__ = (
         CheckConstraint(
-            _check_in("kind", PRODUCT_ORDER_NOTICE_KINDS),
+            check_in("kind", PRODUCT_ORDER_NOTICE_KINDS),
             name="product_order_notifications_kind_check",
         ),
         CheckConstraint(
-            _check_in("channel", PRODUCT_ORDER_NOTICE_CHANNELS),
+            check_in("channel", PRODUCT_ORDER_NOTICE_CHANNELS),
             name="product_order_notifications_channel_check",
         ),
         CheckConstraint(
-            _check_in("outcome", PRODUCT_ORDER_NOTICE_STATUSES),
+            check_in("outcome", PRODUCT_ORDER_NOTICE_STATUSES),
             name="product_order_notifications_outcome_check",
         ),
         Index(

@@ -11,8 +11,9 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useCityLabel } from "@/lib/place-names-context";
 import AssistantButton from "@/components/AssistantButton";
+import HeaderMapLink, { YIELDS_TO_MAP } from "@/components/HeaderMapLink";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
-import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
+import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
@@ -369,8 +370,9 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           filterTestId="home-hero-filter-button"
           className={`${bar.className} min-w-0 flex-1`} />
-        {/* The assistant, in the place every page has it (Header.jsx). */}
-        <AssistantButton className="ms-[4px]" />
+        {/* The map and the assistant, in the place every page has them (Header.jsx). */}
+        <HeaderMapLink className="ms-[4px]" />
+        <AssistantButton className={`ms-[4px] ${YIELDS_TO_MAP}`} />
       </div>
     </div>
     {/* From md up: the SAME bar, city · search · filter (Sapir 22/12). The
@@ -379,19 +381,20 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         the page on scroll. It opens centred, half over the photo's lower edge,
         and its slot is sticky: it docks in the header's centre column, where
         every other page has its search, and city and filter stay with it. Its
-        width is that column: at most 34rem, and the row minus its padding, two
-        gaps and two 8rem sides (24rem, 26rem from lg; Header.jsx). */}
+        width is that column: at most 34rem, and the row minus its page-column
+        padding, two gaps and two 8rem sides (22rem; Header.jsx). From lg the
+        34rem is always the smaller. */}
     <div data-home-search-entry-desktop
       data-top-bar="always"
       className="pointer-events-none sticky top-3 z-header -mt-6 mb-4 hidden w-full md:block">
-      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
+      <div className="pointer-events-auto relative mx-auto w-[min(34rem,calc(100%-22rem))]">
         <DiscoverySearchBar wide {...bar}
           locationTestId="home-bar-location"
           searchTestId="home-search-entry-desktop"
           searchLabel={t("home.search.sr_label")}
           filterTestId="home-filters-button" />
-        {/* Where the grid's «סינון» panel opens from lg up (HomeProducersGrid). */}
-        <div id={HOME_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
+        {/* Where the grid's «סינון» panel opens from lg up (FilterSheet). */}
+        <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
       </div>
     </div>
     </>

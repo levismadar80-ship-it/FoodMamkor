@@ -4,24 +4,25 @@
 /**
  * Module:   ManageRowActions
  * Purpose:  The action strip of one row in «האירועים שלי», «הסדנאות והחוויות שלי» and «המתכונים שלי»:
- *           «עריכה» and «שכפול» stay out, the rarer and riskier «ביטול» /
- *           «הפעלה» and «מחיקה» move into the row's ⋮ (Eventbrite and Airbnb
- *           keep cancel and delete behind the listing's overflow menu). At 390
- *           the four boxed buttons wrapped and «מחיקה» sat next to «ביטול».
+ *           «עריכה» stays out; «שכפול», «ביטול» / «הפעלה» and «מחיקה» sit in
+ *           the row's ⋮ (Eventbrite and Airbnb keep the rarer moves behind the
+ *           listing's overflow menu).
  * Does NOT: confirm or call the API — the page's handlers do (cancel and
  *           delete ask first, lib/use-ask-first.jsx).
  * Related:  app/[locale]/producer/dashboard/events/page.js ·
  *           app/[locale]/producer/dashboard/experiences/page.js ·
  *           components/admin/AdminRowMenu.jsx (the ⋮, `touch` = 44px).
- * History:  MEH-4467 (creation, from the two pages' copies).
+ * History:  MEH-4467 (creation, from the two pages' copies); MEH-4821
+ *           («שכפול» into the ⋮: one button per card, Sapir 26/12/2026).
  */
 
 import { useTranslations } from "next-intl";
-import { Copy, PencilSimple } from "@phosphor-icons/react";
-import { Link } from "@/i18n/navigation";
+import { PencilSimple } from "@phosphor-icons/react";
+import { Link, useRouter } from "@/i18n/navigation";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
+import { buttonLook } from "@/components/ui/button-look";
 
-const LINK = "inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition";
+const LINK = buttonLook("outlined", "sm");
 
 /**
  * @param {{
@@ -36,7 +37,10 @@ const LINK = "inline-flex items-center gap-1 border border-border rounded-sm px-
 export default function ManageRowActions({ t, title, editHref, duplicateHref, duplicateTestId, toggle = null, onDelete, busy = false }) {
   // «אפשרויות עבור: …», the ⋮ name the dashboard's other row menus use (one key).
   const tQ = useTranslations("dashboard.producer.questions");
+  const router = useRouter();
   const items = [
+    // MEH-3438: a repeat starts from this one, date cleared.
+    ...(duplicateHref ? [{ key: "duplicate", label: t("action_duplicate"), onSelect: () => router.push(duplicateHref), testId: duplicateTestId }] : []),
     ...(toggle
       ? [{ key: "toggle", label: t(toggle.active ? "action_cancel" : "action_activate"), onSelect: toggle.onSelect, disabled: busy }]
       : []),
@@ -48,13 +52,6 @@ export default function ManageRowActions({ t, title, editHref, duplicateHref, du
         <PencilSimple size={16} aria-hidden="true" />
         {t("action_edit")}
       </Link>
-      {/* MEH-3438: a repeat starts from this one, date cleared. */}
-      {duplicateHref && (
-        <Link href={duplicateHref} aria-label={`${t("action_duplicate")}: ${title}`} data-testid={duplicateTestId} className={LINK}>
-          <Copy size={16} aria-hidden="true" />
-          {t("action_duplicate")}
-        </Link>
-      )}
       <AdminRowMenu touch ariaLabel={tQ("menu_aria", { item: title })} items={items} />
     </div>
   );

@@ -45,6 +45,7 @@ from app.services.natural_search import fallback_queries, parse_query
 from app.services.offer_search import matching_offers
 from app.services.product_search import (  # 14/12/2026: product results
     CARDS_MAX,
+    is_in_stock,
     matching_products,
     product_cards,
     token_conditions,
@@ -213,6 +214,7 @@ def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
             producer_id=prod.producer_id,
             producer_name=prod.producer.name if prod.producer else "",
             producer_slug=prod.producer.slug if prod.producer else None,
+            in_stock=is_in_stock(prod),
         )
         for prod in rows
     ]
@@ -221,7 +223,7 @@ def _product_hits(rows: Sequence[Product]) -> list[ProductHit]:
 def _matching_cities(
     db: Session, q_clean: str, tokens: list[str], limit: int
 ) -> set[str]:
-    """Towns of live businesses, and every delivery town in the table."""
+    """Towns of live businesses, and the towns they deliver to."""
     city_rows = (
         db.query(Producer.city)
         .filter(is_business())  # MEH-2459
@@ -232,6 +234,8 @@ def _matching_cities(
     )
     delivery_city_rows = (
         db.query(DeliveryArea.city)
+        .join(Producer, Producer.id == DeliveryArea.producer_id)
+        .filter(is_business())  # MEH-4900
         .filter(_names_city(q_clean, tokens, DeliveryArea.city))
         .distinct()
         .limit(limit)

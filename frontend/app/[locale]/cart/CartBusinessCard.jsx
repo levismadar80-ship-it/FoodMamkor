@@ -5,12 +5,14 @@
  * Purpose:  One business's saved cart on /cart: the business, each line
  *           with its photo and the same − n + stepper as the order sheet
  *           (OrderSheetLines: a quantity is changed or a line taken out here),
- *           the total, how much is missing to the business's minimum, and two
+ *           the total (and, for a business that delivers, that a delivery fee is
+ *           not in it yet), how much is missing to the business's minimum, and two
  *           actions: «להמשך ההזמנה» (the business page with the order sheet
  *           open on the same cart, MEH-4821) and «לרוקן».
  * Touches:  GET /producers/{id} (name, page link) and
  *           GET /producers/{id}/order-menu (what is orderable now, prices);
- *           localStorage through saveCart / clearSavedCart.
+ *           localStorage through saveCart / clearSavedCart, and
+ *           noteUnavailable: what the menu read found gone, for the header.
  * Does NOT: send an order or pick a time: the order is sent from the business
  *           page (OrderSheet), which checks everything again. Prices here use
  *           the same rules as the business page's bar (lib/order-cart.js).
@@ -31,7 +33,7 @@
 
 import { CaretLeft, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link } from "@/i18n/navigation";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
@@ -44,9 +46,11 @@ import RollingAmount from "@/components/ui/RollingAmount";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
-import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
+import { keepOrderable, multiBuySavingAgorot, pickedLine, pickedTotalAgorot, setQty, withDailyStock } from "@/lib/order-cart";
 import { openOrderPath } from "@/lib/order-link";
-import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
+import { fulfilmentsOffered, withShippable } from "@/lib/order-sheet";
+import { splitKey } from "@/lib/product-variants";
+import { clearSavedCart, noteUnavailable, readSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import { dismissToast, showToast } from "@/lib/toast";
 import NoOpenTimes from "@/components/public/NoOpenTimes";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
@@ -77,11 +81,25 @@ function cartLines(picks, menu) {
     const line = pickedLine(byId, key);
     return line ? [{ key, qty, line }] : [];
   });
-  const total = lines.reduce((sum, { qty, line }) => sum + qty * line.unitAgorot, 0);
   const estimate = lines.some(({ line }) => (line.variant ? line.variant.price_is_estimate : line.product.price_is_estimate));
   const shown = Object.fromEntries(lines.map(({ key, qty }) => [key, qty]));
+  // After any «3 ב-100» deal, as the order bar and the server charge it.
+  const total = pickedTotalAgorot(shown, menu.products);
+  const saving = multiBuySavingAgorot(shown, menu.products);
   const short = menu.min_order_agorot != null && total < menu.min_order_agorot ? menu.min_order_agorot - total : 0;
-  return { lines, shown, byId, total, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
+  return { lines, shown, byId, total, saving, estimate, short, minimum: menu.min_order_agorot, gone: Object.keys(picks).length - lines.length };
+}
+
+/**
+ * Whether this cart can be sent to her: a delivery fee is then added to «סה״כ»
+ * in the order window.
+ * @param {import("@/lib/order-cart").OrderMenu} menu
+ * @param {ReturnType<typeof cartLines>} priced
+ */
+function cartDelivers(menu, { shown: picks, byId }) {
+  const hasAlcohol = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.contains_alcohol);
+  const ways = withShippable(fulfilmentsOffered(menu, hasAlcohol), { picks, byId, split: splitKey });
+  return ways.some((way) => way !== "pickup");
 }
 
 // Long enough to read the line and reach the button (Gmail offers 5 to 30 s).
@@ -117,6 +135,16 @@ export default function CartBusinessCard({ producerId, picks }) {
   const { data, error, isLoading, isValidating, mutate } = useApi(`/producers/${producerId}/order-menu`, { transform: parseMenu, view: "cart-menu" });
   const menu = error ? null : data;
   const retryableError = error && error.response?.status !== 404;
+  // The header's number leaves out what this read found gone (a 404: all).
+  const stopped = error?.response?.status === 404;
+  // Keyed on which lines there are, not on `picks`: a note is itself a storage
+  // write, and two /cart tabs with menus of different ages would answer each
+  // other's note for ever.
+  const lineKeys = Object.keys(picks).join();
+  useEffect(() => {
+    if (menu) noteUnavailable(producerId, keepOrderable(readSavedCart(producerId) ?? {}, menu.products));
+    else if (stopped) noteUnavailable(producerId, {});
+  }, [producerId, lineKeys, menu, stopped]);
   const href = producer ? producerPath(producer) : null;
   const name = producer?.name ?? tShare("wa_message_business_fallback");
   const priced = menu ? cartLines(picks, menu) : null;
@@ -169,7 +197,7 @@ export default function CartBusinessCard({ producerId, picks }) {
           // Not the «בית עסק» fallback: that is for a read that failed, and
           // while loading it looks like the business's name.
           <span aria-busy="true" className="flex-1 min-w-0 min-h-11 flex items-center gap-3" data-testid="cart-business-loading">
-            <SkeletonBlock className="block w-10 h-10 shrink-0 rounded-full" />
+            <SkeletonBlock watch className="block w-10 h-10 shrink-0 rounded-full" />
             <SkeletonBlock className="block h-5 w-1/2" />
           </span>
         ) : (
@@ -187,7 +215,7 @@ export default function CartBusinessCard({ producerId, picks }) {
 
       {isLoading ? (
         <div aria-busy="true" className="space-y-2">
-          <SkeletonBlock className="block h-5 w-3/4" />
+          <SkeletonBlock watch className="block h-5 w-3/4" />
           <SkeletonBlock className="block h-5 w-1/2" />
         </div>
       ) : retryableError ? (
@@ -214,7 +242,10 @@ export default function CartBusinessCard({ producerId, picks }) {
       {closed && contactable && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
-      {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
+      {usable && priced && <CartTotal total={priced.total} saving={priced.saving} estimate={priced.estimate} />}
+      {menu && priced && usable && cartDelivers(menu, priced) && (
+        <p className="mt-1 text-sm text-fg-muted" data-testid="cart-delivery-later">{t("delivery_fee_later")}</p>
+      )}
       {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
       {usable && href && !canContact && (
         <Link href={noTimes ? href : openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
@@ -250,16 +281,27 @@ function BusinessName({ producer, href, name }) {
   );
 }
 
-/** «סה״כ» and the sum on one row, as the order sheet prints them. @param {{ total: number, estimate: boolean }} props */
-function CartTotal({ total, estimate }) {
+/** «סה״כ» and the sum on one row, as the order sheet prints them; above
+ * them what a quantity deal took off, so the lines add up. @param {{ total: number, saving: number, estimate: boolean }} props */
+function CartTotal({ total, saving, estimate }) {
   const t = useTranslations("producer.detail.order_sheet");
   const amount = shekelsText(total);
   return (
-    <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
-      <span>{t("total_label")}</span>
-      <span className="tabular-nums">
-        <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
-      </span>
+    <div className="mt-3 pt-3 border-t border-border">
+      {saving > 0 && (
+        <div className="mb-1 flex items-center justify-between gap-3 text-sm text-fg-muted" data-testid="cart-deal-saving">
+          <span>{t("deal_saving_label")}</span>
+          <span className="tabular-nums">
+            {t.rich("deal_saving_amount", { amount: shekelsText(saving), num: (chunks) => <bdi dir="ltr">{chunks}</bdi> })}
+          </span>
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-3 font-semibold text-lg" data-testid="cart-total">
+        <span>{t("total_label")}</span>
+        <span className="tabular-nums">
+          <RollingAmount text={t(estimate ? "amount_estimate" : "amount", { amount })} amount={amount} />
+        </span>
+      </div>
     </div>
   );
 }

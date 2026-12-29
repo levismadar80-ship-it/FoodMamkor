@@ -121,6 +121,21 @@ def test_a_photo_outside_our_namespace_keeps_todays_behaviour(two_users):
     assert io.is_allowed_new_url(a, "/placeholder-image.png?name=ab12cd34")
 
 
+def test_a_picture_of_the_site_itself_is_refused(two_users, monkeypatch):
+    """MEH-4899: our cloud also holds pictures only the frontend code names."""
+    monkeypatch.setattr(io.settings, "cloudinary_cloud_name", "test-cloud")
+    a, _b = two_users
+    assert not io.is_allowed_new_url(a, f"{_CLOUD}/v1/home/picture.jpg")
+    assert io.is_allowed_new_url(a, _own_url(a))
+
+
+def test_evidence_is_never_a_slot_that_is_overwritten(two_users):
+    """MEH-4899: the avatar and the owner photo are replaced under the same id."""
+    a, _b = two_users
+    assert io.is_own_upload(a, _own_url(a))
+    assert not io.is_own_upload(a, f"{_CLOUD}/v3/mehamakor/avatars/user_{a.id}.jpg")
+
+
 def test_another_cloud_with_our_namespace_is_still_checked(two_users):
     a, b = two_users
     url = f"https://res.cloudinary.com/demo/image/upload/mehamakor/u/{io.owner_key(b.id)}/x.jpg"
@@ -204,6 +219,7 @@ def test_product_refuses_another_business_photo(client, db):
 
 
 def test_avatar_refuses_another_users_avatar(client, db, two_users):
+    """MEH-4856: no address at all is accepted there any more, so it is a 422."""
     a, b = two_users
 
     resp = client.patch(
@@ -212,7 +228,7 @@ def test_avatar_refuses_another_users_avatar(client, db, two_users):
         headers=auth_header(a),
     )
 
-    assert resp.status_code == 403, resp.text
+    assert resp.status_code == 422, resp.text
 
 
 def test_admin_may_store_any_photo():
@@ -249,6 +265,8 @@ _EXEMPT = {
     # MEH-4238: reads the certificate the business already filed and stores
     # nothing; admin only (require_admin).
     "read_kashrut_cert": "admin only (require_admin), stores nothing",
+    # MEH-4856: the schema accepts only null there (test above).
+    "update_profile": "accepts only null, which removes the photo",
 }
 
 
@@ -343,3 +361,5 @@ def test_every_route_that_stores_an_image_checks_ownership():
     assert missing == [], (
         f"stores an image URL without assert_own_new_images: {missing}"
     )
+    stale = set(_EXEMPT) - {ep.__name__ for _, _, ep, _ in routes}
+    assert not stale, f"_EXEMPT names no image route any more, delete: {sorted(stale)}"

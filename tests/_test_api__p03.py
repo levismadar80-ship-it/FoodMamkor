@@ -179,7 +179,7 @@ class TestAdminFlows:
         # Create
         resp = client.post(
             "/admin/categories",
-            json={"name": "חדש", "emoji": "✨", "requires_license": False},
+            json={"name": "חדש", "requires_license": False},
             headers=auth_header(admin),
         )
         assert resp.status_code in (200, 201)
@@ -190,7 +190,7 @@ class TestAdminFlows:
         # Update
         resp = client.put(
             f"/admin/categories/{cat_id}",
-            json={"name": "ערוך", "emoji": "🔥"},
+            json={"name": "ערוך"},
             headers=auth_header(admin),
         )
         assert resp.status_code == 200
@@ -501,7 +501,12 @@ class TestMeh2120RequestReviewGate:
         ("image", lambda p: setattr(p, "images", [])),
         ("product", lambda p: p.products.clear()),
         ("category", lambda p: p.categories.clear()),
-        ("location", lambda p: p.locations.clear()),
+        # MEH-4467: her opening hours sit on the row that goes, so «בתיאום מראש»
+        # keeps the receiving answer and the location stays the only thing missing.
+        (
+            "location",
+            lambda p: (setattr(p, "by_arrangement", True), p.locations.clear()),
+        ),
         ("phone_verified", lambda p: setattr(p, "phone_verified", False)),
     ]
 

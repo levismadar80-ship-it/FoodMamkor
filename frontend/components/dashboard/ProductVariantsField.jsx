@@ -32,6 +32,7 @@ import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import SHARED from "@/lib/server-constants.json";
+import { MARKET } from "@/lib/site-region";
 
 // MAX_VARIANTS_PER_PRODUCT (backend/app/limits.py), via lib/server-constants.json; the server holds it.
 export const MAX_VARIANTS = SHARED.max_variants_per_product;
@@ -95,7 +96,7 @@ export function bodyFrom(rows) {
  * @param {{
  *   productId: string,
  *   variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[],
- *   onSaved: (variants: any[]) => void,
+ *   onSaved: (variants: any[], data: any) => void, // `data` also says which discounts still apply
  * }} props
  */
 export default function ProductVariantsField({ productId, variants = [], onSaved }) {
@@ -126,7 +127,7 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
       const { data } = res;
       setRows(rowsFrom(data.variants));
       seen.open(data); // the rows now show the stored list, whoever saved it
-      onSaved(data.variants);
+      onSaved(data.variants, data);
       showToast.success(t("saved"));
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_failed"));
@@ -168,7 +169,7 @@ function VariantRow({ row, index, last, edit, move, remove, t }) {
           onChange={(e) => edit(index, { name: e.target.value })} />
       </div>
       <div className="w-28">
-        <Input size="sm" label={t("price_label")} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
+        <Input size="sm" label={t("price_label")} startAdornment={MARKET.currencySymbol} value={row.price} inputMode="decimal" dir="ltr" placeholder={t("price_placeholder")}
           onChange={(e) => edit(index, { price: e.target.value })} />
       </div>
       <Checkbox

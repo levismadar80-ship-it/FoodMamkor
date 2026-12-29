@@ -16,7 +16,7 @@
  *           device proved the phone in the last 30 days.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
@@ -30,7 +30,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
+import OrderAddressFields from "@/components/public/OrderAddressFields"; // MEH-4467
+import OrderSheetAllergy from "@/components/public/OrderSheetAllergy";
 import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
 import { WayChoice } from "@/components/public/OrderSheetChoices";
 import { X } from "@phosphor-icons/react";
@@ -49,6 +52,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
+import RequiredNote from "@/components/ui/RequiredNote";
 
 const UNPROCESSABLE = 422;
 
@@ -60,7 +64,7 @@ function blankForm(me, ways, draft = null) {
     day: "", guests: "", text: "", imageUrl: "",
     fulfilment: /** @type {"pickup" | "delivery"} */ (ways[0] ?? "pickup"),
     // Her saved city starts the field, as on the order sheet (MEH-4231).
-    city: readUserCity() ?? "", address: "",
+    city: readUserCity() ?? "", address: "", details: "",
     name: me?.name ?? "",
     phone: me?.phone_verified ? (me.phone ?? "") : "",
     code: "",
@@ -100,6 +104,11 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
+  // Auth can resolve after the sheet opened (as in OrderSheet): fill what is still empty.
+  useEffect(() => {
+    if (!me) return;
+    setForm((old) => ({ ...old, name: old.name || (me.name ?? ""), phone: old.phone || (me.phone_verified ? (me.phone ?? "") : "") }));
+  }, [me, setForm]);
   const now = useNow();
   const [bounds] = useState(() => customDayBounds(leadDays, now));
   /** @param {Partial<ReturnType<typeof blankForm>>} change */
@@ -121,7 +130,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
     setError(null);
     try {
       const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code });
-      const href = await sendOnce({ kind: "custom", body }, sendCustomRequest);
+      const href = await sendOnce({ kind: "custom", body }, (keyed) => sendCustomRequest(keyed, locale));
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
       forgetForm();
@@ -145,10 +154,12 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
       </div>
       {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three titled parts in the
           order she thinks of them: what, when and how, then who. */}
+      <RequiredNote className="mb-3" />
       <div className="space-y-6">
         <FormPart title={t("section_what")} testId="custom-request-section-what">
           <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
           <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} className="max-w-40" data-testid="custom-request-guests" />
+          <OrderSheetAllergy producer={producer} />
           <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} onSignIn={signInForPhoto} />
         </FormPart>
         <FormPart title={t("section_when")} testId="custom-request-section-when">
@@ -158,7 +169,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           {delivery && (
             <>
               <Input label={ts("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
-              <Input label={ts("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="custom-request-address" />
+              <OrderAddressFields address={form.address} details={form.details} testId="custom-request-address" onAddress={(address) => set({ address })} onDetails={(details) => set({ details })} />
             </>
           )}
         </FormPart>
@@ -166,7 +177,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           <Input label={ts("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="custom-request-name" />
           <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
           {/* MEH-4232: whoever hands the order over may be someone else. */}
-          <p className="text-xs text-fg-muted" data-testid="custom-request-handover-line">{ts("handover_line")}</p>
+          <p className="text-xs text-fg-muted" data-testid="custom-request-privacy">{ts("privacy_line")}</p>
         </FormPart>
       </div>
       {error && <InlineMessage ref={revealOnMount} tone="error" className="mt-3">{error}</InlineMessage>}
@@ -174,7 +185,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         <p className="mb-2 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={busy} data-testid="custom-request-send" className="flex-1">
-            {busy && <ButtonSpinner />}
+            {busy && <><ButtonSpinner /><SlowLoadingWatch kind="action" /></>}
             {ts("send")}
           </Button>
           <Button type="button" variant="outlined" onClick={onClose}>{ts("close")}</Button>

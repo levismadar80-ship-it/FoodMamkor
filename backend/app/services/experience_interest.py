@@ -33,6 +33,7 @@ from app.models.models import Experience, Registration, User
 from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.services import experience_sessions as sessions_svc
 from app.services import indexnow
+from app.services.date_rules import has_started
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
@@ -215,7 +216,7 @@ def _host_name(db: Session, ex: Experience) -> str:
     return str((business.name if business else None) or (host.name if host else ""))
 
 
-def _page_is_up(db: Session, ex: Experience) -> bool:
+def page_is_up(db: Session, ex: Experience) -> bool:
     """The page a visitor's «להרשמה» opens is up: approved, active, and its
     host business live (routers/experiences.py::_is_public + is_active)."""
     host = db.get(User, ex.host_user_id)
@@ -224,6 +225,19 @@ def _page_is_up(db: Session, ex: Experience) -> bool:
         and bool(ex.is_active)
         and indexnow.is_public_business(host.producer if host else None)
     )
+
+
+def _first_open_date(ex: Experience) -> tuple[date, time | None] | None:
+    """The soonest date a visitor can book now, or None. MEH-4467 (7): a
+    workshop that left «בתיאום מראש» for one date of its own opens a date
+    too, not only one that lists dates (its event_date is a placeholder only
+    while it is by arrangement)."""
+    if sessions_svc.has_sessions(ex):
+        return min(_keys(sessions_svc.upcoming(ex)))
+    if ex.by_arrangement or ex.is_recurring or ex.event_date is None:
+        return None
+    day, at = ex.event_date, ex.event_time
+    return None if has_started(day, at) else (day, at)  # type: ignore[arg-type, return-value]
 
 
 def notify_date_opened(db: Session, ex: Experience) -> int:
@@ -236,7 +250,8 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
     or cancelled still reaches them once it is public. Once only, ever: the
     stamp stays, so a second date, or a date removed and added again, mails
     nobody twice."""
-    if not sessions_svc.has_sessions(ex) or not _page_is_up(db, ex):
+    first = _first_open_date(ex)
+    if first is None or not page_is_up(db, ex):
         return 0
     rows = (
         db.query(Registration)
@@ -250,7 +265,6 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
     )
     if not rows:
         return 0
-    first = min(_keys(sessions_svc.upcoming(ex)))
     test = host_test_cause(db.get(User, ex.host_user_id))
     mail = DateOpenedEmail(
         title=str(ex.title),

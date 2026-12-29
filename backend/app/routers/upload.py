@@ -19,7 +19,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.cloudinary_utils import CLOUDINARY_TIMEOUT_S, configure_cloudinary  # MEH-4443
@@ -27,6 +27,7 @@ from app.config import settings
 from app.database import get_db
 from app.models import Producer, Product, User
 from app.rate_limit import get_real_client_ip, limiter
+from app.services import day_cap  # MEH-4900
 from app.services.human_check import require_human  # MEH-4467
 from app.services.image_ownership import owner_key  # MEH-3247
 from app.services.image_mirror import schedule_mirror  # MEH-4190
@@ -107,6 +108,26 @@ async def read_validated_image(file: UploadFile) -> bytes:
 UPLOAD_IMAGE_LIMIT = "40/hour"
 ADMIN_UPLOAD_IMAGE_LIMIT = "200/hour"
 
+# MEH-4900: every upload stores a new file, and a per-IP limit does not bound
+# one account. A full gallery and a photo for each product fit in one day.
+UPLOADS_PER_ACCOUNT_DAY = 200
+# The open route has no account, so its count is for the whole site.
+REQUEST_PHOTOS_PER_DAY = 150
+DAILY_UPLOADS_DETAIL = api_error_detail(
+    "owner_photo_daily", "הגעתם למספר התמונות היומי. אפשר להמשיך מחר."
+)
+REQUEST_PHOTOS_FULL_DETAIL = api_error_detail(
+    "request_photo_full",
+    "אי אפשר לצרף את התמונה היום. אפשר לשלוח את הבקשה בלעדיה.",
+)
+
+
+def _take_account_upload(user: User) -> None:
+    if user.role != "admin" and not day_cap.take(
+        "upload", UPLOADS_PER_ACCOUNT_DAY, str(user.id)
+    ):
+        raise HTTPException(status_code=429, detail=DAILY_UPLOADS_DETAIL)
+
 
 def _mark_uploader(request: Request, user: User = Depends(get_current_user)) -> User:
     # Runs before slowapi's decorator check (decorated routes are skipped by
@@ -155,6 +176,7 @@ async def upload_image(
     # MAX_GALLERY_IMAGES on PUT /producers/me (MEH-4229: one cap for the
     # owner and the admin; the free-plan cap of 3 is gone).
 
+    _take_account_upload(user)
     return {"url": await _upload_to_own_folder(contents, user)}
 
 
@@ -237,9 +259,8 @@ async def upload_avatar(
         configure_cloudinary()
         # MEH-375: fixed public_id per user with overwrite=True so a
         # re-upload reuses the same Cloudinary slot instead of creating a
-        # new asset and orphaning the previous one. PATCH /users/me still
-        # needs an explicit destroy hook (chunk F) for the case where the
-        # user swaps avatar_url without going through this endpoint.
+        # new asset and orphaning the previous one. PATCH /users/me destroys
+        # it when the user removes the photo (MEH-4856).
         result = await asyncio.to_thread(
             cloudinary.uploader.upload,
             contents,
@@ -319,9 +340,7 @@ async def admin_upload_owner_photo(
 def _upload_target_or_404(db: Session, producer_id: Any) -> Producer:
     """MEH-4715: called through `run_db_worker_for_session`, so the read stays off
     the event loop of the async upload routes."""
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
     return producer
 
 
@@ -400,6 +419,7 @@ async def upload_kashrut_cert(
         raise HTTPException(status_code=403, detail="אין בית עסק משויך לחשבון")
 
     contents = await read_validated_image(file)  # MEH-3456: one size cap, one sniff
+    _take_account_upload(user)
 
     if not settings.cloudinary_cloud_name:
         return {"url": f"/placeholder-image.png?cert={uuid.uuid4().hex[:8]}"}
@@ -531,6 +551,7 @@ async def upload_review_photo(
         jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents, kind)
     except review_photos.Unreadable:
         raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
+    _take_account_upload(user)
     client = _get_ai_client()
     if jpeg is not None:
         verdict = await asyncio.to_thread(
@@ -621,6 +642,8 @@ async def upload_request_photo(request: Request, file: UploadFile) -> dict[str, 
         jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents, kind)
     except review_photos.Unreadable:
         raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
+    if not day_cap.take("request-photo", REQUEST_PHOTOS_PER_DAY):
+        raise HTTPException(status_code=429, detail=REQUEST_PHOTOS_FULL_DETAIL)
     url = await _store_clean_photo(
         jpeg if jpeg is not None else contents, request_photos.REQUEST_FOLDER
     )

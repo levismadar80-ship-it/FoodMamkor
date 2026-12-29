@@ -101,7 +101,9 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     check("חיפה");
     expect(result()).toHaveAttribute("data-result", "yes");
     expect(screen.getByText("כן, יש משלוח לחיפה")).toBeInTheDocument();
-    expect(screen.getByText("חמישי", { exact: false })).toBeInTheDocument();
+    // One day: the dated line names it, once (Sapir 27/12).
+    expect(screen.getByTestId("next-delivery")).toBeInTheDocument();
+    expect(screen.getByTestId("checker-day-min")).not.toHaveTextContent("חמישי");
     // formatPrice canonical shekel format (MEH-1140), dir=ltr isolated.
     expect(screen.getByText("150 ₪")).toBeInTheDocument();
   });
@@ -118,7 +120,7 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     setup({ areas: [{ id: 9, city: "חיפה", min_order: 0, delivery_day: "חמישי" }] });
     check("חיפה");
     expect(result()).toHaveAttribute("data-result", "yes");
-    expect(screen.getByText("חמישי", { exact: false })).toBeInTheDocument();
+    expect(screen.getByTestId("next-delivery")).toBeInTheDocument();
     expect(screen.queryByText("מינימום", { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByText("0₪")).not.toBeInTheDocument();
   });
@@ -233,7 +235,6 @@ describe("matchDeliveryCity — pure logic (MEH-1536)", () => {
     expect(en).toEqual({
       status: "yes",
       city: "Haifa",
-      day: null,
       days: [],
       minOrder: null,
       area: { city: "Haifa" },
@@ -256,13 +257,13 @@ describe("matchDeliveryCity — several days per city (MEH-3484)", () => {
       { city: "קריית ביאליק", delivery_day: "שני", delivery_days: ["שני", "חמישי"], min_order: 120 },
     ];
     const r = matchDeliveryCity({ city: "קריית ביאליק", areas });
-    expect(r).toMatchObject({ status: "yes", day: "שני וחמישי", minOrder: 120 });
+    expect(r).toMatchObject({ status: "yes", days: ["שני", "חמישי"], minOrder: 120 });
   });
 
   it("a row with one day answers as before", () => {
     const one = matchDeliveryCity({ city: "חיפה", areas: [{ city: "חיפה", delivery_day: "שלישי" }] });
-    expect(one.day).toBe("שלישי");
+    expect(one.days).toEqual(["שלישי"]);
     const none = matchDeliveryCity({ city: "חיפה", areas: [{ city: "חיפה", delivery_days: [] }] });
-    expect(none.day).toBeNull();
+    expect(none.days).toEqual([]);
   });
 });

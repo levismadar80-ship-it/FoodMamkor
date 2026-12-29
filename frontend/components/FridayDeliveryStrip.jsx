@@ -54,7 +54,7 @@ function ProducerMiniCard({ producer }) {
         </span>
       </div>
       <div className="px-2 py-1.5">
-        <p className="text-xs font-semibold text-text truncate">{producer.name}</p>
+        <p className="text-xs font-semibold text-text truncate own-direction">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
         <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
@@ -72,7 +72,7 @@ export function FridayStripSkeleton() {
       aria-hidden="true"
       data-testid="friday-delivery-strip-skeleton"
     >
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-[78rem] mx-auto">
         <div className="flex items-center gap-2 mb-3">
           <SkeletonBlock as="div" className="h-6 w-48 rounded" />
         </div>
@@ -173,7 +173,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
       // DO NOT pin dir here — the strip follows <html dir> so /en reads LTR
       // (useScrollAffordance resolves the nearest [dir] for its arrows).
     >
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-[78rem] mx-auto">
         <div className="flex items-center gap-2 mb-3">
           <Truck size={20} weight="fill" className="text-primary" aria-hidden="true" />
           <Heading level={2} size={4} className="text-primary">

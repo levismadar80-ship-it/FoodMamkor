@@ -20,6 +20,7 @@ import logging
 
 from app.config import settings
 from app.services.email import send_email
+from app.services.sanitization import unlinked
 
 logger = logging.getLogger(__name__)
 
@@ -28,32 +29,51 @@ logger = logging.getLogger(__name__)
 # fake extra lines (a second "לטיפול:" link) under it.
 _REASON_CAP = 500
 
+# The words the reporter chose from (messages he.json report.category_*).
+CATEGORY_LABELS = {
+    "food_safety": "בעיה בבטיחות המזון",
+    "misleading": "העמוד מטעה או מתחזה לבית עסק אחר",
+    "order": "בעיה בהזמנה או בתשלום",
+    "other": "בעיה אחרת",
+}
+
 
 def _flat(text: str | None) -> str:
     return " ".join((text or "").split())[:_REASON_CAP]
 
 
-def notify_admin_new_report(
+def notify_admin_new_report(  # noqa: PLR0913 — plain values for a background task
     producer_name: str,
     reason: str,
     open_count: int,
     test_cause: bool = False,
     item: str | None = None,
+    category: str | None = None,
+    guest: bool = False,
+    reporter_email: str | None = None,
 ) -> None:
     """BackgroundTask entry point — never raises (nothing would catch it).
-    MEH-4182: `item` («מתכון «שם»») names a reported item of the business."""
+    MEH-4182: `item` («מתכון «שם»») names a reported item of the business.
+    `reporter_email` is what she typed to be answered on; it lives only here."""
     if not settings.admin_email:
         return
     name = _flat(producer_name)
     subject = f"מהמקור - דיווח חדש על {name}"
+    if category == "food_safety":
+        subject = f"מהמקור - דיווח על בטיחות מזון: {name}"
     first = (
         f"דיווח חדש על {_flat(item)} של בית העסק {name}.\n"
         if item
         else f"דיווח חדש על בית העסק {name}.\n"
     )
+    chosen = CATEGORY_LABELS.get(category or "")
     body = (
-        first + f"סיבה: {_flat(reason)}\n"
-        f"דיווחים פתוחים על בית העסק: {open_count}\n"
+        first
+        + (f"סוג: {chosen}\n" if chosen else "")
+        + f"סיבה: {unlinked(_flat(reason))}\n"
+        + ("הדיווח נשלח בלי חשבון.\n" if guest else "")
+        + (f"מייל לחזרה: {_flat(reporter_email)}\n" if reporter_email else "")
+        + f"דיווחים פתוחים על בית העסק: {open_count}\n"
         f"לטיפול: {settings.frontend_url}/admin/reports"
     )
     try:
@@ -61,6 +81,7 @@ def notify_admin_new_report(
             settings.admin_email,
             subject,
             body,
+            reply_to=reporter_email,
             test_cause=test_cause,
             kind="admin_report",
         )

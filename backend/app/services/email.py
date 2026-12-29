@@ -29,9 +29,14 @@ goes out unchanged. A caller that passes its own html keeps it.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import re
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from html import escape
 from typing import Any, Literal
 
@@ -75,6 +80,44 @@ _QUOTA_ERRORS = frozenset({"daily_quota_exceeded", "monthly_quota_exceeded"})
 # Per thread: a queue asks about the send it has just made itself.
 _last_send = threading.local()
 
+# A queue row's own name for its email, set while that row is sent (see
+# idempotent_send). Resend keeps an Idempotency-Key for 24 hours and answers
+# a second send with the same key and the same payload with the first email,
+# so a retry after a timeout that Resend in fact delivered sends nothing new.
+_send_key: ContextVar[str | None] = ContextVar("email_send_key", default=None)
+
+
+@contextmanager
+def idempotent_send(key: str) -> Iterator[None]:
+    """Every email sent inside the block carries an Idempotency-Key made of
+    `key` and the payload's own hash. Whoever sends again after a failure
+    within a day (the three queues, the cart reminder) wraps the
+    send in it: one that timed out on our side may have left. The
+    hash keeps a changed email (an order that moved since the first try)
+    from being refused as a reused key: a different payload is a new key."""
+    token = _send_key.set(key)
+    try:
+        yield
+    finally:
+        _send_key.reset(token)
+
+
+def _idempotency_key(base: str, params: dict[str, Any]) -> str:
+    """`base` + 16 hex of the payload's hash, within Resend's 256 characters."""
+    payload = json.dumps(params, sort_keys=True, ensure_ascii=False, default=str)
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+    return f"{base[:200]}/{digest}"
+
+
+def _call_resend(resend: Any, params: dict[str, Any]) -> Any:
+    """The one call that sends, with the key when a queue set one."""
+    base = _send_key.get()
+    if not base:
+        return resend.Emails.send(params)
+    return resend.Emails.send(
+        params, {"idempotency_key": _idempotency_key(base, params)}
+    )
+
 
 def quota_was_reached() -> bool:
     """Was this thread's last send refused because the plan's quota is used up?
@@ -82,6 +125,14 @@ def quota_was_reached() -> bool:
     A queue asks after a "failed": the quota comes back hours later, so
     retries minutes apart would all be spent before it does."""
     return bool(getattr(_last_send, "quota_reached", False))
+
+
+def _is_passing(exc: BaseException) -> bool:
+    """A failure that a second try minutes later may get past: too many sends
+    at once (429), Resend down (5xx), the network. A refused address or key
+    (any other 4xx) fails the same way again."""
+    code = str(getattr(exc, "code", "") or "")
+    return code == "429" or not code.startswith("4")
 
 
 def _kind_tag(kind: str | None) -> list[dict[str, str]]:
@@ -251,6 +302,10 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
 ) -> None:
     """Send a plain-text + HTML email via Resend. Always fail-open.
 
+    MEH-4467: a passing failure (Resend down, too many at once, the day's
+    quota) hands the email to the queue, which tries again
+    (email_quota_wait.keep_for_later says which kinds).
+
     MEH-3587: `html` defaults to the branded frame built from `body`.
 
     MEH-2112, MEH-4467: an answer to any email reaches SUPPORT_REPLY_TO
@@ -290,7 +345,8 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
         return
 
     outcome = _deliver(to, subject, body, html, reply_to, headers, kind)
-    if outcome == "failed" and quota_was_reached():
+    if outcome == "failed" and getattr(_last_send, "passing", False):
+        # MEH-4467: one failed try used to be the end of it.
         # Lazy: email_quota_wait imports this module.
         from app.services.email_quota_wait import keep_for_later
 
@@ -342,7 +398,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     kind: str | None = None,
     sender: str | None = None,
 ) -> str:
-    _last_send.quota_reached = False
+    _last_send.quota_reached = _last_send.passing = False
     # MEH-4443: text a business or customer typed (a business name, a
     # customer's name, an event title) reaches ~20 subjects, and only some
     # callers flattened it. One place for all: a line break or tab in a
@@ -440,7 +496,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # MEH-3212: caller headers merge on top; absent → payload unchanged.
         if headers:
             params["headers"] = {**params.get("headers", {}), **headers}
-        response = resend.Emails.send(params)
+        response = _call_resend(resend, params)
         # MEH-1613: was `to.split("@")[0] + "***"` — that masks the DOMAIN and
         # prints the local part, the wrong half. _mask does the inverse.
         logger.info("[EMAIL] Sent to %s", _mask(to))
@@ -450,6 +506,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # Sentry event. Reported every time: it fires only on actual failures,
         # so there is no flood to latch against.
         _last_send.quota_reached = getattr(e, "error_type", None) in _QUOTA_ERRORS
+        _last_send.passing = _is_passing(e)
         _report(e, to=to, subject=subject, stage="send-failed")
         record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"

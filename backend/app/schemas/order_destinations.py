@@ -1,25 +1,54 @@
 """
 Module:   schemas/order_destinations
-Purpose:  Request and response shapes of the order-destination routes, admin
-          and owner (ADR-045).
+Purpose:  Request and response shapes of the owner's order-destination
+          routes (ADR-045).
 Does NOT: validate the address itself; the router canonicalises it
           (services/order_destinations.py `canonical_address`).
 History:  MEH-4424 (creation)
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+OrdersScope = Literal["all", "point", "deliveries"]
 
 
-class OrderDestinationCreate(BaseModel):
+class OrdersScopeIn(BaseModel):
+    """Which orders a helper gets (services/order_scope.py): an address
+    (here) or a staff member (schemas/producer_staff.py)."""
+
+    # Left out: «point» when a point is sent, else every order.
+    orders_scope: OrdersScope | None = None
+    pickup_location_id: UUID | None = None
+
+
+class OrdersScopeChange(OrdersScopeIn):
+    """A change names its choice: an empty body must not widen to every order."""
+
+    @model_validator(mode="after")
+    def _names_a_choice(self) -> Self:
+        if not self.model_dump(exclude_none=True):
+            raise ValueError("בחרו אילו הזמנות")
+        return self
+
+
+class OrderDestinationChange(OrdersScopeChange):
+    """What the owner may change on an address she added: which orders, and
+    when they are sent. A field left out stays as it is."""
+
+    step: Literal[1, 2] | None = None
+
+
+class OrderDestinationCreate(OrdersScopeIn):
     channel: Literal["whatsapp", "email"]
     address: str = Field(..., min_length=3, max_length=254)
     label: str | None = Field(None, max_length=60)
+    # 1: with the order. 2: a backup, only when the business has not answered
+    # by its own reminder (services/order_destination_outbox.py `owe_born`).
     step: Literal[1, 2] = 1
-    pickup_location_id: UUID | None = None
 
 
 class OrderDestinationOut(BaseModel):
@@ -30,6 +59,8 @@ class OrderDestinationOut(BaseModel):
     address: str
     label: str | None
     step: int
+    # A default, so a page newer than the server still reads its answer.
+    orders_scope: OrdersScope = "all"
     pickup_location_id: UUID | None
     verified_at: datetime | None
     failures: int

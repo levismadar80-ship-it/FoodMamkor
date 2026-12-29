@@ -1,6 +1,7 @@
 // MEH-3540: part 1 of 2 of the former map.spec.ts, split mechanically by
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_map-shared.ts.
+import { repeatedFactChecks } from "../../_screen-checks.mjs";
 import { test, expect } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
@@ -117,6 +118,20 @@ test.describe("manual › /map multi-location epic (MEH-1388)", () => {
     await expect(primaryMarkers(shell)).toHaveCount(PRODUCERS.length);
   });
 
+  // Sapir 27/12 («איסוף ביום חמישי מופיע כפול»): the card is opened, then read as she reads it.
+  test("mobile: a tapped pickup point says its one day once", async ({ page }, info) => {
+    mobileOnly(info, "the floating card is the mobile shell's selection");
+    await fitFixtureSpread(page, info);
+    const [home, stand] = P_HAIFA.locations;
+    const weekly = { ...P_HAIFA, locations: [home, { ...stand, label: "נקודת איסוף באבן יהודה · יום חמישי", city: "אבן יהודה", pickup_days: ["חמישי"] }] };
+    const { shell } = await gotoWithCatalog(page, info, "/map", [weekly]);
+    await tapMarker(page, shell, weekly);
+    await secondaryMarkers(shell).click();
+    await expect(shell.getByTestId("map-selected-card").getByTestId("next-delivery")).toContainText("יום חמישי");
+    await expect(shell.getByTestId("map-selected-card-location")).toHaveText("נקודת איסוף באבן יהודה");
+    expect((await repeatedFactChecks(page)).out.map((f: { detail: string }) => f.detail)).toEqual([]);
+  });
+
   test("the «איסוף עצמי» chip draws every pickup point", async ({ page }, info) => {
     await fitFixtureSpread(page, info);
     const { shell } = await gotoWithCatalog(page, info, "/map?pickup_points=1");
@@ -137,14 +152,17 @@ test.describe("manual › chat FAB hidden on /map (map-quality PR 3)", () => {
     await stubExternal(page);
     await gotoMap(page);
     const shell = shellOf(page, info);
-    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(0);
+    // The way in is the header's round button (Sapir 26/12), not a floating one.
+    await expect(page.getByTestId("header-assistant")).toBeVisible();
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
     const toggle = shell.getByTestId("map-legend-toggle");
     await expect(toggle).toBeVisible();
     await toggle.click();
     await expect(shell.getByTestId("map-legend-panel")).toBeVisible();
     // CONTROL — the same launcher, one route over.
     await page.goto("/");
-    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(1, FIRST_PAINT);
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(1, FIRST_PAINT);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(1);
   });
 
   // MT:PR3:3 — `/en/map`: no launcher in English either.
@@ -152,7 +170,8 @@ test.describe("manual › chat FAB hidden on /map (map-quality PR 3)", () => {
     desktopOnly(info, "desktop row only (MT:PR3:3)");
     await stubExternal(page);
     await gotoMap(page, "/en/map");
-    await expect(page.getByRole("button", { name: CHAT_OPEN_EN })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_EN })).toHaveCount(1); // the header's
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
     await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(0);
   });
 });
@@ -324,15 +343,16 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
   });
 
   // MT:MEH-1075:8 (retired by MEH-3080) — the sheet no longer carries «משלוח».
-  // MEH-3080 (Sapir 15/12): the desktop row is «סינון» + the categories, one
-  //   row, as on the phone; delivery and pickup are picked in the city dialog
+  // MEH-3080 (Sapir 15/12, 26/12): city and «סינון» are in the header's bar and
+  //   the row is the categories, as on the phone; delivery and pickup are picked in the city dialog
   //   only (no chip, no sheet switch), «הזמנה במהמקור» sits in «סינון».
-  test("desktop: one row, «סינון» then the categories; delivery and pickup are not on the row nor in the sheet", async ({ page }, info) => {
-    desktopOnly(info, "the one-row desktop bar (FilterChipsBar.jsx, DiscoveryBar)");
+  test("desktop: the row holds the categories; delivery and pickup are not on it nor in the sheet", async ({ page }, info) => {
+    desktopOnly(info, "the desktop category row (FilterChipsBar.jsx, DiscoveryBar)");
     const { shell } = await gotoWithCatalog(page, info);
     const row = shell.getByTestId("map-desktop-row");
     await expect(row).toBeVisible();
-    await expect(row.getByTestId("map-filters-button")).toBeVisible();
+    await expect(row.getByRole("button", { name: FILTERS_BTN })).toHaveCount(0);
+    await expect(page.locator("header").getByTestId("header-bar-location")).toBeVisible();
     await expect(row.getByRole("toolbar", { name: he.map.chip_scroll.category_aria })).toBeVisible();
     await expect(shell.getByTestId("map-service-row")).toHaveCount(0);
     await expect(serviceChip(shell, "has_delivery")).toHaveCount(0);
@@ -382,7 +402,6 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     const bar = shell.getByTestId("map-mobile-bar");
     await expect(bar.getByRole("button", { name: MP.aria.center_on_me })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: NM.aria })).toHaveCount(0);
-    await expect(bar.getByTestId("map-filters-button")).toBeHidden();
     await expect(citySearchInput(page, info)).toHaveCount(0);
     await openCitySearch(page, info);
     const panel = locationModal(page);
