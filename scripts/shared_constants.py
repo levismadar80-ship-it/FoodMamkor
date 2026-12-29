@@ -71,6 +71,7 @@ def build() -> dict[str, object]:
         experiences,
         group_buys_requests,
         market_stands,
+        owner_chat,
         page_fill,
         partner_stores,
         payment_link,
@@ -244,6 +245,8 @@ def build() -> dict[str, object]:
         "order_free_name_max": product_order_owner_add.FREE_NAME_MAX,
         "order_free_price_max_agorot": product_order_owner_add.MAX_MIN_ORDER_AGOROT,
         # MEH-4389: the custom request form's guests and day bounds.
+        "custom_request_default_lead_days": product_orders.CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
+        "order_horizon_default_days": product_orders.PRODUCT_ORDER_HORIZON_MIN_DAYS,
         "custom_request_max_guests": product_orders.CUSTOM_REQUEST_MAX_GUESTS,
         "custom_request_max_days_ahead": product_order_custom.CUSTOM_MAX_DAYS_AHEAD,
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
@@ -337,6 +340,12 @@ def build() -> dict[str, object]:
         "instagram_max": schemas.INSTAGRAM_MAX_LENGTH,
         # Digits in the one-time code SMS/email (order phone check).
         "one_time_code_digits": one_time_secret.CODE_DIGITS,
+        "phone_code_minutes": int(
+            one_time_secret.PHONE_CODE_TTL.total_seconds() // 60
+        ),
+        # The most GET /producers returns at once; the owner's chat the server reads.
+        "producers_page_max": limits.PRODUCERS_PAGE_MAX,
+        "owner_chat_max_messages": owner_chat.OWNER_CHAT_MAX_MESSAGES,
         "product_name_max": _column_length("products", "name"),
         # MEH-4443: caps a validator enforces, so no JSON schema shows them.
         "address_max": _column_length("producers", "address"),

@@ -99,6 +99,8 @@ MAX_FAQS = 10
 # saved text, the forms only stop new typing (MEH-4014). 750 = Google Business
 # Profile's description cap. length-cap-sync-guard.sh keeps them ≤ the ceilings.
 BUSINESS_DESCRIPTION_MAX = 750
+# The largest page GET /producers returns, and its default.
+PRODUCERS_PAGE_MAX = 100
 # 80 = what the business card shows before it cuts with «…» (ProducerCard reads
 # the same number), so the owner never writes a line the card hides. Live
 # taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
