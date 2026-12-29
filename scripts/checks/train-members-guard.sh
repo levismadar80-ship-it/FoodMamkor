@@ -4,7 +4,9 @@
 # Purpose:  BLOCKING. A merge train's PR body lists every PR it carries with
 #           the commit it took, so close-train-members.yml can close the
 #           members when the train lands (MEH-4440, Sapir 26/12/2026: «אז איך
-#           תדע לשים את החוק הזה פעם הבאה»).
+#           תדע לשים את החוק הזה פעם הבאה»). Its `Skills:` line names the
+#           merge-train skill (MEH-4467, Sapir 29/12/2026: «ואיך תזכור להשתמש
+#           בו כל פעם?»); pr_skills_gate.py checks that a named skill really ran.
 # Touches:  nothing; reads the PR body and branch name.
 # Does NOT: check that the commit is the one the train really took.
 # Related:  scripts/pr/close-train-members.py (owns the line format; `--list`
@@ -39,6 +41,11 @@ is_train() { # branch body
 check() {
   is_train "$1" "$2" || { echo "train-members-guard: OK — not a merge train."; return 0; }
   local out
+  if ! grep -qiE '^\**skills:.*(^|[^a-z0-9-])merge-train($|[^a-z0-9-])' <<<"$2"; then
+    echo "train-members-guard: FAIL — a merge train's «Skills:» line does not name merge-train."
+    echo "  Run the skill (.agents/skills/merge-train), follow it, then name it on that line."
+    return 1
+  fi
   if out="$(python3 "$here/../pr/close-train-members.py" --check <<<"$2")"; then
     echo "train-members-guard: OK — every member names its commit."; return 0
   fi
@@ -49,7 +56,7 @@ check() {
 }
 
 self_test() {
-  local bad=0 sha=0f3c9a1b2d4e
+  local bad=0 sha=0f3c9a1b2d4e s=$'Skills: simplify, merge-train\n'
   expect() { # name want branch body
     local got=0; check "$3" "$4" >/dev/null 2>&1 || got=1
     if [ "$got" = "$2" ]; then echo "  [ok] $1"; else echo "  [XX] $1: got $got, expected $2"; bad=1; fi
@@ -57,15 +64,17 @@ self_test() {
   expect "ordinary PR"                       0 feature/meh-1-map $'Closes MEH-1\n- #12 mentioned'
   expect "«training» is not a train"         0 feature/meh-1-training-page 'Closes MEH-1'
   expect "a PR about trains"                 0 feature/meh-4440-close-train-members 'Closes MEH-4440'
-  expect "two PRs on one line"               1 feature/meh-1-train-42 "## Members"$'\n'"- #12, #13: a @$sha"
-  expect "train, every line with a commit"   0 feature/meh-1-merge-train-42 "## Members"$'\n'"- #12 a @$sha"$'\n'"- #13 b @$sha"
-  expect "same, CRLF body"                   0 feature/meh-1-merge-train-42 "## Members"$'\r\n'"- #12 a @$sha"$'\r'
-  expect "train with no Members section"     1 feature/meh-1-merge-train-42 'Closes MEH-1'
-  expect "train with an empty section"       1 feature/meh-1-train-42 $'## Members\n\n## Evidence'
-  expect "one line without a commit"         1 feature/meh-1-train-42 "## Members"$'\n'"- #12 a @$sha"$'\n'"- #13 b"
-  expect "Members section on another branch" 1 feature/meh-1-many $'## Members\n- #12 a'
+  expect "two PRs on one line"               1 feature/meh-1-train-42 "$s## Members"$'\n'"- #12, #13: a @$sha"
+  expect "train, every line with a commit"   0 feature/meh-1-merge-train-42 "$s## Members"$'\n'"- #12 a @$sha"$'\n'"- #13 b @$sha"
+  expect "same, CRLF body"                   0 feature/meh-1-merge-train-42 "$s## Members"$'\r\n'"- #12 a @$sha"$'\r'
+  expect "train with no Members section"     1 feature/meh-1-merge-train-42 "${s}Closes MEH-1"
+  expect "train with an empty section"       1 feature/meh-1-train-42 "$s"$'## Members\n\n## Evidence'
+  expect "one line without a commit"         1 feature/meh-1-train-42 "$s## Members"$'\n'"- #12 a @$sha"$'\n'"- #13 b"
+  expect "Members section on another branch" 1 feature/meh-1-many "$s"$'## Members\n- #12 a'
   # The shape of train 41's body (PR 7945): members listed with no commit.
-  expect "real train 41 shape"               1 feature/meh-4467-merge-train-41 $'## Members\n- #7778 title\n- #7946 title'
+  expect "real train 41 shape"               1 feature/meh-4467-merge-train-41 "$s"$'## Members\n- #7778 title\n- #7946 title'
+  expect "a full train that names no skill"  1 feature/meh-1-merge-train-42 "## Members"$'\n'"- #12 a @$sha"
+  expect "another skill with a longer name"  1 feature/meh-1-merge-train-42 "Skills: my-merge-train-x"$'\n'"## Members"$'\n'"- #12 a @$sha"
   return "$bad"
 }
 
