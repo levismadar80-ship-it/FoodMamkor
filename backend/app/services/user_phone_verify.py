@@ -19,10 +19,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import cast
+from typing import Any, cast
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.market import MARKET  # MEH-4444: the calling code is the market's
 from app.models import InboundMessage, User, UserPhoneOtpToken
@@ -52,6 +53,17 @@ class SendDecision:
 def is_verified(user: User) -> bool:
     """True when the user's CURRENT phone carries a verification stamp."""
     return bool(user.phone and user.phone_verified_at is not None)
+
+
+def account_phone_verified(user: User | None, phone: str | None) -> bool:
+    """True when `user` is logged in, her account phone is verified
+    (MEH-3301 `phone_verified_at`), and it is the same number as `phone`
+    once both are in canonical form. A phone change clears the timestamp, so
+    an old verification never covers a new number. None, a number that is not
+    a mobile, is nobody's."""
+    if user is None or phone is None or not is_verified(user):
+        return False
+    return canonical_il_msisdn(str(user.phone)) == phone
 
 
 def can_get_whatsapp(user: User) -> bool:
@@ -192,14 +204,31 @@ def confirm(db: Session, user: User, code: str) -> bool:
         db.rollback()
         return False
     stamp = datetime.now(timezone.utc)
-    user.phone_verified_at = stamp  # type: ignore[assignment]
     # Verifying is the explicit «yes, send me WhatsApp» (string 13 says so).
-    user.whatsapp_consent_at = stamp  # type: ignore[assignment]
+    kept = _write_proof(
+        db, user, {User.phone_verified_at: stamp, User.whatsapp_consent_at: stamp}
+    )
     db.commit()
-    return True
+    return kept
 
 
-def keep_proved_phone(user: User, proved: str | None) -> None:
+def _write_proof(db: Session, user: User, values: dict[Any, Any]) -> bool:
+    """Write what a code proved, only while the account still holds the phone
+    this request read. False when the number changed meanwhile.
+
+    DO NOT assign `user.phone_verified_at` instead (MEH-4467): it writes the
+    mark without looking at the number, so a phone changed at the same moment
+    would be marked verified, and that mark now claims a business."""
+    written = (
+        db.query(User)
+        .filter(User.id == user.id, User.phone == user.phone)
+        .update(values, synchronize_session=False)
+    )
+    db.expire(user, [column.key for column in values])
+    return bool(written)
+
+
+def keep_proved_phone(db: Session, user: User, proved: str | None) -> None:
     """A signed-in person proved `proved` (canonical) with a WhatsApp code of
     another flow: an order, her business's number in the dashboard, or claiming
     a ready page. It is the same proof `confirm` takes, so her account keeps
@@ -212,6 +241,7 @@ def keep_proved_phone(user: User, proved: str | None) -> None:
     Caller commits (it is mid-request)."""
     if proved is None:
         return
+    values: dict[Any, Any] = {User.phone_verified_at: datetime.now(timezone.utc)}
     if user.phone:
         if canonical_il_msisdn(str(user.phone)) != proved or is_verified(user):
             return
@@ -219,8 +249,8 @@ def keep_proved_phone(user: User, proved: str | None) -> None:
         # The local form the profile field shows (972501234567 → 0501234567).
         cc = MARKET.phone_country_code
         local = "0" + proved[len(cc) :] if proved.startswith(cc) else proved
-        user.phone = local  # type: ignore[assignment]
-    user.phone_verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+        values[User.phone] = local
+    _write_proof(db, user, values)
 
 
 def on_phone_changed(db: Session, user: User) -> None:
@@ -228,6 +258,9 @@ def on_phone_changed(db: Session, user: User) -> None:
 
     Caller commits (it is mid-PATCH)."""
     user.phone_verified_at = None  # type: ignore[assignment]
+    # Written even when it was already None here: the old number's code may have
+    # been confirmed since this request read the row (MEH-4467, as the email's).
+    flag_modified(user, "phone_verified_at")
     db.query(UserPhoneOtpToken).filter(
         UserPhoneOtpToken.user_id == user.id,
         UserPhoneOtpToken.used.is_(False),
@@ -238,6 +271,7 @@ __all__ = [
     "CODE_TTL",
     "MAX_ATTEMPTS",
     "SendDecision",
+    "account_phone_verified",
     "can_get_whatsapp",
     "confirm",
     "is_verified",

@@ -5,6 +5,8 @@ holds that number: her account keeps it verified and her orders ask no code.
 Seen by Sapir 29/12/2026: the dashboard stamped only the business, so the order
 form asked for the same number again. Each flow had its own tests; none walked
 from one to the other.
+The other way round is the same proof (Sapir's card, 30/12/2026): a number she
+verified on her account is not asked for again for her business.
 """
 
 from datetime import datetime, timezone
@@ -19,8 +21,12 @@ from _test_meh3263_order_route__common import (  # noqa: F401
     slot_of,
     valid_order_payload,
 )
-from app.models import User
+from app.database import SessionLocal
+from app.models import PhoneOtpToken, Producer, User
 from app.models.product_orders import ProductOrder
+from app.routers.users_me import _set_phone
+from app.services import user_phone_verify
+from app.utils.phone import canonical_il_msisdn
 from tests.conftest import auth_header, make_producer, make_user
 
 CODE = "246810"
@@ -108,3 +114,107 @@ def test_a_partner_who_did_not_type_the_code_gets_nothing(client, db):
     db.commit()
     assert _prove_in_dashboard(client, owner).status_code == 200
     assert _fresh(db, partner).phone is None
+
+
+def _count_codes(db) -> int:
+    return db.query(PhoneOtpToken).count()
+
+
+def test_a_number_verified_on_the_account_verifies_the_business_without_a_code(
+    client, db
+):
+    owner = _owner(db, account_phone="+972501234567", verified=True)
+    r = client.post("/producers/me/verify-phone", headers=auth_header(owner))
+    assert r.status_code == 200, r.text
+    assert r.json()["verified"] is True
+    assert db.get(Producer, owner.producer_id).phone_verified is True
+    assert _count_codes(db) == 0
+
+
+@pytest.mark.parametrize(
+    ("account_phone", "verified", "business_phone"),
+    [
+        (NUMBER, False, NUMBER),  # typed on the account, never proved
+        (OTHER_PHONE, True, NUMBER),  # proved, another number
+        ("031234567", True, "031234567"),  # not a mobile: no code ever proved it
+    ],
+)
+def test_the_business_still_needs_a_code_otherwise(
+    client, db, account_phone, verified, business_phone
+):
+    owner = _owner(
+        db,
+        account_phone=account_phone,
+        verified=verified,
+        business_phone=business_phone,
+    )
+    r = client.post("/producers/me/verify-phone", headers=auth_header(owner))
+    assert r.status_code == 200, r.text
+    assert "verified" not in r.json()
+    assert db.get(Producer, owner.producer_id).phone_verified is False
+    assert _count_codes(db) == 1
+
+
+def test_a_partner_s_own_number_does_not_verify_the_business(client, db):
+    owner = _owner(db, account_phone=NUMBER, verified=True)
+    partner = make_user(db, role="producer", email="partner-proof@example.com")
+    partner.producer_id = owner.producer_id
+    db.commit()
+    r = client.post("/producers/me/verify-phone", headers=auth_header(partner))
+    assert "verified" not in r.json()
+    assert db.get(Producer, owner.producer_id).phone_verified is False
+
+
+# MEH-4467 security review: the mark says «this number was proved», so a number
+# changed at the same moment must never inherit it. A verified number now also
+# claims and verifies a business. `other` is the request that read the account
+# before the first one committed.
+@pytest.mark.parametrize("account_phone", [NUMBER, None])
+def test_a_number_changed_while_a_code_was_checked_is_not_verified(db, account_phone):
+    owner = _owner(db, account_phone=account_phone)
+    with SessionLocal() as other:
+        stale = other.get(User, owner.id)
+        assert stale.phone == account_phone
+        _set_phone(db, owner, OTHER_PHONE)
+        db.commit()
+        user_phone_verify.keep_proved_phone(other, stale, canonical_il_msisdn(NUMBER))
+        other.commit()
+    me = _fresh(db, owner)
+    assert me.phone == OTHER_PHONE
+    assert me.phone_verified_at is None
+
+
+def test_the_account_s_own_code_does_not_verify_a_number_changed_meanwhile(
+    db, monkeypatch
+):
+    owner = _owner(db, account_phone=NUMBER)
+    sent = user_phone_verify.prepare_send(db, owner, fixed_code=CODE)
+    assert sent.outcome == "send"
+    with SessionLocal() as other:
+        stale = other.get(User, owner.id)
+
+        # The change lands between reading the account and marking it.
+        def change_then_match(*args):
+            db.query(User).filter(User.id == owner.id).update({"phone": OTHER_PHONE})
+            db.commit()
+            return True
+
+        monkeypatch.setattr(
+            user_phone_verify.one_time_secret, "code_matches", change_then_match
+        )
+        assert user_phone_verify.confirm(other, stale, CODE) is False
+    assert _fresh(db, owner).phone_verified_at is None
+
+
+def test_changing_the_number_takes_back_a_mark_written_meanwhile(db):
+    owner = _owner(db, account_phone=NUMBER)
+    with SessionLocal() as other:
+        stale = other.get(User, owner.id)
+        assert stale.phone_verified_at is None
+        user_phone_verify.keep_proved_phone(db, owner, canonical_il_msisdn(NUMBER))
+        db.commit()
+        _set_phone(other, stale, OTHER_PHONE)
+        other.commit()
+    me = _fresh(db, owner)
+    assert me.phone == OTHER_PHONE
+    assert me.phone_verified_at is None

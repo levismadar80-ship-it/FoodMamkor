@@ -400,7 +400,7 @@ def send_user_phone_otp(
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> dict[str, str]:
+) -> dict[str, str | bool]:
     """Send a 6-digit WhatsApp code to the user's own phone.
 
     Caps live in the service (3/user/day, 3/phone/day); this limit is the
@@ -422,7 +422,7 @@ def send_user_phone_otp(
     if decision.outcome == "no_phone":
         raise HTTPException(status_code=400, detail=_NO_PHONE)
     if decision.outcome == "already_verified":
-        return {"detail": "הטלפון כבר מאומת"}
+        return {"detail": "הטלפון כבר מאומת", "verified": True}
     if decision.outcome == "capped":
         raise HTTPException(status_code=429, detail=_TOO_MANY)
     if decision.outcome == "opted_out":

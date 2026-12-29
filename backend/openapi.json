@@ -57279,6 +57279,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
         "summary": "Preview Claim",
         "tags": [
           "producer-claim"

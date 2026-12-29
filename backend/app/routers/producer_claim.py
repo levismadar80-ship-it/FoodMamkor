@@ -55,6 +55,7 @@ from app.auth import (
     PRODUCER_CLAIM_TTL_DAYS,
     decode_lapsed_producer_claim_token,
     decode_producer_claim_token,
+    get_current_user_optional,
     require_admin,
     require_verified_email,
 )
@@ -111,7 +112,10 @@ from app.services.share_links import (
 )
 from app.services.social_consent import consent_if_ticked
 from app.services.staff_membership import end_staff_membership
-from app.services.user_phone_verify import keep_proved_phone
+from app.services.user_phone_verify import (
+    account_phone_verified,
+    keep_proved_phone,
+)
 from app.utils.phone import canonical_il_msisdn
 
 logger = structlog.get_logger(__name__)
@@ -322,9 +326,11 @@ def _readable_target(
 def preview_claim(
     request: Request,
     body: ProducerClaimPreviewRequest,
+    viewer: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> ProducerClaimPreviewOut:
     producer, via_preview = _readable_target(db, body.token)
+    asks_code = via_preview and not _holds_business_phone(viewer, producer)
     return ProducerClaimPreviewOut(
         name=producer.name,
         city=producer.city,
@@ -337,9 +343,10 @@ def preview_claim(
         # MEH-3947: `_claim_link_usable` lets an approved page through only
         # after publish-with-consent; it stays live after the claim.
         is_live=producer.status == "approved",
-        # MEH-4370: a preview code claims only with the WhatsApp code.
-        phone_code_required=via_preview,
-        phone_hint=phone_hint(str(producer.phone or "")) if via_preview else None,
+        # MEH-4370: a preview code claims only with the WhatsApp code, or by
+        # an account that already proved this number.
+        phone_code_required=asks_code,
+        phone_hint=phone_hint(str(producer.phone or "")) if asks_code else None,
     )
 
 
@@ -356,21 +363,31 @@ _NO_PHONE = api_error_detail(
 )
 
 
+def _holds_business_phone(user: User | None, producer: Producer) -> bool:
+    """The account's own verified phone is the draft's phone (MEH-4467, Sapir
+    30/12/2026): the same proof the code gives, so no second code."""
+    return account_phone_verified(user, canonical_il_msisdn(str(producer.phone)))
+
+
 def _require_phone_code(
     db: Session, producer: Producer, user: User, code: str | None, *, via_preview: bool
 ) -> None:
     """MEH-4370: a /v/ preview code claims only with the WhatsApp code sent to
-    the draft's phone; a /c/ link needs none. On success the phone is marked
+    the draft's phone, or by an account that already proved that number; a
+    /c/ link needs none. On success the phone is marked
     verified, since the code proved it, on the business and on the account
     of the person who typed it (MEH-4467)."""
     if not via_preview:
+        return
+    if _holds_business_phone(user, producer):
+        producer.phone_verified = True  # type: ignore[assignment]
         return
     if not code:
         raise HTTPException(status_code=422, detail=_PHONE_CODE_NEEDED)
     if not spend_claim_code(db, producer, code):
         raise HTTPException(status_code=422, detail=_PHONE_CODE_WRONG)
     producer.phone_verified = True  # type: ignore[assignment]
-    keep_proved_phone(user, canonical_il_msisdn(str(producer.phone)))
+    keep_proved_phone(db, user, canonical_il_msisdn(str(producer.phone)))
 
 
 @router.post("/producer-claim/phone-code", status_code=200, response_model=None)

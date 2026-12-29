@@ -6,12 +6,15 @@ Coverage:
 - POST /auth/reset-password: valid token updates password, invalid/expired token = 400,
   token is cleared after use (single-use), rate-limited
 """
+import asyncio
 from datetime import timedelta
 from unittest.mock import patch
 
 from app.services import one_time_secret
 from app.auth import hash_password, verify_password
+from app.database import SessionLocal
 from app.models.models import User
+from app.services.password_policy import PolicyResult
 from conftest import make_user
 from app.utils.clock import utc_now
 
@@ -100,6 +103,49 @@ class TestResetPassword:
         db.refresh(user)
         assert user.reset_token is None
         assert user.reset_token_expires_at is None
+
+    def test_the_emailed_link_also_verifies_the_address(self, client, db):
+        """MEH-4467 (Sapir 30/12/2026): one inbox, one proof. She is not asked
+        to open a second email after this one."""
+        user = make_user(db, email="noa@example.com", password="OldPass1!")
+        user.email_verified = False
+        user.email_verify_token = "a" * 64
+        token = self._plant_token(db, user)
+        bad = client.post("/auth/reset-password", json={"token": token, "new_password": "short"})
+        assert bad.status_code == 422
+        db.refresh(user)
+        assert user.email_verified is False
+        resp = client.post(
+            "/auth/reset-password", json={"token": token, "new_password": "SecurePass123!"}
+        )
+        assert resp.status_code == 200
+        db.refresh(user)
+        assert user.email_verified is True
+        assert user.email_verify_token is None
+
+    def test_an_address_changed_meanwhile_is_not_verified(self, client, db, monkeypatch):
+        """The link proves the inbox it was sent to, never the address the
+        account moved to while the request was running."""
+        user = make_user(db, email="old@example.com", password="OldPass1!")
+        user.email_verified = False
+        token = self._plant_token(db, user)
+        user_id = user.id
+
+        def _move_the_account():
+            with SessionLocal() as other:
+                other.get(User, user_id).email = "new@example.com"
+                other.commit()
+
+        async def _policy(*args, **kwargs):
+            await asyncio.to_thread(_move_the_account)
+            return PolicyResult(ok=True)
+
+        monkeypatch.setattr("app.routers.auth.validate_password", _policy)
+        client.post("/auth/reset-password", json={"token": token, "new_password": "SecurePass123!"})
+        db.expire_all()
+        moved = db.get(User, user_id)
+        assert moved.email == "new@example.com"
+        assert moved.email_verified is False
 
     def test_token_is_single_use(self, client, db):
         user = make_user(db, email="henry@test.com")

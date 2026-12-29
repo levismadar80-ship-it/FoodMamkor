@@ -582,3 +582,16 @@ describe("PhoneVerifyCard — after a send (MEH-4467)", () => {
     expect(codeInput()).toHaveFocus();
   });
 });
+
+describe("PhoneVerifyCard — a number her account already proved (MEH-4467)", () => {
+  it("is verified by the tap itself: no code box, the success line, and the caller is told", async () => {
+    const onVerified = vi.fn();
+    apiMock.post.mockResolvedValue({ data: { detail: "הטלפון אומת בהצלחה", verified: true } });
+    await sendOk(onVerified);
+    expect(onVerified).toHaveBeenCalledTimes(1);
+    expect(toastMock.success).toHaveBeenCalledWith(T("success"));
+    expect(screen.queryByLabelText(T("code_label"))).toBeNull();
+    expect(storedSend()).toBeNull();
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+  });
+});
