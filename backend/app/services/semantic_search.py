@@ -65,8 +65,12 @@ queries, as in «Balance Act», arXiv 2310.11612), not the mean of the
 businesses: in a catalog that is mostly cheese the businesses' mean IS cheese,
 and centring on it would push a cheese query toward the odd one out. The
 category list is the same whatever the catalog holds. The raw score still has
-to clear MIN_SCORE and the centred one MIN_CENTRED_SCORE; without a centre (fewer than _MIN_CENTRE_NAMES categories,
-a failed call) the raw score is used, as before.
+to clear MIN_SCORE and the centred one MIN_CENTRED_SCORE. With fewer than
+_MIN_CENTRE_NAMES categories there is no centre and the raw score is used. When
+the call for the centre fails, nothing is returned: raw scores always keep
+someone, so gibberish showed 6 unrelated businesses for as long as Google's
+free quota was used up (staging 29/12). The call is then left alone for
+_CENTRE_RETRY_SECONDS, since asking again on every search kept the quota empty.
 
 Fail-open: no key, a network error, a bad response or the daily cap → rank()
 returns [] and the search answers exactly as it did before this module.
@@ -78,6 +82,7 @@ import hashlib
 import logging
 import math
 import threading
+import time
 from collections import OrderedDict
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any, Iterable
@@ -138,6 +143,8 @@ MIN_CENTRED_SCORE = 0.03
 _MIN_FOR_SPREAD = 5
 # Fewer category names than this make a poor centre: rank on the raw score.
 _MIN_CENTRE_NAMES = 5
+# How long the call for the centre rests after it failed.
+_CENTRE_RETRY_SECONDS = 300.0
 _DOC_MAX_CHARS = 2000
 _QUERY_CACHE_SIZE = 512
 
@@ -145,6 +152,11 @@ _lock = threading.Lock()
 _query_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
 _calls_today: dict[str, int] = {}
 _centre_cache: dict[tuple[str, ...], tuple[float, ...]] = {}
+_centre_retry_at = 0.0  # time.monotonic() before which the centre is not asked for
+
+
+class CentreUnavailable(Exception):
+    """There should be a centre, and Google did not give one."""
 
 
 def gemini_available() -> bool:
@@ -249,8 +261,11 @@ def embed_texts(
         rows = resp.json().get("embeddings") or []
         vectors = [_unit_vector(r.get("values") or []) for r in rows]
     except (httpx.HTTPError, ValueError, AttributeError, TypeError) as exc:
-        # The key is in a header, never in the URL, so the message is safe to log.
-        logger.warning("[SEMANTIC] embed call failed: %s", type(exc).__name__)
+        # The status tells a used-up quota (429) from a bad key or an outage.
+        status = getattr(getattr(exc, "response", None), "status_code", "-")
+        logger.warning(
+            "[SEMANTIC] embed call failed: %s status=%s", type(exc).__name__, status
+        )
         return None
     if len(vectors) != len(texts) or any(
         len(v) != DIMENSIONS or not all(math.isfinite(x) for x in v) for v in vectors
@@ -365,17 +380,23 @@ def _live_vectors(db: Session) -> list[tuple[Any, list[float]]]:
 def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float]]:
     """Live businesses that stand out for `text` (_score_cutoff), best first,
     each with its centred score (small, can be negative; only for ordering).
-    [] when the fallback is off, nothing stands out, or nothing is close
-    enough to count (MIN_CENTRED_SCORE): a query that means nothing finds
-    nothing."""
+    [] when the fallback is off, nothing stands out, nothing is close enough
+    to count (MIN_CENTRED_SCORE: a query that means nothing finds nothing), or
+    the centre could not be fetched."""
     if not gemini_available() or not (text or "").strip():
         return []
+    if time.monotonic() < _centre_retry_at:
+        return []  # no centre, so no answer: spare the query call too
     # The network call first, so no DB read is waiting on it.
     query = _query_vector(text)
     if query is None:
         return []
     vectors = _live_vectors(db)
-    centre = _centre(db)
+    try:
+        centre = _centre(db)
+    except CentreUnavailable:
+        logger.warning("[SEMANTIC] no centre, nothing returned")
+        return []
     scored = _centred_scores(query, vectors, centre)
     relative_cut = _score_cutoff([centred for _, _, centred in scored])
     floored = centre is not None and relative_cut < MIN_CENTRED_SCORE
@@ -403,8 +424,9 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
 
 def _centre(db: Session) -> tuple[float, ...] | None:
     """The mean of the category names embedded as queries; one Gemini call per
-    category list per process. None when there are too few names or the call
-    fails (then rank() uses the raw score)."""
+    category list per process. None when there are too few names (then rank()
+    uses the raw score); CentreUnavailable when the call fails."""
+    global _centre_retry_at
     names = tuple(
         sorted(
             {
@@ -421,7 +443,8 @@ def _centre(db: Session) -> tuple[float, ...] | None:
             return _centre_cache[names]
     vectors = embed_texts(list(names), "RETRIEVAL_QUERY")
     if not vectors:
-        return None
+        _centre_retry_at = time.monotonic() + _CENTRE_RETRY_SECONDS
+        raise CentreUnavailable
     centre = tuple(sum(column) / len(vectors) for column in zip(*vectors))
     with _lock:
         _centre_cache.clear()  # one category list at a time
@@ -460,6 +483,8 @@ def _score_cutoff(scores: list[float]) -> float:
 
 
 def _reset_for_tests() -> None:
+    global _centre_retry_at
+    _centre_retry_at = 0.0
     with _lock:
         _query_cache.clear()
         _calls_today.clear()

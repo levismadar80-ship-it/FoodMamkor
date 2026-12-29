@@ -573,12 +573,32 @@ def test_centre_is_built_once_from_the_category_names(db, key, calls):
     assert sorted(calls[0][0]) == sorted(f"קטגוריה {n}" for n in "אבגדה")
 
 
-def test_no_centre_when_the_call_fails(db, key, monkeypatch):
+def test_without_the_centre_nothing_is_returned_and_google_gets_a_rest(
+    db, key, calls, monkeypatch
+):
+    # Staging 29/12: Google's quota was used up, the raw scores were used in
+    # place of the centred ones, and a search for random letters showed 6
+    # unrelated businesses. Every such search also asked for the centre again.
+    _seed_scores(db, [0.9, 0.6, 0.6, 0.6, 0.6, 0.6])
     for n in range(5):
         make_category(db, name=f"קטגוריה {n}")
-    monkeypatch.setattr(semantic_search, "embed_texts", lambda *a, **k: None)
-    semantic_search._reset_for_tests()
-    assert semantic_search._centre(db) is None
+    db.commit()
+    asked: list[list[str]] = []
+
+    def quota_used_up(texts, task_type, timeout=None):
+        asked.append(list(texts))
+        return None if len(texts) > 1 else [_fake_vector(t) for t in texts]
+
+    monkeypatch.setattr(semantic_search, "embed_texts", quota_used_up)
+    now = [1000.0]
+    monkeypatch.setattr(semantic_search.time, "monotonic", lambda: now[0])
+    assert semantic_search.rank(db, "מתוק") == []
+    assert len(asked) == 2  # the query, the centre
+    assert semantic_search.rank(db, "דבש") == []
+    assert len(asked) == 2  # resting: no call at all
+    now[0] += semantic_search._CENTRE_RETRY_SECONDS
+    assert semantic_search.rank(db, "דבש") == []
+    assert len(asked) == 4  # asked again after the rest
 
 
 def test_a_query_close_to_no_business_finds_nothing(db, key, calls, monkeypatch):
