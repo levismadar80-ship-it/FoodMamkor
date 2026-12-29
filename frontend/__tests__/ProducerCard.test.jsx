@@ -644,6 +644,25 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByTestId("card-description")).toHaveAttribute("data-gives-way");
   });
 
+  // Sapir 29/12: under «לחמים ואפייה מבתי עסק מקומיים» every card said it again.
+  describe("statedCategory: the list's title names the category", () => {
+    const own = { ...fullProducer, categories: [{ id: 7, name: "חלב וגבינות" }] };
+    it.each([7, "7"])("a card of that category leaves it out (id %j), and keeps the town", (id) => {
+      const { container } = render(<ProducerCard producer={own} statedCategory={id} />);
+      expect(container).not.toHaveTextContent("חלב וגבינות");
+      expect(screen.getByTestId("card-place")).toHaveTextContent(own.city);
+      expect(screen.getByTestId("card-description")).toHaveAttribute("data-gives-way");
+    });
+    it("also when there is no description to show instead", () => {
+      const { container } = render(<ProducerCard producer={{ ...own, short_description: null, top_product_name: null }} statedCategory={7} />);
+      expect(container).not.toHaveTextContent("חלב וגבינות");
+    });
+    it("a card of another category still says its own", () => {
+      render(<ProducerCard producer={own} statedCategory={8} />);
+      expect(screen.getByTestId("location-line")).toHaveTextContent("חלב וגבינות");
+    });
+  });
+
   it("falls back to top_product_name when short_description is null", () => {
     render(
       <ProducerCard producer={{ ...fullProducer, short_description: null }} />,
