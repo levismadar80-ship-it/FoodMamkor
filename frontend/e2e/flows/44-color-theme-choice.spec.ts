@@ -8,7 +8,7 @@ import { hydrated } from "./_hydrated";
 // frame: the choice is in localStorage, an inline <head> script copies it to
 // <html data-theme> before paint, and the colours are CSS.
 
-const LIGHT_BG = "rgb(245, 240, 232)"; // DESIGN.md colors.background
+const LIGHT_BG = "rgb(251, 248, 242)"; // DESIGN.md colors.background
 const DARK_BG = "rgb(26, 24, 21)"; // DESIGN.md colorsDark.background
 
 async function readRoot(page: Page) {

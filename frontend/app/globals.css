@@ -1427,7 +1427,7 @@ body:has([aria-modal="true"]:not(
      because an element carrying mix-blend-mode blends as a GROUP with its
      backdrop — a white ring on this same element multiplies to black too.
      Measured, not assumed (probe + numbers in the MEH-1931 PR body).
-     Dropping the blend is imperceptible on cream: over F5F0E8 multiply
+     Dropping the blend is imperceptible on cream: over FBF8F2 multiply
      yields rgb(44,98,76) vs rgb(46,104,83) unblended — ≤7/255 per channel on
      a 12px dot. The ring below then carries the dark surfaces and stays
      invisible on light ones (white-on-cream). */

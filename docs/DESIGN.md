@@ -10,7 +10,7 @@ description: >-
 colors:
   primary: "#2e6853"
   primary-dark: "#2E4A2E"
-  background: "#F5F0E8"
+  background: "#FBF8F2"
   background-alt: "#EDE4D2"
   surface: "#FFFFFF"
   text: "#1C1A17"
@@ -231,7 +231,7 @@ warm print publication: generous whitespace, calm hierarchy, no SaaS-dashboard
 chrome. The emotional target is *trust and craft*, not *transact now*.
 
 The whole system rests on two anchors: a **warm cream page surface**
-(`background #F5F0E8`, never pure white) and a **single deep-forest-green
+(`background #FBF8F2`, never pure white) and a **single deep-forest-green
 accent** (`primary #2e6853`). Everything else is restraint — one accent color,
 two type families, a small spacing scale. The restraint is itself the brand
 signal: a curated, edited feel rather than a feature-dense product.
@@ -262,7 +262,7 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
 - **Primary-dark (`#2E4A2E`):** Hover/active state for primary, hero overlays,
   footer ground. Darker, never brighter — the brand greens go deeper on
   interaction, they don't light up.
-- **Background (`#F5F0E8`):** Warm cream. The universal page surface. **Never
+- **Background (`#FBF8F2`, [ADR-050](./decisions/ADR-050-lighter-page-background.md)):** Light warm cream. The universal page surface. **Never
   pure white as a page background** — pure white reads as "app", cream reads as
   "magazine". This is a hard brand LOCK (BRAND.md §3).
 - **Background-alt (`#EDE4D2`):** A subtle warm step down from `background`, for
