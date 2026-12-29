@@ -47,6 +47,7 @@ from datetime import datetime
 from functools import partial
 
 from app.config import settings
+from app.services.booking_still_true import cause_ref
 from app.services.buyer_language import (
     Worded,
     booking_words,
@@ -133,7 +134,12 @@ def notify_producer_funded(
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
-        producer_email, subject, body, test_cause=test_cause, kind="group_buy_funded"
+        producer_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_funded",
+        about=cause_ref("group_buy", group_buy_id),
     )
 
 
@@ -181,6 +187,7 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
         body,
         test_cause=test_cause,
         kind="group_buy_goal_reached",
+        about=cause_ref("group_buy", group_buy_id),
     )
 
 
@@ -303,6 +310,7 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
             body,
             test_cause=test_cause,
             kind="group_buy_join_confirmed",
+            about=cause_ref("group_buy", group_buy_id),
         )
     except Exception:
         logger.exception(
@@ -499,6 +507,7 @@ def notify_participant_final_price(  # noqa: PLR0913 — plain data from the dai
         body,
         test_cause=test_cause,
         kind="group_buy_final_price",
+        about=cause_ref("group_buy", group_buy_id),
     )
 
 
@@ -526,7 +535,12 @@ def notify_producer_late_joiner(  # noqa: PLR0913 — plain data for a Backgroun
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
-        producer_email, subject, body, test_cause=test_cause, kind="group_buy_joined"
+        producer_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_joined",
+        about=cause_ref("group_buy", group_buy_id),
     )
 
 
@@ -602,13 +616,23 @@ def business_closed_below_goal(
 
 
 def send_business_news(
-    emails: list[str], news: BusinessNews, test_cause: bool = False
+    emails: list[str],
+    news: BusinessNews,
+    test_cause: bool = False,
+    group_buy_id: str = "",
 ) -> None:
     """Background task / after-commit sender. One failure never stops the rest."""
     kind, subject, body = news
     for to in emails:
         try:
-            _send_email(to, subject, body, test_cause=test_cause, kind=kind)
+            _send_email(
+                to,
+                subject,
+                body,
+                test_cause=test_cause,
+                kind=kind,
+                about=cause_ref("group_buy", group_buy_id) if group_buy_id else None,
+            )
         except Exception:  # noqa: BLE001 — best-effort, like every send here
             logger.exception("[group-buy] %s email failed", kind)
 
@@ -625,7 +649,12 @@ def notify_waitlist_place(
         title=title, group_url=_group_buy_url(group_buy_id, locale)
     )
     _tell_participant(
-        email, subject, body, test_cause=test_cause, kind="group_buy_waitlist_place"
+        email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_waitlist_place",
+        about=cause_ref("group_buy", group_buy_id),
     )
 
 
@@ -694,7 +723,12 @@ def notify_pickup_changed(  # noqa: PLR0913 — plain data for a BackgroundTasks
         group_url=_group_buy_url(group_buy_id, locale),
     )
     _tell_participant(
-        email, subject, body, test_cause=test_cause, kind="group_buy_pickup_changed"
+        email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_pickup_changed",
+        about=cause_ref("group_buy", group_buy_id),
     )
 
 
@@ -737,7 +771,12 @@ def notify_allergens_changed(
         title=title, group_url=_group_buy_url(group_buy_id, locale)
     )
     _tell_participant(
-        email, subject, body, test_cause=test_cause, kind="group_buy_allergens_changed"
+        email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_allergens_changed",
+        about=cause_ref("group_buy", group_buy_id),
     )
 
 
@@ -774,5 +813,10 @@ def notify_pickup_reminder(  # noqa: PLR0913 — plain data from the daily job
         group_url=_group_buy_url(group_buy_id, locale),
     )
     _tell_participant(
-        email, subject, body, test_cause=test_cause, kind="group_buy_pickup_reminder"
+        email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="group_buy_pickup_reminder",
+        about=cause_ref("group_buy", group_buy_id),
     )

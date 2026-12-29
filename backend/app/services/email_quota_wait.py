@@ -82,6 +82,7 @@ def keep_for_later(  # noqa: PLR0913 — the same fields send_email takes
     body: str,
     html: str | None,
     reply_to: str | None,
+    about: str | None = None,
 ) -> None:
     """Queue a directly sent email whose one try failed. A kind the admin may
     also send again (EMAIL_KINDS) always; one that is true for minutes only
@@ -98,7 +99,7 @@ def keep_for_later(  # noqa: PLR0913 — the same fields send_email takes
         from app.services.email_outbox import enqueue_email
 
         with SessionLocal() as db:
-            enqueue_email(db, kind, to, subject, body, html, reply_to)
+            enqueue_email(db, kind, to, subject, body, html, reply_to, about=about)
             db.commit()
     except Exception as exc:  # noqa: BLE001 — the email is lost, as before
         capture_background_exception(exc, task="email_quota_wait")

@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import RescueNoShowTombstone, RescueOffer, RescueOrder, User
+from app.services.booking_still_true import cause_ref
 from app.services.buyer_language import (
     CustomerEmail,
     booking_words,
@@ -206,6 +207,7 @@ def send_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks ma
     active: int,
     open_again: date | None = None,
     test_cause: bool = False,
+    about: str | None = None,
 ) -> None:
     """One mail per no-show; ``active`` = no-shows counting after this one.
     Below the block: the warning. Exactly at it: the block is on. Past it (a
@@ -256,6 +258,7 @@ def send_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks ma
         html=html,
         test_cause=test_cause,
         kind="rescue_no_show",
+        about=about,
     )
 
 
@@ -280,4 +283,5 @@ def queue_no_show_email(
         active=active,
         open_again=open_again,
         test_cause=bool((business and business.is_test) or buyer.is_test),
+        about=cause_ref("rescue_order", order.id),
     )

@@ -84,6 +84,7 @@ from app.services.buyer_language import (
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_still_true import cause_ref
 from app.services.producer_listing import is_business_row
 from app.services.social_post_queue import cancel_queued  # MEH-3327
 
@@ -142,6 +143,7 @@ def _message(
         item_url=f"{site}/{_kind_path(item)}/{item.id}",
         host_url=_host_url(item, site),
         locale=locale,
+        about=cause_ref("registration", reg.id),
     )
 
 
