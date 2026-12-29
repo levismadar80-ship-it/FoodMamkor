@@ -183,12 +183,16 @@ test.describe("Business cards on a phone with enlarged text", () => {
       const pin = box.querySelector("svg")!;
       const read = (town: string) => {
         el.firstElementChild!.textContent = town;
-        const [line, sign] = [box.getBoundingClientRect(), pin.getBoundingClientRect()];
-        return { cut: el.scrollWidth > el.clientWidth, pin: sign.top < line.bottom && sign.bottom > line.top };
+        const [line, sign, name] = [box, pin, el].map((x) => x.getBoundingClientRect());
+        return {
+          cut: el.scrollWidth > el.clientWidth,
+          pin: sign.top < line.bottom && sign.bottom > line.top,
+          town: Math.abs(name.top - line.top) < 1.5,
+        };
       };
       return { short: read("לוד"), long: read("מודיעין-מכבים-רעות, ליד הכניסה הצפונית") };
     });
-    expect(seen).toEqual({ short: { cut: false, pin: true }, long: { cut: true, pin: false } });
+    expect(seen).toEqual({ short: { cut: false, pin: true, town: true }, long: { cut: true, pin: false, town: true } });
   });
 
   for (const { path, grid } of [
