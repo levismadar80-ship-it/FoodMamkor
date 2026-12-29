@@ -53,6 +53,7 @@ import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
 import RequiredNote from "@/components/ui/RequiredNote";
@@ -217,7 +218,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         id={`${uid}recipe-title`}
         required
         minLength={3}
-        {...serverTextLimit(SHARED.field_max.ProducerRecipeBase.title)}
+        {...serverTextLimit(FORM_SHARED.field_max.ProducerRecipeBase.title)}
         value={form.title}
         onChange={set("title")}
       />
@@ -275,8 +276,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-prep-time`}
           type="number"
-          min={SHARED.field_range.ProducerRecipeBase.prep_time_min.min}
-          max={SHARED.field_range.ProducerRecipeBase.prep_time_min.max}
+          min={FORM_SHARED.field_range.ProducerRecipeBase.prep_time_min.min}
+          max={FORM_SHARED.field_range.ProducerRecipeBase.prep_time_min.max}
           value={form.prep_time_min}
           onChange={set("prep_time_min")}
           className="text-end"
@@ -288,8 +289,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-cook-time`}
           type="number"
-          min={SHARED.field_range.ProducerRecipeBase.cook_time_min.min}
-          max={SHARED.field_range.ProducerRecipeBase.cook_time_min.max}
+          min={FORM_SHARED.field_range.ProducerRecipeBase.cook_time_min.min}
+          max={FORM_SHARED.field_range.ProducerRecipeBase.cook_time_min.max}
           value={form.cook_time_min}
           onChange={set("cook_time_min")}
           className="text-end"
@@ -301,8 +302,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         <Input
           id={`${uid}recipe-servings`}
           type="number"
-          min={SHARED.field_range.ProducerRecipeBase.servings.min}
-          max={SHARED.field_range.ProducerRecipeBase.servings.max}
+          min={FORM_SHARED.field_range.ProducerRecipeBase.servings.min}
+          max={FORM_SHARED.field_range.ProducerRecipeBase.servings.max}
           value={form.servings}
           onChange={set("servings")}
           className="text-end"

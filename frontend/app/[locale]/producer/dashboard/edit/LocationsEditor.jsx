@@ -58,6 +58,7 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { detailToMessage, sameCityLabelParams, tooLongText } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 // MEH-4423: last_market_stand (409 on deleting the only stand of a stand-only business).
@@ -1170,7 +1171,7 @@ function LocationForm({
               ref={labelRef}
               value={form.label}
               onChange={set("label")}
-              maxLength={SHARED.field_max.ProducerLocationCreate.label}
+              maxLength={FORM_SHARED.field_max.ProducerLocationCreate.label}
               placeholder={tForm("label_placeholder")}
               testid="location-label"
             />

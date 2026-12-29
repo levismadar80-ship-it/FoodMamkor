@@ -19,7 +19,7 @@ import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import { serverTextLimit } from "@/lib/server-text-limit";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 

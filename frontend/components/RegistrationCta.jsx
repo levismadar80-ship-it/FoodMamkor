@@ -66,7 +66,7 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-4316
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 import { fieldSetter } from "@/lib/field-setter";
 import { validateEmail } from "@/lib/validators";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 
 const BTN =

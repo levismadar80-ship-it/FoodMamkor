@@ -20,7 +20,7 @@ import { test, expect } from "./_cloudinary-stub";
 import { buildHasFlagOn } from "./_owner-sweep";
 import { LOCAL_BACKEND, MANY, NO_LOCAL_BACKEND, ownerContext, seededOrders } from "./_delivery-days-shared";
 import { signInAs } from "./_real-session";
-import limits from "../../lib/server-constants.json";
+import limits from "../../lib/server-form-constants.json";
 
 const PX_PER_MM = 96 / 25.4;
 /** The longest name a business can have: the card has to hold it too. */

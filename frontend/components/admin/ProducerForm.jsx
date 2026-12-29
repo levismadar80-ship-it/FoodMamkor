@@ -55,6 +55,7 @@ import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
@@ -135,7 +136,7 @@ function ProducerLicenseField({ form, categories, update }) {
         id="admin-producer-license"
         value={form.producer_license_number}
         onChange={(e) => update("producer_license_number", e.target.value)}
-        maxLength={SHARED.field_max.ProducerAdminCreate.producer_license_number}
+        maxLength={FORM_SHARED.field_max.ProducerAdminCreate.producer_license_number}
         inputMode="numeric"
         dir="ltr"
       />
@@ -248,7 +249,7 @@ function Section({ title, children, testId }) {
 // MEH-2274: ProducerUpdate.recommended_note's limit, read from the server
 // (MEH-4443). The server is the enforcer — this only stops the admin from
 // typing past the limit and getting a 422 after she has written the note.
-const RECOMMENDED_NOTE_MAX = SHARED.field_max.ProducerUpdate.recommended_note;
+const RECOMMENDED_NOTE_MAX = FORM_SHARED.field_max.ProducerUpdate.recommended_note;
 
 function Field({ label, children, full = false }) {
   return (
@@ -635,7 +636,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             required
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
-            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.name)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerAdminCreate.name)}
           />
           <Input
             label={t("producers.form.fields.contact_name")}
@@ -660,7 +661,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.secondary_phone_label")}
             value={form.secondary_phone_label}
-            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.secondary_phone_label)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerAdminCreate.secondary_phone_label)}
             onChange={(e) => update("secondary_phone_label", e.target.value)}
           />
           <Input
@@ -673,7 +674,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.website")}
             value={form.website}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.website)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.website)}
             onChange={(e) => update("website", e.target.value)}
             placeholder={t("producers.form.fields.website_placeholder")}
             dir="ltr"
@@ -681,7 +682,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.whatsapp_group")}
             value={form.whatsapp_group}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.whatsapp_group)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.whatsapp_group)}
             onChange={(e) => update("whatsapp_group", e.target.value)}
             placeholder={t("producers.form.fields.whatsapp_group_placeholder")}
             dir="ltr"
@@ -709,7 +710,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             type="email"
             label={t("producers.form.fields.contact_email")}
             value={form.contact_email}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.contact_email)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.contact_email)}
             onChange={(e) => update("contact_email", e.target.value)}
             placeholder={t("producers.form.fields.contact_email_placeholder")}
             dir="ltr"
@@ -718,7 +719,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.facebook")}
             value={form.facebook}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.facebook)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.facebook)}
             onChange={(e) => update("facebook", e.target.value)}
             placeholder={t("producers.form.fields.facebook_placeholder")}
             dir="ltr"
@@ -726,7 +727,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.tiktok")}
             value={form.tiktok}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.tiktok)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.tiktok)}
             onChange={(e) => update("tiktok", e.target.value)}
             placeholder="@hasade"
             dir="ltr"
@@ -734,7 +735,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.external_order_form")}
             value={form.external_order_form}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.external_order_form)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.external_order_form)}
             onChange={(e) => update("external_order_form", e.target.value)}
             placeholder={t("producers.form.fields.external_order_form_placeholder")}
             dir="ltr"
@@ -743,7 +744,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.reservation_url")}
             value={form.reservation_url}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.reservation_url)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.reservation_url)}
             onChange={(e) => update("reservation_url", e.target.value)}
             placeholder={t("producers.form.fields.external_order_form_placeholder")}
             dir="ltr"
@@ -1277,7 +1278,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.price_range")}
             value={form.price_range}
-            {...serverTextLimit(SHARED.field_max.ProducerUpdate.price_range)}
+            {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.price_range)}
             onChange={(e) => update("price_range", e.target.value)}
             placeholder={t("producers.form.fields.price_range_placeholder")}
           />
@@ -1409,7 +1410,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           value={form.admin_notes}
           aria-label={t("producers.form.sections.admin_notes")}
           onChange={(e) => update("admin_notes", e.target.value)}
-          {...serverTextLimit(SHARED.field_max.ProducerUpdate.admin_notes)}
+          {...serverTextLimit(FORM_SHARED.field_max.ProducerUpdate.admin_notes)}
           className="h-20 resize-none"
         />
       </Section>

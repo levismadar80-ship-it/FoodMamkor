@@ -77,6 +77,7 @@ import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import { usePinTown } from "@/lib/use-pin-town";
 import SHARED from "@/lib/server-constants.json";
+import FORM_SHARED from "@/lib/server-form-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
@@ -592,7 +593,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <Input
             id="experience-title"
-            {...serverTextLimit(SHARED.field_max.ExperienceCreate.title)}
+            {...serverTextLimit(FORM_SHARED.field_max.ExperienceCreate.title)}
             label={t("field_title")}
             type="text"
             value={form.title}
@@ -817,7 +818,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 type="text"
                 aria-label={t("is_recurring")}
                 value={form.recurring_schedule}
-                {...serverTextLimit(SHARED.field_max.ExperienceCreate.recurring_schedule)}
+                {...serverTextLimit(FORM_SHARED.field_max.ExperienceCreate.recurring_schedule)}
                 onChange={setField("recurring_schedule")}
                 placeholder={t("recurring_placeholder")}
                 className="text-sm"
@@ -838,8 +839,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             id="experience-duration"
             label={<>{t("field_duration")} <OptionalMark /></>}
             type="number"
-            min={SHARED.field_range.ExperienceCreate.duration_minutes.min}
-            max={SHARED.field_range.ExperienceCreate.duration_minutes.max}
+            min={FORM_SHARED.field_range.ExperienceCreate.duration_minutes.min}
+            max={FORM_SHARED.field_range.ExperienceCreate.duration_minutes.max}
             value={form.duration_minutes}
             onChange={setField("duration_minutes")}
             placeholder={t("field_duration_placeholder")}

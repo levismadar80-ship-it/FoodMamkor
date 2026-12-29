@@ -40,7 +40,7 @@ import Input from "@/components/ui/Input";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Select from "@/components/ui/Select";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { MARKET } from "@/lib/site-region";
 
 /** @typedef {import("zod").infer<typeof AccountsOut>[number]} Account */

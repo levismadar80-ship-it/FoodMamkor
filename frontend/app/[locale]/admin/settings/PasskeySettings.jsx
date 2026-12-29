@@ -39,7 +39,7 @@ import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import { splitLocale } from "@/i18n/languages";
 
 /**
