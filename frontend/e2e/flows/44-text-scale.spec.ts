@@ -218,6 +218,19 @@ async function bringHolidayShelfIntoView(page: Page): Promise<void> {
   await expect(shelf).toBeVisible();
 }
 
+/**
+ * The holiday shelf's businesses, read once, before the page opens. The shelf
+ * asks twice, one request after the other, and each used to wait for staging on
+ * its own: with staging at 7 s an answer (29/12, several CI runs at once) the
+ * page gave up on them and no shelf came. The spec measures the look, not the
+ * server's speed.
+ */
+async function shelfRows(page: Page): Promise<Record<string, unknown>[]> {
+  const res = await readList(page.request, "/api/producers?limit=3");
+  expect(res.ok(), `GET /producers must respond 2xx, got ${res.status()}`).toBeTruthy();
+  return res.json();
+}
+
 test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
   // MEH-3809: this spec enlarges the root font on a loaded page, so the page
   // reflows by design and every reflow is a layout shift with no input. The
@@ -235,14 +248,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
       // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the route under test (a fixture), not on anything the product renders
       if (path === "/") {
         await page.clock.setFixedTime(HOLIDAY_DAY);
-        // Read once, before the page opens. The shelf asks twice, one request
-        // after the other, and each used to wait for staging on its own: with
-        // staging at 7 s an answer (29/12, several CI runs at once) the page
-        // gave up on them and no shelf came. This test measures the look, not
-        // the server's speed.
-        const res = await readList(page.request, "/api/producers?limit=3");
-        expect(res.ok(), `GET /producers must respond 2xx, got ${res.status()}`).toBeTruthy();
-        const rows = await res.json();
+        const rows = await shelfRows(page);
         await page.route("**/api/producers?*", async (route) => {
           const url = new URL(route.request().url());
           if (!url.searchParams.has("q") && !url.searchParams.has("category")) return route.fallback();
@@ -250,7 +256,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           // a hidden line for screen readers, which used to widen the page when
           // the card sat off-screen in the shelf (24/12: red only on the runs
           // whose first three businesses included a popular one).
-          return route.fulfill({ json: rows.map((row: Record<string, unknown>) => ({ ...row, favorites_count: 9 })) });
+          return route.fulfill({ json: rows.map((row) => ({ ...row, favorites_count: 9 })) });
         });
       }
       await page.goto(path);
