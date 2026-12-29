@@ -209,3 +209,53 @@ def test_every_known_dynamic_expansion_still_has_its_caller():
     used = {(method, path) for method, path, *_ in cac.extract_frontend_calls()}
     stale = [key for key in cac.KNOWN_DYNAMIC_EXPANSIONS if key not in used]
     assert not stale, f"KNOWN_DYNAMIC_EXPANSIONS: no such call any more, delete: {stale}"
+
+
+def test_a_route_that_gave_no_answer_once_is_asked_again(monkeypatch, capsys):
+    # 29/12: POST /producer-claim/preview answered 422 after 10.6 s, past the
+    # probe's 10 s, while a browser run held staging's one process.
+    asked = []
+
+    def answer(_m, url):
+        if "/producer-claim/preview" in url:
+            asked.append(url)
+            if len(asked) == 1:
+                raise TimeoutError
+            return (422, {"detail": []})
+        return (200, [])
+
+    code, _ = _probe_exit(monkeypatch, [("POST", "/producer-claim/preview")], answer)
+    assert code == 0
+    assert len(asked) == 2
+    assert "asked again: POST /producer-claim/preview" in capsys.readouterr().err
+
+
+def test_a_route_that_never_answers_still_fails(monkeypatch):
+    def answer(_m, url):
+        return (502, None) if "/producer-claim/preview" in url else (200, [])
+
+    code, sent = _probe_exit(monkeypatch, [("POST", "/producer-claim/preview")], answer)
+    assert code == 1
+    assert sum("/producer-claim/preview" in url for _, url, _ in sent) == 2
+
+
+def test_an_error_of_the_app_is_not_asked_again(monkeypatch):
+    def answer(_m, url):
+        return (500, None) if "/producer-claim/preview" in url else (200, [])
+
+    code, sent = _probe_exit(monkeypatch, [("POST", "/producer-claim/preview")], answer)
+    assert code == 1
+    assert sum("/producer-claim/preview" in url for _, url, _ in sent) == 1
+
+
+def test_many_unanswered_routes_are_the_servers_trouble(monkeypatch):
+    calls = [("POST", f"/quiet-{i}") for i in range(cac.MAX_ASKED_AGAIN + 1)]
+
+    def answer(_m, url):
+        if "/quiet-" in url:
+            raise TimeoutError
+        return (200, [])
+
+    code, sent = _probe_exit(monkeypatch, calls, answer)
+    assert code == 1
+    assert sum("/quiet-" in url for _, url, _ in sent) == len(calls)

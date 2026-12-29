@@ -551,25 +551,50 @@ def run_probe(base_url: str, static_result):
 
     session = requests.Session()
     session.headers.update(_probe_headers(base_url=base_url))
-    rows = []
-    for method, path in _probe_targets(static_result["frontend_calls"]):
-        url = _probe_url(base_url, path)
-        try:
-            # allow_redirects=False is load-bearing, not a default: requests
-            # follows redirects for every verb except HEAD, and a followed
-            # redirect would report the STATUS OF THE DESTINATION (200 from
-            # vercel.com/sso-api) as though the route had answered it. Keep it
-            # explicit — _verdict's 3xx branch assumes the status is the route's
-            # own. If a redirect is ever followed deliberately, assert the final
-            # status; do not assert that a response arrived.
-            r = session.request(method, url, timeout=10, allow_redirects=False)
-            status: object = r.status_code
-            detail = _response_detail(r) if status == 404 else None
-        except Exception as exc:
-            status = f"ERR:{type(exc).__name__}"
-            detail = None
-        rows.append((method, path, status, url, detail))
+    rows = [
+        _ask(session, base_url, method, path)
+        for method, path in _probe_targets(static_result["frontend_calls"])
+    ]
+    unanswered = [i for i, row in enumerate(rows) if _no_answer(row[2])]
+    if len(unanswered) <= MAX_ASKED_AGAIN:
+        for i in unanswered:
+            method, path, first, *_ = rows[i]
+            rows[i] = _ask(session, base_url, method, path)
+            print(f"asked again: {method} {path}: {first}, then {rows[i][2]}", file=sys.stderr)
     return rows
+
+
+# The probe asks whether a route is served and how it answers. A timeout or a
+# gateway error is no answer to that: on 29/12 one route of 493 took 10.6 s
+# behind a browser run on staging's one process, and answered 422, as it should.
+# So a few routes with no answer are asked once more, after the pass, and the
+# log says so. An answer outside the contract (404, 405, 500) is never re-asked.
+# More than a few unanswered routes is the server's own trouble, and stays red.
+MAX_ASKED_AGAIN = 5
+GATEWAY_STATUSES = frozenset({502, 503, 504})
+
+
+def _no_answer(status: object) -> bool:
+    return not isinstance(status, int) or status in GATEWAY_STATUSES
+
+
+def _ask(session, base_url: str, method: str, path: str) -> tuple:
+    url = _probe_url(base_url, path)
+    try:
+        # allow_redirects=False is load-bearing, not a default: requests
+        # follows redirects for every verb except HEAD, and a followed
+        # redirect would report the STATUS OF THE DESTINATION (200 from
+        # vercel.com/sso-api) as though the route had answered it. Keep it
+        # explicit — _verdict's 3xx branch assumes the status is the route's
+        # own. If a redirect is ever followed deliberately, assert the final
+        # status; do not assert that a response arrived.
+        r = session.request(method, url, timeout=10, allow_redirects=False)
+        status: object = r.status_code
+        detail = _response_detail(r) if status == 404 else None
+    except Exception as exc:
+        status = f"ERR:{type(exc).__name__}"
+        detail = None
+    return (method, path, status, url, detail)
 
 
 def run_cross_env(staging_url: str, prod_url: str, static_result):
