@@ -2,6 +2,7 @@
 
 GET  /events                     list events (public, filterable)
 GET  /events/upcoming            next N upcoming events
+GET  /events/calendar.ics        the same rows as a calendar feed, by town
 GET  /events/{id}                event detail
 POST /events                     create event (producer only)
 PUT  /events/{id}                update (owner only)
@@ -13,7 +14,15 @@ MEH-458: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import (
@@ -40,6 +49,7 @@ from app.services.producer_listing import (  # MEH-2952
     not_test_producer,
 )
 from app.utils.clock import israel_today
+from app.services.event_feed import build_events_calendar
 from app.services.event_views import _serialize, _serialize_many
 from app.services.event_writes import (
     _check_owner_text,
@@ -131,6 +141,25 @@ def upcoming_events(
         .all()
     )
     return _serialize_many(db, events)
+
+
+# Sapir 28/12/2026: a calendar app subscribes to this address and reads it
+# again by itself. HEAD too: some apps check the address before they subscribe.
+# Declared BEFORE /events/{event_id}, like «mine» below.
+@router.api_route(
+    "/events/calendar.ics", methods=["GET", "HEAD"], include_in_schema=False
+)
+@limiter.limit("120/minute", key_func=public_read_key)
+def events_calendar(
+    request: Request,
+    city: str | None = Query(None, max_length=80),
+    db: Session = Depends(get_db),
+) -> Response:
+    return Response(
+        content=build_events_calendar(db, (city or "").strip() or None),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=900", "X-Robots-Tag": "noindex"},
+    )
 
 
 # MEH-1405: owner-scoped list so a producer can manage her own events from the
