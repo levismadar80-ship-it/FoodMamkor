@@ -61,7 +61,7 @@ export default function BottomNavCart({ current, open = current, onNavigate }) {
       className={`group pointer-events-auto flex size-[3.75rem] shrink-0 items-center justify-center focus-ring ${open ? "text-text" : "text-fg-muted"}`}
     >
       <span data-nav-cart-fill="" aria-hidden="true"
-        className={`nav-open-fill absolute inset-[5px] rounded-full motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-quart ${open ? "" : "opacity-0"}`} />
+        className={`nav-open-fill absolute inset-[5px] rounded-full motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-[ease] ${open ? "" : "opacity-0"}`} />
       <span
         data-nav-cart-bag=""
         className="relative flex size-[26px] shrink-0 items-center justify-center transition-opacity duration-[120ms] group-active:opacity-60"

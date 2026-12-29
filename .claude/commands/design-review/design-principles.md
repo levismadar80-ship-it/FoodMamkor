@@ -92,7 +92,7 @@ One face since MEH-3080 (Sapir 15/12/2026); before it, Frank Ruhl Libre headings
 - [ ] Visible focus state on every interactive element (not default browser outline — branded ring).
 - [ ] Hover states on desktop feel instant (≤ 150ms, ease-out).
 - [ ] Transitions 150–300ms with `ease-in-out`. No bouncy/spring animations except for Ken Burns hero.
-- [ ] The BottomNav fill glides between tabs in 300ms, ease-out, from the tap and not from the page's load; no spring (ADR-023, amended 29/12/2026). prefers-reduced-motion → instant.
+- [ ] The BottomNav fill glides between tabs in 300ms, ease-out, from the moment the finger lands and not from the page's load; it follows the finger, from the start edge in both directions; no spring (ADR-023, amended twice on 29/12/2026). prefers-reduced-motion → instant.
 - [ ] Destructive actions (delete account, reject report) require confirmation.
 - [ ] Loading states — skeleton for lists, spinner for single-component async actions.
 - [ ] Empty states — illustration or line-art glyph (no emoji) + single-sentence copy + primary CTA.

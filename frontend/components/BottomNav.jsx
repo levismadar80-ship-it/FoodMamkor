@@ -29,7 +29,7 @@ import { isHubPath, opportunitiesHref } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useOpportunitiesTab } from "@/lib/use-opportunities-tab";
 import { useListMap } from "@/lib/card-view";
-import { useFill, useTappedPlace } from "@/lib/use-bar-mark";
+import { useFill, useFingerMark, useTappedPlace } from "@/lib/use-bar-mark";
 import { isAdminRoute, isOwnerDashboardRoute, isDraftPreview } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
 import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
@@ -57,7 +57,8 @@ const BAR_CLEARANCE = "calc(3.75rem + max(0.75rem, env(safe-area-inset-bottom, 0
  * measures and movement follow a recording of the bar Sapir likes: 60px high, a
  * 50px grey fill under the open tab, and a bar that swells a little under the
  * finger. The fill glides from the last tab to the new one at the tap, without
- * waiting for the page (lib/use-bar-mark.js). Site destinations and icons are
+ * waiting for the page, and under a finger it grows and follows it
+ * (lib/use-bar-mark.js). Site destinations and icons are
  * independent of the presentation. One local tint capsule marks the selected tab, with no scroll-
  * driven changes. Every tab shows its word under the icon, at every scroll
  * position: Sapir read a tab bar without words as a fault (MEH-4059, 06/12), and
@@ -104,6 +105,8 @@ function NavGlyph({ Icon, selected, route = false }) {
     </span>
   );
 }
+
+const MARK_LAYER = "absolute inset-0 rounded-full motion-safe:transition motion-safe:duration-300 motion-safe:ease-[ease]";
 
 export default function BottomNav() {
   const nameId = useId();
@@ -296,7 +299,8 @@ export default function BottomNav() {
   const isMarked = (tab) => !sheetOpen && (tapped ? tapped === tab.id : isActive(tab));
   const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(isMarked);
   const slotCount = destinations.length + 1;
-  const fill = useFill(selectedIndex);
+  const { held, bar } = useFingerMark();
+  const fill = useFill(held ?? selectedIndex);
   const onCart = pathname === "/cart";
   const slotWidth = `calc(100% / ${slotCount})`;
 
@@ -353,24 +357,27 @@ export default function BottomNav() {
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
           className="relative mx-auto flex h-[3.75rem] w-full max-w-screen-sm items-stretch gap-2">
           {/* The tabs are one group; the cart stands apart after them. */}
-          <FloatingShape data-bottom-nav-pill="" className="group/pill pointer-events-auto min-w-0 flex-1 p-[5px]">
-          <div className="relative flex h-full items-stretch justify-between">
+          <FloatingShape ref={bar} data-bottom-nav-pill="" data-held={held === null ? undefined : ""}
+            className="group/pill pointer-events-auto min-w-0 flex-1 touch-none select-none p-[5px]">
+          <div data-bar-track="" className="relative flex h-full items-stretch justify-between">
           {/* One moving background, not one fading background per icon. The
               absolute track shares the links' padding. Logical start follows
               RTL automatically. */}
           {fill.index >= 0 && (
-            <span key={`${slotCount}-${fill.run}`} className="pointer-events-none absolute inset-0" aria-hidden="true">
+            <span key={`${slotCount}-${fill.run}`} className={`pointer-events-none absolute inset-0 ${fill.run ? "motion-safe:animate-[enter-late_300ms_ease-out]" : ""}`} aria-hidden="true">
               <span
                 data-bottom-nav-indicator=""
                 data-selected-index={fill.shown ? fill.index : undefined}
                 // By transform, not inset: each inset frame was a layout shift (spec 74).
-                className={`absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1] motion-safe:transition motion-safe:duration-300 motion-safe:ease-quart ${fill.shown ? "" : "opacity-0"}`}
+                className={`absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1] motion-safe:transition motion-safe:duration-300 ${held === null ? "motion-safe:ease-[ease]" : "motion-safe:ease-[ease-out]"} ${fill.shown ? "" : "opacity-0"}`}
                 style={{
                   inlineSize: slotWidth,
-                  transform: `translateX(calc(var(--bottom-nav-dir) * ${fill.index} * 100%))`,
+                  transform: `translateX(calc(var(--bottom-nav-dir) * var(--finger, ${fill.index * 100}%)))`,
                 }}
               >
-                <span className={`absolute inset-0 nav-open-fill rounded-full ${fill.run ? "motion-safe:animate-[enter-late_300ms_ease-out]" : ""}`} />
+                {/* Under the finger the grey gives way to a clear lens, both larger, as in Framework7. */}
+                <span className={`nav-open-fill ${MARK_LAYER} ${held === null ? "" : "opacity-0 motion-safe:scale-[1.4]"}`} />
+                <span data-nav-lens="" className={`nav-lens ${MARK_LAYER} ${held === null ? "opacity-0" : "motion-safe:scale-[1.4]"}`} />
               </span>
             </span>
           )}
@@ -436,7 +443,7 @@ export default function BottomNav() {
           </div>
           </div>
           </FloatingShape>
-          <BottomNavCart current={onCart} open={!sheetOpen && (tapped ? tapped === "cart" : onCart)} onNavigate={() => tap("cart", onCart)} />
+          <BottomNavCart current={onCart} open={held === null && !sheetOpen && (tapped ? tapped === "cart" : onCart)} onNavigate={() => tap("cart", onCart)} />
           <span data-parse-end="" hidden />
         </nav>
       </div>
