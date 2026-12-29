@@ -358,7 +358,7 @@ def _wa(
                 on_sent(template)
             return "sent"
         status = result.http_status or 0
-        if fallbacks and 400 <= status < 500 and status != 429:
+        if fallbacks and 400 <= status < 500 and not result.worth_retrying:
             log.warning(
                 "template %s (%s) refused (%s); sending fallback",
                 template.name,
@@ -373,10 +373,7 @@ def _wa(
             whatsapp.OUTCOME_OPTED_OUT,
         ):
             return result.outcome
-        # A 4xx from Meta (unknown template, bad number) will not get better.
-        status = result.http_status or 0
-        retryable = status == 0 or status >= 500 or status == 429
-        return "failed" if retryable else "refused"
+        return "failed" if result.worth_retrying else "refused"
 
     return send
 
