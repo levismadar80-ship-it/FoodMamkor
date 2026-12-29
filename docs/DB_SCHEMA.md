@@ -1943,7 +1943,7 @@
 - `ck_producer_reviews_body_len`: `char_length(body) <= 500`
 - `ck_producer_reviews_reply_ai_moderation_status`: `reply_ai_moderation_status IN ('APPROVED', 'FLAGGED')`
 - `ck_producer_reviews_reply_len`: `char_length(reply) <= 1000`
-- `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order')`
+- `ck_producer_reviews_source`: `source IN ('click', 'invite_link', 'order', 'signup')`
 
 **UNIQUE**
 

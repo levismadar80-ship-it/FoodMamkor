@@ -2433,7 +2433,8 @@
             "enum": [
               "click",
               "invite_link",
-              "order"
+              "order",
+              "signup"
             ],
             "title": "Source",
             "type": "string"

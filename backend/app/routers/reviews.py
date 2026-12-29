@@ -42,6 +42,7 @@ from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
+from app.services.review_signed_up import signed_up_and_took_place
 from app.services.sanitization import sanitize_text
 from app.services import review_photos  # MEH-3034
 from app.cloudinary_utils import destroy_image, destroy_removed_images
@@ -705,6 +706,9 @@ def _contact_proof(
         # so the click and link paths keep their query count.
         if received_an_order(db, producer_id, user.id):  # type: ignore[arg-type]
             return "order"
+        # A sign-up on the site to an event or a workshop that took place.
+        if signed_up_and_took_place(db, producer_id, user):
+            return "signup"
         raise HTTPException(
             status_code=403,
             detail="אפשר לכתוב ביקורת עד 90 יום אחרי פנייה לבית העסק. צרו קשר דרך הכפתורים שבעמוד, ואז תוכלו לכתוב.",
