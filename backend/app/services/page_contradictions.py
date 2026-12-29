@@ -52,8 +52,8 @@ class Contradiction(TypedDict):
 # «מ-₪52», «מ200», «החל מ-29 ₪», «90», «35-60», «מ-₪99.9 לק״ג». What is left guard-ok: labels as owners write them
 # after the first number is the unit.
 _LABEL_RE = re.compile(
-    r"^(?:החל\s+)?(?:מ\s*[-–־]?\s*)?₪?\s*(?P<low>\d[\d,]*(?:\.\d+)?)\s*(?:₪|ש[\"״]ח|שקלים)?"  # guard-ok: reads what owners wrote
-    r"(?:\s*[-–]\s*₪?\s*\d[\d,]*(?:\.\d+)?\s*(?:₪|ש[\"״]ח)?)?(?P<rest>.*)$"  # guard-ok: reads what owners wrote
+    r"^(?:החל\s++)?+(?:מ\s*+(?:[-–־]\s*+)?+)?+₪?+\s*+(?P<low>\d[\d,]*+(?:\.\d++)?+)\s*+(?:₪|ש[\"״]ח|שקלים)?+"  # guard-ok: reads what owners wrote
+    r"(?:\s*+[-–]\s*+₪?+\s*+\d[\d,]*+(?:\.\d++)?+\s*+(?:₪|ש[\"״]ח)?+)?+(?P<rest>.*)$"  # guard-ok: reads what owners wrote
 )
 _PER_KG_RE = re.compile(r"^(?:/|ל)\s*(?:[-–]\s*)?(?:ק[\"״']+ג|קג|קילו)\.?$")
 _PER_100G_RE = re.compile(r"^(?:/|ל)\s*(?:[-–]\s*)?100\s*(?:גרם|גר['׳]?|ג['׳]?)\.?$")
