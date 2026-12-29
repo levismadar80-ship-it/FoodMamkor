@@ -703,7 +703,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "order.customer_name order.delivery_address order.delivery_city "
             "order.delivery_zone_name order.gift.message "
             "order.gift.recipient_name order.gift.recipient_phone "
-            "order.items.note order.note steps.note",
+            "order.items.note order.note steps.note steps.tracking_number",
             ORDER_NOTE,
         ),
         d(
@@ -723,6 +723,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/me/product-orders/{order_id}/propose-change": (
         d("private", "note", ORDER_NOTE),
+    ),
+    # MEH-4467: letters, digits and dashes only (TRACKING_NUMBER_PATTERN), so no
+    # words and no link; only the buyer of the order reads it.
+    "POST /producers/me/product-orders/{order_id}/handed": (
+        d("private", "tracking_number", ORDER_NOTE),
+    ),
+    "PUT /producers/me/product-orders/{order_id}/tracking": (
+        d("private", "tracking_number", ORDER_NOTE),
     ),
     "POST /producers/me/product-orders/{order_id}/ready": (
         d("private", "note", ORDER_NOTE),
