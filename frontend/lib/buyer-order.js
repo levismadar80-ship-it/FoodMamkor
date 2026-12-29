@@ -63,7 +63,7 @@ export function hasSavedLogin() {
 // the browser's saved one: a stale saved login answers 401 even when the link
 // is good, and the page would read that as a wrong link (`_noAuth`, lib/api.js).
 /** @param {{ token?: string }} ref */
-const authFor = (ref) => (ref.token ? /** @type {any} */ ({ _noAuth: true }) : undefined);
+export const authFor = (ref) => (ref.token ? /** @type {any} */ ({ _noAuth: true }) : undefined);
 
 /** @param {object} ref */
 export async function readStatus(ref) {

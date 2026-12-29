@@ -71,6 +71,7 @@ import OrderMyDetails from "./OrderMyDetails"; // MEH-4467
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
+import { AskChangeDialog, ChangeRequestNote, askTitle } from "./OrderAskChange"; // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
 import PunchCard from "@/components/public/PunchCard";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -334,7 +335,7 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
     </Button>
   ) : null;
   const [state, setState] = useState(
-    /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean, stopLeft?: boolean }} */ ({}),
+    /** @type {{ busy?: boolean, error?: string | null, asking?: boolean, changing?: boolean, stopLeft?: boolean, moving?: boolean, asked?: boolean }} */ ({}),
   );
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
@@ -458,6 +459,8 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       {view.when && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
       )}
+      {/* MEH-4467: what she asked to change, right under the time it is about. */}
+      <ChangeRequestNote order={order} sentNow={state.asked} />
       {/* MEH-3593: the place's «הוראות איסוף», under the line that names it (the API sends none for an approximate place). */}
       {view.when === "when_pickup" && order.pickup_address && order.pickup_note && (
         <p className="text-fg-muted" data-testid="order-pickup-note">{t("pickup_note", { note: isolate(order.pickup_note) })}</p>
@@ -538,10 +541,13 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
       />
       {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
       {/* Alone, the cancel keeps its own width: it is not the main action. */}
-      {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (
+      {!view.proposal && (canChangeOrder(order) || order.can_ask_change || view.cancel === "cancel") && (
         <ActionRow className="[&>:only-child]:justify-self-start" data-testid="order-actions">
           {canChangeOrder(order) && (
             <Button variant="outlined" onClick={() => setState({ changing: true })} data-testid="order-change">{t("change")}</Button>
+          )}
+          {order.can_ask_change && (
+            <Button variant="outlined" onClick={() => setState({ moving: true })} data-testid="order-ask-change">{t(`ask_change.${askTitle(order)}`)}</Button>
           )}
           {view.cancel === "cancel" && (
             <Button variant="outlined" onClick={() => setState({ asking: true })} data-testid="order-cancel">{t("cancel")}</Button>
@@ -559,6 +565,17 @@ export function OrderStatusView({ order, onChange, refOf, business = null }) {
           error={state.error ?? null}
           onClose={close}
           onConfirm={confirmChange}
+        />
+      )}
+      {state.moving && (
+        <AskChangeDialog
+          order={order}
+          refOf={refOf}
+          onClose={() => setState({})}
+          onDone={(next) => {
+            onChange(next);
+            setState({ asked: true });
+          }}
         />
       )}
       {state.asking && (
@@ -648,6 +665,9 @@ export default function OrderStatusClient({ orderId }) {
       // MEH-4467: these two headlines no longer carry the whole message.
       setNews(["expired", "no_show"].includes(fresh.status) && !fresh.lapsed_proposal ? `${said}. ${t(`${fresh.status}_body`)}` : said);
     }
+    // MEH-4467: the business answered her request; the status stays the same.
+    const answer = fresh.change_request?.status;
+    if (fresh.status === order.status && ["accepted", "declined"].includes(answer) && order.change_request?.status !== answer) setNews(t(`ask_change.${answer}`));
     setOrder(fresh);
   });
 

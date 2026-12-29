@@ -10504,6 +10504,7 @@
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
           "failed": "We couldn't load the history.",
+          "moved": "Changed at the customer’s request",
           "edited": "Items changed",
           "late": "Time updated"
         },
@@ -10645,6 +10646,15 @@
           "customer_label": "Note about the customer (only you see it)",
           "placeholder": "For example: nut allergy, regular customer",
           "saved": "Note saved"
+        },
+        "change_request": {
+          "title": "The customer asks to change the order",
+          "time": "Requested time: {when}",
+          "address": "Requested address: {address}",
+          "accept": "Approve the change",
+          "decline": "Keep it as it was",
+          "tells": "The customer gets a message with your answer.",
+          "filter": "Change requests ({count})"
         },
         "past_due": {
           "filter": "Past due ({count})",
@@ -14044,6 +14054,22 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "ask_change": {
+      "both": "Ask for another day or address",
+      "only_time": "Ask for another time",
+      "only_address": "Ask for another address",
+      "lead": "The request goes to the business. Until they answer, your order stays as it is.",
+      "time": "Another time",
+      "address": "Another address",
+      "hour_kept": "The hour you agreed on stays.",
+      "same_city": "The address has to be in {city}. For another town, contact the business.",
+      "send": "Send",
+      "waiting": "Your request was sent to the business. Your order stays as it is until they answer.",
+      "asked_time": "You asked for: {when}",
+      "asked_address": "You asked for another address",
+      "accepted": "The business approved the change you asked for.",
+      "declined": "The business can’t change the order. It stays as it was."
+    },
     "gift": {
       "for": "A gift for {name}",
       "deliver_to": "Gift · Deliver to: {name}, {phone}",

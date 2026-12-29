@@ -69,15 +69,18 @@ function alertRef(daySlots, start) {
 }
 
 /**
- * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime: () => void, dayOnly?: boolean, full?: Slot[], producerId?: string }} props
+ * @param {{ slots: Slot[], value: string, onChange: (v: string) => void, onOtherTime?: () => void, dayOnly?: boolean, dayHint?: string, full?: Slot[], producerId?: string }} props
  *   producerId: for «לעדכן אותי במייל אם יתפנה» on a full time; none in the
  *   owner's preview.
  *   onChange: "" when a new day is picked that has more than one time.
+ *   onOtherTime: left out where there is no note to write in.
+ *   dayHint: what the line under the days says, instead of «the hour is agreed
+ *   later» (an order whose hour was already agreed, MEH-4467).
  *   dayOnly: the business takes a day and agrees the hour (MEH-4012): the
  *   day row is always shown, under «באיזה יום?», and a day with one slot
  *   needs no time row.
  */
-export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false, full = [], producerId }) {
+export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false, dayHint, full = [], producerId }) {
   const t = useTranslations("producer.detail.order_sheet");
   const tDay = useTranslations("opening_hours"); // the same «היום» / «מחר» (messages-hygiene)
   const locale = useLocale();
@@ -158,7 +161,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
       )}
       {/* A full day has no hour to agree on: the block below says so. */}
       {dayOnly && !(day && dayFull(day)) && (
-        <p className="text-sm text-fg-muted" data-testid="order-sheet-day-only-hint">{t("day_only_hint")}</p>
+        <p className="text-sm text-fg-muted" data-testid="order-sheet-day-only-hint">{dayHint ?? t("day_only_hint")}</p>
       )}
       {timesShown && <PillChoice
         label={one ? t("when") : t("time")}
@@ -184,7 +187,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
           alert={producerId ? { producerId, slot: alertRef(day.slots, wanted) } : undefined}
         />
       )}
-      {!dayOnly && (
+      {!dayOnly && onOtherTime && (
         <Button variant="text" size="sm" onClick={onOtherTime} className="underline" data-testid="order-sheet-other-time">
           {t("other_time")}
         </Button>

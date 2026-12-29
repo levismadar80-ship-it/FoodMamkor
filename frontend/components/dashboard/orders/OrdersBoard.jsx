@@ -139,8 +139,12 @@ function MixedList({ orders, tools, kind, onChanged, payLink, listStatus, ended,
   );
 }
 
+/** @type {Record<string, string>} */
+const FILTER_LABEL = { asked: "change_request.filter", past: "past_due.filter", owed: "paid.filter" };
+
 /**
- * The toggles above the lists: «עבר המועד (N)» (MEH-4774) and «לא שולמו (N)»
+ * The toggles above the lists: «מבקשים שינוי (N)» (MEH-4467: approved orders
+ * whose customer waits for an answer), «עבר המועד (N)» (MEH-4774) and «לא שולמו (N)»
  * (MEH-3962). On (aria-pressed): only those orders. One label in both states,
  * so a screen reader hears one signal. Each is hidden at 0.
  * @param {{ picks: Record<string, any[]>, only: string | null, onOnly: (key: string | null) => void }} props
@@ -160,7 +164,7 @@ function OnlyFilters({ picks, only, onOnly }) {
           onClick={() => onOnly(only === key ? null : key)}
           data-testid={`orders-${key}-filter`}
         >
-          {t(key === "owed" ? "paid.filter" : "past_due.filter", { count: picks[key].length })}
+          {t(FILTER_LABEL[key], { count: picks[key].length })}
         </Button>
       ))}
     </div>
@@ -200,7 +204,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
-  const picks = { past: pastDueOrders(orders), owed: owedOrders(orders) };
+  const picks = { asked: orders.filter((o) => o.change_request), past: pastDueOrders(orders), owed: owedOrders(orders) };
   const [current, setCurrent] = useState(lists.proposed.length && !lists.confirmed.length ? "proposed" : "confirmed");
   // The customer answered the last proposal: its tab is gone, so the list the
   // order most likely moved to is open instead of a panel with no tab. Set, not
