@@ -137,13 +137,19 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
     if (hasInitial && !city) return;
     const params = { delivery_day: DELIVERY_DAYS[5], page_size: STRIP_MAX };
     if (city) params.delivery_city = city;
+    let live = true; // a slow answer for the town before this one is dropped
     // No reset here: on a city change the old strip stays up until the new
     // list arrives, instead of flashing back to the skeleton.
     api
       .get("/producers", { params })
-      .then((res) => setFetched({ city: city || "", list: (res.data || []).slice(0, STRIP_MAX) }))
+      .then((res) => {
+        if (live) setFetched({ city: city || "", list: (res.data || []).slice(0, STRIP_MAX) });
+      })
       .catch(() => {})
-      .finally(() => setSettled(true));
+      .finally(() => live && setSettled(true));
+    return () => {
+      live = false;
+    };
   }, [city, hasInitial]);
 
   // MEH-3860: with the server's list, a city's own list wins only when it has
