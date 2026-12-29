@@ -139,7 +139,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
       {/* MEH-4462 (Sapir 8/12): what the list sums up, for an owner who
           doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
       <div className="flex flex-wrap">
-        <HelpMark label={t("title")} testId="whats-this-prep-list">{tWhat("prep_list")}</HelpMark>
+        <HelpMark label={t("title")} testId="whats-this-prep-list" help={tWhat("prep_list")} />
       </div>
       {days.length > 1 && (
         <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">

@@ -257,9 +257,7 @@ export default function AdminSettingsPage() {
       <Card padding="lg" className="space-y-4">
         <div className="flex flex-wrap items-center gap-x-1">
           <Heading level={2} size={4}>{t("settings.sections.holiday")}</Heading>
-          <HelpMark label={t("settings.sections.holiday_tooltip_label")}>
-            {t("settings.sections.holiday_tooltip")}
-          </HelpMark>
+          <HelpMark label={t("settings.sections.holiday_tooltip_label")} help={t("settings.sections.holiday_tooltip")} />
         </div>
         <p className="text-xs text-muted">{t("settings.sections.holiday_hint")}</p>
         <div className="flex items-center justify-between">
@@ -288,9 +286,7 @@ export default function AdminSettingsPage() {
       <Card padding="lg" className="space-y-4">
         <div className="flex flex-wrap items-center gap-x-1">
           <Heading level={2} size={4}>{t("settings.sections.friday_mode")}</Heading>
-          <HelpMark label={t("settings.sections.friday_tooltip_label")}>
-            {t("settings.sections.friday_tooltip")}
-          </HelpMark>
+          <HelpMark label={t("settings.sections.friday_tooltip_label")} help={t("settings.sections.friday_tooltip")} />
         </div>
         <p className="text-xs text-muted">
           {t("settings.sections.friday_hint")}
@@ -337,9 +333,7 @@ export default function AdminSettingsPage() {
       <Card padding="lg" className="space-y-4">
         <div className="flex flex-wrap items-center gap-x-1">
           <Heading level={2} size={4}>{t("settings.sections.vacation")}</Heading>
-          <HelpMark label={t("settings.sections.vacation_tooltip_label")}>
-            {t("settings.sections.vacation_tooltip")}
-          </HelpMark>
+          <HelpMark label={t("settings.sections.vacation_tooltip_label")} help={t("settings.sections.vacation_tooltip")} />
         </div>
         <p className="text-xs text-muted">{t("settings.sections.vacation_hint")}</p>
         {vacationRead === "failed" ? <AdminLoadError onRetry={loadVacation} testId="admin-vacation-load-error" /> : (<>

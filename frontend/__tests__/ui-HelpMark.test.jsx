@@ -18,7 +18,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("ui/HelpMark inline", () => {
   it("is a named 44px button with a 20px mark, closed at first", () => {
-    const { container } = render(<HelpMark label="מינימום" testId="h">הסבר</HelpMark>);
+    const { container } = render(<HelpMark label="מינימום" testId="h" help="הסבר" />);
     expect(button()).toHaveClass("min-h-touch", "min-w-touch");
     expect(button()).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByTestId("h").innerHTML).toMatch(/^<span aria-hidden="true" class="[^"]*\bh-5 w-5\b[^"]*\bborder-primary\b[^"]*\bfont-bold\b/);
@@ -28,7 +28,7 @@ describe("ui/HelpMark inline", () => {
   });
 
   it("opens and closes the panel, under the caller's id", () => {
-    const { container } = render(<HelpMark label="מינימום" panelId="about">הסבר</HelpMark>);
+    const { container } = render(<HelpMark label="מינימום" panelId="about" help="הסבר" />);
     fireEvent.click(button());
     const box = screen.getByText("הסבר");
     expect(box).toBeVisible();
@@ -42,7 +42,7 @@ describe("ui/HelpMark inline", () => {
 });
 
 describe("ui/HelpMark float", () => {
-  const setup = () => render(<HelpMark label="מינימום" panel="float">הסבר</HelpMark>);
+  const setup = () => render(<HelpMark label="מינימום" panel="float" help="הסבר" />);
 
   it("opens by tap, describes the button, and closes by a second tap", () => {
     setup();

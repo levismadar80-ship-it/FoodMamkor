@@ -309,7 +309,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <PriceVatHint className="col-span-full" />
 
         <Input
-          label={<>{t("min_label")} <HelpMark panel="float" label={t("min_label")}>{t("min_tooltip")}</HelpMark></>}
+          label={<>{t("min_label")} <HelpMark panel="float" label={t("min_label")} help={t("min_tooltip")} /></>}
           type="number"
           min={2}
           value={form.min_participants}
@@ -319,7 +319,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           dir="ltr"
         />
         <Input
-          label={<>{t("max_label")} <OptionalMark /> <HelpMark panel="float" label={t("max_label")}>{t("max_tooltip")}</HelpMark></>}
+          label={<>{t("max_label")} <OptionalMark /> <HelpMark panel="float" label={t("max_label")} help={t("max_tooltip")} /></>}
           type="number"
           min={2}
           value={form.max_participants}
@@ -329,7 +329,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         />
         {/* MEH-3592: a units cap — one buyer could otherwise take all 100. */}
         <Input
-          label={<>{t("max_units_label")} <HelpMark panel="float" label={t("max_units_label")}>{t("max_units_tooltip")}</HelpMark></>}
+          label={<>{t("max_units_label")} <HelpMark panel="float" label={t("max_units_label")} help={t("max_units_tooltip")} /></>}
           type="number"
           min={1}
           value={form.max_units}
@@ -852,7 +852,7 @@ export default function ProducerGroupBuysPage() {
         {/* MEH-1115: what a group buy is, beside the page heading. */}
         <div className="mt-1 flex flex-wrap items-center gap-x-2">
           <PageTitle kind="tool">{t("heading")}</PageTitle>
-          <HelpMark label={t("heading")} testId="whats-this-group-buy">{tWhat("group_buy")}</HelpMark>
+          <HelpMark label={t("heading")} testId="whats-this-group-buy" help={tWhat("group_buy")} />
         </div>
       </div>
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink

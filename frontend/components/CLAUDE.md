@@ -34,11 +34,11 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
 | Search inside a page · phone number | `ui/SearchField.jsx` · `ui/PhoneField.jsx` | — |
-| Label over a field or a group · small bold title · quiet text button | `ui/FieldLabel.jsx` · `ui/SmallTitle.jsx` · `ui/TextAction.jsx` | — |
-| Rows with lines between · a line above a part of a card · name and value rows | `ui/RowList.jsx`, `ui/row-list-look.js` · `ui/Divided.jsx` · `ui/FactList.jsx` | — |
+| Field or group label · small bold title · quiet text button | `ui/FieldLabel.jsx` · `ui/SmallTitle.jsx` · `ui/TextAction.jsx` | — |
+| Lined rows · a line above a card's part · name and value rows | `ui/RowList.jsx`, `ui/row-list-look.js` · `ui/Divided.jsx` · `ui/FactList.jsx` | — |
 | Count or sum with its label · count bubble · bar · «2/5» on a photo | `ui/StatNumber.jsx` · `ui/CountDot.jsx` · `ui/ProgressBar.jsx` · `ui/PhotoCount.jsx` | — |
 | Button that opens the file window | `ui/FilePick.jsx` | — |
-| Text ready to copy or send · bar while rows are ticked · «send again» after a code | `ui/ReadyMessage.jsx` · `ui/SelectionBar.jsx` · `ui/ResendCode.jsx` | — |
+| Text to copy or send · bar for ticked rows · «send again» | `ui/ReadyMessage.jsx` · `ui/SelectionBar.jsx` · `ui/ResendCode.jsx` | — |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
@@ -49,7 +49,7 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Centred modal | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Pick row · suggestions under a field · menu from a button | `ui/choice-row-look.js` · `ui/suggest-look.js` · `ui/menu-look.js` | — |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways, e2e 57) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |
-| Actions under a panel, form or dialog, one width: stacked on a phone, equal columns from `sm`, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools | `ui/ActionRow.jsx` | `ActionRow` |
+| Actions under a panel, form or dialog, one width: stacked on a phone, equal columns from `sm`, «ביטול» last and outlined (`ButtonRowGuard.test.js`); not a list row's own tools, nor the event / experience / recipe forms (`SubmitCancelRow`) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too | `SubmitCancelRow.jsx` | — |
 | A card that is one row until tapped, opened also by a `#hash` link | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
 | What a sent form turns into (title, line, details, way on; the form's width, takes focus). A page opened from a mail link is `StatusPage.jsx` | `ui/DoneMessage.jsx` | `DoneMessageGuard` |

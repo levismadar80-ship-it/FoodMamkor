@@ -1328,9 +1328,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       <Section
         title={t("producers.form.sections.availability")}
         help={
-          <HelpMark label={t("producers.form.sections.availability_tooltip_label")}>
-            {t("producers.form.sections.availability_tooltip")}
-          </HelpMark>
+          <HelpMark label={t("producers.form.sections.availability_tooltip_label")} help={t("producers.form.sections.availability_tooltip")} />
         }
       >
         {/* MEH-2759 / MEH-2782: pause-only — these are the only two values. */}

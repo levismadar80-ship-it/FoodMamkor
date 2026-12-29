@@ -250,9 +250,7 @@ export default function AdminReviewsPage() {
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
           <PageTitle kind="tool">{t("reviews.title")}</PageTitle>
-          <HelpMark label={t("reviews.tooltip_label")}>
-            {t("reviews.tooltip")}
-          </HelpMark>
+          <HelpMark label={t("reviews.tooltip_label")} help={t("reviews.tooltip")} />
         </div>
         <span className="text-sm text-muted" aria-live="polite" data-testid="reviews-count">
           {!loading && !loadError && (paging.totalPages > 1 ? (

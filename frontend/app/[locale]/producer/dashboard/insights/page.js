@@ -395,7 +395,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
             <Heading level={2} size={3}>
               {t("views_chart_title")}
             </Heading>
-            <HelpMark label={t("views_chart_title")}>{t("views_chart_tooltip")}</HelpMark>
+            <HelpMark label={t("views_chart_title")} help={t("views_chart_tooltip")} />
           </div>
           <ViewsLineChart data={views_by_day} />
         </Card>
@@ -407,10 +407,10 @@ function DeepAnalyticsSection({ analytics, profile }) {
             {/* MEH-4459 (Sapir 08/12): the city is the signed-in viewer's
                 account city (producer_me_analytics.py top_cities), so the
                 numbers are lower than the views; say so where it is read. */}
-            <HelpMark label={t("top_cities_tooltip_title")}>
+            <HelpMark label={t("top_cities_tooltip_title")} help={<>
               <span className="block font-bold">{t("top_cities_tooltip_title")}</span>
               <span className="block">{t("top_cities_tooltip")}</span>
-            </HelpMark>
+            </>} />
           </div>
           <TopCitiesBarChart data={top_cities} />
         </Card>
@@ -544,7 +544,7 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
               {tooltip && (
                 <span className="whitespace-nowrap">
                   {label.slice(label.lastIndexOf(" ") + 1)}{" "}
-                  <HelpMark panel="float" label={label}>{tooltip}</HelpMark>
+                  <HelpMark panel="float" label={label} help={tooltip} />
                 </span>
               )}
             </span>

@@ -257,7 +257,7 @@ export default function HoursCard({
           testId="hours-section-order-window"
           // MEH-1773: names the weekly schedule apart from the dashboard's
           // temporary pause switch.
-          help={<HelpMark label={t("order_window.heading")} testId="whats-this-order-window">{tWhat("order_window")}</HelpMark>}
+          help={<HelpMark label={t("order_window.heading")} testId="whats-this-order-window" help={tWhat("order_window")} />}
         >
           <OrderWindowEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>
@@ -266,7 +266,7 @@ export default function HoursCard({
           id="special-hours"
           title={t("special_hours.heading")}
           testId="hours-section-special"
-          help={<HelpMark label={t("special_hours.heading")} testId="whats-this-special-hours">{t("special_hours.subtitle")}</HelpMark>}
+          help={<HelpMark label={t("special_hours.heading")} testId="whats-this-special-hours" help={t("special_hours.subtitle")} />}
         >
           <SpecialHoursEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>

@@ -149,23 +149,24 @@ function FloatHelp({ name, testId, children }) {
 }
 
 /**
- * @param {{ label: string, children: import("react").ReactNode, panel?: "inline" | "float", panelId?: string, testId?: string }} props
+ * @param {{ label: string, help: import("react").ReactNode, panel?: "inline" | "float", panelId?: string, testId?: string }} props
+ *   help: the explanation (the same prop as FieldHelpLabel's).
  *   label: what it explains; the button is named «מה זה? <label>».
  *   panelId (inline only): the panel's id, for a field's aria-describedby.
  */
-export default function HelpMark({ label, children, panel = "inline", panelId, testId }) {
+export default function HelpMark({ label, help, panel = "inline", panelId, testId }) {
   const translate = useTranslations("whats_this");
   const name = `${translate("trigger")} ${label}`;
   if (panel === "float") {
     return (
       <FloatHelp name={name} testId={testId}>
-        {children}
+        {help}
       </FloatHelp>
     );
   }
   return (
     <InlineHelp name={name} panelId={panelId} testId={testId}>
-      {children}
+      {help}
     </InlineHelp>
   );
 }

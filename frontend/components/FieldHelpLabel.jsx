@@ -37,9 +37,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, helpId, as, label, he
             </>
           )}
         </Tag>
-        <HelpMark label={label} panelId={helpId} testId={testId}>
-          {help}
-        </HelpMark>
+        <HelpMark label={label} panelId={helpId} testId={testId} help={help} />
       </div>
     </div>
   );

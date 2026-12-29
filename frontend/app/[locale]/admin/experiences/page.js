@@ -124,9 +124,7 @@ export default function AdminExperiencesPage() {
             <PageTitle kind="tool">{t("experiences.title")}</PageTitle>
             {/* Not in the «Claude» column heading: on a phone the headings are
                 hidden, and a button there takes the keyboard unseen (MEH-4467). */}
-            <HelpMark label={t("experiences.claude_tooltip_label")}>
-              {t("experiences.claude_tooltip")}
-            </HelpMark>
+            <HelpMark label={t("experiences.claude_tooltip_label")} help={t("experiences.claude_tooltip")} />
           </div>
           <p className="text-fg-muted text-sm mt-1">
             {t("experiences.subtitle")}

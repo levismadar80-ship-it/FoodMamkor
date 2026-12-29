@@ -650,7 +650,7 @@ function TableHead() {
             result moved the whole table 20px (CLS 0.17, MEH-3809 guard). */}
         <th scope="col" className={`${TABLE_HEAD_CELL} whitespace-nowrap max-md:shrink-0`}>
           {t("producers.table.columns.status")}
-          <HelpMark panel="float" label={t("producers.table.status_tooltip_label")}>{statusTooltip}</HelpMark>
+          <HelpMark panel="float" label={t("producers.table.status_tooltip_label")} help={statusTooltip} />
         </th>
         <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.risk")}</th>
         {/* Below md the actions are the second line of each row, under its name. */}

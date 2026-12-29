@@ -145,9 +145,7 @@ export default function AdminKashrutPage() {
       <div className="mb-5">
         <div className="mb-1 flex flex-wrap items-center gap-x-1">
           <PageTitle kind="tool">{t("kashrut.title")}</PageTitle>
-          <HelpMark label={t("kashrut.tooltip_label")}>
-            {t("kashrut.tooltip")}
-          </HelpMark>
+          <HelpMark label={t("kashrut.tooltip_label")} help={t("kashrut.tooltip")} />
         </div>
         <p className="text-sm text-fg-muted">
           {t("kashrut.subtitle")}

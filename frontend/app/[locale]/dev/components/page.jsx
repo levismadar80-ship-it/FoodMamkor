@@ -117,8 +117,8 @@ function DevSmallParts() {
         {/** @type {const} */ (["primary", "accent", "quiet"]).map((tone) => <ProgressBar key={tone} className="w-full" value={40} tone={tone} />)}
       </Swatch>
       <Swatch label="HelpMark inline / float">
-        <p className="flex flex-wrap items-center">Radius<HelpMark label="Radius">How far it goes.</HelpMark></p>
-        <p className="flex items-center">Minimum<HelpMark panel="float" label="Minimum">The smallest sum.</HelpMark></p>
+        <p className="flex flex-wrap items-center">Radius<HelpMark label="Radius" help="How far it goes." /></p>
+        <p className="flex items-center">Minimum<HelpMark panel="float" label="Minimum" help="The smallest sum." /></p>
       </Swatch>
       <Swatch label="ResendCode: send / wait / again">
         {[{ seconds: 0, sent: false }, { seconds: 30, sent: true }, { seconds: 0, sent: true }].map(({ seconds, sent }) => <ResendCode key={`${seconds}${sent}`} seconds={seconds} sent={sent} sending={false} onSend={nothing} sendText="Send" againText="Again" waitText="Again in 30 seconds" sendingText="Sending" />)}

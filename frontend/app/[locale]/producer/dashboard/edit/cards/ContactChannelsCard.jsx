@@ -245,7 +245,7 @@ export function ContactChannelsCard({
         <FieldLabel as="legend">{t("primary_legend")}</FieldLabel>
         {/* MEH-1115: what the primary channel means, at the point of choice. */}
         <div className="mb-1 flex flex-wrap items-center">
-          <HelpMark label={t("primary_legend")} testId="whats-this-primary-channel">{tWhat("primary_channel")}</HelpMark>
+          <HelpMark label={t("primary_legend")} testId="whats-this-primary-channel" help={tWhat("primary_channel")} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PRIMARY_METHODS.map((m) => {
