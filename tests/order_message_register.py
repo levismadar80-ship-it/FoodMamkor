@@ -497,6 +497,20 @@ BY_HAND: dict[str, str | No | Gap] = {
     "a buyer says «לא מסתדר לי» and the business does not answer": Gap(
         "remind the business", "she was told the business will get back to her"
     ),
+    "a buyer is marked «לא הגיע»": Gap(
+        "no_show_email",
+        "switched off (pricing.BUYER_REPORTS_OPEN), and the mark still counts "
+        "towards the block on her phone",
+    ),
+    "a buyer who deleted her account paid ahead": Gap(
+        "how to return her money", "her phone is erased before the business reads it"
+    ),
+    "a guest's confirmation has no items and no last time to cancel": No(
+        "one WhatsApp template; both are on the order page it links to"
+    ),
+    "a buyer wants another day, address or product after the approval": Gap(
+        "a request the business answers", "she can only cancel or phone"
+    ),
     "a weekly order is made, skipped or stopped": "product_order_repeat's emails",
     "the business holds Shabbat": No("held until it ends (held_for_rest)"),
 }
