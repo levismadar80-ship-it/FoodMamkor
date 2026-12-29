@@ -131,7 +131,11 @@ export default function OrderEditDialog({ order: live, onClose, onDone }) {
   useEffect(() => {
     let mounted = true;
     // A menu that did not load leaves the hand-written line, which needs none.
-    loadAddable(order.producer_id).then((list) => mounted && setProducts(list)).catch(() => {});
+    loadAddable(order.producer_id)
+      .then((list) => mounted && setProducts(list))
+      .catch(() => {
+        // The hand-written line stays.
+      });
     return () => {
       mounted = false;
     };
