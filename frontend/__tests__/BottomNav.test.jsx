@@ -478,8 +478,8 @@ describe("the mark under a finger", () => {
     expect(fingerPlace({ ...bar, rtl, x: 900 })).toEqual(rtl ? { slot: 0, offset: 0 } : { slot: 2, offset: 200 });
   });
 
-  const touch = (target, type, clientX, pointerId = 1) => {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX });
+  const touch = (target, type, clientX, pointerId = 1, clientY = 30) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY });
     Object.defineProperties(event, { pointerType: { value: "touch" }, pointerId: { value: pointerId } });
     act(() => { target.dispatchEvent(event); });
   };
@@ -487,7 +487,7 @@ describe("the mark under a finger", () => {
     pathnameRef.current = "/";
     const { container } = render(<BottomNav />);
     const pill = container.querySelector("[data-bottom-nav-pill]");
-    pill.querySelector("[data-bar-track]").getBoundingClientRect = () => ({ left: 20, right: 320 });
+    pill.querySelector("[data-bar-track]").getBoundingClientRect = () => ({ left: 20, right: 320, top: 0, bottom: 50 });
     return { pill, slot: () => container.querySelector("[data-bottom-nav-indicator]").dataset.selectedIndex };
   };
 
@@ -505,6 +505,34 @@ describe("the mark under a finger", () => {
     expect(slot()).toBe("1");
     expect(pill).not.toHaveAttribute("data-held");
     expect(pill.style.getPropertyValue("--finger")).toBe("");
+  });
+
+  it("lets go when the finger leaves the bar, takes hold again when it returns, and opens nothing off the bar", () => {
+    const { pill, slot } = setup();
+    touch(pill, "pointerdown", 270);
+    touch(document, "pointermove", 270, 1, -150);
+    expect(slot()).toBe("0");
+    expect(pill).not.toHaveAttribute("data-held");
+    touch(document, "pointermove", 270, 1, 20);
+    expect(slot()).toBe("2");
+    touch(document, "pointermove", 270, 1, -150);
+    touch(document, "pointerup", 270, 1, -150);
+    expect(slot()).toBe("0");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a drag that comes back to the open tab opens nothing; a tap on it is still a tap", () => {
+    const { pill } = setup();
+    const opened = vi.fn();
+    pill.querySelector('a[aria-current="page"]').addEventListener("click", opened);
+    touch(pill, "pointerdown", 70);
+    touch(document, "pointermove", 170);
+    touch(document, "pointermove", 70);
+    touch(document, "pointerup", 70);
+    expect(opened).not.toHaveBeenCalled();
+    touch(pill, "pointerdown", 70);
+    touch(document, "pointerup", 70);
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it("returns to the open tab when the touch is cancelled, and opens nothing", () => {
