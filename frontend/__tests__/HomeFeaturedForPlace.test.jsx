@@ -14,7 +14,10 @@ vi.mock("@/lib/api", () => ({
 // The products' choice has its own test; here: whose, and when.
 vi.mock("@/lib/featured-products", () => ({ pickFeaturedProducts: (data) => data?.products ?? [] }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <span data-href={href} {...p}>{children}</span> }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...p }) => <span data-href={href} {...p}>{children}</span>,
+  useRouter: () => ({ prefetch: () => {} }),
+}));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock("@/app/[locale]/home/HomeFeaturedProducts", () => ({
   default: ({ products }) => <i data-testid="products">{(products ?? []).map((p) => p.name).join()}</i>,
