@@ -41,6 +41,7 @@ import useDragToClose from "@/lib/use-drag-to-close";
  *   onClose: () => void,
  *   dismissible?: boolean,
  *   labelledBy?: string,
+ *   describedBy?: string,
  *   label?: string,
  *   size?: "sm" | "md" | "lg",
  *   as?: "div" | "form",
@@ -61,6 +62,7 @@ export default function Dialog({
   onClose,
   dismissible = true,
   labelledBy,
+  describedBy,
   label,
   size = "md",
   as = "div",
@@ -114,6 +116,7 @@ export default function Dialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         aria-label={labelledBy ? undefined : label}
         id={id}
         data-testid={testId}

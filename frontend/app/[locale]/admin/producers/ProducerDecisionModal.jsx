@@ -271,6 +271,7 @@ export default function ProducerDecisionModal({
   return (
     <Dialog mobileSheet closeOnBackdrop={false}
       labelledBy="producer-decision-title"
+      describedBy={note && !confirming ? "producer-decision-note" : undefined}
       size="lg"
       dismissible={!submitting}
       onClose={confirming ? onCancelConfirm : onClose}
@@ -281,7 +282,7 @@ export default function ProducerDecisionModal({
         </Heading>
 
         {note && !confirming && (
-          <InlineMessage tone="info" variant="box" className="mb-4 rounded-sm px-3 py-2" data-testid="decision-note">{note}</InlineMessage>
+          <InlineMessage tone="info" variant="box" id="producer-decision-note" className="mb-4 rounded-sm px-3 py-2" data-testid="decision-note">{note}</InlineMessage>
         )}
 
         {confirming ? (
