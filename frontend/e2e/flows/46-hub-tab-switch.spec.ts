@@ -213,8 +213,7 @@ for (const locale of ["he", "en"] as const) {
     await expect(page).toHaveURL(EVENTS_GROUP);
     const hub = liveHub(page);
     await expect(hub).toHaveCount(1, { timeout: 15_000 });
-    // The events hub also carries its list/calendar view switch (its own
-    // tablist, `toolbar` in ListingHubTabs), so count the group tabs only.
+    // Count the group tabs only.
     await expect(hub.locator('[role="tab"][aria-selected="true"]:is([data-tab-value="events"], [data-tab-value="experiences"])')).toHaveCount(1);
     await expect(hub.locator('[data-tab-value="groupBuys"][aria-selected="true"], [data-tab-value="rescue"][aria-selected="true"]')).toHaveCount(0);
     await expect(liveH1(page)).toBeVisible();
@@ -228,9 +227,10 @@ test("mobile event and experience routes share one city filter and keep the view
   for (const route of ["/events", "/experiences"]) {
     await openHub(page, `${route}?city=${encodeURIComponent("חיפה")}`);
     await expectCity(page, "חיפה");
-    const calendar = page.locator('[role="tab"][data-tab-value="calendar"]').filter({ visible: true });
-    await calendar.click();
-    await expect(calendar).toHaveAttribute("aria-selected", "true");
+    const view = page.getByTestId("events-view-other").filter({ visible: true });
+    await expect(view).toHaveText("לוח שנה");
+    await view.click();
+    await expect(view).toHaveText("רשימה");
   }
 });
 

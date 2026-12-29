@@ -943,8 +943,9 @@ solid `primary` with white text**, for a category, a service and «הכל» alik
 same green as a chosen option in the filter panel; a selected category or service
 swaps its glyph for a ✓ (WCAG 1.4.1). The category's own colour stays on the glyph
 of an unselected chip and on the map pin. One home:
-`frontend/components/ui/discovery-chip.js`. The switch at the end of the row («רשימה /
-לוח שנה») is the same 38px from `md` up (`DISCOVERY_SWITCH`). Controls that stand
+`frontend/components/ui/discovery-chip.js`. The way to the other view of a list
+(«לוח שנה», then «רשימה») is one chip like them, at every width, fixed at the end of
+the row while the kinds scroll beside it; there is no two-way switch (Sapir, 28/12/2026). Controls that stand
 in one row share one height; `screenChecks` warns on the captured pages of a screen
 PR when they do not.
 

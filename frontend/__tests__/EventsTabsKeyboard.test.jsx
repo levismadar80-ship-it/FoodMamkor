@@ -8,10 +8,9 @@ vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: fa
 // MEH-2559: the heart needs AuthProvider; its behaviour is SaveButton.test.jsx's.
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 
-// MEH-2199 chunk 2 — /events declares two tablists (the events/experiences pair
-// and the list/calendar view toggle) with role="tab" + aria-selected, and until
-// this ticket neither carried the keyboard layer that contract promises: every
-// tab was its own tab-stop and the arrow keys did nothing.
+// MEH-2199 chunk 2 — /events declares a tablist (the events/experiences pair)
+// with role="tab" + aria-selected, and until this ticket it did not carry the
+// keyboard layer that contract promises: every tab was its own tab-stop and the arrow keys did nothing.
 //
 // RTL arrow mapping is the house one — ArrowLeft = next, ArrowRight = prev
 // (Lightbox.jsx:58) — so these assertions are direction-explicit on purpose: a
@@ -77,7 +76,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "1 בספטמבר" }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
-vi.mock("@/components/CalendarView", () => ({ default: () => null }));
+vi.mock("@/components/CalendarView", () => ({ default: () => <div data-testid="calendar-view" /> }));
 vi.mock("@/components/CitySearch", () => ({
   default: ({ value, onChange, label, id }) => (
     <input data-testid="city-input" aria-label={label} id={id} value={value} onChange={(e) => onChange(e.target.value)} />
@@ -98,14 +97,6 @@ const VIEW_CALENDAR = "events.list.view_calendar";
 
 /** The events/experiences tablist — the first one on the page. */
 const mainTablist = () => screen.getAllByRole("tablist")[0];
-/** The list/calendar view toggle — rendered only on a non-empty dataset. */
-const viewTablist = async () =>
-  (await waitFor(() => {
-    const lists = screen.getAllByRole("tablist");
-    expect(lists.length).toBe(2);
-    return lists;
-  }))[1];
-
 const tabsIn = (list) => within(list).getAllByRole("tab");
 const tabIndexes = (list) => tabsIn(list).map((el) => el.getAttribute("tabindex"));
 
@@ -184,11 +175,12 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   // design; THIS is the assertion that makes the omission loud.
   it("every tab on the page carries the wire value the handler reads", async () => {
     render(<EventsClient />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getAllByRole("tablist").length).toBe(2));
+    // The rows are in: the calendar button is drawn beside the kinds.
+    await screen.findByTestId("events-view-other");
     const all = screen.getAllByRole("tab");
-    expect(all.length).toBe(4);
+    expect(all.length).toBe(2);
     expect(all.map((el) => el.dataset.tabValue)).toEqual([
-      "events", "experiences", "list", "calendar",
+      "events", "experiences",
     ]);
   });
 
@@ -200,38 +192,28 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
   });
 });
 
-describe("EventsClient — list/calendar view tablist keyboard (MEH-2199)", () => {
-  it("exposes exactly one tab stop, on the selected view", async () => {
+// Sapir 28/12/2026: one button at the end of the row of kinds opens the other
+// view, at every width, in place of the two-way switch.
+describe("EventsClient — the one view button", () => {
+  it("is named for the other view, and goes there and back", async () => {
     render(<EventsClient />, { wrapper: FreshSwr });
-    const list = await viewTablist();
-    expect(tabIndexes(list)).toEqual(["0", "-1"]);
+    const button = await screen.findByTestId("events-view-other");
+    expect(button).toHaveTextContent(VIEW_CALENDAR);
+
+    fireEvent.click(button);
+    expect(screen.getByTestId("calendar-view")).toBeInTheDocument();
+    expect(button).toHaveTextContent(VIEW_LIST);
+
+    fireEvent.click(button);
+    expect(screen.queryByTestId("calendar-view")).toBeNull();
+    expect(button).toHaveTextContent(VIEW_CALENDAR);
   });
 
-  it("ArrowLeft moves to the NEXT view control and activates it", async () => {
+  it("is not drawn over an empty tab", async () => {
+    const { default: api } = await import("@/lib/api");
+    api.get.mockResolvedValue({ data: [] });
     render(<EventsClient />, { wrapper: FreshSwr });
-    const list = await viewTablist();
-    const [listTab, calendarTab] = tabsIn(list);
-    expect(listTab).toHaveAttribute("aria-label", VIEW_LIST);
-    expect(calendarTab).toHaveAttribute("aria-label", VIEW_CALENDAR);
-
-    listTab.focus();
-    fireEvent.keyDown(listTab, { key: "ArrowLeft" });
-
-    expect(calendarTab).toHaveFocus();
-    await waitFor(() => expect(calendarTab).toHaveAttribute("aria-selected", "true"));
-    expect(tabIndexes(list)).toEqual(["-1", "0"]);
-  });
-
-  it("Home returns to the list view", async () => {
-    render(<EventsClient />, { wrapper: FreshSwr });
-    const list = await viewTablist();
-    const [listTab, calendarTab] = tabsIn(list);
-    listTab.focus();
-    fireEvent.keyDown(listTab, { key: "ArrowLeft" });
-    await waitFor(() => expect(calendarTab).toHaveAttribute("aria-selected", "true"));
-
-    fireEvent.keyDown(calendarTab, { key: "Home" });
-    expect(listTab).toHaveFocus();
-    await waitFor(() => expect(listTab).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(screen.queryByTestId("events-view-other")).toBeNull());
+    api.get.mockResolvedValue({ data: [ROW] });
   });
 });
