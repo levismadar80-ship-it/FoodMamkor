@@ -72,7 +72,13 @@ jobs:
       - name: Back check (record + find flashes)
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ github.event_name == 'pull_request' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET || '' }}
-        run: python scripts/ios-sim/label_probe.py
+        run: |
+          python scripts/ios-sim/label_probe.py
+          cd ios-sim-out
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 60 -Z 900 "$f" --out "${f%.png}.jpg" > /dev/null
+            echo "@@PIC ${f%.png}.jpg"; base64 -b 3000 -i "${f%.png}.jpg"; echo "@@END"
+          done
       - name: Upload the video and findings
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
