@@ -4597,6 +4597,10 @@
         }
       },
       "notice": {
+        "title": "Notices that billing starts",
+        "empty": "There are no live businesses on the site.",
+        "load_error": "We couldn't load the list of notices.",
+        "no_owner": "The business has no verified email address, so it can't be sent a notice.",
         "button": "Billing notice",
         "confirm_title": "Send {name} the notice that billing starts?",
         "confirm_body": "The email goes to the business right away, and it can't be taken back or sent again. The business's commission starts after {days, plural, one {# day} other {# days}}.",

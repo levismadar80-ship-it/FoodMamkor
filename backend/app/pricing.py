@@ -204,10 +204,6 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # §4 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
-    # §4 «launch»: nobody is charged without the notice. /admin/billing lists
-    # only the businesses with bookings this month, so the others have no
-    # button for it.
-    "terms11-notice-reaches-every-business",
     # §4 «receipts»: a receipt after every payment, by email with consent and
     # by post without it. The details and the consent are kept
     # (services/billing_receipt_details.py); nothing issues a receipt yet. A

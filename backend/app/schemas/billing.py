@@ -62,9 +62,22 @@ class BillingOverviewRowOut(BaseModel):
     months_over_in_a_row: int
     # Plain commission the month would cost, on the part above the threshold.
     would_pay_agorot: int
-    # MEH-3180: where the business stands, and the last day of its notice.
-    billing_state: BillingStateName = "launch"
-    notice_ends_on: date | None = None
+
+
+class BillingNoticeRowOut(BaseModel):
+    """MEH-3180: one live business and its written notice of business terms §4."""
+
+    producer_id: UUID
+    name: str
+    billing_state: BillingStateName
+    # The last day of the first notice; None = not sent.
+    notice_ends_on: date | None
+    # No owner with a verified email: nobody to send it to.
+    no_owner: bool
+
+
+class BillingNoticesOut(BaseModel):
+    rows: list[BillingNoticeRowOut]
 
 
 class BillingHistoryMonthOut(BaseModel):

@@ -490,17 +490,23 @@ def _send_letter(
     return notice  # type: ignore[no-any-return]
 
 
+def check_can_be_told(producer: Producer, state: str, owner: Any) -> None:
+    """The one rule for who can get the first notice: the send and the admin's
+    list of every business (services/billing_notice_reach.py) both ask here.
+    `owner` is verified_owner()'s answer. Raises NotEligible or NoOwnerEmail."""
+    if not is_business_row(producer) or state not in ("launch", "notice"):
+        raise NotEligible
+    if owner is None or owner.is_test:
+        raise NoOwnerEmail
+
+
 def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
     """Send the notice to one business and record the day. Commits."""
     if not pricing.BILLING_NOTICES_OPEN:
         raise NoticesClosed
     producer_id: Any = producer.id
-    state = billing_state(db, producer_id)
-    if not is_business_row(producer) or state not in ("launch", "notice"):
-        raise NotEligible
     owner = verified_owner(db, producer_id)
-    if owner is None or owner.is_test:
-        raise NoOwnerEmail
+    check_can_be_told(producer, billing_state(db, producer_id), owner)
     now = utc_now()
     today = as_utc(now).astimezone(ISRAEL_TZ).date()
     ends_on = today + timedelta(days=pricing.price_list_on(today).notice_days)

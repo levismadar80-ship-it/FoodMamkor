@@ -47,7 +47,10 @@ _STOPPED = "test_meh3180_orders_stopped.py"
 TERMS11 = {
     "free": [("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page")],
     "launch": [
-        ("blocker", "terms11-notice-reaches-every-business"),
+        (
+            "test",
+            "test_meh3180_notice_reach.py::test_every_live_business_is_listed_with_or_without_a_booking",
+        ),
         ("test", "test_meh3180_billing_state.py::test_the_shipped_switch_is_off"),
         (
             "test",

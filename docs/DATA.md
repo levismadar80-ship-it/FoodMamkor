@@ -889,6 +889,11 @@ charge, and `dispute_days` to report a booking that did not take place.
 - 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
   seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
   press carries the old total and gets 409.
+- 🔒 `GET /admin/billing/notices` (60/minute) → `{ rows[{ producer_id, name,
+  billing_state, notice_ends_on, no_owner }] }`: every live
+  business, with or without a booking, for the notice button
+  (`services/billing_notice_reach.py`). `no_owner` = nobody to send it to, by the
+  send's own rule.
 - 🔒 `GET /admin/billing/signals` (60/minute) → `{ days, rows }`: per business, in
   the last 90 days, orders it cancelled after accepting, those it entered again
   itself for the same phone, orders whose delivery fee is higher than the goods,
