@@ -175,6 +175,11 @@ test.describe("control: the reader sees what does not fit", () => {
     expect(await page.evaluate(iconAlone)).toEqual({ measured: 1, alone: [] });
     await line(120, "nowrap");
     expect((await page.evaluate(iconAlone)).alone, "a row that may not wrap").toHaveLength(0);
+    const box = (clip: string) => page.setContent(html(`<p style="display:flex;flex-wrap:wrap;align-content:flex-end;height:20px;line-height:20px;width:80px;margin-top:40px;overflow:${clip}"><svg width="16" height="16"></svg><span>מודיעין־מכבים</span></p>`));
+    await box("hidden");
+    expect((await page.evaluate(iconAlone)).alone, "an icon its own box hides").toHaveLength(0);
+    await box("visible");
+    expect((await page.evaluate(iconAlone)).alone, "the same icon, in sight").toHaveLength(1);
   });
 
   test("two boxes of one row at different heights or of different sizes are found; an even row is not", async ({ page }) => {

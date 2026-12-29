@@ -187,9 +187,8 @@ when the line is missing.
 ## Conventions specific to this dir
 - **Text limits come from the server, counted the way it counts**.
   A free-text field takes its cap from `lib/server-form-constants.json`
-  (`SHARED.field_max.<Schema>.<field>`), or a named scalar in
-  `lib/server-constants.json` (every page loads that one, so no field caps there) such as
-  `product_group_name_max`, never a number of its own, and spreads
+  (`SHARED.field_max.<Schema>.<field>`, or a named scalar such as
+  `product_group_name_max`), never a number of its own, and spreads
   `serverTextLimit(max)` from `lib/server-text-limit.js` instead of
   `maxLength`. It
   trims only the text an edit added, never text already there.

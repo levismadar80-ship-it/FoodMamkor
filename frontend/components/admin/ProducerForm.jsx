@@ -5,7 +5,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
+import { Cow, Medal } from "@phosphor-icons/react";
 import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
 import AdminLogoField from "@/components/admin/AdminLogoField";
 import AdminVideoRemove from "@/components/admin/AdminVideoRemove"; // MEH-4856
@@ -14,7 +14,6 @@ import AdminDescriptionFields from "@/components/admin/AdminDescriptionFields";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
-import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
 import { useAdminAction } from "@/lib/use-admin-action";
 import useGalleryUpload from "@/components/admin/useGalleryUpload";
 import { showToast } from "@/lib/toast";
@@ -39,10 +38,6 @@ import Heading from "@/components/ui/Heading";
 import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import { EMPTY_PRODUCER_FORM, formFromInitial, seedFromInitial } from "@/components/admin/producer-form-initial";
-import {
-  hasLicenseFormatWarning,
-  requiresProducerLicense,
-} from "@/lib/license-required-categories";
 import DietaryScopeNotes from "@/components/DietaryScopeNotes";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -56,8 +51,8 @@ import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
 import FORM_SHARED from "@/lib/server-form-constants.json";
-import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
+import ProducerLicenseField from "@/components/admin/ProducerLicenseField";
 import Pressable from "@/components/ui/Pressable";
 import { withSeen } from "@/lib/use-seen";
 
@@ -69,114 +64,6 @@ const MAX_CATEGORIES = SHARED.max_producer_categories;
 // MEH-1506: under this review count (backend MIN_REVIEWS) the public rating line
 // won't render, so candidates show a note. Still selectable — the admin decides.
 const GOOGLE_MIN_REVIEWS = SHARED.google_min_reviews;
-
-/**
- * MEH-530: license-number input with the same required/optional branching
- * the public register form uses. Defined at module scope (rather than
- * inside ProducerForm) so it doesn't get recreated on every render.
- *
- * Required path → renders directly with "(חובה)" suffix.
- * Optional path → collapsed behind a "יש לי רישיון יצרן ↓" toggle.
- *
- * Format check is inline + non-blocking — backend deliberately doesn't
- * enforce the regex (manual-approval flow per MEH-530 spec).
- */
-function ProducerLicenseField({ form, categories, update }) {
-  const t = useTranslations("admin");
-  const [optionalExpanded, setOptionalExpanded] = useState(false);
-  const required = requiresProducerLicense(categories, form.category_ids);
-  const warning = hasLicenseFormatWarning(form.producer_license_number);
-
-  // Auto-expand the optional path if a value is already present (edit flow)
-  // so the admin sees what's persisted rather than a blank toggle.
-  //
-  // MEH-2072 added `license_expires_at` to the disjunction deliberately. The
-  // two fields are independently nullable, so a producer can carry an expiry
-  // date with no number (imported row, or a number cleared afterwards). Gating
-  // the reveal on the number alone would render that date invisible while it
-  // still drove the 30-day reminder list — a value affecting the admin's queue
-  // that she cannot see or correct from the form that owns it.
-  const showField =
-    required ||
-    optionalExpanded ||
-    !!form.producer_license_number ||
-    !!form.license_expires_at;
-
-  if (!showField) {
-    return (
-      <div className="pt-4 border-t border-border mt-4">
-        <Pressable
-          type="button"
-          onClick={() => setOptionalExpanded(true)}
-          className="tap-area text-xs text-primary underline hover:text-primary-dark"
-        >
-          {t("producers.form.fields.license_optional_toggle")}
-        </Pressable>
-      </div>
-    );
-  }
-
-  return (
-    <div className="pt-4 border-t border-border mt-4">
-      <label
-        htmlFor="admin-producer-license"
-        className="block text-sm text-muted mb-1"
-      >
-        {t("producers.form.fields.license_label")}
-        {required ? t("producers.form.fields.license_required_suffix") : ""}
-      </label>
-      {required && (
-        <p className="text-xs text-fg-muted mb-2">
-          {t("producers.form.fields.license_required_hint")}
-        </p>
-      )}
-      {/* label-less Input — the htmlFor label + hint above keep their
-          layout (Input's own label slot would move the hint below). */}
-      <Input
-        id="admin-producer-license"
-        value={form.producer_license_number}
-        onChange={(e) => update("producer_license_number", e.target.value)}
-        maxLength={FORM_SHARED.field_max.ProducerAdminCreate.producer_license_number}
-        inputMode="numeric"
-        dir="ltr"
-      />
-      {warning && (
-        <p role="status" className="text-xs text-warning-800 mt-1">
-          {t("producers.form.fields.license_format_warning")}
-        </p>
-      )}
-      {/* MEH-2072: the licence's expiry, captured from the same document as
-          the number above — which is why it renders here rather than in its
-          own section. Optional: a business whose document the admin has not
-          seen yet stays empty, and empty means "not captured", never
-          "no expiry". No `min` (unlike vacation_until): a past date is
-          legitimate input when the licence has already lapsed. */}
-      <div className="mt-3">
-        <DateField
-          size="md"
-          id="admin-producer-license-expires"
-          label={t("producers.form.fields.license_expires_at")}
-          value={form.license_expires_at}
-          onChange={(v) => update("license_expires_at", v)}
-        />
-        <p className="text-xs text-fg-muted mt-1">
-          {t("producers.form.fields.license_expires_at_hint")}
-        </p>
-      </div>
-      {/* MEH-1271: manual cross-check against the Ministry of Health food
-          manufacturers registry (by business name / license number). */}
-      <ExternalLink
-        href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}
-        newTab
-        className="tap-area inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
-      >
-        <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
-        {t("producers.form.fields.license_registry_link")}
-      </ExternalLink>
-    </div>
-  );
-}
-
 
 /** MEH-3475: the delivery fields the edit page's panel owns. */
 const DELIVERY_GROUP = [

@@ -146,11 +146,11 @@ test.describe("what a business prints is whole on the paper (MEH-4467)", () => {
     // The card belongs to the surprise-bags pilot, off in the PR run's build:
     // there the page has to be a 404. The nightly @example run builds with it on.
     test(`the counter card, ${kind}`, { tag: "@example" }, async ({ page, request }) => {
+      const pilotOn = await buildHasFlagOn(request, "/rescue");
       await openAsOwner(page, "/producer/dashboard/rescue/counter-card", name);
-      if (!(await buildHasFlagOn(request, "/rescue"))) {
-        await expect(page.locator("main")).toContainText("404", { timeout: 20_000 });
-        return;
-      }
+      await expect(page.locator("main")).toContainText(pilotOn ? /./ : "404", { timeout: 20_000 });
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, read off /rescue, never on this page; the nightly @example run has it on
+      test.skip(!pilotOn, "the surprise-bags pilot is off in this build: the page is a 404, asserted above");
       const shownName = page.getByTestId("counter-card-business-name");
       await expect(shownName).not.toBeEmpty({ timeout: 20_000 });
       const written = (await shownName.textContent()) ?? "";
