@@ -23,6 +23,10 @@ describe("a panel with its own scroll keeps no room for the site's header", () =
     expect(read("components/MapBottomSheet.jsx")).toMatch(/data-testid="map-sheet-content"\s+data-own-scroll/);
   });
 
+  it("the admin menu carries the mark (its file also holds a window, so the search below lets it by)", () => {
+    expect(read("app/[locale]/admin/AdminLayoutClient.jsx")).toMatch(/<nav data-own-scroll/);
+  });
+
   it("every such panel outside a window carries the mark", () => {
     const missing = [];
     let seen = 0;
