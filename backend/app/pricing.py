@@ -149,9 +149,10 @@ BILLING_NOTICES_OPEN: bool = False
 # BILLING_NOTICES_OPEN holds.
 PAYMENT_REQUESTS_OPEN: bool = False
 # May a bill's payment link take Bit? The company must be able to
-# (services/billing_provider.py), but whether a receipt for a Bit payment may go
-# by email is an open question to the Tax Authority (29/12/2026). A Bit payment
-# that arrived is written down by hand either way.
+# (services/billing_provider.py), but Tax Authority circular 24/2004, 2.5.3 lets a
+# receipt with a secured signature go by email for a card, a crossed cheque or a
+# bank transfer only, and whether Bit is a transfer is an open question to them
+# (29/12/2026). A Bit payment that arrived is written down by hand either way.
 BIT_BY_LINK: bool = False
 # A typing mistake, not a payment: far over any bill.
 MAX_PAYMENT_AGOROT: Final = 100_000 * AGOROT_PER_SHEKEL
