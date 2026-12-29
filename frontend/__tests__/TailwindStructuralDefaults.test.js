@@ -58,4 +58,16 @@ describe("tailwind structural defaults (MEH-3531)", () => {
     expect(fallback?.[1]).toContain(`.${cls}`);
     expect(fallback?.[1]).toContain(`${prop}: 100vh`);
   });
+
+  // MEH-4467: design.md 0.5.0 exports unitless line heights. From `md:` up a size
+  // class with one would beat the `leading-*` that a title sets beside it.
+  it.each(["text-headline-display", "text-headline-lg", "text-body-md"])("%s sets no line height", async (cls) => {
+    const css = await compile(cls);
+    expect(css).toContain("font-size");
+    expect(css).not.toContain("line-height");
+  });
+
+  it("text-2xs keeps its line height in px", async () => {
+    expect(await compile("text-2xs")).toContain("line-height: 16px");
+  });
 });

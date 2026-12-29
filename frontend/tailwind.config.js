@@ -3,6 +3,19 @@
 // (ADR-019). Spread first so the legacy tokens below override on name collision during
 // the Expand phase (MEH-686 Step 18 PR-A). Contract phase migrates + removes legacy.
 const tokens = require("./tailwind.tokens.json");
+
+// design.md 0.5.0 began to export the unitless line heights («1.2») too, not only
+// those in px. A size class that carries one wins over the `leading-*` beside it
+// from `md:` up (a hero title, `leading-[1.05] md:text-headline-display`, would
+// grow to 1.2), so those steps keep setting size and weight only.
+const withoutUnitlessLineHeight = (sizes) =>
+  Object.fromEntries(
+    Object.entries(sizes).map(([name, [size, { lineHeight, ...rest }]]) => [
+      name,
+      [size, /[a-z]$/.test(lineHeight ?? "") ? { lineHeight, ...rest } : rest],
+    ]),
+  );
+
 // MEH-4350: token colours resolve through CSS variables (fill / ink), so dark
 // mode can swap values on `.dark`. Light values are byte-identical to the hex.
 const { fillColors, inkColors, edgeColors, themeColorVariables } = require("./theme-colors");
@@ -181,7 +194,7 @@ module.exports = {
       // Here and not in tailwind.tokens.json: the design.md exporter has no
       // per-width sizes.
       fontSize: {
-        ...tokens.theme.extend.fontSize,
+        ...withoutUnitlessLineHeight(tokens.theme.extend.fontSize),
         xs: ["var(--text-xs)", { lineHeight: "var(--text-xs-leading)" }],
         compact: ["0.75rem", { lineHeight: "1rem" }],
       },
