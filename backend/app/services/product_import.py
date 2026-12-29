@@ -87,6 +87,9 @@ _UNIT_MAP: dict[str, str] = {
     "לסועד": "person",
 }
 
+# Marks nobody sees that a copied Hebrew cell carries: direction marks, a
+# zero-width space, a BOM (the set of schemas/product_orders.py).
+_HIDDEN_MARKS = re.compile(r"[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 _PRICE_NOISE = re.compile(r"[₪\s]|ש\"ח|ש״ח")
 # "1,200" is a thousands comma; "12,5" is a decimal comma (Hebrew habit).
 _THOUSANDS = re.compile(r"^\d{1,3}(,\d{3})+(\.\d+)?$")
@@ -106,7 +109,7 @@ _SAME_MARK = str.maketrans(
 
 def _fold_spaces(name: str) -> str:
     """Case-folded, inner whitespace collapsed; punctuation as typed."""
-    return re.sub(r"\s+", " ", name).strip().casefold()
+    return re.sub(r"\s+", " ", _HIDDEN_MARKS.sub("", name)).strip().casefold()
 
 
 def _name_key(name: str) -> str:
@@ -117,7 +120,7 @@ def _name_key(name: str) -> str:
 def _parse_price(raw: str | bool | float | None) -> Decimal | None:
     if raw is None or isinstance(raw, bool):  # JSON true is not a price
         return None
-    text = _PRICE_NOISE.sub("", str(raw))
+    text = _PRICE_NOISE.sub("", _HIDDEN_MARKS.sub("", str(raw)))
     if not text:
         return None
     text = text.replace(",", "") if _THOUSANDS.match(text) else text.replace(",", ".")
@@ -130,9 +133,9 @@ def _parse_price(raw: str | bool | float | None) -> Decimal | None:
 def _unit(raw: str | None) -> tuple[str, bool]:
     """(unit, recognised). An unknown word is priced per unit AND reported, so
     a per-kilo price is never published as per-unit without anyone seeing it."""
-    if not raw or not raw.strip():
+    key = _HIDDEN_MARKS.sub("", raw or "").strip().lower()
+    if not key:
         return "unit", True
-    key = raw.strip().lower()
     return _UNIT_MAP.get(key, "unit"), key in _UNIT_MAP
 
 

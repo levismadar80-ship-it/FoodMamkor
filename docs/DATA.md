@@ -2447,7 +2447,7 @@ DELETE /admin/producers/{id}/owner-invite          admin — 30/hour. Withdraws 
                                                      404 when there is nothing to cancel, 409 once accepted. v3: a resend and a cancel each clear the three code columns too.
 POST   /admin/producers/{id}/detach-owner          admin — 10/hour (MEH-3256 D9, «ניתוק בעלים»). Body {confirm_name, expected_owner_user_id}. The owner's account stays:
                                                      role → consumer, producer_id → NULL, is_producer → false, token_version += 1 (every session retired). The business keeps
-                                                     its data and status; `owner_invite_accepted_at` → NULL, so the row is invitable again. MEH-4106: the page's live producer_claim codes expire too, so a /c/ link sent before the claim cannot hand the page to someone else. 404 no business / no owner,
+                                                     its data and status; `owner_invite_accepted_at` → NULL, so the row is invitable again. MEH-4467: her staff, pending staff invites, order copy addresses and catalog connections end, ordering goes off (`producer_order_settings.enabled` → false, `business_id_number` → NULL) and `payment_info` loses `link` and `note` (`services/business_owner.py`). MEH-4106: the page's live producer_claim codes expire too, so a /c/ link sent before the claim cannot hand the page to someone else. 404 no business / no owner,
                                                      409 the owner is not `expected_owner_user_id` (changed since the page loaded), 409 two accounts are linked to the business,
                                                      409 the owner hosts a live experience (`experiences.host_user_id`, active, not rejected, dated today or later or
                                                      recurring: the experience belongs to her account, not the business, so it must be cancelled or end first),
@@ -4392,7 +4392,8 @@ from the code in [release/action-map.md](./release/action-map.md).
 ```
 POST   /auth/refresh             public (the HttpOnly `__Secure-Refresh` cookie is the credential), 30/min.
                                  No body. 200 → Token (new access token) and a rotated refresh cookie,
-                                 sliding 14 days, plus a new fingerprint cookie. 401 cookie absent /
+                                 sliding 14 days but never past 180 days from the sign-in (MEH-4865), plus a
+                                 new fingerprint cookie. 401 cookie absent /
                                  undecodable / user not found / token_version changed / password changed
                                  since the token was issued; 403 blocked user. (MEH-326)
 

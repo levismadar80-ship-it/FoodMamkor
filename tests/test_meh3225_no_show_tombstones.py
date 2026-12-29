@@ -88,6 +88,22 @@ def test_the_hash_ignores_case_and_outer_spaces():
     assert email_hash("other@example.com") != email_hash(EMAIL)
 
 
+def test_an_address_nobody_verified_carries_no_block(client, db, shop, rescue_on):
+    """MEH-4467: she moved the account to another person's address first."""
+    old = make_user(db, email="was@example.com")
+    _no_show(db, shop, old, "0001")
+    _no_show(db, shop, old, "0002")
+    old.email, old.email_verified = EMAIL, False
+    db.commit()
+    r = client.post(
+        "/auth/me/delete", json={"password": "Zx7Yp9Mq2Lr4"}, headers=auth_header(old)
+    )
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    owner = make_user(db, email=EMAIL)
+    assert _reserve(client, db, shop, owner).status_code == 201
+
+
 def test_the_admin_delete_door_keeps_them_too(client, db, shop, rescue_on):
     old = make_user(db, email=EMAIL)
     _no_show(db, shop, old, "0001")

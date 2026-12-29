@@ -123,6 +123,14 @@ def test_a_custom_request_is_an_order_with_no_lines_and_no_price(
     # The 48 hours themselves: test_the_business_has_48_active_hours_to_answer.
 
 
+def test_a_custom_request_keeps_the_cancel_window_of_its_day(client, db, flag_on, sent):
+    """The same as a cart order: a longer notice set later does not shorten it."""
+    shop = _shop(db, cancel_cutoff_hours=6)
+    res = _send(client, shop, sent)
+    assert res.status_code == 201, res.text
+    assert _row(db, res.json()["id"]).cancel_cutoff_hours == 6
+
+
 def test_an_owner_cannot_send_a_custom_request_to_her_own_business(
     client, db, flag_on, sent
 ):
@@ -155,7 +163,9 @@ def test_a_day_sooner_than_the_lead_is_refused_and_the_boundary_is_open(
 
 def test_a_day_past_180_days_is_refused(client, db, flag_on, sent):
     shop = _shop(db)
-    far = (israel_today() + timedelta(days=custom.CUSTOM_MAX_DAYS_AHEAD + 1)).isoformat()
+    far = (
+        israel_today() + timedelta(days=custom.CUSTOM_MAX_DAYS_AHEAD + 1)
+    ).isoformat()
     refused = _send(client, shop, sent, day=far)
     assert refused.status_code == 409
     assert refused.json()["detail"] == custom.TOO_FAR_DETAIL
@@ -307,7 +317,9 @@ def test_the_business_page_carries_the_lead_days_only_while_the_switch_is_on(
     row = db.query(ProducerOrderSettings).filter_by(producer_id=shop.producer.id).one()
     row.custom_requests = False
     db.commit()
-    assert client.get(f"/producers/{shop.id}").json()["custom_request_lead_days"] is None
+    assert (
+        client.get(f"/producers/{shop.id}").json()["custom_request_lead_days"] is None
+    )
 
 
 # --- the messages ---------------------------------------------------------------
@@ -329,7 +341,9 @@ def test_the_business_hears_of_a_request_by_email_and_whatsapp_in_request_words(
     assert ("business_reminder", "whatsapp") in owed
 
     order = _row(db, created["id"])
-    _template, subject, body = outbox._business_text("new_order", order, datetime.now(UTC))
+    _template, subject, body = outbox._business_text(
+        "new_order", order, datetime.now(UTC)
+    )
     assert subject == order_copy.CUSTOM_NEW_SUBJECT
     assert "ל-30 מוזמנים" in body
     assert "עוגת יום הולדת עם פרחים" in body
@@ -484,7 +498,9 @@ def test_an_observant_business_takes_no_request_for_shabbat(
     assert refused.json()["detail"] == custom.CLOSED_DAY_DETAIL
 
 
-def test_the_business_has_48_active_hours_to_answer(client, db, flag_on, sent, monkeypatch):
+def test_the_business_has_48_active_hours_to_answer(
+    client, db, flag_on, sent, monkeypatch
+):
     # A Tuesday with no rest day in the next 48 hours; both clocks frozen.
     now = datetime(2027, 3, 2, 8, 0, tzinfo=UTC)
     monkeypatch.setattr(custom, "utc_now", lambda: now)
@@ -494,7 +510,9 @@ def test_the_business_has_48_active_hours_to_answer(client, db, flag_on, sent, m
     assert _row(db, created["id"]).expires_at == now + timedelta(hours=48)
 
 
-@pytest.mark.parametrize("day", [date(2027, 1, 12), date(2027, 7, 13)], ids=["winter", "summer"])
+@pytest.mark.parametrize(
+    "day", [date(2027, 1, 12), date(2027, 7, 13)], ids=["winter", "summer"]
+)
 def test_the_request_is_stored_over_the_israel_day_span(day):
     start, end = custom._day_span(day)
     local = start.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
@@ -505,7 +523,9 @@ def test_the_request_is_stored_over_the_israel_day_span(day):
 # --- WhatsApp for a request (8/12/2026, Refs MEH-4423) -------------------------
 
 
-def test_a_request_reminder_uses_the_approved_waiting_template(client, db, flag_on, sent):
+def test_a_request_reminder_uses_the_approved_waiting_template(
+    client, db, flag_on, sent
+):
     shop = _shop(db)
     created = _send(client, shop, sent).json()
     order = _row(db, created["id"])
@@ -521,7 +541,9 @@ def test_a_request_first_message_has_its_own_template(client, db, flag_on, sent)
     shop = _shop(db)
     created = _send(client, shop, sent).json()
     order = _row(db, created["id"])
-    template, _subject, _body = outbox._business_text("new_order", order, datetime.now(UTC))
+    template, _subject, _body = outbox._business_text(
+        "new_order", order, datetime.now(UTC)
+    )
     assert isinstance(template, wt.ProductOrderCustomV1)
     assert template.guests == "30"
     assert template.fulfilment in ("איסוף", "משלוח")

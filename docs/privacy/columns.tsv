@@ -1295,6 +1295,7 @@ product_orders.channel	orders	the link a buyer's site order came through (QR, Wh
 product_orders.punch_gift_at	orders	an order from a business (when the punch card gift was handed over)
 product_orders.cancel_cutoff_hours	orders	until how many hours before the hand-over this order may be cancelled (MEH-4900)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
+product_orders.cancel_cutoff_hours	not-personal	the business's cancel window on the day of the order, in hours (MEH-4467)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.producer_id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.kind	business	where a business's catalog syncs from, with its consent (MEH-4422)

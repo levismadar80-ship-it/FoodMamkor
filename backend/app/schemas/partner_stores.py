@@ -13,11 +13,11 @@ Related:  backend/app/models/models.py (partner_stores column),
 History:  MEH-3977 (creation; review: letter check).
 """
 
-import re
 from typing import Any
 
 from app.limits import cap_list
 from app.services.sanitization import sanitize_text
+from app.schemas.identity_check import count_letters
 
 MAX_PARTNER_STORES = 10
 MAX_PARTNER_STORE_NAME = 60
@@ -54,8 +54,7 @@ NATIONWIDE_REQUIRES_DELIVERY_MESSAGE = (
     "סמנו «משלוחים», או בטלו את «משלוחים לכל הארץ»."
 )
 PARTNER_STORES_DETAIL = f"אפשר לרשום עד {MAX_PARTNER_STORES} חנויות"
-# MEH-555 pattern (letters counted after strip), at 2 not 3: «AM» is a store.
-_LETTER = re.compile(r"[א-תa-zA-Z]")
+# Two letters, not the three of other free text (MEH-555): «AM» is a store.
 PARTNER_STORE_LETTERS_DETAIL = "שם חנות צריך לכלול לפחות שתי אותיות"
 PARTNER_STORE_NAME_DETAIL = f"שם חנות צריך להיות באורך {MIN_PARTNER_STORE_NAME} עד {MAX_PARTNER_STORE_NAME} תווים"
 
@@ -78,7 +77,7 @@ def normalize_partner_stores(value: Any) -> Any:
             continue
         if not MIN_PARTNER_STORE_NAME <= len(name) <= MAX_PARTNER_STORE_NAME:
             raise ValueError(PARTNER_STORE_NAME_DETAIL)
-        if len(_LETTER.findall(name)) < MIN_PARTNER_STORE_NAME:
+        if count_letters(name) < MIN_PARTNER_STORE_NAME:
             raise ValueError(PARTNER_STORE_LETTERS_DETAIL)
         key = name.casefold()
         if key in seen:

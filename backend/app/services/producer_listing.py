@@ -71,7 +71,7 @@ from app.services.list_changes import apply_time_window
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
-from app.utils.hebrew_search import layout_alternative, token_patterns
+from app.utils.hebrew_search import layout_alternative, sign_spellings, token_patterns
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 logger = structlog.get_logger(__name__)
@@ -1054,10 +1054,18 @@ def _apply_search_filter(
     if lead is not None:
         q = q.order_by(False).order_by(
             *lead,
-            (func.lower(Producer.name) == clean.lower()).desc(),
-            Producer.name.ilike(f"{escape_like(clean)}%", escape=LIKE_ESCAPE).desc(),
+            func.lower(Producer.name)
+            .in_([spelling.lower() for spelling in sign_spellings(clean)])
+            .desc(),
+            or_(
+                *(
+                    Producer.name.ilike(f"{escape_like(s)}%", escape=LIKE_ESCAPE)
+                    for s in sign_spellings(clean)
+                )
+            ).desc(),
             Producer.avg_rating.desc(),
             Producer.created_at.desc(),
+            Producer.id,  # equal rows keep their page (Refs MEH-4467)
         )
 
     return q, count_q

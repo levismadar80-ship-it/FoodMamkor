@@ -235,11 +235,11 @@ def create_custom_request(
         idempotency_key=key,
         items=[],
         source="site",
+        cancel_cutoff_hours=row.cancel_cutoff_hours,
         is_custom=True,
         guests=body.guests,
         inspiration_image_url=image_url,
         buyer_locale=buyer_locale,
-        cancel_cutoff_hours=row.cancel_cutoff_hours,
     )
     db.add(order)
     try:

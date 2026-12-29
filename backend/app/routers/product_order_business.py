@@ -183,7 +183,7 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         else ProductOrder.created_at.asc()
     )
     orders = (
-        query.order_by(slot, made)
+        query.order_by(slot, made, ProductOrder.id)
         # MEH-4518: the lines and their products in two reads for the page,
         # not one per order and one per product (each line names its photo).
         .options(

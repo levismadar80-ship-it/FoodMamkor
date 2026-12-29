@@ -193,7 +193,9 @@ def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     )
     total = query.count()
     rows = (
-        query.order_by(Product.position.asc().nullslast(), Product.name.asc())
+        query.order_by(
+            Product.position.asc().nullslast(), Product.name.asc(), Product.id
+        )
         .offset(offset)
         .limit(limit)
         .all()

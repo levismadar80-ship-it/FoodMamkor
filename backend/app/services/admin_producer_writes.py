@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import get_producer_or_404
+from app.api_errors import api_error_detail
 from app.models import Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.producer import PageDetailsMixin
@@ -31,10 +31,12 @@ from app.schemas.schemas import (
     ProducerAdminOut,
     ProducerAdminUpdate,
 )
-from app.services import indexnow  # MEH-2852
-from app.services import product_lead_days  # MEH-4145
-from app.services import product_order_shipping  # Refs MEH-4467
-from app.services import retired_slugs  # MEH-2528
+from app.services import (
+    indexnow,  # MEH-2852
+    product_lead_days,  # MEH-4145
+    product_order_shipping,  # Refs MEH-4467
+    retired_slugs,  # MEH-2528
+)
 from app.services.city_centroid import follow_town
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
@@ -54,6 +56,7 @@ from app.services.phone_reverify import reset_verification_if_phone_changed  # g
 from app.services.producer_approval import (
     _ensure_unique_slug,
     _guard_supplied_slug,
+    assert_still_says_how,
     commit_still_saying_how,
     live_and_says_how,
 )
@@ -68,6 +71,7 @@ from app.services.producer_queries import (
     attach_badge_fields,
     create_market_stand_locations,  # MEH-4423
     create_primary_branch_location,
+    get_producer_or_404,
     market_stand_centroids,  # MEH-4423
     move_primary_branch_town,
     pin_unpinned_primary,
@@ -79,7 +83,6 @@ from app.services.submission_gate import declares_receiving  # MEH-4467
 from app.slug_utils import latin_slug  # MEH-3336
 from app.slug_utils import slugify as _slugify
 from app.utils.clock import israel_now
-from app.api_errors import api_error_detail
 
 
 def _apply_categories(db: Session, producer: Producer, category_ids: list[int]) -> None:
@@ -213,10 +216,17 @@ _CREATE_NO_RECEIVING = api_error_detail(
 
 
 def admin_create_producer_row(
-    db: Session, data: ProducerAdminCreate, background_tasks: BackgroundTasks
+    db: Session,
+    data: ProducerAdminCreate,
+    background_tasks: BackgroundTasks,
+    *,
+    dry_run: bool = False,
 ) -> Producer:
     """Admin-created producers are auto-approved — unless `as_draft`, which
-    prepares an ownerless draft for the owner-claim link (MEH-2322)."""
+    prepares an ownerless draft for the owner-claim link (MEH-2322).
+
+    `dry_run`: every check and the row as it would be saved, flushed and not
+    committed; the caller rolls back (services/mcp_confirm_token.py)."""
     # MEH-3336: the suggestion is Latin (Instagram handle, else the name
     # transliterated); a typed slug must be Latin too (_guard_supplied_slug).
     if data.slug:
@@ -342,6 +352,9 @@ def admin_create_producer_row(
         if not declares_receiving(producer):
             raise HTTPException(status_code=422, detail=_CREATE_NO_RECEIVING)
 
+    if dry_run:
+        db.flush()
+        return producer
     db.commit()
     db.refresh(producer)
     # MEH-2852: an admin-created business is live at once (a draft is not).
@@ -382,6 +395,8 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     producer_id: UUID,
     data: ProducerAdminUpdate,
     background_tasks: BackgroundTasks,
+    *,
+    dry_run: bool = False,  # as in admin_create_producer_row
 ) -> Producer:
     producer = get_producer_or_404(db, producer_id)
     data = merge_business_edit(db, producer, data, ProducerAdminOut)  # MEH-3625
@@ -503,6 +518,9 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     spots = pickup_spots(db, producer.id)  # MEH-4467
     _mirror_place(db, producer, payload, town_before, point_before)
     db.flush()  # the mirror may have added the row
+    if dry_run:  # before anyone is told of anything
+        assert_still_says_how(db, producer, says_how)
+        return producer
     # A moved pin alone also writes the admin's address over the owner's
     # (upsert_primary_branch_location): that is no news about the place.
     if {"address", "city"} & payload.keys():

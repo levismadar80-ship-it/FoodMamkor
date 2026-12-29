@@ -961,6 +961,38 @@ def test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after(
     assert again.status_code == 409
 
 
+@pytest.mark.parametrize(
+    "at_order,today,can",
+    [
+        (2, 48, True),  # more notice asked for later does not shorten hers
+        (48, 2, True),  # less notice asked for later is hers too
+        (48, 48, False),
+        (None, 48, False),  # an order from before the column
+    ],
+)
+def test_the_cancel_window_of_an_order_does_not_shrink(
+    client, db, flag_on, sent, at_order, today, can
+):
+    """MEH-4467: the cutoff was read from the settings on every look."""
+    shop = Shop(db, cancel_cutoff_hours=at_order or 0)
+    ref = {"token": send(client, shop, sent).json()["status_token"]}
+    start = utc_now() + timedelta(hours=30)
+    db.query(ProductOrder).update(
+        {
+            "status": "confirmed",
+            "slot_start": start,
+            "slot_end": start + timedelta(hours=1),
+            **({} if at_order else {"cancel_cutoff_hours": None}),
+        }
+    )
+    db.query(ProducerOrderSettings).update({"cancel_cutoff_hours": today})
+    db.commit()
+    seen = client.post("/product-orders/status", json=ref).json()
+    assert (seen["can_cancel"], seen["cancel_until"] is not None) == (can, can)
+    res = client.post("/product-orders/status/cancel", json=ref)
+    assert res.status_code == (200 if can else 409)
+
+
 def test_a_pending_order_is_cancelled_even_an_hour_before_the_slot(
     client, db, flag_on, sent
 ):

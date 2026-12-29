@@ -21,7 +21,6 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_order_buy import (
-    _LETTER,
     TOO_MANY_LINES_DETAIL,
     OrderCreateIn,
     OrderLineIn,
@@ -29,6 +28,7 @@ from app.schemas.product_order_buy import (
     _clean,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.schemas.identity_check import count_letters
 
 FREE_NAME_MIN = 2
 FREE_NAME_MAX = 80
@@ -50,7 +50,7 @@ class FreeLineIn(BaseModel):
     @classmethod
     def _real_name(cls, value: str) -> str:
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < FREE_NAME_MIN:
+        if count_letters(cleaned) < FREE_NAME_MIN:
             raise ValueError(FREE_NAME_DETAIL)
         return cleaned
 

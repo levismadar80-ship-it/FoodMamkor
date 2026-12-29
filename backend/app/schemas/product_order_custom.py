@@ -22,10 +22,10 @@ from app.schemas.product_order_buy import (
     ORDER_NOTE_MAX,
     Fulfilment,
     _clean,
-    _LETTER,
     _MIN_NAME_LETTERS,
     _MIN_NOTE_LETTERS,
 )
+from app.schemas.identity_check import count_letters
 from app.services.sanitization import person_name
 
 REQUEST_TEXT_DETAIL = "צריך לכתוב מה תרצו שנכין"
@@ -62,15 +62,15 @@ class CustomRequestIn(BaseModel):
     def _real_text(cls, value: str) -> str:
         # MEH-555: free text an owner reads needs at least three letters.
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NOTE_LETTERS:
+        if count_letters(cleaned) < _MIN_NOTE_LETTERS:
             raise ValueError(REQUEST_TEXT_DETAIL)
         return cleaned
 
     @field_validator("customer_name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = person_name(value)  # MEH-4900
-        if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
+        cleaned = person_name(_clean(value) or "")  # MEH-4900
+        if count_letters(cleaned) < _MIN_NAME_LETTERS:
             raise ValueError(NAME_DETAIL)
         return cleaned
 

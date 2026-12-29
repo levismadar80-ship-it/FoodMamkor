@@ -268,18 +268,21 @@ def create_offer_for(
     current_user: User,
     body: RescueOfferCreate,
     background_tasks: BackgroundTasks,
+    *,
+    dry_run: bool = False,
 ) -> RescueOffer:
     """The create route's work after its gates, shared with the owner MCP tool
     (services/mcp_owner_rescue.py): image ownership, the AI check of an item's
     text, the insert and the new-bag alert. The caller runs the flag and
-    capability gates first."""
+    capability gates first. `dry_run`: every check but the AI one, no commit;
+    the caller rolls back (services/mcp_confirm_token.py)."""
     # MEH-4421: an item's photo must be the caller's own upload (MEH-3247),
     # as on every route that stores an image.
     assert_own_new_images(current_user, body.item_image_url)
     # MEH-4421 · MEH-4242: an item's name and description print on public
     # pages, so they get the AI check of every other public text, before
     # anything is written. A bag sends neither, so it costs no AI call.
-    if body.item_name or body.item_description:
+    if not dry_run and (body.item_name or body.item_description):
         owner = db.get(Producer, current_user.producer_id)
         approved_edit_moderation.check_item(
             background_tasks,
@@ -295,7 +298,10 @@ def create_offer_for(
         body=body,
         today=israel_today(),
         in_pilot=city_in_pilot,
+        dry_run=dry_run,
     )
+    if dry_run:
+        return offer
     # MEH-3537: what gets queued lives in services/rescue_notify.py.
     queue_new_rescue_alert(
         background_tasks, db, producer, offer, RescueClock(israel_today(), utc_now())
