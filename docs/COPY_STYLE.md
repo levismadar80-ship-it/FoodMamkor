@@ -319,6 +319,13 @@ For each line of explanation, the first answer that fits decides:
 
 An explanation longer than 14 words is almost always number 4.
 
+**A window is counted whole too** (Sapir 27/12/2026, on the order sheet: «למה
+כתוב כאן כל כך הרבה מלל»). Every line there was short, and each feature had added
+its own. `frontend/__tests__/helpers/window-words.js` fails any test that leaves
+a window (`role=dialog`) open with more than 50 explaining words; the two windows
+over it are listed there, and the list only shrinks. Before adding a line to a
+window, look at the whole window and take one out.
+
 On a customer screen, before a «?»: cut what the button beside it already does,
 what happens anyway, and a second reason. «אפשר לכתוב ביקורת עד 90 יום אחרי
 הפנייה לבית העסק. אם עוד לא פניתם או שעבר יותר זמן, צרו קשר באחד מכפתורי הקשר

@@ -613,6 +613,22 @@ class TestExperienceDetail:
         resp = client.get(f"/experiences/{ex.id}")
         assert resp.status_code == 404
 
+    def test_stranger_gets_no_word_of_the_review(self, client, db):
+        """MEH-4467: what the reviewer wrote is for the owner and the admin."""
+        host = _make_host(db)
+        words = {
+            "admin_feedback": "כתובת חסרה",
+            "moderation_reason": "תיאור לא ברור",
+            "rejection_reason": "לא מתאים",
+        }
+        ex = _make_experience(db, host, status="approved", **words)
+        url = f"/experiences/{ex.id}"
+        own = client.get(url, headers=auth_header(host)).json()
+        assert {key: own[key] for key in words} == words
+        body = client.get(url).json()
+        assert {key: body[key] for key in words} == dict.fromkeys(words)
+        assert body["moderation_suggestion"] is None
+
     def test_owner_can_see_own_pending(self, client, db):
         host = make_user(db)
         ex = _make_experience(db, host, status="pending")
@@ -708,10 +724,15 @@ class TestPublicVisibilityRequiresApprovedBusiness:
     def test_owner_still_sees_her_own_while_business_pending(self, client, db):
         """The gate must not hide the host's work from the host."""
         host = _make_host(db, producer_status="pending")
+        host.producer.phone = "0501234567"
+        db.commit()
         ex = _make_experience(db, host, status="approved")
         resp = client.get(f"/experiences/{ex.id}", headers=auth_header(host))
         assert resp.status_code == 200
         assert resp.json()["id"] == str(ex.id)
+        # MEH-4316: her preview needs the phone behind the button, and no link.
+        assert resp.json()["host"]["producer_phone"] == "0501234567"
+        assert not resp.json()["host"].get("producer_id")
 
     def test_admin_still_sees_it_while_business_pending(self, client, db):
         host = _make_host(db, producer_status="pending")

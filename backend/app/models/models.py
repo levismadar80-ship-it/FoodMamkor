@@ -37,7 +37,8 @@ from sqlalchemy.schema import SchemaItem
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
-from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime, false_flag
+from app.models.utc_datetime import CreatedAt, SiteLanguage, UpdatedAt, UtcDateTime
+from app.models.utc_datetime import false_flag
 from app.services.category_slug import _column_default as _category_slug_default
 
 from app.data.cities import canonical_city
@@ -265,8 +266,8 @@ class Producer(ProducerNotificationColumns, Base):
     # the card stays in its compact variant. owner_bio caps at 300 chars at
     # the app layer (schemas.ProducerUpdate sanitize validator), mirroring
     # short_description (Text column + app cap, no DB CHECK). owner_photo_url
-    # is written by POST /upload/owner-photo (Cloudinary, mehamakor/owner,
-    # fixed public_id + overwrite — MEH-375 zero-orphan pattern). Paired
+    # is written by POST /upload/owner-photo (R2, people/owners/, MEH-4839;
+    # the one before is deleted). Paired
     # migration: f7d2a9c4b1e8.
     owner_bio = Column(Text, nullable=True)
     owner_photo_url = Column(String(500), nullable=True)
@@ -752,7 +753,7 @@ class Producer(ProducerNotificationColumns, Base):
     # column plus `owner_invite_created_by` IS the audit trail.
     owner_invite_consent_note = Column(Text, nullable=True)
     # MEH-3377: an optional screenshot of that written consent (the WhatsApp
-    # «כן»), attached on «פרסום בהסכמה». A Cloudinary URL. Admin-only: it shows
+    # «כן»), attached on «פרסום בהסכמה». An R2 URL (MEH-4839). Admin-only: it shows
     # a private person's chat, so it is on ProducerAdminOut and no other shape.
     consent_screenshot_url = Column(String(500), nullable=True)
     # `use_alter` + an explicit name, exactly as `top_product_id` above does,
@@ -867,7 +868,7 @@ class Producer(ProducerNotificationColumns, Base):
         back_populates="producer",
         cascade="all, delete-orphan",
         foreign_keys="Product.producer_id",
-        primaryjoin="and_(Producer.id == Product.producer_id, Product.is_draft.is_(False), Product.hidden_by_admin_at.is_(None))",
+        primaryjoin=lambda: Product.public_of(Producer),
         order_by="[Product.position.is_(None), Product.position]",
     )
     delivery_areas = relationship(
@@ -965,10 +966,8 @@ class Producer(ProducerNotificationColumns, Base):
             # BOTH ends of the window, not just the far one. Omitting the
             # starts_at half served a scheduled offer as live from the moment it
             # was created — measured: starts_at 2026-09-01 returned on
-            # 2026-08-02. The dashboard does not expose starts_at yet, so it was
-            # unreachable through the UI, but the API accepts it and the
-            # revision docstring already promised "a future date is a scheduled
-            # offer". The code contradicted its own documentation.
+            # 2026-08-02. Nothing writes starts_at since MEH-4856 (no screen ever
+            # sent it); the check stays for a row that still holds one.
             started = offer.starts_at is None or offer.starts_at <= today
             if offer.is_active and started and offer.expires_at >= today:
                 return offer
@@ -1099,7 +1098,7 @@ class Producer(ProducerNotificationColumns, Base):
     )
 
 
-class User(UpdatedAt, Base):
+class User(SiteLanguage, UpdatedAt, Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

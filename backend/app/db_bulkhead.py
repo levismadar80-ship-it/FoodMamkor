@@ -58,6 +58,9 @@ log = logging.getLogger(__name__)
 WAIT_SECONDS = 10.0
 RETRY_AFTER_SECONDS = 2
 BUSY_DETAIL = "האתר עמוס כרגע. נסו שוב בעוד רגע."
+# An MCP call cut at its deadline was already running, and its thread goes on:
+# the change may be saved. «Busy, try again» made the app do it twice.
+CUT_OFF_DETAIL = "הפעולה ארכה יותר מדי. ייתכן שהשינוי נשמר: בדקו לפני שמנסים שוב."
 
 # Connections reserved for users outside the gate (module docstring).
 POOL_HEADROOM = 2
@@ -122,6 +125,8 @@ _BYPASS_PATHS = frozenset({"/health", "/health/liveness"})
 #   customer token lookup (run_in_threadpool) can outlive it, bounded by
 #   STATEMENT_TIMEOUT_MS and capped at MCP_MAX_IN_FLIGHT at a time.
 # DO NOT drop either to "fix" an MCP timeout: find why the call hangs.
+# The public directory only reads, so there a cut-off call may simply run again.
+_READ_ONLY_MCP = ("/mcp", "/mcp/")
 MCP_PATH = "/mcp"  # and every route under it: /mcp/owner, /mcp/customer, any new one
 MCP_MAX_IN_FLIGHT = 3
 MCP_WAIT_SECONDS = 3.0
@@ -355,7 +360,10 @@ class DbBulkheadMiddleware:
                 scope["path"],
             )
             if not started:  # a half-sent response can only be cut off
-                await _send_busy(send, close=True)
+                if scope["path"] in _READ_ONLY_MCP:
+                    await _send_busy(send)
+                else:
+                    await _send_error(send, 503, CUT_OFF_DETAIL)
 
 
 class _BodyTooLarge(Exception):

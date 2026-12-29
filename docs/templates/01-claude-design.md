@@ -63,7 +63,7 @@ LOCKED — do not deviate without explicit approval:
 
 Colors:
 - primary: #2e6853 (deep green)
-- background: #F5F0E8 (warm cream — NOT default Opus cream)
+- background: #FBF8F2 (warm cream — NOT default Opus cream)
 - accent gold: #896714
 - text dark: #1C1A17
 - text muted: #6b6b6b
@@ -239,7 +239,7 @@ NOT in scope: backend changes, new endpoints.
 </task>
 
 <brand_lock>
-[as above — primary #2e6853, bg #F5F0E8, etc.]
+[as above — primary #2e6853, bg #FBF8F2, etc.]
 </brand_lock>
 
 <page_must_include>

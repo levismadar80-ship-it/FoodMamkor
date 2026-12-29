@@ -2,7 +2,8 @@
  * MEH-4232 — what a pickup host and a driver see behind the link.
  *
  * Matrix: 0 / 1 / many orders; host vs driver; a dead link; a failed read
- * (first load, and a refresh that keeps the list on screen).
+ * (first load, and a refresh that keeps the list on screen); the list reads
+ * itself again every minute and on return to the tab (MEH-4467).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -64,10 +65,18 @@ describe("HandoverListClient", () => {
     expect(api.post).toHaveBeenCalledWith("/product-orders/handover-list", { token: TOKEN }, { _noAuth: true });
   });
 
+  it("a driver with a gift: the recipient's landline, and nothing to collect", async () => {
+    vi.mocked(api.post).mockResolvedValue(list({ fulfilment: "delivery", orders: [drop({ is_gift: true, collect_agorot: null, customer_phone: "97248123456" })] }));
+    show();
+    expect(await screen.findByTestId("handover-gift")).toHaveTextContent("מתנה · לא לגבות במסירה");
+    expect(screen.queryByTestId("handover-paid")).toBeNull();
+    expect(screen.getByTestId("handover-call")).toHaveTextContent("04-812-3456");
+  });
+
   it("a driver: phone, address and navigation, in driving order; a paid order says so", async () => {
     vi.mocked(api.post).mockResolvedValue(list({
       fulfilment: "delivery", place_label: "אזור צפון",
-      orders: [drop({ customer_name: "תמר", delivery_city: "עכו" }), drop({ collect_agorot: null })],
+      orders: [drop({ customer_name: "תמר", delivery_city: "עכו" }), drop({ collect_agorot: null, pickup_code: "4821" })],
     }));
     show();
     const rows = await screen.findAllByTestId("handover-row");
@@ -76,7 +85,10 @@ describe("HandoverListClient", () => {
     expect(screen.getAllByTestId("handover-call")[0]).toHaveAttribute("href", "tel:+972504444444");
     expect(screen.getAllByTestId("handover-collect")).toHaveLength(1);
     expect(rows[0]).toHaveTextContent("שולם, אין מה לגבות");
-    expect(screen.queryByTestId("handover-code")).toBeNull();
+    // Sapir 27/12: the driver sees the code the buyer was told to say; an
+    // order the business typed in has none.
+    expect(screen.getAllByTestId("handover-code")).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("4821");
     expect(screen.getByTestId("handover-count")).toHaveTextContent("שתי הזמנות ברשימה");
   });
 
@@ -86,6 +98,15 @@ describe("HandoverListClient", () => {
     expect(await screen.findByTestId("handover-empty")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("handover-refresh"));
     expect(await screen.findByTestId("handover-row")).toBeInTheDocument();
+  });
+
+  it("a refusal that passes keeps the driver's list", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce(list()).mockRejectedValueOnce({ response: { status: 403 } });
+    show();
+    fireEvent.click(await screen.findByTestId("handover-refresh"));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("handover-list")).toBeInTheDocument();
+    expect(screen.queryByTestId("handover-dead")).toBeNull();
   });
 
   it("a dead link says to ask for a new one", async () => {
@@ -145,5 +166,47 @@ describe("HandoverListClient", () => {
     fireEvent.click(screen.getByTestId("handover-retry"));
     expect(await screen.findByTestId("handover-row")).toBeInTheDocument();
     expect(screen.queryByTestId("handover-failed")).toBeNull();
+  });
+
+  describe("reads itself again while it is open", () => {
+    const seen = (value) => Object.defineProperty(document, "visibilityState", { configurable: true, value });
+    const minute = () => act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+    afterEach(() => { vi.useRealTimers(); delete document.visibilityState; });
+
+    it("an order that joined shows with no tap; a failed check keeps the list, and the next one clears the message", async () => {
+      vi.mocked(api.post).mockResolvedValueOnce(list()).mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue(list({ orders: [order(), order({ customer_name: "נועם" })] }));
+      show();
+      await screen.findByTestId("handover-row");
+      await minute();
+      expect(screen.getByTestId("handover-failed")).toBeInTheDocument();
+      expect(screen.getAllByTestId("handover-row")).toHaveLength(1);
+      await minute();
+      expect(screen.getAllByTestId("handover-row")).toHaveLength(2);
+      expect(screen.queryByTestId("handover-failed")).toBeNull();
+    });
+
+    it("asks nothing while the tab is hidden, and once on return", async () => {
+      vi.mocked(api.post).mockResolvedValue(list());
+      show();
+      await screen.findByTestId("handover-row");
+      seen("hidden");
+      await minute();
+      expect(api.post).toHaveBeenCalledTimes(1);
+      seen("visible");
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(api.post).toHaveBeenCalledTimes(2);
+    });
+
+    it("a link that stopped takes the list off and ends the checks", async () => {
+      vi.mocked(api.post).mockResolvedValueOnce(list()).mockRejectedValue({ response: { status: 404 } });
+      show();
+      await screen.findByTestId("handover-row");
+      await minute();
+      expect(screen.getByTestId("handover-dead")).toBeInTheDocument();
+      await minute();
+      expect(api.post).toHaveBeenCalledTimes(2);
+    });
   });
 });

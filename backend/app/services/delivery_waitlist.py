@@ -5,6 +5,10 @@ Purpose:  The one owner of the waitlist's two writes — adding an entry
           (POST /producers/{id}/delivery-waitlist, routers/producers.py) and
           the once-only email fan-out when a business adds a city to its
           delivery areas (PUT /producers/me → BackgroundTasks → notify_cities).
+          MEH-4467: notify_reached is the daily catch-up for every other way a
+          city is reached (the page came back to the site, an admin's edit,
+          nationwide delivery turned on); run_delivery_waitlist_catchup
+          runs it at 10:20 Israel, never on Shabbat or a festival.
 Touches:  delivery_waitlist rows; services.email.send_email (Resend, fail-open).
 Does NOT: decide whether a business is live (that is `is_business()` from
           producer_listing, composed here exactly as the favorite alerts do —
@@ -33,12 +37,27 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.data.cities import city_key, city_variants, town_key
+from app.data.site_languages import DEFAULT_LANGUAGE
 from app.database import end_transaction
+from app.market import MARKET
 from app.models import DeliveryWaitlistEntry, Producer, User
 from app.rate_limit import within_mailbox_budget
+from app.sentry import capture_background_exception
+from app.services.email_branding import MUTED
 from app.services.email import send_email
-from app.services.email_layout import MAX_LABEL, MUTED, frame, greeting_html
-from app.services.registration_emails import _button
+from app.services.buyer_language import (
+    CustomerEmail,
+    booking_words,
+    buyer_locale,
+    email_language,
+    language_frame,
+    language_site_url,
+    words_in,
+)
+from app.services.email_layout import MAX_LABEL
+from app.services.registration_emails import _button, customer_shell
+from app.services.listing_delivery_filters import _delivery_city_condition
+from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.services.producer_listing import is_business
 from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
@@ -164,8 +183,14 @@ def find_entry(
     )
 
 
-def add_entry(
-    db: Session, producer: Producer, *, email: str, city: str, user: User | None
+def add_entry(  # noqa: PLR0913 — what the visitor sent, by name
+    db: Session,
+    producer: Producer,
+    *,
+    email: str,
+    city: str,
+    user: User | None,
+    locale: str | None = None,
 ) -> DeliveryWaitlistEntry:
     """Add (not commit) one waitlist row. The caller checks for the duplicate
     first (find_entry) so it can answer 200/exists instead of 201 — the UNIQUE
@@ -182,6 +207,7 @@ def add_entry(
         city_key=town_key(city),
         email=canonical_email(email),
         user_id=user.id if user is not None else None,
+        buyer_locale=locale,
     )
     db.add(entry)
     if user is not None and not (user.city or "").strip():
@@ -189,46 +215,51 @@ def add_entry(
     return entry
 
 
-def _producer_url(producer_id: UUID) -> str:
+def _producer_url(producer_id: UUID, locale: str) -> str:
     # The UUID route, not the slug: it always resolves (retired slugs, renames).
-    return f"{settings.frontend_url}/producer/{producer_id}"
+    return f"{language_site_url(locale)}/producer/{producer_id}"
 
 
-def _unsubscribe_url(entry_id: UUID) -> str:
+def _unsubscribe_url(entry_id: UUID, locale: str) -> str:
     return (
-        f"{settings.frontend_url}/delivery-waitlist/unsubscribe"
+        f"{language_site_url(locale)}/delivery-waitlist/unsubscribe"
         f"?token={create_unsubscribe_token(entry_id)}"
     )
 
 
 def _email_copy(
-    producer_name: str, city: str, producer_id: UUID, entry_id: UUID
+    producer_name: str,
+    city: str,
+    producer_id: UUID,
+    entry_id: UUID,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> tuple[str, str, str]:
     """Subject, text and HTML."""
     # Copy approved by Sapir 30/10 («מאשרת הכל», thread «בירור הודעה כשקבוצת
     # רכש לא מגיעה לעיר»). {city} is the VISITOR's spelling — it is her city.
     # MEH-3594: no «צוות מהמקור» line here. The unsubscribe line follows it,
     # so text_to_html could not drop it, and the frame footer signed it again.
-    subject = f"המשלוחים של {producer_name} מגיעים עכשיו גם ל{city}"
+    words = booking_words(locale)
+    facts = {"business": producer_name, "city": words_in(locale).town(city)}
+    subject = words.DELIVERY_OPENED_SUBJECT.format(**facts)
     # MEH-4467: the button says where it goes, and the opt-out is a quiet link
     # under it, apart from the closing line.
-    news = f"ביקשתם שנעדכן כשהמשלוחים של {producer_name} יגיעו ל{city}, וזה קרה. עכשיו אפשר להזמין."
-    order = f"להזמנה מ{producer_name}"
-    order = order if len(order) <= MAX_LABEL else "להזמנה"
-    opt_out = "להסרה מהעדכונים"
-    about = "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
-    page, off = _producer_url(producer_id), _unsubscribe_url(entry_id)
-    body = f"שלום,\n\n{news}\n\n{order}: {page}\n\n{opt_out}: {off}\n\n{about}"
+    news = words.DELIVERY_OPENED.format(**facts)
+    order = words.ORDER_FROM.format(**facts)
+    order = order if len(order) <= MAX_LABEL else words.ORDER
+    opt_out, about = words.STOP_UPDATES, words.ABOUT_MEHAMAKOR
+    page, off = _producer_url(producer_id, locale), _unsubscribe_url(entry_id, locale)
+    body = (
+        f"{words.GREETING}\n\n{news}\n\n{order}: {page}\n\n{opt_out}: {off}\n\n{about}"
+    )
     e = html_escape
     quiet = (
         f'<tr><td style="padding:6px 22px 24px;text-align:right;font-size:13px;color:{MUTED};line-height:1.7;">'
-        f'<a href="{e(off)}" style="color:{MUTED};text-decoration:underline;">{opt_out}</a>'
+        f'<a href="{e(off)}" style="color:{MUTED};text-decoration:underline;">{e(opt_out)}</a>'
         f'<div style="margin:14px 0 0;">{e(about)}</div></td></tr>'
     )
-    html = frame(
-        e(subject),
-        greeting_html("שלום,") + e(news),
-        _button(page, order, primary=True) + quiet,
+    html = customer_shell(
+        e(subject), e(news), _button(page, order) + quiet, lang=locale
     )
     return subject, body, html
 
@@ -247,6 +278,29 @@ def notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         end_transaction(db)
 
 
+def notify_reached(db: Session) -> int:
+    """MEH-4467: mail everyone still waiting whose business is on the site and
+    delivers to her town today. Returns how many (business, town) pairs were due.
+    notify_cities hears only of a town the owner adds to a live page."""
+    waiting = (
+        db.query(DeliveryWaitlistEntry.producer_id, DeliveryWaitlistEntry.city)
+        .join(Producer, Producer.id == DeliveryWaitlistEntry.producer_id)
+        .filter(DeliveryWaitlistEntry.notified_at.is_(None), is_business())
+        .distinct()
+        .all()
+    )
+    reached = [
+        (producer_id, city)
+        for producer_id, city in waiting
+        if db.query(Producer.id)
+        .filter(Producer.id == producer_id, _delivery_city_condition(city))
+        .first()
+    ]
+    for producer_id, city in reached:
+        _notify_cities(db, producer_id, [city])
+    return len(reached)
+
+
 def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     """Mail every not-yet-notified entry whose city_key is among `cities`.
 
@@ -259,9 +313,10 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     means "handed to the mailer once", not "delivered". There is no retry;
     a delivery failure is visible in Sentry, not in this table. The
     `except` below is defence for a mailer that one day raises; in that case
-    the row stays un-notified and the next add of the same city retries it.
+    the row stays un-notified and the daily catch-up retries it.
     Nothing is sent for a business that is not live (MEH-2513: every link
-    points at a page that is a 404 for the public).
+    points at a page that is a 404 for the public); notify_reached mails her
+    once the page is back.
     """
     keys = {k for c in cities for k in _stored_keys(c)}
     if not keys:
@@ -271,8 +326,8 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
     )
     if producer is None:
         return
-    entries = (
-        db.query(DeliveryWaitlistEntry)
+    waiting = (
+        db.query(DeliveryWaitlistEntry.id)
         .filter(
             DeliveryWaitlistEntry.producer_id == producer_id,
             DeliveryWaitlistEntry.city_key.in_(keys),
@@ -280,12 +335,28 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
         )
         .all()
     )
-    for entry in entries:
+    for (entry_id,) in waiting:
+        # MEH-4467: held until it is stamped, so the daily run and an owner's
+        # save at the same minute never mail one person twice.
+        entry = (
+            db.query(DeliveryWaitlistEntry)
+            .filter(
+                DeliveryWaitlistEntry.id == entry_id,
+                DeliveryWaitlistEntry.notified_at.is_(None),
+            )
+            .with_for_update(skip_locked=True)
+            .populate_existing()
+            .first()
+        )
+        if entry is None:
+            db.commit()
+            continue
         subject, body, html = _email_copy(
             producer.name,  # type: ignore[arg-type]
             entry.city,  # type: ignore[arg-type]
             producer.id,  # type: ignore[arg-type]
             entry.id,  # type: ignore[arg-type]
+            buyer_locale(entry),
         )
         try:
             # MEH-2952: is_business() above already drops a test row; the
@@ -302,34 +373,41 @@ def _notify_cities(db: Session, producer_id: UUID, cities: list[str]) -> None:
             logger.warning(
                 "delivery_waitlist: send failed for entry %s: %s", entry.id, exc
             )
+            db.commit()  # lets the row go, still un-notified
             continue
         entry.notified_at = utc_now()  # type: ignore[assignment]
         db.commit()
 
 
-def _host_confirm_url(entry_id: UUID) -> str:
-    return (
-        f"{settings.frontend_url}/delivery-waitlist/host-confirm"
-        f"?token={create_host_confirm_token(entry_id)}"
-    )
-
-
 def _host_confirm_copy(
-    producer_name: str, city: str, entry_id: UUID
+    producer_name: str, city: str, entry_id: UUID, locale: str = DEFAULT_LANGUAGE
 ) -> tuple[str, str]:
     # MEH-2673 — copy approved word for word by Sapir 05/11 («מאשרת», thread
     # «בדיקת פתרון לניהול נקודות איסוף לבתי עסק»). Neutral reader address
     # per ADR-037.
-    subject = f"נדרש אישור: נקודת מסירה של {producer_name} ב{city}"
-    body = (
-        "שלום,\n\n"
-        f"קיבלנו בקשה לארח נקודת מסירה של {producer_name} ב{city}. "
-        f"אם זה אתם, אשרו בלחיצה, והמייל שלכם יועבר ל{producer_name} "
-        f"כדי לתאם איתכם. אם לא ביקשתם, אפשר להתעלם מהמייל הזה.\n\n"
-        f"מאשרים, אפשר להעביר: {_host_confirm_url(entry_id)}\n\n"
-        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    words = booking_words(locale)
+    facts = {"business": producer_name, "city": words_in(locale).town(city)}
+    url = (
+        f"{language_site_url(locale)}/delivery-waitlist/host-confirm"
+        f"?token={create_host_confirm_token(entry_id)}"
     )
-    return subject, body
+    return (
+        words.HOST_POINT_SUBJECT.format(**facts),
+        words.HOST_POINT_BODY.format(**facts, url=url),
+    )
+
+
+def host_mail_args(
+    entry: DeliveryWaitlistEntry, producer: Producer
+) -> tuple[UUID, CustomerEmail, str, str]:
+    """What `send_host_confirmation` needs, read before the commit that expires
+    the row."""
+    return (
+        entry.id,  # type: ignore[return-value]
+        CustomerEmail(entry.email, entry.buyer_locale),
+        entry.city,
+        producer.name,
+    )
 
 
 def send_host_confirmation(
@@ -343,12 +421,20 @@ def send_host_confirmation(
     ticked the box. Until the link is clicked `wants_to_host` stays False, so
     an address typed by someone else never reaches the business. Runs as a
     BackgroundTask and reads nothing from the DB — the caller passes what the
-    copy needs. Fail-open like every mail (send_email never raises)."""
-    subject, body = _host_confirm_copy(producer_name, city, entry_id)
+    copy needs (`email` carries the reader's language). Fail-open like every
+    mail (send_email never raises)."""
+    subject, body = _host_confirm_copy(
+        producer_name, city, entry_id, email_language(email)
+    )
     # MEH-2952: `test_cause` — the business or the signed-in visitor is a
     # seeded test row.
     send_email(
-        email, subject, body, test_cause=test_cause, kind="delivery_host_confirm"
+        email,
+        subject,
+        body,
+        test_cause=test_cause,
+        kind="delivery_host_confirm",
+        **language_frame(email, subject, body),
     )
 
 
@@ -405,3 +491,49 @@ def claim_host_confirm_send(
         return "limit_reached"
     entry.host_confirm_sent_at = now  # type: ignore[assignment]
     return "send"
+
+
+# ---------- the daily catch-up (MEH-4467) ----------
+
+WAITLIST_CATCHUP_CRON = "20 10 * * *"
+WAITLIST_CATCHUP_TZ = MARKET.time_zone
+
+
+# REUSES: app/services/document_expiry_email.py — heartbeat + fresh session,
+# never raises into the scheduler thread.
+@heartbeat(
+    "delivery-waitlist-daily",
+    cron_monitor_config(WAITLIST_CATCHUP_CRON, timezone=WAITLIST_CATCHUP_TZ),
+)
+def run_delivery_waitlist_catchup() -> None:
+    from app.database import SessionLocal
+    from app.services.hebrew_calendar import is_rest_day
+    from app.utils.clock import israel_today
+
+    if is_rest_day(israel_today()):
+        return
+    db = SessionLocal()
+    try:
+        due = notify_reached(db)
+        logger.info("[DELIVERY-WAITLIST] run complete, %d due", due)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="delivery_waitlist_catchup")
+        logger.error("[DELIVERY-WAITLIST] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+def register_delivery_waitlist_catchup(scheduler: Any) -> None:
+    """MEH-4467: daily at 10:20 Israel."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    scheduler.add_job(
+        run_delivery_waitlist_catchup,
+        CronTrigger.from_crontab(WAITLIST_CATCHUP_CRON, timezone=WAITLIST_CATCHUP_TZ),
+        id="meh_4467_delivery_waitlist_daily",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3600,
+    )

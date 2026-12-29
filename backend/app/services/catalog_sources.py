@@ -23,7 +23,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 
 from app.services.catalog_ingest import EXTERNAL_ID_MAX, SourceItem
-from app.services.product_import import _name_key
+from app.services.product_import import _fold_spaces, _parse_price
 
 # ADR-044 §6: 5 MB, 10 s. The timeout is per network read; FETCH_DEADLINE_S
 # bounds the whole fetch, every redirect hop included.
@@ -37,6 +37,10 @@ MAX_ROW_ERRORS = 50
 MAX_REDIRECTS = 2
 # Far above MAX_PRODUCTS (100); a sheet longer than this is not a catalog.
 MAX_ROWS = 2000
+# MEH-4467: the ids kept from rows that were there but not read. Past this the
+# list is dropped and the sync marks nothing as gone for that run, so a huge
+# file cannot fill memory and an unread row still never reads as «gone».
+MAX_UNREAD_IDS = 4 * MAX_ROWS
 
 _SHEET_ID = re.compile(r"^/spreadsheets/d/([A-Za-z0-9_-]{20,100})(?:/|$)")
 _GID = re.compile(r"^\d{1,12}$")
@@ -143,7 +147,8 @@ def _read_capped(chunks, deadline: float) -> bytes:  # type: ignore[no-untyped-d
 
 
 # Header → field. Compared after strip + lowercase + dropping quote marks, so
-# «מק"ט», «מק״ט» and «מקט» are one header.
+# «מק"ט», «מק״ט» and «מקט» are one header; a currency and the brackets are
+# dropped too («מחיר (₪)»), any other word is kept («מחיר מבצע»). guard-ok: Israeli sheet headers
 _HEADERS = {
     "name": (
         "שם",
@@ -179,20 +184,26 @@ _NO = {
 }
 
 
+_CURRENCY = {"שח", "בשח", "שקלים", "בשקלים", "ils", "nis"}
+
+
 def _header_key(cell: str) -> str:
-    return re.sub(r"[\"'״׳]", "", (cell or "").strip().lower())
+    text = re.sub(r"[\"'״׳”“’]", "", (cell or "").lower())
+    signs = r"[()\[\]₪]"  # guard-ok: the shekel sign in an Israeli sheet header
+    words = re.sub(signs, " ", text).split()
+    return " ".join(w for w in words if w not in _CURRENCY)
 
 
 class _UnknownStock(Exception):
     pass
 
 
-def _stock_word(raw: str) -> bool | None:
-    """Empty → None (the ingest reads it as in stock). A word it does not
-    know is reported, never guessed."""
+def _stock_word(raw: str) -> bool:
+    """A cell of a stock column; an empty one is in stock, as the owner who
+    clears «לא» means. A word it does not know is reported, never guessed."""
     v = " ".join((raw or "").strip().lower().split())
     if not v:
-        return None
+        return True
     if v in _YES:
         return True
     if v in _NO:
@@ -219,6 +230,12 @@ class ParsedSource:
     # (1-based row number as the owner sees it in the sheet, reason code)
     row_errors: list[tuple[int, str]] = field(default_factory=list)
     row_errors_truncated: bool = False
+    # MEH-4467: source ids of rows that were there but not read (an id too
+    # long, rows past MAX_ROWS). The sync leaves their products as they
+    # are: a row it could not read is not a product that is gone.
+    unread_ids: set[str] = field(default_factory=set)
+    # More unread rows than MAX_UNREAD_IDS: nothing is marked gone this run.
+    unread_overflow: bool = False
 
     def report(self, row: int, reason: str) -> None:
         if len(self.row_errors) < MAX_ROW_ERRORS:
@@ -233,7 +250,8 @@ def _reader(raw: bytes):  # type: ignore[no-untyped-def]
         raise SourceError("bad_file", "binary content")
     # MEH-4891: the one that gives the most titles we know, then the most
     # columns. csv.Sniffer guesses with regular expressions that can take very
-    # long on some files.
+    # long on some files, and guesses «no doubled quotes» when its sample ends
+    # inside a quoted cell (MEH-4467); Excel and Google Sheets always double.
     start = text.lstrip()[:4096]
     rows = {d: _first_row(start, d) for d in ",;\t"}
     delimiter = max(rows, key=lambda d: (len(_known_titles(rows[d])), len(rows[d])))
@@ -262,36 +280,108 @@ def _columns(header: list[str]) -> dict[str, int]:
     return columns
 
 
-def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
-    """One data row → an item, or the reason code it was skipped."""
+def _row_cell(row: list[str], columns: dict[str, int], fld: str) -> str:
+    i = columns.get(fld)
+    return row[i].strip() if i is not None and i < len(row) else ""
+
+
+def _source_id_of_row(row: list[str], columns: dict[str, int]) -> str | None:
+    """The source id a row stands for, or None with no name."""
+    name = _row_cell(row, columns, "name")
+    if not name:
+        return None
+    # _fold_spaces, not the duplicate key: ids already stored must not change. A
+    # mark typed another way makes a new id, and the ingest re-keys it by name.
+    return _row_cell(row, columns, "external_id") or f"name:{_fold_spaces(name)}"
+
+
+def _row_item(
+    row: list[str], columns: dict[str, int]
+) -> SourceItem | str | tuple[SourceItem, str]:
+    """One data row → an item, the reason code it was skipped, or an item
+    kept with the reason one of its cells was not read."""
 
     def cell(fld: str) -> str:
-        i = columns.get(fld)
-        return row[i].strip() if i is not None and i < len(row) else ""
+        return _row_cell(row, columns, fld)
 
     name = cell("name")
-    if not name:
+    ext = _source_id_of_row(row, columns)
+    if ext is None:
         return "missing_name"
-    ext = cell("external_id") or f"name:{_name_key(name)}"
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
+    unread = None
     try:
-        in_stock = _stock_word(cell("in_stock"))
+        # No stock column: the file says nothing about stock (None).
+        in_stock = _stock_word(cell("in_stock")) if "in_stock" in columns else None
     except _UnknownStock:
-        return "unknown_stock"
-    return SourceItem(
+        # Skipping the row would hide the product (missing = out of stock).
+        # Kept, it says nothing about stock, and the owner is told.
+        in_stock, unread = None, "unknown_stock"
+    item = SourceItem(
         external_id=ext,
         name=name,
         price=cell("price") or None,
         unit=cell("unit") or None,
         in_stock=in_stock,
         description=cell("description") or None,
+        stock_unread=unread is not None,
     )
+    return (item, unread) if unread else item
+
+
+def _ids_of_row(row: list[str], columns: dict[str, int]) -> list[str]:
+    """Every id a row's product may be stored under: its SKU, and its name
+    (a SKU column added in this very sync, while the product still has its
+    name id). A row with a SKU and no name still names its SKU."""
+    sku = _row_cell(row, columns, "external_id")
+    name = _row_cell(row, columns, "name")
+    ids = ([sku] if sku else []) + ([f"name:{_fold_spaces(name)}"] if name else [])
+    return [i for i in ids if len(i) <= EXTERNAL_ID_MAX]
+
+
+def _keep(out: ParsedSource, row: list[str], columns: dict[str, int]) -> None:
+    """Remember a row that was there but not read, up to MAX_UNREAD_IDS."""
+    if out.unread_overflow:
+        return
+    ids = _ids_of_row(row, columns)
+    # MEH-4467: a row with neither a usable SKU nor a name could be any
+    # product, so this sync marks none of them gone (the valid rows still apply).
+    if not ids or len(out.unread_ids) + len(ids) > MAX_UNREAD_IDS:
+        out.unread_overflow = True
+        out.unread_ids = set()
+        return
+    out.unread_ids.update(ids)
+
+
+def _take_row(
+    out: ParsedSource, n: int, row: list[str], columns: dict[str, int], seen: set[str]
+) -> None:
+    """Read row `n` into `out`: an item, or a reported reason."""
+    got = _row_item(row, columns)
+    unread = None
+    if isinstance(got, tuple):
+        got, unread = got
+    if isinstance(got, SourceItem) and got.external_id in seen:
+        got = "duplicate"
+    if isinstance(got, str):
+        out.report(n, got)
+        if got != "duplicate":  # a duplicate's first row was read
+            _keep(out, row, columns)
+        return
+    seen.add(got.external_id)
+    out.items.append(got)
+    if unread:
+        out.report(n, unread)
+    # The row is kept (its stock still counts); only the price is not.
+    if got.price and _parse_price(got.price) is None:
+        out.report(n, "unknown_price")
 
 
 def parse_csv(raw: bytes) -> ParsedSource:
     """CSV with a header row → SourceItem per row. A bad row is reported and
-    skipped; a file with no name column is refused whole.
+    skipped, a row whose stock word is not known is reported and kept; a file
+    with no name column is refused whole.
 
     The item's source id is the SKU column when the row has one, otherwise
     the product name: most small businesses keep no SKU, and the name is what
@@ -306,20 +396,17 @@ def parse_csv(raw: bytes) -> ParsedSource:
         if header is None:
             raise SourceError("no_name_column", "empty file")
         columns = _columns(header)
+        too_many = False
         for n, row in enumerate(reader, start=2):
             if not any(c.strip() for c in row):
                 continue
             if len(out.items) >= MAX_ROWS:
-                out.report(n, "too_many_rows")
-                break
-            got = _row_item(row, columns)
-            if isinstance(got, SourceItem) and got.external_id in seen:
-                got = "duplicate"
-            if isinstance(got, str):
-                out.report(n, got)
+                if not too_many:
+                    out.report(n, "too_many_rows")
+                    too_many = True
+                _keep(out, row, columns)
                 continue
-            seen.add(got.external_id)
-            out.items.append(got)
+            _take_row(out, n, row, columns, seen)
     except csv.Error:
         raise SourceError("bad_file", "unreadable CSV")
     return out

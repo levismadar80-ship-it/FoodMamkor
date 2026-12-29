@@ -30,6 +30,7 @@ from app.api_errors import api_error_detail
 from app.models.models import Experience, Registration
 from app.services.date_rules import has_started
 from app.services.email_dates import day_time_he
+from app.services.registrations import registered_counts
 from app.utils.clock import israel_today
 
 # MEH-3022: nothing grows without bound. Twelve upcoming dates covers three
@@ -163,6 +164,70 @@ def taken(db: Session, ex: Experience) -> dict[Key, int]:
     return {(d, t): int(n) for d, t, n in rows}
 
 
+def fullest_date(
+    db: Session,
+    ex: Experience,
+    payload: dict[str, Any],
+    sessions: list[dict[str, Any]] | None,
+) -> int | None:
+    """The places taken, once `payload` is saved, on the fullest date still
+    ahead: its sign-ups on the site and the owner's off-site number
+    (MEH-4467). None: no date is ahead."""
+    ahead = _upcoming(payload.get("is_recurring", ex.is_recurring), sessions)
+    if not ahead:
+        return None
+    signed = taken(db, ex)
+    if not has_sessions(ex) and ex.event_date and ex.event_date >= israel_today():
+        # The edit opens the dates, so adopt_undated moves both numbers to one.
+        own = _own_date(
+            payload.get("event_date", ex.event_date),
+            payload.get("event_time", ex.event_time),
+            ahead,
+        )
+        wide = int(payload.get("participants_count", ex.participants_count) or 0)
+        for s in ahead:
+            if _key(s) == own:
+                signed[own] = signed.get(own, 0) + _undated(db, ex)
+                s["participants_count"] = s["participants_count"] or wide
+    return max(int(s["participants_count"]) + signed.get(_key(s), 0) for s in ahead)
+
+
+def _undated(db: Session, ex: Experience) -> int:
+    return int(
+        db.query(func.coalesce(func.sum(Registration.party_size), 0))
+        .filter(
+            Registration.experience_id == ex.id,
+            Registration.status == "registered",
+            Registration.session_date.is_(None),
+        )
+        .scalar()
+    )
+
+
+def trim_outside_to_cap(db: Session, ex: Experience) -> None:
+    """MEH-4467: the owner's off-site number, never more than the places the
+    site's own sign-ups left, as on an event (event_writes): a number stored
+    above them would swallow the next freed place. Per date when there are."""
+    if ex.max_participants is None:
+        return
+    cap = int(ex.max_participants)
+    db.flush()  # the dates adopt_undated has just given
+    if not has_sessions(ex):
+        on_site = registered_counts(db, experience_ids=[ex.id]).get(ex.id, 0)  # type: ignore[call-overload,list-item]
+        outside: Any = ex.participants_count or 0
+        left: Any = max(0, cap - on_site)
+        ex.participants_count = min(outside, left)
+        return
+    signed = taken(db, ex)
+    out = [_stored(s) for s in ex.sessions or []]  # type: ignore[union-attr]
+    for s in out:
+        if not _started(_key(s)):
+            room = max(0, cap - signed.get(_key(s), 0))
+            s["participants_count"] = min(s["participants_count"], room)
+    if out != ex.sessions:
+        ex.sessions = out  # type: ignore[assignment]
+
+
 def _people(db: Session, ex: Experience) -> dict[Key, int]:
     """{(date, time): people a removal of that date would cancel} — signed
     up or waiting, by party size (MEH-3447)."""
@@ -181,6 +246,31 @@ def _people(db: Session, ex: Experience) -> dict[Key, int]:
         .all()
     )
     return {(d, t): int(n) for d, t, n in rows}
+
+
+def people_on(db: Session, ex: Experience, keys: list[Key]) -> int:
+    """The people removing the dates `keys` cancels."""
+    people = _people(db, ex) if keys else {}
+    return sum(people.get(k, 0) for k in keys)
+
+
+def refuse_unasked_cancellations(
+    db: Session, ex: Experience, gone: list[Key], confirmed: int | None
+) -> None:
+    """409 when the save cancels more people than the owner was told. Someone
+    can sign up while the form is open; the form asks again with `count`, the
+    number now. The caller holds the workshop's row lock (`lock_item`), which a
+    sign-up takes too, so nobody joins between this count and the cancel."""
+    count = people_on(db, ex, gone)
+    if count > (confirmed or 0):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "workshop_cancels_people",
+                "השמירה תבטל את ההרשמה של {count} אנשים למועד שהוסר. הם יקבלו מייל.",
+                count=count,
+            ),
+        )
 
 
 def public_list(
@@ -247,13 +337,15 @@ def removed(
     ]
 
 
-def _own_date(ex: Experience, dates: list[dict[str, Any]]) -> Key | None:
+def _own_date(
+    day: date | None, at: time | None, dates: list[dict[str, Any]]
+) -> Key | None:
     """The listed date that is the workshop's own day and hour: exactly it, or,
     when no hour was ever set, that day's first one."""
-    same_day = [_key(s) for s in dates if _key(s)[0] == ex.event_date]
-    if ex.event_time is None:
+    same_day = [_key(s) for s in dates if _key(s)[0] == day]
+    if at is None:
         return min(same_day, default=None)
-    own: Key = (ex.event_date, ex.event_time.replace(second=0, microsecond=0))  # type: ignore[assignment]
+    own = (day, at.replace(second=0, microsecond=0))
     return own if own in same_day else None
 
 
@@ -296,7 +388,7 @@ def adopt_undated(
         .with_for_update()
         .all()
     )
-    own = _own_date(ex, dates)
+    own = _own_date(ex.event_date, ex.event_time, dates)  # type: ignore[arg-type]
     if own is None:
         day: Key = (ex.event_date, ex.event_time or time.max)  # type: ignore[assignment]
         if rows and turned and not _started(day):

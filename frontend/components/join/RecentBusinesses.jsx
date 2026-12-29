@@ -18,7 +18,7 @@
  */
 
 import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -89,7 +89,7 @@ export function BusinessStrip({ businesses, heading, testId }) {
       <ul className="flex flex-wrap justify-center gap-4" data-testid={`${testId}-list`}>
         {businesses.map((biz) => (
           <li key={biz.id}>
-            <Link
+            <BusinessLink
               href={producerPath(biz) || "/producers"}
               className="flex w-20 flex-col items-center gap-1.5 rounded-md focus-ring"
               data-testid={`${testId}-item`}
@@ -104,7 +104,7 @@ export function BusinessStrip({ businesses, heading, testId }) {
                 className="h-14 w-14 rounded-full border border-border bg-surface object-cover"
               />
               <span className="line-clamp-3 break-words text-xs text-text">{biz.name}</span>
-            </Link>
+            </BusinessLink>
           </li>
         ))}
       </ul>

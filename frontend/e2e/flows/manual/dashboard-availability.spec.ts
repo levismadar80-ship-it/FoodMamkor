@@ -3,6 +3,7 @@ import { signInAs } from "../_real-session";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
 import { pickDate, expectDate } from "../_pick-date";
+import { formatDate } from "../../../lib/format-date.js";
 
 // MEH-3446: the dashboard layout reads order-settings (lib/use-orders-tab.js).
 // Unstubbed, it reaches Railway staging on a staging push, where ordering is on,
@@ -65,7 +66,7 @@ const IMG = "https://res.cloudinary.com/demo/image/upload/a.jpg";
 const APPROVED = {
   id: 7, name: "מאפיית שקד", status: "approved", city: "חיפה", phone: "050-1234567", phone_verified: true,
   short_description: "מאפייה שכונתית", description: "מאפייה שכונתית קטנה בלב חיפה",
-  images: [{ id: 1, url: IMG }], products: [{ id: 1, name: "חלה" }], categories: [{ id: 2, name: "לחמים ואפייה" }],
+  images: [IMG], products: [{ id: 1, name: "חלה" }], categories: [{ id: 2, name: "לחמים ואפייה" }],
   locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.08, lng: 34.78, opening_hours: "א-ה 09:00-17:00" }],
   has_physical_location: true, offers_delivery: false, delivery_areas: [], slug: "shaked",
 };
@@ -185,7 +186,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await pauseButton(page).click();
   await pickDate(page, dateInput(page), until);
   await saveVacation(page).click();
-  await expect(page.getByText(`נשמר. בהפסקה עד ${until}`)).toBeVisible();
+  await expect(page.getByText(`נשמר. בהפסקה עד ${formatDate(until, "he", "dayMonth")}`)).toBeVisible();
   expect(posts.map((p) => p.body)).toEqual([{ state: "on_vacation", vacation_until: until }]);
 
   await page.reload();

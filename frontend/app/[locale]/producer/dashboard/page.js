@@ -7,6 +7,7 @@ import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/format-date";
 import { numberFormat } from "@/lib/intl-cache";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -127,6 +128,7 @@ export default function ProducerDashboardPage() {
   const tError = useTranslations("error");
   const tSignup = useTranslations("auth.register.producer.success");
   const tHoliday = useTranslations("holidays");
+  const tClosed = useTranslations("producer.holiday_hours.closed_day_orders");
   const { user, loading: authLoading } = useAuth();
   const passkeyOffer = usePasskeyOffer();
   // One card per visit: closing the welcome does not bring the passkey offer up in its place.
@@ -303,14 +305,14 @@ export default function ProducerDashboardPage() {
       if (state === "on_vacation") {
         showToast.success(
           vacationUntil
-            ? t("availability.saved_vacation", { date: vacationUntil })
+            ? t("availability.saved_vacation", { date: formatDate(vacationUntil, locale, "dayMonth") })
             : t("availability.saved_temporarily_closed"),
         );
         // MEH-3770: orders she already accepted on the days she is away.
         warnClosedDayOrders(
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside the save handler, after hydration; nothing is drawn from it
           { from: israelToday(), until: vacationUntil || null, openEnded: !vacationUntil },
-          { t: (key, values) => t(`closed_day_orders.${key}`, values), locale },
+          { t: tClosed, locale },
         );
       } else {
         showToast.success(t("availability.saved"));

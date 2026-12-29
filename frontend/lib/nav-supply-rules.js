@@ -24,15 +24,17 @@ export const EXPERIENCES_NAV_THRESHOLD = 3;
 const ONE = 1;
 
 /**
- * @typedef {{ events: boolean | null, experiences: boolean | null, groupBuys: boolean | null, rescue: boolean | null }} NavSupply
+ * @typedef {{ events: boolean | null, experiences: boolean | null, groupBuys: boolean | null, rescue: boolean | null, opportunitiesTab: boolean | null }} NavSupply
  * `null` = the server could not tell (backend error, timeout, or a feed paused
  * after a failure). The link then starts hidden and the browser's own read
  * decides, as before MEH-4060. With an answer the browser still reads, to
  * confirm or correct it.
+ * `opportunitiesTab` is no hub's supply: it says whether «הזדמנויות» has joined the
+ * phone's bottom bar for good (lib/use-opportunities-tab.js).
  */
 
 /** @type {NavSupply} */
-export const NAV_SUPPLY_UNKNOWN = Object.freeze({ events: null, experiences: null, groupBuys: null, rescue: null });
+export const NAV_SUPPLY_UNKNOWN = Object.freeze({ events: null, experiences: null, groupBuys: null, rescue: null, opportunitiesTab: null });
 
 /**
  * @param {number | null} count
@@ -45,7 +47,7 @@ function atLeast(count, threshold) {
 
 /**
  * @param {{ eventsUpcoming: number | null, experiences: number | null, groupBuys: number | null, rescue: number | null }} counts
- * @returns {NavSupply}
+ * @returns {Omit<NavSupply, "opportunitiesTab">}
  */
 export function supplyFromCounts(counts) {
   return {

@@ -26,10 +26,10 @@ import { notifyClientStore, useStoredValue } from "@/lib/use-client-store";
 export const PENDING_KEY = "mehamakor.signup_import";
 // A signup waits for an email link; two weeks is the /v/ link's life too.
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
-const MAX_ROWS = 100;
+const MAX_ROWS = SHARED.menu_rows_max;
 // backend ProducerRegister.website max_length: a longer link (tracking
 // parameters) would refuse the whole signup over a field no step shows.
-const MAX_WEBSITE = 200;
+const MAX_WEBSITE = SHARED.field_max.ProducerRegister.website;
 const MAX_NAME = SHARED.field_max.ProducerRegister.producer_name;
 
 /** @param {any} v  stored by an older or tampered page: only booleans and a count pass */
@@ -64,11 +64,15 @@ export function savePendingImport({ rows, sourceUrl = null, consentedAt, source 
 /**
  * The signup went through: the rows now belong to the account that sent it,
  * so another owner who signs in on this browser never sees them.
+ * MEH-4467: only the signup that made the import takes its rows. They wait two
+ * weeks, so a second person who signed up on this browser got the first one's.
  * @param {string | null | undefined} email
+ * @param {{ consentedAt?: string } | null | undefined} consent  this signup's own import record
  */
-export function claimPendingImport(email) {
+export function claimPendingImport(email, consent) {
   const pending = readPendingImport();
   if (!pending || !email) return;
+  if (!pending.consentedAt || pending.consentedAt !== consent?.consentedAt) return;
   try {
     localStorage.setItem(PENDING_KEY, JSON.stringify({ ...pending, account: accountTag(email) }));
   } catch {}

@@ -92,9 +92,11 @@ describe("PickupRow schedule lines (MEH-3512)", () => {
     expect(screen.queryByTestId("next-delivery")).toBeNull();
   });
 
-  it("one day: «איסוף ביום חמישי», own cutoff, next pickup tomorrow", () => {
+  // Sapir 27/12 («איסוף ביום חמישי מופיע כפול»): with one day, the dated line
+  // already names it, so «איסוף ביום חמישי» is not said above it.
+  it("one day: own cutoff and next pickup tomorrow, the day said once", () => {
     renderBlock([point({ pickup_days: ["חמישי"], order_cutoff_day: "רביעי", order_cutoff_time: "15:00" })]);
-    expect(screen.getByTestId("pickup-days").textContent).toBe("איסוף ביום חמישי");
+    expect(screen.queryByTestId("pickup-days")).toBeNull();
     expect(screen.getByTestId("pickup-cutoff").textContent).toBe("מקבלים הזמנות עד יום רביעי 15:00");
     expect(screen.getByTestId("next-delivery").textContent).toBe("האיסוף הבא: יום חמישי 26.11");
   });
@@ -102,6 +104,16 @@ describe("PickupRow schedule lines (MEH-3512)", () => {
   it("many days: joined the Hebrew way", () => {
     renderBlock([point({ pickup_days: ["שלישי", "חמישי"] })]);
     expect(screen.getByTestId("pickup-days").textContent).toBe("איסוף בימים שלישי וחמישי");
+  });
+
+  it("one day with no next date (business on vacation): the day line stays", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{ pickup_days: ["חמישי"] }} producer={{ availability_state: "on_vacation" }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByTestId("next-delivery")).toBeNull();
+    expect(screen.getByTestId("pickup-days").textContent).toBe("איסוף ביום חמישי");
   });
 
   it("a cutoff with no days: only the cutoff line", () => {
@@ -130,24 +142,44 @@ describe("PickupSchedule — one line", () => {
     expect(screen.queryByTestId("pickup-days")).toBeNull();
   });
 
-  it("hours that do not name it: days stay, on the same line", () => {
+  it("hours that do not name it: the dated line names the one day", () => {
     renderSchedule({ pickup_days: ["חמישי"] }, { hours: "8-13", hoursText: "8-13" });
-    expect(screen.getByTestId("pickup-terms").textContent).toBe("8-13איסוף ביום חמישי");
+    expect(screen.getByTestId("pickup-terms").textContent).toBe("8-13");
+    expect(screen.getByTestId("next-delivery").textContent).toBe("האיסוף הבא: יום חמישי 26.11");
   });
 
   it("hours only: one line with the hours", () => {
     renderSchedule({}, { hours: "שישי 8-13", hoursText: "שישי 8-13" });
     expect(screen.getByTestId("pickup-terms").textContent).toBe("שישי 8-13");
   });
+
+  it("on the English site the days are named in English (MEH-4467)", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} onError={() => {}} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{ pickup_days: ["שני", "חמישי"] }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("pickup-days").textContent).toBe("Pickup on Monday and Thursday");
+  });
 });
 
 describe("the English page", () => {
-  it.each([[["שני"], "Pickup on Monday"], [["שלישי", "חמישי"], "Pickup on Tuesday and Thursday"]])("%s reads «%s»", (pickup_days, line) => {
+  it.each([[["ראשון", "שני"], "Pickup on Sunday and Monday"], [["שלישי", "חמישי"], "Pickup on Tuesday and Thursday"]])("%s reads «%s»", (pickup_days, line) => {
     render(
       <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
         <PickupSchedule loc={{ pickup_days }} />
       </NextIntlClientProvider>,
     );
     expect(screen.getByTestId("pickup-days").textContent).toBe(line);
+  });
+
+  it("one day is named by the dated line alone, in English", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
+        <PickupSchedule loc={{ pickup_days: ["שני"] }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByTestId("pickup-days")).toBeNull();
+    expect(screen.getByTestId("next-delivery").textContent).toContain("Monday");
   });
 });

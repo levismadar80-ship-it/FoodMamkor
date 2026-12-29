@@ -62,7 +62,10 @@ is_scoped() {
   awk '
     { gsub(/\r/, "") }
     NR == 1 { if ($0 != "---") exit; next }
-    /^---[[:space:]]*$/ { closed = 1; exit }
+    # Read to the end: leaving early breaks the pipe under `tr`, and with
+    # pipefail a scoped file then counts as always loaded, now and then.
+    closed { next }
+    /^---[[:space:]]*$/ { closed = 1; next }
     /^[A-Za-z_-]+:/ { inpaths = /^paths:/; line = $0; sub(/^[A-Za-z_-]+:/, "", line) }
     !/^[A-Za-z_-]+:/ { line = $0 }
     inpaths {

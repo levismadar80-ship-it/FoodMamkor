@@ -134,6 +134,9 @@ def _after_bulk(ctx: Any) -> None:
 
 
 def _after_commit(session: Session) -> None:
+    # MEH-4467: a savepoint's release fires this too, before the data is out.
+    if session.in_nested_transaction():
+        return
     try:
         if session.info.pop(_FLAG, False):
             request_refresh()

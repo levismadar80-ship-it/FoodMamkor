@@ -5,6 +5,7 @@
 import { getTranslations } from "next-intl/server";
 import { locale as rootLocale } from "next/root-params";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import PrivateScreen from "@/components/PrivateScreen";
 import { routeMessages } from "@/lib/client-messages";
 
 export async function generateMetadata() {
@@ -19,7 +20,7 @@ export default function SettingsLayout({ children }) {
   // MEH-4088: this route's own message namespaces (lib/client-messages.js).
   return (
     <RouteMessagesProvider pick={routeMessages("settings")}>
-      {children}
+      <PrivateScreen>{children}</PrivateScreen>
     </RouteMessagesProvider>
   );
 }

@@ -341,6 +341,8 @@ class FormOnPage {
       }
     }
     if (kind === "right") for (const choice of this.entry.choose ?? []) await this.step(choice, false);
+    // Its place would name another form if one opened or closed above it, and what was typed would be read from there.
+    expect(String(await this.form()), "the form is at the place its fields were found by").toBe(String(form));
     // Read at the end: a date picked in the calendar replaced the one typed in its field.
     for (const field of typed.keys()) {
       const value = await field.inputValue({ timeout: 500 }).catch(() => "");

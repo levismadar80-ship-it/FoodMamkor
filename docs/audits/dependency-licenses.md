@@ -1,5 +1,7 @@
 # Dependency licenses — inventory (MEH-1980 chunk 2)
 
+> **For today's list, look at GitHub, not here** (26/12/2026, MEH-4467). The full list of libraries, site and server, with their licences, keeps itself: [Dependency graph](https://github.com/levismadar80-ship-it/FoodMamkor/network/dependencies). A PR that adds or updates one gets a table of licences and known holes from the `dependency-review` job, and is red on a licence outside `.github/dependency-review-config.yml`. What a visitor's browser gets is on `/third-party-licenses.txt`, checked against the built site. This file is a snapshot; its lasting part is §1, what each unusual licence asks for.
+
 **As-of:** 2026-09-03 · `origin/staging` @ `920fd048` · frontend `package-lock.json` + backend `uv.lock` as committed there.
 **Method (re-runnable, read-only):**
 

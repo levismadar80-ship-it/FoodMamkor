@@ -4,12 +4,13 @@ The clock is passed in (`today=`), never read from the runner (testing.md,
 MEH-2290): "tomorrow" is an Israel date.
 """
 
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 
 import app.services.registration_reminders as mod
 from app.models.models import Registration
+from app.utils.clock import ISRAEL_TZ
 from tests.test_meh3227_delist_cascade import _business, _event, _experience, _signup
 
 TODAY = date(2026, 11, 16)
@@ -77,20 +78,35 @@ def test_one_off_workshop_is_reminded_recurring_is_not(db, sent):
     _signup(db, weekly, "weekly@example.com")
     assert mod.send_registration_reminders(db, today=TODAY) == 1
     assert [to for to, _, _ in sent] == ["once@example.com"]
-    assert sent[0][1].place == "בנימינה-גבעת עדה"  # the official name; a home address stays private
+    assert (
+        sent[0][1].place == "בנימינה-גבעת עדה"
+    )  # the official name; a home address stays private
 
 
-def test_unapproved_or_inactive_workshop_is_skipped(db, sent):
+def test_rejected_or_inactive_workshop_is_skipped(db, sent):
     _, owner = _business(db)
-    pending = _on(db, _experience(db, owner), TOMORROW)
-    pending.status = "pending"
-    _signup(db, pending, "pending@example.com")
+    rejected = _on(db, _experience(db, owner), TOMORROW)
+    rejected.status = "rejected"
+    _signup(db, rejected, "rejected@example.com")
     off = _on(db, _experience(db, owner), TOMORROW)
     off.is_active = False
     _signup(db, off, "off@example.com")
     db.commit()
     assert mod.send_registration_reminders(db, today=TODAY) == 0
     assert sent == []
+
+
+@pytest.mark.parametrize("status", ["pending", "changes_requested"])
+def test_a_workshop_whose_edit_waits_for_review_still_reminds(db, sent, status):
+    """MEH-4467 (24): an edit in review hides the page, not the day. Its
+    sign-ups were made while it was public, and the workshop happens."""
+    _, owner = _business(db)
+    ex = _on(db, _experience(db, owner), TOMORROW)
+    _signup(db, ex, "a@example.com")
+    ex.status = status
+    db.commit()
+    assert mod.send_registration_reminders(db, today=TODAY) == 1
+    assert [to for to, *_ in sent] == ["a@example.com"]
 
 
 def test_a_test_business_mails_the_test_sink(db, sent):
@@ -127,6 +143,25 @@ def test_rows_are_stamped(db, sent):
     mod.send_registration_reminders(db, today=TODAY)
     db.expire_all()
     assert db.get(Registration, reg.id).reminder_sent_at is not None
+
+
+@pytest.mark.parametrize("kind", ["event", "workshop"])
+def test_an_item_put_off_after_its_reminder_is_reminded_for_the_new_date(
+    db, sent, kind
+):
+    """MEH-4467: the stamp says «a reminder went out», not for which date."""
+    producer, owner = _business(db)
+    item = _event(db, producer) if kind == "event" else _experience(db, owner)
+    reg = _signup(db, _on(db, item, TODAY), "a@example.com")
+    # Last evening's run told her about today; this morning it moved a day.
+    reg.reminder_sent_at = datetime.combine(
+        TODAY - timedelta(days=1), time(17), tzinfo=ISRAEL_TZ
+    )
+    _on(db, item, TOMORROW)
+    assert mod.send_registration_reminders(db, today=TODAY) == 1
+    assert sent[0][1].date_text == "יום שלישי, 17.11.2026"
+    # Once for the new date too.
+    assert mod.send_registration_reminders(db, today=TODAY) == 0
 
 
 def test_reminder_copy(monkeypatch):

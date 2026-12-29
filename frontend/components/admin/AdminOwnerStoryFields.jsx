@@ -18,6 +18,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import useImageUpload from "@/lib/image-upload";
+import { PERSON_PHOTO_ACCEPT } from "@/lib/upload-limits";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import Avatar from "@/components/ui/Avatar";
@@ -32,9 +33,12 @@ import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
  *   photoUrl: string | null,
  *   onBioChange: (v: string) => void,
  *   onPhotoChange: (v: string | null) => void,
+ *   onPhotoStored?: (v: string) => void,
  * }} props
+ *   onPhotoStored: a photo that went up, which the server has already stored;
+ *   without it an upload is reported as any other change.
  */
-export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl, onBioChange, onPhotoChange }) {
+export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl, onBioChange, onPhotoChange, onPhotoStored = onPhotoChange }) {
   const t = useTranslations("admin.producers.form.fields");
   const tOwner = useTranslations("dashboard.producer.owner_story");
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -42,7 +46,7 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
   // The photo input shows only once the business exists, so there is an id.
   const { uploading, pick } = useImageUpload({ to: "ownerPhotoOf", arg: producerId, words: { failed: tOwner("upload_error") }, onError: setError });
   /** @param {import("react").ChangeEvent<HTMLInputElement>} e */
-  const handleFile = (e) => pick(e, onPhotoChange);
+  const handleFile = (e) => pick(e, onPhotoStored);
 
   return (
     <div className="space-y-4" data-testid="admin-owner-story">
@@ -71,7 +75,7 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
             <label className="inline-flex rounded-full focus-within:ring-2 focus-within:ring-primary">
               <input
                 type="file"
-                accept="image/*"
+                accept={PERSON_PHOTO_ACCEPT}
                 className="sr-only"
                 onChange={handleFile}
                 disabled={uploading}

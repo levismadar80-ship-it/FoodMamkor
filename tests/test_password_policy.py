@@ -69,6 +69,32 @@ class TestPasswordPolicyService:
         assert result.ok is False
         m.assert_not_called()
 
+    @pytest.mark.parametrize(
+        "password",
+        [
+            "Mehamakor2026",
+            "FoodMamkor12!",
+            "מהמקור123456",
+            "nvneur123456",  # «מהמקור» on an English keyboard
+            "mehamakormehamakor",
+            "Meha-Makor2026",
+            "www.mehamakor.co.il",
+            "mehamakorpassword",
+            "mehamakor12345678",
+        ],
+    )
+    def test_the_site_name_adds_no_strength(self, password):
+        """MEH-4874. HIBP knows none of these, so only our list stops them."""
+        with patch.object(password_policy, "_check_hibp", new=AsyncMock(return_value=False)) as m:
+            result = _run(validate_password(password))
+        assert result.failures == ["too_common"]
+        m.assert_not_called()
+
+    def test_a_strong_password_may_hold_the_site_name(self):
+        with patch.object(password_policy, "_check_hibp", new=AsyncMock(return_value=False)):
+            result = _run(validate_password("mehamakor" + SAFE_PASSWORD[:8]))
+        assert result.ok is True
+
     def test_hibp_blocks_known_breach(self):
         # Candidate not in deny-list; HIBP returns a row whose suffix matches
         # the SHA-1 of SAFE_PASSWORD with count > 0.

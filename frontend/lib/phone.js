@@ -20,6 +20,7 @@
  * History:  MEH-4465 (creation, 08/12/2026), parent MEH-4443.
  */
 import { MARKET } from "@/lib/site-region";
+import SHARED from "@/lib/server-constants.json";
 
 const CODE = MARKET.phoneCountryCode;
 const { trunkPrefix } = MARKET.phone;
@@ -63,7 +64,7 @@ export function marketNational(raw) {
   return national !== null && national.length >= MIN_NATIONAL_LEN ? national : null;
 }
 
-const MIN_NATIONAL_LEN = 6;
+const MIN_NATIONAL_LEN = SHARED.phone_min_national_digits;
 
 /** @param {string} national */
 const dropTrunk = (national) =>

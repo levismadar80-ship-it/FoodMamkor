@@ -111,6 +111,17 @@ def test_owner_cannot_cap_below_what_already_joined(client, db, mail):
     assert gb.max_units is None and gb.max_participants == 2
 
 
+def test_a_units_cap_below_the_goal_is_refused_until_it_is_reached(client, db, mail):
+    gb, owner = _group(db, min_participants=3)
+    _member(db, gb, "a@example.com", quantity=1)
+    h = auth_header(owner)
+    url = f"/group-buys/{gb.id}/settings"
+    r = client.patch(url, json={"max_units": 2}, headers=h)
+    assert r.status_code == 400, r.text
+    assert r.json()["detail"]["code"] == "group_buy_max_units_below_target"
+    assert client.patch(url, json={"max_units": 3}, headers=h).status_code == 200
+
+
 def test_a_stranger_cannot_change_settings(client, db):
     gb, _ = _group(db)
     other = make_user(db, email="x@example.com")
@@ -257,6 +268,16 @@ def _full_with_waitlist(db, client, n_wait=2, **kw):
         assert client.post(f"/group-buys/{gb.id}/waitlist", json={}, headers=auth_header(w)).status_code == 201
         waiters.append(w)
     return gb, owner, a, waiters
+
+
+def test_when_she_turns_the_offer_down_the_next_one_waiting_gets_it(client, db, mail):
+    # MEH-4467: the place stayed open and the next one was never told.
+    gb, _, a, (first, second) = _full_with_waitlist(db, client)
+    assert client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(a)).status_code == 200
+    assert [m[1] for m in mail if m[0] == "place"] == [first.email]
+    mail.clear()
+    assert client.delete(f"/group-buys/{gb.id}/waitlist", headers=auth_header(first)).status_code == 200
+    assert [m[1] for m in mail if m[0] == "place"] == [second.email]
 
 
 def test_admin_can_change_settings(client, db, mail):

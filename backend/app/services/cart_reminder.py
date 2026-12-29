@@ -8,7 +8,8 @@ Touches:  DB tables saved_carts, cart_reminder_consents,
           services/email.send_email_result (List-Unsubscribe headers).
 Does NOT: run on a clock (services/cart_reminder_job.py), or read the
           browser's copy (frontend/lib/order-cart-saved.js). Never sends
-          without a consent row in the current wording: a reminder to buy is
+          without a consent row in the current wording, or in one of
+          CART_REMINDER_STILL_HOLD (saved_carts.py): a reminder to buy is
           advertising under s. 30A of the Communications Law, so it needs
           prior consent to advertising, the sender's name and contact,
           «פרסומת» at the start of the subject and a way out in every email.
@@ -30,31 +31,39 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
+    CART_REMINDER_STILL_HOLD,
     CartReminderConsent,
     CartReminderPastConsent,
     SavedCart,
 )
+from app.services.email_branding import MUTED, TEXT
 from app.services.product_order_guards import order_settings
 from app.services import email_link_token
-from app.services.advertising_mail import (
-    ADVERTISING_PREFIX,
-    ADVERTISING_REPLY_TO,
-    SENDER_LINE,
-    sender_line_html,
+from app.services.advertising_mail import ADVERTISING_REPLY_TO
+from app.services.buyer_language import (
+    notice_words,
+    language_prefix,
+    language_site_url,
+    user_language,
+    words_in,
 )
-from app.services.email import send_email_result
+from app.services.email import idempotent_send, send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
 from app.services.product_order_buyer_scope import verified_order_phone
 from app.services.product_order_clock import rest_end_if_inside
 from app.services.product_order_copy import order_item_text
-from app.services.product_order_menu import menu_product_clause, takes_site_orders
+from app.services.product_order_menu import (
+    menu_product_clause,
+    on_break_with_no_dates,
+    takes_site_orders,
+)
 from app.services.product_variants import has_stock
 from app.utils.clock import utc_now
 
@@ -80,10 +89,12 @@ UNSUBSCRIBE_PATH = "/unsubscribe/cart-reminders"
 ONE_CLICK_PATH = "/cart-reminders/unsubscribe/one-click"
 
 _UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-# A line key the `?cart=` link can carry: product, or product~variant
-# (frontend/lib/order-link.js LINE_RE). A line with dish options has a third
-# part and stays out of the link (it is still in the browser's copy).
-_LINK_KEY = re.compile(rf"^({_UUID})(?:~({_UUID}))?$")
+# A line key the `?cart=` link can carry (frontend/lib/order-link.js LINE_RE):
+# product, product~variant, or product~[variant]~<option ids joined by «.»>
+# for a dish with add-ons (MEH-4467). Anything else stays out of the link.
+_LINK_KEY = re.compile(
+    rf"^({_UUID})(?:~({_UUID})?~({_UUID}(?:\.{_UUID})*)|~({_UUID}))?$"
+)
 
 
 # --- the server copy -----------------------------------------------------------
@@ -144,7 +155,7 @@ def _consent_holds() -> Any:
     return and_(
         CartReminderConsent.withdrawn_at.is_(None),
         CartReminderConsent.consent_version.in_(
-            tuple(CART_REMINDER_CONSENT_VERSIONS.values())
+            (*CART_REMINDER_CONSENT_VERSIONS.values(), *CART_REMINDER_STILL_HOLD)
         ),
     )
 
@@ -315,7 +326,10 @@ def _line_product_id(key: str) -> UUID | None:
 
 
 def orderable_lines(
-    db: Session, producer: Producer, picks: dict[str, int]
+    db: Session,
+    producer: Producer,
+    picks: dict[str, int],
+    locale: str = DEFAULT_LANGUAGE,
 ) -> list[tuple[str, str, int]]:
     """(key, the line as an order writes it, qty) for every line still on the
     menu and in stock now, in the cart's order. Empty = nothing to remind her
@@ -340,11 +354,13 @@ def orderable_lines(
     for key, qty in picks.items():
         product = products.get(_line_product_id(key))
         if product is not None:
-            lines.append((key, _line_text(key, product, int(qty)), int(qty)))
+            lines.append((key, _line_text(key, product, int(qty), locale), int(qty)))
     return lines
 
 
-def _line_text(key: str, product: Product, qty: int) -> str:
+def _line_text(
+    key: str, product: Product, qty: int, locale: str = DEFAULT_LANGUAGE
+) -> str:
     """The cart line in the order's own words: its weight for a weighed
     product, and the size she picked. The key is `product~size~add-ons`
     (frontend/lib/product-variants.js); the add-ons are not named here, the
@@ -357,67 +373,83 @@ def _line_text(key: str, product: Product, qty: int) -> str:
             qty=qty,
             price_unit=product.price_unit,
             variant_name=names.get(size),
-        )
+        ),
+        words_in(locale),
     )
 
 
-# --- the email (copy under Sapir's «מאשרת לעשות הכל בנוסף», 14/12) -------------
+# --- the email (texts: services/notice_copy*.py) -------------------------------
 
 
-def _items_text(lines: list[tuple[str, str, int]]) -> str:
+def _items_text(
+    lines: list[tuple[str, str, int]], locale: str = DEFAULT_LANGUAGE
+) -> str:
     shown = [line for _, line, _ in lines[:SHOWN_ITEMS]]
     more = len(lines) - SHOWN_ITEMS
     text = ", ".join(shown)
-    return f"{text} ועוד {more}" if more > 0 else text
+    return (
+        str(notice_words(locale).CART_MORE.format(items=text, count=more))
+        if more > 0
+        else text
+    )
 
 
-def page_link(producer: Producer, lines: list[tuple[str, str, int]]) -> str:
+def page_link(
+    producer: Producer,
+    lines: list[tuple[str, str, int]],
+    locale: str = DEFAULT_LANGUAGE,
+) -> str:
     """The business page with the cart in its `?cart=` query, so it fills on
     any device, not only the browser that kept it (lib/order-link.js)."""
-    page = f"{settings.frontend_url.rstrip('/')}/producer/{producer.id}"
+    page = f"{language_site_url(locale)}/producer/{producer.id}"
     linked = []
     for key, _, qty in lines:
         if (m := _LINK_KEY.match(key)) is not None:
+            variant = m[2] or m[4]
             linked.append(
                 {
                     "product_id": m[1].lower(),
-                    "variant_id": m[2] and m[2].lower(),
+                    "variant_id": variant and variant.lower(),
+                    "option_ids": m[3].lower().split(".") if m[3] else [],
                     "qty": qty,
                 }
             )
     return cart_link(page, linked) if linked else page
 
 
-def reminder_subject(business: str) -> str:
-    return f"{ADVERTISING_PREFIX}ההזמנה שהתחלתם אצל {business} עוד מחכה"
+def reminder_subject(business: str, locale: str = DEFAULT_LANGUAGE) -> str:
+    return str(notice_words(locale).CART_SUBJECT.format(business=business))
 
 
 def render_reminder(
-    business: str, lines: list[tuple[str, str, int]], link: str, stop_url: str
+    business: str,
+    lines: list[tuple[str, str, int]],
+    link: str,
+    stop_url: str,
+    locale: str = DEFAULT_LANGUAGE,
 ) -> tuple[str, str]:
     """(plain, html). Plural address, as the site writes to buyers."""
-    items = _items_text(lines)
-    intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
-    why = (
-        "קיבלתם את המייל הזה כי הסכמתם לקבל פרסומת על הזמנה שלא שלחתם. "
-        "לא יותר מפעם אחת בשבוע."
-    )
+    words = notice_words(locale)
+    intro = words.CART_LEAD.format(business=business, items=_items_text(lines, locale))
     plain = (
-        f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
-        f"להפסקת מיילי הפרסומת על הזמנות שלא שלחתם: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
+        f"{intro}\n\n[{words.CART_BUTTON}]\n{link}\n\n{words.CART_WHY}\n"
+        f"{words.CART_STOP}: {stop_url}\n\n{words.SENDER_LINE}\n\n{words.SIGN_OFF}"
     )
-    para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    para = f'style="color:{TEXT};font-size:15px;line-height:1.7;margin:0 0 12px;"'
+    small = f'style="color:{MUTED};font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
-        f'<a href="{html_escape(stop_url)}" style="color:#4B4840;'
-        f'text-decoration:underline;">להפסקת מיילי הפרסומת על הזמנות שלא שלחתם</a>'
+        f'<a href="{html_escape(stop_url)}" style="color:{MUTED};'
+        f'text-decoration:underline;">{words.CART_STOP}</a>'
     )
     html = frame(
-        f"ההזמנה שהתחלתם אצל {html_escape(business)} עוד מחכה",
+        words.CART_TITLE.format(business=html_escape(business)),
         f"<p {para}>{html_escape(keep_quantities(intro))}</p>",
-        button(link, "להמשיך להזמנה")
-        + note_row(f"<p {small}>{html_escape(why)}</p><p {small}>{stop}</p>"),
-        footer_html=sender_line_html(),
+        button(link, words.CART_BUTTON)
+        + note_row(
+            f"<p {small}>{html_escape(words.CART_WHY)}</p><p {small}>{stop}</p>"
+        ),
+        footer_html=html_escape(words.SENDER_LINE),
+        lang=locale,
     )
     return plain, html
 
@@ -485,9 +517,14 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     if ordered or _maybe_ordered_since(db, cart, user):
         return "ordered"
     producer = db.get(Producer, cart.producer_id)
-    if producer is None or not takes_site_orders(db, producer):
+    if (
+        producer is None
+        or not takes_site_orders(db, producer)
+        or on_break_with_no_dates(db, producer, now)
+    ):
         return "closed"
-    lines = orderable_lines(db, producer, dict(cart.picks or {}))
+    locale = user_language(user)
+    lines = orderable_lines(db, producer, dict(cart.picks or {}), locale)
     if not lines:
         return "empty"
     before = _claim_cart(db, cart, now)
@@ -498,19 +535,22 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     plain, html = render_reminder(
         business,
         lines,
-        page_link(producer, lines),
-        email_link_token.token_page(UNSUBSCRIBE_PATH, token),
+        page_link(producer, lines, locale),
+        email_link_token.token_page(language_prefix(locale) + UNSUBSCRIBE_PATH, token),
+        locale,
     )
-    outcome = send_email_result(
-        str(user.email),
-        reminder_subject(business),
-        plain,
-        html=html,
-        test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
-        kind=EMAIL_KIND,
-        headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
-        reply_to=ADVERTISING_REPLY_TO,
-    )
+    # A failed send is released and tried again; one that timed out may have left.
+    with idempotent_send(f"cart-reminder/{cart.id}"):
+        outcome = send_email_result(
+            str(user.email),
+            reminder_subject(business, locale),
+            plain,
+            html=html,
+            test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
+            kind=EMAIL_KIND,
+            headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
+            reply_to=ADVERTISING_REPLY_TO,
+        )
     if outcome in _RETRY:
         _release(db, cart, before)  # type: ignore[arg-type]
     return outcome

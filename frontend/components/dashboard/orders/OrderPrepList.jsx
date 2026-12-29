@@ -28,6 +28,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { addOnsText, loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
+import { soldOutForDay } from "@/lib/product-orders"; // MEH-4875
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -99,7 +100,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // MEH-4296: what «נגמר» did, kept here: its row may be gone after the re-read.
-  const [soldOut, setSoldOut] = useState(/** @type {{ result: any, name: string, dayName: string } | null} */ (null));
+  const [soldOut, setSoldOut] = useState(/** @type {{ result: any, name: string, dayName: string, productId: string, day: string } | null} */ (null));
   const known = attempt === 0 && initial?.orders === orders;
   useEffect(() => {
     if (known) return undefined;
@@ -115,9 +116,31 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
       live = false;
     };
   }, [orders, attempt, known]);
+  // MEH-4875: she spoke to a buyer who asked for it; the product comes off that one order.
+  async function takeOff(/** @type {any} */ order) {
+    if (!soldOut) return;
+    const next = await soldOutForDay(soldOut.productId, soldOut.day, order.id);
+    if (next.changed.length + next.closed.length + next.skipped === 0) {
+      // It moved elsewhere, or an answer was lost: say so, and read the list again.
+      setAttempt((n) => n + 1);
+      throw new Error("sold_out_nothing_changed");
+    }
+    [...next.changed, ...next.closed].forEach((/** @type {any} */ one) => onChanged?.(one));
+    // She may have marked another product meanwhile: its result is not this one's.
+    setSoldOut((now) => (now?.productId !== soldOut.productId || now.day !== soldOut.day) ? now : {
+      ...now,
+      result: {
+        ...now.result,
+        changed: [...now.result.changed, ...next.changed],
+        closed: [...now.result.closed, ...next.closed],
+        skipped: now.result.skipped + next.skipped,
+        asked: now.result.asked.filter((/** @type {any} */ one) => one.id !== order.id),
+      },
+    });
+  }
   const soldOutBox = (
     <div aria-live="polite">
-      {soldOut && <SoldOutResult done={soldOut} onClose={() => setSoldOut(null)} />}
+      {soldOut && <SoldOutResult done={soldOut} onTakeOff={takeOff} onClose={() => setSoldOut(null)} />}
     </div>
   );
   // A failed refresh hides stale prep rows, not a completed sold-out receipt.
@@ -171,7 +194,7 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
                 dayName={prepDayName(day.day, locale, tOrders)}
                 onDone={(/** @type {any} */ result) => {
                   [...result.changed, ...result.closed].forEach((/** @type {any} */ order) => onChanged?.(order));
-                  setSoldOut({ result, name: line.name, dayName: prepDayName(day.day, locale, tOrders) });
+                  setSoldOut({ result, name: line.name, dayName: prepDayName(day.day, locale, tOrders), productId: line.product_id, day: day.day });
                 }}
               />
             )}

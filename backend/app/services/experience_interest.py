@@ -29,14 +29,23 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.data.site_languages import DEFAULT_LANGUAGE
 from app.models.models import Experience, Registration, User
 from app.schemas.schemas import RegistrationCreate, RegistrationCreatedOut
 from app.services import experience_sessions as sessions_svc
 from app.services import indexnow
+from app.services.buyer_language import (
+    booking_words,
+    buyer_locale,
+    day_in,
+    language_site_url,
+)
+from app.services.date_rules import has_started
+from app.services.email_branding import MUTED
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import GREETING, Mail, _button, customer_shell
+from app.services.registration_emails import Mail, _button, customer_shell
 from app.utils.clock import utc_now
 
 INTEREST_LIST_LABEL = "לרשימת המתעניינים"
@@ -118,7 +127,7 @@ def compose_owner_new_interest(m: OwnerInterestEmail) -> Mail:
 
 
 def sign_up(
-    db: Session, ex: Experience, data: RegistrationCreate
+    db: Session, ex: Experience, data: RegistrationCreate, locale: str | None = None
 ) -> RegistrationCreatedOut:
     """Record one interest and queue the owner's email; commits.
 
@@ -128,8 +137,11 @@ def sign_up(
     if _count(db, ex) >= INTEREST_MAX:
         db.rollback()  # releases the FOR UPDATE lock on the item row
         raise HTTPException(status_code=409, detail=_INTEREST_FULL)
-    if _waiting_row(db, ex, str(data.email)) is not None:
-        db.rollback()
+    waiting = _waiting_row(db, ex, str(data.email))
+    if waiting is not None:
+        # MEH-4467: nothing new, but her email follows the site she used last.
+        waiting.buyer_locale = locale  # type: ignore[assignment]
+        db.commit()
         return INTERESTED
     reg = Registration(
         experience_id=ex.id,
@@ -139,6 +151,7 @@ def sign_up(
         cancel_token=secrets.token_urlsafe(32),
         status="interested",
         party_size=data.party_size,
+        buyer_locale=locale,
     )
     db.add(reg)
     db.flush()
@@ -178,6 +191,8 @@ class DateOpenedEmail:
     date_text: str
     item_url: str
     remove_url: str
+    # MEH-4467: the language she reads. Every text above is already in it.
+    locale: str = DEFAULT_LANGUAGE
 
 
 def compose_date_opened(m: DateOpenedEmail) -> Mail:
@@ -185,21 +200,23 @@ def compose_date_opened(m: DateOpenedEmail) -> Mail:
     body «בית העסק {שם העסק} פתח מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
     footer «לא רוצים עוד עדכונים על החוויה הזו? להסרה מהעדכונים». No text a visitor
     typed goes in it (registrations.py, MEH-3373)."""
+    words = booking_words(m.locale)
     title = " ".join((m.title or "").split())
-    subject = f"נפתח מועד ל«{title}»"
-    line = f"בית העסק {m.host_name} פתח מועד ל«{title}»: {m.date_text}."
-    footer = "לא רוצים עוד עדכונים על החוויה הזו?"
+    subject = words.DATE_OPENED_SUBJECT.format(title=title)
+    line = words.DATE_OPENED.format(host=m.host_name, title=title, when=m.date_text)
+    footer, stop = words.DATE_OPENED_NO_MORE, words.STOP_UPDATES
     body = (
-        f"{GREETING}\n\n{line}\n\nלהרשמה: {m.item_url}\n\n"
-        f"{footer}\nלהסרה מהעדכונים: {m.remove_url}\n\nצוות מהמקור"
+        f"{words.GREETING}\n\n{line}\n\n{words.SIGN_UP}: {m.item_url}\n\n"
+        f"{footer}\n{stop}: {m.remove_url}\n\n{words.TEAM}"
     )
     e = html_escape
     quiet = (
-        '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:#4B4840;">'
-        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#4B4840;">להסרה מהעדכונים</a></td></tr>'
+        f'<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:{MUTED};">'
+        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:{MUTED};">{e(stop)}</a></td></tr>'
     )
-    button = _button(m.item_url, "להרשמה", primary=True)
-    return Mail(subject, body, customer_shell(e(subject), e(line), button + quiet))
+    button = _button(m.item_url, words.SIGN_UP)
+    html = customer_shell(e(subject), e(line), button + quiet, lang=m.locale)
+    return Mail(subject, body, html)
 
 
 def _keys(sessions: list[dict[str, Any]] | None) -> set[tuple[date, time]]:
@@ -226,6 +243,19 @@ def page_is_up(db: Session, ex: Experience) -> bool:
     )
 
 
+def _first_open_date(ex: Experience) -> tuple[date, time | None] | None:
+    """The soonest date a visitor can book now, or None. MEH-4467 (7): a
+    workshop that left «בתיאום מראש» for one date of its own opens a date
+    too, not only one that lists dates (its event_date is a placeholder only
+    while it is by arrangement)."""
+    if sessions_svc.has_sessions(ex):
+        return min(_keys(sessions_svc.upcoming(ex)))
+    if ex.by_arrangement or ex.is_recurring or ex.event_date is None:
+        return None
+    day, at = ex.event_date, ex.event_time
+    return None if has_started(day, at) else (day, at)  # type: ignore[arg-type, return-value]
+
+
 def notify_date_opened(db: Session, ex: Experience) -> int:
     """After a write to `ex` (not committed): when the workshop is public and
     has an upcoming date, stamp and queue one email to every interested
@@ -236,7 +266,8 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
     or cancelled still reaches them once it is public. Once only, ever: the
     stamp stays, so a second date, or a date removed and added again, mails
     nobody twice."""
-    if not sessions_svc.has_sessions(ex) or not page_is_up(db, ex):
+    first = _first_open_date(ex)
+    if first is None or not page_is_up(db, ex):
         return 0
     rows = (
         db.query(Registration)
@@ -250,25 +281,23 @@ def notify_date_opened(db: Session, ex: Experience) -> int:
     )
     if not rows:
         return 0
-    first = min(_keys(sessions_svc.upcoming(ex)))
     test = host_test_cause(db.get(User, ex.host_user_id))
-    mail = DateOpenedEmail(
-        title=str(ex.title),
-        host_name=_host_name(db, ex),
-        date_text=sessions_svc.text(*first),
-        item_url=f"{settings.frontend_url}/experiences/{ex.id}",
-        remove_url="",
-    )
+    host_name = _host_name(db, ex)
     now = utc_now()
     for reg in rows:
         reg.interest_notified_at = now  # type: ignore[assignment]
-        own = DateOpenedEmail(
-            **{
-                **mail.__dict__,
-                "remove_url": f"{settings.frontend_url}/registration/{reg.cancel_token}",
-            }
+        locale = buyer_locale(reg)
+        site = language_site_url(locale)
+        m = compose_date_opened(
+            DateOpenedEmail(
+                title=str(ex.title),
+                host_name=host_name,
+                date_text=day_in(locale, *first),
+                item_url=f"{site}/experiences/{ex.id}",
+                remove_url=f"{site}/registration/{reg.cancel_token}",
+                locale=locale,
+            )
         )
-        m = compose_date_opened(own)
         enqueue_email(
             db,
             "interest_date_opened",

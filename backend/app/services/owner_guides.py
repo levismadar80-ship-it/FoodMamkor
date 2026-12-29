@@ -26,6 +26,8 @@ History:  26/12 — Sapir: does the assistant know what the guides say? It knew
           28/12 — a question on the QR card got the self-check guide, whose
           title («איפה העסק שלכם מופיע») sounds closer: the prompt says which
           guide covers it, and `right_guide` corrects that one mix-up.
+          29/12 — the same with hiding a home address: the delivery-days guide
+          covers it and its title does not say so (twice in a row on staging).
 """
 
 from __future__ import annotations
@@ -114,7 +116,10 @@ def _tabs_with_paths(text: str) -> str:
 
 
 # What a guide covers and its title does not say.
-_ALSO = {"getting_found": "גם: כרטיס QR (ברקוד) להדפסה לדוכן, לאריזה ולמשלוח"}
+_ALSO = {
+    "getting_found": "גם: כרטיס QR (ברקוד) להדפסה לדוכן, לאריזה ולמשלוח",
+    "delivery_days": "גם: איך מסתירים את הכתובת המדויקת של העסק («דיוק: משוער»)",
+}
 
 
 def _heading(guide: dict[str, str]) -> str:
@@ -161,9 +166,9 @@ _QR = re.compile(
 _NOT_THE_CARD = re.compile(
     r"שי?ל(?:ם|מ(?!ה(?!\w)))|תשלו[מם]|אשראי|פייבוקס|(?<!\w)[ובהלמש]{0,2}ביט(?!\w)"
     r"|כסף|העבר[הת]|\b(?:pay\w*|bit|credit|money|transfer)\b"
-    r"|קוד\s+(?:ל|של\s+)ה?מוצר|למוצר\w*\s+בר[\s-]?קוד|מק[\"״]ט|\bsku\b"
+    r"|קוד\s+(?:ל|של\s+)ה?מוצר|למוצר(?:(?!למוצר)\w)*+\s+בר[\s-]?קוד|מק[\"״]ט|\bsku\b"
     r"|products?\s+bar[\s-]?code|bar[\s-]?code\s+(?:for|of|to)\s+(?:\w+\s+)?product"
-    r"|(?:עסק|חנות)\w*\s+(?:\w+\s+)?מופיע"
+    r"|(?:עסק|חנות)(?:(?!עסק|חנות)\w)*+\s++(?:\w++\s++)?מופיע"
     r"|\b(?:business|shop|store)\s+(?:\w+\s+)?(?:appear|show|listed)",
     re.IGNORECASE,
 )
@@ -173,27 +178,62 @@ def _asks_for_qr_card(asked: str) -> bool:
     return bool(_QR.search(asked)) and not _NOT_THE_CARD.search(asked)
 
 
+# «I bake at home and don't want my exact address seen»: an address, and a word
+# for keeping it from sight.
+_ADDRESS = re.compile(r"כתובת|איפה אני גר|\baddress\b|where I live", re.IGNORECASE)
+_KEPT_FROM_SIGHT = re.compile(
+    r"הסתר|הסתיר|להסתיר|מסתיר|מוסתר|משוער|חוסי|לחשוף|חשופ"
+    r"|(?:לא|בלי)\s+(?:\w+\s+){0,2}?ש?(?:ירא|יופיע|תופיע|רוא|להציג|להראות|לפרסם)"
+    r"|\b(?:hid(?:e|den|ing)|private|approximate)\b"
+    r"|\b(?:don't|do not|without|not)\s+(?:\w+\s+){0,5}?(?:see|show|seen|shown|showing)\b",
+    re.IGNORECASE,
+)
+# These have an address of their own, and a guide of their own that says who sees it.
+_OTHER_ADDRESS = re.compile(
+    r"סדנ|אירוע|סל(?:י|ים)?\s+הפתעה|קבוצ\w*\s+רכישה|לקוח|קונה|מייל"
+    r"|\b(?:workshops?|events?|bags?|group buys?|customers?'?s?|buyers?'?s?|e-?mail)\b",
+    re.IGNORECASE,
+)
+
+
+def _asks_to_hide_address(asked: str) -> bool:
+    return bool(
+        _ADDRESS.search(asked)
+        and _KEPT_FROM_SIGHT.search(asked)
+        and not _OTHER_ADDRESS.search(asked)
+    )
+
+
+# A question, the guide the model names for it, and the one that covers it.
+_MIX_UPS = (
+    (_asks_for_qr_card, "self_check", "getting_found"),
+    (_asks_to_hide_address, "getting_found", "delivery_days"),
+)
+
+
 def right_guide(
     paths: list[str], texts: list[str], asked: str
 ) -> tuple[list[str], list[str]]:
-    """The guides the model named and its words, with one known mix-up
-    corrected: the self-check guide says nothing of the QR card, the
-    getting-found one does. A link to the wrong one in the words is corrected
-    with the tag, unless the answer names the right guide too: then the model
-    told them apart. Any other guide, question, and no guide, stay as said."""
-    wrong, right = (_guides()[k] for k in ("self_check", "getting_found"))
-    if wrong["path"] not in paths or not _asks_for_qr_card(asked):
-        return paths, texts
-    if right["path"] not in paths and not any(right["path"] in t for t in texts):
-        link = re.compile(re.escape(wrong["path"]) + r"(?![\w-])")
-        texts = [
-            link.sub(right["path"], t).replace(wrong["title"], right["title"])
-            if link.search(t)
-            else t
-            for t in texts
-        ]
-    fixed = [right["path"] if p == wrong["path"] else p for p in paths]
-    return list(dict.fromkeys(fixed)), texts
+    """The guides the model named and its words, with the two known mix-ups
+    corrected: a guide that says nothing of the subject gives way to the one
+    that does. A link to the wrong one in the words is corrected with the tag,
+    unless the answer names the right guide too: then the model told them
+    apart. Any other guide, question, and no guide, stay as said."""
+    for asks, wrong_key, right_key in _MIX_UPS:
+        wrong, right = _guides()[wrong_key], _guides()[right_key]
+        if wrong["path"] not in paths or not asks(asked):
+            continue
+        if right["path"] not in paths and not any(right["path"] in t for t in texts):
+            link = re.compile(re.escape(wrong["path"]) + r"(?![\w-])")
+            texts = [
+                link.sub(right["path"], t).replace(wrong["title"], right["title"])
+                if link.search(t)
+                else t
+                for t in texts
+            ]
+        fixed = [right["path"] if p == wrong["path"] else p for p in paths]
+        return list(dict.fromkeys(fixed)), texts
+    return paths, texts
 
 
 def guide_path(arguments: Any, rescue_on: bool) -> str | None:

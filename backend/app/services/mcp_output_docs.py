@@ -179,10 +179,15 @@ _PRODUCT: Docs = {
     "products[].storage": "How to keep it (Hebrew); null when none.",
     "products[].available_days": "Hebrew weekdays it is made; null: every day.",
     "products[].lead_days": "Days of notice it needs; null for none.",
+    "products[].sold_from": "First pickup day it is sold (YYYY-MM-DD, Israel); null: already on sale.",
+    "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
+    "products[].min_order_qty": "Fewest units one order may take, sizes together; null: no minimum.",
+    "products[].order_qty_step": "Ordered in multiples of this; null: any number.",
     "products[].variants": "Sizes or flavours.",
     "products[].variants[].name": "The size or flavour.",
     "products[].variants[].price_ils": "Its price in shekels; null when not set.",
     "products[].variants[].in_stock": "False: not available now.",
+    "products[].variants[].instead_of_ils": "Only during a percent sale: the size's regular price; price_ils is charged now.",
     "products[].made_by": (
         "Set when another business makes it and this one sells it: that "
         "business's name and slug."
@@ -190,6 +195,17 @@ _PRODUCT: Docs = {
     "products[].made_by.name": "The maker's name.",
     "products[].made_by.slug": "The maker's slug (get_business).",
     "products[].kosher_stamp": "The kashrut supervisor named on its packaging; null when none.",
+    "products[].sale": "A running sale; null when none. price_ils is charged now; instead_of_ils is its regular price. With percent, both are of the cheapest size in stock and variants has each size.",
+    "products[].sale.price_ils": "The sale price in ILS, the price an order is charged.",
+    "products[].sale.percent": "Percent off every size, when the sizes have prices of their own; null for a sale price.",
+    "products[].sale.instead_of_ils": "Its regular price in ILS, the price it was sold at before the sale.",
+    "products[].sale.ends_at": "When the sale ends (ISO 8601).",
+    "products[].deal": "A quantity deal («3 ב-100»); null when none. Every qty of the product cost price_ils together; the rest the usual price.",
+    "products[].deal.qty": "How many make the deal.",
+    "products[].deal.price_ils": "What that many cost together, in ILS.",
+    "products[].quantity_discounts": "Percent off from a quantity, lowest step first; never together with deal. The highest step reached applies to every unit in the order.",
+    "products[].quantity_discounts[].min_qty": "From how many units of the product.",
+    "products[].quantity_discounts[].percent": "Percent off the unit price.",
 }
 
 # MEH-4293: without it an AI app tells her the parcel comes 08:00-20:00.
@@ -209,15 +225,20 @@ _BUYER_ORDER_FIELDS: Docs = {
     ),
     "status_he": "The status in the words of her orders page; say this one to her.",
     "fulfilment": _FULFILMENT,
-    "slot_start": "When the pickup or delivery window starts (ISO 8601, Israel time with its offset).",
+    "slot_start": (
+        "When the pickup or delivery window she chose starts (ISO 8601, Israel "
+        "time with its offset). If agreed_start is set, say that hour instead."
+    ),
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
         "True: she picked a day only («השעה בתיאום»); the business sets the "
         "hour. agreed_start says it once set or proposed."
     ),
     "agreed_start": (
-        "The hand-over hour, start (ISO 8601, Israel time): agreed, or offered "
-        "in a change proposal; null until then."
+        "The hand-over hour, start (ISO 8601, Israel time): agreed, offered in "
+        "a change proposal, or a later hour because the business runs late; "
+        "null until then. When set, this is the hour to say (as an offer only, "
+        "while status is change_proposed)."
     ),
     "agreed_end": "The hand-over hour, end (ISO 8601, Israel time); null until set.",
     "pickup_address": "Where to collect, for a pickup; null for a delivery.",
@@ -231,6 +252,7 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].unit_price_agorot": "The same price as a number, in agorot.",
+    "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
@@ -250,6 +272,12 @@ _BUYER_ORDER_FIELDS: Docs = {
         "confirmed or ready, null before and after."
     ),
     "business_note": "A note the business wrote to her.",
+    "punch_card": "Her punch card at this business; null when it has none.",
+    "punch_card.stamps": "Orders counted on the card so far.",
+    "punch_card.needed": "How many orders fill the card.",
+    "punch_card.reward": "What she gets for a full card, in the business's words.",
+    "punch_card.full": "True: the card is full, and the gift is hers with her next order.",
+    "punch_card.active": "False when the business switched the card off; no new stamps.",
     "refund_note": (
         "True on a cancelled order she may already have paid for: the money went "
         "straight to the business, so she asks the business about a refund."
@@ -272,21 +300,34 @@ _OWNER_ORDER_FIELDS: Docs = {
     ),
     "status_text": "The status in the dashboard's Hebrew words; say this one to her.",
     "fulfilment": _FULFILMENT,
-    "slot_start": "When the window starts (ISO 8601, Israel time with its offset).",
+    "slot_start": (
+        "When the window the customer chose starts (ISO 8601, Israel time with "
+        "its offset). If agreed_start is set, that hour replaced it."
+    ),
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
         "True: the customer picked a day only («השעה בתיאום»). Confirming or "
         "proposing a change needs handover_from, the hour you agree."
     ),
-    "agreed_start": "The hand-over hour you agreed, start (ISO 8601, Israel time); null until set.",
+    "agreed_start": (
+        "The hand-over hour you agreed, or moved to when running late, start "
+        "(ISO 8601, Israel time); null until set. When set, it is the hour to say."
+    ),
     "agreed_end": "The agreed hour, end (ISO 8601, Israel time); null until set.",
-    "customer_name": "The customer's name.",
+    "customer_name": "Who ordered, or that it is hidden: names need the customer details switch.",
+    "gift_recipient_name": "Who a gift order is delivered to; the customer still pays, so nothing is collected at the door. Null when it is not a gift; hidden like customer_name.",
+    "if_runs_out": (
+        "What the customer asked for if a product runs out: replace (something"
+        " similar) or ask (speak to them first); null: take it off the order."
+    ),
+    "gift_message": "The greeting the customer wrote for the gift; null when none, hidden like customer_name.",
     "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "is_custom": "True for a custom request («בקשה אישית»): no lines, the customer's text is in the note, priced by your proposal.",
     "paid": "True once you marked it paid in the dashboard.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
+    "items[].line_id": "The line's id, for edit_order_items; in get_order and after a write.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].options": "The add-ons picked for each unit (bread, sauces, «בלי בצל»); empty when none.",
@@ -296,6 +337,7 @@ _OWNER_ORDER_FIELDS: Docs = {
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].unit_price_agorot": "The same price as a number, in agorot.",
+    "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].price_unit": (
         "unit, kg or 100g. For kg, qty is kilos; for 100g, qty is steps of 100 g "
@@ -314,14 +356,19 @@ _OWNER_ORDER_FIELDS: Docs = {
         "code is not shown here or in the dashboard; she reads it from the customer."
     ),
     "delivery_city": "Delivery town; null for a pickup.",
-    "customer_note": "The customer's note on the order.",
-    "owner_note": "Your private note on this order. The customer never sees it.",
+    "customer_note": "The customer's note on the order; hidden like customer_name.",
+    "owner_note": "She has a private note on this order; its text is only in the dashboard.",
     "proposal": "The change you offered; null unless change_proposed.",
     "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.total": f"Offered total, as text with a {_CUR} sign.",
     "proposal.total_agorot": "The same, in agorot.",
     "proposal.note": "Your reason.",
+    "punch_card": "This customer's punch card (list_orders and get_order); null when there is none.",
+    "punch_card.stamps": "Orders counted on the card so far.",
+    "punch_card.needed": "How many orders fill the card.",
+    "punch_card.reward": "The gift you promised.",
+    "punch_card.gift_order_id": "Set while the gift is owed: give it with this order, then pass this id to mark_punch_gift.",
     "contact_details": "A fixed note: the customer's phone and address are not given here, only in the dashboard.",
     "created_at": "When it was ordered (ISO 8601 with a UTC offset; say it in Israel time).",
     "expires_at": "When a pending order expires if you do nothing (ISO 8601 with a UTC offset; say it in Israel time).",
@@ -389,6 +436,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "search_businesses": {
         **_ENVELOPE,
         "next_cursor": NEXT_CURSOR_DOC,  # MEH-4548
+        "corrected_query": (
+            "When nothing matched the words as typed: the corrected words the "
+            "results are for. Tell her. null: the words were not changed."
+        ),
         **_under("results[].", _BUSINESS_CARD),
     },
     "get_business": {
@@ -549,9 +600,21 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].price_ils": "Price in shekels (the lowest size in stock, when it has sizes).",
         "products[].price_max_ils": "Highest price in shekels, over the sizes in stock.",
         "products[].price_unit": "What the price is per.",
+        "products[].instead_of_ils": "Only during a sale: its regular price; price_ils is the sale price charged.",
+        "products[].deal": "Only with a quantity deal («3 ב-100»): every qty in one order cost price_ils together; quote_order and send_order apply it.",
+        "products[].deal.qty": "How many make the deal (lines of the product with different add-ons count together).",
+        "products[].deal.price_ils": "What that many cost together, in ILS.",
+        "products[].quantity_discounts": "Percent off from a quantity, lowest step first; never together with deal. The highest step reached applies to every unit in the order.",
+        "products[].quantity_discounts[].min_qty": "From how many units of the product.",
+        "products[].quantity_discounts[].percent": "Percent off the unit price.",
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
         "products[].lead_days": "Days of notice it needs; null for none.",
+        "products[].sold_from": "First pickup day it is sold (YYYY-MM-DD, Israel); null: already on sale.",
+        "products[].sold_until": "Last pickup day it is sold (YYYY-MM-DD, Israel); null: no end date.",
+        "products[].min_order_qty": "Fewest units one order may take, sizes together; null: no minimum.",
+        "products[].order_qty_step": "Ordered in multiples of this; null: any number.",
+        "products[].goes_with": "Ids of products here the business suggests with it: offer one, never add it unasked.",
         "products[].serve_hours": (
             "Served only between these hours ({start, end}, HH:MM Israel time): "
             "pick a slot that starts inside them; null: any hour."
@@ -570,6 +633,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].variants[].price_ils": "Its price in shekels.",
         "products[].variants[].price_is_estimate": "True when it depends on weight.",
         "products[].variants[].in_stock": "False: cannot be ordered now.",
+        "products[].variants[].instead_of_ils": "Only during a percent sale: the size's regular price; price_ils is charged now.",
         "products[].option_groups": (
             "Add-on groups of a dish (bread, sauces, extras). Each needs at "
             "least min_select and at most max_select picks; send them as "
@@ -613,7 +677,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
     },
     "quote_order": {
         "business": "The business's name.",
-        "goods_ils": "Products total in shekels.",
+        "goods_ils": "Products total in shekels, after any quantity deal.",
+        "deal_saving_ils": "What quantity deals took off the products, in shekels; 0 when none.",
         "delivery_fee_ils": "Delivery fee in shekels; 0 for pickup.",
         "total_ils": "What she pays the business, in shekels.",
         "total_is_estimate": "True when the final total depends on weight.",
@@ -793,6 +858,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "items[].price_unit": "unit, kg or 100g.",
             "items[].unit_price": f"Price of one, as text with a {_CUR} sign.",
             "items[].unit_price_agorot": "The same, in agorot.",
+            "items[].deal_saving_agorot": "What a quantity deal («3 ב-100» or percent) took off this line, in agorot; 0 when none. The line costs qty × unit price, less this.",
             "items[].price_is_estimate": "True when the price depends on weight.",
             "goods_ils": "Products total in shekels.",
             "goods_agorot": "The same, in agorot.",
@@ -887,6 +953,26 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "money first; else null.",
         "pickup_code": "The 4 digits she says at the counter.",
     },
+    "edit_order_items": _owner_write(
+        {
+            "will_apply": "The changes you sent; confirm=true makes them.",
+            "will_apply.change_lines": "Lines with a new quantity.",
+            "will_apply.change_lines[].line_id": "The line's id.",
+            "will_apply.change_lines[].qty": "The new quantity; 0 takes it off.",
+            "will_apply.add_products": "Menu products to add.",
+            "will_apply.add_products[].product_id": "Product id.",
+            "will_apply.add_products[].variant_id": "Size or flavour id, when chosen.",
+            "will_apply.add_products[].qty": "How many.",
+            "will_apply.add_products[].note": "A note on the line.",
+            "will_apply.add_free_lines": "Lines that are not on the menu.",
+            "will_apply.add_free_lines[].name": "What it is.",
+            "will_apply.add_free_lines[].qty": "How many.",
+            "will_apply.add_free_lines[].unit_price_agorot": "Price of one, in agorot.",
+            "will_apply.final_total_agorot": "The new final total you set, in agorot.",
+            "order_after": "On a preview: the order as it would become. Show her its lines and total.",
+            **_under("order_after.", _OWNER_ORDER_FIELDS),
+        }
+    ),
 }
 
 

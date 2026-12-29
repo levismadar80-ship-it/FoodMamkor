@@ -139,9 +139,9 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   Sapir checks nothing by hand.
 - **Every screenshot is reviewed whole (15/12),** not only the changed part,
   anything shown twice too, by a reviewer who did not write the code.
-- **A page is not photographed twice (24/12).** Before staging pages, `node scripts/qa/screens.mjs
-  check` says which have a current picture in `/mnt/project-files/screens/`;
-  shoot the rest, open only pictures that look different.
+- **A page is not photographed twice (24/12).** `scripts/qa/discovery-sweep.mjs` skips one with a
+  current picture in `/mnt/project-files/screens/`. In a PR use CI pictures;
+  others need an `Own pictures:` line. Open what looks new.
 - **One search per screen, the one that fits the page (23/12).** A page with a search of its own is listed in
   `frontend/lib/page-search.js` and the header leaves the site search out;
   a list or business page keeps the header's field and
@@ -182,7 +182,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   flagged ones. VRT covers the key pages.
 - **Token efficiency (18/11, 02/12, 09/12):** don't poll CI; end the turn and
   come back, one CI check at the time the run should end. Green PRs go into the
-  merge queue (below), not merged one by one. Open PRs as drafts with the full
+  merge queue (below). Open PRs as drafts with the full
   body and labels, mark ready once (workflow rule 46). A light model (Haiku)
   reads CI logs and collects files, and hands back the conclusion. Only the tests
   the change touches, then one full run before the PR.
@@ -203,9 +203,9 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
      side, while the session does the next step.
   7. Build locally with the env CI uses (`NEXT_PUBLIC_API_URL`, see
      `pr-checks.yml`), or the run fails on env validation.
-- **Merge queue (MEH-4440; Sapir 13/12, 16/12):** prepare fixes in parallel.
-  Group only dependent changes in a small integration PR and record its member
-  PRs and heads. The `merge-queue` label goes on last, after rule 38's
+- **Merge queue (MEH-4440; Sapir 13/12, 16/12, 29/12):** a ready PR goes in alone.
+  Join only PRs that conflict or depend, up to 10 (`merge-train`); record
+  members, heads. Fix in parallel. The `merge-queue` label goes on last, after rule 38's
   self-check and with the PR's required checks green on its head. Mergify tests
   up to 10 queued PRs together (`.mergify.yml`; ci-and-merge.md rules 38 and 40). A red batch is split until the PR that broke it leaves the queue; that
   thread quotes the failing run and fixes it. On a conflict the owning thread

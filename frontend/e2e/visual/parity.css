@@ -9,10 +9,11 @@
  */
 
 /* Date/weekday-dependent surfaces — presence varies by calendar day.
- * MEH-3080 (11/12): the holiday shelf now sits inside the one seasonal section
- * (holiday heading, story line, shelf, season items), whose whole shape follows
- * the date, so the section is hidden with it. */
+ * MEH-3080 (11/12): the holiday section (heading, shelf, story line) follows
+ * the date whole, and so does the «עכשיו בעונה» row in the businesses list. */
 [data-testid="home-season"],
+[data-testid="home-season-slot"],
+[data-testid="home-seasonal-now"],
 [data-testid="home-holiday-shelf"],
 [data-testid="friday-delivery-strip"] {
   display: none !important;
@@ -43,6 +44,15 @@
   body:has([data-home-search-header]) #main-content > [data-home-root] {
     margin-top: calc(-1 * var(--chrome-top)) !important;
   }
+}
+
+/* The bottom bar's «הזדמנויות» tab joins once three businesses have something
+ * open at the same time, and the server says so in the page's HTML
+ * (lib/use-opportunities-tab.js), where no route stub reaches it. Presence varies
+ * by the backend's data, and with it the width of every other tab → HIDE. The
+ * tab itself is held by BottomNav's own tests. */
+[data-testid="bottom-nav-tab-opportunities"] {
+  display: none !important;
 }
 
 /* Cookie-consent banner overlays the bottom of the viewport until it gets a

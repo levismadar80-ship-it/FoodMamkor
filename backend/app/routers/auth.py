@@ -30,6 +30,7 @@ from app.auth import (
     is_ended,
     read_refresh_cookie,
     session_id_of,
+    signed_in_at,
     set_refresh_cookie,
     verify_password,
 )
@@ -45,6 +46,11 @@ from app.services.auth_emails import (
     send_verify_email as _send_verify_email,
     send_welcome_email as _send_welcome_email,
 )
+from app.services.buyer_language import (
+    SiteLocale,
+    page_language,
+    language_site_url,
+)  # MEH-4467
 from app.services.account_guards import (  # MEH-3248
     AccountDeleteRequest,
     assert_deletable,
@@ -68,6 +74,8 @@ from app.services.signup_race import (  # MEH-4104
     user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services.staff_membership import end_staff_membership  # MEH-4138
+from app.services.business_push import end_push_elsewhere  # MEH-4650
+from app.schemas.business_push import LogoutAllIn  # MEH-4650
 from app.services.verify_session import (  # MEH-3087
     set_signup_marker,
     verify_email_session,
@@ -94,6 +102,7 @@ from app.rate_limit import (
     login_failures_exceeded,
     record_login_failure,
 )
+from app.logging_config import log_session_opened  # MEH-4861
 from app.schemas.schemas import (
     AppleAuthRequest,
     AppleAuthResponse,
@@ -124,7 +133,10 @@ SENTINEL_HASH = hash_password("sentinel-password-do-not-use")
 
 
 def _set_refresh_cookie(
-    response: Response, user: User, session_id: UUID | None = None
+    response: Response,
+    user: User,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> UUID:
     """MEH-326: attach a fresh refresh-token cookie to the outgoing response.
 
@@ -145,6 +157,7 @@ def _set_refresh_cookie(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             session_id=session_id,
+            auth_time=auth_time,
         ),
     )
     return session_id
@@ -177,22 +190,31 @@ def _set_fingerprint_cookie(response: Response, fingerprint: str) -> None:
 
 
 def issue_session(
-    response: Response, user: User, session_id: UUID | None = None
+    response: Response,
+    user: User,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> str:
     """Open a sign-in session on this response: both cookies are set, and the
     access token that belongs with them is returned for the body (MEH-4467).
 
-    /auth/refresh passes the id of the session it continues; every sign-in
-    leaves it out and gets a new one.
+    /auth/refresh passes the id of the session it continues and when it began
+    (`auth_time`, MEH-4865); every sign-in leaves both out and gets new ones.
+    A session opened without a new proof passes `signed_in_at(request)`.
     """
+    if auth_time is None:
+        auth_time = int(utc_now().timestamp())
     fp = generate_fingerprint()
-    sid = _set_refresh_cookie(response, user, session_id)
+    sid = _set_refresh_cookie(response, user, session_id, auth_time)
     _set_fingerprint_cookie(response, fp)
+    if session_id is None:
+        log_session_opened(user.id, user.role)
     return create_access_token(
         user.id,  # type: ignore[arg-type]
         user.token_version,  # type: ignore[arg-type]
         fingerprint_hash=hash_fingerprint(fp),
         session_id=sid,
+        auth_time=auth_time,
     )
 
 
@@ -210,7 +232,8 @@ def refresh_token(
 
     No request body. Reads the refresh cookie (app/auth.py). On success:
     issues a new access token (returned in JSON body) AND rotates the
-    refresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie
+    refresh cookie (new value, 14 days, never past SESSION_MAX_AGE from the
+    sign-in, MEH-4865). Failures: 401 (cookie
     absent / decode failure / user not found / token_version drift) or
     403 (user blocked).
 
@@ -259,7 +282,11 @@ def refresh_token(
                 detail=SESSION_INVALIDATED_BY_PASSWORD_CHANGE,
             )
 
-    return Token(access_token=issue_session(response, user, session_id_of(claims)))
+    return Token(
+        access_token=issue_session(
+            response, user, session_id_of(claims), claims.get("auth_time")
+        )
+    )
 
 
 @router.post(
@@ -314,6 +341,7 @@ async def register(
     data: UserRegister,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> RegisterAck:
     # MEH-328: timing-equalised anti-enumeration. Both the "new email" and
     # the "email already registered" branches MUST execute the same
@@ -351,7 +379,13 @@ async def register(
     # MEH-4715: the lookup, the insert and the commit run in a thread, off
     # the event loop (this route is async only for HIBP and bcrypt above).
     return await run_db_worker_for_session(
-        db, _register_rows, db, data, pwd_hash, (response, background_tasks)
+        db,
+        _register_rows,
+        db,
+        data,
+        pwd_hash,
+        (response, background_tasks),
+        page_language(locale),
     )
 
 
@@ -360,6 +394,7 @@ def _register_rows(
     data: UserRegister,
     pwd_hash: str,
     reply: tuple[Response, BackgroundTasks],
+    language: str,
 ) -> RegisterAck:
     """POST /auth/register after the password checks: steps 3-5 above.
     Sync, so the route runs it in a thread (MEH-4715)."""
@@ -407,6 +442,7 @@ def _register_rows(
             verify_token,
             test_cause=bool(user.is_test),
             claim_code=data.claim_code,  # MEH-3975
+            locale=language,
         )
         background_tasks.add_task(
             _send_welcome_email,
@@ -414,6 +450,7 @@ def _register_rows(
             user.name,  # type: ignore[arg-type]
             "consumer",
             test_cause=bool(user.is_test),
+            locale=language,
         )
     else:
         # MEH-328: never reveal which auth method the existing account uses
@@ -442,6 +479,7 @@ def _register_rows(
                 existing_user.name,  # type: ignore[arg-type]
                 provider,
                 test_cause=bool(existing_user.is_test),  # MEH-2952
+                locale=language,
             )
 
     # MEH-3087: same cookie on both branches (see set_signup_marker).
@@ -474,6 +512,7 @@ def google_auth(
     data: GoogleAuthRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> GoogleAuthResponse | PasskeyRequired:
     """Authenticate with Google ID token."""
     # MEH-253 — distinguish "Google OAuth isn't configured on this server"
@@ -500,10 +539,8 @@ def google_auth(
     if not user:
         user = user_by_email(db, email)
         if not user:
-            # MEH-375 (YF-4): re-host the Google avatar only on the
-            # paths that will keep it. Existing-user-with-avatar logins
-            # skip the upload entirely, eliminating the per-login
-            # orphan storm.
+            # MEH-375 (YF-4): re-host the Google avatar only here, on the
+            # path that keeps it, never on a later sign-in.
             picture = _upload_google_avatar_or_none(user_info.get("picture"))
             # Create new user — Google already verified the email
             new_user = User(
@@ -538,16 +575,9 @@ def google_auth(
 
     _record_oauth_terms(db, user, data.terms_accepted)
 
-    # MEH-138 + MEH-375: backfill avatar_url for existing users that
-    # don't have one yet — and only those. is_new path already set
-    # avatar_url above; skip to avoid a second upload (which would
-    # orphan the new-user upload above).
-    if not is_new and not user.avatar_url:
-        picture = _upload_google_avatar_or_none(user_info.get("picture"))
-        if picture:
-            user.avatar_url = picture  # type: ignore[assignment]
-            db.commit()
-
+    # DO NOT fill an empty avatar here from the Google picture: the person may
+    # have removed it on /settings, and each sign-in would put it back
+    # (MEH-4856). It is taken once, when the account is created above.
     if is_new:
         background_tasks.add_task(
             _send_welcome_email,
@@ -555,6 +585,7 @@ def google_auth(
             user.name,  # type: ignore[arg-type]
             "consumer",
             test_cause=bool(user.is_test),  # MEH-2952
+            locale=page_language(locale),
         )
     email_expected = bool(is_new and settings.resend_api_key)
     # MEH-3305: an admin with a passkey finishes signing in at
@@ -626,6 +657,8 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="מייל או סיסמה שגויים"
         )
+    # MEH-4861: the log line of a refusal says which account was tried.
+    request.state.sign_in_user_id = str(user.id)
     if user.password_hash is None:
         # Timing parity: OAuth-only user — same sentinel bcrypt to
         # match wrong-password timing (MEH-626).
@@ -689,18 +722,24 @@ def me_out(db: Session, user: User) -> UserOut:
 def logout_all_devices(
     request: Request,
     response: Response,
+    body: LogoutAllIn | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Token:
     """Invalidate all existing sessions by incrementing token_version.
 
     Returns a new token for the current session so the caller stays
-    authenticated. All other devices receive 401 on their next request.
+    authenticated. All other devices receive 401 on their next request,
+    and none of them hears the business's new orders any more (MEH-4650):
+    only this browser's notification, named in the body, stays on.
     """
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
+    end_push_elsewhere(db, user, body.keep_endpoint if body else None)
     db.commit()
     db.refresh(user)
-    return Token(access_token=issue_session(response, user))
+    return Token(
+        access_token=issue_session(response, user, auth_time=signed_in_at(request))
+    )
 
 
 @router.post(
@@ -719,6 +758,7 @@ def apple_auth(
     data: AppleAuthRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> AppleAuthResponse | PasskeyRequired:
     """Authenticate with Apple ID token."""
     # MEH-253 — 503 when the provider isn't configured (see google_auth).
@@ -773,6 +813,7 @@ def apple_auth(
             user.name,  # type: ignore[arg-type]
             "consumer",
             test_cause=bool(user.is_test),  # MEH-2952
+            locale=page_language(locale),
         )
     email_expected = bool(is_new and settings.resend_api_key)
     # MEH-3305: an admin with a passkey finishes signing in at
@@ -821,6 +862,7 @@ def forgot_password(
     data: ForgotPasswordRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Send a password-reset email. Always returns 200 to prevent email enumeration."""
     # MEH-4467: before the lookup, so a refusal says nothing about the address.
@@ -837,13 +879,15 @@ def forgot_password(
             user.id,
             user.reset_token_expires_at,
         )
-        reset_link = f"{settings.frontend_url}/reset-password?token={token}"
+        language = page_language(locale)
+        reset_link = f"{language_site_url(language)}/reset-password?token={token}"
         background_tasks.add_task(
             _send_reset_email,
             user.email,  # type: ignore[arg-type]
             user.name,  # type: ignore[arg-type]
             reset_link,
             test_cause=bool(user.is_test),  # MEH-2952
+            locale=language,
         )
     return {"detail": "אם המייל קיים במערכת, ישלח קישור לאיפוס"}
 
@@ -860,6 +904,7 @@ async def reset_password(
     data: ResetPasswordRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Consume a reset token and update the password. Token is single-use, expires 1 hour."""
     # MEH-4715: the token lookup and the commit run in a thread, off the
@@ -895,6 +940,7 @@ async def reset_password(
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
         passkeys=passkeys,
+        locale=page_language(locale),
     )
     return {"detail": "הסיסמה עודכנה בהצלחה"}
 
@@ -1019,6 +1065,7 @@ def resend_verify(
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Re-send verification email. 3/hour per IP, plus 3/hour and 10/day
     per account (MEH-2906, services/resend_verify_cap.py)."""
@@ -1035,6 +1082,7 @@ def resend_verify(
         user.name,  # type: ignore[arg-type]
         token,
         test_cause=bool(user.is_test),
+        locale=page_language(locale),
     )  # MEH-2952
     return {"detail": "מייל אימות נשלח"}
 
@@ -1050,6 +1098,7 @@ def delete_account(
     background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> dict[str, Any]:
     """Delete user account and all associated data.
 
@@ -1087,6 +1136,11 @@ def delete_account(
     delete_user_and_data(db, user, background_tasks, context="auth.delete_account")
 
     # Send confirmation email
-    _send_deletion_email(user_email, user_name, test_cause=user_is_test)  # type: ignore[arg-type]
+    _send_deletion_email(
+        user_email,  # type: ignore[arg-type]
+        user_name,  # type: ignore[arg-type]
+        test_cause=user_is_test,
+        locale=page_language(locale),
+    )
 
     return {"detail": "Account deleted successfully"}

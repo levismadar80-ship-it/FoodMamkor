@@ -117,7 +117,8 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard` | Dashboard home: status, next steps, availability, daily actions |
 | `/producer/dashboard/edit` | Edit the business page (details, photos, products, locations, delivery, payment methods, hours) |
 | `/producer/dashboard/preview` | See the page before approval |
-| `/producer/dashboard/orders/preview` | «איך זה נראה ללקוחות»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending and the WhatsApp code are off (MEH-3746) |
+| `/producer/dashboard/orders/preview` | «איך זה נראה ללקוחות»: her business page in preview mode with her own order menu, so she sees the order form a buyer gets (slots, cancel line, minimum) even before ordering is on; sending makes a practice order with no WhatsApp code (MEH-3746, MEH-4882) |
+| `/producer/dashboard/orders/practice` | «הזמנת ניסיון»: the order the owner sent from her own preview, on her side and on the customer's, up to «נמסרה» or a decline; nothing is saved and nothing is sent; a reload goes back to the form (MEH-4882) |
 | `/producer/dashboard/orders/day` | The day sheet: one order day (`?d=YYYY-MM-DD`) with what to pack, the pickups by place and the deliveries in driving order with Waze and a call button; prints on its own. Entry: «כל ההזמנות של …» under «מה להכין» (MEH-4201) |
 | `/producer/dashboard/orders/new` | «הוספת הזמנה»: a compact list of the products open for ordering with the same order form (MEH-3816; was the whole business page), where the owner adds an order she took by phone, WhatsApp or at the stall; it is sent to `POST /producers/me/product-orders/manual` with no code, born confirmed, and the site sends no message about it (MEH-4200) |
 | `/producer/dashboard/insights` | Views, WhatsApp clicks, searches, cities, followers |
@@ -130,6 +131,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/qr-card` | Printable QR kit: A6 counter card, A4 poster, folded table sign, sheet of 12 stickers (MEH-3557) |
 | `/producer/dashboard/billing` | «המסלול שלכם»: before a billing notice it says everything is free; while one runs the business chooses a track and approves the payment terms (a launch joiner only approves); after it, the track that runs, or, with no approval, that paid orders stopped and the form that opens them again. Opened from the home's «מה ממתין לטיפול» row and the notice email (MEH-3180) |
 | `/producer/dashboard/offer` | «הטבה»: the business's one offer to customers, from «כלים» › «להציע ללקוחות» (MEH-3785; was a card in the edit tab) |
+| `/producer/dashboard/punch-card` | «כרטיסייה ללקוחות»: a gift for a customer after a number of handed site orders, from «כלים» › «להציע ללקוחות» |
 | `/producer/dashboard/google-profile` | «הפרופיל שלכם בגוגל»: Google Business Profile guide, owner self-link of the profile, live check that name, phone and website match (MEH-3641) |
 | `/producer/dashboard/events` | Manage events |
 | `/producer/dashboard/events/new` | Create an event |
@@ -230,6 +232,7 @@ left in v1" vs "what's planned for v2".
 | ✅ | v1 | Homepage hero (Ken Burns background); its search pill moved to the header sheet in MEH-3080 | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Category grid with hand-drawn line-art icons (6 categories) | `frontend/components/CategoryIcons.jsx` |
 | ✅ | v1 | Marquee strip between sections (paused on hover, reduced-motion safe) | `frontend/app/[locale]/page.js` |
+| ✅ | v1 | Large card on a phone: swiped photos are products with name and price; the delivery minimum shows in the delivery line, on a card whose business has one minimum everywhere it delivers | `frontend/components/CardPhotoSwipe.jsx`, `CardFulfillmentLine.jsx`, `GET /search/card-products` |
 | ✅ | v1 | Producers grid with skeleton loaders | `frontend/components/ProducerCard.jsx`, `Skeleton.jsx` |
 | ✅ | v1 | Map (`/map`) — Leaflet + clustering + category-colored markers | `frontend/app/[locale]/map/MapClient.jsx`, `MapComponent.jsx` |
 | ✅ | v1 | "חפשי באזור זה" (search-this-area) — Airbnb pattern, committed bounds | `MapClient.jsx` |
@@ -349,7 +352,7 @@ stored.
 | Status | Version | Feature | Where |
 |---|---|---|---|
 | ✅ | v1 | PWA: manifest with map and favorites shortcuts, install row in the account menu, offline page (MEH-4793) | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `frontend/components/InstallPrompt.jsx`, `frontend/public/sw.js` (push + offline page, registered by `frontend/components/ServiceWorkerRegister.jsx`), `frontend/public/offline.html`, `frontend/public/offline-en.html` |
-| ✅ | v1 | Responsive bottom navigation: up to four tabs (events and opportunities share one when both have something to show) and the cart as a round button of its own at the end (MEH-4821) | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
+| ✅ | v1 | Responsive bottom navigation: home, map and account in a floating pill, and the cart in a circle of its own beside it (MEH-4821, MEH-4467), the same on every page. «הזדמנויות» (events, experiences, group buys, surprise bags) joins after the map by itself once three businesses have something open, and stays (`opportunities_tab_shown` in `backend/app/services/offer_supply.py`). Above each list of businesses: `BusinessListBar.jsx`, with two cards in a row or one large card | `frontend/components/BottomNav.jsx` · `frontend/components/BottomNavCart.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |
 | ✅ | v1 | Open Graph + Twitter metadata on all pages | `frontend/app/[locale]/layout.js` + each `page.js` |

@@ -69,7 +69,7 @@ describe("ChipScrollRow — the keyboard its role=toolbar promises (MEH-2199 chu
   });
 
   it("a lit reset at the end of the row is not the tab stop; a lit category is", () => {
-    const chips = [CHIPS[1], CHIPS[2], CHIPS[0]]; // home's order (Sapir 26/12)
+    const chips = [CHIPS[1], CHIPS[2], CHIPS[0]];
     const { unmount } = renderRow({ variant: "category", chips, activeKeys: new Set() });
     expect(chipButtons()[2]).toHaveAttribute("aria-pressed", "true");
     expect(tabIndexes()).toEqual(["0", "-1", "-1"]);

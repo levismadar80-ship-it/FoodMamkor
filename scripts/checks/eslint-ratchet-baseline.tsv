@@ -2067,7 +2067,6 @@ frontend/app/[locale]/admin/reports/page.js	design-system/no-html-card	1
 frontend/app/[locale]/admin/users/page.js	sonarjs/cognitive-complexity	5
 frontend/app/[locale]/cart/CartBusinessCard.jsx	sonarjs/cognitive-complexity	7
 frontend/app/[locale]/claim/ClaimClient.jsx	sonarjs/cognitive-complexity	22
-frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/events/EventsClient.jsx	sonarjs/cognitive-complexity	98
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	design-system/no-html-status-pill	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	sonarjs/cognitive-complexity	2
@@ -2082,6 +2081,7 @@ frontend/app/[locale]/help/HelpClient.jsx	sonarjs/unused-import	1
 frontend/app/[locale]/home/HomeHolidayShelf.jsx	sonarjs/cognitive-complexity	9
 frontend/app/[locale]/home/HomeProducersGrid.jsx	sonarjs/cognitive-complexity	81
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
+frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-side-stripe	1
 frontend/app/[locale]/join/page.js	jsx-a11y/media-has-caption	1
 frontend/app/[locale]/join/pricing/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/login/LoginClient.jsx	sonarjs/cognitive-complexity	8
@@ -2102,6 +2102,7 @@ frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	sonarjs/cognitive-c
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	sonarjs/cognitive-complexity	22
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	sonarjs/cognitive-complexity	34
 frontend/app/[locale]/producer/[id]/components/ProductPhotoGrid.jsx	sonarjs/cognitive-complexity	2
+frontend/app/[locale]/producer/[id]/components/ReviewExcerpt.jsx	design-system/no-side-stripe	1
 frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	sonarjs/cognitive-complexity	5
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-html-details	2
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1
@@ -2179,14 +2180,12 @@ frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-heading	1
 frontend/components/ProfileCompletenessCard.jsx	sonarjs/cognitive-complexity	1
 frontend/components/RegisterNameCheck.jsx	jsx-a11y/no-redundant-roles	1
 frontend/components/RegistrationCta.jsx	sonarjs/cognitive-complexity	21
-frontend/components/RegistrationCta.jsx	sonarjs/super-linear-regex	1
 frontend/components/RegistrationsList.jsx	design-system/no-html-details	1
 frontend/components/RemountWhenShown.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-radio	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
 frontend/components/ReviewsSection.jsx	design-system/no-raw-color-style	1
 frontend/components/ReviewsSection.jsx	sonarjs/cognitive-complexity	52
-frontend/components/StoryCardCanvas.jsx	sonarjs/super-linear-regex	1
 frontend/components/admin/AdminLicenceExpiry.jsx	design-system/no-html-card	1
 frontend/components/admin/AdminLicenceExpiry.jsx	design-system/no-html-status-pill	1
 frontend/components/admin/AdminLiquidity.jsx	design-system/no-html-details	1
@@ -2244,4 +2243,3 @@ frontend/lib/producer-completeness.js	sonarjs/cognitive-complexity	4
 frontend/lib/quick-answers.js	sonarjs/cognitive-complexity	1
 frontend/lib/seo.js	sonarjs/cognitive-complexity	40
 frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
-frontend/lib/validators.js	sonarjs/super-linear-regex	1

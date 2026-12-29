@@ -51,7 +51,6 @@ const OWN_LAYOUT = {
   "components/dashboard/RescuePublishForm.jsx": "both take the form's full width",
   "components/dashboard/staff/StaffCard.jsx": TOOLS,
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,
-  "components/dashboard/RescueOrderRow.jsx": TOOLS,
   "components/LocationModal.jsx": "the sheet itself: its X and its button are not a row",
   "components/PersonalMatchSheet.jsx": FOOTER,
   "components/producer/HolidayHoursRow.jsx": MIXED,

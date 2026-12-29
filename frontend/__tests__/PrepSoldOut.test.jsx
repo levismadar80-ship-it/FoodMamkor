@@ -126,6 +126,74 @@ describe("«נגמר» in «מה להכין»", () => {
     expect(screen.queryByTestId("sold-out-result")).toBeNull();
   });
 
+  // MEH-4875: the buyers who asked for a word first, 1 / many, and each one's own tap.
+  it("asked orders stay, are named with what the buyer chose, and come off one at a time", async () => {
+    const onChanged = await show([line()]);
+    const dana = { ...order("confirmed", "דנה", 6000), runs_out: "ask" };
+    const avi = { ...order("confirmed", "אבי כהן", 9000), runs_out: "replace" };
+    await soldOut({ changed: [], closed: [], skipped: 0, asked: [dana, avi], marked: true });
+    const [first, second] = screen.getAllByTestId("sold-out-asked");
+    expect(within(first).getByText("אם משהו נגמר: לדבר קודם עם הלקוח")).toBeInTheDocument();
+    expect(within(second).getByText("אם משהו נגמר: להחליף במשהו דומה")).toBeInTheDocument();
+    expect(within(first).getByRole("link").getAttribute("href")).toContain("972501234567");
+
+    api.post.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(within(first).getByTestId("sold-out-asked-yes"));
+    await within(first).findByRole("alert");
+    expect(screen.getAllByTestId("sold-out-asked")).toHaveLength(2);
+
+    // An answer that changed nothing is not a success: the row stays.
+    api.post.mockResolvedValueOnce({ data: { changed: [], closed: [], skipped: 0, asked: [], marked: false } });
+    fireEvent.click(within(first).getByTestId("sold-out-asked-yes"));
+    await vi.waitFor(() => expect(within(first).getByTestId("sold-out-asked-yes")).toBeEnabled());
+    expect(within(first).getByRole("alert")).toBeInTheDocument();
+    expect(screen.getAllByTestId("sold-out-asked")).toHaveLength(2);
+
+    api.post.mockResolvedValue({ data: { changed: [{ ...dana, estimated_total_agorot: 3000 }], closed: [], skipped: 0, asked: [], marked: false } });
+    fireEvent.click(within(first).getByTestId("sold-out-asked-yes"));
+    await screen.findByTestId("sold-out-tell");
+    expect(api.post).toHaveBeenLastCalledWith("/producers/me/product-orders/sold-out", { product_id: P1, day: FRI, order_id: dana.id });
+    expect(screen.getAllByTestId("sold-out-asked")).toHaveLength(1);
+    expect(screen.getByText(/אחת לא שונתה/)).toBeInTheDocument();
+    expect(screen.getByTestId("sold-out-result")).toHaveFocus();
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("closed: an order the business added itself is said apart, with no promise of a message", async () => {
+    await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    const own = { ...order("cancelled", "נועה", 0), source: "owner" };
+    await soldOut({ changed: [], closed: [own], skipped: 0, marked: true });
+    const text = screen.getByTestId("sold-out-result").textContent;
+    expect(text).toContain("הזמנה אחת שהוספתם בעצמכם בוטלה");
+    expect(text).toContain("לא נשלחת הודעה");
+    expect(text).not.toContain("ללקוח נשלחת הודעה על הביטול");
+  });
+
+  it("closed: one from the site and one of her own get a line each", async () => {
+    await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    const site = { ...order("cancelled", "מיה", 0), source: "site" };
+    const own = { ...order("declined", "נועה", 0), source: "owner" };
+    await soldOut({ changed: [], closed: [site, own], skipped: 0, marked: true });
+    const text = screen.getByTestId("sold-out-result").textContent;
+    expect(text).toContain("הזמנה אחת בוטלה כי היה בה רק חלה. ללקוח נשלחת הודעה");
+    expect(text).toContain("הזמנה אחת שהוספתם בעצמכם בוטלה");
+  });
+
+  // MEH-4467: how many of the confirmed customers the site emails; the WhatsApp stays.
+  it.each([
+    [undefined, null], [0, null],
+    [1, "לקוח אחד יקבל על זה גם מייל מהאתר."],
+    [3, "3 לקוחות יקבלו על זה גם מייל מהאתר."],
+  ])("emailed: %s", async (emailed, text) => {
+    await show([line()]);
+    await screen.findByTestId("sold-out-open");
+    await soldOut({ changed: [order("confirmed", "דנה לוי", 9000)], closed: [], skipped: 0, emailed, marked: true });
+    expect(screen.queryByTestId("sold-out-emailed")?.textContent ?? null).toBe(text);
+    expect(screen.getAllByTestId("sold-out-tell")).toHaveLength(1);
+  });
+
   it("a failed call keeps the question open with the error", async () => {
     await show([line()]);
     fireEvent.click(await screen.findByTestId("sold-out-open"));

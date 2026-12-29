@@ -33,8 +33,8 @@ import MenuRowAllergens from "@/components/MenuRowAllergens";
 import { MARKET } from "@/lib/site-region";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
-const MIN_PRICE = 1;
-const MAX_PRICE = 10000; // backend ProductCreate: 1 – 10,000 ₪
+const MIN_PRICE = SHARED.product_price_min;
+const MAX_PRICE = SHARED.product_price_max;
 
 /**
  * What blocks this row from publishing, as a `settings.products` key, or

@@ -57,6 +57,7 @@ vi.mock("next-intl", () => ({ useLocale: () => "he",
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
   Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
+  Check: () => null, // the tick of an option that is on (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -85,6 +86,8 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
   MapTrifold: (p) => <span {...p} />,
+  SquaresFour: (p) => <span {...p} />,
+  Rows: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -323,6 +326,7 @@ describe("/producers category axis (MEH-1081)", () => {
     // that a category and an attribute COMPOSE into one URL and one fetch — is
     // unchanged; only the path to the control is.
     fireEvent.click(screen.getByTestId("header-filters-button"));
+    await screen.findByTestId("filter-sheet-body");
     await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     const url = lastReplaceUrl();
@@ -340,7 +344,7 @@ describe("/producers category axis (MEH-1081)", () => {
     show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
     // "all" returns to baseline → replace (no history push → no double-Back).
-    fireEvent.click(within(row).getByText("producers.filters.category_all"));
+    fireEvent.click(within(row).getByText("producers.filters.category_all_short"));
     expect(lastReplaceUrl()).not.toContain("category=");
     // re-select a real category → push carries the id.
     fireEvent.click(within(row).getByText(PANTRY));
@@ -348,6 +352,7 @@ describe("/producers category axis (MEH-1081)", () => {
     // Selecting only a category already has a reset in its category row.
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("header-filters-button"));
+    await screen.findByTestId("filter-sheet-body");
     await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     // With two different refinements, the combined reset is useful.
@@ -406,7 +411,7 @@ describe("/producers category multi-select OR (MEH-1465)", () => {
     params = { category: ["1", "18"] };
     show(<ProducersClient {...PROPS} />);
     const row = await screen.findByTestId("chip-row-category");
-    fireEvent.click(within(row).getByText("producers.filters.category_all"));
+    fireEvent.click(within(row).getByText("producers.filters.category_all_short"));
     expect(catParams(lastReplaceUrl())).toEqual([]);
     expect(within(row).getByText(MEAT).dataset.active).toBe("false");
     expect(within(row).getByText(PANTRY).dataset.active).toBe("false");
@@ -423,7 +428,7 @@ describe("MEH-1088 Part A — hide zero-producer category chips", () => {
   it("hides a category with 0 approved producers; keeps 'הכל' and non-empty ones", async () => {
     show(<ProducersClient {...PROPS} initialItems={ONLY_MEAT} initialTotal={1} />);
     const row = await screen.findByTestId("chip-row-category");
-    expect(within(row).getByText("producers.filters.category_all")).toBeInTheDocument();
+    expect(within(row).getByText("producers.filters.category_all_short")).toBeInTheDocument();
     expect(within(row).getByText(MEAT)).toBeInTheDocument();
     expect(within(row).queryByText(PANTRY)).toBeNull();
   });
@@ -457,7 +462,7 @@ describe("/producers — removing city/search preserves the category selection (
     fireEvent.click(within(row).getByText(PANTRY)); // id 18
     // remove the city through its one control, the header's (MEH-2428)
     fireEvent.click(screen.getByTestId("header-bar-location"));
-    fireEvent.click(screen.getByText("clear the city"));
+    fireEvent.click(await screen.findByText("clear the city"));
     // the two categories survive — URL keeps repeated ?category=, city is gone
     expect(catParams(lastReplaceUrl())).toEqual(["1", "18"]);
     expect(lastReplaceUrl()).not.toContain("city=");

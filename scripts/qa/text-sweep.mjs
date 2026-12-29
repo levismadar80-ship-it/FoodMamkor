@@ -21,6 +21,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scopeBypassToOrigin } from "../../frontend/e2e/_bypass-scope.mjs";
+import { fixedPages, NOT_SCANNED } from "../../frontend/e2e/axe-routes.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const { chromium } = createRequire(resolve(ROOT, "frontend/package.json"))("@playwright/test");
@@ -35,16 +36,13 @@ const AT_ONCE = 4;
 
 const D = "/producer/dashboard";
 const EDIT_GROUPS = ["profile", "products", "location", "contact", "trust"];
+// Every page of the site, from the one list (needs Node 22.18+, which reads .ts).
 const PAGES = {
-  anon: ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/about", "/join", "/login",
-    "/register", "/register/producer", "/contact", "/pricing"],
-  owner: [D, ...EDIT_GROUPS.map((g) => `${D}/edit?group=${g}`),
-    ...["orders", "orders/new", "orders/day", "tools", "insights", "share", "reviews", "recipes", "rescue",
-      "rescue/schedule", "group-buys", "experiences", "experiences/new", "events", "events/new", "qr-card",
-      "google-profile", "followers", "offer", "whats-new"].map((p) => `${D}/${p}`), "/settings"],
-  admin: ["", "/producers", "/producers/new", "/users", "/recipes", "/reports", "/kashrut", "/group-buys",
-    "/experiences", "/settings", "/billing", "/analytics", "/ai-visibility", "/content", "/copy", "/testimonials",
-    "/videos", "/category-requests", "/name-change-requests"].map((p) => `/admin${p}`),
+  anon: fixedPages("guest"),
+  owner: [...EDIT_GROUPS.map((g) => `${D}/edit?group=${g}`), ...fixedPages("producer").filter((p) => p !== `${D}/edit`),
+    // Out of the gates (the E2E build runs with the flag off), open on staging.
+    ...Object.keys(NOT_SCANNED).filter((p) => p.startsWith(`${D}/rescue`))],
+  admin: fixedPages("admin"),
 };
 const DEMO = { owner: ["demo-owner@example.com", "DEMO_OWNER_PASSWORD"], admin: ["demo-admin@example.com", "DEMO_ADMIN_PASSWORD"] };
 

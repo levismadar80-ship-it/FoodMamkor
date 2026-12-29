@@ -83,9 +83,8 @@ WORKDIR /app
 # instead of a single dump at the end. Same rationale as Dockerfile:49.
 ENV PYTHONUNBUFFERED=1
 
-# Install the cron-service-only Python deps (boto3). pip-installed
-# directly (no uv) — single-line requirements file, no need for the
-# uv lockfile machinery here.
+# Install the cron-service-only Python deps: boto3 and what it needs, locked
+# with hashes (MEH-4869). pip checks the hashes itself, so no uv here.
 COPY scripts/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
 

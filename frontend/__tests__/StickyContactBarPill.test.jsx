@@ -42,7 +42,7 @@ describe("StickyContactBar — floating pill (MEH-3027)", () => {
     expect(cta.className).toMatch(/\brounded-full\b/);
     expect(cta.className).not.toMatch(/\brounded-md\b/);
     // 48px = the BottomNav pill's compact height; 56 read too heavy (Sapir, 13/11).
-    expect(cta.className).toMatch(/\bh-12\b/);
+    expect(cta.className).toContain("min-h-[48px]");
   });
 
   it("keeps a 16px bottom gutter on top of the safe-area inset (the inset is 0 on iOS here)", () => {

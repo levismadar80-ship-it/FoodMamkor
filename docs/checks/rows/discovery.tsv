@@ -19,3 +19,5 @@ state	מפה: מסלול עם 2 עד 4 עצירות	look	2	unchecked
 state	המלצה על עסק: נשלחה	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
 site	שורות כרטיסים: שורה אחת בכל רוחב מסך	look	2	unchecked					
 site	כרטיסים שכנים: שורות הטקסט באותו גובה	look	2	unchecked					
+state	רשימת בתי העסק בטלפון: כרטיס אחד גדול בשורה, 1 ורבים, בהיר וכהה	look	2	unchecked					
+state	כפתור «מפה» צף אחרי גלילה, בטלפון: מעל הסרגל, ונעלם בתחתית העמוד	look	2	unchecked					

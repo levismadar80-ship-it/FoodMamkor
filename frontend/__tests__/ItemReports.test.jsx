@@ -118,9 +118,10 @@ describe("ReportButton for one item", () => {
   it("the business report still posts to the business route", async () => {
     render(<ReportButton producerId="p1" />);
     await act(async () => { fireEvent.click(screen.getByText("דיווח על בית עסק")); });
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: "עסק מזויף" } });
+    fireEvent.click(await screen.findByLabelText("report.category_misleading"));
+    fireEvent.change(screen.getByLabelText(/details_label/), { target: { value: "עסק מזויף" } });
     await act(async () => { fireEvent.click(screen.getByText("שלחו דיווח")); });
-    expect(apiMock.post).toHaveBeenCalledWith("/producers/p1/report", { reason: "עסק מזויף" });
+    expect(apiMock.post).toHaveBeenCalledWith("/producers/p1/report", { category: "misleading", reason: "עסק מזויף", reporter_email: null });
   });
 });
 

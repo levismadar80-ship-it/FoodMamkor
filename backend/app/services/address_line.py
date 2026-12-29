@@ -7,18 +7,59 @@ Purpose:  One printed «street, city» line for every place the site shows or
 Does NOT: decide what is public. Callers pass the street only when the
           location is `exact` (product_order_views.pickup_address,
           group_buy_pickup_place.location_out).
-Related:  frontend/lib/address-line.js (the same rule for the screens).
+          Nor change a text that is kept: orders of one place are matched by
+          product_orders.place_label, so place_once cleans what is shown only.
+Related:  frontend/lib/address-line.js (the same rule for the screens);
+          frontend/lib/label-names-city.js and pickup-point-name.js placeOnce
+          (the twins of label_names_city and place_once, held to one table:
+          tests/fixtures/label_names_city.json).
 History:  MEH-3959 (creation, after a pickup line read «…, זכרון יעקב,
-          זכרון יעקב»).
+          זכרון יעקב»). MEH-4467 (a pickup point whose own name says its city).
 """
+
+import re
+from functools import lru_cache
+
+from app.services.city_centroid import bundled_city_names
+
+# MEH-4467: joined towns that people call by the first name. The screens' list
+# is frontend/lib/towns-holding-a-town.json; the test holds the two equal.
+CALLED_BY_FIRST_NAME = frozenset(
+    {
+        "בית יצחק-שער חפר",
+        "בנימינה-גבעת עדה",
+        "כוכב יאיר-צור יגאל",
+        "מודיעין-מכבים-רעות",
+        "מעלות-תרשיחא",
+        "פרדס חנה-כרכור",
+        "קדימה-צורן",
+        "תל אביב-יפו",
+    }
+)
+_LABEL_SEPARATOR = re.compile(r" [-–] |[·,|/()]")
+
+
+@lru_cache(maxsize=512)
+def _longer_towns(town: str) -> tuple[str, ...]:
+    """The towns that hold this one as a whole word: «גן יבנה» for «יבנה»."""
+    return tuple(
+        name
+        for name in bundled_city_names()
+        if name.startswith(town + " ") or name.endswith(" " + town)
+    )
+
+
+def _one_space(text: str | None) -> str:
+    return " ".join((text or "").split())
 
 
 def _ends_with_city(address: str, city: str) -> bool:
     """True when the city is the last comma part of the address, or its last
-    words. A street NAMED after a city («דרך חיפה 5») does not end with it,
-    so it still gets the city."""
+    words, alone or after «ב» («שוק האיכרים בחיפה», MEH-4467). A street NAMED
+    after a city («דרך חיפה 5») does not end with it, so it still gets the
+    city."""
     last = address.rsplit(",", 1)[-1].strip()
-    return last == city or address.endswith(" " + city)
+    return last == city or address.endswith((" " + city, " ב" + city))
 
 
 def address_line(address: str | None, city: str | None) -> str:
@@ -29,3 +70,38 @@ def address_line(address: str | None, city: str | None) -> str:
     if street and town and _ends_with_city(street, town):
         return street
     return ", ".join(p for p in (street, town) if p)
+
+
+def label_names_city(label: str | None, city: str | None) -> bool:
+    """True when an owner's own name for a place already says its city
+    («דוכן בחיפה», city «חיפה»). Whole words only; «גן יבנה» does not name
+    «יבנה». The «ב» counts at the end of a part only: «בעלי המשק» does not
+    name «עלי»."""
+    town = _one_space(city)
+    if not town:
+        return False
+    joined = re.sub(r" [-–] ", "-", town)
+    if joined in CALLED_BY_FIRST_NAME and label_names_city(label, joined.split("-")[0]):
+        return True
+    for part in _LABEL_SEPARATOR.split(_one_space(label)):
+        said = part.strip()
+        if said in (town, "ב" + town):
+            return True
+        if (
+            said.startswith(town + " ") or said.endswith((" " + town, " ב" + town))
+        ) and not any(longer in said for longer in _longer_towns(town)):
+            return True
+    return False
+
+
+def place_once(text: str | None) -> str:
+    """A kept «name, street, city» line without a last city that the text
+    before it already says. A street NAMED after the city («חיפה 5, חיפה»)
+    does not say it, so the city stays."""
+    before, comma, city = (text or "").rpartition(", ")
+    said = ",".join(
+        part
+        for part in before.split(",")
+        if not re.match(rf"\s*{re.escape(city.strip())} .*\d", part)
+    )
+    return before if comma and label_names_city(said, city) else text or ""

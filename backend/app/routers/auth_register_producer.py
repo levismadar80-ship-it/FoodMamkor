@@ -30,6 +30,7 @@ from app.auth import (
     end_presented_session,
     get_current_user_optional,
     hash_password,
+    signed_in_at,
 )
 from app.config import settings
 from app.services.auth_emails import (
@@ -230,7 +231,7 @@ async def register_producer(
             _upgrade_rows,
             db,
             data,
-            (cast(User, current_user), method, farmer_stamp),
+            (cast(User, current_user), method, farmer_stamp, signed_in_at(request)),
             (response, background_tasks),
         )
         # MEH-4467: the reply carries a new session; the one she came with ends.
@@ -299,12 +300,12 @@ def _registration_checks(db: Session, data: ProducerRegister) -> Any:
 def _upgrade_rows(
     db: Session,
     data: ProducerRegister,
-    who: tuple[User, str, Any],
+    who: tuple[User, str, Any, int | None],
     reply: tuple[Response, BackgroundTasks],
 ) -> ProducerRegistrationResponse:
     """UPGRADE PATH: a signed-in account becomes a business (MEH-4715: runs
     in a thread)."""
-    current_user, method, farmer_stamp = who
+    current_user, method, farmer_stamp, auth_time = who
     response, background_tasks = reply
     # ---- UPGRADE PATH (UNCHANGED in MEH-328) -----------------------
     # Authenticated user upgrading to producer. No enumeration vector —
@@ -472,7 +473,7 @@ def _upgrade_rows(
         p_phone and settings.whatsapp_phone_number_id and settings.whatsapp_access_token
     )
     return ProducerRegistrationResponse(
-        access_token=issue_session(response, user),
+        access_token=issue_session(response, user, auth_time=auth_time),
         whatsapp_sent=whatsapp_expected,
     )
 
@@ -766,22 +767,14 @@ def register_producer_oauth(
     Differs from /auth/google and /auth/apple in ONE place: if the
     authenticated user already has a producer linked, return 409 so the
     UI can redirect to /login instead of silently continuing. Everything
-    else — token verification, MEH-166 email-collision guard, MEH-138
-    avatar backfill — is re-used from the existing OAuth handlers.
+    else — token verification, MEH-166 email-collision guard — is
+    re-used from the existing OAuth handlers.
     """
     sub_field, user_info = _verified_identity(data)
-    user, is_new = _oauth_account(db, data, sub_field, user_info)
+    # MEH-4856: no Google picture for an account that already exists (the same
+    # rule as /auth/google): the person may have removed it.
+    user, _is_new = _oauth_account(db, data, sub_field, user_info)
     _refuse_admin_or_owner(user)
-
-    # MEH-138 + MEH-375: backfill the Google avatar only when the
-    # existing user has no avatar yet. is_new path already set it
-    # above (or None if Google had no picture); skip to avoid a
-    # duplicate upload that would orphan the new-user asset.
-    if data.provider == "google" and not is_new and not user.avatar_url:
-        picture_for_google = _upload_google_avatar_or_none(user_info.get("picture"))
-        if picture_for_google:
-            user.avatar_url = picture_for_google  # type: ignore[assignment]
-            db.commit()
 
     # MEH-1806 — producer signup entry point; consumer copy is wrong-audience.
     # Welcome fires once, Step 2, producer kind.

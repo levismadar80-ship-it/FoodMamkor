@@ -162,6 +162,7 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
       <div
         ref={panelRef}
         role="dialog"
+        data-clarity-mask="true"
         aria-modal="true"
         aria-label={t("nav.account")}
         // MEH-4821: 8px above the flat bar, by the height the bar itself

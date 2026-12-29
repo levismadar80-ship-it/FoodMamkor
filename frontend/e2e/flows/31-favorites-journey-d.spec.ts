@@ -126,7 +126,7 @@ function favHeart(page: Page) {
 async function heartCanSave(page: Page, heart: Locator) {
   await hydrated(heart, "the business page's heart");
   await expect(
-    page.locator('button[aria-label="תפריט של יעל"]').first(),
+    page.getByRole("button", { name: "תפריט של יעל", includeHidden: true }).first(),
     "the page never learned who is signed in",
   ).toBeAttached();
 }

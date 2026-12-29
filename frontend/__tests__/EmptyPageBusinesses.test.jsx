@@ -13,8 +13,11 @@ import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
-// eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, prefetch: _p, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("@/i18n/navigation", async () => ({
+  // A card prefetches on intent (useIntentPrefetch → useRouter).
+  useRouter: () => ({ prefetch: () => {} }),
+  Link: (await import("./helpers/plain-link")).PlainLink,
+}));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ alt, src }) => <img alt={alt} src={src} />,

@@ -1,7 +1,9 @@
 // @ts-check
 "use client";
 
+import BusinessListBar from "@/components/BusinessListBar";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSlowLoading } from "@/lib/slow-loading";
 import { addDragSample, flickDirection, releaseVelocity } from "@/lib/drag-release";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
@@ -62,11 +64,12 @@ function closest(value) {
 // fetch is in flight. Row height ≈ MobileSheetCard so the
 // swap to real cards doesn't jump the sheet content.
 function SheetListSkeleton({ label }) {
+  const ref = useSlowLoading(); // MEH-4316
   return (
     // role="status" + existing common.skeleton.loading_businesses label —
     // mirrors SkeletonProducerGrid so AT hears "loading", not silence
     // (bars themselves stay aria-hidden).
-    <div data-testid="sheet-list-skeleton" role="status" aria-label={label}>
+    <div ref={ref} data-testid="sheet-list-skeleton" role="status" aria-label={label}>
       {[0, 1, 2, 3].map((i) => (
         <SkeletonBlock as="div" key={i} className="rounded-lg h-20 mb-3" aria-hidden="true" />
       ))}
@@ -107,6 +110,7 @@ export function sheetClaimsGesture({ startedInScroller, scrollTopAtStart, dy, sn
 const GESTURE_SLOP_PX = 4;
 
 export default function MapBottomSheet({
+  listHref = "/producers",
   snap,
   onSnapChange,
   children,
@@ -335,12 +339,14 @@ export default function MapBottomSheet({
           // rendering "0 בתי עסק" before the first response would read as a
           // (false) empty result. Count string itself unchanged (MAP-16
           // constraint: geometry only, no copy change).
-          <SkeletonBlock
-            data-testid="sheet-count-skeleton"
-            className="rounded-lg inline-block"
-            style={{ width: "120px", height: "14px" }}
-            aria-hidden="true"
-          />
+          <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
+            <SkeletonBlock
+              data-testid="sheet-count-skeleton"
+              className="rounded-lg inline-block"
+              style={{ width: "120px", height: "14px" }}
+              aria-hidden="true"
+            />
+          </BusinessListBar>
         ) : loadError && count === 0 && onRetry ? (
           <div className="flex items-center justify-between gap-3 w-full">
             <InlineMessage className="font-medium" data-testid="sheet-load-error">
@@ -386,14 +392,14 @@ export default function MapBottomSheet({
             </Pressable>
           </div>
         ) : (
-          <>
+          <BusinessListBar listHref={listHref} className="w-full max-md:-my-2">
             <p className="text-sm font-medium text-accent numeric" data-testid="sheet-count">
               {/* MEH-2639: "באזור" is a claim about a place. Without an origin
                   or a city there is no place it refers to, and the map is
                   showing the whole country. */}
               {hasOrigin ? t("count_area", { count }) : t("count", { count })}
             </p>
-          </>
+          </BusinessListBar>
         )}
       </div>
 

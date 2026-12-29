@@ -121,7 +121,7 @@ describe("an unsaved offer is not lost silently (MEH-3785)", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<OfferPage />);
     await screen.findByTestId("offers-card-stub");
-    const back = screen.getByRole("link");
+    const back = screen.getByRole("link", { name: "dashboard.producer.manage_events.back_to_tools" });
     const ev = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
     back.dispatchEvent(ev);
     expect(confirm).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe("an unsaved offer is not lost silently (MEH-3785)", () => {
     render(<OfferPage />);
     await screen.findByTestId("offers-card-stub");
     fireEvent.click(screen.getByTestId("stub-make-dirty"));
-    const back = screen.getByRole("link");
+    const back = screen.getByRole("link", { name: "dashboard.producer.manage_events.back_to_tools" });
     const ev = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
     back.dispatchEvent(ev);
     expect(confirm).toHaveBeenCalledWith("dashboard.producer.unsaved_guard.confirm");

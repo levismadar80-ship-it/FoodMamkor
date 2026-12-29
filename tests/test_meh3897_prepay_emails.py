@@ -418,7 +418,7 @@ def test_the_reminder_card_carries_the_link(client, db, shop, rescue_on, outbox)
     _buyer, out = _reserve(client, db, offer, "rem3897@example.com")
     order = db.get(RescueOrder, out["id"])
     _s, body, _h = render_reservation_email(
-        _reminder_card(order, utc_now()), subject="תזכורת"
+        _reminder_card(order, utc_now(), "he"), subject="תזכורת"
     )
     assert f"לתשלום: {BIT}" in body
     assert "ומשלמים 15" not in body
@@ -565,7 +565,7 @@ def test_a_reminder_for_a_reservation_marked_paid_stops_asking(
     order = db.get(RescueOrder, out["id"])
     db.refresh(order)
     _s, body, html = render_reservation_email(
-        _reminder_card(order, utc_now()), subject="תזכורת"
+        _reminder_card(order, utc_now(), "he"), subject="תזכורת"
     )
     assert "בית העסק אישר שהתשלום התקבל, ובאיסוף רק אומרים את הקוד." in body
     assert "לתשלום" not in body and "לתשלום" not in html

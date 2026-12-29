@@ -13,7 +13,7 @@
 * `backend/app/services/produce_season.py` — לוח הפירות והירקות (`CROP_MONTHS`) והקריאה בשמות המוצרים הציבוריים ובתיאור העסק (גידול נספר רק בתחילת מילה, `season_pattern`); התג `in_season_fruit` / ‏`in_season_veg` עם אייקון הקטגוריה.
 * `backend/app/services/producer_listing.py` — המסנן.
 * `frontend/lib/holiday-pages.js` — `holidaysByNextDate`, רשימת החגים של העמוד.
-* `frontend/app/[locale]/home/HomeHolidayShelf.jsx` — הקישור מהבית.
+* `frontend/app/[locale]/home/HomeSeasonalNow.jsx` — «עכשיו בעונה» בעמוד הבית: שורה אחת שנגללת הצידה, אחרי 8 בתי העסק הראשונים ברשימה, עם הקישור לעמוד הזה (ספיר 28/12/2026; עד אז רשת של כרטיסים בתחתית העמוד). פחות מ-3 בתי עסק בעונה: אין שורה. בתי עסק שכבר מוצגים ברשימה באים בסוף השורה. ברשימה מסוננת או קצרה מ-8 השורה באה אחרי הרשימה.
 
 **Flags.** אין.
 
@@ -21,3 +21,4 @@
 * `tests/test_meh4406_in_season_unified.py` — סימון או עונת קטגוריה, במסנן ובמתכונים.
 * `tests/test_meh1287_seasonal_module.py` — הסימון והתפוגה שלו.
 * `frontend/__tests__/SeasonHubPage.test.jsx` — העמוד וה-middleware.
+* `frontend/__tests__/HomeSeasonalNow.test.jsx` · `frontend/__tests__/HomeGridSurprise.test.jsx` — השורה בעמוד הבית: מתי היא מופיעה, הסדר והמקום ברשימה.

@@ -68,6 +68,17 @@ const NO_VISUAL = new Set([
   // would be a fabricated document.
   "certificate_badges",
   "kashrut_supervisor", // MEH-4467, for the same reason
+  // MEH-4896: owner-only dashboard tools and order-side options; the /join
+  // demo pictures the public page and takes no orders yet.
+  "menu_photo_import",
+  "dish_options",
+  "manual_orders",
+  "order_calendar",
+  "orders_from_ai",
+  "product_discounts",
+  "order_customers",
+  "punch_card", // MEH-4467: shows only on a customer's own orders
+  "month_summary",
   "draft_claim",
   "ai_writer",
   "guides",

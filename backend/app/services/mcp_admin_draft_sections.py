@@ -27,18 +27,24 @@ History:  admin MCP chunk 3b-1 (11/12/2026, refs MEH-2109). Edit/remove of
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
+from concurrent.futures import Future, ThreadPoolExecutor, wait
+from types import SimpleNamespace
 from typing import Any, Callable
 
 from fastapi import HTTPException
+from limits import parse as parse_limit
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.constants import EVENT_CATEGORY_KEYS
+from app.database import SessionLocal
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Event, Product
 from app.models.share_links import ShareLink
+from app.rate_limit import limiter
 from app.services.event_writes import (
     _producer_phone,
     create_event_for,
@@ -49,29 +55,31 @@ from app.routers.producer_claim import add_admin_product, remove_admin_product
 from app.routers.upload import store_in_own_folder
 from app.schemas.catalog import ProductCreate, ProductUpdate
 from app.schemas.events import EventCreate, EventUpdate
-from app.schemas.schemas import _image_url_validator
 from app.schemas.producer import ProducerAdminUpdate
+from app.schemas.schemas import _image_url_validator
 from app.services.admin_producer_writes import admin_update_producer_row
 from app.services.date_rules import past_date_problem
 from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
 from app.services.mcp_admin_writes import (
+    _CONFIRM_PROPS,
+    _UUID,
+    _WRITE,
+    _admin_http_message,
     _admin_preview,
+    _altered_warning,
     _apply_write,
     _draft_for_update,
     _draft_links,
+    _hit,
     _joined,
     _require_write_scope,
     _row_uuid,
     _shared_with_business,
     _stale_preview,
-    _WRITE,
-    _CONFIRM_PROPS,
-    _UUID,
     _write_token_ok,
 )
+from app.services.mcp_confirm_token import dry_run
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.registrations import method_problem
-from app.utils.clock import israel_iso, utc_now
 from app.services.mcp_owner_page import (
     _order_window,
     _payment,
@@ -92,7 +100,9 @@ from app.services.mcp_owner_page_writes import (
 )
 from app.services.owner_products import apply_product_update
 from app.services.page_contradictions import product_warning
+from app.services.registrations import method_problem
 from app.services.share_links import mint_share_code
+from app.utils.clock import israel_iso, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -212,9 +222,9 @@ def _order_view(db: Session, producer: Any, args: dict[str, Any]) -> dict[str, A
 # ------------------------------------------------------------ order settings
 
 
-def _order_args(arguments: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+def _order_args(arguments: dict[str, Any], producer: Any) -> tuple[Any, dict[str, Any]]:
     """The validated update and its arguments as the preview shows them."""
-    data = _page_update(arguments, [])
+    data = _page_update(arguments, [], producer)
     for arg, field in _ORDER_EXTRA.items():
         if arg in arguments:
             data[field] = arguments[arg]
@@ -241,11 +251,11 @@ def admin_update_draft_order_settings(
     _known_page_args(arguments, {"business_id", *ORDER_FIELDS})
     confirm = _confirm_flag(arguments)
     producer_id = _business_id(arguments)
-    validated, args = _order_args(arguments)
     tool = "admin_update_draft_order_settings"
     db: Session = ctx.db
     producer = _business_draft(db, producer_id, lock=confirm)
     try:
+        validated, args = _order_args(arguments, producer)
         _check_cities(producer, args)
     except ToolInputError:
         db.rollback()
@@ -254,6 +264,14 @@ def admin_update_draft_order_settings(
     state = {**before, "updated_at": _version(producer)}
     bound = {"business_id": str(producer_id), **args}
     if not confirm:
+        after = dry_run(
+            db,
+            lambda tasks: admin_update_producer_row(
+                db, producer_id, validated, tasks, dry_run=True
+            ),
+            lambda row: _order_view(db, row, args),
+            _admin_http_message,
+        )
         return _admin_preview(
             ctx,
             tool,
@@ -261,7 +279,7 @@ def admin_update_draft_order_settings(
             + ", ".join(sorted(args)),
             bound,
             before,
-            args,
+            after,
             bound=state,
             warning=_seen_warning(db, producer),
         )
@@ -306,6 +324,13 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     state = {"products": count}
     bound = {"business_id": str(producer_id), **args}
     if not confirm:
+        row = dry_run(
+            db,
+            lambda _tasks: add_admin_product(db, producer_id, validated, dry_run=True),
+            _product_state,
+            _admin_http_message,
+        )
+        after = {k: row[k] for k in args}
         return _admin_preview(
             ctx,
             tool,
@@ -313,9 +338,10 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
             "(no photo, no diet or allergen marks: those are the owner's)",
             bound,
             state,
-            {**args, "products": count + 1},
+            {**after, "products": count + 1},
             warning=_joined(
                 _seen_warning(db, producer),
+                _altered_warning(args, after),
                 product_warning(producer, validated.model_dump()),
             ),
         )
@@ -365,6 +391,20 @@ def _event_data(arguments: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def _no_sign_up_note(args: dict[str, Any], after: dict[str, Any]) -> str | None:
+    """Why a cap or a link was dropped (routers/events._drop_signup_fields)."""
+    if any(
+        args.get(k) and not after.get(k)
+        for k in ("max_participants", "registration_url")
+    ):
+        return (
+            "An event with registration_method 'none' keeps no participant cap "
+            "and no sign-up link: choose whatsapp, phone or external_url to "
+            "keep them."
+        )
+    return None
+
+
 def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_write_scope(ctx)
     _known_page_args(arguments, {"business_id", *EVENT_ARGS})
@@ -396,7 +436,22 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     count = int(db.query(Event).filter(Event.producer_id == producer_id).count())
     state = {"events": count}
     bound = {"business_id": str(producer_id), **args}
+    user = ctx.session.user
     if not confirm:
+        row = dry_run(
+            db,
+            lambda tasks: create_event_for(
+                db,
+                producer_id,
+                validated,
+                actor=user,
+                background_tasks=tasks,
+                dry_run=True,
+            ),
+            _event_view,
+            _admin_http_message,
+        )
+        after = {k: row[k] for k in args}
         return _admin_preview(
             ctx,
             tool,
@@ -404,14 +459,17 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             "(it goes live with the page, not before)",
             bound,
             state,
-            {**args, "events": count + 1},
-            warning=_seen_warning(db, producer),
+            {**after, "events": count + 1},
+            warning=_joined(
+                _seen_warning(db, producer),
+                _altered_warning(args, after),
+                _no_sign_up_note(args, after),
+            ),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, state, token):
         db.rollback()
         raise _stale_preview()
-    user = ctx.session.user
     out = _apply_write(
         ctx,
         token,
@@ -422,9 +480,10 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         ),
         created=Event,
     )
+    saved = _event_view(out)
     return {
         "applied": True,
-        "event": {"id": str(out.id), **args},
+        "event": {"id": saved["id"], **{k: saved[k] for k in args}},
         **_draft_links(producer),
     }
 
@@ -548,7 +607,15 @@ def admin_update_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str,
     current = _product_state(product)
     before = {k: current.get(k) for k in keys}
     bound = {"business_id": str(producer_id), **args}
+
+    def change(_tasks: Any) -> Any:
+        apply_product_update(product, payload)
+        db.flush()
+        return product
+
     if not confirm:
+        after = dry_run(db, change, _product_state, _admin_http_message)
+        sent = {k: args[k] for k in keys}
         return _admin_preview(
             ctx,
             tool,
@@ -556,10 +623,11 @@ def admin_update_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             + ", ".join(keys),
             bound,
             before,
-            {k: args[k] for k in keys},
+            {k: after.get(k) for k in keys},
             bound=current,
             warning=_joined(
                 _seen_warning(db, producer),
+                _altered_warning(sent, after),
                 product_warning(producer, payload, product),
             ),
         )
@@ -698,23 +766,39 @@ def admin_update_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     keys = [k for k in args if k != "event_id"]
     current = _event_view(event)
     bound = {"business_id": str(producer_id), **args}
+    user = ctx.session.user
     if not confirm:
+        row = dry_run(
+            db,
+            lambda tasks: update_event_row(
+                db, event, validated, actor=user, background_tasks=tasks, dry_run=True
+            ),
+            _event_view,
+            _admin_http_message,
+        )
+        # Not only what was sent: «none» as the sign-up also clears a stored
+        # cap and link, and the admin sees that before she confirms.
+        shown = [k for k in EVENT_ARGS if k in keys or row[k] != current[k]]
+        sent = {k: args[k] for k in keys}
         return _admin_preview(
             ctx,
             tool,
             f"Change the event «{event.title}» on the draft «{producer.name}»: "
-            + ", ".join(keys),
+            + ", ".join(shown),
             bound,
-            {k: current.get(k) for k in keys},
-            {k: args[k] for k in keys},
+            {k: current.get(k) for k in shown},
+            {k: row[k] for k in shown},
             bound=current,
-            warning=_seen_warning(db, producer),
+            warning=_joined(
+                _seen_warning(db, producer),
+                _altered_warning(sent, row),
+                _no_sign_up_note(sent, row),
+            ),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, current, token):
         db.rollback()
         raise _stale_preview()
-    user = ctx.session.user
     _apply_write(
         ctx,
         token,
@@ -778,6 +862,10 @@ def admin_remove_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
 # ------------------------------------------------- logo and gallery by link
 
 _MAX_NEW_IMAGES = 5
+# Under db_bulkhead.MCP_DEADLINE_SECONDS (20), with room for the save itself.
+PICTURES_WITHIN_S = 12.0
+_COPIED = "1/30minutes"
+_COPIED_NAMESPACE = "mcp-admin-picture"
 
 
 def _image_link(value: Any, name: str) -> str:
@@ -889,13 +977,72 @@ def _store_pictures(
     logo: str | None, add: list[str], user: Any, stored: list[str]
 ) -> str | None:
     """Copy the pictures in and return the new logo. Each copy is listed in
-    `stored` at once, so a failure half-way can still drop it."""
-    new_logo = _store_remote_image(logo, user) if logo else None
-    if new_logo:
-        stored.append(new_logo)
+    `stored`, so a failure half-way can still drop it.
+
+    All at once and within PICTURES_WITHIN_S: one after the other, five slow
+    pictures passed the MCP deadline (db_bulkhead.MCP_DEADLINE_SECONDS). The
+    app was told the site is busy while the save went on, and its retry added
+    every picture a second time."""
+    owner = SimpleNamespace(id=user.id)  # the threads never touch the session
+    links = ([logo] if logo else []) + add
+    pool = ThreadPoolExecutor(max_workers=max(1, len(links)))
+    copies = [pool.submit(_store_remote_image, url, owner) for url in links]
+    pool.shutdown(wait=False)
+    done, late = wait(copies, timeout=PICTURES_WITHIN_S)
+    for copy in late:
+        copy.add_done_callback(_drop_late_copy)
+    stored.extend(c.result() for c in copies if c in done and not c.exception())
+    if late:
+        raise HTTPException(
+            422,
+            "Copying the pictures took too long, so nothing was saved. Try "
+            "again with fewer links in one call",
+        )
+    for copy in copies:
+        copy.result()  # the first refusal, in the order the links were given
+    return stored[0] if logo else None
+
+
+def _drop_late_copy(copy: Future[str]) -> None:
+    """A copy that finished after the save was refused: no page holds it."""
+    from app.cloudinary_utils import destroy_image
+
+    if copy.cancelled() or copy.exception() is not None:
+        return
+    # Runs in the copy's own thread, so never on the request's session.
+    db = SessionLocal()
+    try:
+        destroy_image(copy.result(), context="admin MCP images (too late)", db=db)
+    finally:
+        db.close()
+
+
+def _picture_key(producer_id: uuid.UUID, url: str) -> str:
+    return f"{producer_id}:{hashlib.sha256(url.encode()).hexdigest()}"
+
+
+def _copied_warning(producer_id: uuid.UUID, add: list[str]) -> str | None:
+    """A link already added to this draft in the last half hour: the answer
+    of that call may have been lost, and adding it again shows it twice."""
+    again = []
     for url in add:
-        stored.append(_store_remote_image(url, user))
-    return new_logo
+        try:
+            fresh = limiter._limiter.test(
+                parse_limit(_COPIED), _COPIED_NAMESPACE, _picture_key(producer_id, url)
+            )
+        except Exception:  # noqa: BLE001 — a warning, never a refusal
+            logger.warning("admin MCP copied-pictures store unavailable")
+            return None
+        if not fresh:
+            again.append(url)
+    if not again:
+        return None
+    return (
+        "Already added to this draft in the last 30 minutes: "
+        + ", ".join(again)
+        + ". Adding them again shows the same picture twice. Check the pictures "
+        "in `before` first."
+    )
 
 
 def _picture_change(args: dict[str, Any], remove: list[str]) -> str:
@@ -934,7 +1081,9 @@ def admin_set_draft_images(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
                 "images": kept + [f"(copy of) {u}" for u in add],
             },
             bound=state,
-            warning=_seen_warning(db, producer),
+            warning=_joined(
+                _seen_warning(db, producer), _copied_warning(producer_id, add)
+            ),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, args, state, token):
@@ -961,6 +1110,8 @@ def admin_set_draft_images(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     except ToolInputError:
         _drop_stored(stored, db, producer_id)
         raise
+    for url in add:
+        _hit(_COPIED, _COPIED_NAMESPACE, _picture_key(producer_id, url), "copied")
     return {
         "applied": True,
         "business_id": str(producer_id),

@@ -532,6 +532,10 @@ ADMIN_OUTPUT_DOCS.update(
                 "admin_update_draft_order_settings; empty when none."
             ),
             "from_price_products": "Names of products whose price is a starting price.",
+            "rounded_prices": "Products whose price on the site has agorot; the draft holds whole shekels.",
+            "rounded_prices[].name": "The product's name.",
+            "rounded_prices[].site_price": "The price as the site states it.",
+            "rounded_prices[].price_min_ils": "The rounded price the draft would get.",
         },
     }
 )

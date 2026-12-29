@@ -8,7 +8,7 @@
  * Rendered with the real he.json.
  */
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, isInaccessible, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -74,9 +74,19 @@ describe("status pill and the meta line", () => {
 
   it("«לא שולם» is its own tag beside the status, not a word in the grey line (MEH-4467)", () => {
     renderCard({ status: "confirmed", owed: true });
-    expect(screen.getByTestId("order-status").className).toContain("bg-green-50");
+    expect(screen.getByTestId("order-status").textContent).toBe(O.status.confirmed);
     expect(screen.getByText(O.paid.unpaid)).toBeVisible();
     expect(screen.queryByTestId("order-meta")).toBeNull();
+  });
+
+  it("the usual states are a word with no fill; «מוכנה לאיסוף» is a green pill", () => {
+    for (const status of ["confirmed", "handed"]) {
+      const { unmount } = renderCard({ status });
+      expect(screen.getByTestId("order-status").className).not.toMatch(/\bbg-/);
+      unmount();
+    }
+    renderCard({ status: "ready" });
+    expect(screen.getByTestId("order-status").className).toContain("bg-green-50");
   });
 
   it("many facts: joined by « · », in a fixed order", () => {
@@ -99,7 +109,7 @@ describe("status pill and the meta line", () => {
 
   it("an ended order: a quiet pill", () => {
     renderCard({ status: "cancelled" });
-    expect(screen.getByTestId("order-status").className).toContain("bg-surface-card");
+    expect(screen.getByTestId("order-status").className).toContain("bg-background-alt");
   });
 });
 
@@ -107,7 +117,7 @@ describe("contact and the footer bar", () => {
   it("closed: three cells, every panel hidden", () => {
     renderCard();
     const cells = screen.getByTestId("order-card-footer").querySelectorAll("button");
-    expect([...cells].map((cell) => cell.textContent)).toEqual([O.quick_replies.title, O.owner_note.order_title, O.history.short]);
+    expect([...cells].map((cell) => cell.textContent)).toEqual([O.card.foot_pay, O.card.foot_messages, O.card.foot_more]);
     expect([...cells].every((cell) => cell.getAttribute("aria-expanded") === "false")).toBe(true);
     expect(screen.getByTestId("order-quick-replies").querySelector("ul").hidden).toBe(true);
   });
@@ -116,12 +126,17 @@ describe("contact and the footer bar", () => {
     renderCard();
     fireEvent.click(screen.getByTestId("order-quick-replies-toggle"));
     expect(screen.getByTestId("order-quick-replies").querySelector("ul").hidden).toBe(false);
-    fireEvent.click(screen.getByTestId("order-history").querySelector("button"));
+    fireEvent.click(screen.getByTestId("order-more-toggle"));
     expect(screen.getByTestId("order-quick-replies").querySelector("ul").hidden).toBe(true);
     expect(screen.getByTestId("order-quick-replies-toggle").getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(screen.getByTestId("owner-note-add"));
-    expect(screen.getByTestId("owner-note-input")).toBeTruthy();
+    // The field is above the bar, away from the tap: the cursor follows.
+    expect(screen.getByTestId("owner-note-input")).toHaveFocus();
+    fireEvent.click(screen.getByTestId("owner-note-add"));
+    expect(screen.queryByTestId("owner-note-input")).toBeNull();
+    fireEvent.click(screen.getByTestId("owner-note-add"));
     fireEvent.click(screen.getByTestId("owner-note-cancel"));
+    expect(screen.getByTestId("order-more-toggle")).toHaveFocus();
     expect(screen.queryByTestId("owner-note-input")).toBeNull();
     expect(screen.getByTestId("owner-note-add").getAttribute("aria-expanded")).toBe("false");
   });
@@ -148,31 +163,51 @@ describe("contact and the footer bar", () => {
   );
 });
 
-describe("two groups: what the order is, then what she does", () => {
-  it("an open order: payment, status buttons and contact sit together under the hairline", () => {
-    renderCard();
-    const zone = screen.getByTestId("order-card-do");
-    expect(zone.className).toContain("border-t");
-    expect(zone.contains(screen.getByTestId("order-actions"))).toBe(true);
-    expect(zone.contains(screen.getByTestId("order-whatsapp"))).toBe(true);
-    expect(zone.contains(screen.getByTestId("order-lines"))).toBe(false);
+// Sapir 26/12: too many buttons at once. One next step beside the contact
+// icons; the rest waits under the word it belongs to.
+describe("one next step in view", () => {
+  const PAST = "2020-01-01T08:00:00Z";
+  const LATER = "2099-01-01T08:00:00Z";
+  const inRow = () => within(screen.getByTestId("order-actions")).queryAllByTestId(/^order-action-/).map((b) => b.dataset.testid.replace("order-action-", ""));
+  const visible = (id) => !isInaccessible(screen.getByTestId(id));
+
+  it.each([
+    ["pending", {}, ["confirm", "propose", "decline"]],
+    ["confirmed", {}, ["ready"]],
+    ["confirmed", { fulfilment: "delivery" }, ["handed"]],
+    ["confirmed", { slot_start: PAST, slot_end: PAST }, ["ready", "handed", "no_show"]],
+    ["confirmed", { slot_start: PAST, slot_end: LATER }, ["ready", "handed"]],
+    ["ready", {}, ["handed"]],
+    ["change_proposed", {}, []],
+  ])("%s %j", (status, over, keys) => {
+    renderCard({ status, ...over });
+    expect(inRow()).toEqual(keys);
+    expect(screen.getByTestId("order-actions").contains(screen.getByTestId("order-whatsapp"))).toBe(true);
   });
 
-  it("nothing to do (declined, no phone): the group is empty, so «empty:hidden» drops the hairline", () => {
+  it("closed: paying, the note, the history and cancelling are out of view; each opens under its word", () => {
+    renderCard();
+    const more = ["order-action-handed", "order-action-cancel", "owner-note-add", "order-history"];
+    for (const id of ["order-paid-mark", ...more]) expect(visible(id), id).toBe(false);
+    fireEvent.click(screen.getByTestId("order-pay-toggle"));
+    expect(visible("order-paid-mark")).toBe(true);
+    fireEvent.click(screen.getByTestId("order-more-toggle"));
+    for (const id of more) expect(visible(id), id).toBe(true);
+    expect(visible("order-paid-mark")).toBe(false);
+  });
+
+  it("nothing to do (declined, no phone): no row at all", () => {
     renderCard({ status: "declined", customer_phone: null });
-    const zone = screen.getByTestId("order-card-do");
-    expect(zone.className).toContain("empty:hidden");
-    expect(zone.childNodes).toHaveLength(0);
+    expect(screen.queryByTestId("order-actions")).toBeNull();
   });
 });
 
 describe("the status buttons", () => {
-  it("cancel is a quiet text button in the danger tone; the next steps stay pills", () => {
+  it("cancel is a quiet text button in the danger tone; the next step is the filled one", () => {
     renderCard();
     const cancel = screen.getByTestId("order-action-cancel");
     expect(cancel.className).toContain("text-danger-700");
     expect(cancel.className).not.toContain("border-action-primary");
-    expect(screen.getByTestId("order-action-handed").className).toContain("border-action-primary");
     expect(screen.getByTestId("order-action-ready").className).toContain("bg-action-primary");
   });
 });

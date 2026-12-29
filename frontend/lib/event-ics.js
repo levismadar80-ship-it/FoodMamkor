@@ -5,13 +5,15 @@
  *           open in Google / Apple / Outlook calendar — the «הוספה ליומן»
  *           button on the event page.
  * Touches:  nothing (pure string building; the page does the download).
- * Does NOT: know about recurrence. A timed event gets DTSTART, plus DTEND when
- *           it has an end time (MEH-2469); without one it is written with
- *           DTSTART only. A date-only event is an all-day entry.
+ * Does NOT: repeat an event of the site: only buildWeeklyIcs recurs. A timed
+ *           event gets DTSTART, plus DTEND when it has an end time (MEH-2469);
+ *           without one it is written with DTSTART only. A date-only event is
+ *           an all-day entry.
  * Related:  app/[locale]/events/[id]/EventDetailClient.jsx (the button),
  *           lib/seo.js buildEventJsonLd (the same fields for Google).
  * History:  MEH-2468 (creation); MEH-2469 (DTEND from end_time);
- *           MEH-3616 (buildSlotIcs: an order / bag pickup window).
+ *           MEH-3616 (buildSlotIcs: an order / bag pickup window);
+ *           MEH-4871 (buildWeeklyIcs: a reminder that repeats every week).
  */
 
 import { addressLine } from "./address-line";
@@ -172,6 +174,44 @@ export function buildSlotIcs(slot, { now = new Date() } = {}) {
   ];
   if (slot.location) lines.push(`LOCATION:${escapeIcsText(slot.location)}`);
   if (slot.url) lines.push(`DESCRIPTION:${escapeIcsText(slot.url)}`, `URL:${slot.url}`);
+  lines.push("END:VEVENT", "END:VCALENDAR");
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+
+const ICS_WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+
+/**
+ * MEH-4871: an entry that repeats every week until she deletes it.
+ * The time is written with no zone («floating», RFC 5545 §3.3.5), so 10:00
+ * stays 10:00 when the clock changes; a UTC start would move by an hour.
+ * @param {{ uid: string, date: string, time: string, minutes: number, title: string, description?: string, url?: string }} entry
+ *   `date` is the first day, "YYYY-MM-DD"; `time` is "HH:MM".
+ * @param {{ now?: Date }} [opts]
+ * @returns {string} the .ics body, CRLF line endings
+ */
+export function buildWeeklyIcs(entry, { now = new Date() } = {}) {
+  const weekday = ICS_WEEKDAYS[new Date(`${entry.date}T00:00:00Z`).getUTCDay()];
+  const title = escapeIcsText(entry.title);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//mehamakor//weekly//HE",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${entry.uid}@${MARKET.siteDomain}`,
+    `DTSTAMP:${utcStamp(now)}`,
+    `DTSTART:${entry.date.replaceAll("-", "")}T${entry.time.replace(":", "")}00`,
+    `DURATION:PT${entry.minutes}M`,
+    `RRULE:FREQ=WEEKLY;BYDAY=${weekday}`,
+    `SUMMARY:${title}`,
+  ];
+  const description = [entry.description, entry.url].filter(Boolean).join("\n");
+  if (description) lines.push(`DESCRIPTION:${escapeIcsText(description)}`);
+  if (entry.url) lines.push(`URL:${entry.url}`);
+  // She is not busy at that hour: the entry only reminds.
+  lines.push("TRANSP:TRANSPARENT");
+  lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0M", "END:VALARM");
   lines.push("END:VEVENT", "END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";
 }

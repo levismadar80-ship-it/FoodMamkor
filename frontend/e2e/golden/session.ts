@@ -16,7 +16,7 @@
  * `/auth/login` allows 5 a minute per client IP (anchor plan §E2). The golden
  * project runs one worker, and every login here also goes through one promise
  * chain, so two logins never overlap even if a spec asks for two personas at
- * once. A 429 is waited out by `withRateLimitRetry`; anything else fails loudly.
+ * once. A 429 or a full server is waited out by `withRateLimitRetry`; anything else fails loudly.
  *
  * ─── One request context per persona ───────────────────────────────────────
  *
@@ -138,10 +138,10 @@ async function login(key: PersonaKey, baseURL: string): Promise<Entry> {
     () =>
       ctx.post("/api/auth/login", { data: { email: persona.email, password } }),
     {
-      onRetry: ({ attempt, waitMs }) =>
+      onRetry: ({ attempt, waitMs, status }) =>
         console.warn(
-          `[golden] login for ${key} got HTTP 429 (attempt ${attempt}) — ` +
-            `waiting ${Math.round(waitMs / 1000)}s for the per-IP limit window.`,
+          `[golden] login for ${key} got HTTP ${status} (attempt ${attempt}) — ` +
+            `waiting ${Math.round(waitMs / 1000)}s before the next try.`,
         ),
     },
   );

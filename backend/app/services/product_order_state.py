@@ -17,6 +17,7 @@ History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3263 (the system may
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, Final
 from uuid import UUID
 
@@ -98,8 +99,13 @@ _MARKED_NO_SHOW_FROM: Final = frozenset(
 # The name an order keeps once its buyer deleted her account
 # (product_order_privacy.release_buyer_orders).
 DELETED_BUYER_NAME: Final = "חשבון שנמחק"
+#: MEH-4876: whoever received a gift never signed up here, so nobody has to ask:
+#: retention_purge erases them this long after the order ended.
+GIFT_RECIPIENT_RETENTION: Final = timedelta(days=30)
 
-INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
+INVALID_TRANSITION_DETAIL: Final = api_error_detail(
+    "order_move_not_possible", "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
+)
 # MEH-4034: a delivery goes from «אושרה» straight to «נמסרה ללקוח»; «ready» says
 # «מוכנה לאיסוף» to the buyer, so it is refused for a delivery whoever asks.
 # MEH-1943: names two buttons, so the copy lives in he.json.
@@ -107,7 +113,9 @@ READY_NOT_FOR_DELIVERY_DETAIL: Final = api_error_detail(
     "order_ready_not_for_delivery",
     "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסרה ללקוח».",
 )
-ACTOR_NOT_ALLOWED_DETAIL: Final = "אין הרשאה לבצע את הפעולה הזאת בהזמנה"
+ACTOR_NOT_ALLOWED_DETAIL: Final = api_error_detail(
+    "order_move_not_allowed", "אין הרשאה לבצע את הפעולה הזאת בהזמנה"
+)
 
 
 @dataclass(frozen=True)

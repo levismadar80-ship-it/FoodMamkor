@@ -369,7 +369,7 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "9b35d5383bb11e60bc682dbb2ea4de45de4c67ea7bec7a6cc20037ed83fad877"
+      "computedHash": "bc4ebbcb0bf9135f6b9404925f431905fd686c7f68b5256531078e18c118bb75"
     },
     "mehamakor-business-photos": {
       "source": "local",
@@ -379,22 +379,22 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "386f92ee9272f285bbf3b2d591cca5b1b3f205c56abac6d314cc21ce8e409603"
+      "computedHash": "4ac2cbdbd7d1b450cf7fcabfaddb13b787d7e5019c0933719d98ba7a364add9a"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b62dc8f54a8627a2dff689c66e0e33885dcd48e72693c35d5afee469eceed549"
+      "computedHash": "83b39cbd0dd80f88af356aea0de531d11671fc2c95a22257460428ff3d9580c3"
     },
     "mehamakor-voice-reel": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "e6fc717ffff2958e506426230d54256d187eb3afdbf7fb5092e4119dca98d209"
+      "computedHash": "c58ac5eb4e207a711215f7a5dcf3c03ff0bb1db98636ac4b0b647e8ab8cb9303"
     },
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "97e683d831f7c38d5525a3dc62b387954aa2cc5c0eea70c9d0f51b6465a60ad5"
+      "computedHash": "b33092967d6ee083341ff697dfaadb81718125cf532d6eb875b069d72ea4fb84"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -431,10 +431,20 @@
       "sourceType": "local",
       "computedHash": "b1adb2a13e8c676d6b2b14615386f28ddd76d653b187e32ec5a62444f9882692"
     },
+    "mehamakor-past-bugs": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "593281a8b4313a2445432a111fef04f412cd26dec474e997b046629ebab1096f"
+    },
     "mehamakor-social-comments": {
       "source": "local",
       "sourceType": "local",
       "computedHash": "29e492002dd9dde26cf9ac19894ef9bc56323a95268e647e26f5830fed720d2e"
+    },
+    "merge-train": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "03d032871f55c6c7c1064d49fd4f3c1ad87d7010b3c65b1755e0656676caaeb8"
     }
   }
 }

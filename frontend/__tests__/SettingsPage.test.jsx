@@ -316,6 +316,60 @@ describe("SettingsPage", () => {
 
   // ----- Profile tab -----
 
+  // MEH-4856: a photo could be replaced but not removed.
+  it("profile: no photo, no «remove photo» button, and the hint says «add»", () => {
+    render(<SettingsPage />);
+    expect(screen.queryByTestId("avatar-remove")).toBeNull();
+    expect(screen.getByText(`${NS_PROFILE}.avatar_hint_none`)).toBeInTheDocument();
+  });
+
+  it("profile: removing the photo asks first, then sends null and says so", async () => {
+    userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByTestId("avatar-remove"));
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("avatar-remove-yes"));
+    expect(await screen.findByText(`${NS_PROFILE}.avatar_removed_msg`)).toBeInTheDocument();
+    expect(mockUpdateProfile).toHaveBeenCalledExactlyOnceWith({ avatar_url: null });
+  });
+
+  // Both write the same stored file: an upload that ran inside a removal was lost.
+  it("profile: no new photo can be picked while the removal runs", async () => {
+    userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
+    let finish;
+    mockUpdateProfile.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    render(<SettingsPage />);
+    const picker = screen.getByTestId("avatar-upload");
+    fireEvent.click(screen.getByTestId("avatar-remove"));
+    fireEvent.click(screen.getByTestId("avatar-remove-yes"));
+    expect(picker).toBeDisabled();
+    finish({});
+    await waitFor(() => expect(picker).toBeEnabled());
+  });
+
+  it("profile: cancel keeps the photo and sends nothing", () => {
+    userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
+    render(<SettingsPage />);
+    const press = (button) => { button.focus(); fireEvent.click(button); };
+    press(screen.getByTestId("avatar-remove"));
+    const cancel = screen.getByRole("button", { name: "settings.security.common.cancel" });
+    expect(cancel).toHaveFocus();
+    press(cancel);
+    expect(screen.getByTestId("avatar-remove")).toHaveFocus();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it("profile: a failed removal says so under the photo and can be tried again", async () => {
+    userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
+    mockUpdateProfile.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByTestId("avatar-remove"));
+    fireEvent.click(screen.getByTestId("avatar-remove-yes"));
+    expect(await screen.findByTestId("avatar-remove")).toBeInTheDocument();
+    expect(screen.queryByText(`${NS_PROFILE}.avatar_removed_msg`)).toBeNull();
+    expect(screen.getByRole("alert")).not.toBeEmptyDOMElement();
+  });
+
   it("profile: save is disabled until form is dirty + valid", () => {
     render(<SettingsPage />);
     const save = screen.getByRole("button", { name: SAVE_CTA });

@@ -18,7 +18,8 @@ Does NOT: write inside Shabbat or a festival, but for the second of two rest
 Related:  services/admin_digest.py:128 (the advisory-lock shape),
           services/product_order_outbox.py:399 (_hours_text, the same hours),
           frontend/app/[locale]/producer/dashboard/orders/day (the day sheet)
-History:  MEH-3962 (creation, 09/12/2026)
+History:  MEH-3962 (creation, 09/12/2026); MEH-4467 (a logged deposit comes
+          off what is still owed)
 
 Once a day: the run holds an advisory lock while it queues, and skips when an
 email of this kind was already queued since midnight Israel, so a second
@@ -30,6 +31,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
+from collections.abc import Mapping
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy.orm import Session, joinedload
@@ -38,6 +40,7 @@ from app.config import settings
 from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
+from app.services.product_order_gift import for_recipient  # MEH-4876
 from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_evening_hour
@@ -45,9 +48,13 @@ from app.services.product_order_copy import _no_links, order_item_text  # noqa: 
 from app.services.product_order_facts import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
-    _to_pay,  # noqa: PLC2701
 )
 from app.services.product_order_paid import is_owed
+from app.services.product_order_payments import (
+    left_agorot,
+    paid_by_order,
+    to_pay_agorot,
+)
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
 )
@@ -97,9 +104,14 @@ def _order_items_text(order: ProductOrder) -> str:
 
 
 def build_tomorrow_email(
-    business: str, day: date, listed: list[ProductOrder], waiting: int
+    business: str,
+    day: date,
+    listed: list[ProductOrder],
+    waiting: int,
+    paid: Mapping[str, int],
 ) -> tuple[str, str]:
-    """(subject, body) for one business's tomorrow."""
+    """(subject, body) for one business's tomorrow. `paid`: what was already
+    logged on each order (product_order_payments.paid_by_order)."""
     if listed:
         count = len(listed)
         subject = SUBJECT_ONE if count == 1 else SUBJECT_MANY.format(count=_many(count))
@@ -117,12 +129,14 @@ def build_tomorrow_email(
             lines.append(
                 LINE.format(
                     hours=_hours_text(order),
-                    name=_buyer_first_name(order),
+                    name=_buyer_first_name(order) + for_recipient(order, _no_links),
                     items=_order_items_text(order),
                 )
             )
-        lines += ["", TOTAL.format(total=shekels_text(sum(_to_pay(o) for o in listed)))]
-        owed = sum(_to_pay(o) for o in listed if is_owed(o))
+        total = sum(to_pay_agorot(o) for o in listed)
+        lines += ["", TOTAL.format(total=shekels_text(total))]
+        # A logged deposit is not owed any more (MEH-4467).
+        owed = sum(left_agorot(o, paid.get(str(o.id), 0)) for o in listed if is_owed(o))
         if owed:
             lines.append(OWED.format(owed=shekels_text(owed)))
     if waiting:
@@ -177,6 +191,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
     by_business: dict[object, list[ProductOrder]] = defaultdict(list)
     for order in orders:
         by_business[order.producer_id].append(order)
+    paid = paid_by_order(db, (o.id for o in orders))
     queued = 0
     for producer_id, rows in by_business.items():
         owner = verified_owner(db, producer_id)
@@ -185,7 +200,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
         listed = [o for o in rows if o.status in LISTED]
         waiting = len(rows) - len(listed)
         subject, body = build_tomorrow_email(
-            str(rows[0].producer.name), tomorrow, listed, waiting
+            str(rows[0].producer.name), tomorrow, listed, waiting, paid
         )
         enqueue_email(
             db,

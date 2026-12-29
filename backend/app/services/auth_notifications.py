@@ -37,6 +37,7 @@ from app.services.email import send_email
 from app.services.sanitization import person_name
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import (
+    WA_PARAM_MAX_LEN,
     AdminBusinessPendingV1,
     ProducerApprovedV2,
     ProducerChangesRequestedV2,
@@ -190,18 +191,13 @@ def notify_producer_approved(
     return False
 
 
-# MEH-1051: Meta rejects template params containing newline/tab/4+ consecutive
-# spaces; 550 chars keeps the 2-param body safely under Meta's total limit.
-_WA_PARAM_MAX_LEN = 550
-
-
 def _sanitize_wa_param(text: str) -> str:
     """Flatten free text into a Meta-safe single-line template parameter.
 
     MEH-4443: the one owner is `whatsapp_templates.flatten_wa_param`, which
     every template class also applies to its own fields.
     """
-    return flatten_wa_param(text, _WA_PARAM_MAX_LEN)
+    return flatten_wa_param(text, WA_PARAM_MAX_LEN)
 
 
 def notify_producer_changes_requested(

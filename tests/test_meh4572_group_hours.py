@@ -91,8 +91,8 @@ def test_the_dish_named_is_the_one_outside_its_hours(client, db, flag_on, sent):
     items = [{"product_id": str(shop.cheese.id), "qty": 1}, {"product_id": str(shop.bread.id), "qty": 1}]
     res = send(client, shop, sent, items=items, slot_start=_slot_at(client, shop, 15))
     assert res.status_code == 409, res.text
-    assert shop.bread.name in res.json()["detail"]
-    assert shop.cheese.name not in res.json()["detail"]
+    assert shop.bread.name in res.json()["detail"]["message"]
+    assert shop.cheese.name not in res.json()["detail"]["message"]
 
 
 def test_a_dish_whose_group_was_deleted_takes_any_slot(client, db, flag_on, sent):

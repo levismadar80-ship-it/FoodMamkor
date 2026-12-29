@@ -266,7 +266,7 @@ test.describe("unauthenticated visitor is redirected with a return target", () =
     // handling the copy had dropped.)
     //
     // Nothing about the limiter is weakened and nothing is skipped: the helper
-    // retries 429 ONLY, a non-429 returns on the first attempt, and the status
+    // retries a 429 or a full server (503 + Retry-After) ONLY, any other returns on the first attempt, and the status
     // is asserted to be 200 below — so a 401 on a wrong password or a 5xx on a
     // broken backend still reds, immediately and by name.
     // MEH-3159, SECOND cause — reopened 17/11: this `waitForResponse` timed out
@@ -299,7 +299,7 @@ test.describe("unauthenticated visitor is redirected with a return target", () =
     const { response, attempts } = await diag.explain(() => withRateLimitRetry(submit, {
       // eslint-disable-next-line playwright/no-wait-for-timeout -- the backoff of a 429 retry, not a wait for the page
       sleep: (ms) => page.waitForTimeout(ms),
-      onRetry: ({ attempt, waitMs }) => {
+      onRetry: ({ attempt, waitMs, status }) => {
         // An annotation, not only a console line: a run that passes on the
         // second attempt must still SAY the limiter refused the first, or the
         // card's «passes on the first attempt» reading could be satisfied by a
@@ -307,8 +307,8 @@ test.describe("unauthenticated visitor is redirected with a return target", () =
         test.info().annotations.push({
           type: "rate-limited",
           description:
-            `/auth/login answered 429 (attempt ${attempt}); waited ` +
-            `${Math.round(waitMs / 1000)}s for the per-IP window (MEH-3159)`,
+            `/auth/login answered ${status} (attempt ${attempt}); waited ` +
+            `${Math.round(waitMs / 1000)}s (MEH-3159)`,
         });
       },
     }));

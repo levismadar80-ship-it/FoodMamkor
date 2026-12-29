@@ -476,14 +476,16 @@ def test_kinds_built_at_runtime_are_listed():
 
 
 def test_order_email_kinds_are_listed():
-    """_mail(to, subject, body, test, "<kind>"): the two order outboxes."""
+    """_mail(to, subject, body, test, "<kind>"): the two order outboxes. A buyer's
+    email goes through _buyer_mail(order, to, texts, test, "<kind>") (MEH-4467)."""
     found = set()
     for name in ("product_order_outbox", "order_destination_outbox"):
         tree = ast.parse((APP / "services" / f"{name}.py").read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if (
                 isinstance(node, ast.Call)
-                and getattr(node.func, "id", getattr(node.func, "attr", "")) == "_mail"
+                and getattr(node.func, "id", getattr(node.func, "attr", ""))
+                in ("_mail", "_buyer_mail")
                 and isinstance(node.args[4], ast.Constant)
             ):
                 found.add((name, node.args[4].value))
@@ -552,6 +554,7 @@ _WITHOUT_CUSTOMER_DETAILS = frozenset(
         "order_confirmed",
         "order_closed",
         "order_no_show",
+        "order_items_removed",
         "order_repeat_skipped_buyer",
         "order_repeat_stopped_buyer",
         "blocked_orders_customer",

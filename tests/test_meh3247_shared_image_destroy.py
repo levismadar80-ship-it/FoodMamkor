@@ -251,6 +251,12 @@ _EXEMPT = {
     # MEH-3457: the website the owner imported from at sign-up.
     ("producers", "import_source_url"): "the owner's own website, never a Cloudinary asset",
     ("social_posts", "post_url"): "published post link on Meta, not Cloudinary",
+    ("producer_order_settings", "punch_card_needed"): "the punch card's settings, matched on 'card'",
+    ("producer_order_settings", "punch_card_reward"): "the punch card's settings, matched on 'card'",
+    ("producer_order_settings", "punch_card_started_at"): "the punch card's settings, matched on 'card'",
+    ("producer_order_settings", "punch_card_stopped_at"): "the punch card's settings, matched on 'card'",
+    ("producer_order_settings", "punch_card_off_spans"): "the punch card's settings, matched on 'card'",
+    ("producer_order_settings", "punch_card_past_rewards"): "the punch card's settings, matched on 'card'",
     ("billing_receipts", "document_url"): "receipt at the receipts provider, never a Cloudinary asset",
 }
 
@@ -284,3 +290,23 @@ def test_every_image_like_column_is_in_the_registry_or_exempt():
     }
     stale = [key for key in _EXEMPT if key not in columns or key in registered]
     assert not stale, f"_EXEMPT needs no exemption any more, delete: {stale}"
+
+
+def test_every_image_column_says_whether_it_shows_people():
+    """MEH-4839: photos of people live in our own bucket. On 25/12 four such
+    columns were found one at a time; a new column now has to answer."""
+    from app.services.people_photo_columns import NOT_PEOPLE, PEOPLE
+
+    def name(col):
+        return f"{col.class_.__tablename__}.{col.key}"
+
+    people = [name(source.column) for source in PEOPLE]
+    registered = [
+        name(col)
+        for col in image_refs.SCALAR_URL_SOURCES
+        + image_refs.ARRAY_URL_SOURCES
+        + image_refs.JSONB_URL_SOURCES
+    ]
+    assert sorted([*people, *NOT_PEOPLE]) == sorted(registered), (
+        "an image column must be in exactly one group of people_photo_columns.py"
+    )
