@@ -4420,7 +4420,8 @@
         "body": "Email text",
         "send_at": "When to send (Israel time)",
         "send_at_time": "Send time",
-        "send_at_held": "This time is on Shabbat or a holiday, so the email goes out after it."
+        "send_at_held": "This time is on Shabbat or a holiday, so the email goes out on {day}, at {time}.",
+        "send_at_a_week": "The time has changed, and the subject still says “{words}” (in a week)."
       },
       "sent_title": "Holiday emails already sent",
       "sent_empty": "No holiday emails have been sent yet.",

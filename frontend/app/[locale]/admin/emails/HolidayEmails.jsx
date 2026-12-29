@@ -67,9 +67,19 @@ const OPEN = new Set(["scheduled", "few_businesses", "draft"]);
  * @typedef {(email: HolidayEmail) => void} OnChanged
  */
 
+// Written into the automatic subject: SUBJECT in backend/app/services/holiday_campaign_auto.py.
+const A_WEEK = "בעוד שבוע"; // i18n-ok: the words of the email, Hebrew in every locale
+
+/** @param {any} at @param {string} locale */
+const sendTime = (at, locale) => ({
+  day: formatDate(at, locale, "long"),
+  time: formatEventDate(at, locale, { timeStyle: "short" }),
+});
+
 /** @param {{ email: HolidayEmail, onChanged: OnChanged, onClose: () => void }} props */
 function EditForm({ email, onChanged, onClose }) {
   const t = useTranslations("admin");
+  const locale = useLocale();
   const { run, isBusy } = useAdminAction();
   const [subject, setSubject] = useState(email.subject);
   const [body, setBody] = useState(email.body);
@@ -77,6 +87,8 @@ function EditForm({ email, onChanged, onClose }) {
   const [when, setWhen] = useState(planned);
   // The planned day is Shabbat or a festival, so the email leaves on a later one.
   const held = email.expected_at && isoToIsraelWallClock(email.expected_at).slice(0, 10) !== planned.slice(0, 10);
+  // The automatic subject counts the days to the holiday; a moved email may not.
+  const saysAWeek = subject.includes(A_WEEK) && when !== planned;
 
   const save = () =>
     // A refused save keeps the form open with what she typed.
@@ -127,7 +139,13 @@ function EditForm({ email, onChanged, onClose }) {
         required
         value={when}
         onChange={setWhen}
-        helperText={held && when === planned ? t("holiday_emails.fields.send_at_held") : undefined}
+        helperText={
+          held && when === planned
+            ? t("holiday_emails.fields.send_at_held", sendTime(email.expected_at, locale))
+            : saysAWeek
+              ? t("holiday_emails.fields.send_at_a_week", { words: A_WEEK })
+              : undefined
+        }
         testId="holiday-email-when"
       />
       <ActionRow>
@@ -156,10 +174,7 @@ function Outcome({ email }) {
       </StatePill>
       {state === "scheduled" && (
         <p className="font-medium" data-testid="holiday-email-when-sent">
-          {t("holiday_emails.sends_at", {
-            day: formatDate(at, locale, "long"),
-            time: formatEventDate(at, locale, { timeStyle: "short" }),
-          })}
+          {t("holiday_emails.sends_at", sendTime(at, locale))}
         </p>
       )}
       {state === "few_businesses" && (

@@ -104,6 +104,19 @@ describe("the coming holiday emails", () => {
     ]);
   });
 
+  it("the form says when it really leaves, and that a moved email still says «in a week»", async () => {
+    await open();
+    const box = await card();
+    fireEvent.click(button(box, he.admin.common.edit));
+    expect(box.textContent).toContain("המייל ייצא ביום ראשון, 17 בינואר, בשעה 10:05");
+    expect(box.textContent).not.toContain("המועד השתנה");
+    const hour = within(box).getAllByRole("combobox")[0];
+    fireEvent.change(hour, { target: { value: "12" } });
+    expect(box.textContent).toContain("ובנושא עדיין כתוב «בעוד שבוע»");
+    fireEvent.change(within(box).getByLabelText(new RegExp(M.fields.subject)), { target: { value: "ט״ו בשבט מתקרב" } });
+    expect(box.textContent).not.toContain("המועד השתנה");
+  });
+
   it("a refused save says why and keeps what was typed", async () => {
     await open();
     const box = await card();
