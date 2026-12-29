@@ -198,7 +198,7 @@ function fitName(ctx, text, maxWidth) {
   if (all.length > 2 || (lines[1] && !fits(lines[1]))) {
     let last = `${lines[1]}…`;
     while (!fits(last) && last.includes(" ")) {
-      last = `${last.slice(0, -1).replace(/\s*\S+$/, "")}…`;
+      last = `${last.slice(0, last.lastIndexOf(" "))}…`;
     }
     lines[1] = fits(last) ? last : cutChars(lines[1]);
   }
