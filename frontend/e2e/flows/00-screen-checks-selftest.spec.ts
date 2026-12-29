@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, looseBetweenCardsChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -689,5 +689,33 @@ test.describe("headingSpaceChecks self-test", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}${BAND}${head(4, 32)}${CARDS}`));
     expect((await screenChecks(page, "heading")).problems.join("\n")).toContain("Heading pressed under the block above it");
+  });
+});
+
+/** Sapir 30/12, the order page: «החלק הזה נראה לא קשור». */
+test.describe("looseBetweenCardsChecks self-test", () => {
+  const card = (text: string) => `<div style="background:#ffffff;border:1px solid #999999;border-radius:12px;min-height:80px;padding:16px">${text}</div>`;
+  const LOOSE = "<div><p>פרטי המוכר</p></div>";
+  for (const [what, body, found] of [
+    ["a line between two cards", `<div>${card("בית העסק")}${LOOSE}${card("עזרה")}</div>`, 1],
+    ["two loose parts in a row are two findings", `<div>${card("בית העסק")}${LOOSE}<button>לבטל</button>${card("עזרה")}</div>`, 2],
+    ["the same line inside the card", `<div>${card(`בית העסק${LOOSE}`)}${card("עזרה")}</div>`, 0],
+    ["a section with its own heading", `<div>${card("בית העסק")}<div><h2>עזרה</h2><p>כתבו לנו</p></div>${card("עזרה")}</div>`, 0],
+    ["an opening line above the first card", `<div>${LOOSE}${card("בית העסק")}${card("עזרה")}</div>`, 0],
+    ["a line after the last card", `<div>${card("בית העסק")}${card("עזרה")}${LOOSE}</div>`, 0],
+    ["a caption close under its photo", `<div>${card("תמונה")}<p style="margin:6px 0 40px">בתמונה: משק</p>${card("שאלות")}</div>`, 0],
+    ["a closed fold, too low to be a card", `<div>${card("מדריך")}<details style="border:1px solid #999999;border-radius:12px"><summary>דוגמה</summary>ריבה</details>${card("מחשבון")}</div>`, 0],
+    ["a band with its own ground", `<div>${card("קבוצה")}<div style="background:#ede4d0"><p>כמה זה עולה?</p></div>${card("שאלות")}</div>`, 0],
+    ["three columns side by side", `<div style="display:flex">${card("א")}<div>ועוד</div>${card("ב")}</div>`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await looseBetweenCardsChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<div>${card("בית העסק")}${LOOSE}${card("עזרה")}</div>`));
+    expect((await screenChecks(page, "loose")).problems.join("\n")).toContain("Loose between two cards");
   });
 });
