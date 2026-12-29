@@ -59,9 +59,9 @@ export default function OrderPickupDay({ order }) {
     getPrimaryContactHref(producer, t(`${key}_text`, { name: order.customer_name || "" }));
   if (!hrefOf("here")) return null;
   return (
-    <div className="space-y-2" data-testid="order-pickup-day">
+    <div className="space-y-2 border-t border-border pt-3" data-testid="order-pickup-day">
       <p className="text-fg-muted">{t("lead", { business_name: isolate(producer.name) })}</p>
-      <ActionRow>
+      <ActionRow className="sm:w-full">
         {MESSAGES.map((key) => (
           <ExternalLink key={key} href={hrefOf(key)} newTab className={buttonLook("outlined", "md")} data-testid={`order-pickup-${key}`}>
             <WhatsappLogo size={18} aria-hidden="true" />

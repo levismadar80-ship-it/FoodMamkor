@@ -62,7 +62,7 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
           )}
           <p className="text-fg-muted">
             {t(producer ? "then_us" : "us_only")}{" "}
-            <Link href="/contact?topic=order" className="font-semibold text-primary underline focus-ring" data-testid="order-problem-contact">
+            <Link href="/contact?topic=order" className="tap-area font-semibold text-primary underline focus-ring" data-testid="order-problem-contact">
               {tContact("contact_link")}
             </Link>
           </p>

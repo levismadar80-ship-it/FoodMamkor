@@ -516,10 +516,11 @@ export function OrderStatusView({ order, onChange, refOf, business = null, pract
           </ActionRow>
           {/* MEH-3593: after the code, in the order she does it: says the code, then checks the bag. */}
           {view.check && <p className="text-fg-muted" data-testid="order-check">{t(view.check)}</p>}
+          {/* MEH-4773: on pickup day, a ready WhatsApp message to the business.
+              In the card: it is about this pickup, not a part of its own. */}
+          <OrderPickupDay order={order} />
         </Card>
       )}
-      {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}
-      <OrderPickupDay order={order} />
       {view.proposal && (
         <Proposal order={order} busy={Boolean(state.busy)} onAccept={() => run(acceptChange)} onCancel={() => setState({ asking: true })} />
       )}
