@@ -219,8 +219,10 @@ function useProducerActions(loadAllProducers, deps) {
           openDecision(producer, {
             preselect: decisionValue(CHANGES, GATE_PRESET_KEY[reason]),
             text: t(`producers.request_changes.chips.${reason}`),
+            // Said inside the window: a toast is under it, and on a phone the
+            // sheet covers the toast whole (MEH-4467).
+            note: t("producers.request_changes.approve_blocked_info"),
           });
-          showToast.info(t("producers.request_changes.approve_blocked_info"));
         } else {
           showToast.error(errorMessage(err, tError));
         }

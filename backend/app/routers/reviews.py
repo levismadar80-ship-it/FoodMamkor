@@ -379,7 +379,7 @@ def list_reviews_nested(
     )
     total = base.count()
     rows = (
-        base.order_by(ProducerReview.created_at.desc())
+        base.order_by(ProducerReview.created_at.desc(), ProducerReview.id)
         .offset((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
         .all()
@@ -607,7 +607,8 @@ def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
     # Sits BEFORE the contact gate on purpose: it must hold no matter how the
     # reviewer got past that gate — a click today, a signed invite link once
     # MEH-1428 lands — so it cannot be attached to either of those paths.
-    # MEH-4900: a staff member is of the business as its owner is.
+    # MEH-4900: a staff member is of the business as its owner is. The terms
+    # (11.2) say a review by someone with an interest in it is not published.
     employer = works_at(db, user)
     if employer is not None and str(employer) == str(producer_id):
         raise HTTPException(

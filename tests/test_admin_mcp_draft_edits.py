@@ -249,8 +249,10 @@ def store(monkeypatch):
     calls: list[str] = []
 
     def fake(url, user):
+        # Named by the link, not by the order: the copies run side by side.
         calls.append(url)
-        return f"https://res.cloudinary.com/demo/image/upload/x/{len(calls)}.jpg"
+        n = int(url.rsplit("/p", 1)[1].removesuffix(".jpg")) + 1
+        return f"https://res.cloudinary.com/demo/image/upload/x/{n}.jpg"
 
     destroyed: list[str] = []
     monkeypatch.setattr(sections, "_store_remote_image", fake)
@@ -285,7 +287,7 @@ def test_set_images_preview_stores_nothing_and_confirm_stores_each_once(
     db.refresh(draft)
     assert draft.logo_url is None and draft.images == [_stored(1)]
     out = _ok(_confirm(client, conn["token"], IMAGES, args, preview))
-    assert store["calls"] == [_pic(0), _pic(1), _pic(2)]
+    assert sorted(store["calls"]) == [_pic(0), _pic(1), _pic(2)]
     db.refresh(draft)
     assert draft.logo_url == "https://res.cloudinary.com/demo/image/upload/x/1.jpg"
     assert draft.images == [
@@ -372,7 +374,7 @@ def test_a_save_refused_midway_destroys_the_copies_already_made(
     made: list[str] = []
 
     def first_then_refuse(url, user):
-        if made:
+        if url == _pic(2):
             raise HTTPException(422, "Could not copy the image: not a picture")
         made.append("https://res.cloudinary.com/demo/image/upload/x/first.jpg")
         return made[0]

@@ -254,4 +254,4 @@ export const test = base.extend<{
 });
 
 export { expect };
-export type { Page, Locator };
+export type { Page, Locator, Route, BrowserContext };

@@ -14,6 +14,7 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => null }));
 import api from "@/lib/api";
 import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import { statusView } from "@/lib/buyer-order";
 
 const TOKEN = "t".repeat(43);
 const NO_SHOW = ["received", "came"];
@@ -76,6 +77,14 @@ describe("the question on the order page", () => {
     expect(screen.getByText("בית העסק יראה שכתבתם שהגעתם.")).toBeTruthy();
   });
 
+  it("MEH-4467: a delivery marked «לא הגיע» does not ask whether she came", () => {
+    show({ fulfilment: "delivery", answer_options: NO_SHOW });
+    expect(screen.getByText("קיבלתם את ההזמנה? אפשר לעדכן את מהמקור:")).toBeInTheDocument();
+    expect(buttons()).toEqual(["כן, קיבלתי", "הייתי בכתובת, אבל לא קיבלתי את ההזמנה"]);
+    expect(screen.getByTestId("order-answer").textContent).not.toMatch(/הגעת/);
+    expect(statusView(order({ fulfilment: "delivery", answer_options: NO_SHOW })).headline).toBe("no_show");
+  });
+
   it("after its time: the three answers, private from the business", () => {
     show({ status: "handed", answer_options: AFTER });
     expect(buttons()).toEqual(["כן, קיבלתי", "לא קיבלתי", "קיבלתי, ושילמתי יותר מהסכום שבהזמנה"]);
@@ -131,23 +140,40 @@ describe("answering", () => {
     post.mockRejectedValue({ response: { status: 409, data: { detail } } });
     show({ status: "handed", answer_options: AFTER });
     fireEvent.click(screen.getByTestId("order-answer-received"));
-    expect(await screen.findByText(detail)).toBeTruthy();
+    const reason = await screen.findByText(detail);
     expect(screen.getByTestId("order-answer")).toBeTruthy();
+    // Under the buttons, not at the foot of the page where nobody saw it.
+    expect(reason.compareDocumentPosition(screen.getByTestId("order-lines"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("a refused «מתאים לי» is told under the proposal, once", async () => {
+    post.mockRejectedValue({ response: { status: 500 } });
+    const proposal = { slot_start: "2026-11-20T09:00:00Z", slot_end: "2026-11-20T10:00:00Z", total_agorot: null };
+    show({ status: "change_proposed", proposal });
+    fireEvent.click(screen.getByTestId("order-accept"));
+    const reason = await screen.findByText(he.order_status.failed);
+    expect(screen.getByTestId("order-proposal").compareDocumentPosition(reason)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(reason.compareDocumentPosition(screen.getByTestId("order-lines"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
 
 describe("the business's order card", () => {
-  /** @param {boolean} came */
-  const card = (came) =>
+  /** @param {boolean} came @param {object} [more] */
+  const card = (came, more = {}) =>
     render(
       <NextIntlClientProvider locale="he" messages={he}>
-        <OrderCard order={order({ buyer_says_came: came })} onChanged={() => {}} />
+        <OrderCard order={order({ buyer_says_came: came, ...more })} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
 
   it("says that the customer wrote they came, and what to do about a mistake", () => {
     card(true);
     expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/הלקוח עדכן שהגיע.*אפשר לבטל אותו/);
+  });
+
+  it("on a delivery nobody «came»: she was at the address", () => {
+    card(true, { fulfilment: "delivery" });
+    expect(screen.getByTestId("order-buyer-says-came").textContent).toMatch(/לא נכון/);
   });
 
   it("says nothing otherwise", () => {

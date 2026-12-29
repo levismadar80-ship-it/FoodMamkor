@@ -4,8 +4,9 @@ Purpose:  One column type for every instant the app stores: Python sees a
           timezone-aware UTC datetime, whatever the database column is.
           Also `false_flag()`, the NOT NULL boolean that Producer and User
           repeat (here because models.py is at its 1,500-line cap), and the
-          `CreatedAt` / `UpdatedAt` mixins for the older tables, and
-          `check_in()`, the text of a CHECK on a list of values (MEH-4467).
+          `CreatedAt` / `UpdatedAt` mixins for the older tables,
+          `check_in()`, the text of a CHECK on a list of values, and
+          `SiteLanguage`, the users.locale column (MEH-4467, the same cap).
 Touches:  SQLAlchemy type layer only (no I/O of its own).
 Does NOT: change the database. Revision 7c3e9a1d5b20 (MEH-4443 C3) made
           every column that uses it `timestamptz`; before it they were
@@ -22,7 +23,16 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import Boolean, Column, DateTime, cast, func, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    String,
+    cast,
+    func,
+    text,
+)
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import mapped_column
 from sqlalchemy.types import TypeDecorator
@@ -106,6 +116,20 @@ class UpdatedAt:
         server_default=text("now()"),
         sort_order=1001,
     )
+
+
+class SiteLanguage:
+    """`users.locale`: the language of the site she last used while signed in,
+    for the emails that come later (services/buyer_language.user_language).
+    NULL reads as Hebrew. Written by PUT /users/me/locale only. The CHECK holds
+    the shape and not the list (app/data/site_languages.py), so a new language
+    needs no migration."""
+
+    __table_args__ = (
+        CheckConstraint("locale ~ '^[a-z]{2}$'", name="users_locale_check"),
+    )
+
+    locale = mapped_column(String(2), nullable=True)
 
 
 def as_utc(value: datetime) -> datetime:

@@ -7,6 +7,8 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
 
+// The heart of the row (CardHeart) reads the session.
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })), post: vi.fn() } }));
 
 const HOUR = 3_600_000;

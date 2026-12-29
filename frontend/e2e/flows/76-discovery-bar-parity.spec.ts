@@ -89,9 +89,15 @@ type Known = { page: RegExp; side: "phone" | "desktop" | "both"; label: RegExp; 
 /** Intended differences. A new difference gets a fix, or a row that says why. */
 const KNOWN: readonly Known[] = [
   {
+    page: /^\/(producers)?$/,
+    side: "phone",
+    label: /^(בית עסק אחד בשורה|שני בתי עסק בשורה)$/,
+    reason: "Not a filter: how many cards stand in a row, which only a phone has to choose (BusinessListBar.jsx).",
+  },
+  {
     page: /^\/$/,
     side: "phone",
-    label: /^כל הקטגוריות$/,
+    label: /^הכול$/,
     reason:
       "The reset chip of home's phone category row. Desktop shows the whole catalog until a category tile is picked, so it has nothing to reset (ADR-046 row 5).",
   },
@@ -115,6 +121,13 @@ const KNOWN: readonly Known[] = [
     label: /^(משלוח|איסוף עצמי)$/,
     reason:
       "/map keeps its phone row below lg (768): the same shortcut chips as the phone rail. From lg the desktop shell picks them in the city dialog.",
+  },
+  {
+    page: /^\/(events|experiences)$/,
+    side: "desktop",
+    label: /^רשימה$/,
+    reason:
+      "The view already on screen. The phone has one button, named for the other view (Sapir 28/12/2026); it reads «רשימה» once the calendar is open (spec 08).",
   },
 ];
 
@@ -155,7 +168,7 @@ async function choicesIn(page: Page, root: string): Promise<string[]> {
     const out = new Set<string>();
     for (const root of document.querySelectorAll(rootSel)) {
       const sel =
-        "[aria-pressed], [role=tab], [role=radio], [role=checkbox], [role=switch], input[type=checkbox], input[type=radio], [data-key]";
+        "[aria-pressed], [role=tab], [role=radio], [role=checkbox], [role=switch], input[type=checkbox], input[type=radio], [data-key], [data-testid=events-view-other]";
       for (const el of root.querySelectorAll<HTMLElement>(sel)) {
         if (el.closest("[aria-hidden='true'], .leaflet-container")) continue;
         // «מיון» is not a filter; where it sits and its options have their own test below.
@@ -234,6 +247,9 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
       // every choice, then dropped the ones that leave nothing). The first
       // choices it shows are its final ones.
       await expect(page.locator(`${SHEET} [data-testid="filter-sheet-choices-pending"]`)).toHaveCount(0);
+      // The panel fades in from opacity 0, and choicesIn skips what is fully
+      // transparent: a read on the very first frame found no choices at all.
+      await expect(page.locator(SHEET)).not.toHaveCSS("opacity", "0");
       const first = await choicesIn(page, SHEET);
       sheet = await stableChoices(page, SHEET);
       if (COUNTED.includes(route)) {
@@ -318,6 +334,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
           if (!NO_BAR[route]?.(width)) expect(rows.length, `${route} @${width}: a DiscoveryBar is painted`).toBeGreaterThan(0);
           for (const bar of rows) {
+            expect(bar.slots.length, `${route} @${width} ${bar.id}: a painted bar holds its controls`).toBeGreaterThan(0);
             const mids = bar.slots.map((s) => s.mid);
             const spread = Math.max(...mids) - Math.min(...mids);
             expect(spread, `${route} @${width} ${bar.id}: slots ${JSON.stringify(bar.slots)} stand in one row`).toBeLessThanOrEqual(ROW_PX);
@@ -391,7 +408,8 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                 id: bar.dataset.testid || "(bar)",
                 controls: [
                   bar.querySelector<HTMLElement>(':is([data-discovery-slot="chipRow"], [data-testid="producers-category-row"]) [aria-pressed]'),
-                  // The end slot too («רשימה / לוח שנה»): left out until 23/12, so it
+                  bar.querySelector<HTMLElement>("[data-testid=events-view-other]"),
+                  // The end slot too («רשימה / לוח שנה» stood there): left out until 23/12, so it
                   // stood 46px high beside 38px chips and this test was green.
                   bar.querySelector<HTMLElement>('[data-discovery-slot="end"] :is([role=tablist], button)'),
                 ]
@@ -578,10 +596,12 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           // The whole panel as if nothing in it were scrolled away: only its body scrolls.
           height: (el as HTMLElement).offsetHeight + [...el.querySelectorAll('[data-testid="filter-sheet-body"]')]
             .reduce((hidden, body) => hidden + body.scrollHeight - body.clientHeight, 0),
-          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility()).length,
+          // Topics that stand open. A folded one is a single row (Sapir 28/12),
+          // and the height below still counts it.
+          groups: [...el.querySelectorAll("h3")].filter((h) => h.checkVisibility() && !h.querySelector('[aria-expanded="false"]')).length,
         }));
         expect(size.groups, `${route}: the panel names its groups in h3`).toBeGreaterThan(0);
-        expect(size.groups, `${route}: groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
+        expect(size.groups, `${route}: open groups in the panel`).toBeLessThanOrEqual(PANEL_MAX_GROUPS);
         expect(size.height, `${route}: height of the panel's content`).toBeLessThanOrEqual(PANEL_MAX_PX);
         await expect(panel.getByTestId("filter-sheet-apply-footer"), `${route}: the button counts`).toContainText(/\d|אחד|אחת|שני|שתי/);
       } finally {

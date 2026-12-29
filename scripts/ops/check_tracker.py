@@ -4,7 +4,7 @@
     python scripts/ops/check_tracker.py report [--runs] [--next 10]
     python scripts/ops/check_tracker.py view [--area orders]
     python scripts/ops/check_tracker.py mark "<item>" <check> passed|found --evidence <url> --commit sha [--note t] [--skills arrange,critique]
-    python scripts/ops/check_tracker.py add <area> page|state|site "<item>" <check> [--value table.column=value] [--prio 2]
+    python scripts/ops/check_tracker.py add <area> page|part|window|state|site "<item>" <check> [--value table.column=value] [--prio 2]
     python scripts/ops/check_tracker.py validate
     python scripts/ops/check_tracker.py --self-test
 
@@ -25,9 +25,11 @@ add, 4 when --runs could not read a workflow.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import datetime as dt
 import hashlib
+import io
 import json
 import re
 import subprocess
@@ -52,12 +54,12 @@ FIELDS = [
     "value",
     "note",
 ]
-KINDS = {"page", "state", "site"}
+KINDS = {"page", "part", "window", "state", "site"}
 RESULTS = {"unchecked", "passed", "found", "na"}
 EVIDENCE = re.compile(r"^(https://\S+|project-files:\S+|docs/\S+)$")
 # The repo is public: these rows say that the check was done, never what it found.
 NAME_ONLY = {"security", "legal"}
-# Until this date a page with no row warns; from it on, the guard blocks.
+# Until this date a page, a shared part or a window with no row warns; from it on, the guard blocks.
 BLOCK_FROM = "2027-01-03"
 # The same for a PR that reviewed a page and did not renew its row.
 PR_BLOCK_FROM = "2027-01-10"
@@ -190,7 +192,7 @@ def _is_date(text: str) -> bool:
 
 
 def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
-    """(faults in the files, pages whose row is missing or whose page is gone)."""
+    """(faults in the files, pages, shared parts and windows with no row, and rows whose file is gone)."""
     checks, faults, pages = set(valid_days(base)), [], []
     seen: dict[tuple, str] = {}
     tables = sorted((base / "docs/checks/rows").glob("*.tsv"))
@@ -230,14 +232,22 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
     listed = {r["item"] for r in rows if r["kind"] == "page"}
     if not disk or not listed:
         return [*faults, "read no pages or no rows: the check itself is broken"], pages
-    for route in disk:
-        if route not in listed:
-            pages.append(
-                f'{route} has no row. Add it: python scripts/ops/check_tracker.py add <area> page "{route}" look'
-            )
-    pages += [
-        f"{r} has a row but no page: remove the row" for r in sorted(listed - set(disk))
-    ]
+    for kind, area, there in (
+        ("page", "<area>", disk),
+        ("part", "parts", changes.parts_on_disk(base)),
+        ("window", "windows", changes.windows_on_disk(base)),
+    ):
+        have = {r["item"] for r in rows if r["kind"] == kind}
+        pages += [
+            f"{item} has no row. Add it: python scripts/ops/check_tracker.py"
+            f' add {area} {kind} "{item}" look'
+            for item in there
+            if item not in have
+        ]
+        pages += [
+            f"{item} has a row but no {kind}: remove the row"
+            for item in sorted(have - set(there))
+        ]
     return faults, pages
 
 
@@ -498,8 +508,20 @@ def self_test() -> int:
     """Each fault is shown to be caught on a small copy, and a clean copy passes."""
     today, fails = "2026-12-24", []
 
-    def tree(rows: list[str], pages: tuple[str, ...] = ("", "a", "(group)/b")) -> Path:
+    def tree(
+        rows: list[str],
+        pages: tuple[str, ...] = ("", "a", "(group)/b"),
+        parts: tuple[str, ...] = (),
+        files: dict[str, str] | None = None,
+    ) -> Path:
         base = Path(tempfile.mkdtemp())
+        for name, text in (files or {}).items():
+            (base / "frontend" / name).parent.mkdir(parents=True, exist_ok=True)
+            (base / "frontend" / name).write_text(text)
+        ui = base / "frontend/components/ui"
+        for name in parts:
+            ui.mkdir(parents=True, exist_ok=True)
+            (ui / f"{name}.jsx").write_text("")
         (base / "docs/checks/rows").mkdir(parents=True)
         for p in pages:
             (base / "frontend/app/[locale]" / p).mkdir(parents=True, exist_ok=True)
@@ -581,6 +603,32 @@ def self_test() -> int:
         [*base_rows[:2], line("/b") + "\textra"],
         "tab-separated fields",
     )
+
+    part = line("ui/Button", kind="part")
+    expect("a part with its row", [*base_rows, part], parts=("Button",))
+    expect("new shared part", base_rows, page="ui/Button has no row", parts=("Button",))
+    drawn = {
+        "components/Buy.jsx": "// a note\n<Dialog open />",
+        "components/No.jsx": "// <Dialog\nlet a; // <Dialog\nq('[role=\"dialog\"]')",
+        "components/ui/Dialog.jsx": '<div role="dialog" />',
+    }
+    ui = line("ui/Dialog", kind="part")
+    expect(
+        "new window", [*base_rows, ui], page="components/Buy has no row", files=drawn
+    )
+    for how in (
+        '<div role="dialog" />',
+        "<Popover sheetOnMobile />",
+        '<div className="fixed inset-0 z-40" />',
+        "const ask = useAskFirst();",
+        '<input accept="image/*" />\n<Dialog open />\n{/* x */}',
+    ):
+        one = {"lib/ask.jsx": how}
+        expect(f"window: {how}", base_rows, page="lib/ask has no row", files=one)
+    window = line("components/Buy", kind="window")
+    expect("a window with its row", [*base_rows, ui, window], files=drawn)
+    fails += claim_faults()
+    expect("part removed", [*base_rows, part], page="ui/Button has a row but no part")
 
     expect("blank line", [base_rows[0], "", *base_rows[1:]], "blank line")
     gap = load(tree([base_rows[0], "", *base_rows[1:]]))
@@ -749,6 +797,57 @@ def changes_self_test(tree: Callable, line: Callable, ok: dict) -> list[str]:
     commit()
     want("squashed, changed since", ["/a"], stale())
 
+    # Not known is not «unchanged»: a clone with no history, then a git that fails.
+    everyone = "All pages checked.\nChecked: 4 of 4 pages, not checked: none"
+    real = changes.git
+
+    def told(broken: str, answer: str | None) -> list[str]:
+        """What each row is worth, and whether the claim holds, when one git command answers this."""
+
+        def fake(base: Path, *args: str) -> str | None:
+            return answer if args[0] == broken else real(base, *args)
+
+        changes.git = fake
+        try:
+            now = rows_now(base, load(base), ok["date"])
+        finally:
+            changes.git = real
+        fault = "«unmeasured»" in changes.claim(everyone, now)
+        return [*(r["result"] for r in now), "refused" if fault else "accepted"]
+
+    lost = ["unmeasured"] * 4 + ["refused"]
+    want("a shallow clone without the commit", lost, told("rev-parse", "true"))
+    want("no blame for the row", lost, told("blame", None))
+    want("a diff that fails", lost, told("diff", None))
+    want("an empty diff", ["passed"] * 4 + ["accepted"], told("diff", ""))
+
+    # A shared part and a window go stale with their own file.
+    (parts / "ui").mkdir()
+    (parts / "ui/Pill.jsx").write_text("1\n")
+    (parts / "Ask.jsx").write_text("<Dialog />\n")
+    seen = commit()
+    more = [("part", "ui/Pill"), ("window", "components/Ask")]
+    marked = [line(i, "passed", kind=k, **(ok | {"commit": seen})) for k, i in more]
+    table.write_text("\n".join(["\t".join(FIELDS), *marked]) + "\n")
+    commit()
+    want("part and window, nothing changed", [], stale())
+    (parts / "ui/Pill.jsx").write_text("2\n")
+    (parts / "Ask.jsx").write_text("<Dialog open />\n")
+    commit()
+    want("part and window changed", ["ui/Pill", "components/Ask"], stale())
+    mark_all("0123abc")
+
+    said, none = base / "body.md", base / "changed.txt"
+    none.write_text("")
+    for text, day, code in (
+        ("All pages were checked.", PR_BLOCK_FROM, 1),
+        ("All pages were checked.", "2026-12-28", 0),
+        ("One button changed.", PR_BLOCK_FROM, 0),
+    ):
+        said.write_text(text)
+        with contextlib.redirect_stdout(io.StringIO()):
+            want(f"exit code: {text} {day}", code, pr_check(base, said, none, day))
+
     rows, own = load(base), {"frontend/components/Deep.jsx"}
     reviewed = "## Screenshot review\n- 390 · /a"
     for name, body, files, expected in (
@@ -770,6 +869,103 @@ def changes_self_test(tree: Callable, line: Callable, ok: dict) -> list[str]:
     return fails
 
 
+def claim_faults() -> list[str]:
+    """The claim check: each body, and the words its answer must hold («» = no fault)."""
+    looks = [("page", i, "passed") for i in ("/", "/a")] + [
+        ("page", "/dev", "unchecked"),
+        ("part", "ui/A", "passed"),
+        ("window", "lib/w", "unchecked"),
+    ]
+    rows = [{"kind": k, "item": i, "check": "look", "result": r} for k, i, r in looks]
+    seen = [{**r, "result": "passed"} for r in rows]
+    never = [{**r, "result": "unchecked"} for r in rows]
+    old = [{**r, "result": "expired" if r["item"] == "/a" else "passed"} for r in rows]
+    done, no = "All pages checked.\nChecked: ", "no count line"
+    fails = []
+    for body, want, data in (
+        ("All pages were checked.", no, rows),
+        ("בדקתי את כל העמודים", no, rows),
+        ("Everything was checked.", no, rows),
+        ("I checked all of the\npages on a phone.", no, rows),
+        ("All shared parts checked", no, rows),
+        ("צילמתי את כל 160 העמודים", no, rows),
+        (done + "2 of 3", no, rows),
+        ("Not all pages were checked.", "", rows),
+        ("Every page must be reviewed before release.", "", rows),
+        ("Checked that every button has a label.", "", rows),
+        ("Every page has a row.", "", rows),
+        ("Checked the login page.", "", rows),
+        # The numbers alone.
+        (done + "4 of 3, not checked: none", "more than there is", seen),
+        (done + "2 of 3, not checked: —", "does not name", rows),
+        (done + "2 of 3, not checked: none", "does not name", rows),
+        (done + "2 of 3, not checked:", "does not name", rows),
+        (done + "3 of 3, not checked: /dev", "all of them", seen),
+        # Against the tracker.
+        (done + "2 of 3 pages, not checked: /dev", "", rows),
+        ("All pages checked.\n- **Checked:** 2/3, **not checked:** `/dev`", "", rows),
+        (done + "3 of 3 pages, not checked: none", "", seen),
+        (done + "3 of 3 pages, not checked: none", "«unchecked»", rows),
+        (done + "3 of 3 pages, not checked: none", "«expired»", old),
+        (done + "2 of 3 pages, not checked: /dev (no data here)", "", rows),
+        # The numbers and the names say one thing.
+        (done + "2 of 3 pages, not checked: /, /a, /dev", "names 3", never),
+        (done + "0 of 3 pages, not checked: /, /a, /dev", "", never),
+        (done + "1 of 3 pages, not checked: /dev, /dev", "names 1", rows),
+        (done + "1 of 3 pages, not checked: /dev, /x", "called «/x»", rows),
+        (done + "1 of 3 pages, not checked: /dev, /a", "says «passed»", rows),
+        (done + "2 of 3 pages, not checked: a page", "called «a page»", rows),
+        (done + "9 of 9 pages, not checked: none", "lists 3", seen),
+        # A count of another list is no answer.
+        (done + "1 of 1 parts, not checked: none", no, seen),
+        (
+            done + "3 of 3 pages, not checked: none\nAll windows checked.",
+            no,
+            seen,
+        ),
+        # A part of the site has its own total; its numbers still have to add up.
+        (
+            "All pages this PR changed were checked.\nChecked: 5 of 5 pages, not checked: none",
+            "",
+            rows,
+        ),
+        (
+            "All pages this PR changed were checked.\nChecked: 6 of 5 pages, not checked: none",
+            "more than there is",
+            rows,
+        ),
+        # n/a answers for a quote only.
+        (
+            "The card says «all pages checked».\nChecked: n/a, a quote from the card",
+            "",
+            rows,
+        ),
+        (done + "n/a, a quote from the card", no, rows),
+    ):
+        got = changes.claim(body, data)
+        if (want not in got) if want else got:
+            fails.append(f"claim «{body}»: wanted «{want}», got «{got}»")
+    return fails
+
+
+def rows_now(base: Path, rows: list[dict], today: str) -> list[dict]:
+    """The rows with what they are worth today: `expired` after their days,
+    `changed` when their files changed since the check, `unmeasured` when this
+    clone cannot tell (no such commit here, or git failed)."""
+    days = valid_days(base)
+    worth = {
+        (r["item"], r["check"]): word
+        for word, found in zip(
+            ("changed", "unmeasured"), changes.changed_since(base, rows), strict=True
+        )
+        for r in found
+    }
+    return [
+        {**r, "result": worth.get((r["item"], r["check"])) or state_of(r, days, today)}
+        for r in rows
+    ]
+
+
 def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
     names = changes.pr_notes(
         base,
@@ -785,7 +981,19 @@ def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
             f'"{name}" look passed|found --evidence <link> --commit <sha>. Not a check of the whole page? '
             "Add to the PR body: Tracked: n/a, <why>"
         )
-    return 1 if names and blocking else 0
+    text = body.read_text(encoding="utf-8")
+    # The git history is read only for a claim about the whole site.
+    said = changes.claim(text, []) and changes.claim(
+        text, rows_now(base, load(base), today)
+    )
+    if said:
+        print(
+            f"{'FAIL' if blocking else 'WARNING (blocks from ' + PR_BLOCK_FROM + ')'} the PR body says {said}. "
+            "Take the list from the code (check_tracker.py view), mark what was looked at, and add: "
+            "Checked: N of M pages|parts|windows, not checked: <names, or none>. "
+            "Only a quote? Put it in quotation marks and add Checked: n/a, <why>"
+        )
+    return 1 if (names or said) and blocking else 0
 
 
 def main(argv: list[str]) -> int:
@@ -869,8 +1077,11 @@ def main(argv: list[str]) -> int:
     known = {r["name"] for r in read_tsv(a.base / "docs/checks/not-checks.tsv")[1]}
     changed, unread = changes.changed_since(a.base, rows)
     print(f"עמודים שהשתנו מאז שנבדקו: {len(changed)}.")
-    stale = stale_part(changed, unread, changes.unrecorded(rows, known))
+    stale = stale_part(changed, len(unread), changes.unrecorded(rows, known))
     stale += skills.part(a.base, rows)
+    if over := changes.over_the_page(a.base):
+        stale += ["## מצויר מעל העמוד ולא ברשימת החלונות", ""]
+        stale += [f"- {f}" for f in over] + [""]
     print(report(rows, days, a.today, runs, a.next, stale), end="")
     return 4 if any(problem == "unread" for problem, _ in runs or []) else 0
 

@@ -73,7 +73,7 @@ _CONTACT = re.compile(r"https?://|www\.|\d[\d\- ]{6,}\d")
 
 # MEH-3480 (Sapir 20/11, the «signs of AI writing» list of her
 # hebrew-human-comments skill): the two signs code can fix without the model.
-_DASH = re.compile(r"\s*[—–]\s*")
+_DASH = re.compile(r"(?:(?<!\s)\s+)?[—–]\s*")
 _BANG = re.compile(r"!+")
 
 

@@ -7,8 +7,8 @@
  * cap on their own (e.g. qa-artifacts/MEH-1143/home-events-1280.png = 4.75 MB;
  * this script takes it to ~92 KB, -98%).
  *
- * NOTE: the 2 MB cap is a LIVE, blocking CI gate — the "qa-artifacts size cap"
- * job (qa-artifacts-size in the CI checks workflow) is wired into
+ * NOTE: the 2 MB cap is a LIVE, blocking CI gate — a step of
+ * the "Repo guards" job ("Cap qa-artifacts growth"), which is wired into
  * "CI gate (required)", so an over-cap PR cannot go green. Running this script
  * is how you comply.
  *

@@ -14,7 +14,8 @@ import { expectElementShot } from "./element-shot";
 import { expectStubbed, LIST_CITY, stubCart, stubEventsList, stubProducersList } from "./lists-shots";
 // Images come from a per-worker cache, not from the page's own fetch: a
 // stalled image server held page.goto's `load` past 30 s (PR #6759).
-import { HERO_URLS, imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
+import { imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
+import { HERO_URLS } from "./hero-urls";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -532,7 +533,7 @@ async function revealScrollSections(page: Page): Promise<void> {
  * candidate-baseline trap. So: keep the await (it still sequences correctly),
  * then assert a POSITIVE count of loaded faces and zero failed font fetches.
  */
-async function settle(page: Page): Promise<void> {
+async function settle(page: Page, { supplyLinks = true } = {}): Promise<void> {
   // MEH-2168: the experiences nav gate has RESOLVED TO VISIBLE. preparePage()
   // stubs the count endpoint, so this is deterministic rather than a hope — and
   // it asserts the OUTCOME (the link is in the DOM), not that the fetch merely
@@ -561,12 +562,18 @@ async function settle(page: Page): Promise<void> {
   // and with this stub that is /experiences — so today the FIRST half of the
   // selector matches in the header too. The /events half stays for a stub
   // that pins events to non-empty.
-  await expect(
-    page.locator('a[href$="/experiences"], header a[href$="/events"]').first(),
-    "[experiences-gate] the gated nav link never entered the DOM — the " +
-      "/api/experiences/count stub in preparePage() did not reach " +
-      "use-experiences-nav-gate, so this frame would be shot 32px short.",
-  ).toBeAttached({ timeout: 10_000 });
+  //
+  // A page on the short footer (FooterSlot's SINGLE_TASK, no header nav) holds
+  // none of the supply links, so its frame cannot differ by them: its test says
+  // so (`supplyLinks: false`), and the wait below still requires the reads.
+  if (supplyLinks) {
+    await expect(
+      page.locator('a[href$="/experiences"], header a[href$="/events"]').first(),
+      "[experiences-gate] the gated nav link never entered the DOM — the " +
+        "/api/experiences/count stub in preparePage() did not reach " +
+        "use-experiences-nav-gate, so this frame would be shot 32px short.",
+    ).toBeAttached({ timeout: 10_000 });
+  }
 
   // MEH-4060: the nav now STARTS from the server's answer (the layout reads
   // the supply and the gate hooks are seeded with it), and the browser's own
@@ -1443,7 +1450,7 @@ test.describe("Visual parity — MEH-991", () => {
     await expect(page.locator("form").first()).toBeVisible({
       timeout: 20_000,
     });
-    await settle(page);
+    await settle(page, { supplyLinks: false });
     await expect(page).toHaveScreenshot("login.png", {
       ...SHOT,
       fullPage: true,

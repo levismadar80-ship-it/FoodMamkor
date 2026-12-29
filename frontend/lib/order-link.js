@@ -27,7 +27,9 @@ const ORDER_PARAM = "order";
 const ORDER_OPEN = "open";
 
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
-const LINE_RE = new RegExp(`^(${UUID})(?:~(${UUID}))?:([0-9]{1,3})$`);
+// product, product~variant, or product~[variant]~<option ids joined by «.»>
+// (a dish with add-ons, MEH-4467): the cart's own lineKey.
+const LINE_RE = new RegExp(`^(${UUID})(?:~(${UUID})?~(${UUID}(?:\\.${UUID})*)|~(${UUID}))?:([0-9]{1,3})$`);
 
 /**
  * The lines of a `cart` value, or null when there are none. A malformed
@@ -42,9 +44,11 @@ export function parseCartParam(value) {
   for (const part of value.split(",")) {
     const match = LINE_RE.exec(part.trim());
     if (!match) continue;
-    const qty = Math.min(MAX_QTY_PER_ITEM, Number(match[3]));
+    const qty = Math.min(MAX_QTY_PER_ITEM, Number(match[5]));
     if (qty < 1) continue;
-    const key = lineKey(match[1].toLowerCase(), match[2] ? match[2].toLowerCase() : null);
+    const variant = match[2] ?? match[4];
+    const options = match[3] ? match[3].toLowerCase().split(".") : [];
+    const key = lineKey(match[1].toLowerCase(), variant ? variant.toLowerCase() : null, options);
     lines.set(key, Math.max(lines.get(key) ?? 0, qty));
     if (lines.size >= MAX_LINES) break;
   }

@@ -16,9 +16,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { errorMessage } from "@/lib/errors";
-import { sendImage } from "@/lib/image-upload";
-
-const RATE_LIMITED = 429;
+import { sendImages } from "@/lib/image-upload";
 
 /**
  * @param {(url: string) => void} addImage  appends one uploaded URL to the form
@@ -38,26 +36,10 @@ export default function useGalleryUpload(addImage) {
     running.current = true;
     setBusy(true);
     setFailure(null);
-    let failed = 0;
-    /** @type {string | null} */
-    let reason = null;
     try {
-      for (let i = 0; i < files.length; i += 1) {
-        try {
-          const url = await sendImage(files[i]);
-          // Added at once, not after the loop: a later failure keeps this one.
-          addImage(url);
-        } catch (err) {
-          // An answer without a photo is not a network problem: the general line.
-          if (/** @type {any} */ (err)?.reason !== "no-url") reason ??= errorMessage(err, tError);
-          // Past the limit every remaining file would get the same answer.
-          if (/** @type {any} */ (err)?.response?.status === RATE_LIMITED) {
-            failed += files.length - i;
-            break;
-          }
-          failed += 1;
-        }
-      }
+      // Added one by one, not after the loop: a later failure keeps these.
+      const { failed, error } = await sendImages(files, addImage);
+      const reason = error ? errorMessage(error, tError) : null;
       if (failed) {
         setFailure(
           t("producers.form.errors.images_failed", {

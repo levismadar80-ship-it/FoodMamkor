@@ -22,6 +22,7 @@ import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CardSaveButton from "./CardSaveButton";
+import TextOffers from "@/components/dashboard/TextOffers"; // MEH-2572
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
@@ -188,7 +189,7 @@ function LongDashOffer({ t, text, max, fieldId, onReplace }) {
 }
 
 // Exported for isolation tests (EditTabDescriptionCard.test.jsx) — see CategoriesCard.
-export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
+export function DescriptionCard({ profile, onSave, reportDirty = () => {}, textOffers = null, onOpenCard, blocked = false }) {
   const t = useTranslations("dashboard.producer.description_card");
   const seen = useSeen(profile); // MEH-3625
   const descId = useId(); // MEH-3351: ties the visible label to its textarea
@@ -264,24 +265,35 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
     setLoading(false);
   };
 
-  const save = async () => {
-    if (!dirty) return;
+  // `next`: the text with one sentence taken out, or put back (TextOffers).
+  const save = async (next = description) => {
+    if (!dirty && next === savedDescription) return false;
     setSaving(true);
     setError("");
     const short_description = tagline.trim() ? tagline : null;
+    let ok = false;
     try {
-      const payload = { description, short_description };
-      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
-      onSave({ description, short_description });
-      setSavedDescription(description);
+      const payload = { description: next, short_description };
+      const answer = await api.put("/producers/me", seen.add(payload));
+      seen.saved(payload, answer);
+      // Only the server knows if it holds a kashrut sentence back (MEH-2572).
+      const hidden = answer?.data?.kashrut_text_hidden;
+      const patch = hidden === undefined ? payload : { ...payload, kashrut_text_hidden: hidden };
+      onSave(patch);
+      if (next === description) textOffers?.onSaved({ ...profile, ...patch }, description !== savedDescription);
+      // What she typed while the save ran stays.
+      setDescription((now) => (now === description ? next : now));
+      setSavedDescription(next);
       setSavedTagline(tagline);
       setSaved(true);
+      ok = true;
     } catch (err) {
       // MEH-3261: an approved business's text refused by the AI check (422)
       // shows the backend's sentence, not the generic "save failed".
       setError(detailToMessage(err?.response?.data?.detail) || t("error_save"));
     }
     setSaving(false);
+    return ok;
   };
 
   return (
@@ -317,6 +329,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
             {description.length}/{DESC_MAX}
           </span>
         </div>
+        {textOffers && <AiNotice kind="ai_offer" testId="description-offer-notice" />}
         <LongDashOffer
           t={t}
           text={description}
@@ -379,7 +392,10 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the whole card. */}
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={() => save()} disabled={!dirty} />
+      {textOffers && (
+        <TextOffers profile={profile} state={textOffers} text={savedDescription} onText={save} onOpenCard={onOpenCard} blocked={blocked || dirty} />
+      )}
 
       {error && !assistOpen && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

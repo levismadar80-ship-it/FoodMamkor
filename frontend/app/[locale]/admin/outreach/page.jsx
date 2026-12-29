@@ -7,6 +7,7 @@ import Heading from "@/components/ui/Heading";
 import { Phone } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useNow } from "@/lib/use-israel-today";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useUserApi } from "@/lib/use-api";
 import { useAdminAction } from "@/lib/use-admin-action";
@@ -699,16 +700,29 @@ function ScriptModal({ onClose }) {
   );
 }
 
+/**
+ * MEH-4467: a link that ended, or ends before she is likely to open it, opens
+ * a sign-up page with nothing filled in. The server gives a link 30 days.
+ */
+const MIN_LINK_LIFE_MS = 7 * 24 * 60 * 60 * 1000;
+/** @param {{ prefill_token?: string|null, prefill_token_expires_at?: string|null }} lead @param {number} now */
+const linkStillGood = (lead, now) =>
+  Boolean(lead.prefill_token) && Date.parse(lead.prefill_token_expires_at ?? "") - now >= MIN_LINK_LIFE_MS;
+
 function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
   const busy = isBusy("link");
+  // What the preview shows: «…» in place of a link that send will replace.
+  const goodLink = linkStillGood(lead, useNow().getTime());
+  const shownLead = goodLink ? lead : { ...lead, prefill_token: null };
   // One at a time for all the buttons here: every request makes a new link and
   // cancels the one before it.
   const send = (fn) => run("link", fn, t("outreach.toasts.prefill_failed"));
 
   const ensureToken = async () => {
-    if (lead.prefill_token) return lead;
+    // eslint-disable-next-line react-hooks/purity -- runs on a press, never while rendering
+    if (linkStillGood(lead, Date.now())) return lead;
     const r = await api.post(`/admin/outreach/${lead.id}/prefill-token`);
     onPrefillMinted(r.data);
     return r.data;
@@ -744,7 +758,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
         <Heading level={2} size={3} id="outreach-whatsapp-title">
           {t("outreach.modal_wa.title", { name: lead.name })}
         </Heading>
-        {busy && !lead.prefill_token && (
+        {busy && !goodLink && (
           <p className="text-sm text-fg-muted">{t("outreach.modal_wa.preparing")}</p>
         )}
         {WA_TEMPLATE_KEYS.map((tpl) => (
@@ -774,7 +788,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
               </div>
             </div>
             <p className="text-sm text-text whitespace-pre-wrap break-words leading-relaxed">
-              {fillTemplate(tpl, lead)}
+              {fillTemplate(tpl, shownLead)}
             </p>
           </div>
         ))}

@@ -17,8 +17,7 @@ import { OfferLine } from "@/components/SearchOffers";
 import PopularCityChips from "@/components/PopularCityChips";
 import CitySearch from "@/components/CitySearch";
 import AreaTermsRow from "@/components/AreaTermsRow";
-import DiscoverySearchBar from "@/components/DiscoverySearchBar";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import LocationModal from "@/components/LocationModal";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { onlyPickupPlace, pickupPlaces } from "@/lib/order-sheet";
 import { typedDir } from "@/lib/typed-dir";
@@ -186,21 +185,14 @@ describe("the direction of a field someone types into", () => {
   });
 });
 
+// Since 28/12 the bar itself does not offer it; the window it opens does, first.
 describe("the city of an earlier visit", () => {
-  it.each([
-    ["the search bar", (/** @type {any} */ savedCity) => (
-      <DiscoverySearchBar locationTestId="place" locationAriaName="Town" onLocation={() => {}}
-        searchTestId="search" searchLabel="Search" onSearch={() => {}} savedCity={savedCity} />
-    )],
-    ["the desktop row", (/** @type {any} */ savedCity) => <DiscoveryEntryRow testId="place" onPick={() => {}} savedCity={savedCity} />],
-  ])("%s offers it in English and applies the stored name", (_, ui) => {
-    const onPick = vi.fn();
-    show(ui({ city: "חיפה", ready: true, onPick }), "en");
-    const place = screen.getByTestId("place");
-    expect(place).toHaveTextContent(/^Haifa\?$/);
-    expect(place.getAttribute("aria-label")).toContain("Haifa");
-    fireEvent.click(place);
-    expect(onPick).toHaveBeenCalledExactlyOnceWith("חיפה");
+  it("the city window offers it in English and applies the stored name", () => {
+    const onSelectCity = vi.fn();
+    show(<LocationModal open onClose={() => {}} onSelectCity={onSelectCity} savedCity="חיפה" />, "en");
+    const offer = screen.getByRole("button", { name: en.modals.location.use_saved_city.replace("{city}", "Haifa") });
+    fireEvent.click(offer);
+    expect(onSelectCity).toHaveBeenCalledExactlyOnceWith("חיפה");
   });
 });
 

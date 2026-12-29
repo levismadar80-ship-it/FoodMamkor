@@ -37,7 +37,7 @@ vi.mock("@/lib/api", () => ({
   default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) },
 }));
 vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
-vi.mock("@/lib/constants", () => ({ BRAND_NAME: "מהמקור" }));
+vi.mock("@/lib/constants", () => ({ brandNameFor: () => "מהמקור" }));
 
 import Footer from "@/components/Footer";
 import api from "@/lib/api";
@@ -120,7 +120,7 @@ describe("Footer link groups collapse on mobile (MEH-2397)", () => {
     expect(navLinks.sort()).toEqual(
       // MEH-2858: «גלו עסקים» → / left the footer (the logo links home).
       // /recommend: a nav link, in «עלינו» (Sapir 13/11).
-      ["/about", "/about#what-you-can-do", "/about#faq", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/tools", "/join/orders", "/join/pricing", "/developers", "/favorites", "/map", "/mcp#business", "/mcp#customers", "/producers", "/recommend", "/recommend#share"].sort(),
+      ["/about", "/about#what-you-can-do", "/about#faq", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/tools", "/join/orders", "/join/pricing", "/categories", "/developers", "/favorites", "/map", "/mcp#business", "/mcp#customers", "/producers", "/producers/season", "/recommend", "/recommend#share"].sort(),
     );
   });
 

@@ -76,7 +76,7 @@
  */
 
 import { Fragment, useMemo, useState } from "react";
-import { CalendarCheck, CaretDown, Clock, Storefront } from "@phosphor-icons/react";
+import { CalendarCheck, Clock, Storefront } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import HoursText from "@/components/HoursText";
 import { parseHours, resolveStoreHours, sameWeeklyHours } from "@/lib/hours";
@@ -92,7 +92,7 @@ import {
 } from "@/lib/order-window-status";
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
-import Pressable from "@/components/ui/Pressable";
+import ShowMore from "@/components/ui/ShowMore";
 import Heading from "@/components/ui/Heading";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
@@ -288,26 +288,14 @@ export function OrderWindowScheduleBlock({
             stays as the fast answer; this is the precise one. */}
         {hasMergedRows && (
           <>
-            <Pressable
-              type="button"
+            <ShowMore
+              size="inline"
               onClick={() => setExpanded((v) => !v)}
-              aria-expanded={expanded}
+              expanded={expanded}
               aria-controls={tid("week")}
               data-testid={tid("week-toggle")}
-              data-show-more="inline"
-              // min-h-touch: measured at 41px with py-2.5 alone
-              // (qa-meh1917-order-window.mjs P6 [deleted probe, docs/media-archive.md]), which is under the tap target.
-              // The floor is explicit rather than tuned via padding so a future
-              // font-size change cannot quietly drop it back under.
-              className="flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {expanded ? t("hide_week") : t("show_week")}
-              <CaretDown
-                size={12}
-                aria-hidden="true"
-                className={`transition-transform ${expanded ? "rotate-180" : ""}`}
-              />
-            </Pressable>
+              label={expanded ? t("hide_week") : t("show_week")}
+            />
 
             {expanded && (
               <div
@@ -535,18 +523,14 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
       </table>
       </div>
       {hasMergedRows && (
-        <Pressable
-          type="button"
+        <ShowMore
+          size="inline"
           onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
+          expanded={expanded}
           aria-controls="hours-table-rows"
           data-testid="hours-table-week-toggle"
-          data-show-more="inline"
-          className="flex min-h-touch w-full items-center justify-start gap-1 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {expanded ? tWindow("hide_week") : tWindow("show_week")}
-          <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
-        </Pressable>
+          label={expanded ? tWindow("hide_week") : tWindow("show_week")}
+        />
       )}
     </div>
   );
@@ -646,15 +630,15 @@ export function ProducerHoursSection({ producer }) {
   const upcoming = useUpcomingSpecialDates(specialHours);
 
   const storeHours = resolveStoreHours(producer);
-  // A map whose every range is malformed (the English grammar does not check
-  // close > open, e.g. an overnight «22:00-02:00») would render NO rows in the
-  // shared card, which then returns null and drops the visit set. Treat it as
-  // unreadable, so the MEH-2604 «as typed» fallback shows it.
+  // The shared card skips a range that ends at or before its start (the
+  // English grammar lets an overnight «22:00-02:00» through). A whole week of
+  // them drew no rows; one such day in a good week vanished, or read «סגור» in
+  // the table. Any one of them makes the text unreadable here, so the MEH-2604
+  // «as typed» fallback shows every day (same rule: lib/week-hours-text.js).
   const parsedStore = storeHours ? parseHours(storeHours) : null;
+  const storeRanges = Object.values(parsedStore ?? {}).flat();
   const storeMap =
-    parsedStore && getOrderWindowRanges(hoursMapAsOrderWindow(parsedStore)).length > 0
-      ? parsedStore
-      : null;
+    storeRanges.length > 0 && storeRanges.every((r) => r.close > r.open) ? parsedStore : null;
   const hasOrders = getOrderWindowRanges(orderWindow).length > 0 || upcoming.length > 0;
   // MEH-4563: a business whose only hours are a 24/7 fridge still gets «שעות».
   const hasExtra = extraHoursOf(producer).length > 0;

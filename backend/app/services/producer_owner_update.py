@@ -51,6 +51,7 @@ from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.dietary_scope_conflict import conflict_keys  # MEH-3982
 from app.services.farmer_declaration import apply_farmer_declaration_on_update
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.services.people_photos import OWNERS  # MEH-4839
 from app.services.own_page_link import assert_no_new_own_page_link  # MEH-3999
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import (  # MEH-4467
@@ -64,6 +65,7 @@ from app.services.producer_me_writes import (
     _resolve_top_product,
     _sync_active_offer,
     _sync_delivery_areas,
+    fire_new_city_alerts,
     reconcile_secondary_phone,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
@@ -597,6 +599,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # gone, DB still references them) if commit raises.
     old_images = list(producer.images or [])
     old_logo_url = producer.logo_url  # MEH-3611: destroyed after commit if replaced
+    old_owner_photo_url = producer.owner_photo_url  # MEH-4839: the same
     old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
 
     # MEH-2475: an ORGANIZER's city. `city` stays out of the set above for a
@@ -619,10 +622,12 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         user,
         [
             *(payload.get("images") or []),
-            payload.get("owner_photo_url"),
             payload.get("logo_url"),
         ],
-        [*old_images, producer.owner_photo_url, producer.logo_url],
+        [*old_images, producer.logo_url],
+    )
+    assert_own_new_images(
+        user, payload.get("owner_photo_url"), producer.owner_photo_url, kind=OWNERS
     )
     # MEH-3261: changed public text of an APPROVED business → AI (REJECTED = 422).
     # MEH-4242: also new store names / order-form questions / offer headline.
@@ -691,37 +696,17 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
             db=db,  # MEH-3247
         )
     _free_replaced_logo(db, producer, payload, old_logo_url)  # MEH-3611
+    if "owner_photo_url" in payload:
+        from app.cloudinary_utils import destroy_replaced
 
-    # MEH-54: fire delivery area alerts for newly added cities.
-    # MEH-1360: targeted — only users whose User.city is among new_cities
-    # receive it; fire_alerts fills "{cities}" per recipient with only THEIR
-    # matched cities (a user in כרמיאל no longer hears about אילת).
-    if new_cities:
-        from app.routers.alerts import AlertContent, fire_alerts
-
-        background_tasks.add_task(
-            fire_alerts,
-            db,
-            producer.id,  # type: ignore[arg-type]
-            "delivery_area",
-            AlertContent(
-                title=f"משלוחים חדשים: {producer.name}",
-                body="עכשיו מגיעים גם ל: {cities}",
-                url=f"/producer/{producer.id}",
-            ),
-            new_cities,
+        destroy_replaced(
+            old_owner_photo_url,
+            producer.owner_photo_url,
+            context="producer_me.update_my_producer owner photo",
+            db=db,
         )
-        # MEH-2618: the no-account sibling of the alert above — everyone who
-        # left «תודיעו לי כשתגיעו ל{עיר}» for one of these cities gets her
-        # one email. Called through the module so tests can patch it.
-        from app.services import delivery_waitlist
 
-        background_tasks.add_task(
-            delivery_waitlist.notify_cities,
-            db,
-            producer.id,  # type: ignore[arg-type]
-            new_cities,
-        )
+    fire_new_city_alerts(background_tasks, db, producer, new_cities)
 
     _maybe_fire_review_ready(background_tasks, db, producer, was_approvable, actor=user)
     # MEH-2073: notification only — runs after the commit above, adds a

@@ -80,7 +80,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
-import { labelNamesCity } from "@/lib/label-names-city";
+import { pointNameParts } from "@/lib/pickup-point-name";
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
@@ -90,6 +90,8 @@ import { labelNamesCity } from "@/lib/label-names-city";
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
 import { useSeen } from "@/lib/use-seen";
+import { usePinTown } from "@/lib/use-pin-town";
+import { sameTown } from "@/lib/city-key";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -228,8 +230,8 @@ function toEditForm(loc) {
 
 /** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel @param {(city: string) => string} cityLabel */
 function locationLabel(loc, kindLabel, cityLabel) {
-  const name = loc.label || kindLabel;
-  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${cityLabel(loc.city)}` : name;
+  const { name, city } = pointNameParts({ label: loc.label || kindLabel, city: loc.city });
+  return city ? `${name} · ${cityLabel(city)}` : name;
 }
 
 // MEH-3333: the admin edit page mounts this editor against
@@ -505,7 +507,7 @@ export default function LocationsEditor({
   }
 
   if (locations === null) {
-    return <SkeletonBlock as="div" className="h-16 rounded-lg" />;
+    return <SkeletonBlock as="div" watch className="h-16 rounded-lg" />;
   }
 
   return (
@@ -772,6 +774,11 @@ function LocationForm({
   // the editor.
   const [precisionTouched, setPrecisionTouched] = useState(false);
   const derivePrecision = (f, next) => (precisionTouched ? f.location_precision : next);
+  // A new point, picked from the list or dragged. A row saved as «משוער» may be
+  // a home: its new point must not publish the exact place. She changes «דיוק»
+  // herself.
+  const pointPrecision = (f) =>
+    initial.location_precision === "approximate" ? f.location_precision : derivePrecision(f, "exact");
 
   // MEH-2144 — progressive disclosure (Google Business Profile pattern: ask
   // WHERE first, details after). Eight fields at once is the heaviest moment in
@@ -850,11 +857,16 @@ function LocationForm({
     requestAnimationFrame(() => labelRef.current?.focus());
   }, [needsLabel, errorCode]);
 
+  // A pin was dropped because the town changed, and no place was given since.
+  const townMoves = usePinTown(form);
+  const [townMoved, setTownMoved] = useState(false);
+
   // MEH-1936 / MEH-1808: coordinates are only trustworthy while they belong to
   // the text currently in the address field. Typing over a picked address
   // therefore RETIRES them — carrying them along would put a confident pin on
   // the wrong place, which is strictly worse than having no pin at all.
-  const handleAddressChange = (v) =>
+  const handleAddressChange = (v) => {
+    setTownMoved(false);
     setForm((f) => ({
       ...f,
       address: v,
@@ -862,6 +874,7 @@ function LocationForm({
       lng: "",
       address_city: "",
     }));
+  };
 
   const handleAddressSelect = (picked) => {
     setForm((f) => ({
@@ -878,7 +891,7 @@ function LocationForm({
       // The picked point's own town, for the confirmation LABEL only — it is
       // what the pin actually sits in, which is not always what `city` says.
       address_city: picked.city || "",
-      location_precision: derivePrecision(f, "exact"),
+      location_precision: pointPrecision(f),
     }));
   };
 
@@ -897,25 +910,28 @@ function LocationForm({
       ...f,
       lat,
       lng,
-      // A row saved as «משוער» may be a home: moving its pin must not publish
-      // the exact point. She changes «דיוק» herself.
-      location_precision:
-        initial.location_precision === "approximate"
-          ? f.location_precision
-          : derivePrecision(f, "exact"),
+      location_precision: pointPrecision(f),
     }));
   };
 
-  const handleCityChange = (v) =>
+  /** @param {string} v @param {{ known?: boolean }} [meta] */
+  const handleCityChange = (v, meta) => {
+    // Another town is another place, so the pin goes: the map moves to the new
+    // town's centre (which is what the server stores, as «משוער») and asks for
+    // the place. Not when she corrects the town to the one the pin sits in.
+    const point = sameTown(v, form.address_city) ? null : townMoves(v, meta);
+    if (point) setTownMoved(point.lat === null);
     setForm((f) => ({
       ...f,
       city: v,
+      ...(point ? { lat: point.lat ?? "", lng: point.lng ?? "", address_city: "" } : {}),
       // A town with no street address is an area, not a point. Only downgrade
       // while the address field is genuinely empty, so this can never undo the
       // "exact" a successful pick just set.
       location_precision:
         f.address.trim() === "" ? derivePrecision(f, "approximate") : f.location_precision,
     }));
+  };
 
   // Coordinates attached to the text in the field right now — the single
   // condition that separates the three states below.
@@ -952,8 +968,9 @@ function LocationForm({
       leaveTimer.current = setTimeout(() => setTypingPlace(false), PRESS_MS);
     },
   };
+  const askPlace = addressUnresolved || (townMoved && !geocoded);
   const townCenter = useTownCenter(
-    (addressUnresolved && !typingPlace && form.city.trim()) || null,
+    (askPlace && !typingPlace && form.city.trim()) || null,
   );
   const pin = geocoded ? { lat: Number(form.lat), lng: Number(form.lng) } : townCenter;
   const pinDragged =
@@ -1100,7 +1117,8 @@ function LocationForm({
           with no street number is a legitimate row, not a mistake. */}
       <AddressState
         geocoded={geocoded}
-        unresolved={addressUnresolved}
+        unresolved={addressUnresolved && !townMoved}
+        townMoved={townMoved && !typingPlace}
         confirmLabel={confirmLabel}
         pin={pin}
         pinDragged={pinDragged}
@@ -1166,7 +1184,7 @@ function LocationForm({
         </summary>
 
         <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Field label={tForm("label_label")} hint={tForm("label_hint")}>
+          <Field label={tForm("label_label")} hint={tForm(form.kind === "branch" ? "label_hint" : "label_hint_days")}>
             <TextInput
               ref={labelRef}
               value={form.label}
@@ -1346,11 +1364,11 @@ function LocationForm({
 // number is a legitimate row, not a mistake — Baymard's documented
 // address-validator anti-pattern, quoted in AddressSearch.jsx:29-31.
 /**
- * @param {{ geocoded: boolean, unresolved: boolean, confirmLabel: string,
+ * @param {{ geocoded: boolean, unresolved: boolean, townMoved: boolean, confirmLabel: string,
  *   pin: { lat: number, lng: number } | null, pinDragged: boolean, mapKey: string,
  *   onPinDrag: (pos: { lat: number, lng: number }) => void, name: string }} props
  */
-function AddressState({ geocoded, unresolved, confirmLabel, pin, pinDragged, mapKey, onPinDrag, name }) {
+function AddressState({ geocoded, unresolved, townMoved, confirmLabel, pin, pinDragged, mapKey, onPinDrag, name }) {
   const tForm = useTranslations("settings.locations.form");
 
   // The lines above the map change length when the pin is dropped (the warning
@@ -1365,12 +1383,15 @@ function AddressState({ geocoded, unresolved, confirmLabel, pin, pinDragged, map
     if (moved !== 0) window.scrollBy({ top: moved, behavior: "instant" });
   }, [pin]);
 
-  if (!geocoded && !unresolved) return null;
+  if (!geocoded && !unresolved && !townMoved) return null;
 
   // The caption is CONDITIONAL on there being something to name. A row whose
   // coordinates were typed by hand, with no address and no town yet, has
   // nothing to caption: the unguarded version rendered "המיקום זוהה: " with a
   // dangling colon. The map is the useful half and still renders.
+  let problem = "address_unresolved";
+  if (townMoved) problem = "address_town_moved";
+  else if (pin) problem = "address_unresolved_map";
   let caption = "";
   if (pinDragged) caption = tForm("address_pin_adjusted");
   else if (confirmLabel !== "") caption = tForm("address_confirmed", { location: confirmLabel });
@@ -1391,7 +1412,7 @@ function AddressState({ geocoded, unresolved, confirmLabel, pin, pinDragged, map
           className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2 text-start"
         >
           {/* No map (the town has no known centre) → the line points at the fields. */}
-          {pin ? tForm("address_unresolved_map") : tForm("address_unresolved")}
+          {tForm(problem)}
         </p>
       )}
       {pin && (

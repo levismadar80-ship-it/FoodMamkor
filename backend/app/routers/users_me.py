@@ -22,6 +22,7 @@ from fastapi import (
 )
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.auth import (
     generate_fingerprint,
@@ -69,6 +70,11 @@ from app.services.auth_emails import (
     send_email_changed_notice,
     send_password_changed_notice,
     send_verify_email,
+)
+from app.services.buyer_language import (  # MEH-4467
+    SiteLocale,
+    known_language,
+    page_language,
 )
 from app.services.password_policy import validate_password
 from app.utils.clock import utc_now
@@ -123,12 +129,18 @@ def _change_email(
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = False  # type: ignore[assignment]
+    # Write it even when it was already False here: the old address's link may
+    # have been used since this request read the row (MEH-4467).
+    flag_modified(user, "email_verified")
     raw_token, stored = one_time_secret.new_token()
     user.email_verify_token = stored  # type: ignore[assignment]
     user.email_verify_expires = utc_now() + timedelta(hours=24)  # type: ignore[assignment]
     # MEH-3104: a reset link mailed to the old address must not outlive it.
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
+    # Also one asked for since this request read the row (MEH-4467).
+    flag_modified(user, "reset_token")
+    flag_modified(user, "reset_token_expires_at")
     # MEH-3425: sign every other device out, as logout-all does. The caller's
     # device gets fresh cookies in update_profile and recovers via refresh.
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
@@ -136,7 +148,11 @@ def _change_email(
 
 
 def _queue_email_change_mails(
-    background_tasks: BackgroundTasks, user: User, old_email: str, verify_token: str
+    background_tasks: BackgroundTasks,
+    user: User,
+    old_email: str,
+    verify_token: str,
+    language: str,
 ) -> None:
     """After the commit, off the request path.
 
@@ -151,6 +167,7 @@ def _queue_email_change_mails(
         old_email,
         user.email,  # type: ignore[arg-type]
         test_cause=test_cause,
+        locale=language,
     )
     if user.email_verify_token:
         background_tasks.add_task(
@@ -159,6 +176,7 @@ def _queue_email_change_mails(
             user.name,  # type: ignore[arg-type]
             verify_token,
             test_cause=test_cause,
+            locale=language,
         )
 
 
@@ -181,6 +199,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     response: Response,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> UserOut:
     """Update the current user's name and/or email.
 
@@ -191,10 +210,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     - MEH-3104: the OLD address gets a notice that the address changed.
     """
     # MEH-375: snapshot avatar BEFORE mutation so we can destroy the
-    # prior Cloudinary asset AFTER db.commit succeeds. The destroy site
-    # uses a value-changed guard (old != new), which covers both the
-    # current swap path and any future null-clear handler refactor
-    # without depending on the handler's "skip when None" idiom.
+    # prior Cloudinary asset AFTER db.commit succeeds.
     old_avatar = user.avatar_url
 
     # MEH-1626 chunk 2: name/phone are domain-typed on ProfileUpdate now, and
@@ -210,15 +226,14 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     # louder than the old handler-side check, and it can no longer be swallowed.
     sent = data.model_fields_set
     email_changed: str | None = None  # the raw verify token when it changed
-    from app.services.image_ownership import assert_own_new_images  # MEH-3247
-
-    assert_own_new_images(user, data.avatar_url, old_avatar)
 
     if "name" in sent and data.name is not None:
         user.name = data.name  # type: ignore[assignment]
 
-    if data.avatar_url is not None:
-        user.avatar_url = data.avatar_url  # type: ignore[assignment]
+    # MEH-4856: `null` is the one value the schema lets through, and it means
+    # «remove my photo».
+    if "avatar_url" in sent:
+        user.avatar_url = None  # type: ignore[assignment]
 
     if data.city is not None:
         user.city = data.city.strip() or None  # type: ignore[assignment]
@@ -259,16 +274,16 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     )
 
     if email_changed:
-        _queue_email_change_mails(background_tasks, user, old_email, email_changed)
+        _queue_email_change_mails(
+            background_tasks, user, old_email, email_changed, page_language(locale)
+        )
         # MEH-3425: token_version moved, so re-arm THIS device only (the
         # change_password / logout-all pattern); other devices get 401.
         _set_refresh_cookie(response, user)
         _set_fingerprint_cookie(response, generate_fingerprint())
 
-    # MEH-375: post-commit destroy of the prior avatar when its value
-    # changed, regardless of how the change happened (PATCH swap or
-    # future null-clear handler refactor). External-cleanup rule —
-    # destroy only after commit so a constraint failure leaves DB and
+    # MEH-375: post-commit destroy of a removed avatar. External-cleanup
+    # rule: destroy only after commit so a constraint failure leaves DB and
     # Cloudinary in sync.
     if old_avatar and old_avatar != user.avatar_url:
         from app.cloudinary_utils import destroy_image
@@ -300,6 +315,7 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    locale: SiteLocale = None,
 ) -> None:
     """Change the current user's password.
 
@@ -358,6 +374,7 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
         passkeys=passkeys,
+        locale=page_language(locale),
     )
     # MEH-306: Set-Cookie on the 204 response. Body stays empty (frontend
     # auth-context.js:145 contract preserved); fresh cookies arrive in the
@@ -430,6 +447,23 @@ def confirm_user_phone_otp(
     if not user_phone_verify.confirm(db, user, body.code):
         raise HTTPException(status_code=400, detail=_BAD_CODE)
     return {"detail": "הטלפון אומת"}
+
+
+@router.put("/locale", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("30/hour")
+def keep_site_language(
+    request: Request,
+    locale: SiteLocale = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """The language of the page she is on, for the emails that come later
+    (MEH-4467). DO NOT read a missing or unknown one as Hebrew: here it changes
+    nothing, or a page newer than the server would reset her."""
+    known = known_language(locale)
+    if known is not None and known != user.locale:
+        user.locale = known
+        db.commit()
 
 
 @router.get("/email-status", response_model=EmailStatusOut)

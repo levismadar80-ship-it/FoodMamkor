@@ -54,7 +54,7 @@ NOW_KEYS = (
 )
 # A number in the text: «1,500» is 1500, «2.5» and «0,5» are decimals.
 _NUMBER = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*")
-_NO_VAT = re.compile(r"(?:ללא|בלי|פטור\s*מ)\s*-?\s*מע[\"״']?מ")
+_NO_VAT = re.compile(r"(?:ללא|בלי|פטור\s*מ)\s*+(?:-\s*+)?+מע[\"״']?מ")
 # A sibling of form_filler._NUMBER (whole numbers only); a fix to how numbers
 # are read belongs in both.
 _GROUPED = re.compile(r"^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$")
@@ -253,7 +253,7 @@ def _clean_answer(answer: Any) -> str | None:
     if not isinstance(answer, str):
         return None
     text = _EMOJI.sub("", answer).replace("!", ".").strip()
-    text = re.sub(r"\s+([.?,])", r"\1", re.sub(r"\.{2,}", ".", text))
+    text = re.sub(r"(?<!\s)\s+([.?,])", r"\1", re.sub(r"\.{2,}", ".", text))
     sentences = [s for s in _SENTENCE_END.split(text) if s.strip()][:3]
     out = ""
     for s in sentences:

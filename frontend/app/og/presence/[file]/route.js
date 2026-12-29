@@ -18,13 +18,14 @@ import { getTranslations } from "next-intl/server";
 import { presenceCard } from "@/lib/og-presence-card";
 import { ogFallback as fallback, ogPngResponse } from "@/lib/og-route";
 import { parseShareScore, scoreBand } from "@/lib/presence-check";
+import { knownLocale } from "@/i18n/languages";
 
 /** @param {Request} request @param {{ params: Promise<{ file: string }> }} ctx */
 export async function GET(request, ctx) {
   const { file } = await ctx.params;
   const score = parseShareScore(String(file || "").replace(/\.png$/i, ""));
   if (score === null) return fallback(request);
-  const locale = new URL(request.url).searchParams.get("l") === "en" ? "en" : "he";
+  const locale = knownLocale(new URL(request.url).searchParams.get("l"));
   try {
     const t = await getTranslations({ locale, namespace: "presence_check" });
     return await ogPngResponse((mark) =>

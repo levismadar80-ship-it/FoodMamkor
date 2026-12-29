@@ -353,6 +353,8 @@ describe("OfferBadge — custom (MEH-1898)", () => {
 
     renderIntl(<OfferBadge offer={customOffer()} variant="chip" />);
     expect(screen.getByTestId("offer-chip")).toHaveTextContent(words);
+    // MEH-4467: two lines on a card, never one cut line and never four.
+    expect(screen.getByText(words)).toHaveClass("line-clamp-2");
   });
 
   it("shows the headline ONCE — not also as the secondary line", () => {

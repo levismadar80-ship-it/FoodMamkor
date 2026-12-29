@@ -282,7 +282,7 @@ jobs:
       # The app's token, not GITHUB_TOKEN: a PR opened with that one starts no CI.
       - name: Token
         id: token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ secrets.VRT_BOT_APP_ID }}
           private-key: ${{ secrets.VRT_BOT_PRIVATE_KEY }}
@@ -503,8 +503,11 @@ jobs:
             const report = fs.readFileSync(process.env.RUNNER_TEMP + '/age.txt', 'utf8');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const stale = process.env.CODE === '1';
-            const title = stale ? 'staging: נתוני הדוגמה ישנים, האיפוס השבועי לא רץ' : 'staging: בדיקת גיל הנתונים לא קיבלה תשובה';
-            const lead = stale
+            const copies = process.env.CODE === '3';
+            const title = stale ? 'staging: נתוני הדוגמה ישנים, האיפוס השבועי לא רץ' : copies ? 'staging: חסרים העותקים של בתי העסק שפורסמו' : 'staging: בדיקת גיל הנתונים לא קיבלה תשובה';
+            const lead = copies
+              ? 'האיפוס רץ, אבל חסרים ב-staging עותקים של בתי העסק מהאתר החי. בודקים בלוג של האיפוס את השורות שמתחילות ב-«live copies».'
+              : stale
               ? 'העסקים לדוגמה ב-staging בני יותר משבוע, או שהעסק הראשי חסר. האיפוס של מוצאי שבת לא רץ. מריצים אותו לפי docs/DEPLOYMENT.md «Resetting staging data» ובודקים למה הוא נעצר.'
               : 'הבדיקה לא קיבלה תשובה מ-staging (סוד, HTTP או זמן). זה לא אומר שהנתונים ישנים.';
             const body = [lead, '', '```', report.slice(0, 20000), '```', '', `הריצה: ${run}`].join('\n');

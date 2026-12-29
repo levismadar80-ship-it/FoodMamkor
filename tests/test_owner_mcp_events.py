@@ -98,8 +98,7 @@ def test_clear_empties_a_field(client, db):
 def test_a_past_date_is_refused_by_the_dashboards_rule(client, db):
     _, event, token = _setup(client, db)
     args = {"event_id": str(event.id), "event_date": _day(-3)}
-    err = _error(_confirm(client, token, "update_event", args))
-    assert err
+    assert _error(_call(client, token, "update_event", args))  # at the preview
     assert _row(db, event.id).event_date == israel_today() + timedelta(days=10)
 
 

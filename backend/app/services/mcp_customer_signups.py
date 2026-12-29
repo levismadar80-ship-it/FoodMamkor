@@ -183,7 +183,7 @@ def _history(db: Session, column: Any, item_id: uuid.UUID, email: str) -> list[i
     return [len(statuses), statuses.count("cancelled")]
 
 
-def _already(
+def _already_signed_up(
     db: Session, column: Any, item_id: uuid.UUID, form: RegistrationCreate
 ) -> str | None:
     scope = sessions_svc.scope(form.session_date, form.session_time)
@@ -194,6 +194,20 @@ def _already(
         # than an answer that says she is waiting for an offer already used.
         return None
     return str(row.status)
+
+
+def _kept_language(
+    db: Session, column: Any, item_id: uuid.UUID, form: RegistrationCreate
+) -> str | None:
+    """MEH-4467: an app says nothing about the language, so who signed up for
+    this item on the English site before keeps her emails in English."""
+    row = (
+        db.query(Registration.buyer_locale)
+        .filter(column == item_id, Registration.email == str(form.email))
+        .order_by(Registration.created_at.desc())
+        .first()
+    )
+    return None if row is None else row.buyer_locale
 
 
 def _not_too_many(db: Session, email: str) -> None:
@@ -348,7 +362,7 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     event_id = _item_id(arguments, "event_id")
     form = _form(ctx, arguments)
     url = site_url(f"events/{event_id}")
-    earlier = _already(db, Registration.event_id, event_id, form)
+    earlier = _already_signed_up(db, Registration.event_id, event_id, form)
     if earlier == "registered":
         return _booked(earlier, url, again=True)
 
@@ -381,7 +395,12 @@ def tool_sign_up_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         arguments,
         shown,
         url,
-        lambda: sign_up_for_event(db, event_id, form),
+        lambda: sign_up_for_event(
+            db,
+            event_id,
+            form,
+            locale=_kept_language(db, Registration.event_id, event_id, form),
+        ),
         str(form.email),
     )
 
@@ -420,7 +439,7 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
         and interest._waiting_row(db, found, str(form.email)) is not None
     ):
         return _booked("interested", url, again=True)
-    earlier = _already(db, Registration.experience_id, experience_id, form)
+    earlier = _already_signed_up(db, Registration.experience_id, experience_id, form)
     if earlier == "registered":
         return _booked(earlier, url, again=True)
 
@@ -465,7 +484,12 @@ def tool_sign_up_experience(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
         arguments,
         shown,
         url,
-        lambda: sign_up_for_experience(db, experience_id, form),
+        lambda: sign_up_for_experience(
+            db,
+            experience_id,
+            form,
+            locale=_kept_language(db, Registration.experience_id, experience_id, form),
+        ),
         str(form.email),
     )
 

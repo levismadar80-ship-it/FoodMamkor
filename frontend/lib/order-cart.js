@@ -107,7 +107,53 @@ export function pickedTotalAgorot(picks, products) {
     const line = pickedLine(byId, key);
     if (line) total += line.unitAgorot * qty;
   }
-  return total;
+  return total - multiBuySavingAgorot(picks, products);
+}
+
+/**
+ * What the quantity deals («3 ב-100», or a percent off from a quantity) take
+ * off the picks. A product's lines count together; each full set saves
+ * against the unit price, or the highest step reached takes its percent off
+ * every unit, each at its own size's price; add-ons are paid per unit as before. The server's rule: services/product_multi_buy.py.
+ * @param {Picks} picks
+ * @param {MenuProduct[]} products
+ */
+export function multiBuySavingAgorot(picks, products) {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  /** @type {Map<MenuProduct, { units: number, worth: number }>} */
+  const picked = new Map();
+  for (const [key, qty] of Object.entries(picks)) {
+    const line = pickedLine(byId, key);
+    if (!line) continue;
+    const { units, worth } = picked.get(line.product) ?? { units: 0, worth: 0 };
+    // The size's own price, before add-ons: the percent never comes off those.
+    const base = line.variant ? line.variant.price_agorot : unitPriceAgorot(line.product);
+    picked.set(line.product, { units: units + qty, worth: worth + qty * base });
+  }
+  let saving = 0;
+  for (const [product, { units, worth }] of picked) saving += dealSavingAgorot(product, units, worth);
+  return saving;
+}
+
+/**
+ * What the product's quantity deal takes off `units` of it; 0 with no deal.
+ * @param {MenuProduct} product @param {number} units
+ * @param {number} worth those units at their own sizes' prices, before add-ons
+ */
+function dealSavingAgorot(product, units, worth) {
+  const deal = product.multi_buy;
+  if (deal) return Math.floor(units / deal.qty) * Math.max(0, deal.qty * unitPriceAgorot(product) - deal.price_agorot);
+  return Math.floor((worth * reachedPercent(product, units)) / 100);
+}
+
+/**
+ * The percent of the highest step `count` units reach, or 0.
+ * @param {MenuProduct} product
+ * @param {number} count
+ */
+export function reachedPercent(product, count) {
+  const reached = (product.qty_discounts ?? []).filter((step) => count >= step.min_qty);
+  return Math.max(0, ...reached.map((step) => step.percent));
 }
 
 /**
@@ -193,4 +239,22 @@ export function rowEstimateAgorot(product) {
  */
 export function rowEstimateKey(product) {
   return isWeighedUnit(product.price_unit) ? "producer.detail.order_cart.estimate" : "producer.detail.order_cart.estimate_range";
+}
+
+/**
+ * Which kinds of estimate are said once under the products instead of on each
+ * one: a kind that at least two of them share. The price in the row already
+ * names the amount, so such a row needs no line of its own.
+ * @param {Iterable<MenuProduct>} products
+ * @returns {string[]} the kinds' `rowEstimateKey`s, in the order they appear
+ */
+export function sharedEstimateKeys(products) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const product of products) {
+    if (rowEstimateAgorot(product) === null) continue;
+    const key = rowEstimateKey(product);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].filter(([, count]) => count > 1).map(([key]) => key);
 }

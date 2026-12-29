@@ -18,7 +18,16 @@ screen is right. Both halves run on every screenshot.
 This is the light, per-screenshot step. A full design review of a PR is still
 the `design-review` agent and `critique` / `polish` (workflow rule 43).
 
-## 0. Is there already a picture?
+## 0. Take the list from the code, not from memory
+
+A pass over more than one page or part starts from the checks tracker:
+`python scripts/ops/check_tracker.py view` (pages, shared parts, windows, states;
+[docs/checks/README.md](../../../docs/checks/README.md)). A page or part that
+has no row gets one first. Mark each row after you looked, and end the report
+with the line `Checked: N of M pages, not checked: <names, or none>`. A list you wrote yourself
+does not count (Sapir 28/12/2026: a sweep missed 82 of 160 pages that way).
+
+### Is there already a picture?
 
 Before you capture a page of the site as it is on staging, run
 `node scripts/qa/screens.mjs check --routes /a,/b`. A `CURRENT` line names a
@@ -71,6 +80,7 @@ What it measures, and how to read it:
 | `Small button alone on a row, card after card` | on a phone, a small button takes a row of its own in two cards or more (the «הוספה» button of the search results, 24/12) | Look at the row above it. If there is room beside a price, a title or another button, it is a finding: move the button there. A row of its own is right for a reply link under a review, or where a mistaken tap would do harm. A card shown once, cards whose classes differ by state, a button beside a photo as tall as the card, a dialog and a desktop width are not measured: look for them. |
 | `Buttons one under the other, not one size` / `Two filled buttons in one card` | in one card, a button right under another differs from it in width or height, or two buttons with different words are both filled (the finished order page, 25/12: the two came from two components, which the code guard can't see) | A finding: one width and one height, and one filled button at most (docs/DESIGN.md, buttons in a row). Say so when the pair is two separate things on purpose. |
 | `One name in a row of tabs or links looks different` | in a nav or a tab row, one name has its own text size, weight, colour, height or space beside the words («צפייה בחנות» in the dashboard tabs, 26/12) | A finding unless it is meant to stand out: give it the class its neighbours use. The current tab, a boxed button, an icon alone, equal slots and rows outside a nav or a tablist are not measured: look for them. |
+| `Heading pressed under the block above it` | a heading is nearer to the coloured or bordered block before it than to its own content («עכשיו בעונה» 5px under the green band, 27/12) | A finding: give the block above its own space under it. A heading close to plain text above it is not measured: look for it. |
 | `axe <rule>` | critical or serious accessibility problem | A finding. `color-contrast` on BottomNav inactive labels, the dairy map card and the image-missing placeholder is known and deferred (MEH-919, MEH-815): name it, don't re-report it. |
 
 ## 2. Walk the checklist on the PNG
@@ -112,6 +122,25 @@ is "not captured" (say which screenshot is missing).
    no reviewer was asked, because the question was not on this list. The same
    icon for two different words, or two icons for one word across screens, is
    a finding too.
+9. **Look as a person, not as a tester.** On 28/12 an offer that filled four
+   lines of a small card passed every line above, because nothing was cut;
+   Sapir saw at once that it was too long. Answer in words, for the longest
+   and the shortest content the screen can hold:
+   - What do I see first, and is it the thing that matters most?
+   - Is there too much text? A tag, a button or one fact of a card over two
+     lines is a finding. Which line could go?
+   - Is anything said twice?
+   - Is there an odd gap, or something out of line with what is beside it?
+   - Does text hide the photo?
+   - Is there a line, a frame or a colour with no reason?
+   - Is it clear what to press, and what will happen?
+   - Does it look right with the fewest details and with the most?
+   - Is it the same site on a phone, a tablet and a computer?
+   - Would I order from here?
+
+   For a new or changed design, the one who built it does not answer alone: a
+   fresh reader (a Sonnet subagent given only the picture and these questions,
+   not the code or what was meant) answers before the picture goes to Sapir.
 
 ## 3. Report
 

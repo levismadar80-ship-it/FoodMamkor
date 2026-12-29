@@ -31,6 +31,19 @@ function show(props) {
   return { onOpen, change };
 }
 
+describe("the final-price line on a photo", () => {
+  const range = "producer.detail.order_cart.estimate_range";
+  const menu = [orderable("a", { price_is_estimate: true })];
+  it("shows on the product when no note says it for all", () => {
+    show({ products: [product("a")], menu });
+    expect(screen.getByTestId("order-estimate")).toHaveTextContent("עד 25");
+  });
+  it("leaves the product when the note says it for all", () => {
+    show({ products: [product("a")], menu, sharedEstimates: [range] });
+    expect(screen.queryByTestId("order-estimate")).toBeNull();
+  });
+});
+
 describe("when products are shown as photos", () => {
   it("only when every product has a photo", () => {
     expect(photoGridFits([product("a"), product("b")])).toBe(true);
@@ -56,6 +69,15 @@ describe("ProductPhotoGrid", () => {
   it("a product with no price says so", () => {
     show({ products: [product("a", { price_min: null, price_max: null })] });
     expect(screen.getByTestId("product-row")).toHaveTextContent(he.product_price.varies);
+  });
+
+  // MEH-4467 (bug 12): a product priced only per size is not «מחיר בפנייה».
+  it("a product priced only by its sizes shows the size price", () => {
+    const variants = [{ id: "s", name: "קטן", in_stock: true, price_agorot: 3000 }, { id: "l", name: "גדול", in_stock: true, price_agorot: 5000 }];
+    show({ products: [product("a", { price_min: null, price_max: null, variants })] });
+    const row = screen.getByTestId("product-row");
+    expect(row).not.toHaveTextContent(he.product_price.varies);
+    expect(row).toHaveTextContent("30");
   });
 
   it("the leading product has its label and description; the others do not", () => {

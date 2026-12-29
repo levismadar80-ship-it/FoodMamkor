@@ -122,3 +122,20 @@ class TestTokenPatterns:
     def test_escaping_survives_the_variant_transforms(self):
         # "ה_בינה" strips to "_בינה"; both variants must stay escaped.
         assert token_patterns("ה_בינה") == ["%ה\\_בינה%", "%\\_בינה%", "%ה\\_בינ%", "%\\_בינ%"]
+
+
+class TestMarks:
+    def test_a_mark_is_any_one_character_and_the_bare_word_is_tried(self):
+        assert token_patterns("ג'חנון")[:2] == ["%ג_חנון%", "%גחנון%"]
+
+    def test_a_short_word_tries_each_spelling_and_never_a_wildcard(self):
+        # A wildcard in «ג'ם» would match every «500 גרם».
+        assert token_patterns("ג'ם")[:3] == ["%ג'ם%", "%ג׳ם%", "%ג’ם%"]
+        assert token_patterns("ג'") == ["%ג'%", "%ג׳%", "%ג’%", "%ג‘%"]
+        assert not any("_" in p for p in token_patterns("'") + token_patterns('"'))
+
+    def test_the_rest_stays_escaped(self):
+        assert token_patterns("a_b'c")[0] == "%a\\_b_c%"
+
+    def test_the_cap_holds(self):
+        assert len(token_patterns("הלחמניו'ת")) <= MAX_VARIANTS

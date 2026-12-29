@@ -15,9 +15,13 @@
  *           some days ahead takes only slots that far off, on the same
  *           Israel clock as services/product_lead_days.py) · MEH-4572 chunk D
  *           (`serve_hours`: a dish of a group with serving hours takes only
- *           slots that start inside them, as services/product_group_hours.py)
+ *           slots that start inside them, as services/product_group_hours.py) ·
+ *           26/12/2026 (`available_from` / `available_until`: the first and
+ *           last pickup day, as services/product_weekdays.py)
  */
 
+import { isDefaultLocale } from "../i18n/languages.js";
+import { formatEventDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import { splitKey } from "@/lib/product-variants";
 import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
@@ -47,12 +51,22 @@ export function isOpen(mask, weekday) {
 
 /** @param {any} product */
 function isLimited(product) {
-  return typeof product?.available_weekdays === "number" || typeof product?.lead_days === "number" || hasHours(product);
+  return typeof product?.available_weekdays === "number" || typeof product?.lead_days === "number" || hasHours(product) || hasSeason(product);
 }
 
 /** @param {any} product */
 function hasHours(product) {
   return typeof product?.serve_hours?.start === "string" && typeof product?.serve_hours?.end === "string";
+}
+
+/** Sold only from a day, until a day, or both. @param {any} product */
+export function hasSeason(product) {
+  return Boolean(product?.available_from || product?.available_until);
+}
+
+/** Whether a day is inside the product's season, both ends included. @param {any} product @param {string} day YYYY-MM-DD */
+export function inSeason(product, day) {
+  return (!product?.available_from || day >= product.available_from) && (!product?.available_until || day <= product.available_until);
 }
 
 /** The Israel-clock HH:MM a slot starts at. @param {string} iso */
@@ -78,6 +92,7 @@ export function daysAhead(today, iso) {
  */
 export function takesSlot(product, iso, today, fulfilment) {
   if (!isOpen(product?.available_weekdays, israelWeekday(iso))) return false;
+  if (hasSeason(product) && !inSeason(product, israelToday(new Date(iso)))) return false;
   if (hasHours(product) && fulfilment !== "shipping") {
     const at = israelHhmm(iso);
     if (at < product.serve_hours.start || at >= product.serve_hours.end) return false;
@@ -90,13 +105,30 @@ export function takesSlot(product, iso, today, fulfilment) {
  * product and the order sheet's conflict. Null when neither applies.
  * @param {any} product
  * @param {(key: string, values?: any) => string} t  product_weekdays translator
+ * @param {string} [locale]
  */
-export function availabilityLine(product, t) {
-  const parts = [weekdaysLine(product?.available_weekdays, t)];
+export function availabilityLine(product, t, locale = "he") {
+  const parts = [seasonLine(product, t, locale), weekdaysLine(product?.available_weekdays, t)];
   if (typeof product?.lead_days === "number") parts.push(t("lead_line", { n: product.lead_days }));
   if (hasHours(product)) parts.push(t("hours_line", { start: product.serve_hours.start, end: product.serve_hours.end }));
   const text = parts.filter(Boolean).join(" · ");
   return text || null;
+}
+
+/**
+ * «נמכר מ-10 בינואר», «נמכר עד 20 בינואר» or both; null with no season.
+ * @param {any} product @param {(key: string, values?: any) => string} t @param {string} locale
+ */
+function seasonLine(product, t, locale) {
+  const day = (/** @type {string} */ iso) => formatEventDate(iso, locale, { day: "numeric", month: "long" });
+  const { available_from: from, available_until: until } = product ?? {};
+  if (from && until) {
+    // «מ-28 עד 30 בדצמבר»: the month once. English puts it first, so there both.
+    const oneMonth = isDefaultLocale(locale) && from.slice(0, 7) === until.slice(0, 7);
+    return t("season_between", { from: oneMonth ? String(Number(from.slice(8))) : day(from), until: day(until) });
+  }
+  if (from) return t("season_from", { from: day(from) });
+  return until ? t("season_until", { until: day(until) }) : null;
 }
 
 /** The Israel-clock day of an instant, 0 = Sunday. @param {string} iso */

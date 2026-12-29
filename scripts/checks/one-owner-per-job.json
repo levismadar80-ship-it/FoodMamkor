@@ -172,6 +172,13 @@
       "known": []
     },
     {
+      "id": "shekels-to-agorot",
+      "what": "turn a price in shekels into the whole agorot the API stores (19.9 * 100 is 1989.9999999999998, which the server refuses)",
+      "owner": "frontend/lib/money.js",
+      "signal": "[aA]gorot\\w*[\"']?\\s*[:=][^,;]*\\*\\s*(100|AGOROT\\w*)\\b|\\*\\s*AGOROT\\w*|\\bshekels\\([^;]*\\)\\s*\\*\\s*100\\b|\\bNumber\\([^()]*\\)\\s*\\*\\s*100\\b|Math\\.round\\(\\s*\\w+\\s*\\*\\s*AGOROT_PER_SHEKEL\\s*\\)",
+      "known": []
+    },
+    {
       "id": "channel-icons",
       "what": "the icon of a contact channel (Instagram, Facebook, TikTok) of a business",
       "owner": "frontend/lib/channel-icons.js",
@@ -273,6 +280,47 @@
           "file": "backend/app/routers/producer_staff.py",
           "count": 1,
           "note": "shows the saved choice on the owner's card; decides nothing."
+        }
+      ]
+    },
+    {
+      "id": "pickup-point-name",
+      "what": "join a point's own name with its city (the owner's name often holds the city or the pickup days, so each is said once)",
+      "owner": "frontend/lib/pickup-point-name.js",
+      "signal": "\\.label\\b[^;]{0,80}\\.city\\b[^;]*\\.join\\(|\\$\\{[^}]*\\.label\\b[^}]*\\}[^`]{0,20}\\$\\{[^}]*\\.city\\b|\\blabelNamesCity\\(",
+      "known": [
+        {
+          "file": "frontend/lib/label-names-city.js",
+          "note": "defines the test for a named city that the owner file asks."
+        }
+      ]
+    },
+    {
+      "id": "shekels-to-agorot-server",
+      "what": "turn a shekel amount into whole agorot on the server",
+      "owner": "backend/app/utils/money.py",
+      "instead": "Use agorot_from_shekels from backend/app/utils/money.py",
+      "signal": "\\b(round|int)\\(\\s*[\\w.()]+\\s*\\*\\s*(100|AGOROT_PER_SHEKEL)\\s*\\)|\\(\\s*[\\w.()]+\\s*\\*\\s*AGOROT_PER_SHEKEL\\s*\\)\\.(to_integral_value|quantize)",
+      "known": [
+        {
+          "file": "backend/app/services/billing_ledger.py",
+          "count": 1,
+          "note": "shekels_to_agorot: half up and never below 0, where money.py rounds half-even; one rounding to choose, then fold"
+        },
+        {
+          "file": "backend/app/services/mcp_owner_rescue.py",
+          "count": 1,
+          "note": "float round, right for 2 decimals; fold"
+        },
+        {
+          "file": "backend/app/services/mcp_owner_order_settings.py",
+          "count": 1,
+          "note": "float round; fold"
+        },
+        {
+          "file": "backend/app/routers/menu_import.py",
+          "count": 1,
+          "note": "int() of a Decimal with 2 places, exact; fold"
         }
       ]
     }

@@ -18,10 +18,11 @@
  */
 import { readClaimToken, stashClaimToken } from "@/lib/claim-token";
 import SHARED from "@/lib/server-constants.json";
+import { splitLocale } from "@/i18n/languages";
 
 // Same shape as backend services/share_links.py _CODE_RE.
 const CLAIM_CODE = new RegExp(`^[A-Za-z0-9]{${SHARED.claim_code_length}}$`);
-const CLAIM_PATH = /^\/(?:en\/)?claim(?:[?#]|$)/;
+const CLAIM_PATH = /^\/claim(?:[?#]|$)/;
 
 /** @param {unknown} value @returns {value is string} */
 export function isClaimCode(value) {
@@ -36,7 +37,7 @@ export function isClaimCode(value) {
  * @returns {string | null}
  */
 export function claimCodeForSignup(redirectTo) {
-  if (typeof redirectTo !== "string" || !CLAIM_PATH.test(redirectTo)) return null;
+  if (typeof redirectTo !== "string" || !CLAIM_PATH.test(splitLocale(redirectTo).bare)) return null;
   const stored = readClaimToken();
   return isClaimCode(stored) ? stored : null;
 }
@@ -56,7 +57,7 @@ export function takeClaimLanding(code) {
     const url = new URL(globalThis.location.href);
     url.searchParams.delete("claim");
     globalThis.history.replaceState(globalThis.history.state, "", url.pathname + url.search + url.hash);
-    prefix = /^\/en(?=\/|$)/.test(url.pathname) ? "/en" : "";
+    prefix = splitLocale(url.pathname).prefix;
   } catch {
     // No address to clean (a test double or an odd embed): nothing to strip.
   }

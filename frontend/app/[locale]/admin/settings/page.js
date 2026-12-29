@@ -4,9 +4,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { formatDate } from "@/lib/format-date";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -54,6 +55,7 @@ export default function AdminSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [tests, setTests] = useState({});
   const { run, isBusy } = useAdminAction();
+  const locale = useLocale();
   // MEH-509 PR2a — vacation mode is persisted in the same admin_settings
   // table but driven through the typed /admin/settings/vacation endpoint
   // so we never serialize a stale return_date when the toggle flips off.
@@ -198,7 +200,7 @@ export default function AdminSettingsPage() {
       setVacationOriginal(persisted);
       setVacationToast(
         persisted.active
-          ? t("settings.sections.vacation_saved_on", { date: persisted.return_date })
+          ? t("settings.sections.vacation_saved_on", { date: formatDate(persisted.return_date, locale, "dayMonth") })
           : t("settings.sections.vacation_saved_off"),
       );
     } catch {

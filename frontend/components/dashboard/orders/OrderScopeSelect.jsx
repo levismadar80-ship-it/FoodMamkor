@@ -20,7 +20,7 @@ import { PrivateName } from "@/components/PrivateScreen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 import { LOST_POINT } from "@/lib/order-scope";
-import { pickupPointName } from "@/lib/producer-points";
+import { pickupPointName } from "@/lib/pickup-point-name";
 
 /**
  * `who`: names the row for a screen reader; without it the label stands alone (a form).

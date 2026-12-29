@@ -89,7 +89,7 @@ self_test() {
     cases=$(( cases + 1 ))
     out="$(FEATURES_DOC="$doc" FEATURES_APP_DIR="$app" check 2>&1)"; rc=$?
     local got=PASS; [ "$rc" -ne 0 ] && got=FAIL
-    if [ "$got" = "$want" ] && { [ -z "$grep_for" ] || printf '%s' "$out" | grep -qF -- "$grep_for"; }; then
+    if [ "$got" = "$want" ] && { [ -z "$grep_for" ] || grep -qF -- "$grep_for" <<<"$out"; }; then
       echo "  [ok] $name → $got"
     else
       echo "  [XX] $name → $got (wanted $want${grep_for:+, output naming '$grep_for'})"

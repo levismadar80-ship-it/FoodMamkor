@@ -16,6 +16,7 @@ import OfferCard from "@/components/ui/OfferCard";
 import { groupBuyJoinState } from "@/lib/group-buy-join";
 import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
 import { useEventLinks } from "@/lib/preview-mode";
+import { useFold } from "@/lib/fold-limit";
 
 // MEH-2602: the business page lists its open group buys and upcoming
 // experiences; a failed fetch or an empty list hides the section. Since
@@ -33,7 +34,7 @@ import { useEventLinks } from "@/lib/preview-mode";
 //   shows the host cover, as its own page does (MEH-4486).
 // - A group buy is a compact card with no photo: the 16:9 photo on the hub
 //   card is the business's own image, which this page already shows at the
-//   top. The hub card (GroupBuysClient.jsx GroupBuyCard) is unchanged.
+//   top. The hub card (GroupBuyListRow.jsx) is unchanged.
 const EVENTS_PREVIEW = 2;
 // MEH-2827 PR 7 (board FinalGroupBuyFlow, Sapir 08/11): two group buys, the
 // rest behind the same show-all text button the events use. Order unchanged.
@@ -148,9 +149,7 @@ export default function ProducerActivities({ producerId, events = [], experience
   const [ownExperiences, setExperiences] = useState([]);
   const groupBuys = given ? givenGroupBuys : ownGroupBuys;
   const experiences = given ? givenExperiences : ownExperiences;
-  const [showAll, setShowAll] = useState(false);
   const eventLinks = useEventLinks();
-  const [showAllGroupBuys, setShowAllGroupBuys] = useState(false);
 
   useEffect(() => {
     if (!producerId || given) return undefined;
@@ -184,7 +183,8 @@ export default function ProducerActivities({ producerId, events = [], experience
     return list.sort(byDateTime);
   }, [events, experiences, eventLinks, today]);
 
-  const shown = showAll ? entries : entries.slice(0, EVENTS_PREVIEW);
+  const eventsFold = useFold(entries.length, EVENTS_PREVIEW);
+  const groupBuysFold = useFold(groupBuys.length, GROUP_BUYS_PREVIEW);
 
   return (
     <>
@@ -195,14 +195,14 @@ export default function ProducerActivities({ producerId, events = [], experience
         >
           <SectionHeading size="content" className="mb-4">{t("events.heading")}</SectionHeading>
           <div className="border-t border-border">
-            {shown.map((entry) => (
+            {entries.slice(0, eventsFold.shown).map((entry) => (
               <EventEntryRow key={`${entry.accent}-${entry.id}`} entry={entry} freeLabel={t("events.free")} />
             ))}
           </div>
-          {entries.length > EVENTS_PREVIEW && !showAll && (
-            // MEH-3052: the shared ShowMore (block).
+          {entries.length > eventsFold.shown && (
+            // MEH-3052: the shared ShowMore.
             <ShowMore
-              onClick={() => setShowAll(true)}
+              onClick={eventsFold.showAll}
               label={t("events.show_all_count", { count: entries.length })}
               className="mt-4"
             />
@@ -216,13 +216,13 @@ export default function ProducerActivities({ producerId, events = [], experience
             {t("group_buys.heading")}
           </SectionHeading>
           <div className="grid gap-3 sm:grid-cols-2">
-            {(showAllGroupBuys ? groupBuys : groupBuys.slice(0, GROUP_BUYS_PREVIEW)).map((gb) => (
+            {groupBuys.slice(0, groupBuysFold.shown).map((gb) => (
               <GroupBuyRow key={gb.id} gb={gb} />
             ))}
           </div>
-          {groupBuys.length > GROUP_BUYS_PREVIEW && !showAllGroupBuys && (
+          {groupBuys.length > groupBuysFold.shown && (
             <ShowMore
-              onClick={() => setShowAllGroupBuys(true)}
+              onClick={groupBuysFold.showAll}
               data-testid="group-buys-show-all"
               label={t("group_buys.show_all_count", { count: groupBuys.length })}
               className="mt-4"

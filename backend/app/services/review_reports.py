@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from html import escape as html_escape
 from threading import Lock
 
+from app.services.email_branding import BRAND, CARD_BORDER, MUTED, TEXT
 from app.services.email_layout import frame
 
 # The reason labels the reporter saw (messages he.json reviews.report.*).
@@ -105,7 +106,7 @@ def build_email(m: ReviewReportMail) -> tuple[str, str, str]:
         f"לטיפול: {m.admin_url}"
     )
 
-    def p(content: str, size: int = 15, color: str = "#1c1a17") -> str:
+    def p(content: str, size: int = 15, color: str = TEXT) -> str:
         return (
             f'<p style="color:{color};font-size:{size}px;line-height:1.7;'
             f'margin:0 0 8px;">{content}</p>'
@@ -113,7 +114,7 @@ def build_email(m: ReviewReportMail) -> tuple[str, str, str]:
 
     reply_html = (
         f'מייל לחזרה: <a href="mailto:{html_escape(m.reporter_email)}" '
-        f'style="color:#2e6853;">{html_escape(m.reporter_email)}</a>'
+        f'style="color:{BRAND};">{html_escape(m.reporter_email)}</a>'
         if m.reporter_email
         else "לא צוין מייל לחזרה"
     )
@@ -123,16 +124,16 @@ def build_email(m: ReviewReportMail) -> tuple[str, str, str]:
         "דיווח על ביקורת",
         f"""\
             {p(f"בית עסק: <strong>{html_escape(m.business)}</strong>")}
-            {p(f"מזהה: {html_escape(m.slug)}", 13, "#666")}
+            {p(f"מזהה: {html_escape(m.slug)}", 13, MUTED)}
             {p(f"סיבה: <strong>{html_escape(reason_label)}</strong>")}
-            {p(f"מי דיווחה: {html_escape(reporter_label)}", 13, "#666")}
-            {p(reply_html, 13, "#666")}
+            {p(f"מי דיווחה: {html_escape(reporter_label)}", 13, MUTED)}
+            {p(reply_html, 13, MUTED)}
             {p(f"פרטים: {details_html}")}
-            <hr style="border:none;border-top:1px solid #e5dfd3;margin:16px 0;">
-            {p(f"הביקורת ({m.review_stars}★, {html_escape(m.review_author)}):", 13, "#666")}
+            <hr style="border:none;border-top:1px solid {CARD_BORDER};margin:16px 0;">
+            {p(f"הביקורת ({m.review_stars}★, {html_escape(m.review_author)}):", 13, MUTED)}
             {p(body_html)}
-            {p(f"מזהה ביקורת: {html_escape(m.review_id or '—')}", 12, "#888")}
-            {p(f'<a href="{html_escape(m.admin_url)}" style="color:#2e6853;">לטיפול במסך הביקורות</a>')}
+            {p(f"מזהה ביקורת: {html_escape(m.review_id or '—')}", 12, MUTED)}
+            {p(f'<a href="{html_escape(m.admin_url)}" style="color:{BRAND};">לטיפול במסך הביקורות</a>')}
         """,
     )
     return subject, text, html

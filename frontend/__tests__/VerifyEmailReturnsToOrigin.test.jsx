@@ -62,6 +62,22 @@ describe("verify-email returns a customer to where she signed up (MEH-3661)", ()
     expect(localStorage.getItem("post_auth_return")).toBeNull();
   });
 
+  // MEH-4467: the English email's link opens /en/verify-email.
+  it.each([
+    [ORIGIN, `/en${ORIGIN}`, ORIGIN],
+    [`/en${ORIGIN}`, `/en${ORIGIN}`, ORIGIN],
+    ["/", "/en", "/"],
+  ])("on the English site, from %s: stays in English", async (stored, address, href) => {
+    window.location.pathname = "/en/verify-email";
+    rememberReturnPath(stored);
+    authRef.current = { user: { id: "u2", producer_id: null }, loading: false };
+    render(<VerifyEmailClient />);
+
+    // The Link adds «/en» by itself (@/i18n/navigation), so its href has none.
+    expect(await screen.findByTestId("verify-email-continue")).toHaveAttribute("href", href);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(address), { timeout: PAST_REDIRECT_MS });
+  });
+
   it("already logged in: redirects to the stored page", async () => {
     rememberReturnPath(ORIGIN);
     authRef.current = { user: { id: "u2", producer_id: null }, loading: false };

@@ -21,10 +21,12 @@ import { useId, useRef, useState } from "react";
 import { Minus, Plus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
+import WasPrice from "@/components/WasPrice";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import { variantCap } from "@/lib/daily-stock";
+import { ANY_QUANTITY, quantityRule, tooFewLeft } from "@/lib/order-quantity";
 import { MAX_LINES, MAX_QTY_PER_ITEM, unitPriceAgorot } from "@/lib/order-cart";
 import {
   defaultCounts,
@@ -38,6 +40,7 @@ import {
 } from "@/lib/dish-choice";
 import { orderSumText, shekelsText } from "@/lib/product-orders";
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
+import { useManualOrder } from "@/lib/preview-mode";
 import { MARKET } from "@/lib/site-region";
 import { scrollBehavior } from "@/lib/reduced-motion";
 
@@ -54,6 +57,7 @@ const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-rin
 export default function DishChoiceBlock({ product, orderable, picks, onChange }) {
   const t = useTranslations("dish_choice");
   const tCart = useTranslations("producer.detail.order_cart");
+  const manual = useManualOrder();
   const uid = useId();
   const groups = groupsOf(orderable);
   const sizes = variantsOf(orderable);
@@ -68,10 +72,13 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
   const root = useRef(/** @type {HTMLElement | null} */ (null));
 
   const size = sizes.find((s) => s.id === sizeId) ?? null;
-  const base = size ? size.price_agorot : unitPriceAgorot(orderable);
+  // Before a size is picked: the lowest one, never a price no size has.
+  const open = sizes.filter((s) => s.in_stock);
+  const base = size?.price_agorot ?? (open.length ? Math.min(...open.map((s) => s.price_agorot)) : unitPriceAgorot(orderable));
   const unit = base + optionsAgorot(groups, counts, size?.name ?? null);
   const room = roomFor(orderable, size, picks);
-  const soldOut = !orderable.in_stock || room === 0;
+  const rule = manual ? ANY_QUANTITY : quantityRule(orderable);
+  const soldOut = !orderable.in_stock || room === 0 || (rule.least > 1 && pickedOf(picks, orderable.id) === 0 && tooFewLeft(orderable, rule));
   const maxQty = Math.min(room ?? MAX_QTY_PER_ITEM, MAX_QTY_PER_ITEM);
 
   const add = () => {
@@ -112,7 +119,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
           missing={tried && !size}
         >
           {sizes.map((s) => (
-            <ChoiceRow key={s.id} soldOut={!s.in_stock} price={s.price_agorot} priceIsTotal priceId={`${uid}-p-${s.id}`}>
+            <ChoiceRow key={s.id} soldOut={!s.in_stock} price={s.price_agorot} was={s.regular_agorot} priceIsTotal priceId={`${uid}-p-${s.id}`}>
               <Checkbox
                 radio
                 className="flex-1"
@@ -303,9 +310,9 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
 /**
  * One option: the control and its name at the start, the price (or «אזל
  * להיום») at the end.
- * @param {{ soldOut: boolean, price: number, priceId: string, priceIsTotal?: boolean, children: React.ReactNode }} props
+ * @param {{ soldOut: boolean, price: number, was?: number | null, priceId: string, priceIsTotal?: boolean, children: React.ReactNode }} props
  */
-function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
+function ChoiceRow({ soldOut, price, was = null, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
   // The «+» stays on its number (isolated, left-to-right); the currency sign
   // follows the page's direction, as in every price (24/12).
@@ -322,6 +329,7 @@ function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) 
       {children}
       <span id={priceId} className="ms-auto text-sm shrink-0">
         {soldOut ? tCart("sold_out") : priceText}
+        {!soldOut && was ? <>{" "}<WasPrice agorot={was} /></> : null}
       </span>
     </div>
   );

@@ -29,6 +29,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import inspect
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.models import Producer, Product
 from app.models.product_orders import (
     PRODUCT_ORDER_DEFAULT_LEAD_HOURS,
@@ -38,12 +39,16 @@ from app.models.product_orders import (
 from app.services.product_daily_stock import israel_day
 
 
-def too_soon_detail(name: str, days: int) -> str:
+def too_soon_detail(name: str, days: int) -> dict[str, Any]:
     """The 409 of an order whose pickup is sooner than «name» allows."""
     ahead = "יום אחד" if days == 1 else ("יומיים" if days == 2 else f"{days} ימים")
-    return (
-        f"את «{name}» צריך להזמין לפחות {ahead} מראש. "
-        "צריך לבחור מועד מאוחר יותר או להסיר מההזמנה"
+    return api_error_detail(
+        "order_product_too_soon",
+        "את «{name}» צריך להזמין לפחות {ahead} מראש. "
+        "צריך לבחור מועד מאוחר יותר או להסיר אותו מההזמנה",
+        name=name,
+        days=days,
+        ahead=ahead,
     )
 
 

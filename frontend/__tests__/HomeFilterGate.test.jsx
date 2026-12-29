@@ -28,6 +28,8 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data
 
 import { HOME_FILTER_GATE_ATTR, HOME_FILTER_READY_ATTR, HOME_FILTER_GATE_SCRIPT, scriptJson } from "@/lib/home-filter-gate-inline";
 import { useHomeFilterGate, HOME_FILTER_GATE_CAP_MS } from "@/lib/use-home-filter-gate";
+import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS, rememberedNearMe } from "@/lib/home-near-me";
+import { STORAGE_KEY as USER_LOCATION_KEY } from "@/lib/user-location";
 import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { CHIPS_CONFIG } from "@/lib/producer-filters";
 import { homeParamFor } from "@/lib/filter-taxonomy";
@@ -49,6 +51,7 @@ afterEach(() => {
   html.removeAttribute(HOME_FILTER_READY_ATTR);
   html.removeAttribute("data-home-city-filtered");
   delete window.__revealReady;
+  window.localStorage.clear();
   vi.useRealTimers();
   window.history.replaceState(null, "", "/");
 });
@@ -77,6 +80,29 @@ describe("inline gate ↔ readHomeUrl parity", () => {
   it("control: the list covers both answers", () => {
     const answers = new Set(urls.map(runAt));
     expect(answers).toEqual(new Set([true, false]));
+  });
+});
+
+describe("inline gate ↔ rememberedNearMe parity", () => {
+  const FIX = JSON.stringify({ lat: 32.8, lng: 35 });
+  const HOUR = 3_600_000;
+  it.each([
+    ["a mark from an hour ago and a fix", () => String(Date.now() - HOUR), FIX, true],
+    ["a mark older than a week", () => String(Date.now() - NEAR_ME_MAX_AGE_MS - HOUR), FIX, false],
+    ["no mark", () => null, FIX, false],
+    ["a mark that is not a time", () => "yes", FIX, false],
+    ["a mark with no end", () => "Infinity", FIX, false],
+    ["a mark and no fix", () => String(Date.now()), null, false],
+    ["a mark and a broken fix", () => String(Date.now()), "{", false],
+    ["a mark and a fix without numbers", () => String(Date.now()), '{"lat":"32"}', false],
+  ])("%s", (_name, mark, fix, near) => {
+    const at = mark();
+    if (at !== null) window.localStorage.setItem(NEAR_ME_KEY, at);
+    if (fix !== null) window.localStorage.setItem(USER_LOCATION_KEY, fix);
+    expect(runAt("")).toBe(near);
+    // The place chip's row is held for her, as for a city in the URL.
+    expect(html.hasAttribute("data-home-city-filtered")).toBe(near);
+    expect(rememberedNearMe() !== null).toBe(near);
   });
 });
 

@@ -10,7 +10,8 @@
  * Does NOT: decide legality — the server's state machine does. «הלקוח לא
  *           הגיע» shows only after the slot ended, because the server refuses
  *           it before then.
- * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4389 («שליחת מחיר»
+ * History:  Refs MEH-3962 (split between the card and «עוד», 26/12/2026);
+ *           MEH-3316 (creation; stage 4 of MEH-3216); MEH-4389 («שליחת מחיר»
  *           on a custom request); MEH-4770 (undo a mistaken «לא הגיע»)
  */
 
@@ -21,7 +22,8 @@ import Button from "@/components/ui/Button";
 import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { act, handoverOf, offeredSlots } from "@/lib/product-orders";
+import { PRACTICE_ACTIONS, useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-4882
+import { handoverOf, offeredSlots } from "@/lib/product-orders";
 import {
   CancelDialog,
   NoShowDialog,
@@ -86,6 +88,26 @@ export function buttonsFor(order, now) {
   }
 }
 
+/**
+ * Where a button sits on the card (Sapir 26/12, too many buttons at once):
+ * "next" is always in view; "rest" and "cancel" wait under «עוד». Only an
+ * approved order has a step to skip to («נמסרה ללקוח»), and from the
+ * hour the customer is due every way to close it is in view.
+ * @param {{ key: string, primary?: boolean }} button @param {any} order @param {Date} now
+ * @returns {"next" | "rest" | "cancel"}
+ */
+function partOf(button, order, now) {
+  if (button.key === "cancel") return "cancel";
+  const here = new Date(handoverOf(order).start) <= now;
+  return order.status !== "confirmed" || button.primary || here ? "next" : "rest";
+}
+
+/** The buttons of one part of the card. @param {any} order @param {"next" | "rest" | "cancel"} part */
+function buttonsIn(order, part) {
+  const now = new Date();
+  return buttonsFor(order, now).filter((button) => partOf(button, order, now) === part);
+}
+
 // Design pass 10/12: cancelling ends the order, so it is not one more pill
 // beside the next step. A quieter text button in the danger tone, at the end
 // of the row; its dialog still asks first.
@@ -103,8 +125,11 @@ function OpenDialog({ open, order, slots, readSlots, close, done }) {
   return null;
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void, inWaiting?: boolean }} props */
-export default function OrderActions({ order, onChanged, inWaiting = false }) {
+/**
+ * @param {{ order: any, onChanged: (order: any) => void, inWaiting?: boolean, part?: "next" | "rest" | "cancel", children?: import("react").ReactNode }} props
+ *   children: what shares the row of the next step (the contact icons).
+ */
+export default function OrderActions({ order, onChanged, inWaiting = false, part = "next", children = null }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const tStatus = useTranslations("dashboard.producer.orders.status");
   const [open, setOpen] = useState(/** @type {string|null} */ (null));
@@ -112,13 +137,17 @@ export default function OrderActions({ order, onChanged, inWaiting = false }) {
   const [error, setError] = useState(/** @type {string|null} */ (null));
   // null = the read failed: the form says so, never an empty list of times.
   const [slots, setSlots] = useState(/** @type {any[] | null} */ ([]));
-  const buttons = buttonsFor(order, new Date());
-  if (buttons.length === 0) return null;
+  const act = useOrderAct();
+  const practice = useInPractice();
+  const buttons = buttonsIn(order, part).filter((b) => !practice || PRACTICE_ACTIONS.includes(b.key));
+  if (buttons.length === 0 && !children) return null;
 
   // The order moves to another list, so a line says where it is now. The
   // waiting list has its own line for an approval (OrdersWaiting).
   const changed = (/** @type {any} */ updated) => {
-    if (!(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
+    // MEH-4882: a practice order stays where it is, its status on the card, and
+    // three quick steps piled three toasts over the closing buttons.
+    if (!practice && !(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
     onChanged(updated);
   };
   const done = (/** @type {any} */ updated) => {
@@ -148,13 +177,13 @@ export default function OrderActions({ order, onChanged, inWaiting = false }) {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2" data-testid="order-actions">
+      <div className="flex flex-wrap items-center gap-2" data-testid={part === "next" ? "order-actions" : `order-actions-${part}`}>
         {buttons.map((button) => (
           <Button
             key={button.key}
             size="sm"
-            variant={button.primary ? "primary" : button.key === "cancel" ? "text" : "outlined"}
-            className={button.key === "cancel" ? CANCEL_CLASS : undefined}
+            variant={part !== "next" ? "text" : button.primary ? "primary" : "outlined"}
+            className={button.key === "cancel" ? CANCEL_CLASS : part === "next" && button.primary ? "flex-1" : undefined}
             loading={busy === button.key}
             onClick={() => press(button)}
             data-testid={`order-action-${button.key}`}
@@ -162,6 +191,7 @@ export default function OrderActions({ order, onChanged, inWaiting = false }) {
             {t(button.key)}
           </Button>
         ))}
+        {children}
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       <OpenDialog open={open} order={order} slots={slots} readSlots={readSlots} close={() => setOpen(null)} done={done} />

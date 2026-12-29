@@ -183,3 +183,35 @@ def test_a_card_carries_its_sizes_so_two_prices_do_not_read_as_one(client, db):
     (card,) = _cards(client, "מארז גבינות")
 
     assert sorted(v["price_agorot"] for v in card["variants"]) == [5500, 7500]
+
+
+def test_a_sold_out_product_is_marked(client, db):
+    shop = _shop(db, "מאפיית הכפר")
+    _product(db, shop, "לחם אזל", in_stock=False)
+    sized = _product(db, _shop(db, "מאפיית הגבעה"), "לחם שאור")
+    db.add(ProductVariant(product_id=sized.id, name="גדול", position=0, in_stock=False))
+    _product(db, _shop(db, "מאפיית השוק"), "לחם כוסמין")
+    db.commit()
+    expected = {"לחם אזל": False, "לחם שאור": False, "לחם כוסמין": True}
+
+    assert {c["name"]: c["in_stock"] for c in _cards(client, "לחם")} == expected
+    hits = client.get("/search", params={"q": "לחם"}).json()["products"]
+    assert {h["name"]: h["in_stock"] for h in hits} == expected
+
+
+@pytest.mark.parametrize(
+    "stored, typed",
+    [
+        ("ג׳חנון תימני", "ג'חנון"),
+        ("ג'חנון תימני", "ג׳חנון"),
+        ("ג'חנון תימני", "ג’חנון"),
+        ("גחנון תימני", "ג'חנון"),
+        ('עוגת ביס"לי', "ביס״לי"),
+        ("עוגת ביס״לי", 'ביס"לי'),
+        ("גבינת קוטג׳", "קוטג'"),
+    ],
+)
+def test_any_geresh_finds_the_product(client, db, stored, typed):
+    _product(db, _shop(db, "משק קטן"), stored)
+
+    assert [c["name"] for c in _cards(client, typed)] == [stored]

@@ -9,8 +9,7 @@ Does NOT: let an owner add a destination that receives orders at once: an
           (services/order_destination_verify.py). Does NOT reach another
           business: the business is read from the caller's token, never from
           a path or body id, and a destination id is looked up inside it.
-Related:  routers/admin_order_destinations.py (the admin twin, attested) ·
-          services/order_destinations.py (shared checks) · ADR-045 §2
+Related:  services/order_destinations.py (the checks) · ADR-045 §2
 History:  MEH-4432 (creation)
 """
 
@@ -39,7 +38,8 @@ from app.services.order_scope import change_scope
 from app.services import order_destination_outbox as outbox
 from app.services import order_destination_verify as verify
 from app.services import order_destinations as destinations
-from app.services.producer_queries import get_producer_or_404
+from app.services.business_owner import lock_as_owner
+from app.services.producer_queries import business_not_found, get_producer_or_404
 from app.utils.clock import utc_now
 
 router = APIRouter(prefix="/producers/me", tags=["order-destinations"])
@@ -121,7 +121,8 @@ def add_my_order_destination(
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
     producer = get_producer_or_404(db, user.producer_id)
-    dest = destinations.create(db, producer, data, verified_at=None)
+    lock_as_owner(db, user, business_not_found().detail)
+    dest = destinations.create(db, producer, data)
     return _started_out(dest, verify.start(db, producer, dest, utc_now()))
 
 

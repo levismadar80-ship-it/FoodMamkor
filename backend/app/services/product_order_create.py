@@ -32,11 +32,11 @@ import hashlib
 import hmac
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -51,7 +51,6 @@ from app.models.product_orders import (
     WEIGHED_PRICE_UNITS,
     ProducerOrderSettings,
     ProductOrder,
-    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderPhoneCode,
 )
@@ -73,18 +72,27 @@ from app.services import product_order_device  # MEH-3684
 from app.services import product_order_phone as phone_codes
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services import product_variants  # MEH-3617
+from app.services import product_multi_buy, product_sale  # sale price «במקום X» (26/12)
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
 from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
-from app.services.product_order_buyer_answer import uncontested  # MEH-3180
 from app.services.product_order_free_lines import free_lines  # MEH-4518
+from app.services.product_order_gift import gift_columns  # MEH-4876
+from app.services.product_order_runs_out import runs_out_choice  # MEH-4875
+from app.services.product_order_handover import set_handover
 from app.services.product_order_margin import line_cost  # MEH-3962
-from app.services.product_order_clock import answer_deadline, rest_end_if_inside
+from app.services.product_order_clock import answer_deadline, business_rest_end
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
-from app.services.product_order_menu import auto_confirms, offered_slots, takes_orders
+from app.services.product_order_menu import (
+    auto_confirms,
+    not_taking_detail,
+    offered_slots,
+    takes_orders,
+)
+from app.services.product_order_no_show import NO_SHOW_LIMIT, phone_no_shows
 from app.services.product_order_slots import Slot
 from app.services.product_order_state import (
     SYSTEM,
@@ -93,15 +101,12 @@ from app.services.product_order_state import (
     record_created,
 )
 from app.utils.clock import utc_now
-from app.utils.money import agorot_from_shekels as _agorot
 from app.utils.phone import canonical_il_msisdn
 
-# Sapir's decisions of 14/11: three open orders to one phone across the site;
-# two no-shows in ninety days close ordering to that phone; a request the
-# business does not answer lapses after a day (the timer is stage 3).
+# Sapir's decisions of 14/11: three open orders to one phone across the site
+# (the no-show rule: product_order_no_show); a request the business does not
+# answer lapses after a day (the timer is stage 3).
 MAX_OPEN_ORDERS_PER_PHONE = 3
-NO_SHOW_LIMIT = 2
-NO_SHOW_WINDOW = timedelta(days=90)
 ANSWER_WINDOW = timedelta(hours=24)
 # The bound that keeps one business's open orders finite (MEH-3022). Far
 # above a real small business's week; closed orders do not count.
@@ -123,22 +128,51 @@ REPLAY_WINDOW = timedelta(minutes=10)
 # and a business minimum have (100,000 ₪), far below the int32 column.
 MAX_ORDER_TOTAL_AGOROT = MAX_MIN_ORDER_AGOROT
 
-NOT_FOUND_DETAIL = "לא נמצא"
-PHONE_BLOCKED_DETAIL = "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
-TOO_MANY_OPEN_DETAIL = (
-    "יש כבר שלוש הזמנות פתוחות מהמספר הזה. אפשר להזמין שוב אחרי שאחת מהן תיסגר"
+# MEH-2109: the price moved between an AI preview's check and the write.
+PRICE_MOVED_DETAIL = api_error_detail(
+    "order_price_moved",
+    "המחיר השתנה בינתיים. צריך לבדוק את ההזמנה שוב לפני שמוסיפים אותה",
 )
-BUSINESS_FULL_DETAIL = "בית העסק לא מקבל כרגע הזמנות נוספות. נסו שוב מאוחר יותר"
-BUSINESS_BUSY_DETAIL = "בית העסק מקבל כרגע הרבה בקשות. נסו שוב בעוד כמה דקות"
-SLOT_GONE_DETAIL = "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר"
-PRODUCT_GONE_DETAIL = "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה"
-BELOW_MINIMUM_DETAIL = "סכום ההזמנה נמוך ממינימום ההזמנה של בית העסק"
-AGE_DETAIL = "להזמנה שיש בה אלכוהול צריך להצהיר על גיל 18 ומעלה"
-ALCOHOL_SLOT_DETAIL = "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר"
-KEY_REUSED_DETAIL = "ההזמנה הזאת כבר נשלחה"
+BUSINESS_BUSY_DETAIL = api_error_detail(
+    "order_business_busy", "בית העסק מקבל כרגע הרבה בקשות. נסו שוב בעוד כמה דקות"
+)
+NOT_FOUND_DETAIL = api_error_detail("route_not_found", "לא נמצא")
+PHONE_BLOCKED_DETAIL = api_error_detail(
+    "order_phone_blocked", "אי אפשר לשלוח הזמנה מהמספר הזה כרגע"
+)
+TOO_MANY_OPEN_DETAIL = api_error_detail(
+    "order_too_many_open",
+    "יש כבר שלוש הזמנות פתוחות מהמספר הזה. אפשר להזמין שוב אחרי שאחת מהן תיסגר",
+)
+BUSINESS_FULL_DETAIL = api_error_detail(
+    "order_business_full", "בית העסק לא מקבל כרגע הזמנות נוספות. נסו שוב מאוחר יותר"
+)
+SLOT_GONE_DETAIL = api_error_detail(
+    "order_slot_gone", "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר"
+)
+PRODUCT_GONE_DETAIL = api_error_detail(
+    "order_product_gone", "אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה"
+)
+BELOW_MINIMUM_DETAIL = api_error_detail(
+    "order_below_minimum", "סכום ההזמנה נמוך ממינימום ההזמנה של בית העסק"
+)
+AGE_DETAIL = api_error_detail(
+    "order_age_needed", "להזמנה שיש בה אלכוהול צריך להצהיר על גיל 18 ומעלה"
+)
+ALCOHOL_SLOT_DETAIL = api_error_detail(
+    "order_alcohol_slot",
+    "אי אפשר לקבל הזמנה שיש בה אלכוהול במועד הזה. צריך לבחור מועד אחר",
+)
+KEY_REUSED_DETAIL = api_error_detail("order_already_sent", "ההזמנה הזאת כבר נשלחה")
 # Approved copy (14/11): the business page line for a Shabbat-observant business.
-RESTING_DETAIL = "ההזמנות נפתחות שוב במוצאי שבת"
-TOO_LARGE_DETAIL = "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
+RESTING_DETAIL = api_error_detail("order_resting", "ההזמנות נפתחות שוב במוצאי שבת")
+TOO_LARGE_DETAIL = api_error_detail(
+    "order_too_large", "ההזמנה גדולה מדי להזמנה באתר. צריך לפנות ישירות לבית העסק"
+)
+PRICE_CHANGED_DETAIL = api_error_detail(
+    "order_price_changed",
+    "המחיר השתנה וההזמנה לא נשלחה. בדקו את הסכום ושלחו שוב",
+)
 # MEH-3691: the copy lives with the one check (services/own_business.py).
 OWN_BUSINESS_DETAIL = own_business.OWN_BUSINESS_DETAIL
 CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL
@@ -217,47 +251,19 @@ def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | No
     return existing
 
 
-def _marked_by_the_owner() -> Any:
-    """MEH-4467 (approved 24/12/2026): only a «לא הגיע» of the business's own
-    account counts against a phone. The order staff may mark one too, and it
-    closes the order, but two of them would shut a customer out of every
-    business on the site. Read from the log's last mark, so an owner who
-    undoes a staff mark and marks again is counted."""
-    who = (
-        select(ProductOrderEvent.actor_user_id)
-        .where(
-            ProductOrderEvent.order_id == ProductOrder.id,
-            ProductOrderEvent.to_status == "no_show",
-        )
-        .order_by(ProductOrderEvent.created_at.desc())
-        .limit(1)
-        .correlate(ProductOrder)
-        .scalar_subquery()
-    )
-    return exists().where(User.id == who, User.producer_id == ProductOrder.producer_id)
+def _still_ahead(now: datetime) -> Any:
+    """Not over yet. An order the business never marked «נמסרה» stays open for
+    good, and only the business can close it, so past its hour it no longer
+    counts against the buyer's phone or the business's room (MEH-4467). A later
+    hour the business proposed counts too: GREATEST skips a NULL."""
+    agreed = func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
+    return func.greatest(agreed, ProductOrder.proposed_slot_end) > now
 
 
 def _check_phone_standing(
     db: Session, phone: str, now: datetime, repeat_id: Any = None
 ) -> None:
-    no_shows = (
-        db.query(func.count(ProductOrder.id))
-        .filter(
-            ProductOrder.customer_phone == phone,
-            # MEH-4200 review: an order a business added carries a phone
-            # nobody proved, so it never counts against that phone.
-            ProductOrder.source == "site",
-            ProductOrder.status == "no_show",
-            # By the day of the order, not of the mark: a mark undone and made
-            # again does not start the 90 days over (MEH-4900).
-            func.coalesce(ProductOrder.handover_end, ProductOrder.slot_end)
-            >= now - NO_SHOW_WINDOW,
-            _marked_by_the_owner(),
-            uncontested(),  # MEH-3180: she says she came
-        )
-        .scalar()
-    )
-    if int(no_shows or 0) >= NO_SHOW_LIMIT:
+    if phone_no_shows(db, phone, now) >= NO_SHOW_LIMIT:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=PHONE_BLOCKED_DETAIL
         )
@@ -277,6 +283,7 @@ def _check_phone_standing(
                 ProductOrderRepeat.id == ProductOrder.repeat_id,
                 ProductOrderRepeat.state == "active",
             ),
+            _still_ahead(now),
         )
         .scalar()
     )
@@ -290,6 +297,7 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrder.status.in_(PRODUCT_ORDER_OPEN_STATUSES),
+            _still_ahead(utc_now()),
         )
         .scalar()
     )
@@ -297,7 +305,7 @@ def _check_business_room(db: Session, producer_id: Any) -> None:
         raise _conflict(BUSINESS_FULL_DETAIL)
 
 
-def _too_many_requests(detail: str) -> HTTPException:
+def _too_many_requests(detail: dict[str, Any] | str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=detail)
 
 
@@ -363,9 +371,10 @@ def order_lines(
             Product.producer_id == body.producer_id,
             Product.is_draft.is_(False),  # MEH-2312: a draft cannot be ordered
             Product.hidden_by_admin_at.is_(None),  # MEH-3926
+            Product.season_not_over(),  # MEH-4881: off the menu too
             Product.is_orderable.is_(True),
             Product.in_stock.is_(True),
-            Product.price_min.isnot(None),
+            product_variants.priced_clause(),  # MEH-4467
         )
         .all()
     )
@@ -374,6 +383,9 @@ def order_lines(
     if len(products) != len(wanted):
         raise _conflict(PRODUCT_GONE_DETAIL)
     by_id: dict[Any, Product] = {p.id: p for p in products}
+    # One moment for the whole cart, so a sale that ends mid-way is on or off
+    # for every line and for the quantity deal alike.
+    priced_at = utc_now()
     lines = []
     seen: set[tuple[Any, Any, Any]] = set()
     for line in body.items:  # the buyer's own order of lines
@@ -393,9 +405,7 @@ def order_lines(
                 detail=DUPLICATE_PRODUCT_DETAIL,
             )
         seen.add(resolved)
-        low = _agorot(product.price_min)  # type: ignore[arg-type]
-        high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
-        price, is_range = product_variants.unit_price(low, high, variant)
+        price, is_range = product_sale.unit_now(product, variant, priced_at)
         price += options.extra_agorot  # MEH-4572
         lines.append(
             ProductOrderItem(
@@ -414,6 +424,9 @@ def order_lines(
                 **line_cost(product, variant),  # MEH-3962
             )
         )
+    product_multi_buy.apply(
+        lines, by_id, priced_at
+    )  # «3 ב-100» over the product's lines
     return lines
 
 
@@ -476,12 +489,13 @@ def _city_zone(db: Session, producer_id: Any, body: OrderCreateIn) -> str | None
     return order_delivery_days.city_days(db, producer_id, body.delivery_city).zone
 
 
-def _delivery_fee(
+def _delivery_fee(  # noqa: PLR0913 — MEH-4467: who writes it decides the minimum
     db: Session,
     producer: Producer,
     row: ProducerOrderSettings,
     body: OrderCreateIn,
     subtotal: int,
+    owner: Actor | None,
 ) -> tuple[int, str | None, str | None]:
     """(fee in agorot, city as stored, address) — all empty for a pickup."""
     if body.fulfilment == "shipping":
@@ -492,7 +506,12 @@ def _delivery_fee(
         return 0, None, None
     city = canonical_city(body.delivery_city) or ""
     try:
-        fee = delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
+        fee = delivery.quote(
+            delivery.facts_for(db, producer, city),
+            city,
+            subtotal,
+            for_owner=owner is not None,
+        )
     except delivery.DeliveryRefused as refused:
         raise _conflict(refused.detail) from refused
     return fee, city, body.delivery_address
@@ -551,13 +570,15 @@ def _single_order_buyer(
 
 
 def _locked_business(
-    db: Session, producer_id: Any, buyer: User | None = None
+    db: Session, producer_id: Any, buyer: User | None = None, practice: bool = False
 ) -> tuple[Producer, ProducerOrderSettings]:
     """The business row, locked until commit: two orders to one business are
     written one after the other (the per-slot cap, the pickup codes), and a
     delete of the business waits for the order — or the order for the delete
     (product_order_guards locks the same row). FOR NO KEY UPDATE, so reads
-    and foreign-key inserts on the business are not held up."""
+    and foreign-key inserts on the business are not held up.
+
+    MEH-4882: a `practice` order is let in before the business is open."""
     producer = (
         db.query(Producer)
         .filter(Producer.id == producer_id)
@@ -565,11 +586,13 @@ def _locked_business(
         .first()
     )
     row = order_settings(db, producer_id)
-    if not takes_orders(producer, row, buyer):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+    set_up = producer is not None and row is not None
+    if not (set_up if practice else takes_orders(producer, row, buyer)):
+        raise HTTPException(  # MEH-4467: says why, for a business on the site
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=not_taking_detail(producer, buyer, NOT_FOUND_DETAIL),
         )
-    assert producer is not None and row is not None  # takes_orders() said so
+    assert producer is not None and row is not None  # both branches said so
     return producer, row
 
 
@@ -735,12 +758,17 @@ def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
     lines: list[ProductOrderItem],
     subtotal: int,
     owner: Actor | None,
+    handover: time | None,
 ) -> None:
     """Confirm the order when it is born confirmed: always for an order the
     business added itself (MEH-4200), else when automatic confirmation may."""
     has_estimate = any(line.price_is_estimate for line in lines)
     if owner is None and not _may_auto_confirm(db, row, order, has_estimate):
         return
+    # A day order is confirmed with its hour, as in business_confirm (422
+    # without one). Only the owner's reaches this line: a day order is never
+    # confirmed automatically.
+    set_handover(order, handover, None, bool(row.shabbat_observant))
     apply_transition(db, order, "confirmed", owner or SYSTEM)
     order.final_total_agorot = subtotal  # type: ignore[assignment]
     assign_pickup_code(db, order)
@@ -767,6 +795,8 @@ def _check_products(  # noqa: PLR0913 — what the products are checked against
         shipping.refuse_unshippable(db, product_ids)
     # MEH-3618: a product made only on some days, on the slot's Israel day.
     product_weekdays.refuse_closed_day(db, product_ids, start)
+    # 26/12/2026: a product sold only between two dates, on the same day.
+    product_weekdays.refuse_out_of_season(db, product_ids, start)
     # MEH-3932: a product that must be ordered some days ahead.
     product_lead_days.refuse_too_soon(db, product_ids, start, now)
     # MEH-4572 chunk D: a dish of a group served only at some hours.
@@ -786,12 +816,19 @@ def _check_products(  # noqa: PLR0913 — what the products are checked against
 def _checked_subtotal(
     row: ProducerOrderSettings, lines: list[ProductOrderItem], owner: Actor | None
 ) -> int:
-    subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
+    subtotal = product_multi_buy.lines_total_agorot(lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _conflict(TOO_LARGE_DETAIL)
     if _below_minimum(row, subtotal, owner):
         raise _conflict(BELOW_MINIMUM_DETAIL)
     return subtotal
+
+
+def _refuse_changed_price(body: OrderCreateIn, total: int) -> None:
+    """409 when the order no longer costs what the form showed (MEH-3216)."""
+    expected = body.expected_total_agorot
+    if expected is not None and expected != total:
+        raise _conflict(PRICE_CHANGED_DETAIL)
 
 
 def _insert_order(db: Session, order: ProductOrder) -> None:
@@ -841,7 +878,11 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     free_items: Sequence[FreeLineIn] = (),
     check_only: bool = False,
     device: str | None = None,
+    practice: bool = False,
+    handover: time | None = None,
+    buyer_locale: str | None = None,
     scope: OrderScope = ALL_ORDERS,
+    agreed: tuple[int, int] | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -869,7 +910,18 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     They join after the checks that belong to a product (day, lead time,
     daily stock) and count in the total and its cap.
 
-    MEH-4900: `scope` is what the helper adding it may see."""
+    MEH-4882: `practice` is the owner trying her own order form. No phone
+    proof, and it works before the business is open; every other check is a
+    buyer's. ONLY services/product_order_practice.py may pass it: that module
+    runs this in a transaction it always rolls back.
+
+    `handover` is the hour the owner agreed for a day order she
+    adds, required for one: it is born confirmed (Israel clock).
+
+    MEH-4900: `scope` is what the helper adding it may see.
+
+    MEH-2109: `agreed` is the (goods, delivery) price a preview showed, in
+    agorot; read here under the locks, a different price refuses the order."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -884,15 +936,19 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     # Nothing is written before this line: a wrong code commits its own try.
     # MEH-3680: a logged-in buyer ordering to her own verified phone already
     # proved it; everyone else proves it with a code, as before.
-    code_row = None if owner else _check_buyer(db, body, user, phone, repeat_id, device)
+    code_row = (
+        None
+        if owner or practice
+        else _check_buyer(db, body, user, phone, repeat_id, device)
+    )
 
     producer, row = _locked_business(
-        db, body.producer_id, _single_order_buyer(body, user, repeat_id)
+        db, body.producer_id, _single_order_buyer(body, user, repeat_id), practice
     )
     now = utc_now()
     # MEH-3296: an observant business takes no order on Shabbat or a festival,
     # not even for a slot after it.
-    if row.shabbat_observant and rest_end_if_inside(now) is not None:
+    if business_rest_end(bool(row.shabbat_observant), now) is not None:
         raise _conflict(RESTING_DETAIL)
     _check_business_room(db, producer.id)
     # A buyer sending her own order over the site is the only public flood
@@ -905,10 +961,17 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     slot, place_known = _pick(db, producer.id, slots, body, owner)
     lines = order_lines(db, body, bool(row.alcohol_licensed))
     _check_products(db, producer, row, body, lines, slot.start, now)
+    if owner is None and repeat_id is None:
+        # The business may write any quantity it agreed on, and a weekly
+        # repeat keeps the one it was started with.
+        product_daily_stock.refuse_wrong_quantity(db, lines)
     lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = _checked_subtotal(row, lines, owner)
-    fee, city, address = _delivery_fee(db, producer, row, body, subtotal)
+    fee, city, address = _delivery_fee(db, producer, row, body, subtotal, owner)
+    _refuse_changed_price(body, subtotal + fee)
+    if agreed not in (None, (subtotal, fee)):
+        raise _conflict(PRICE_MOVED_DETAIL)
     place = order_places.order_place(
         db, producer.id, slot, place_known, _city_zone(db, producer.id, body)
     )
@@ -942,6 +1005,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         # MEH-4012: a day order; the business agrees the hour on confirming.
         time_coordinated=coordinated,
         note=body.note,
+        **gift_columns(body.gift),  # MEH-4876
+        runs_out=runs_out_choice(body, owner),  # MEH-4875
         estimated_total_agorot=subtotal,
         delivery_fee_agorot=fee,
         age_declared=bool(has_alcohol and body.age_declared),
@@ -953,23 +1018,30 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         items=lines,
         repeat_id=repeat_id,
         source="owner" if owner else "site",
+        cancel_cutoff_hours=row.cancel_cutoff_hours,
         via_app=via_app,
         # MEH-4575: the buyer's way in; an order the business typed has none.
         channel=None if owner else body.channel,
-        cancel_cutoff_hours=row.cancel_cutoff_hours,
+        # MEH-4467: an order the business typed has no buyer's site.
+        buyer_locale=None if owner else buyer_locale,
     )
     _insert_order(db, order)
     record_created(db, order, owner or _creator(user, repeat_id))
     if owner is None:
         _start_repeat_if_asked(db, order, body, repeat_id)
-    _settle_born_order(db, row, order, lines, subtotal, owner)
+    _settle_born_order(db, row, order, lines, subtotal, owner, handover)
     proof_id = spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token, guest_proof_id=proof_id)
 
 
-def check_order(
-    db: Session, body: OrderCreateIn, user: User | None, via_app: str | None = None
+def check_order(  # noqa: PLR0913 — who would write it, as create_order
+    db: Session,
+    body: OrderCreateIn,
+    user: User | None,
+    via_app: str | None = None,
+    owner: Actor | None = None,
+    free_items: Sequence[FreeLineIn] = (),
 ) -> Checked:
     """MEH-4620: run every check create_order runs for this buyer (slot,
     Shabbat, capacity, delivery city and day, weekday, lead time, serving
@@ -982,7 +1054,15 @@ def check_order(
     if body.code is not None:
         raise ValueError("check_order takes no phone code")
     try:
-        create_order(db, body, user, via_app=via_app, check_only=True)
+        create_order(
+            db,
+            body,
+            user,
+            owner=owner,
+            via_app=via_app,
+            free_items=free_items,
+            check_only=True,
+        )
     except _AllChecksPassed as passed:
         db.rollback()
         return passed.checked

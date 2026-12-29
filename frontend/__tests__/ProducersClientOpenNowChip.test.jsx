@@ -49,6 +49,7 @@ vi.mock("next-intl", () => ({ useLocale: () => "he", useTranslations: (s) => (k)
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
   Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
+  Check: () => null, // the tick of an option that is on (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -77,6 +78,8 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
   MapTrifold: (p) => <span {...p} />,
+  SquaresFour: (p) => <span {...p} />,
+  Rows: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -231,6 +234,7 @@ const propsBase = (initialItems) => ({
 const openSheet = async () => {
   const btn = screen.getByTestId("header-filters-button");
   if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
+  await screen.findByTestId("filter-sheet-body"); // downloaded on the press
   await waitFor(() => expect(screen.queryByTestId("filter-sheet-choices-pending")).toBeNull());
 };
 const CHIP = async () => {

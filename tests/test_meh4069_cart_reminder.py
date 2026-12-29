@@ -23,6 +23,7 @@ from app.models.product_orders import (
 )
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
+    CART_REMINDER_STILL_HOLD,
     CartReminderConsent,
     CartReminderPastConsent,
     SavedCart,
@@ -334,6 +335,20 @@ class TestWhoIsDue:
         _cart(db, user, producer, products)
         assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
 
+    @pytest.mark.parametrize("wording", CART_REMINDER_STILL_HOLD)
+    def test_a_consent_to_the_longer_words_still_holds(self, db, sent, wording):
+        """27/12: the words were shortened and ask for the same thing."""
+        user = _buyer(db)
+        db.get(CartReminderConsent, user.id).consent_version = wording
+        db.commit()
+        producer, products = _business(db)
+        _cart(db, user, producer, products)
+        assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"sent": 1}
+        svc.give_consent(db, user.id, "order_sheet")
+        db.expire_all()
+        # What she saw is what stays on record.
+        assert db.get(CartReminderConsent, user.id).consent_version == wording
+
     def test_the_consent_behind_a_sent_reminder_survives_a_new_one(self, db):
         user = _buyer(db)
         row = db.get(CartReminderConsent, user.id)
@@ -385,10 +400,15 @@ class TestItemsLine:
         lines = [(f"k{i}", f"1 × לחם {i}", 1) for i in range(n)]
         assert svc._items_text(lines) == expected
 
-    def test_option_lines_stay_out_of_the_link(self, db):
+    def test_option_lines_go_in_the_link_and_a_broken_key_stays_out(self, db):
+        # MEH-4467 (handover bug 11): a dish with add-ons is in the link too.
         producer, products = _business(db)
-        key = f"{products[0].id}~{uuid.uuid4()}~opt"
+        opt = uuid.uuid4()
+        key = f"{products[0].id}~~{opt}"
         link = svc.page_link(producer, [(key, "לחם", 1)])
+        assert link.endswith(f"/producer/{producer.id}?cart={key}:1")
+        broken = f"{products[0].id}~{uuid.uuid4()}~opt"
+        link = svc.page_link(producer, [(broken, "לחם", 1)])
         assert link.endswith(f"/producer/{producer.id}")
 
 
@@ -563,3 +583,41 @@ class TestRoutes:
     def test_bad_token_400(self, client):
         r = client.post("/cart-reminders/unsubscribe", json={"token": "nope"})
         assert r.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "until,outcome",
+    [
+        (None, "closed"),
+        (timedelta(days=90), "closed"),
+        (timedelta(days=3), "sent"),
+        (timedelta(days=-1), "sent"),
+    ],
+    ids=["no-return-date", "no-date-to-order", "back-within-the-menu", "over"],
+)
+def test_a_vacation_holds_the_reminder_only_while_nothing_can_be_ordered(
+    db, sent, until, outcome
+):
+    user = _buyer(db)
+    producer, products = _business(db)
+    _cart(db, user, producer, products)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = None if until is None else WEEKDAY_NOON.date() + until
+    db.commit()
+    assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {outcome: 1}
+    assert len(sent) == (1 if outcome == "sent" else 0)
+    # Held, not spent: the cart and her week are free for a later run.
+    assert (db.query(SavedCart).one().reminded_at is None) is (outcome == "closed")
+
+
+def test_a_held_cart_is_reminded_once_the_business_is_back(db, sent):
+    user = _buyer(db)
+    producer, products = _business(db)
+    _cart(db, user, producer, products)
+    producer.availability_state = "on_vacation"
+    db.commit()
+    assert svc.send_due_reminders(db, now=WEEKDAY_NOON) == {"closed": 1}
+    producer.availability_state = "accepting_orders"
+    db.commit()
+    later = WEEKDAY_NOON + timedelta(hours=1)
+    assert svc.send_due_reminders(db, now=later) == {"sent": 1}

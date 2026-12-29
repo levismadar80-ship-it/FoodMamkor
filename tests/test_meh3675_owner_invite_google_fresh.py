@@ -81,6 +81,8 @@ def test_another_google_identity_is_refused_and_nothing_is_spent(client, db):
     with _with_claims(_claims(sub="someone-else")):
         r = _accept(client, token, user)
     assert r.status_code == 422
+    # The page goes back to the code step on this code, in every language.
+    assert r.json()["detail"]["code"] == "owner_invite_code_required"
     assert "קוד" in detail_text(r.json()["detail"])
     _not_accepted(db, producer, user)
 

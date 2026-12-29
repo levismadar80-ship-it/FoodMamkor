@@ -12,6 +12,7 @@
  *   - MEH-4286 rename: open/closed per row, 1 and many rows; PATCH name only;
  *     409 verbatim keeps the old name.
  */
+import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -260,5 +261,90 @@ describe("edit page — the panel is for pages with no owner", () => {
     } else {
       expect(screen.queryByTestId("draft-products-panel")).not.toBeInTheDocument();
     }
+  });
+});
+
+describe("edit page: the products and what is typed stay true (MEH-4467)", () => {
+  const F = he.admin.producers.form.fields;
+  let page;
+  /** Every other read answers an empty list; the business is read from `page`. */
+  const stub = (more = {}) => {
+    page = { id: "p-9", name: "עסק", status: "draft", has_owner: false, products: [bread], ...more };
+    api.get.mockImplementation((url) =>
+      Promise.resolve({ data: url === "/admin/producers/p-9" ? page : [] }),
+    );
+  };
+  const inPanel = () => within(screen.getByTestId("draft-product-form"));
+  const type = (label, value) =>
+    fireEvent.change(inPanel().getByLabelText(new RegExp(label)), { target: { value } });
+
+  it("a product added here is in the ordering list, a deleted one is not", async () => {
+    const cake = { ...bread, id: "d7a3e4f5-6b7c-4d8e-8fa0-1b2c3d4e5f60", name: "עוגת גבינה" };
+    stub({ products: [bread, cake] });
+    api.post.mockResolvedValue({ data: { ...cookies } });
+    api.delete.mockResolvedValue({ data: null });
+    wrap(<EditProducerPage />);
+    fireEvent.click(await screen.findByTestId("admin-edit-tab-products"));
+    type(P.form.name_label, "עוגיות");
+    type(P.form.price_min_label, "20");
+    fireEvent.click(screen.getByTestId("draft-product-add"));
+    await waitFor(() => expect(screen.getAllByTestId("draft-product-row")).toHaveLength(3));
+    fireEvent.click(screen.getByTestId("product-organizer-open"));
+    const organizer = screen.getByTestId("admin-product-organizer");
+    await waitFor(() => expect(organizer).toHaveTextContent("עוגיות"));
+    expect(organizer).toHaveTextContent("לחם מחמצת");
+
+    const row = screen.getAllByTestId("draft-product-row").find((x) => x.textContent.includes("לחם מחמצת"));
+    fireEvent.click(within(row).getByTestId("draft-product-delete"));
+    fireEvent.click(within(row).getByTestId("draft-product-confirm-delete"));
+    await waitFor(() => expect(organizer).not.toHaveTextContent("לחם מחמצת"));
+    expect(organizer).toHaveTextContent("עוגיות");
+  });
+
+  it("approving imported products keeps what is typed in the details and in the add form", async () => {
+    stub();
+    const draft = { id: "11111111-1111-4111-8111-111111111111", name: "שזיף", price_unit: "unit", price_min: "18" };
+    api.get.mockImplementation((url) => {
+      if (url === "/admin/producers/p-9") return Promise.resolve({ data: page });
+      if (url === "/admin/producers/p-9/product-drafts")
+        return Promise.resolve({ data: page.products.length > 1 ? [] : [draft] });
+      return Promise.resolve({ data: [] });
+    });
+    api.post.mockImplementation(() => {
+      page = { ...page, products: [bread, cookies] };
+      return Promise.resolve({ data: { approved: 1 } });
+    });
+    wrap(<EditProducerPage />);
+    fireEvent.change(await screen.findByLabelText(new RegExp(F.contact_name)), { target: { value: "דנה" } });
+    type(P.form.name_label, "דבש");
+    fireEvent.click(screen.getByTestId("admin-edit-tab-tools"));
+    const label = he.admin.producers.product_import.approve_all_cta.split("(")[0].trim();
+    fireEvent.click(
+      await within(screen.getByTestId("admin-product-import")).findByRole("button", { name: new RegExp(`^${label}`) }),
+    );
+    await waitFor(() => expect(screen.getAllByTestId("draft-product-row")).toHaveLength(2));
+    expect(screen.getByLabelText(new RegExp(F.contact_name))).toHaveValue("דנה");
+    expect(inPanel().getByLabelText(new RegExp(P.form.name_label))).toHaveValue("דבש");
+  });
+
+  it.each([
+    ["typed and not saved: it stays", "דנה", "דנה"],
+    ["nothing typed: the fresh details show", null, "רון"],
+  ])("Back to the page, %s", async (_name, typed, shown) => {
+    stub({ contact_name: "מיכל" });
+    const tree = (mode) => (
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <Activity mode={mode}><EditProducerPage /></Activity>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(tree("visible"));
+    const field = await screen.findByLabelText(new RegExp(F.contact_name));
+    if (typed) fireEvent.change(field, { target: { value: typed } });
+    page = { ...page, contact_name: "רון", products: [bread, cookies] };
+    rerender(tree("hidden"));
+    rerender(tree("visible"));
+    // The second read was shown: its new product is in the list.
+    await waitFor(() => expect(screen.getAllByTestId("draft-product-row")).toHaveLength(2));
+    expect(screen.getByLabelText(new RegExp(F.contact_name))).toHaveValue(shown);
   });
 });

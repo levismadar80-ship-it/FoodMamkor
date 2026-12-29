@@ -1,6 +1,7 @@
 // MEH-3216 stage 5c — the order sheet and its helpers.
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -103,6 +104,50 @@ function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_
   );
 }
 
+describe("«מתאים גם» in the sheet", () => {
+  const JAM = "0d000000-0000-4000-8000-00000000000d";
+  const more = ["1", "2", "3"].map((n) => `0e000000-0000-4000-8000-00000000000${n}`);
+  const menu = (jam = {}) => ({
+    ...MENU,
+    products: [product(BREAD, { pairs_with: [JAM] }), product(JAM, { name: "ריבה", ...jam }), ...more.map((id, i) => product(id, { name: `עוגיה ${i}` }))],
+    slots: [slot(new Date(Date.now() + 2 * 86_400_000).toISOString(), new Date(Date.now() + 2 * 86_400_000 + 3_600_000).toISOString())],
+  });
+  /** The page around the sheet holds the cart. */
+  function Cart({ start, jam }) {
+    const [picks, setPicks] = useState(start);
+    return (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSheet producer={{ id: PRODUCER }} menu={menu(jam)} picks={picks} onClose={() => {}}
+          onChange={(key, qty) => setPicks((old) => ({ ...old, [key]: qty }))} />
+      </NextIntlClientProvider>
+    );
+  }
+  beforeEach(() => { vi.mocked(api.post).mockReset(); forgetOrderDrafts(); });
+
+  it("one tap moves it from the offer to the order", async () => {
+    render(<Cart start={{ [BREAD]: 1 }} />);
+    fireEvent.click(within(screen.getByTestId("order-pairs")).getByTestId("order-add"));
+    expect(screen.queryByTestId("order-pairs")).toBeNull();
+    expect(screen.getByTestId("order-sheet-lines").textContent).toContain("ריבה");
+    await waitFor(() => expect(screen.getAllByTestId("order-plus")[1]).toHaveFocus());
+  });
+
+  it("the fourth line folds the list, and the focus goes to its row", async () => {
+    render(<Cart start={{ [BREAD]: 1, [more[0]]: 1, [more[1]]: 1 }} />);
+    fireEvent.click(within(screen.getByTestId("order-pairs")).getByTestId("order-add"));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-fold")).toHaveFocus());
+  });
+
+  it("a folded cart still shows the offer, and one that is not sold now is not there", () => {
+    const four = { [BREAD]: 1, ...Object.fromEntries(more.map((id) => [id, 1])) };
+    const { unmount } = render(<Cart start={four} />);
+    expect(screen.getAllByTestId("order-pair")).toHaveLength(1);
+    unmount();
+    render(<Cart start={four} jam={{ in_stock: false }} />);
+    expect(screen.queryByTestId("order-pairs")).toBeNull();
+  });
+});
+
 const DAY_MS = 86_400_000;
 /** The menu's first slot, moved to start `ms` from now. */
 const slotIn = (/** @type {number} */ ms) => ({
@@ -138,7 +183,8 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-seller").textContent).toContain(NOT_A_PARTY);
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
-    expect(refund.textContent).toBe(he.producer.detail.order_sheet.refund_line);
+    const sheet = he.producer.detail.order_sheet;
+    expect(refund.textContent).toBe(`${sheet.refund_line} ${sheet.wrong_item_line}`);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
@@ -190,6 +236,52 @@ describe("OrderSheet", () => {
     expect(sent).not.toHaveProperty("total_agorot");
   });
 
+  describe("a price that changed while the sheet was open (MEH-3216)", () => {
+    const KNOWS = { ...QUOTE, takes_expected_total: true };
+    const RAISED = { ...KNOWS, subtotal_agorot: 8000, total_agorot: 8000 };
+    /** The server as it is: an order whose expected sum is not today's is refused. */
+    const server = (/** @type {any[]} */ ...quotes) => vi.mocked(api.post).mockImplementation(async (url, body) => {
+      if (url === "/product-orders/quote") return { data: quotes.length > 1 ? quotes.shift() : quotes[0] };
+      if (body.expected_total_agorot !== undefined && body.expected_total_agorot !== quotes[0].total_agorot) {
+        throw { response: { status: 409, data: { detail: { code: "order_price_changed", message: PRICE_CHANGED, params: {} } } } };
+      }
+      return { data: { id: ORDER, status_token: TOKEN } };
+    });
+    const PRICE_CHANGED = he.error.api.order_price_changed;
+    const orders = () => vi.mocked(api.post).mock.calls.filter(([url]) => url === "/product-orders").map(([, body]) => /** @type {any} */ (body));
+    const press = async () => {
+      await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+      fireEvent.submit(screen.getByTestId("order-sheet"));
+    };
+    const open = (onStale = vi.fn()) => {
+      renderSheet(undefined, undefined, onStale);
+      pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+      return onStale;
+    };
+
+    it("is said, with the new sum on the button, and ordered only at a second press", async () => {
+      server(KNOWS, RAISED);
+      const onStale = open();
+      await press();
+      expect(await screen.findByText(PRICE_CHANGED)).toBeInTheDocument();
+      expect(push).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toContain("80"));
+      expect(screen.getByText(PRICE_CHANGED)).toBeInTheDocument(); // the new sum does not wipe the reason
+      expect(onStale).not.toHaveBeenCalled(); // a failed menu read there would empty the cart
+      await press();
+      await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+      expect(orders().map((body) => body.expected_total_agorot)).toEqual([QUOTE.total_agorot, 8000]);
+    });
+
+    it("sends no sum to a server that did not say it takes one", async () => {
+      server(QUOTE);
+      open();
+      await press();
+      await waitFor(() => expect(orders()).toHaveLength(1));
+      expect(orders()[0]).not.toHaveProperty("expected_total_agorot");
+    });
+  });
+
   it("never shows a pickup total for a delivery, and sends only after the matching total", async () => {
     vi.mocked(api.post).mockImplementation(async (url, body) =>
       body.fulfilment === "delivery"
@@ -221,6 +313,22 @@ describe("OrderSheet", () => {
     renderSheet(undefined, undefined, onStale);
     expect(await screen.findByText("אחד המוצרים כבר לא זמין להזמנה. צריך לעדכן את ההזמנה")).toBeTruthy();
     expect(onStale).toHaveBeenCalled();
+  });
+
+  it("ordering switched off on send: the sheet stays open with the sentence and reads nothing again (MEH-4467)", async () => {
+    const onStale = vi.fn();
+    const sentence = he.error.api.orders_not_taking;
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      throw { response: { status: 404, data: { detail: { code: "orders_not_taking", message: sentence, params: {} } } } };
+    });
+    renderSheet(undefined, undefined, onStale);
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    expect(await screen.findByText(sentence)).toBeTruthy();
+    expect(onStale).not.toHaveBeenCalled();
+    expect(screen.getByTestId("order-sheet")).toBeInTheDocument();
   });
 
   it("shows the server's Hebrew refusal and stays open", async () => {
@@ -311,7 +419,7 @@ describe("OrderSheet", () => {
     // Beside the send, not among the small print (MEH-4467).
     expect(screen.queryByTestId("order-sheet-terms")).toBeNull();
     expect(screen.getByTestId("order-sheet-cancel-passed").textContent).toBe(
-      "אחרי שההזמנה מאושרת אי אפשר לבטל או לשנות אותה באתר, רק מול בית העסק.",
+      "אחרי האישור, אפשר לבטל או לשנות רק מול בית העסק.",
     );
   });
 
@@ -320,7 +428,7 @@ describe("OrderSheet", () => {
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, time_mode: "day", cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     expect(document.body.textContent).not.toContain("אי אפשר לבטל");
-    expect(document.body.textContent).not.toContain("אפשר לבטל או לשנות עד");
+    expect(document.body.textContent).not.toContain("אפשר לבטל עד");
   });
 
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
@@ -338,7 +446,7 @@ describe("OrderSheet", () => {
     expect(only[0].getAttribute("aria-checked")).toBe("true");
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     // The deadline follows the picked slot: the cancel sentence joins the line.
-    expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל או לשנות עד /);
+    expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל עד /);
     vi.useRealTimers();
     unmount();
     renderSheet();
@@ -392,7 +500,7 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: { ...QUOTE, has_estimate: true } });
     renderSheet();
     expect(screen.getByText("טלפון נייד")).toBeTruthy();
-    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("נשלח אליו קוד ועדכונים על ההזמנה בוואטסאפ");
+    expect(screen.getByTestId("order-sheet-phone-help").textContent).toBe("לקוד ולעדכונים בוואטסאפ");
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe("שליחת הבקשה · עד\u00a056\u00a0₪"));
   });
   it("moves focus into the note when it opens", () => {
@@ -455,7 +563,7 @@ describe("OrderSheet", () => {
     renderSheet();
     expect(screen.queryByTestId("order-sheet-needs-city")).toBeNull();
     pick("order-sheet-fulfilment", "delivery");
-    expect(screen.getByTestId("order-sheet-needs-city").textContent).toBe("כתבו עיר כדי לראות את הסכום ולשלוח את הבקשה.");
+    expect(screen.getByTestId("order-sheet-needs-city").textContent).toBe("כתבו עיר כדי לראות את הסכום.");
     fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
     expect(screen.queryByTestId("order-sheet-needs-city")).toBeNull();
   });
@@ -552,5 +660,32 @@ describe("OrderSheet", () => {
     expect(screen.queryByTestId("order-sheet-city")).toBeNull();
     await waitFor(() => expect(api.post).toHaveBeenLastCalledWith("/product-orders/quote", expect.objectContaining({ fulfilment: "pickup" })));
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
+  });
+
+  // MEH-4467: the same filled form, once while the business rests and once
+  // after the rest ended with the sheet still open.
+  const HOUR_MS = 3_600_000;
+  it.each([
+    ["still resting", HOUR_MS, true],
+    ["the rest is over", -HOUR_MS, false],
+  ])("an observant business: %s", async (_label, offset, resting) => {
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      return { data: {} };
+    });
+    renderSheet(undefined, undefined, undefined, { ...MENU, resting_until: new Date(Date.now() + offset).toISOString() });
+    expect(Boolean(screen.queryByTestId("order-sheet-resting"))).toBe(resting);
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });
+    fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
+    fireEvent.click(screen.getByTestId("order-sheet-send-code"));
+    fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(resting));
+  });
+
+  it("no rest notice on an ordinary day (MEH-4467)", () => {
+    renderSheet();
+    expect(screen.queryByTestId("order-sheet-resting")).toBeNull();
   });
 });

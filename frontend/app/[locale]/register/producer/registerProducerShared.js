@@ -109,7 +109,8 @@ export function fulfilmentBooleans(value) {
  */
 export const EMPTY_MARKET_STAND = { label: "", city: "", city_known: false, opening_hours: "" };
 
-const LETTER = /[א-תa-zA-Z]/g;
+/** A letter in any script, as backend/app/schemas/identity_check.py counts it. */
+const LETTER = /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}]/gu;
 
 /** @param {{ label?: string, city?: string }} stand */
 function marketStandStarted(stand) {

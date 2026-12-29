@@ -15,6 +15,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.validation_messages import coded
+from app.api_errors import api_error_detail
 from app.models.product_orders import CUSTOM_REQUEST_MAX_GUESTS
 from app.schemas.product_order_buy import (
     DELIVERY_NEEDS_ADDRESS_DETAIL,
@@ -22,14 +24,20 @@ from app.schemas.product_order_buy import (
     ORDER_NOTE_MAX,
     Fulfilment,
     _clean,
-    _LETTER,
     _MIN_NAME_LETTERS,
     _MIN_NOTE_LETTERS,
 )
+from app.schemas.identity_check import count_letters
 from app.services.sanitization import person_name
 
-REQUEST_TEXT_DETAIL = "צריך לכתוב מה תרצו שנכין"
-GUESTS_DETAIL = f"מספר המוזמנים צריך להיות בין 1 ל-{CUSTOM_REQUEST_MAX_GUESTS}"
+REQUEST_TEXT_DETAIL = api_error_detail(
+    "custom_request_text_needed", "צריך לכתוב מה תרצו שנכין"
+)
+GUESTS_DETAIL = api_error_detail(
+    "custom_request_guests",
+    "מספר המוזמנים צריך להיות בין 1 ל-{max}",
+    max=CUSTOM_REQUEST_MAX_GUESTS,
+)
 
 
 class CustomRequestIn(BaseModel):
@@ -42,7 +50,7 @@ class CustomRequestIn(BaseModel):
     image_url: str | None = Field(default=None, max_length=500)
     fulfilment: Fulfilment
     customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
-    phone: str = Field(..., min_length=9, max_length=20)
+    phone: str = Field(..., max_length=20)
     # As OrderCreateIn: optional only for a logged-in buyer whose verified
     # account phone is `phone` (MEH-3680).
     code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
@@ -54,7 +62,7 @@ class CustomRequestIn(BaseModel):
     @classmethod
     def _guests_in_range(cls, value: int) -> int:
         if not 1 <= value <= CUSTOM_REQUEST_MAX_GUESTS:
-            raise ValueError(GUESTS_DETAIL)
+            raise coded(GUESTS_DETAIL)
         return value
 
     @field_validator("text")
@@ -62,16 +70,16 @@ class CustomRequestIn(BaseModel):
     def _real_text(cls, value: str) -> str:
         # MEH-555: free text an owner reads needs at least three letters.
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NOTE_LETTERS:
-            raise ValueError(REQUEST_TEXT_DETAIL)
+        if count_letters(cleaned) < _MIN_NOTE_LETTERS:
+            raise coded(REQUEST_TEXT_DETAIL)
         return cleaned
 
     @field_validator("customer_name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = person_name(value)  # MEH-4900
-        if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
-            raise ValueError(NAME_DETAIL)
+        cleaned = person_name(_clean(value) or "")  # MEH-4900
+        if count_letters(cleaned) < _MIN_NAME_LETTERS:
+            raise coded(NAME_DETAIL)
         return cleaned
 
     @field_validator("delivery_city", "delivery_address", "image_url")
@@ -84,5 +92,5 @@ class CustomRequestIn(BaseModel):
         if self.fulfilment == "delivery" and not (
             self.delivery_city and self.delivery_address
         ):
-            raise ValueError(DELIVERY_NEEDS_ADDRESS_DETAIL)
+            raise coded(DELIVERY_NEEDS_ADDRESS_DETAIL)
         return self

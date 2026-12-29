@@ -523,7 +523,7 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     await save(page).click();
     await expect.poll(() => puts(writes, `/admin/producers/${PRODUCER_ID}`).length, { message: "the save never left the browser" }).toBe(1);
     expect((puts(writes, `/admin/producers/${PRODUCER_ID}`)[0].body as Record<string, unknown>).license_expires_at).toBe("2027-03-15");
-    await page.waitForURL(/\/admin(\?|$)/);
+    await page.waitForURL(/\/admin\/producers(\?|$)/);
     await openEdit(page);
     await expectDate(expiry(page), "2027-03-15");
   });
@@ -550,7 +550,7 @@ test.describe("licence expiry — /admin/producers/[id]/edit", () => {
     await save(page).click();
     await expect.poll(() => puts(writes, `/admin/producers/${PRODUCER_ID}`).length).toBe(1);
     expect((puts(writes, `/admin/producers/${PRODUCER_ID}`)[0].body as Record<string, unknown>).license_expires_at).toBe("2024-01-15");
-    await page.waitForURL(/\/admin(\?|$)/);
+    await page.waitForURL(/\/admin\/producers(\?|$)/);
     // The save-error toast copy (producers.form.errors.save) must not appear.
     await expect(page.getByText("לא הצלחנו לשמור את בית העסק")).toHaveCount(0);
   });

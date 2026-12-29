@@ -4,10 +4,12 @@
  * Module:   ProductMoreFields
  * Purpose:  «פרטים נוספים» in the owner's product form (MEH-4007): everything
  *           past image, name, price and description — price unit, sizes,
- *           diet tags, ingredients and allergens, storage, weekdays — behind
+ *           diet tags, ingredients and allergens, storage, weekdays, cost, and the
+ *           discount of a saved product (it saves on its own) — behind
  *           one disclosure, closed for a new product, so a first product is
  *           four fields. Opens by itself when the product already has a value
- *           in it, or when a field inside needs fixing (no weekday).
+ *           in it (a running sale or a deal too), or when a field inside needs fixing (no
+ *           weekday).
  * Does NOT: save or validate (ProductsSection does), upload the image, or own
  *           the allergen list (lib/allergens.js).
  * Related:  components/ProductsSection.jsx (add + edit forms),
@@ -24,12 +26,15 @@ import { chipIcon } from "@/lib/chip-icons";
 import { ALLERGEN_CODES, toggleDeclared, toggleNoAllergens } from "@/lib/allergens";
 import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
+import ProductSeasonField, { seasonBackwards } from "@/components/dashboard/ProductSeasonField";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import ProductCostFields, { costFieldId, hasCost, hasCostError, unitCostAgorot } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import { variantCostId } from "@/components/dashboard/ProductVariantsField";
+import ProductDiscountField, { hasDiscount, isPriceEdited } from "@/components/dashboard/ProductDiscountField";
 import SHARED from "@/lib/server-constants.json";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
@@ -46,6 +51,7 @@ export function hasMoreDetails(f, variants) {
     || (f.allergens || []).length || (f.may_contain || []).length || f.no_allergens
     || (f.price_unit && f.price_unit !== "unit")
     || (f.available_weekdays ?? null) !== null
+    || f.available_from || f.available_until
     || (variants || []).length
     || hasStamp(f) // MEH-4254
     || hasCost(f), // MEH-3962
@@ -61,13 +67,16 @@ export function hasMoreDetails(f, variants) {
  *   variants?: unknown[],
  *   children?: import("react").ReactNode,
  *   tErr?: (k: string) => string,
- * }} props `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
+ *   saleProduct?: import("@/components/dashboard/ProductDiscountField").DiscountProduct,
+ *   onSaleSaved?: (product: any) => void,
+ *   sharePage?: import("@/components/dashboard/DiscountShare").SharePage | null,
+ * }} props `saleProduct` = the saved product (edit form only). `tErr` = upload errors for the package-stamp photo (MEH-4254). `children` = the edit form's sizes field (it saves on its own).
  */
-export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr }) {
-  const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants));
+export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr, saleProduct, onSaleSaved, sharePage }) {
+  const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants) || Boolean(saleProduct && hasDiscount(saleProduct)));
   // A mask with no day blocks the save; never hide the field that says why.
   // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
-  const forced = weekdaysMissing(form.available_weekdays) || hasCostError(form);
+  const forced = weekdaysMissing(form.available_weekdays) || seasonBackwards(form) || (!variants?.length && hasCostError(form));
   const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;
@@ -98,11 +107,26 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
-          <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />
+          <ProductSeasonField idPrefix={idPrefix} form={form} set={set} />
+          {variants?.length
+            ? <p className="text-xs text-fg-muted" data-testid="product-cost-by-option">{tForm("cost_by_option")}</p>
+            : <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />}
+          {saleProduct && onSaleSaved && (
+            <ProductDiscountField product={saleProduct} cost={unitCostAgorot(form)} priceEdited={isPriceEdited(form, saleProduct)} onSaved={onSaleSaved} sharePage={sharePage}
+              onAddCost={() => document.getElementById(addCostTarget(idPrefix, saleProduct))?.focus()} />
+          )}
         </div>
       )}
     </div>
   );
+}
+
+/** The field «למלא עלות» leads to: the first option with no cost, or the product's own.
+ * @param {string} idPrefix @param {import("@/components/dashboard/ProductDiscountField").DiscountProduct} product */
+function addCostTarget(idPrefix, product) {
+  const variants = product.variants || [];
+  if (variants.length === 0) return costFieldId(idPrefix);
+  return variantCostId(product.id, (variants.find((v) => typeof v.cost_agorot !== "number") ?? variants[0]).id);
 }
 
 // MEH-1273 group (c) — diet flags as toggle chips. MEH-1934: no_added_sugar

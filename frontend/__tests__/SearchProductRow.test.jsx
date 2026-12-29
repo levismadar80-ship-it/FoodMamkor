@@ -13,7 +13,7 @@ import { saveCart, clearSavedCart } from "@/lib/order-cart-saved";
 
 vi.mock("@/i18n/navigation", async () => {
   const { default: NextLink } = await import("next/link");
-  return { Link: (props) => <NextLink prefetch={false} {...props} /> };
+  return { Link: (props) => <NextLink {...props} prefetch={false} />, useRouter: () => ({ prefetch: () => {} }) };
 });
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
@@ -85,6 +85,13 @@ describe("SearchProductRow", () => {
     expect(flyRow.queryByTestId("product-thumb")).toBeNull();
     expect(screen.getByTestId("search-product-business").textContent).toBe("חוות הגדי · מצפה רמון");
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
+  });
+
+  it("a sold-out product says so, with no add button", async () => {
+    renderRow([card({ can_add: false, in_stock: false })]);
+    const one = within(await screen.findByTestId("search-product-card"));
+    expect(one.getByTestId("order-sold-out").textContent).toBe(he.producer.detail.order_cart.sold_out);
+    expect(one.queryByTestId("order-add")).toBeNull();
   });
 
   it("some photos: text cards, a small photo only where there is one", async () => {

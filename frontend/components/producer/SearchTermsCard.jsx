@@ -20,6 +20,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
 import InsightCardFrame from "./InsightCardFrame";
+import { isDefaultLocale } from "@/i18n/languages";
 
 const Count = z.number().int().nonnegative();
 const Term = z.union([
@@ -67,7 +68,7 @@ export default function SearchTermsCard({ terms }) {
             {/* A visitor typed it: up to 60 characters, maybe with no space (a
                 pasted link). Breaks only where it cannot fit, so it stays
                 inside the card at 390 (MEH-3200 placement audit). */}
-            <p className="text-sm font-semibold text-text [overflow-wrap:anywhere]" dir="auto" data-testid="insights-search-terms-term">{r.term}</p>
+            <p className="text-sm font-semibold text-text [overflow-wrap:anywhere]" data-testid="insights-search-terms-term"><bdi>{r.term}</bdi></p>
             {"rare" in r ? (
               <p className="text-xs text-fg-muted" data-testid="insights-search-terms-rare">
                 {t("rare")}
@@ -76,7 +77,7 @@ export default function SearchTermsCard({ terms }) {
               <p className="text-xs text-fg-muted tabular-nums" data-testid="insights-search-terms-funnel">
                 {t("funnel", {
                   // English ICU formats the plural count itself; Hebrew interpolates it.
-                  shown: locale === "en" ? r.shown : fmt.format(r.shown),
+                  shown: isDefaultLocale(locale) ? fmt.format(r.shown) : r.shown,
                   clicked: fmt.format(r.clicked),
                   contacted: fmt.format(r.contacted),
                 })}

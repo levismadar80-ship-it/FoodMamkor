@@ -7,7 +7,6 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
-import re
 from datetime import datetime
 from typing import Annotated, Any, Literal, Self
 from urllib.parse import urlparse
@@ -29,6 +28,7 @@ from app.limits import (
 )
 from app.schemas.password import PasswordField
 from app.services.share_links import looks_like_share_code  # MEH-3975
+from app.services import people_photos  # MEH-4839
 from app.services.sanitization import sanitize_text
 from app.schemas.catalog import DeliveryAreaCreate
 from app.schemas.market_stands import (  # MEH-4423
@@ -743,16 +743,15 @@ class ProducerClaimNewLinkOut(BaseModel):
 # (routers/producer_draft_preview.py). Same two consent fields, same bounds
 # and same reason as OwnerInviteCreate below: no page goes live on someone's
 # behalf without a recorded written consent.
-_CLOUDINARY_IMAGE_PATH = re.compile(r"^/[A-Za-z0-9_-]+/image/upload/[^?#]+$")
 
 
 class DraftConsentPublishIn(BaseModel):
     consent_confirmed: bool
     consent_note: str = Field(min_length=1, max_length=500)
     # Optional: a screenshot of the written consent, uploaded first through
-    # POST /upload/image. Only a Cloudinary image URL is stored — the admin
-    # page links to it, so an arbitrary URL here would be a link to anywhere
-    # under an «אישור» label. The handler also pins it to OUR cloud name.
+    # POST /upload/person-photo/consent. Only an address from there is stored:
+    # the admin page links to it, so an arbitrary URL here would be a link to
+    # anywhere under an «אישור» label (MEH-4839: our own R2 bucket).
     consent_screenshot_url: str | None = Field(default=None, max_length=500)
 
     @field_validator("consent_confirmed")
@@ -775,19 +774,10 @@ class DraftConsentPublishIn(BaseModel):
 
     @field_validator("consent_screenshot_url")
     @classmethod
-    def _screenshot_is_cloudinary_image(cls, v: str | None) -> str | None:
+    def _screenshot_is_ours(cls, v: str | None) -> str | None:
         if v is None or not v.strip():
             return None
-        parsed = urlparse(v.strip())
-        if (
-            parsed.scheme != "https"
-            or parsed.hostname != "res.cloudinary.com"
-            # Anchored: `<cloud>/image/upload/…` and nothing else. A substring
-            # test would pass `/x/raw/upload/image/upload/a.html`.
-            or not _CLOUDINARY_IMAGE_PATH.match(parsed.path)
-            or parsed.username
-            or parsed.port
-        ):
+        if not people_photos.is_kind(v.strip(), people_photos.CONSENT):
             raise ValueError("צילום המסך חייב להיות תמונה שהועלתה דרך האתר")
         return v.strip()
 

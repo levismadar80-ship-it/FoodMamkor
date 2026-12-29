@@ -7,7 +7,10 @@ import { expect, type Page } from "@playwright/test";
  *           a row is closed until a tap (MEH-4467); from lg, and on a business
  *           with one such fact, the details are open and there is no toggle, so
  *           these helpers do nothing there.
- * Related:  app/[locale]/producer/[id]/components/BusinessInfo.jsx
+ *           The contact row is the same kind of thing at every width: past
+ *           four channels the rest wait behind «עוד» (openAllContactChannels).
+ * Related:  app/[locale]/producer/[id]/components/BusinessInfo.jsx,
+ *           app/[locale]/producer/[id]/components/ContactCard.jsx
  */
 const TOGGLES = '[data-testid^="info-"][data-testid$="-toggle"]';
 
@@ -32,4 +35,11 @@ export async function openAllInfoRows(page: Page): Promise<void> {
     .filter({ visible: true })
     .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")!));
   for (const id of ids) await open(page, id);
+}
+
+/** The channels behind «עוד». Which ones wait there differs by width: the
+ *  phone's row starts with WhatsApp, which on desktop is the button beside it. */
+export async function openAllContactChannels(page: Page): Promise<void> {
+  const id = "contact-channels-more";
+  if (await page.getByTestId(id).filter({ visible: true }).count()) await open(page, id);
 }

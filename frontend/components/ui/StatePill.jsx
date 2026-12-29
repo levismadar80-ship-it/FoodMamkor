@@ -11,19 +11,28 @@
  * Related:  lib/dashboard-status-classes.js (the five colour sets and which
  *           meaning takes which) · eslint-rules/design-system.mjs
  *           `no-html-status-pill` · docs/DESIGN.md «Status pills».
- * History:  creation, ten screens with a colour list each (Refs MEH-4467).
+ * History:  creation, ten screens with a colour list each (Refs MEH-4467);
+ *           27/12/2026 `inList`: in a list only what stands out is a pill.
  */
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 
 /** @typedef {keyof typeof STATUS_CLASSES} StatusTone */
 
+// The tones that ask for something or say it failed. In a list, only these are
+// a pill: a pill on every row marks nothing (docs/DESIGN.md «Status pills»).
+const STANDS_OUT = new Set(["warning", "error"]);
+
 /**
- * @param {{ tone?: string, children: import("react").ReactNode, className?: string, testId?: string }} props
+ * @param {{ tone?: string, children: import("react").ReactNode, className?: string, testId?: string, inList?: boolean }} props
  *   `tone` success | warning | error | info | neutral. An unknown one is
  *   neutral, so a state the page has no colour for still reads. `className`
- *   places the pill (a margin), nothing else.
+ *   places the pill (a margin), nothing else. `inList`: one row of many; the
+ *   usual states (success, info, neutral) are plain muted text there.
  */
-export default function StatePill({ tone = "neutral", children, className = "", testId }) {
+export default function StatePill({ tone = "neutral", children, className = "", testId, inList = false }) {
+  if (inList && !STANDS_OUT.has(tone)) {
+    return <span data-testid={testId} className={`text-compact text-fg-muted ${className}`}>{children}</span>;
+  }
   const colors = STATUS_CLASSES[/** @type {StatusTone} */ (tone)] ?? STATUS_CLASSES.neutral;
   return (
     <span

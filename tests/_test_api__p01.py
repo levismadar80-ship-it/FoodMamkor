@@ -365,7 +365,7 @@ class TestAuth:
         make_user(db, email="dup_pw@test.com", name="Dana")
         captured = {}
 
-        def fake_dup(to, name, provider, test_cause=False):
+        def fake_dup(to, name, provider, test_cause=False, locale="he"):
             captured["to"] = to
             captured["name"] = name
             captured["provider"] = provider
@@ -418,13 +418,13 @@ class TestAuth:
         captured = {}
         monkeypatch.setattr(
             "app.routers.auth._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
         monkeypatch.setattr(
             "app.routers.auth_register_producer._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
@@ -802,13 +802,13 @@ class TestAuth:
         captured = {}
         monkeypatch.setattr(
             "app.routers.auth._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
         monkeypatch.setattr(
             "app.routers.auth_register_producer._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
@@ -845,13 +845,13 @@ class TestAuth:
         captured = {}
         monkeypatch.setattr(
             "app.routers.auth._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )
         monkeypatch.setattr(
             "app.routers.auth_register_producer._send_duplicate_attempt_email",
-            lambda to, name, provider, flow="consumer", test_cause=False: captured.update(
+            lambda to, name, provider, flow="consumer", test_cause=False, locale="he": captured.update(
                 to=to, name=name, provider=provider, flow=flow
             ),
         )

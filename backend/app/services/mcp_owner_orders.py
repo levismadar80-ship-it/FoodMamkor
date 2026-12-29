@@ -35,7 +35,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, object_session, selectinload
 
 from app.validation_messages import client_hint
 from app.market import MARKET  # MEH-4443
@@ -50,8 +50,10 @@ from app.schemas.product_order_buy import (
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
+from app.services.city_centroid import city_centroid
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
+from app.services.product_order_punch import owner_cards
 from app.services.product_order_copy import order_item_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
@@ -87,6 +89,17 @@ STATUS_TEXT_HE = {
 CONFIRM_TTL = confirm_token.CONFIRM_TTL
 _TOKEN_MAX = confirm_token.TOKEN_MAX
 _ORDERS_URL = "producer/dashboard/orders"
+# What a preview asks of the agent, then what the confirm does (`effect`).
+NEXT_STEP = (
+    "Show the owner this order and the action in her language. Only "
+    "if she says yes, call this tool again with the same arguments, "
+    "confirm=true and this confirm_token. "
+)
+CUSTOMER_TOLD = "The customer is told as soon as it is applied."
+NOT_TOLD = (
+    "Mehamakor does not message the customer about this. Tell the owner to "
+    "let the customer know."
+)
 
 
 def _orders_enabled() -> bool:
@@ -157,12 +170,30 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         "agreed_start": _iso_time(order.handover_start),
         "agreed_end": _iso_time(order.handover_end),
         "customer_name": order.customer_name,
+        # MEH-4876: at the door is this person, and nothing is collected there.
+        "gift_recipient_name": order.gift_recipient_name,
         "total": _shekels(total),
         "total_agorot": _agorot(total),
         "is_custom": bool(order.is_custom),
         "paid": order.paid_at is not None,
         # MEH-3962: a weighed line as its weight, as the order card shows it.
         "items": [order_item_text(line) for line in order.items],
+    }
+
+
+def _punch(
+    cards: dict[str, dict[str, Any] | None], order: ProductOrder
+) -> dict[str, Any] | None:
+    """«כרטיסייה ללקוחות»: this customer's card, as the order card shows it."""
+    card = cards.get(str(order.customer_phone))
+    if card is None:
+        return None
+    gift = card["gift_order_id"]
+    return {
+        "stamps": card["stamps"],
+        "needed": card["needed"],
+        "reward": card["reward"],
+        "gift_order_id": None if gift is None else str(gift),
     }
 
 
@@ -174,6 +205,16 @@ def line_options(stored: Any) -> list[dict[str, Any]]:
         for o in (stored or [])
         if isinstance(o, dict)
     ]
+
+
+def _town(order: ProductOrder) -> str | None:
+    """The delivery town. A shipping address may hold any text in its town
+    field, a street included, so only a town the site knows is sent."""
+    town = str(order.delivery_city) if order.delivery_city else None
+    db = object_session(order)
+    if town is None or (db is not None and city_centroid(db, town) is not None):
+        return town
+    return "Not a town the site knows. The owner sees it in the dashboard."
 
 
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
@@ -190,6 +231,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         **_order_summary(order),
         "items": [
             {
+                "line_id": str(line.id),  # what edit_order_items points at
                 "name": line.name,
                 "variant": line.variant_name,
                 "options": line_options(line.options),
@@ -197,6 +239,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
                 "price_unit": line.price_unit,  # MEH-3962: kg / 100g steps
                 "unit_price": _shekels(line.unit_price_agorot),
                 "unit_price_agorot": _agorot(line.unit_price_agorot),
+                "deal_saving_agorot": int(line.discount_agorot or 0),
                 "price_is_estimate": bool(line.price_is_estimate),
                 "note": line.note,
             }
@@ -212,7 +255,9 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         # The code itself is the customer's proof at the hand-over; the
         # dashboard does not show it to the business either.
         "pickup_code_required": order.pickup_code is not None,
-        "delivery_city": order.delivery_city,
+        "delivery_city": _town(order),
+        "if_runs_out": order.runs_out,  # MEH-4875
+        "gift_message": order.gift_message,  # MEH-4876
         "customer_note": order.note,
         "owner_note": order.owner_note,
         "proposal": proposal,
@@ -248,13 +293,22 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     total = query.count()
     orders = (
         query.options(selectinload(ProductOrder.items))
-        .order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        .order_by(
+            ProductOrder.slot_start.asc(),
+            ProductOrder.created_at.asc(),
+            ProductOrder.id,
+        )
         .offset(offset)
         .limit(limit)
         .all()
     )
+    cards = owner_cards(
+        ctx.db, access.producer_id, [str(o.customer_phone) for o in orders]
+    )
     return {
-        "orders": [_order_summary(order) for order in orders],
+        "orders": [
+            {**_order_summary(o), "punch_card": _punch(cards, o)} for o in orders
+        ],
         "total": total,
         "shown": len(orders),
         "next_offset": next_offset(offset, len(orders), total),
@@ -265,7 +319,9 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 def get_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known(arguments, {"order_id"})
     access = _access(ctx, "business:read")
-    return _order_detail(_owned_order(ctx.db, access, _order_id(arguments)))
+    order = _owned_order(ctx.db, access, _order_id(arguments))
+    cards = owner_cards(ctx.db, access.producer_id, [str(order.customer_phone)])
+    return {**_order_detail(order), "punch_card": _punch(cards, order)}
 
 
 # --- preview-and-confirm ----------------------------------------------------
@@ -294,6 +350,23 @@ def _token_ok(  # noqa: PLR0913 — the token binds every one of these
     )
 
 
+def _after(
+    db: Session,
+    order: ProductOrder,
+    access: OrderAccess,
+    apply: Callable[[Session, Any, Actor], ProductOrder],
+) -> dict[str, Any]:
+    """The order as the move would leave it. Nothing stays written."""
+    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    trial = db.begin_nested()
+    try:
+        return _order_detail(apply(db, order.id, actor))
+    except HTTPException as exc:
+        raise ToolInputError(detail_text(exc.detail)) from None
+    finally:
+        trial.rollback()
+
+
 def _run(  # noqa: PLR0913 — a write tool's whole shape
     ctx: Any,
     arguments: dict[str, Any],
@@ -306,7 +379,11 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         [Session, ProductOrder], tuple[datetime, datetime] | None
     ]
     | None = None,
+    try_first: bool = False,
+    effect: str = CUSTOMER_TOLD,
 ) -> dict[str, Any]:
+    """`try_first`: the preview makes the move and takes it back, so it shows
+    the order as it would become, and refuses what the move would refuse."""
     access = _access(ctx, "business:write")
     db: Session = ctx.db
     order = _owned_order(db, access, _order_id(arguments))
@@ -334,19 +411,18 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
                 for key, value in args.items()
                 if key not in {"handover_from", "handover_to"}
             }
+        would_be = (
+            {"order_after": _after(db, order, access, apply)} if try_first else {}
+        )
         return {
             "preview": True,
             "applied": False,
             "action": describe,
             "will_apply": will_apply,
+            **would_be,
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
-            "next_step": (
-                "Show the owner this order and the action in her language. Only "
-                "if she says yes, call this tool again with the same arguments, "
-                "confirm=true and this confirm_token. The customer is told as "
-                "soon as it is applied."
-            ),
+            "next_step": NEXT_STEP + effect,
         }
     # MEH-2109: check the token against the order under the same locks the
     # move takes (business, then order), so nothing can change it between the
@@ -380,6 +456,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         "applied": True,
         "action": describe,
         "order": _order_detail(done),
+        **({"next_step": NOT_TOLD} if effect == NOT_TOLD else {}),
     }
 
 

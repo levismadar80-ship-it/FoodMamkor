@@ -75,7 +75,7 @@ export default function AboutProcessClient() {
   // FRL-900 gold-geresh: tier label sits on a cream↔gold seam after its icon —
   // ms-[0.14em] nudges the accent word off the seam (margin-inline-start, RTL-safe).
   // MEH-2069: this tag renders inside the bg-background-alt section (#ede4d2,
-  // NOT the cream #f5f0e8 page default) — bg-accent/10 there computed 3.68:1,
+  // NOT the cream #fbf8f2 page default) — bg-accent/10 there computed 3.68:1,
   // AA fail for 12.5px text (worse than the 4.07:1 cream case). Same
   // usage-level fix already applied twice (MEH-2025/#2825, MEH-2032/#2909):
   // solid bg-surface-card gets text-accent to 5.19:1, independent of the page
@@ -366,13 +366,13 @@ export default function AboutProcessClient() {
           spaced Hebrew letters apart. */}
       <section data-testid="process-closing" className="bg-background py-16 md:py-24 scroll-mt-24" aria-label={t("closing.em_mark")}>
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <span className="block font-body-md font-semibold text-sm text-accent mb-5 ps-6 md:ps-8">
+          <span className="block font-body-md font-semibold text-sm text-accent mb-5">
             {t("closing.em_mark")}
           </span>
-          <blockquote className="border-s-2 border-accent ps-6 md:ps-8 me-auto max-w-[20ch] md:max-w-[22ch] font-headline-display font-bold text-primary-dark text-[clamp(28px,8vw,52px)] leading-[1.15]">
+          <blockquote className="me-auto max-w-[20ch] md:max-w-[22ch] font-headline-display font-bold text-primary-dark text-[clamp(28px,8vw,52px)] leading-[1.15]">
             {t("closing.quote")}
           </blockquote>
-          <div className="ps-6 md:ps-8 mt-5 font-body-md text-base text-fg-muted">
+          <div className="mt-5 font-body-md text-base text-fg-muted">
             {t("closing.attrib")}
           </div>
         </div>

@@ -31,7 +31,7 @@ import DateTile from "@/components/DateTile";
 import EntityCover from "@/components/EntityCover";
 import OffNotice from "@/components/ui/OffNotice";
 import EventEntryRow, { CATEGORY_ICON, PRICE_BASE } from "@/components/EventEntryRow";
-import { toEventEntry } from "@/lib/event-entry";
+import { FEW_SPOTS, toEventEntry } from "@/lib/event-entry";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
@@ -39,6 +39,9 @@ import { EVENT_CATEGORIES, OTHER_CATEGORY, eventCategoryLabel } from "@/lib/even
 import { downloadIcs } from "@/lib/event-ics";
 import Button from "@/components/ui/Button";
 import RegistrationCta from "@/components/RegistrationCta";
+import ItemPreviewBar from "@/components/ItemPreviewBar";
+import { useItemPreview } from "@/lib/item-preview"; // MEH-4316
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonEventDetail } from "@/components/Skeleton";
@@ -50,7 +53,9 @@ import PageTitle from "@/components/ui/PageTitle";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
+import { endsInCity } from "@/lib/address-line"; // MEH-4467
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { isDefaultLocale } from "@/i18n/languages";
 import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
@@ -73,8 +78,6 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  * refetch brings the fresh copy. Without it the page loads client-side as before.
  * @param {{ initialEvent?: object | null }} props
  */
-const FEW_SPOTS = 3;
-
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");
@@ -118,6 +121,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   };
 
   const ownerId = event?.producer_id;
+  const { preview, inert } = useItemPreview((user) => Boolean(ownerId) && user.producer_id === ownerId);
   const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
   useEffect(() => {
     if (!ownerId) return;
@@ -167,6 +171,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const hasCoords = event.lat != null && event.lng != null;
   // Waze / Google from the address when there is no map point (organizer
   // events have none) — MiniMap carries its own buttons when there is one.
+  // MEH-4467: «שוק האיכרים בחיפה» already says it; in English the city's name is the part she can read.
+  const placeSaysCity = cityLabel(event.city) === event.city && endsInCity(event.location, event.city); // guard-ok: asks if the page shows the town as stored or translated
   const nav = hasCoords ? null : addressNavLinks(event.location, event.city);
   // Upcoming events of the same owner, this one excluded. On a past event the
   // first of them is «the next one» (shown under the notice, not repeated).
@@ -180,7 +186,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
   const day = formatEventDate(event.event_date, locale, { day: "numeric" });
   // MEH-2989: the tile is 44px wide — an English month name needs the short form.
-  const month = formatEventDate(event.event_date, locale, { month: locale === "he" ? "long" : "short" });
+  const month = formatEventDate(event.event_date, locale, { month: isDefaultLocale(locale) ? "long" : "short" });
 
   // MEH-2768: the CTA follows the owner's «איך נרשמים?» choice. The old
   // «יצירת קשר עם בית העסק» fallback is gone — every event has a method now
@@ -213,6 +219,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const infoIcon = "shrink-0 w-9 h-9 rounded-md bg-green-50 text-primary grid place-items-center";
 
   return (
+    <PreviewModeProvider active={inert}>
+    {preview && <ItemPreviewBar kind="events" />}
     <div className="pb-12" data-testid="event-detail">
       {/* MEH-2548: cover — the event's photo; with none the page starts at
           its title. MEH-2989: the date tile
@@ -229,7 +237,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         testIdPrefix="event"
       />
 
-      <div className="max-w-[1100px] mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
+      <div className="max-w-7xl mx-auto px-4 pt-5 lg:pt-8 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:items-start">
         <div className="lg:col-start-1">
           <Breadcrumb
             items={[
@@ -289,7 +297,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   <span className={infoIcon}><MapPin size={18} aria-hidden="true" /></span>
                   <div className="min-w-0">
                     <p className="font-semibold text-text">{event.location || cityLabel(event.city)}</p>
-                    {event.location && event.city && <p className="text-sm text-fg-muted">{cityLabel(event.city)}</p>}
+                    {event.location && event.city && !placeSaysCity && <p className="text-sm text-fg-muted">{cityLabel(event.city)}</p>}
                   </div>
                 </div>
                 {nav && <AddressNavLinks links={nav} testId="event-nav-links" />}
@@ -320,6 +328,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               {cta}
               {/* MEH-2468 share + add-to-calendar; MEH-2548 as two equal
                   buttons with icons (Luma, Eventbrite). */}
+              {/* MEH-4316: no link out of a preview; a business not yet approved would share a 404. */}
+              {!preview && (
               <div className="flex flex-wrap gap-3" data-testid="event-actions">
                 <ShareButton
                   variant="outline"
@@ -341,6 +351,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   </Button>
                 )}
               </div>
+              )}
             </div>
           </div>
         </aside>
@@ -382,6 +393,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         </div>
       </div>
     </div>
+    </PreviewModeProvider>
   );
 }
 

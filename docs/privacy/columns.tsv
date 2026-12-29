@@ -220,6 +220,7 @@ delivery_areas.producer_id	business	where a business delivers
 delivery_areas.zone_name	business	where a business delivers
 delivery_areas.created_at	business	where a business delivers
 delivery_areas.updated_at	business	where a business delivers
+delivery_waitlist.buyer_locale	identity	the language of the site the request was left on (such as en), so that its emails come in it (MEH-4467)
 delivery_waitlist.city	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.city_key	identity	email and town of someone waiting for delivery to their town
 delivery_waitlist.created_at	identity	email and town of someone waiting for delivery to their town
@@ -621,6 +622,12 @@ producer_order_settings.slot_minutes	business	a business's order settings
 producer_order_settings.updated_at	business	a business's order settings
 producer_order_settings.time_mode	business	a business's order settings
 producer_order_settings.horizon_days	business	a business's order settings
+producer_order_settings.punch_card_needed	business	a business's order settings
+producer_order_settings.punch_card_off_spans	business	a business's order settings
+producer_order_settings.punch_card_past_rewards	business	a business's order settings
+producer_order_settings.punch_card_reward	business	a business's order settings
+producer_order_settings.punch_card_started_at	business	a business's order settings
+producer_order_settings.punch_card_stopped_at	business	a business's order settings
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours
@@ -717,7 +724,7 @@ producers.avg_rating	business	a business page
 producers.changes_requested_at	business	a business page
 producers.city	business	a business page
 producers.claim_link_sent_at	business	a business page
-producers.consent_screenshot_url	business	a business page
+producers.consent_screenshot_url	business	a business page (kept in our Cloudflare R2, MEH-4839)
 producers.contact_email	identity	email of the business's contact person
 producers.contact_name	identity	name of the business's contact person
 producers.coverage_cta_enabled	business	a business page
@@ -797,7 +804,7 @@ producers.owner_invite_expires_at	business	a business page
 producers.owner_invite_name	identity	name of the invited owner
 producers.owner_invite_sent_at	business	a business page
 producers.owner_invite_token_hash	business	a business page
-producers.owner_photo_url	business	a business page
+producers.owner_photo_url	business	a business page (kept in our Cloudflare R2, MEH-4839)
 producers.payment_info	business	a business page
 producers.phone	business	a business page
 producers.phone_verified	business	a business page
@@ -807,7 +814,7 @@ producers.price_range	business	a business page
 producers.primary_contact_method	business	a business page
 producers.producer_license_number	business	a business page
 producers.product_groups	business	a business page
-producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271)
+producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271) (kept in our Cloudflare R2, MEH-4839)
 producers.recommended_at	business	a business page
 producers.recommended_note	business	a business page
 producers.referral_source	business	a business page
@@ -868,6 +875,7 @@ product_order_items.product_id	orders	a line in an order
 product_order_items.qty	orders	a line in an order
 product_order_items.unit_price_agorot	orders	a line in an order
 product_order_items.unit_labour_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
+product_order_items.discount_agorot	business	what a business's quantity deal took off an order line
 product_order_items.unit_materials_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
 product_order_items.variant_id	orders	a line in an order
 product_order_items.variant_name	orders	a line in an order
@@ -884,6 +892,11 @@ product_order_notifications.outcome	orders	a notification about an order
 product_order_notifications.send_after	orders	a notification about an order
 product_order_notifications.sent_at	orders	a notification about an order
 product_order_notifications.updated_at	orders	a notification about an order
+product_order_no_show_tombstones.closed_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.created_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.id	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.phone_hash	orders	hashed phone and no-show dates, kept 90 days (retention section)
+product_order_no_show_tombstones.updated_at	orders	hashed phone and no-show dates, kept 90 days (retention section)
 product_order_phone_codes.attempts	orders	a code that verifies the phone given for an order
 product_order_phone_codes.code_hash	orders	a code that verifies the phone given for an order
 product_order_phone_codes.created_at	orders	a code that verifies the phone given for an order
@@ -906,7 +919,7 @@ product_orders.expires_at	orders	an order from a business
 product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
 product_orders.guests	orders	an order from a business
-product_orders.inspiration_image_url	orders	an order from a business
+product_orders.inspiration_image_url	orders	an order from a business (kept in our Cloudflare R2, MEH-4839)
 product_orders.is_custom	orders	an order from a business
 product_orders.pickup_location_id	orders	which pickup point an order is for
 product_orders.delivery_zone_name	orders	which delivery zone an order is for
@@ -915,6 +928,10 @@ product_orders.handed_at	orders	an order from a business
 product_orders.id	orders	an order from a business
 product_orders.idempotency_key	orders	an order from a business
 product_orders.note	orders	an order from a business
+product_orders.gift_recipient_name	orders	who an order sent as a gift is for (MEH-4876)
+product_orders.gift_recipient_phone	orders	the phone the business arranges the delivery of a gift on (MEH-4876); nothing is sent to it
+product_orders.gift_message	orders	the greeting a buyer wrote for a gift (MEH-4876)
+product_orders.runs_out	orders	what the buyer asked for if a product runs out (MEH-4875)
 product_orders.payment_status	orders	an order from a business
 product_orders.pickup_code	orders	an order from a business
 product_orders.producer_id	orders	an order from a business
@@ -951,6 +968,7 @@ product_option_links.group_id	business	which of a business's dishes use an add-o
 product_option_links.position	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.product_id	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.updated_at	business	which of a business's dishes use an add-on group (MEH-4572)
+product_variants.cost_agorot	business	a product a business lists; owner-only, never public
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists
@@ -960,8 +978,13 @@ product_variants.price_agorot	business	a product a business lists
 product_variants.product_id	business	a product a business lists
 products.allergens	business	a product a business lists
 products.available_weekdays	business	a product a business lists
+products.available_from	business	a product a business lists
+products.available_until	business	a product a business lists
 products.daily_limit	business	a product a business lists
 products.lead_days	business	a product a business lists
+products.min_order_qty	business	a product a business lists
+products.order_qty_step	business	a product a business lists
+products.pairs_with	business	a product a business lists
 products.ships	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
@@ -997,6 +1020,7 @@ products.source_image_url	business	a product a business lists
 products.source_producer_id	business	a product a business lists: the business on the site it comes from
 products.storage_info	business	a product a business lists
 registrations.attendance	registrations	a sign-up for an event or workshop
+registrations.buyer_locale	registrations	the language of the site the sign-up was sent from (such as en), so that its emails come in it (MEH-4467)
 registrations.cancel_token	registrations	a sign-up for an event or workshop
 registrations.cancelled_at	registrations	a sign-up for an event or workshop
 registrations.created_at	registrations	a sign-up for an event or workshop
@@ -1014,6 +1038,7 @@ registrations.session_time	registrations	a sign-up for an event or workshop
 registrations.status	registrations	a sign-up for an event or workshop
 registrations.waitlist_offered_at	registrations	a sign-up for an event or workshop
 registrations.updated_at	registrations	a sign-up for an event or workshop
+reports.category	ugc	what a reporter chose as the kind of problem with a business (MEH-1266)
 reports.created_at	ugc	a user's report about a business
 reports.event_id	ugc	a user's report about one event of a business (MEH-4182)
 reports.experience_id	ugc	a user's report about one experience of a business (MEH-4182)
@@ -1087,13 +1112,13 @@ retired_slugs.retired_at	business	an old address of a business page
 retired_slugs.slug	business	an old address of a business page
 retired_slugs.created_at	business	an old address of a business page
 retired_slugs.updated_at	business	an old address of a business page
-review_photos.created_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.position	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.review_id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.url	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
-review_photos.updated_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.created_at	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.id	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.position	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.review_id	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.url	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
+review_photos.updated_at	ugc	a customer's photo on a review of a business (re-encoded without metadata, kept in our Cloudflare R2)
 saved_items.created_at	cookies	an item a user saved
 saved_items.id	cookies	an item a user saved
 saved_items.item_id	cookies	an item a user saved
@@ -1103,6 +1128,7 @@ saved_items.updated_at	cookies	an item a user saved
 search_queries.id	cookies	a search typed on the site
 search_queries.query	cookies	a search typed on the site
 search_queries.results_count	cookies	a search typed on the site
+search_queries.city	cookies	the town chosen beside a search, with no person on the row
 search_queries.searched_at	cookies	a search typed on the site
 search_queries.created_at	cookies	a search typed on the site
 search_queries.updated_at	cookies	a search typed on the site
@@ -1135,6 +1161,7 @@ users.is_blocked	identity	a user account
 users.is_producer	identity	a user account
 users.is_test	identity	a user account
 users.last_active_at	technical	sign-in and security data of the account
+users.locale	identity	the language of the site she last used while signed in (such as en), so that emails that come later are in it; part of her account (MEH-4467)
 users.name	identity	a user account
 users.password_changed_at	technical	sign-in and security data of the account
 users.password_hash	technical	sign-in and security data of the account
@@ -1178,6 +1205,7 @@ product_order_repeats.delivery_zone_name	orders	which delivery zone each week's 
 product_order_repeats.id	orders	the weekly repeat of a buyer's order
 product_order_repeats.items	orders	what the buyer orders every week
 product_order_repeats.last_slot_start	orders	the latest week the repeat made or skipped
+product_order_repeats.runs_out	orders	the same choice, copied to each week's order (MEH-4875)
 product_order_repeats.note	orders	the buyer's note, copied to each week's order
 product_order_repeats.producer_id	orders	the business the buyer orders from every week
 product_order_repeats.skipped_in_row	orders	weeks in a row the repeat could not make an order
@@ -1203,6 +1231,7 @@ product_restock_requests.user_id	cookies	a signed-in user asked for one email wh
 product_restock_requests.updated_at	cookies	a signed-in user asked for one email when a sold-out product is back
 product_orders.repeat_id	orders	an order from a business
 product_orders.seen_at	orders	when the business first saw an order (MEH-4858); the buyer sees only that it was seen
+product_orders.removed_items	orders	what ran out and came off her order: product, size and quantity (MEH-4467)
 product_orders.owner_note	orders	the business's private note on an order (e.g. an allergy); never shown to the buyer
 producer_customer_notes.id	orders	the business's private note on one customer
 producer_customer_notes.producer_id	orders	the business that wrote the note
@@ -1225,6 +1254,7 @@ product_orders.arrival_asked_at	orders	an order from a business (when the day-be
 product_orders.arrival_cant_at	orders	an order from a business (when the buyer said she cannot come to the pickup)
 product_orders.buyer_answer	orders	an order from a business (what the buyer wrote about how it ended)
 product_orders.buyer_answer_at	orders	an order from a business (when the buyer wrote it)
+product_orders.thanked_at	orders	an order from a business (when the buyer sent it a private thank-you)
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
 producers.video_id	business	a business page video link and its review state (MEH-339)
@@ -1258,9 +1288,13 @@ oauth_grants.refreshed_at	technical	a business owner's connection of an AI app (
 product_orders.time_coordinated	orders	an order from a business
 product_orders.handover_start	orders	an order from a business
 product_orders.handover_end	orders	an order from a business
+product_orders.late_from_start	orders	an order from a business (its hour before the business said it runs late, MEH-4035)
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
 oauth_grants.updated_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+oauth_grants.customer_details_since	technical	when a business owner let one connected AI app see customer details (names, order notes, the customer list); empty = not allowed; deleted with the connection (refs MEH-2109)
+product_orders.buyer_locale	orders	the language of the site she ordered on (such as en), so that her order emails come in it; part of her order record (MEH-4467)
 product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
+product_orders.punch_gift_at	orders	an order from a business (when the punch card gift was handed over)
 product_orders.cancel_cutoff_hours	orders	until how many hours before the hand-over this order may be cancelled (MEH-4900)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
@@ -1301,6 +1335,14 @@ products.owner_edited_fields	business	a product a business lists: where it was s
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
 products.created_at	business	a product a business lists
 products.updated_at	business	a product a business lists
+products.price_changed_at	business	a product a business lists
+products.sale_ends_at	business	a product a business lists
+products.sale_percent	business	a product a business lists
+products.sale_price_agorot	business	a product a business lists
+products.sale_started_at	business	a product a business lists
+products.multi_buy_qty	business	a product a business lists
+products.multi_buy_price_agorot	business	a product a business lists
+products.qty_discounts	business	a product a business lists
 product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)
 product_variants.created_at	business	a product a business lists
 product_variants.updated_at	business	a product a business lists
