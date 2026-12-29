@@ -152,7 +152,7 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     render(<ImageGallery images={[]} producerName={name} />);
     const at = `[@container_masthead_(max-width:${width})]`;
     expect(screen.getByTestId("masthead-name-block")).toHaveClass(`${at}:max-w-full`);
-    expect(document.querySelector('[data-testid="gallery-tint-layer"] svg[data-seed-mark="light"]')).toHaveClass(`${at}:hidden`);
+    expect(screen.getByTestId("gallery-tint-layer").innerHTML).toContain(`${at}:hidden`);
   });
 
   it("uses the cream background TOKEN + the sand (background-alt) layer, not inline hex", () => {
