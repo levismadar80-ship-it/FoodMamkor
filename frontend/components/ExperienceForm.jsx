@@ -43,7 +43,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
-import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
+import { Warning, Lightbulb, X, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
@@ -712,7 +712,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 data-testid="experience-image-remove"
                 className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
               >
-                <XCircle size={14} weight="bold" aria-hidden="true" />
+                <X size={14} weight="bold" aria-hidden="true" />
                 {t("field_image_remove")}
               </Pressable>
             </div>

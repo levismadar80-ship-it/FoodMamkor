@@ -116,7 +116,8 @@ export default function ProducerDashboardToolsPage() {
   // through and reads as "loading" (MEH-956 precedent, dashboard/page.js).
   if (loadError) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16">
+      <div className="max-w-5xl mx-auto px-4 py-12">
+        <PageTitle kind="tool" className="mb-6">{t("nav.tools")}</PageTitle>
         <Card padding="xl"
           data-testid="tools-load-error"
           className="text-center"

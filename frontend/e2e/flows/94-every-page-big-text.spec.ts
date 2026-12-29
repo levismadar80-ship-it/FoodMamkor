@@ -16,6 +16,7 @@ import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 import { readList } from "./_list-read";
 import { expectLooks } from "./_page-looks";
 import { unevenFields } from "./_uneven-fields";
+import { iconAlone } from "./_icon-alone";
 
 /**
  * Spec:  94-every-page-big-text (MEH-4467)
@@ -164,6 +165,16 @@ test.describe("control: the reader sees what does not fit", () => {
     await page.setContent(html(`<p style="width:200px">בלחיצה מאשרים את <a href="#">תנאי השימוש באתר</a> ואת <a href="#">מדיניות הפרטיות המלאה</a></p>`));
     await scaleText(page, "200%");
     expect((await readTextScale(page)).overlapping).toEqual([]);
+  });
+
+  test("an icon left alone above its sentence is found; one beside it is not", async ({ page }) => {
+    const line = (width: number, wrap: string) => page.setContent(html(`<p style="display:flex;flex-wrap:${wrap};width:${width}px"><svg width="16" height="16"></svg><span>עוד חסרים פרטים לפני השליחה לבדיקה</span></p>`));
+    await line(120, "wrap");
+    expect((await page.evaluate(iconAlone)).alone, "the sentence dropped under it").toHaveLength(1);
+    await line(400, "wrap");
+    expect(await page.evaluate(iconAlone)).toEqual({ measured: 1, alone: [] });
+    await line(120, "nowrap");
+    expect((await page.evaluate(iconAlone)).alone, "a row that may not wrap").toHaveLength(0);
   });
 
   test("two boxes of one row at different heights or of different sizes are found; an even row is not", async ({ page }) => {

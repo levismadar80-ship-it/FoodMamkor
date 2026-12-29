@@ -25,6 +25,7 @@ import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { CUT_ON_PURPOSE, cutLabels } from "./_cut-labels";
 import { blockCounts, repeats, textStill } from "./_repeated-copy";
 import { unevenFields } from "./_uneven-fields";
+import { iconAlone } from "./_icon-alone";
 
 export const PHONE_WIDTHS = [375, 360, 320];
 const TABLET = { width: 768, height: 1024 };
@@ -43,6 +44,8 @@ export type Looks = {
   "repeated-copy": string[];
   /** Two boxes of one row that do not start on one line, or are not one size. */
   "uneven-fields": string[];
+  /** An icon left on a line of its own, above its sentence. */
+  "icon-alone": string[];
 };
 
 /** The new width is laid out and painted. */
@@ -103,6 +106,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
   const small = await layout(page, "mobile", 3);
   const spaces = (await headingSpaceChecks(page)).out.map((f) => f.detail);
   const uneven = (await page.evaluate(unevenFields)).uneven;
+  const { alone } = await page.evaluate(iconAlone);
   const labels = await cutAt(page, PHONE_WIDTHS);
   await resize(page, TABLET);
   const wide = await sidewaysOverflow(page, "tablet");
@@ -123,6 +127,7 @@ export async function pageLooks(page: Page): Promise<Looks> {
     "tablet-overflow": wide,
     "dark-contrast": [...desk.faint.map((f) => `1280px: ${f}`), ...phone.faint.map((f) => `${before.width}px: ${f}`)],
     "repeated-copy": [...said, ...saidWide.map((s) => `${COMPUTER.width}px: ${s}`)],
+    "icon-alone": alone,
     "uneven-fields": [...uneven, ...unevenWide.map((s) => `${COMPUTER.width}px: ${s}`)],
   };
 }
