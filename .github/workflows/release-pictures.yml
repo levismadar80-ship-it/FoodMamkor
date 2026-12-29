@@ -7,8 +7,9 @@
 # The release thread opens the pictures and shows them to Sapir
 # (docs/RELEASE_CHECKLIST.md part ב׳). All logic: scripts/release/home_pictures.mjs.
 # It is not a gate: red means there are no pictures, not that the page is bad.
-# A push can start it before staging has finished deploying; the comment says
-# when the pictures were taken, and «Re-run jobs» takes them again.
+# It waits for the build of the PR's head, then reads from each page in a
+# picture which commit it runs. If one is not the commit it should be, the
+# comment says the pictures are not proof; «Re-run jobs» takes them again.
 name: Home page before a release
 
 on:
@@ -30,9 +31,10 @@ jobs:
     # The secret is not given to a PR from a fork.
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
+      statuses: read
       pull-requests: write
     env:
       OUT_DIR: ${{ github.workspace }}/release-pictures
@@ -53,7 +55,13 @@ jobs:
       - name: Take the pictures
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: node scripts/release/home_pictures.mjs --out "$OUT_DIR"
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          head_of() { gh api "repos/${GITHUB_REPOSITORY}/commits/$1" --jq .sha; }
+          node scripts/release/home_pictures.mjs --out "$OUT_DIR" --repo "$GITHUB_REPOSITORY" \
+            --live-head "$(head_of main)" --next-head "${PR_HEAD:-$(head_of staging)}"
       - name: Upload the pictures
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

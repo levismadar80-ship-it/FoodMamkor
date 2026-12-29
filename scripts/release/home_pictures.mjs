@@ -8,21 +8,28 @@
  *           page (Sapir 29/12: a cream strip between the green bands).
  * Usage:    node scripts/release/home_pictures.mjs --out DIR
  *             [--live URL] [--next URL] [--page /]
- *           Staging needs VERCEL_AUTOMATION_BYPASS_SECRET.
+ *             [--repo OWNER/NAME --live-head SHA --next-head SHA]
+ *           Staging needs VERCEL_AUTOMATION_BYPASS_SECRET. With the heads it
+ *           waits for the next version's build and checks that each picture
+ *           shows the commit it should (GH_TOKEN); without them the summary
+ *           says the versions were not checked.
  * Output:   DIR/home-phone.png, DIR/home-computer.png, and DIR/summary.md:
- *           what screenChecks measures on the new page and not on the live one.
+ *           the commits in the pictures, and what screenChecks measures on
+ *           the new page and not on the live one, or clearly different there.
  * Exit:     0 pictures were made (findings are for reading), 1 one of the pages
  *           did not open or did not finish loading, 2 wrong arguments.
  * Does NOT: judge how the page looks (the thread that runs the release opens
  *           the pictures, docs/RELEASE_CHECKLIST.md part ב׳), change anything,
  *           or visit any page but the home page: two visits to each site.
- * Related:  .github/workflows/release-pictures.yml, frontend/e2e/_screen-checks.mjs
+ * Related:  deployed_revision.mjs, .github/workflows/release-pictures.yml, frontend/e2e/_screen-checks.mjs
  * History:  MEH-2441 (Sapir 29/12, «מאשרת»).
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { githubReader, verifySide, waitForBuild } from "./deployed_revision.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WIDTHS = [
@@ -31,7 +38,7 @@ const WIDTHS = [
 ];
 
 export function parseArgs(argv) {
-  const a = { out: "", live: "https://mehamakor.co.il", next: "https://staging.mehamakor.co.il", page: "/" };
+  const a = { out: "", live: "https://mehamakor.co.il", next: "https://staging.mehamakor.co.il", page: "/", repo: "", "live-head": "", "next-head": "" };
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i].replace(/^--/, "");
     if (!argv[i].startsWith("--") || !(key in a) || !argv[i + 1]) throw new Error(`unknown or empty argument ${argv[i]}`);
@@ -41,19 +48,45 @@ export function parseArgs(argv) {
   return a;
 }
 
+/** Where on the page a finding is: it moves whenever anything above it does. */
+const PLACE = /\b(at|from) y=\d+/g;
+const NUMBER = /\d+(?:\.\d+)?/g;
 /** A finding without its numbers: 48px and 47px of the same strip are one finding. */
-const shape = (problem) => problem.replace(/\d+(\.\d+)?/g, "#");
+const shape = (problem) => problem.replace(NUMBER, "#");
+const sizes = (problem) => (problem.replace(PLACE, "").match(NUMBER) ?? []).map(Number);
+/** The same finding at the same size: each number within 4, or within a tenth of the live one. */
+const sameSize = (a, b) => {
+  const live = sizes(b);
+  return sizes(a).every((n, i) => Math.abs(n - live[i]) <= Math.max(4, live[i] * 0.1));
+};
 
-/** What the new page has and the live one has not. */
+/**
+ * What the new page has and the live one has not: a new finding, one more of
+ * the same, or the same one at another size, with the live text beside it.
+ */
 export function onlyNew(next, live) {
-  const known = new Set(live.map(shape));
-  return next.filter((p) => !known.has(shape(p)));
+  const left = [...live];
+  const take = (test) => {
+    const i = left.findIndex(test);
+    return i < 0 ? null : left.splice(i, 1)[0];
+  };
+  const rest = next.filter((p) => !take((l) => shape(l) === shape(p) && sameSize(p, l)));
+  return rest.map((p) => {
+    const was = take((l) => shape(l) === shape(p));
+    return was ? `${p} (באתר עכשיו: ${was})` : p;
+  });
 }
 
-export function summary(rows) {
-  return rows
-    .map(({ title, fresh }) => `**${title}:** ${fresh.length ? `\n${fresh.map((p) => `- ${p}`).join("\n")}` : "המדידה לא מצאה משהו חדש."}`)
-    .join("\n\n");
+/** @param {{ title: string, fresh: string[] }[]} rows @param {{ ok: boolean, line: string }[]} sides empty = not checked */
+export function summary(rows, sides) {
+  const confirmed = sides.length > 0 && sides.every((s) => s.ok);
+  const head = confirmed
+    ? "**הגרסאות בתמונות אומתו.**"
+    : "**התמונות לא מספיקות כהוכחה:** לא אומת שהן מראות את הגרסה הנכונה. מריצים שוב (Re-run jobs) אחרי שהגרסה עלתה.";
+  const findings = rows.map(
+    ({ title, fresh }) => `**${title}:** ${fresh.length ? `\n${fresh.map((p) => `- ${p}`).join("\n")}` : "המדידה לא מצאה משהו חדש."}`,
+  );
+  return [[head, ...sides.map((s) => `- ${s.line}`)].join("\n"), ...findings].join("\n\n");
 }
 
 /** Scroll to the end and back, so everything that loads on the way is there. */
@@ -83,7 +116,12 @@ async function shoot(browser, base, path, width, file, checks) {
     await loadWholePage(page);
     if (!(await checks.waitForLoadedState(page))) throw new Error(`${base}${path}: a loading message stayed on the page`);
     await page.screenshot({ path: file, fullPage: true });
-    return (await checks.screenChecks(page, width.name)).problems;
+    // The deployment of the page in the picture itself, not of a later request.
+    const deployment = await page.evaluate(() => document.querySelector("[data-dpl-id]")?.getAttribute("data-dpl-id") ?? null);
+    const backend = await page.evaluate(() =>
+      fetch("/api/health", { cache: "no-store" }).then((r) => r.json()).then((d) => d.version?.git_sha ?? null).catch(() => null),
+    );
+    return { deployment, backend, problems: (await checks.screenChecks(page, width.name)).problems };
   } finally {
     await context.close();
   }
@@ -118,18 +156,33 @@ async function main() {
   const { chromium } = createRequire(join(ROOT, "frontend/package.json"))("playwright");
   const { launchChromium } = await import(pathToFileURL(join(ROOT, "scripts/qa/screens.mjs")).href);
   const checks = await import(pathToFileURL(join(ROOT, "frontend/e2e/_screen-checks.mjs")).href);
+  const checked = Boolean(a.repo && a["live-head"] && a["next-head"]);
+  const ask = githubReader(a.repo, process.env.GH_TOKEN);
+  if (checked && !(await waitForBuild(ask, a["next-head"]))) console.log("home_pictures: the next version's build did not finish in time");
   const browser = await launchChromium(chromium);
   try {
     const rows = [];
+    const shots = { live: [], next: [] };
     for (const width of WIDTHS) {
       const file = (which) => join(a.out, `${which}-${width.name}.png`);
       const live = await shoot(browser, a.live, a.page, width, file("live"), checks);
       const next = await shoot(browser, a.next, a.page, width, file("next"), checks);
       await sideBySide(browser, width, file("live"), file("next"), join(a.out, `home-${width.name}.png`));
-      rows.push({ title: width.title, fresh: onlyNew(next, live) });
+      rows.push({ title: width.title, fresh: onlyNew(next.problems, live.problems) });
+      shots.live.push(live);
+      shots.next.push(next);
     }
-    writeFileSync(join(a.out, "summary.md"), `${summary(rows)}\n`);
-    console.log(summary(rows));
+    const side = (which, title) =>
+      verifySide(ask, {
+        title,
+        head: a[`${which}-head`],
+        deployments: shots[which].map((s) => s.deployment),
+        backends: shots[which].map((s) => s.backend),
+      });
+    const sides = checked ? [await side("live", "באתר עכשיו"), await side("next", "עומד לעלות")] : [];
+    const text = summary(rows, sides);
+    writeFileSync(join(a.out, "summary.md"), `${text}\n`);
+    console.log(text);
   } finally {
     await browser.close();
   }
