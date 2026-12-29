@@ -63,18 +63,32 @@ async function finger(css) {
   const web = await call("GET", `${S}/context`).catch(() => null);
   if (!web) return tap(css); // chromedriver on a computer
   const spot = await js(`const r = arguments[0].getBoundingClientRect(), v = visualViewport;
-    return { x: (r.x + r.width / 2 - v.offsetLeft) / v.width, y: r.y + r.height / 2 - v.offsetTop, w: v.width }`, { [ELEMENT]: id });
+    return { words: arguments[0].innerText.trim(), x: (r.x + r.width / 2 - v.offsetLeft) * devicePixelRatio * v.scale, y: (r.y + r.height / 2 - v.offsetTop) * devicePixelRatio * v.scale }`, { [ELEMENT]: id });
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   try {
-    const view = await call("POST", `${S}/element`, { using: "xpath", value: "(//android.webkit.WebView | //XCUIElementTypeWebView)[1]" });
-    const box = await call("GET", `${S}/element/${view[ELEMENT]}/rect`);
-    const at = { x: Math.round(box.x + spot.x * box.width), y: Math.round(box.y + spot.y * (box.width / spot.w)) };
-    console.log(`touch ${css} at ${at.x},${at.y} in ${JSON.stringify(box)}`);
-    await call("POST", `${S}/actions`, { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [
-      { type: "pointerMove", duration: 0, x: at.x, y: at.y }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 70 }, { type: "pointerUp", button: 0 }] }] });
+    if (JSON.parse(CAPS).platformName === "iOS") {
+      const button = await call("POST", `${S}/element`, { using: "xpath", value: `//XCUIElementTypeButton[contains(@label,'${spot.words}')]` });
+      await call("POST", `${S}/element/${button[ELEMENT]}/click`, {});
+      return console.log(`touched «${spot.words}»`);
+    }
+    // The page starts where the address bar ends.
+    const bar = await call("POST", `${S}/element`, { using: "xpath", value: "//*[@resource-id='com.android.chrome:id/toolbar_container' or @resource-id='com.android.chrome:id/toolbar']" })
+      .catch(async (e) => {
+        const source = await call("GET", `${S}/source`);
+        console.log("parts:", [...new Set([...source.matchAll(/(?:resource-id|class)="([^"]+)"/g)].map((m) => m[1]))].join(" ").slice(0, 1500));
+        throw e;
+      });
+    const box = await call("GET", `${S}/element/${bar[ELEMENT]}/rect`);
+    await touchAt(spot.x, box.y + box.height + spot.y);
   } finally {
     await call("POST", `${S}/context`, { name: web });
   }
+}
+/** One finger, down and up, in the phone's own coordinates. */
+async function touchAt(x, y) {
+  console.log(`touch at ${Math.round(x)},${Math.round(y)}`);
+  await call("POST", `${S}/actions`, { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [
+    { type: "pointerMove", duration: 0, x: Math.round(x), y: Math.round(y) }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 70 }, { type: "pointerUp", button: 0 }] }] });
 }
 async function type(css, text) {
   const id = await seen(css);
@@ -110,16 +124,30 @@ async function trustOwnCertificate() {
   const web = await call("GET", `${S}/context`);
   await call("POST", `${S}/context`, { name: "NATIVE_APP" });
   // Safari takes a real touch only: the page's own link, then a window that asks once more.
-  for (const name of ["Show Details", "visit this website", "Visit Website"]) {
-    const found = await call("POST", `${S}/elements`, { using: "xpath", value: `//*[@label='${name}' or @name='${name}']` }).catch(() => []);
-    const said = found.length ? await call("POST", `${S}/element/${found.at(-1)[ELEMENT]}/click`, {}).then(() => "touched", (e) => e.message) : "not there";
-    console.log(`certificate «${name}»: ${found.length}, ${said}`);
-    await pause(2_000);
+  const find = (name) => call("POST", `${S}/elements`, { using: "xpath", value: `//*[@label='${name}' or @name='${name}']` }).catch(() => []);
+  const [details] = await find("Show Details");
+  if (details) await call("POST", `${S}/element/${details[ELEMENT]}/click`, {}).catch((e) => console.log("details:", e.message));
+  await pause(1_500);
+  const [link] = await find("visit this website");
+  if (link) {
+    // The link runs over two lines, and the middle of its box is on neither word.
+    const r = await call("GET", `${S}/element/${link[ELEMENT]}/rect`);
+    console.log("link:", JSON.stringify(r));
+    for (const [x, y] of [[r.x + r.width - 12, r.y + 9], [r.x + 12, r.y + r.height - 9]]) {
+      await touchAt(x, y);
+      await pause(2_000);
+      const [visit] = await find("Visit Website");
+      if (!visit) continue;
+      await call("POST", `${S}/element/${visit[ELEMENT]}/click`, {}).catch((e) => console.log("visit:", e.message));
+      break;
+    }
   }
+  await pause(3_000);
   const source = await call("GET", `${S}/source`).catch(() => "");
   console.log("on screen:", [...new Set([...source.matchAll(/ label="([^"]{2,80})"/g)].map((m) => m[1]))].join(" | ").slice(0, 900));
   await call("POST", `${S}/context`, { name: web });
   await pause(3_000);
+  await call("GET", `${S}/screenshot`).then((p) => fs.writeFileSync(`${OUT}/00-after-the-link.png`, Buffer.from(p, "base64")));
   await go("/order-journey-demo").catch(() => {});
   await look("after-the-certificate");
   await seen("[data-testid]");
