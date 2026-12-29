@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models.models import Producer, Product
 from app.models.product_orders import ProducerOrderSettings
+from app.services.product_order_delivery import minimum_detail
 from app.services.product_order_slots import (
     DAY_SPAN_ENDS,
     DAY_SPAN_STARTS,
@@ -120,6 +121,27 @@ def fee(row: Any, subtotal_agorot: int) -> int:
     if free_above is not None and subtotal_agorot >= int(free_above):
         return 0
     return int(row.shipping_fee_agorot)
+
+
+def refuse_below_minimum(producer: Producer, subtotal_agorot: int) -> None:
+    """409 under the delivery minimum the business page states.
+
+    # MEH-4467: a parcel is how «משלוח לכל הארץ» reaches the buyer, and the
+    # page says «מינימום הזמנה» beside it. The minimum held a delivery with
+    # hours only, so a parcel of any sum was taken. A business whose page has
+    # no nationwide delivery states a minimum for its own round, not for a
+    # parcel."""
+    minimum = producer.delivery_min_order
+    if (
+        minimum is not None
+        and producer.offers_delivery
+        and producer.delivery_nationwide
+        and subtotal_agorot < int(minimum) * _AGOROT
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=minimum_detail(int(minimum), subtotal_agorot),
+        )
 
 
 def free_shipping_from_agorot(row: Any) -> int | None:

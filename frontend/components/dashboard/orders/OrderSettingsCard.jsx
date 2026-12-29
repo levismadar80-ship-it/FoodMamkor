@@ -139,6 +139,13 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const costLink = (/** @type {string} */ href) => function CostLink(/** @type {any} */ chunks) {
     return <Link href={href} className="text-primary underline underline-offset-4">{chunks}</Link>;
   };
+  // MEH-4467: the stored notice stops at a week; a page that states more is
+  // what customers are held to, so the choice says the same number.
+  const tProducts = useTranslations("dashboard.producer.orders.products");
+  const leadLabel = (/** @type {number} */ hours) =>
+    hours === SHARED.order_max_lead_hours && page?.leadDays * 24 > hours
+      ? tProducts("lead_option", { n: page.leadDays })
+      : t("lead_hours", { hours });
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
   const opened = useSeen(settings); // MEH-3625: two windows on the same settings
@@ -218,7 +225,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <SettingsGroup title={t("group_ordering")}>
         <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
           <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
-            optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
+            optionLabel={leadLabel} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
         </Helped>
         {/* MEH-4389: a custom request, answered with a price. In view: a business
             that takes event orders looks for it here, not under «מתקדמות». */}

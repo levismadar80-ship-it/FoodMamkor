@@ -9364,7 +9364,7 @@
         "heading": "Delivery & pickup",
         "order_lead_label": "How far ahead do customers need to order?",
         "order_lead_none": "Not stated",
-        "order_lead_hint": "Shown at the top of your shop. In orders on Mehamakor customers can't pick an earlier time. Picked more than a week? On Mehamakor the limit is a week.",
+        "order_lead_hint": "Shown at the top of your shop. In orders on Mehamakor customers can't pick an earlier time.",
         "scope_helper": "The details here appear in your shop. You set your own address under Locations.",
         "map_preview_label": "Your map card will show:",
         "map_preview_arranged_hint": "To show \"Delivery\", \"Pickup\" or \"Shop\" instead, add delivery areas, a pickup point or opening hours.",

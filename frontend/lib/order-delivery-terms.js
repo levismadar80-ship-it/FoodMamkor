@@ -26,13 +26,14 @@ const TRANSIT_MAX = SHARED.shipping_transit_days_max;
 /** @param {any} value @returns {number | null} */
 const amount = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
-/** The page's delivery minimums the order minimum is read with (shekels).
+/** What the page states beside the order settings: its delivery minimums
+ * (shekels) and the days ahead it asks for.
  * @param {any} me  GET /producers/me, or null when the read failed */
 export function pageDelivery(me) {
   if (!me) return null;
   const areas = (me.delivery_areas || []).map((/** @type {any} */ a) => amount(a?.min_order));
   const minimums = me.offers_delivery ? [amount(me.delivery_min_order), ...areas].filter((m) => m !== null && m > 0) : [];
-  return { minimums: [...new Set(minimums)] };
+  return { minimums: [...new Set(minimums)], leadDays: amount(me.order_lead_days) };
 }
 
 /**
