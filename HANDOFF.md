@@ -4,6 +4,13 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-27 — נתוני הבדיקה ב-staging (PR #7985, #8010, #8062, #8077)
+
+**שורה אחת:** ‏ב-staging יש עסק דוגמה לכל סוג, ובאיפוס השבועי נוסף העתק של בתי העסק שפורסמו באתר החי.
+
+**מה צריך לדעת לפני עבודה:** ‏האיפוס (שבת 23:00 UTC) מוחק כל עסק שנוצר ידנית ב-staging. לבדיקת הזמנה משתמשים ב-`/maafiyat-kikar-veshibolet`. האיפוס רץ בתוך השרת, ולכן רק כש-staging ער. שדה חדש בדף הציבורי מפיל את `tests/test_meh4878_live_copies.py` עד שמחליטים אם להעתיק אותו (`backend/scripts/_live_copy_fields.py`).
+
+**הצעד הבא:** ‏ספיר מקימה ב-Railway שירות נפרד לאיפוס. אחרי ריצה אחת טובה שלו מסירים את `staging_reset_job`.
 ## 2026-12-29 — גרסה 1.5.53 באתר החי, והרכבת הבאה (#8307, #8300)
 
 **שורה אחת:** ‏1.5.53 עלתה ב-29/12, ‏main ‏`1aa0ed29e`. ‏102 PRs מחכים יחד ב-#8300, שמחליף את #8232.
