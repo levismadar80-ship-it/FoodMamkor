@@ -63,7 +63,7 @@ describe("withRateLimitRetry (MEH-2895)", () => {
     expect(waits.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(60_000);
   });
 
-  it.each([200, 401, 422, 500, 502])(
+  it.each([200, 401, 422, 500, 502, 503])(
     "%i on the first attempt → returned at once, no wait, no second call",
     async (status) => {
       const attempt = sequence(res(status));
@@ -74,6 +74,25 @@ describe("withRateLimitRetry (MEH-2895)", () => {
       expect(waits).toEqual([]);
     },
   );
+
+  // MEH-4467: staging answered GET /producers and a login with this at
+  // 02:23:42Z on 29/12/2026, while several CI runs held every place it has.
+  it("503 with Retry-After (a full server) → waits what it says, then tries again", async () => {
+    const attempt = sequence(res(503, { "retry-after": "2" }), res(200));
+    const { waits, sleep } = noSleep();
+    const { response, attempts } = await withRateLimitRetry(attempt, { sleep, now: () => NOW });
+    expect(response.status()).toBe(200);
+    expect(attempts).toBe(2);
+    expect(waits).toEqual([2_000]);
+  });
+
+  it("503 with Retry-After on every attempt → the 503 comes back", async () => {
+    const attempt = sequence(...Array.from({ length: MAX_ATTEMPTS }, () => res(503, { "retry-after": "2" })));
+    const { sleep } = noSleep();
+    const { response, attempts } = await withRateLimitRetry(attempt, { sleep, now: () => NOW });
+    expect(response.status()).toBe(503);
+    expect(attempts).toBe(MAX_ATTEMPTS);
+  });
 
   it("429 then 401 → the 401 comes back (a wrong password is not retried)", async () => {
     const attempt = sequence(res(429), res(401), res(200));
@@ -96,8 +115,8 @@ describe("withRateLimitRetry (MEH-2895)", () => {
     const seen = [];
     await withRateLimitRetry(attempt, { sleep, now: () => NOW, onRetry: (i) => seen.push(i) });
     expect(seen).toEqual([
-      { attempt: 1, waitMs: FALLBACK_WAIT_MS },
-      { attempt: 2, waitMs: FALLBACK_WAIT_MS },
+      { attempt: 1, waitMs: FALLBACK_WAIT_MS, status: 429 },
+      { attempt: 2, waitMs: FALLBACK_WAIT_MS, status: 429 },
     ]);
   });
 });
