@@ -11898,12 +11898,13 @@
     "button": "Filters",
     "sheet": {
       "title": "Filters",
+      "title_with_sort": "Filters & sort",
       "close_aria": "Close filters",
       "group_diet": "Diet",
       "group_cuisine": "Cuisine style",
       "info_aria": "About {label}",
       "diet_scope": "Businesses that have such products in their catalog",
-      "group_quality": "Source & quality",
+      "group_quality": "Price & quality",
       "group_when": "When?",
       "group_service": "Ordering and pickup",
       "apply": "{count, plural, one {Show # business} other {Show # businesses}}",
@@ -11914,7 +11915,10 @@
       "apply_bags": "{count, plural, one {Show 1 bag} other {Show # bags}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses",
-      "group_supervisor": "Who supervises"
+      "group_supervisor": "Supervised by a badatz or a rabbi",
+      "group_kashrut": "Kashrut",
+      "group_allergens": "Allergens",
+      "allergen_note": "At least one product without the allergen, not necessarily all of them. Based on what the business says, so check with them."
     }
   },
   "whats_this": {
@@ -13082,6 +13086,38 @@
     "no_added_sugar": {
       "label": "No added sugar",
       "subtext": "Businesses with no-added-sugar products in their catalog"
+    },
+    "well_rated": {
+      "label": "Rated 4 and up",
+      "subtext": "Average of at least 3 reviews"
+    },
+    "price_30": {
+      "label": "A product up to ₪30",
+      "subtext": "By the price per item or per kilo"
+    },
+    "price_50": {
+      "label": "A product up to ₪50"
+    },
+    "no_peanuts": {
+      "label": "No peanuts"
+    },
+    "no_tree_nuts": {
+      "label": "No nuts"
+    },
+    "no_sesame": {
+      "label": "No sesame"
+    },
+    "no_eggs": {
+      "label": "No eggs"
+    },
+    "no_milk": {
+      "label": "No milk"
+    },
+    "no_soy": {
+      "label": "No soy"
+    },
+    "no_fish": {
+      "label": "No fish"
     }
   },
   "map_category_chips": {

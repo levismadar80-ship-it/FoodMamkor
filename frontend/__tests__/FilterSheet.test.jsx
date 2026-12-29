@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import { Activity, StrictMode } from "react";
 import FilterSheet from "@/components/FilterSheet";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
-import { FILTER_AXES } from "@/lib/filter-taxonomy";
 
 // MEH-1075 / MEH-1423 / MEH-1478 / MEH-1507 / MEH-2169: FilterSheet — the grouped
 // filter surface mounted by /map and /producers.
@@ -69,15 +68,129 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("folds «מי משגיח» to one row, open when one of its choices is on, and keeps it open when that choice goes off (MEH-4467)", () => {
-    const { unmount } = renderSheet();
-    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(false);
-    expect(screen.queryByTestId("filter-fold-diet")).toBeNull();
+  // Sapir 28/12: the long lists that matter to a few stand closed behind their
+  // heading. 0 on × many on, closed × open, and one that came with a link.
+  describe("the closed topics (MEH-4467)", () => {
+    const fold = () => screen.getByTestId("filter-fold-supervisor");
+    const landa = () => screen.getByTestId("chip-supervisor_landa");
+
+    it("closed with nothing on; a tap opens every choice, and the line waits behind its ⓘ", () => {
+      renderSheet();
+      expect(fold()).toHaveAttribute("aria-expanded", "false");
+      expect(fold()).toHaveTextContent(/^filters\.sheet\.group_supervisor$/);
+      expect(landa()).not.toBeVisible();
+      expect(screen.queryByTestId("filter-supervisor-note-info")).toBeNull();
+      fireEvent.click(fold());
+      expect(fold()).toHaveAttribute("aria-expanded", "true");
+      const all = TOGGLE_CHIPS.filter((c) => c.group === "supervisor").length;
+      expect(within(screen.getByTestId("filter-group-supervisor")).getAllByRole("switch")).toHaveLength(all);
+      const note = screen.getByTestId("filter-supervisor-note");
+      expect(landa().getAttribute("aria-describedby").split(" ")).toContain("filter-supervisor-note");
+      expect(note).not.toBeVisible();
+      fireEvent.click(screen.getByTestId("filter-supervisor-note-info"));
+      expect(note).toBeVisible();
+      fireEvent.click(fold());
+      expect(landa()).not.toBeVisible();
+      expect(note).not.toBeVisible();
+    });
+
+    it("a choice that is on opens it, with the line; closed by hand, the heading says how many are on", () => {
+      renderSheet({ chipState: { ...ALL_OFF, supervisor_landa: true, supervisor_tzohar: true } });
+      expect(landa()).toBeVisible();
+      expect(screen.getByTestId("filter-supervisor-note")).toBeVisible();
+      fireEvent.click(fold());
+      expect(landa()).not.toBeVisible();
+      expect(screen.getByTestId("filter-supervisor-note")).not.toBeVisible();
+      expect(fold()).toHaveTextContent(/\(2\)$/);
+    });
+
+    it("the last choice turned off leaves it open, so the row the focus is on stays", () => {
+      const { props, rerender } = renderSheet({ chipState: { ...ALL_OFF, supervisor_landa: true } });
+      fireEvent.click(landa());
+      rerender(<FilterSheet {...props} chipState={ALL_OFF} />);
+      expect(landa()).toBeVisible();
+      expect(landa()).toHaveAttribute("aria-checked", "false");
+    });
+  });
+
+  // MEH-4467: the list rows do not say which allergens or prices a business
+  // has, so these choices are offered by the server's numbers alone.
+  it("with the page's sort inside, the phone title names it; without one it stays the filters' own", () => {
+    const { unmount } = renderSheet({ leading: <div>sort</div> });
+    expect(screen.getByText("filters.sheet.title_with_sort")).toHaveClass("lg:hidden");
+    expect(screen.getByText("filters.sheet.title")).toHaveClass("hidden", "lg:inline");
     unmount();
-    const { props, rerender } = renderSheet({ chipState: { supervisor_landa: true } });
-    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
-    rerender(<FilterSheet {...props} chipState={{}} />);
-    expect(screen.getByTestId("filter-fold-supervisor").open).toBe(true);
+    renderSheet();
+    expect(screen.queryByText("filters.sheet.title_with_sort")).toBeNull();
+  });
+
+  describe("choices only the server's numbers bring in", () => {
+    const counts = { "allergen_free:sesame": 3, "allergen_free:milk": 0, "price_up_to:30": 9 };
+
+    it("no numbers: neither the allergens nor a price is there", () => {
+      renderSheet();
+      expect(screen.queryByText("filters.sheet.group_allergens")).toBeNull();
+      expect(screen.queryByTestId("chip-price_30")).toBeNull();
+    });
+
+    it("only a choice that leaves a business is offered; the allergens open with the line that says to check", () => {
+      renderSheet({ optionCounts: counts });
+      fireEvent.click(screen.getByTestId("filter-fold-quality"));
+      expect(screen.getByRole("switch", { name: "מוצר עד 30 ₪" })).toBeVisible();
+      expect(screen.queryByTestId("chip-price_50")).toBeNull();
+      expect(screen.queryByTestId("chip-no_milk")).toBeNull();
+      expect(screen.getByTestId("allergen-note")).not.toBeVisible();
+      fireEvent.click(screen.getByTestId("filter-fold-allergens"));
+      expect(screen.getByRole("switch", { name: "ללא שומשום" })).toBeVisible();
+      expect(screen.getByTestId("allergen-note")).toBeVisible();
+      expect(screen.getByTestId("chip-no_sesame").getAttribute("aria-describedby").split(" ")).toContain("filter-allergens-note");
+    });
+
+    it("once offered, they stay when the numbers go, and so does one just switched off", () => {
+      const { props, rerender } = renderSheet({ optionCounts: counts });
+      rerender(<FilterSheet {...props} optionCounts={null} />);
+      expect(screen.getByTestId("chip-price_30")).toBeInTheDocument();
+      expect(screen.queryByTestId("chip-price_50")).toBeNull();
+      rerender(<FilterSheet {...props} optionCounts={null} chipState={{ ...ALL_OFF, price_50: true }} />);
+      rerender(<FilterSheet {...props} optionCounts={null} chipState={ALL_OFF} />);
+      expect(screen.getByTestId("chip-price_50")).toBeInTheDocument();
+    });
+
+    it("numbers that come after the panel gave up waiting bring nothing in until it opens again", () => {
+      vi.useFakeTimers();
+      try {
+        const { props, rerender } = renderSheet({ optionCounts: null, optionCountsSettled: false });
+        act(() => vi.advanceTimersByTime(10_000));
+        rerender(<FilterSheet {...props} optionCounts={counts} optionCountsSettled />);
+        expect(screen.queryByTestId("chip-price_30")).toBeNull();
+        rerender(<FilterSheet {...props} optionCounts={counts} optionCountsSettled open={false} />);
+        rerender(<FilterSheet {...props} optionCounts={counts} optionCountsSettled />);
+        expect(screen.getByTestId("chip-price_30")).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("one that came on with a link stays without numbers, so it can be switched off", () => {
+      renderSheet({ chipState: { ...ALL_OFF, no_milk: true } });
+      expect(screen.getByRole("switch", { name: "ללא חלב" })).toHaveAttribute("aria-checked", "true");
+    });
+  });
+
+  it("what rules a business out stands open; what only narrows waits closed", () => {
+    renderSheet({ optionCounts: null });
+    for (const key of ["has_delivery", "kosher", "vegan"]) expect(screen.getByTestId(`chip-${key}`), key).toBeVisible();
+    for (const [group, key] of [["cuisine", "cuisine_italian"], ["quality", "verified"]]) {
+      expect(screen.getByTestId(`chip-${key}`), key).not.toBeVisible();
+      fireEvent.click(screen.getByTestId(`filter-fold-${group}`));
+      expect(screen.getByTestId(`chip-${key}`), key).toBeVisible();
+    }
+  });
+
+  it("no supervising body: no heading and no line", () => {
+    renderSheet({ chips: TOGGLE_CHIPS.filter((c) => c.group !== "supervisor") });
+    expect(screen.queryByText("filters.sheet.group_supervisor")).toBeNull();
+    expect(screen.queryByTestId("filter-supervisor-note")).toBeNull();
   });
 
   it("renders title, the 3 group headers, and every toggle as role=switch when open", () => {
@@ -97,10 +210,11 @@ describe("FilterSheet (MEH-1075)", () => {
     expect(headings).toEqual([
       "filters.sheet.group_when", // MEH-3080 (22/12): «מתי?» opens the panel
       "filters.sheet.group_service", // …and ordering shares its heading
+      "filters.sheet.group_kashrut", // MEH-4467
+      "filters.sheet.group_supervisor", // its sibling, never under it
       "filters.sheet.group_diet",
       "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
-      "filters.sheet.group_supervisor", // MEH-4467: apart from «כשרות ותזונה»
       "filters.sheet.group_offers",
     ]);
     // Labels stay literal (a copy lock — MEH-1418 renamed one of these and this
@@ -146,11 +260,15 @@ describe("FilterSheet (MEH-1075)", () => {
       "מאומת",
       "משלוח",
       "איסוף עצמי",
+      "משלוח לכל הארץ", // MEH-4467
+      "כניסה נגישה", // MEH-4467
+      "דירוג 4 ומעלה", // MEH-4467
       "משלוח חינם", // MEH-4074
       "הזמנה במהמקור", // MEH-4000
       "פתוח בשבת", // MEH-4475
       "פתוחים להזמנות עכשיו",
     ];
+    for (const heading of screen.getAllByTestId(/^filter-fold-/)) fireEvent.click(heading);
     for (const label of LABELS) {
       expect(screen.getByRole("switch", { name: label })).toHaveAttribute(
         "aria-checked",
@@ -199,6 +317,7 @@ describe("FilterSheet (MEH-1075)", () => {
     // switch is described by it either way, and the ⓘ never filters.
     it("keeps each explanation behind an ⓘ that opens in place and never filters", () => {
       const { props } = renderSheet();
+      fireEvent.click(screen.getByTestId("filter-fold-quality"));
       const DISCLOSURES = [
         ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד בית העסק"],
         ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד בית העסק"],
@@ -270,6 +389,7 @@ describe("FilterSheet (MEH-1075)", () => {
 
     it("keeps the explanation OUT of the switch's accessible name", () => {
       renderSheet();
+      fireEvent.click(screen.getByTestId("filter-fold-quality"));
       // The name is the label alone (exact match); the line below is the
       // description. No button is nested inside the switch.
       const row = screen.getByRole("switch", { name: "מאומת" });
@@ -305,6 +425,7 @@ describe("FilterSheet (MEH-1075)", () => {
       chipState: { ...ALL_OFF, vegan: true },
     });
     // MEH-2169: diet toggles are role="switch" PILLS writing shared state.
+    fireEvent.click(screen.getByTestId("filter-fold-quality"));
     const veganRow = screen.getByRole("switch", { name: "מתאים לטבעונים" });
     expect(veganRow).toHaveAttribute("aria-checked", "true");
     // MEH-1259: was the organic chip (removed) — grass_fed is the other quality toggle.
@@ -497,24 +618,17 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     for (const key of REFINEMENTS) expect(screen.queryByTestId(`chip-${key}`)).toBeNull();
   });
 
-  it("kosher takes the whole row, so its refinements leave no hole beside it", () => {
-    renderSheet();
-    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-full");
-    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-full");
-  });
-
-  // Alone, in a pair, and around the full-row «כשרות»: no row has an empty half.
+  // Sapir 28/12: a pair or many, with refinements («כשרות מאומתת») or without, every
+  // option is the same full row of one list.
   it.each([
-    [["kosher"], ["kosher"]],
-    [["verified", "kosher"], ["verified", "kosher"]],
-    [["verified", "kosher", "grass_fed"], ["verified", "kosher", "grass_fed"]],
-    [["site_orders"], ["site_orders"]],
-    [["has_delivery", "pickup_points"], []],
-    [["has_delivery", "pickup_points", "site_orders"], ["site_orders"]],
-  ])("with %j on the panel, the full rows are %j", (keys, wide) => {
-    const refinements = TOGGLE_CHIPS.filter((c) => keys.includes(FILTER_AXES[c.key]?.parent));
-    renderSheet({ chips: [...keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)), ...refinements] });
-    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-full"))).toEqual(wide);
+    ["kashrut", ["kosher", "no_kashrut_certificate"]],
+    ["quality", ["verified", "well_rated", "grass_fed"]],
+  ])("%s: %j are like rows of one list", (group, keys) => {
+    renderSheet({ chips: keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)) });
+    if (screen.queryByTestId(`filter-fold-${group}`)) fireEvent.click(screen.getByTestId(`filter-fold-${group}`));
+    const rows = within(screen.getByTestId(`filter-group-${group}`)).getAllByRole("switch");
+    expect(rows).toHaveLength(keys.length);
+    expect(new Set(rows.map((row) => row.className)).size).toBe(1);
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {
@@ -548,23 +662,21 @@ describe("diet filters with gated options", () => {
     expect(screen.queryByText("filters.sheet.group_diet")).not.toBeInTheDocument();
   });
 
-  it("one option alone is the same selection button, filled when on", () => {
+  it("one option alone is the same row, ticked when on", () => {
     const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    expect(vegan).toHaveClass("w-full", "bg-primary");
+    expect(vegan.innerHTML).toContain("<svg");
     expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
     expect(vegan).toHaveAttribute("aria-checked", "true");
     fireEvent.click(vegan);
     expect(props.onToggleChip).toHaveBeenCalledWith("vegan");
   });
 
-  it("retains the compact grid when there are several options", () => {
+  it("several options stand in one list, unticked", () => {
     renderSheet({ chips: gated("vegan", "gluten_free") });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
-    const grid = screen.getByTestId("filter-diet-any-grid");
-    // Two columns, one when the text is enlarged (max(5.5rem, half a row)).
-    expect(grid.className).toContain("repeat(auto-fill,minmax(min(100%,max(5.5rem,49%");
-    expect(grid).toContainElement(vegan);
+    expect(within(screen.getByTestId("filter-diet-any-list")).getAllByRole("switch")).toHaveLength(2);
+    expect(vegan.innerHTML).not.toContain("<svg");
     expect(vegan).toHaveAttribute("aria-checked", "false");
   });
 });

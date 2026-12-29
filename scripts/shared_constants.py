@@ -75,6 +75,7 @@ def build() -> dict[str, object]:
     )
     from app.schemas import schemas
     from app.services import (
+        listing_extra_filters,
         category_slug,
         delivery_validation,
         draft_preview,
@@ -155,6 +156,9 @@ def build() -> dict[str, object]:
         "cuisine_category_slugs": list(cuisine_styles.CUISINE_CATEGORY_SLUGS),
         # «מי משגיח»: the bodies the filter offers, and the free-text one (MEH-4467).
         "kashrut_supervisors": list(kashrut_supervisors.SUPERVISOR_CODES),
+        # MEH-4467: the allergens and the prices the «סינון» panel offers.
+        "filter_allergens": list(allergens.FILTER_ALLERGENS),
+        "price_limits": list(listing_extra_filters.PRICE_LIMITS),
         "other_supervisor": kashrut_supervisors.OTHER_SUPERVISOR,
         "max_supervisor_name": kashrut_supervisors.MAX_SUPERVISOR_NAME,
         # Photos on one customer review (MEH-3034).

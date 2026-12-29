@@ -29,6 +29,18 @@ ALLERGEN_CODES: tuple[str, ...] = (
 
 _ALLOWED = frozenset(ALLERGEN_CODES)
 
+# MEH-4467: the allergens a visitor picks from, in this order: the «סינון» panel
+# and «התאמה אישית». Gluten is a diet mark of its own («ללא גלוטן»).
+FILTER_ALLERGENS: tuple[str, ...] = (
+    "peanuts",
+    "tree_nuts",
+    "sesame",
+    "eggs",
+    "milk",
+    "soy",
+    "fish",
+)
+
 
 def normalize_allergens(value: Iterable[str] | None) -> list[str] | None:
     """None stays None, and so does an empty list: NULL means "the owner

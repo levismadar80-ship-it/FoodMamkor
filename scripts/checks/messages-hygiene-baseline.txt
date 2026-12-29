@@ -264,6 +264,7 @@ duplicate	2	מחיר
 duplicate	2	מחירים
 duplicate	2	מחפשת…
 duplicate	2	מחקי
+duplicate	2	מי משגיח
 duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון
 duplicate	2	מייל (לא חובה)
@@ -467,7 +468,6 @@ duplicate	3	מועדפים
 duplicate	3	מחיר בשקלים
 duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
-duplicate	3	מי משגיח
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
 duplicate	3	ממתין לאישור
@@ -509,7 +509,6 @@ duplicate	3	תנאים לבתי עסק
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
-duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
 duplicate	4	בהפסקה
 duplicate	4	בחירת העורכות
@@ -557,6 +556,7 @@ duplicate	4	שולחים…
 duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	4	תנאי שימוש
+duplicate	5	אלרגנים
 duplicate	5	ביקורות
 duplicate	5	בית עסק
 duplicate	5	גראס פד
@@ -600,7 +600,6 @@ duplicate	8	שמרו
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 unused	about.consumer.contact.email_direct
-unused	admin.common.no_data
 unused	admin.reports.remove_reason_prompt
 unused	auth.register.producer.preflight.duration
 unused	business_features.note_line

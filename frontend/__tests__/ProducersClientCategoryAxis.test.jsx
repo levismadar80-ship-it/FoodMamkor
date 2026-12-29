@@ -57,6 +57,7 @@ vi.mock("next-intl", () => ({ useLocale: () => "he",
 vi.mock("next/link", () => ({ default: ({ children, href }) => <a href={href}>{children}</a> }));
 vi.mock("@phosphor-icons/react", () => ({
   Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
+  Check: () => null, // the tick of an option that is on (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,

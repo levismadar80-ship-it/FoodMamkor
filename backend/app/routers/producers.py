@@ -303,6 +303,12 @@ def list_producers(
     # MEH-4360: «התאמה אישית» — repeatable ?allergen_free=peanuts&allergen_free=sesame.
     # At least one product declared free of ALL of them (allergens.py codes).
     allergen_free: list[str] | None = Query(None),
+    # MEH-4467: conditions in services/listing_extra_filters.py. Only `true`
+    # filters. price_up_to: a public product priced up to 30 or 50 shekels.
+    delivery_nationwide: bool | None = None,
+    accessible_entrance: bool | None = None,
+    well_rated: bool | None = None,
+    price_up_to: int | None = None,
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
@@ -403,6 +409,7 @@ def list_producers(
         delivery_day=delivery_day,
         delivery_days=delivery_days,
         allergen_free=allergen_free,
+        price_up_to=price_up_to,
     )
     validate_order_date(order_date)  # MEH-4074
     validate_order_date(available_on)
@@ -443,6 +450,10 @@ def list_producers(
         open_for_orders_now=open_for_orders_now,  # MEH-1881
         site_orders=site_orders,  # MEH-4000
         allergen_free=allergen_free,  # MEH-4360
+        delivery_nationwide=delivery_nationwide,  # MEH-4467
+        accessible_entrance=accessible_entrance,
+        well_rated=well_rated,
+        price_up_to=price_up_to,
         order_date=order_date,  # MEH-4074
         available_on=available_on,
         city=city,
