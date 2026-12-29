@@ -36,6 +36,7 @@ import { useTranslations } from "next-intl";
 import { useCityLabel } from "@/lib/place-names-context";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
+import useLocationsReadFailed from "./use-locations-read-failed";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "./PickupScheduleField";
 import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
@@ -240,7 +241,7 @@ const OWNER_BASE = "/producers/me/locations";
 /** @type {(key: string, dirty: boolean) => void} */
 const noopReport = () => {};
 
-/** @param {{ basePath?: string, onLocationsChange?: any, hoursElsewhere?: boolean, daysFromOrders?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
+/** @param {{ basePath?: string, onLocationsChange?: any, onReadFailed?: (failed: boolean) => void, hoursElsewhere?: boolean, daysFromOrders?: boolean, refreshKey?: number, reportDirty?: (key: string, dirty: boolean) => void }} props */
 // MEH-3915: `reportDirty("locations", bool)` while the open add / edit form
 // holds typed values not yet saved — the admin edit page holds its
 // «שמרו שינויים» (which leaves the page) until they are saved or cancelled.
@@ -253,6 +254,7 @@ const noopReport = () => {};
 export default function LocationsEditor({
   basePath = OWNER_BASE,
   onLocationsChange,
+  onReadFailed,
   hoursElsewhere = false,
   // MEH-4198: a business that takes site orders sets a pickup point's days
   // in its order hours; a point with hours there shows a link to them instead
@@ -388,6 +390,8 @@ export default function LocationsEditor({
     if (Array.isArray(locations) && onLocationsChange) onLocationsChange(locations);
   }, [locations, onLocationsChange]);
 
+  const readFailed = useLocationsReadFailed(loadError, reload, onReadFailed);
+
   // Rule 19: safeParse before every write. Returns `{data}` or `{error}` so the
   // caller decides where the message goes — MEH-1940 moved that destination
   // from a toast to the in-form slot, and returning the string keeps this
@@ -495,23 +499,14 @@ export default function LocationsEditor({
     [reload, resolveLocationCode, t, basePath],
   );
 
-  if (loadError) {
-    return (
-      <div className="text-sm text-fg-muted">
-        {t("load_failed")}{" "}
-        <Pressable type="button" onClick={reload} className="text-primary underline">
-          {t("load_retry_cta")}
-        </Pressable>
-      </div>
-    );
-  }
-
   if (locations === null) {
-    return <SkeletonBlock as="div" watch className="h-16 rounded-lg" />;
+    return readFailed || <SkeletonBlock as="div" watch className="h-16 rounded-lg" />;
   }
 
+  // A failed re-read is said above the list, which stays: a place she is typing in may be open.
   return (
     <div className="space-y-3" data-testid="locations-editor">
+      {readFailed}
       {question}
       {/* MEH-1563: card-level intro — what a location point is + where it renders.
           Under the MEH-1539 standard a card-level "where" line covers every field

@@ -841,6 +841,20 @@ describe("hours live elsewhere on the owner's page (MEH-3790)", () => {
     expect(apiMock.put.mock.calls[0][1].opening_hours).toBe("Sun 09:00-12:00");
   });
 
+  it("a failed re-read is said above the list; the form she is typing in stays (MEH-4467)", async () => {
+    apiMock.state.locations = [];
+    const onReadFailed = vi.fn();
+    const editor = (key) => <LocationsEditor refreshKey={key} onReadFailed={onReadFailed} />;
+    const { rerender } = render(editor(0));
+    fireEvent.click(await screen.findByText("settings.locations.empty_cta"));
+    await screen.findByTestId("location-form");
+    apiMock.get.mockRejectedValueOnce(new Error("offline"));
+    rerender(editor(1));
+    expect(await screen.findByText(/settings\.locations\.load_failed/)).toBeInTheDocument();
+    expect(screen.getByTestId("location-form")).toBeInTheDocument();
+    expect(onReadFailed).toHaveBeenLastCalledWith(true);
+  });
+
   it("a new refreshKey makes the list read again", async () => {
     apiMock.state.locations = [ROW];
     const { rerender } = render(<LocationsEditor hoursElsewhere refreshKey={0} />);
