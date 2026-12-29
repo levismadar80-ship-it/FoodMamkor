@@ -4033,7 +4033,6 @@
     },
     "requests": {
       "hint": "Reply by email or WhatsApp, then press “Mark as answered”. Anything not marked shows up again in every morning summary.",
-      "view_label": "What to show",
       "view_waiting": "Waiting for a reply",
       "view_answered": "Answered",
       "source": {

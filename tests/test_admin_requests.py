@@ -173,7 +173,9 @@ def test_the_email_leaves_before_the_row_is_stored(client, db, monkeypatch):
     """A failed commit expires the business; an email built after it would
     never leave. So the row is the last thing each route does."""
     order = []
-    monkeypatch.setattr(request_inbox, "record", lambda *a, **k: order.append("row"))
+    monkeypatch.setattr(
+        request_inbox, "keep_request", lambda *a, **k: order.append("row")
+    )
     monkeypatch.setattr(report_info, "send_email", lambda *a, **k: order.append("mail"))
     producer = make_producer(db)
     review = ProducerReview(
@@ -194,7 +196,7 @@ def test_the_email_leaves_before_the_row_is_stored(client, db, monkeypatch):
 
 def test_a_deleted_business_leaves_its_request(client, db, admin):
     producer = make_producer(db)
-    request_inbox.record(db, "wrong_info", message="x", producer_id=producer.id)
+    request_inbox.keep_request(db, "wrong_info", message="x", producer_id=producer.id)
     db.delete(producer)
     db.commit()
     [item] = _list(client, admin)
@@ -280,7 +282,7 @@ def test_more_messages_than_one_press_can_mark(client, db, admin, monkeypatch):
 
 
 def test_marking_what_is_gone_or_from_another_form_is_404(client, db, admin):
-    request_inbox.record(db, "wrong_info", message="x")
+    request_inbox.keep_request(db, "wrong_info", message="x")
     [item] = _list(client, admin)
     assert _mark(client, admin, {**item, "source": "contact"}).status_code == 404
     assert _mark(client, admin, {**item, "ids": [str(uuid4())]}).status_code == 404

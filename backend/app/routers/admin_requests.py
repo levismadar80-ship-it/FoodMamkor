@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467 PR)
 """
 Module:   admin_requests
 Purpose:  The admin screen «פניות»: what people wrote to us through a form or
@@ -44,7 +45,9 @@ def mark_answered(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Response:
-    if not request_inbox.mark(db, body.source, body.ids, answered=body.answered):
+    if not request_inbox.set_answered(
+        db, body.source, body.ids, answered=body.answered
+    ):
         raise HTTPException(
             status_code=404,
             detail=api_error_detail(

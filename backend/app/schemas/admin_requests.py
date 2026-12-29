@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-4467 PR)
 """
 Module:   admin_requests (schemas)
 Purpose:  The admin screen «פניות»: one request as the list shows it, and the

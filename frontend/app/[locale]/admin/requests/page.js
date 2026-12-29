@@ -154,7 +154,7 @@ export default function AdminRequestsPage() {
         <p className="mt-1 text-sm text-fg-muted">{t("hint")}</p>
       </div>
       <PillChoice
-        label={t("view_label")}
+        label={tc("testimonials.view_label")}
         hideLabel
         value={view}
         onChange={(/** @type {string} */ v) => setView(/** @type {View} */ (v))}

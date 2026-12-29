@@ -72,7 +72,7 @@ _whatsapp_answered = and_(
 )
 
 
-def record(
+def keep_request(
     db: Session,
     source: str,
     *,
@@ -183,7 +183,7 @@ def listing(db: Session, *, answered: bool) -> list[AdminRequestOut]:
     return sorted(items, key=lambda i: i.sent_at)
 
 
-def mark(db: Session, source: str, ids: list[UUID], *, answered: bool) -> int:
+def set_answered(db: Session, source: str, ids: list[UUID], *, answered: bool) -> int:
     """Only the ids that were on the screen: a message that came in since is
     still waiting. Returns how many rows are there."""
     if source == WHATSAPP:

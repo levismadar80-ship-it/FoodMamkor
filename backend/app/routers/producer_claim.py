@@ -489,7 +489,7 @@ def request_new_claim_link(
             test_cause=bool(producer.is_test),
             live=bool(producer.status == "approved"),
         )
-        request_inbox.record(db, "new_link", producer_id=producer.id)
+        request_inbox.keep_request(db, "new_link", producer_id=producer.id)
     return ProducerClaimNewLinkOut(ok=True)
 
 

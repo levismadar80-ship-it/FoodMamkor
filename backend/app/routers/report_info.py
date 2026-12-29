@@ -118,7 +118,7 @@ def report_producer_info(
         test_cause=bool(producer.is_test),
         kind="admin_report",
     )
-    request_inbox.record(
+    request_inbox.keep_request(
         db, "wrong_info", message=data.message, producer_id=producer.id
     )
     return Response(status_code=204)
@@ -189,7 +189,7 @@ def report_review(
         kind="admin_report",
     )
     # Which review, without its text: the text goes when the review is deleted.
-    request_inbox.record(
+    request_inbox.keep_request(
         db,
         "review_report",
         message=review_reports.inbox_text(
