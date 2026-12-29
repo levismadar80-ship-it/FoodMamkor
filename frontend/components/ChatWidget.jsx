@@ -209,12 +209,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   }, [messages, sending]);
 
   useEffect(() => {
-    if (open && inputRef.current) {
-      // MEH-1617: named `focusTimer` (was `t`) — `t` is the translations hook
-      // at component scope now, and shadowing it here would be a trap.
-      const focusTimer = setTimeout(() => inputRef.current?.focus(), 50);
-      return () => clearTimeout(focusTimer);
-    }
+    if (open) inputRef.current?.focus();
   }, [open]);
 
   // Only after a close. The chat's code arrives with the first request, so its
