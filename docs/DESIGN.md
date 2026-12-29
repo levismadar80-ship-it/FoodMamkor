@@ -2314,8 +2314,9 @@ back as it was: a favorite with its alert settings and its place in the list, a
 product group with its hours and products, a stop in its order. What the server
 can't give back (a turn in a waiting list) asks first instead. The server's answer
 to the removal carries what the undo needs. Same as eBay's watchlist («Undo» in
-the snackbar) and Material («acknowledge, and offer undo»). A toast sits under an
-open dialog, so there «ביטול» is a line inside the dialog. `lib/offer-undo.js` ·
+the snackbar) and Material («acknowledge, and offer undo»). A toast is drawn
+above an open window (`components/Toaster.jsx`), but Tab stays inside the window, so
+there «ביטול» is a line in the window itself. `lib/offer-undo.js` ·
 `lib/use-heart-save.jsx`. Guard: `scripts/checks/undo-and-way-guard.sh`,
 `__tests__/RemovalUndo.test.jsx`.
 

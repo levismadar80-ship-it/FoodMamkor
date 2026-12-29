@@ -89,6 +89,19 @@ describe("a message while a window is open", () => {
     expect(stack().className).toMatch(/\bz-toast\b(?!-)/);
   });
 
+  it("follows a window that opens after it was raised, and one that closes", async () => {
+    // Approving a business that is missing something: the reason is raised
+    // before React has drawn the window that opens with it.
+    const { rerender } = render(<Toaster />);
+    act(() => showToast.info("חסרה תמונה"));
+    expect(stack().className).toMatch(/\bz-toast\b(?!-)/);
+    const page = (open) => <>{<Toaster />}{open && <div role="dialog" aria-modal="true" aria-label="w" />}</>;
+    rerender(page(true));
+    await waitFor(() => expect(stack().className).toMatch(/\bz-toast-over-window\b/));
+    rerender(page(false));
+    await waitFor(() => expect(stack().className).toMatch(/\bz-toast\b(?!-)/));
+  });
+
   it("stays at the bottom when no window is open", () => {
     render(<Toaster />);
     act(() => showToast.error("לא נשמר"));
