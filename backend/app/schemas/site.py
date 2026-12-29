@@ -26,7 +26,6 @@ from pydantic import (
 from app.schemas.password import PasswordField
 from app.schemas.product_sale import MultiBuyOut, ProductSaleOut, QtyDiscountStep
 from app.schemas.product_variants import ProductVariantOut
-from app.schemas.seen import SeenMixin
 from app.limits import SEARCH_TERM_IN_MAX
 from app.schemas.business_push import PushSubscriptionIn
 from app.services.sanitization import person_name, sanitize_text
@@ -98,21 +97,6 @@ class CategoryCreate(CategoryIn):
     slug: str | None = Field(
         default=None, min_length=2, max_length=50, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$"
     )
-
-
-# Admin: Static Pages
-class StaticPageOut(BaseModel):
-    slug: str
-    title: str
-    body: str
-    updated_at: datetime | None = None
-
-    model_config = {"from_attributes": True}
-
-
-class StaticPageUpdate(SeenMixin):  # MEH-3625
-    title: SanitizedLabelField
-    body: str
 
 
 # --- Users (users_me.py) ---

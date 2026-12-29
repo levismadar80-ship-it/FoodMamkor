@@ -62,7 +62,7 @@ import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821: the ⋮
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 import StatePill from "@/components/ui/StatePill";
-import SHARED from "@/lib/server-constants.json";
+import SHARED from "@/lib/server-form-constants.json";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 

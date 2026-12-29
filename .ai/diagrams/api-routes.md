@@ -240,7 +240,7 @@ graph TD
     Producers --> GrantKashrut[POST /admin/producers/{id}/kashrut<br/>🛡️ MEH-3081: attach a certificate + badge for a business with no account;<br/>called from AdminKashrutPanel on the edit page]
     Producers --> ReadKashrutCert[POST /admin/kashrut/read-cert<br/>🛡️ MEH-4238: AI reads a certificate photo for the approval dialog;<br/>advisory, stores nothing, 503 = admin types the date]
     Producers --> ProductStamps[GET /admin/product-stamps · POST …/{id}/approve · …/{id}/reject<br/>🛡️ MEH-4254 product package stamps pending review, on /admin/kashrut;<br/>approve may correct the body name; never the business kashrut badge (ADR-022)]
-    Producers --> HolidayCampaigns[GET/POST /admin/holiday-campaigns · PUT …/{id} · POST …/{id}/approve · …/{id}/cancel · GET …/audience<br/>🛡️ MEH-4210: holiday emails to consented subscribers; only an approved campaign is sent, by the hourly job; no Shabbat/holiday send_at]
+    Producers --> HolidayCampaigns[GET /admin/holiday-campaigns · PUT …/{holiday_key} · POST …/{holiday_key}/cancel · …/restore<br/>🛡️ MEH-4210: holiday emails to consented subscribers, written approved by the calendar; the admin changes, cancels or restores one; the hourly job sends; no Shabbat/holiday send]
     HolidayCampaigns --> NewsletterOneClick[POST /newsletter/unsubscribe/one-click?token=<br/>MEH-4210: RFC 8058 target of the campaign List-Unsubscribe header; GET only redirects]
     Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live only after approval]
     Producers --> Faqs[POST /producers/me/faqs · PUT/DELETE /producers/me/faqs/{id} · POST /producers/me/faqs/check · POST /producers/me/faqs/{id}/confirm · POST /producers/me/faqs/from-site · GET/DELETE /admin/producers/{id}/faqs<br/>MEH-3506: up to 10 questions the business answers itself; AI check before save; read on the page and by the chat; `topic` on POST clears that unanswered topic]
@@ -260,7 +260,6 @@ graph TD
     AuditLog[GET /admin/audit-log<br/>🛡️ MEH-3306: every successful admin change, newest first, with actor_email; keyset cursor before+before_id — the row is scheduled in get_current_user for every change by an admin account]
 
     Content[/admin/content page] --> AdminCats[GET/POST/PUT/DELETE /admin/categories<br/>🛡️ CRUD; POST takes an English slug, 400 if taken or reserved (MEH-3911)]
-    AdminPages[GET/PUT /admin/pages/{slug}<br/>🛡️ no screen calls it since MEH-4467; slug must be English (MEH-3911)]
 
     Reports[/admin/reports page] --> AdminReports[GET /admin/reports<br/>🛡️ >=1 open report; auto_flagged >=3]
     Reports --> Resolve[POST /admin/reports/{id}/resolve<br/>🛡️ 409 if closed]
