@@ -182,6 +182,8 @@ self_test() {
   run_case "outreach: pricing needs terms too"   FAIL  7000 "backend/app/pricing.py" "$O"
   run_case "outreach: pricing, both lines"       CLEAN 7000 "backend/app/pricing.py" "$O$T"
   run_case "outreach: tool registry, no line"    FAIL  7000 "frontend/lib/business-features.js" ''
+  run_case "outreach: who publishes a bag"         FAIL  7000 "backend/app/services/rescue_writes.py" ''
+  run_case "outreach: who publishes a bag, line"   CLEAN 7000 "backend/app/services/rescue_writes.py" "$O"
   run_case "guides: dashboard page, no line"     FAIL  7000 "frontend/app/[locale]/producer/dashboard/orders/page.js" ''
   run_case "guides: dashboard page, line"        CLEAN 7000 "frontend/app/[locale]/producer/dashboard/orders/page.js" "$G"
   run_case "PR number unknown, no line"          FAIL  ""   "backend/app/config.py" ''
