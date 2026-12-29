@@ -25,10 +25,12 @@
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
 import { pagesOf } from "../axe-routes";
 import { GUEST_PAGES, NOT_TONIGHT, SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { pressEveryButtonTwice, type PressReport } from "./_press-twice";
+import { stableCatalog } from "./_stable-catalog";
 
 const PHONE = { width: 375, height: 812 };
 const COMPUTER = { width: 1280, height: 800 };
@@ -70,6 +72,38 @@ const NO_BUTTONS = new Set([
   "/unsubscribe/owner", "/unsubscribe/weekly",
   "/dev/viewport", "/producer/dashboard/rescue/counter-card",
 ]);
+
+const BREAD = "לחם מחמצת";
+// Words a page's buttons must hold; a page with no row asks for nothing more than NO_BUTTONS does.
+const MUST_PRESS: Record<string, string> = { "/cart": BREAD };
+
+/**
+ * /cart and /favorites are empty for the test visitor, and then show links
+ * only: nothing was pressed there until 29/12/2026. So the page is answered
+ * with a real business of the site, saved, and with a menu for it in the cart
+ * (staging has no business of its own that takes orders). All of it stays in
+ * this browser. Returns the reads to answer with.
+ */
+async function fillPage(page: Page, route: string): Promise<Record<string, string>> {
+  if (route !== "/cart" && route !== "/favorites") return {};
+  const rows = stableCatalog((await (await page.request.get("/api/producers?limit=20")).json()) as Array<{ id: string }>).slice(0, 2);
+  expect(rows, "two businesses to fill the page with").toHaveLength(2);
+  const now = Date.now();
+  if (route === "/favorites") {
+    return { "/api/users/me/favorites": JSON.stringify(rows.map((producer) => ({ producer_id: producer.id, producer, created_at: new Date(now).toISOString() }))) };
+  }
+  const { id } = rows[0];
+  const bread = "a1b2c3d4-0000-4000-8000-0000000000b1";
+  await page.addInitScript(([key, cart]) => localStorage.setItem(key, cart), [`meh_cart_${id}`, JSON.stringify({ picks: { [bread]: 1 }, at: now })]);
+  const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
+  return {
+    [`/api/producers/${id}/order-menu`]: JSON.stringify({
+      producer_id: id, business_id_number: "", cancel_cutoff_hours: 24, lead_time_hours: 0, min_order_agorot: null, stock: [],
+      slots: [{ start: at(48), end: at(50), fulfilment: "pickup", alcohol_ok: true, location_id: null, zone_name: null }],
+      products: [{ id: bread, name: BREAD, image_url: null, price_min_agorot: 3200, price_max_agorot: 3200, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false, variants: [], option_groups: [] }],
+    }),
+  };
+}
 
 // All pages take about 25 minutes of one worker, so on a PR only the self-tests run.
 // The computer walks other pages than the phone on the same night.
@@ -141,9 +175,10 @@ test.describe("a double press sends once, as a guest", () => {
     test(entry.route, entry.details ?? {}, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
       test.skip(!myTurn(), NOT_TONIGHT);
-      const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
+      const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });
       await note(report);
       expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
+      expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(MUST_PRESS[entry.route] ?? "");
       expect(report.doubled, "a write left twice").toEqual([]);
       expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
       expect(report.writes.join(), "control: the page's form was sent").toContain(mustSend);
@@ -163,9 +198,10 @@ for (const role of SIGNED_IN_ROLES) {
       test(entry.route, entry.details ?? {}, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
         test.skip(!myTurn(), NOT_TONIGHT);
-        const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
+        const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route), given: await fillPage(page, entry.route) });
         await note(report);
         expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
+        expect(report.pressed.join("\n"), "control: the cart took the menu, and is not its load error").toContain(MUST_PRESS[entry.route] ?? "");
         expect(report.doubled, "a write left twice").toEqual([]);
         expect(report.unfit, "what a press opened fits the screen with 200% text").toEqual([]);
         await keepRefreshedSession(page, role);
