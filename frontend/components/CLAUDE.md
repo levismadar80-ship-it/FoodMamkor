@@ -3,7 +3,7 @@
 ## Purpose
 React components of the Next.js 16 App Router frontend.
 Hebrew RTL (`dir="rtl"` at the layout root). JavaScript with
-JSDoc — no TypeScript.
+JSDoc, no TypeScript.
 
 ## Canonical pattern
 `frontend/components/Footer.jsx:1-40` — file header: MEH-XX history, structure
@@ -28,9 +28,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill) |
 | A field with its button inside; no second field or tick box | `ui/FieldAction.jsx` | `FieldAction` |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
-| Screen whose fields hold someone else’s details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
+| Screen whose fields hold someone else's details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
-| The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |
+| The save button of an owner's edit card | `dashboard/edit/cards/CardSaveButton.jsx` | — |
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
 | Search inside a page · phone number | `ui/SearchField.jsx` · `ui/PhoneField.jsx` | — |
@@ -143,12 +143,12 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
 | City, search and «סינון» in one box in the header of lists and map | `DiscoverySearchBar.jsx`, `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | `HomeHeroSearchZone` |
-| The phone's floating white shape: bottom bar, top row, lone round button (e2e 102) | `ui/FloatingShadow.jsx` | — |
-| The city of an earlier visit («חיפה»), offered first in the window a city button opens, one tap applies it | `LocationCityShortcuts` in `LocationQuickActions.jsx` | — |
+| The phone's floating white shape | `ui/FloatingShadow.jsx` | — |
+| The city of an earlier visit offered in a city button (window; «חיפה», one tap applies it) | `LocationQuickActions.jsx` | — |
 | City and «near me» inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
 | «מתי?» in the filter panel; its removable tag and the «בתיאום מראש» heading | `OrderDateRow.jsx`; `WhenFilter.jsx` | — |
 | One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
-| One on/off choice inside a filter sheet (a row with a box, never a switch), with an ⓘ that opens its explanation in place when it has one; rows in `FilterOptionList` | `FilterOption.jsx` | `SwitchGuard` |
+| One on/off choice inside a filter sheet (never a switch), with an ⓘ that opens its explanation in place when it has one | `FilterOption.jsx` | `SwitchGuard` |
 | Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
 | The favourite heart on a card | `CardHeart.jsx` | — |
 | The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
