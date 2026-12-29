@@ -38,7 +38,6 @@ from app.models.models import (
     Registration,
     User,
 )
-from app.models.product_orders import ProductOrder, ProductOrderNotification
 from app.sentry import capture_background_exception
 from app.services.booking_cancellations import is_test_item, registrant_message
 from app.services.hebrew_calendar import is_evening_run
@@ -54,6 +53,9 @@ from app.services.registration_emails import (
     send_registration_review_request,
 )
 from app.services.retention_purge import last_day
+from app.services.producer_listing import is_business_row
+from app.services.review_asked import asked_after_order, asked_after_signup
+from app.services.review_conflicts import works_at
 from app.services.review_invite import review_invite_url
 from app.utils.clock import israel_day_start, israel_today, utc_now
 
@@ -178,7 +180,8 @@ def _took_place(
         .join(Experience, Registration.experience_id == Experience.id)
         .filter(
             *asks,
-            Experience.status == "approved",
+            # An edit in review does not undo a workshop that took place.
+            Experience.status != "rejected",
             or_(
                 Registration.session_date.between(first, last),
                 # A regular workshop's own date is its first meeting, and says
@@ -198,25 +201,14 @@ def _took_place(
 
 def _wants_no_request(db: Session, email: str, producer: Producer) -> bool:
     """One «איך היה?» per person per business, like the one after an order
-    (product_order_outbox._review_request), and none to who already wrote."""
-    asked = (
-        db.query(Registration.id)
-        .outerjoin(Event, Registration.event_id == Event.id)
-        .outerjoin(Experience, Registration.experience_id == Experience.id)
-        .outerjoin(User, Experience.host_user_id == User.id)
-        .filter(
-            func.lower(Registration.email) == email,
-            Registration.review_requested_at.isnot(None),
-            or_(Event.producer_id == producer.id, User.producer_id == producer.id),
-        )
-        .first()
-    )
-    if asked:
+    (product_order_outbox._review_request), and none to who already wrote or
+    whose review of this business would be refused (reviews._check_reviewable)."""
+    if asked_after_signup(db, email, producer.id):
         return True
     user = db.query(User).filter(func.lower(User.email) == email).first()
     if user is None:
         return False
-    if user.is_blocked or user.producer_id == producer.id:
+    if user.is_blocked or producer.id in (user.producer_id, works_at(db, user)):
         return True
     wrote = (
         db.query(ProducerReview.id)
@@ -226,18 +218,7 @@ def _wants_no_request(db: Session, email: str, producer: Producer) -> bool:
         )
         .first()
     )
-    after_order = (
-        db.query(ProductOrderNotification.id)
-        .join(ProductOrder, ProductOrder.id == ProductOrderNotification.order_id)
-        .filter(
-            ProductOrderNotification.kind == "review_request",
-            ProductOrderNotification.outcome == "sent",
-            ProductOrder.user_id == user.id,
-            ProductOrder.producer_id == producer.id,
-        )
-        .first()
-    )
-    return bool(wrote or after_order)
+    return wrote is not None or asked_after_order(db, user.id, producer.id)
 
 
 def send_review_requests(db: Session, today: date | None = None) -> int:
@@ -251,15 +232,22 @@ def send_review_requests(db: Session, today: date | None = None) -> int:
             if isinstance(item, Event)
             else (item.host.producer if item.host else None)
         )
-        # The review page opens only for a live business; a private host has none.
-        if producer is None or producer.status != "approved" or not reg.email:
+        # The review page opens only for a live business: a private host has
+        # none, and an organizer takes no reviews (ADR-036).
+        if producer is None or not reg.email:
+            continue
+        if not is_business_row(producer, include_test=True):
             continue
         if _wants_no_request(db, str(reg.email).lower(), producer):
             continue
+        try:
+            message = registrant_message(reg, item)
+            link = review_invite_url(producer, message.locale, now)
+        except Exception:  # noqa: BLE001 — logged; one row never holds the rest
+            logger.exception("registration review request could not be built")
+            continue
         reg.review_requested_at = now  # type: ignore[assignment]
         db.flush()  # her second sign-up in this same run finds the stamp
-        message = registrant_message(reg, item)
-        link = review_invite_url(producer, message.locale, now)
         queued.append((str(reg.email), message, link, is_test_item(item)))
     db.commit()
     sent = 0
@@ -288,13 +276,14 @@ def run_registration_reminder_job() -> None:
 
     db = SessionLocal()
     try:
-        sent = send_registration_reminders(db)
-        asked = send_review_requests(db)
-        logger.info("[REG-REMINDER] daily run complete sent=%s asked=%s", sent, asked)
-    except Exception as exc:
-        db.rollback()
-        capture_background_exception(exc, task="registration_reminder")
-        logger.error("[REG-REMINDER] daily run crashed", exc_info=True)
+        # Each half on its own: one that fails does not cost the other its evening.
+        for half in (send_registration_reminders, send_review_requests):
+            try:
+                logger.info("[REG-REMINDER] %s sent=%s", half.__name__, half(db))
+            except Exception as exc:  # noqa: BLE001 — reported; the next half runs
+                db.rollback()
+                capture_background_exception(exc, task="registration_reminder")
+                logger.error("[REG-REMINDER] daily run crashed", exc_info=True)
     finally:
         db.close()
 

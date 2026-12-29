@@ -2123,8 +2123,10 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > `registered` sign-up not marked `no_show` gets «איך היה ב«{title}»?» on the
 > evening after the item's last day (a course: its last meeting; a recurring
 > workshop: the date she booked), caught up for 3 days, with a review link. One
-> per person per business; not to who already wrote, was asked after an order,
-> is blocked or owns the business, and only for an approved business.
+> per person per business while her sign-up is kept (30 days after the date);
+> not to who already wrote, was or is about to be asked after an order
+> (`services/review_asked.py`, read by both jobs), is blocked, or owns or works at
+> the business, and only for an approved business (never an organizer).
 >
 > **MEH-3314 — the waitlist (2026-11-18).** Migration `c9f5a3b7d2e8` adds
 > `registrations.waitlist_offered_at` and `'waitlisted'` to

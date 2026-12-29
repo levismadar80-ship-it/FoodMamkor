@@ -6,12 +6,18 @@ workshop heard from the site again.
 
 import uuid
 from datetime import date, time, timedelta
+from types import SimpleNamespace
 
 import pytest
 
 import app.services.registration_emails as emails
 import app.services.registration_reminders as mod
 from app.models.models import ProducerReview
+from app.models.producer_staff import ProducerStaff
+from app.models.product_orders import ProductOrderNotification
+from app.services.review_asked import asked_after_signup
+from app.utils.clock import utc_now
+from tests._test_meh3263_order_route__common import stored_order
 from tests.conftest import make_user
 from tests.test_meh3227_delist_cascade import _business, _event, _experience
 from tests.test_meh3227_delist_cascade import _signup as _signup_row
@@ -70,7 +76,7 @@ def test_each_person_is_asked_once_with_a_link_that_opens_the_form(db, shop, sen
     assert subject == f"איך היה ב«{ev.title}»?"
     assert f"הייתם רשומים ל«{ev.title}» של {producer.name}." in body
     assert "?rt=" in body
-    assert "לביטול" not in body  # nothing is left to cancel
+    assert "ביטול ההרשמה" not in body  # nothing is left to cancel
     assert kw["kind"] == "registration_review_request"
 
     assert _run(db) == 0 and _run(db, TODAY + timedelta(days=1)) == 0
@@ -143,6 +149,77 @@ def test_who_already_wrote_and_the_owner_are_not_asked(db, shop, sent):
     _signup(db, ev, WHO)
     _signup(db, ev, owner.email)
     assert _run(db) == 0
+
+
+def test_who_could_not_write_is_not_asked(db, shop, sent):
+    """The page of an organizer takes no reviews, and staff may not write one."""
+    producer, _ = shop
+    ev = _on(db, _event(db, producer), YESTERDAY)
+    worker = make_user(db, email=WHO)
+    db.add(
+        ProducerStaff(
+            producer_id=producer.id,
+            user_id=worker.id,
+            invited_email=WHO,
+            status="active",
+            expires_at=utc_now() + timedelta(days=7),
+        )
+    )
+    db.commit()
+    _signup(db, ev, WHO)
+    assert _run(db) == 0
+    producer.kind = "organizer"
+    db.commit()
+    _signup(db, ev, "guest@example.com")
+    assert _run(db) == 0
+
+
+def test_an_edit_in_review_does_not_undo_the_workshop(db, shop, sent):
+    item = _on(db, _experience(db, shop[1]), YESTERDAY, status="pending")
+    _signup(db, item, WHO)
+    assert _run(db) == 1
+
+
+@pytest.mark.parametrize("outcome", ["pending", "sent"])
+def test_who_is_asked_after_an_order_is_not_asked_here(db, shop, sent, outcome):
+    producer, _ = shop
+    buyer = make_user(db, email=WHO)
+    order = stored_order(
+        db, SimpleNamespace(producer=producer), "handed", user_id=buyer.id
+    )
+    db.add(
+        ProductOrderNotification(
+            order_id=order.id,
+            kind="review_request",
+            channel="email",
+            outcome=outcome,
+            send_after=utc_now(),
+        )
+    )
+    db.commit()
+    _signup(db, _on(db, _event(db, producer), YESTERDAY), WHO)
+    assert _run(db) == 0
+
+
+def test_who_was_asked_here_is_not_asked_after_an_order(db, shop, sent):
+    producer, _ = shop
+    _signup(db, _on(db, _event(db, producer), YESTERDAY), WHO.title())
+    assert not asked_after_signup(db, WHO, producer.id)
+    assert _run(db) == 1
+    assert asked_after_signup(db, WHO, producer.id)
+
+
+def test_a_reminder_that_crashes_does_not_cost_the_review_request(monkeypatch):
+    ran = []
+
+    def crash(db):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(mod, "is_evening_run", lambda *a, **kw: True)
+    monkeypatch.setattr(mod, "send_registration_reminders", crash)
+    monkeypatch.setattr(mod, "send_review_requests", lambda db: ran.append(1) or 0)
+    mod.run_registration_reminder_job()
+    assert ran == [1]
 
 
 def test_a_course_is_asked_after_its_last_meeting(db, shop, sent):
