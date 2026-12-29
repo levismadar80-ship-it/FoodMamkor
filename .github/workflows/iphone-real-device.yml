@@ -204,9 +204,17 @@ jobs:
             if [ -n "$base" ] && grep -q "Registered tunnel connection" /tmp/tunnel.log; then break; fi
             sleep 2
           done
-          # Asked through Cloudflare's own resolver: this machine's would keep
-          # «no such name» from a question that came too early.
-          if [ -n "$base" ] && curl -sSf -o /dev/null --doh-url https://cloudflare-dns.com/dns-query --retry 12 --retry-delay 5 --retry-all-errors "$base/order-journey-demo"; then
+          # A resolver keeps «no such name» from a question that came too early,
+          # so only the zone's own server is asked until it knows the name.
+          host=${base#https://}
+          ns=$(dig +short NS trycloudflare.com | head -1)
+          for i in $(seq 1 60); do
+            ip=$(dig +short "@$ns" A "$host" | head -1)
+            if [ -n "$ip" ]; then break; fi
+            sleep 2
+          done
+          echo "name server $ns, address after $i question(s): ${ip:-none}"
+          if [ -n "$ip" ] && curl -sSf -o /dev/null --resolve "$host:443:$ip" --retry 12 --retry-delay 5 --retry-all-errors "$base/order-journey-demo"; then
             echo "BASE=$base" >> "$GITHUB_ENV"
             exit 0
           fi
