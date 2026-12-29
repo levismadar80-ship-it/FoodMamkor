@@ -17,7 +17,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Leaf } from "@phosphor-icons/react";
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -156,7 +156,7 @@ export default function ProducerStrip({
             const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
             return (
               <BusinessCardActionSurface key={p.id} className={`relative ${look.card}`} hasPhoto={onPhoto}>
-                <Link
+                <BusinessLink
                   href={href}
                   data-testid={testIds.card}
                   className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
@@ -182,7 +182,7 @@ export default function ProducerStrip({
                     <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{cityLabel(p.city)}</p>
                     {tag && <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{tag}</p>}
                   </div>
-                </Link>
+                </BusinessLink>
                 <CardHeart producer={p} />
               </BusinessCardActionSurface>
             );

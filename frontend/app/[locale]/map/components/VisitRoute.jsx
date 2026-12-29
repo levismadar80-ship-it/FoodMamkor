@@ -164,7 +164,8 @@ function StopName({ stop, onClose }) {
   );
   const look = "flex min-h-11 flex-col justify-center";
   if (!stop.path) return <span className={look}>{lines}</span>;
-  return <Link href={stop.path} onClick={onClose} className={`${look} no-underline`}>{lines}</Link>;
+  // Opening the list does not load every stop's page (MEH-4467, BusinessLink.jsx).
+  return <Link href={stop.path} prefetch={false} onClick={onClose} className={`${look} no-underline`}>{lines}</Link>;
 }
 
 /** @param {{ stops: import("@/lib/visit-route").RouteStop[], onClose: () => void }} props */

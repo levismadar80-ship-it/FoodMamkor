@@ -11,7 +11,7 @@ import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a>, useRouter: () => ({ prefetch: () => {} }) }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ alt, src }) => <img alt={alt} src={src} />,

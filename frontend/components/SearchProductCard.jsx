@@ -21,7 +21,7 @@
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import OrderStepper from "@/components/public/OrderStepper";
 import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
@@ -53,9 +53,9 @@ function CardBody({ card, textRow, href, add }) {
       <div className={`flex flex-1 min-w-0 flex-col gap-0.5 ${textRow ? "self-stretch" : "p-3"}`}>
         <span className="font-medium text-text line-clamp-2" data-testid="search-product-name">
           {href ? (
-            <Link href={href} className="focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
+            <BusinessLink href={href} className="focus:outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary">
               {card.name}
-            </Link>
+            </BusinessLink>
           ) : card.name}
         </span>
         <span className="text-xs text-fg-muted line-clamp-1" data-testid="search-product-business">

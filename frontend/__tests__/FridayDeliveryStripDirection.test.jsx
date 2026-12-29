@@ -16,6 +16,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
+  useRouter: () => ({ prefetch: () => {} }),
 }));
 vi.mock("@phosphor-icons/react", () => ({ Truck: () => null, CaretLeft: () => null, CaretRight: () => null }));
 

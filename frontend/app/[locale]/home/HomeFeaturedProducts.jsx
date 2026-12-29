@@ -15,7 +15,7 @@
  * History:  22/12/2026 (creation, Sapir's decision card on the band)
  */
 
-import { Link } from "@/i18n/navigation";
+import BusinessLink from "@/components/BusinessLink";
 import ProductPrice from "@/components/ProductPrice";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { productNumericPrice } from "@/lib/product-price";
@@ -28,7 +28,7 @@ const THUMB_PX = 120;
 function ProductTile({ product, href }) {
   return (
     <li className="min-w-0">
-      <Link
+      <BusinessLink
         href={href}
         className="flex h-full flex-col overflow-hidden rounded-lg bg-background text-text transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
         data-testid="home-featured-product"
@@ -45,7 +45,7 @@ function ProductTile({ product, href }) {
             )}
           </span>
         </span>
-      </Link>
+      </BusinessLink>
     </li>
   );
 }
