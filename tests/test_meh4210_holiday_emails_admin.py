@@ -205,6 +205,67 @@ class TestChange:
         assert r.json()["detail"]["code"] == code
         assert _rows(db) == []
 
+    @pytest.mark.parametrize(
+        ("key", "send_at"),
+        [
+            # Monday 19:30: the next run is on Purim itself.
+            ("purim", "2027-03-22T17:30:00Z"),
+            # Friday 13:30, then Shabbat and the holiday: no run in time at all.
+            ("tu_bishvat", "2027-01-22T11:30:00Z"),
+            ("rosh_hashana", "2027-10-01T10:30:00Z"),
+        ],
+    )
+    def test_a_time_whose_next_run_is_too_late_is_refused(
+        self, client, db, admin, monkeypatch, key, send_at
+    ):
+        before = _iso(send_at) - timedelta(days=5)
+        monkeypatch.setattr(admin_svc, "utc_now", lambda: before)
+        r = client.put(f"{URL}/{key}", json={**TEXT, "send_at": send_at}, headers=admin)
+        assert r.status_code == 422, r.text
+        assert r.json()["detail"]["code"] == "campaign_send_at_late"
+
+    def test_a_second_form_keeps_what_the_first_one_moved(self, client, db, admin):
+        """Two forms opened on the same email. One moves the time, the other
+        fixes the text: both stay. Both changing the text: the second is told."""
+        opened = _one(client, admin)
+        seen = {f: opened[f] for f in ("subject", "body", "send_at")}
+        moved = datetime(2027, 1, 14, 10, 0, tzinfo=UTC)
+        first = {**seen, "send_at": moved.isoformat(), "seen": seen}
+        assert _put(client, admin, **first).status_code == 200
+        r = _put(client, admin, send_at=seen["send_at"], seen=seen)
+        assert r.status_code == 200, r.text
+        assert _iso(r.json()["send_at"]) == moved
+        assert r.json()["subject"] == TEXT["subject"]
+        r = _put(client, admin, subject="נושא שלישי", seen=seen)
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "edit_conflict"
+
+    def test_a_broken_opening_time_is_refused(self, client, db, admin):
+        assert _put(client, admin, seen={"send_at": "x"}).status_code == 422
+
+    def test_moved_after_the_job_read_it_does_not_leave_now(
+        self, client, db, admin, monkeypatch, sent
+    ):
+        """The run reads what is due, then the admin moves it to a later day:
+        it stays approved for that day."""
+        _fruit_page(db)
+        _subscriber(db)
+        auto.ensure_auto_campaigns(db, now=JOB_TIME)
+        run = svc.expected_send(DUE)
+        monkeypatch.setattr(admin_svc, "utc_now", lambda: run)
+        real = svc.leads_to_thin_page
+
+        def move_then_ask(session, campaign):
+            answer = real(session, campaign)
+            later = datetime(2027, 1, 19, 10, 0, tzinfo=UTC)
+            assert _put(client, admin, send_at=later.isoformat()).status_code == 200
+            return answer
+
+        monkeypatch.setattr(svc, "leads_to_thin_page", move_then_ask)
+        assert svc.send_due(db, now=run)["sent"] == 0
+        assert sent == []
+        assert _rows(db)[0].status == "approved"
+
     def test_a_time_before_the_season_is_refused(self, client, db, admin):
         """Outside the window the calendar would not see the row and would
         send its own email as well."""
@@ -302,8 +363,28 @@ class TestCancel:
     def test_restore_after_its_time_is_refused(self, client, db, admin, monkeypatch):
         client.post(f"{URL}/{KEY}/cancel", headers=admin)
         monkeypatch.setattr(admin_svc, "utc_now", lambda: DUE + timedelta(hours=49))
+        assert _one(client, admin)["state"] == "missed"  # no button that must fail
         r = client.post(f"{URL}/{KEY}/restore", headers=admin)
         assert r.json()["detail"]["code"] == "campaign_send_at_past"
+
+    def test_restore_with_no_run_left_is_refused(self, client, db, admin, monkeypatch):
+        """Under 48 hours have passed, but the job runs again only after them."""
+        client.post(f"{URL}/purim/cancel", headers=admin)
+        evening = datetime(2027, 3, 17, 18, 0, tzinfo=UTC)
+        monkeypatch.setattr(admin_svc, "utc_now", lambda: evening)
+        assert _one(client, admin, "purim")["state"] == "missed"
+        r = client.post(f"{URL}/purim/restore", headers=admin)
+        assert r.json()["detail"]["code"] == "campaign_send_at_past"
+
+    def test_a_held_email_never_shows_a_time_that_passed(
+        self, client, db, admin, monkeypatch
+    ):
+        _fruit_page(db)
+        auto.ensure_auto_campaigns(db, now=JOB_TIME)
+        noon = datetime(2027, 1, 17, 10, 30, tzinfo=UTC)
+        monkeypatch.setattr(admin_svc, "utc_now", lambda: noon)
+        shown = _iso(_one(client, admin)["expected_at"])
+        assert shown == noon + timedelta(minutes=35)
 
 
 def test_two_writers_at_once_leave_one_row(db):

@@ -28,7 +28,8 @@ from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
-# draft → approved → sending → sent; draft or approved → cancelled.
+# draft → approved → sending → sent; draft or approved → cancelled, and an
+# admin may take a cancel back (cancelled → approved).
 HOLIDAY_CAMPAIGN_STATUSES = ("draft", "approved", "sending", "sent", "cancelled")
 
 

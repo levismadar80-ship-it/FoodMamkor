@@ -75,14 +75,18 @@ def in_rest_window(when_utc: datetime) -> bool:
     return rest_end_if_inside(when_utc) is not None
 
 
-def expected_send(send_at: datetime) -> datetime | None:
+def expected_send(send_at: datetime, now: datetime | None = None) -> datetime | None:
     """When the hourly job will really send a campaign due at `send_at`: its
-    first run from then on outside Shabbat and festivals. None when every run
-    before STALE_AFTER is inside one, because the campaign is then cancelled."""
+    first run from then on (from `now` on, when that is later) outside Shabbat
+    and festivals. None when no such run is left before STALE_AFTER, because
+    the campaign is then cancelled."""
     due = as_utc(send_at)
-    run = due.astimezone(ISRAEL_TZ).replace(minute=RUN_MINUTE, second=0, microsecond=0)
+    start = due if now is None else max(due, as_utc(now))
+    run = start.astimezone(ISRAEL_TZ).replace(
+        minute=RUN_MINUTE, second=0, microsecond=0
+    )
     while (at := run.astimezone(timezone.utc)) <= due + STALE_AFTER:
-        if at >= due and run.hour in RUN_HOURS and not in_rest_window(at):
+        if at >= start and run.hour in RUN_HOURS and not in_rest_window(at):
             return at
         run = (at + timedelta(hours=1)).astimezone(ISRAEL_TZ)
     return None
@@ -188,12 +192,17 @@ def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) 
 
 
 def _claim_campaign(db: Session, campaign_id: object, now: datetime) -> bool:
-    """approved → sending, atomically, so two runs never send one campaign.
+    """approved → sending, atomically, so two runs never send one campaign,
+    and one an admin moved to a later time since it was read stays where it is.
     sent_at is stamped at the claim: the cap counts it from here, and a run
     that dies mid-send is found by it (_close_stuck)."""
     claimed = (
         db.query(HolidayCampaign)
-        .filter(HolidayCampaign.id == campaign_id, HolidayCampaign.status == "approved")
+        .filter(
+            HolidayCampaign.id == campaign_id,
+            HolidayCampaign.status == "approved",
+            HolidayCampaign.send_at <= now,
+        )
         .update({"status": "sending", "sent_at": now}, synchronize_session=False)
     )
     db.commit()

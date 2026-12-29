@@ -48,7 +48,7 @@ def change_holiday_email(
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    return emails.change(db, holiday_key, admin_id=admin.id, **body.model_dump())  # type: ignore[arg-type]
+    return emails.change(db, holiday_key, body, admin_id=admin.id)  # type: ignore[arg-type]
 
 
 @router.post("/{holiday_key}/cancel", response_model=HolidayEmailOut)

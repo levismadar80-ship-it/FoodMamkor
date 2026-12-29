@@ -10,15 +10,17 @@ import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 import Page from "@/app/[locale]/admin/emails/page";
+import { forgetKeptDrafts } from "@/lib/use-kept-draft";
 import { isoToIsraelWallClock, israelWallClockToIso } from "@/lib/dates";
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
 const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "a1", role: "admin" }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "a1", role: "admin" }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 const M = he.admin.holiday_emails;
 const PATH = "/admin/holiday-campaigns";
@@ -59,6 +61,7 @@ const card = () => screen.findByTestId("holiday-email-tu_bishvat");
 const button = (box, name) => within(box).getByRole("button", { name });
 
 beforeEach(() => {
+  forgetKeptDrafts();
   for (const fn of [...Object.values(apiMock), ...Object.values(toastMock)]) fn.mockReset();
 });
 
@@ -79,8 +82,7 @@ describe("the coming holiday emails", () => {
   it.each([
     ["few_businesses", {}, M.state.few_businesses, true],
     ["missed", {}, M.state.missed, false],
-    // No run is left before it is too late: never shown as going out.
-    ["scheduled", { expected_at: null }, M.state.missed, true],
+    ["draft", {}, M.state.draft, true],
     ["sending", {}, M.state.sending, false],
     ["sent", {}, M.state.sent, false],
   ])("%s %o says so, and offers a change only while there is one", async (state, over, words, editable) => {
@@ -88,7 +90,10 @@ describe("the coming holiday emails", () => {
     const box = await card();
     expect(within(box).getByTestId("holiday-email-state").textContent).toBe(words);
     expect(within(box).queryByTestId("holiday-email-when-sent")).toBeNull();
-    expect(Boolean(within(box).queryByRole("button", { name: he.admin.common.edit }))).toBe(editable);
+    for (const name of [he.admin.common.edit, M.cancel_send]) {
+      expect(Boolean(within(box).queryByRole("button", { name }))).toBe(editable);
+    }
+    expect(within(box).queryByRole("button", { name: M.restore })).toBeNull();
   });
 
   it("saves the new text with the same instant, and shows the answer", async () => {
@@ -100,7 +105,15 @@ describe("the coming holiday emails", () => {
     fireEvent.submit(within(box).getByTestId("holiday-email-form"));
     expect(await within(box).findByText("פרסומת: נושא חדש")).toBeTruthy();
     expect(apiMock.put.mock.calls).toEqual([
-      [`${PATH}/tu_bishvat`, { subject: "נושא חדש", body: EMAIL.body, send_at: "2027-01-16T08:00:00.000Z" }],
+      [
+        `${PATH}/tu_bishvat`,
+        {
+          subject: "נושא חדש",
+          body: EMAIL.body,
+          send_at: "2027-01-16T08:00:00.000Z",
+          seen: { subject: EMAIL.subject, body: EMAIL.body, send_at: EMAIL.send_at },
+        },
+      ],
     ]);
   });
 
@@ -110,8 +123,20 @@ describe("the coming holiday emails", () => {
     fireEvent.click(button(box, he.admin.common.edit));
     expect(box.textContent).toContain("המייל ייצא ביום ראשון, 17 בינואר, בשעה 10:05");
     expect(box.textContent).not.toContain("המועד השתנה");
-    const hour = within(box).getAllByRole("combobox")[0];
-    fireEvent.change(hour, { target: { value: "12" } });
+    // Another hour of the same day: the note is about the saved time only.
+    fireEvent.change(within(box).getAllByRole("combobox")[0], { target: { value: "12" } });
+    expect(box.textContent).not.toContain("המייל ייצא ביום");
+    expect(box.textContent).not.toContain("המועד השתנה");
+    apiMock.put.mockResolvedValueOnce({ data: EMAIL });
+    fireEvent.submit(within(box).getByTestId("holiday-email-form"));
+    await waitFor(() => expect(apiMock.put.mock.calls[0][1].send_at).toBe("2027-01-16T10:00:00.000Z"));
+  });
+
+  it("an email saved for another day still says «in a week», also when opened again", async () => {
+    await open({ upcoming: [{ ...EMAIL, send_at: "2027-01-12T08:00:00Z", expected_at: "2027-01-12T08:05:00Z" }] });
+    const box = await card();
+    fireEvent.click(button(box, he.admin.common.edit));
+    expect(box.textContent).not.toContain("המייל ייצא ביום"); // it leaves on the day it is planned for
     expect(box.textContent).toContain("ובנושא עדיין כתוב «בעוד שבוע»");
     fireEvent.change(within(box).getByLabelText(new RegExp(M.fields.subject)), { target: { value: "ט״ו בשבט מתקרב" } });
     expect(box.textContent).not.toContain("המועד השתנה");
@@ -126,6 +151,34 @@ describe("the coming holiday emails", () => {
     fireEvent.submit(within(box).getByTestId("holiday-email-form"));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(he.error.api.campaign_send_at_rest));
     expect(within(box).getByLabelText(new RegExp(M.fields.subject)).value).toBe("נושא חדש");
+  });
+
+  it("a save another tab got ahead of: reads the list again and keeps what was typed", async () => {
+    await open();
+    const box = await card();
+    fireEvent.click(button(box, he.admin.common.edit));
+    fireEvent.change(within(box).getByLabelText(new RegExp(M.fields.subject)), { target: { value: "נושא חדש" } });
+    apiMock.get.mockResolvedValue({ data: { recipients: 1, upcoming: [{ ...EMAIL, state: "cancelled" }], sent: [] } });
+    apiMock.put.mockRejectedValueOnce(refusal(409, "campaign_cancelled", "השליחה בוטלה"));
+    fireEvent.submit(within(box).getByTestId("holiday-email-form"));
+    await waitFor(() => expect(within(box).getByTestId("holiday-email-state").textContent).toBe(M.state.cancelled));
+    expect(within(box).getByLabelText(new RegExp(M.fields.subject)).value).toBe("נושא חדש");
+    fireEvent.click(button(box, he.admin.common.cancel));
+    expect(button(box, M.restore)).toBeTruthy();
+  });
+
+  it("another tab and back keeps what was typed; «ביטול» drops it", async () => {
+    await open();
+    const subject = async () => within(await card()).getByLabelText(new RegExp(M.fields.subject));
+    fireEvent.click(button(await card(), he.admin.common.edit));
+    fireEvent.change(await subject(), { target: { value: "נושא חדש" } });
+    fireEvent.click(screen.getByRole("tab", { name: he.admin.emails.tabs.sent }));
+    fireEvent.click(screen.getByRole("tab", { name: he.admin.emails.tabs.holidays }));
+    fireEvent.click(button(await card(), he.admin.common.edit));
+    expect((await subject()).value).toBe("נושא חדש");
+    fireEvent.click(button(await card(), he.admin.common.cancel));
+    fireEvent.click(button(await card(), he.admin.common.edit));
+    expect((await subject()).value).toBe(EMAIL.subject);
   });
 
   it("cancels, then brings the email back", async () => {

@@ -13156,6 +13156,18 @@
             "title": "Body",
             "type": "string"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "send_at": {
             "format": "date-time",
             "title": "Send At",

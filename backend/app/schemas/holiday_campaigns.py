@@ -8,16 +8,27 @@ History:  MEH-4210 (creation, 04/12/2026)
 """
 
 from datetime import date, datetime
-from typing import Optional
+from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.models.utc_datetime import as_utc
+from app.schemas.seen import SeenMixin
 
 
-class HolidayEmailIn(BaseModel):
+class HolidayEmailIn(SeenMixin):
     # No control characters: the subject becomes a mail header.
     subject: str = Field(min_length=3, max_length=110, pattern=r"^[^\x00-\x1f\x7f]+$")
     body: str = Field(min_length=10, max_length=4000)
     send_at: datetime
+
+    @field_validator("seen")
+    @classmethod
+    def _seen_instant(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        """The opening time as an instant, so «…Z» equals «…+00:00»."""
+        if v and isinstance(v.get("send_at"), str):
+            return {**v, "send_at": as_utc(datetime.fromisoformat(v["send_at"]))}
+        return v
 
 
 class HolidayEmailOut(BaseModel):

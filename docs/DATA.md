@@ -40,7 +40,7 @@
 | 16 | `newsletter_subscribers` | Footer newsletter signups | `NewsletterSubscriber` |
 | 17 | `contact_messages` | /about contact form submissions; deleted after 365 days. Every table's window: `docs/data/retention.tsv` (MEH-4467) | `ContactMessage` |
 | 18 | `admin_settings` | Key-value admin config | `AdminSetting` |
-| 19 | `static_pages` | Editable slug-based content (about, terms) | `StaticPage` |
+| 19 | `static_pages` | Old slug-based content (about, terms); no route reads or edits it | `StaticPage` |
 | 20 | `search_queries` | Analytics log of every smart-search query (MEH-99); deleted after 90 days | _(raw SQL, no ORM model)_ |
 | 21 | `producer_recipes` | Producer-owned recipes promoting their products (admin-moderated) | `ProducerRecipe` |
 | 22 | `producer_recipe_products` | Many-to-many recipe ↔ product link (same-producer enforced in router) | _(association `Table`)_ |
@@ -3168,10 +3168,10 @@ POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}
                                                approved request; a badge with none comes down together with it.
 POST   /admin/kashrut/{id}/reject              admin — rejects request with optional notes
 GET    /admin/holiday-campaigns                admin — MEH-4210: {recipients, upcoming, sent}: the next email of every holiday (nearest first, also before its row exists) with its state and real send time, and the last 12 sent
-PUT    /admin/holiday-campaigns/{holiday_key}  admin — {subject (no prefix), body, send_at}; stays approved. 422 campaign_send_at_past / _season / _rest
-                                               for a moved time; 409 campaign_cancelled, or campaign_already_sent once the job claimed it
+PUT    /admin/holiday-campaigns/{holiday_key}  admin — {subject (no prefix), body, send_at, seen}; stays approved. 422 campaign_send_at_past / _season / _rest / _late
+                                               for a moved time; 409 campaign_cancelled, edit_conflict, or campaign_already_sent once the job claimed it
 POST   /admin/holiday-campaigns/{holiday_key}/cancel   admin — no email for this season; 409 campaign_already_sent
-POST   /admin/holiday-campaigns/{holiday_key}/restore  admin — takes the cancel back; 422 campaign_send_at_past more than 48 h after send_at
+POST   /admin/holiday-campaigns/{holiday_key}/restore  admin — takes the cancel back; 422 campaign_send_at_past when no run is left within 48 h of send_at
 POST   /newsletter/unsubscribe/one-click?token= public, 300/hour — MEH-4210: RFC 8058 target of the campaign's
                                                List-Unsubscribe header; deletes the subscriber, idempotent, 400 on a bad token
 GET    /newsletter/unsubscribe/one-click?token= public, 60/hour — changes nothing, 303 to /newsletter/unsubscribe?token=

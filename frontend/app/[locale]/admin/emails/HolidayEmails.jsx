@@ -24,11 +24,14 @@ import api from "@/lib/api";
 import { isoToIsraelWallClock, israelWallClockToIso } from "@/lib/dates";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatEventDate } from "@/lib/format-date";
+import { addDays } from "@/lib/order-date";
 import SHARED from "@/lib/server-constants.json";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
 import { useAdminList } from "@/lib/use-admin-list";
+import { useKeptDraft } from "@/lib/use-kept-draft";
+import { withSeen } from "@/lib/use-seen";
 import AdminEmpty from "@/components/admin/AdminEmpty";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminStamp from "@/components/admin/AdminStamp";
@@ -76,32 +79,47 @@ const sendTime = (at, locale) => ({
   time: formatEventDate(at, locale, { timeStyle: "short" }),
 });
 
-/** @param {{ email: HolidayEmail, onChanged: OnChanged, onClose: () => void }} props */
-function EditForm({ email, onChanged, onClose }) {
+/** The refusal in words; a 409 (it went out, or changed in another tab) also
+ * reads what is true now. @param {any} tError @param {() => void} onStale */
+const refused = (tError, onStale) => (/** @type {any} */ err) => {
+  showToast.error(errorMessage(err, tError));
+  if (err?.response?.status === 409) onStale();
+};
+
+/** @param {{ email: HolidayEmail, onChanged: OnChanged, onStale: () => void, onClose: () => void }} props */
+function EditForm({ email, onChanged, onStale, onClose }) {
   const t = useTranslations("admin");
   const locale = useLocale();
   const { run, isBusy } = useAdminAction();
-  const [subject, setSubject] = useState(email.subject);
-  const [body, setBody] = useState(email.body);
-  const planned = isoToIsraelWallClock(email.send_at);
-  const [when, setWhen] = useState(planned);
-  // The planned day is Shabbat or a festival, so the email leaves on a later one.
-  const held = email.expected_at && isoToIsraelWallClock(email.expected_at).slice(0, 10) !== planned.slice(0, 10);
-  // The automatic subject counts the days to the holiday; a moved email may not.
-  const saysAWeek = subject.includes(A_WEEK) && when !== planned;
+  const tError = useTranslations("error");
+  // What the form was opened with, also after the card reads newer values.
+  const [opened] = useState(email);
+  const planned = isoToIsraelWallClock(opened.send_at);
+  const [form, setForm, forgetForm] = useKeptDraft(`holiday-email:${opened.holiday_key}`, {
+    subject: opened.subject,
+    body: opened.body,
+    when: planned,
+  });
+  const { subject, body, when } = form;
+  const set = (/** @type {Partial<typeof form>} */ change) => setForm((old) => ({ ...old, ...change }));
+  // It leaves on a later day than planned: no send at night, on Shabbat or a festival.
+  const held =
+    opened.state === "scheduled" &&
+    opened.expected_at &&
+    when === planned &&
+    isoToIsraelWallClock(opened.expected_at).slice(0, 10) !== planned.slice(0, 10);
+  const saysAWeek = subject.includes(A_WEEK) && when.slice(0, 10) !== addDays(opened.holiday_day, -7);
 
   const save = () =>
     // A refused save keeps the form open with what she typed.
     run("save", async () => {
-      const res = await api.put(`/admin/holiday-campaigns/${email.holiday_key}`, {
-        subject: subject.trim(),
-        body: body.trim(),
-        send_at: israelWallClockToIso(when),
-      });
+      const fields = { subject: subject.trim(), body: body.trim(), send_at: israelWallClockToIso(when) };
+      const res = await api.put(`/admin/holiday-campaigns/${opened.holiday_key}`, withSeen(fields, opened));
+      forgetForm();
       showToast.success(t("common.saved_check"));
       onChanged(res.data);
       onClose();
-    });
+    }, refused(tError, onStale));
 
   return (
     <form
@@ -121,7 +139,7 @@ function EditForm({ email, onChanged, onClose }) {
         minLength={3}
         {...serverTextLimit(LIMITS.subject)}
         value={subject}
-        onChange={(e) => setSubject(e.target.value)}
+        onChange={(e) => set({ subject: e.target.value })}
       />
       <Textarea
         size="sm"
@@ -131,17 +149,17 @@ function EditForm({ email, onChanged, onClose }) {
         rows={7}
         {...serverTextLimit(LIMITS.body)}
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => set({ body: e.target.value })}
       />
       <DateTimeField
         label={t("holiday_emails.fields.send_at")}
         ariaLabel={t("holiday_emails.fields.send_at_time")}
         required
         value={when}
-        onChange={setWhen}
+        onChange={(/** @type {string} */ value) => set({ when: value })}
         helperText={
-          held && when === planned
-            ? t("holiday_emails.fields.send_at_held", sendTime(email.expected_at, locale))
+          held
+            ? t("holiday_emails.fields.send_at_held", sendTime(opened.expected_at, locale))
             : saysAWeek
               ? t("holiday_emails.fields.send_at_a_week", { words: A_WEEK })
               : undefined
@@ -152,7 +170,12 @@ function EditForm({ email, onChanged, onClose }) {
         <Button type="submit" variant="primary" size="sm" loading={isBusy("save")}>
           {t("common.save")}
         </Button>
-        <Button type="button" variant="outlined" size="sm" disabled={isBusy("save")} onClick={onClose}>
+        <Button type="button" variant="outlined" size="sm" disabled={isBusy("save")}
+          onClick={() => {
+            forgetForm();
+            onClose();
+          }}
+        >
           {t("common.cancel")}
         </Button>
       </ActionRow>
@@ -164,9 +187,7 @@ function EditForm({ email, onChanged, onClose }) {
 function Outcome({ email }) {
   const t = useTranslations("admin");
   const locale = useLocale();
-  // «scheduled» with no run left before it is too late: the job cancels it.
-  const state = email.state === "scheduled" && !email.expected_at ? "missed" : email.state;
-  const at = email.expected_at ?? email.send_at;
+  const { state } = email;
   return (
     <div className="space-y-1 text-sm">
       <StatePill tone={STATE_TONE[state]} testId="holiday-email-state">
@@ -174,7 +195,7 @@ function Outcome({ email }) {
       </StatePill>
       {state === "scheduled" && (
         <p className="font-medium" data-testid="holiday-email-when-sent">
-          {t("holiday_emails.sends_at", sendTime(at, locale))}
+          {t("holiday_emails.sends_at", sendTime(email.expected_at, locale))}
         </p>
       )}
       {state === "few_businesses" && (
@@ -201,11 +222,7 @@ function HolidayEmailCard({ email, onChanged, onStale }) {
         showToast.success(done);
         onChanged(res.data);
       },
-      (/** @type {any} */ err) => {
-        showToast.error(errorMessage(err, tError));
-        // It went out, or changed in another tab: show what is true now.
-        if (err?.response?.status === 409) onStale();
-      },
+      refused(tError, onStale),
     );
 
   const cancel = () =>
@@ -222,7 +239,7 @@ function HolidayEmailCard({ email, onChanged, onStale }) {
   return (
     <Card as="li" className="space-y-4" data-testid={`holiday-email-${email.holiday_key}`}>
       <div className="space-y-2">
-        <Heading level={3} variant="sans">
+        <Heading level={2} size={3} variant="sans">
           {t("holiday_emails.card_title", {
             name: email.holiday_name,
             day: formatDate(email.holiday_day, locale, "dayMonth"),
@@ -231,7 +248,7 @@ function HolidayEmailCard({ email, onChanged, onStale }) {
         <Outcome email={email} />
       </div>
       {editing ? (
-        <EditForm email={email} onChanged={onChanged} onClose={() => setEditing(false)} />
+        <EditForm email={email} onChanged={onChanged} onStale={onStale} onClose={() => setEditing(false)} />
       ) : (
         <>
           <div className="space-y-2 text-sm [overflow-wrap:anywhere]">
@@ -293,7 +310,8 @@ function SentList({ rows }) {
 export default function HolidayEmails() {
   const t = useTranslations("admin");
   const list = useAdminList("/admin/holiday-campaigns");
-  // An answer to a write replaces its own card, without reading the list again.
+  // An answer to a write replaces its own card at once; the list is read again
+  // behind it, so another tab of the page and back does not show the old text.
   const [changed, setChanged] = useState(
     /** @type {{ from: unknown, byKey: Record<string, HolidayEmail> }} */ ({ from: null, byKey: {} }),
   );
@@ -302,11 +320,13 @@ export default function HolidayEmails() {
   const mine = changed.from === data ? changed.byKey : {};
 
   /** @type {OnChanged} */
-  const onChanged = (email) =>
+  const onChanged = (email) => {
     setChanged((prev) => ({
       from: data,
       byKey: { ...(prev.from === data ? prev.byKey : {}), [email.holiday_key]: email },
     }));
+    list.reload();
+  };
 
   if (list.loading) return <SkeletonList count={3} label={t("common.loading")} />;
   if (!data) {

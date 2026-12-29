@@ -507,8 +507,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 432 | POST | `/admin/kashrut/expiry-reminders` | `admin_kashrut.kashrut_expiry_reminders` | admin | `tests/_test_meh2952_send_layer__p01.py:419` | `tests/test_meh1673_kashrut_expiry_reminders.py:208` | — | 7 |
 | 433 | GET | `/admin/holiday-campaigns` | `admin_holiday_campaigns.list_holiday_emails` | admin | `tests/test_meh4210_holiday_emails_admin.py:115` | GAP | — | 5 |
 | 434 | PUT | `/admin/holiday-campaigns/{holiday_key}` | `admin_holiday_campaigns.change_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:93` | GAP | — | 7 |
-| 435 | POST | `/admin/holiday-campaigns/{holiday_key}/cancel` | `admin_holiday_campaigns.cancel_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:272` | GAP | — | 7 |
-| 436 | POST | `/admin/holiday-campaigns/{holiday_key}/restore` | `admin_holiday_campaigns.restore_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:283` | GAP | — | 7 |
+| 435 | POST | `/admin/holiday-campaigns/{holiday_key}/cancel` | `admin_holiday_campaigns.cancel_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:333` | GAP | — | 7 |
+| 436 | POST | `/admin/holiday-campaigns/{holiday_key}/restore` | `admin_holiday_campaigns.restore_holiday_email` | admin | `tests/test_meh4210_holiday_emails_admin.py:344` | GAP | — | 7 |
 | 437 | POST | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_unsubscribe` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:211` | n/a | — | 4 |
 | 438 | GET | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_landing` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:226` | n/a | — | 3 |
 | 439 | GET | `/admin/checklist-items` | `admin_checklist.list_checklist_items` | admin | `tests/test_admin_checklist.py:215` | `tests/test_admin_checklist.py:629` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:218` | 3 |

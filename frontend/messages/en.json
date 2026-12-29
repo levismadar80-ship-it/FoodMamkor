@@ -875,6 +875,7 @@
       "campaign_not_found": "Email not found",
       "oauth_connection_not_found": "Connection not found",
       "campaign_already_sent": "This email was already sent and can't be changed",
+      "campaign_send_at_late": "At this time the email would only go out after the holiday began. Choose an earlier time",
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
       "campaign_send_at_season": "The send time must be in the month before the holiday",
@@ -4420,7 +4421,7 @@
         "body": "Email text",
         "send_at": "When to send (Israel time)",
         "send_at_time": "Send time",
-        "send_at_held": "This time is on Shabbat or a holiday, so the email goes out on {day}, at {time}.",
+        "send_at_held": "The email goes out on {day}, at {time}. Nothing is sent at night, on Shabbat or on a holiday.",
         "send_at_a_week": "The time has changed, and the subject still says “{words}” (in a week)."
       },
       "sent_title": "Holiday emails already sent",

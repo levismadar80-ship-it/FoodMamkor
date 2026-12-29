@@ -26,6 +26,8 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models.holiday_campaigns import HolidayCampaign
 from app.models.utc_datetime import as_utc
+from app.schemas.holiday_campaigns import HolidayEmailIn
+from app.services.edit_conflict import merge_whole
 from app.services.holiday_campaign_auto import (
     DAYS_AHEAD,
     HOLIDAYS,
@@ -39,7 +41,6 @@ from app.services.holiday_campaign_auto import (
     season_window,
 )
 from app.services.holiday_campaigns import (
-    STALE_AFTER,
     expected_send,
     in_rest_window,
     recipients,
@@ -65,15 +66,23 @@ def _holiday(key: str) -> Holiday:
 
 
 def _email_state(
-    row: HolidayCampaign | None, businesses: int, days_left: int, now: datetime
+    row: HolidayCampaign | None,
+    businesses: int,
+    days_left: int,
+    run: datetime | None,
 ) -> str:
-    """What will happen to this email, in one word for the screen."""
-    if row is not None and row.status != "approved":
+    """What will happen to this email, in one word for the screen. `run` is
+    the job's next run that may still send it, if one is left."""
+    if row is not None and row.status in ("sending", "sent"):
         return str(row.status)
+    # Also a cancelled one: too late to take the cancel back, and the job
+    # itself cancels what it could not send in time.
+    if run is None:
+        return "missed"
     if row is None and days_left < DAYS_AHEAD - 1:
         return "missed"  # the calendar no longer writes it this season
-    if row is not None and as_utc(row.send_at) < now - STALE_AFTER:  # type: ignore[arg-type]
-        return "missed"
+    if row is not None and row.status != "approved":
+        return str(row.status)
     return "scheduled" if businesses >= PAGE_MIN else "few_businesses"
 
 
@@ -85,12 +94,13 @@ def _email_view(db: Session, holiday: Holiday, now: datetime) -> dict[str, Any]:
     if row is not None:
         email = {key: getattr(row, key) for key in email}
     businesses = page_business_count(db, holiday.category)
+    run = expected_send(email["send_at"], now)
     return {
         **email,
         "holiday_name": holiday.name,
         "holiday_day": day,
-        "expected_at": expected_send(email["send_at"]),
-        "state": _email_state(row, businesses, (day - today).days, now),
+        "expected_at": run,
+        "state": _email_state(row, businesses, (day - today).days, run),
         "page_businesses": businesses,
         "page_min": PAGE_MIN,
     }
@@ -139,6 +149,16 @@ def _check_send_at(send_at: datetime, day: date, now: datetime) -> None:
                 "מועד השליחה נופל בשבת או בחג. צריך לבחור מועד אחר",
             )
         )
+    # The time itself is fine, but the job's next run is not before the
+    # holiday: an evening, or a Friday afternoon.
+    run = expected_send(send_at)
+    if run is None or _campaign_day(run) >= day:
+        raise _campaign_refusal(
+            api_error_detail(
+                "campaign_send_at_late",
+                "במועד הזה המייל ייצא רק אחרי שהחג התחיל. צריך לבחור מועד מוקדם יותר",
+            )
+        )
 
 
 def _update_if_still(
@@ -165,18 +185,18 @@ def _update_if_still(
         )
 
 
-def change(  # noqa: PLR0913 — the three fields of the form, named
+def change(
     db: Session,
     key: str,
+    data: HolidayEmailIn,
     *,
-    subject: str,
-    body: str,
-    send_at: datetime,
     admin_id: UUID,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Save the text and time of this season's email. It stays approved: a
-    return to draft that nobody approves again would silently stop it."""
+    return to draft that nobody approves again would silently stop it. A field
+    another admin changed since the form was opened is kept; the same field
+    changed by both is refused."""
     at = now or utc_now()
     holiday = _holiday(key)
     day = next_day(key, _campaign_day(at))
@@ -191,23 +211,29 @@ def change(  # noqa: PLR0913 — the three fields of the form, named
             409,
         )
     automatic = automatic_campaign(holiday, day)
-    current = as_utc(row.send_at if row is not None else automatic["send_at"])  # type: ignore[arg-type]
-    send_at = as_utc(send_at)
+    stored = {
+        field: automatic[field] if row is None else getattr(row, field)
+        for field in ("subject", "body", "send_at")
+    }
+    current = stored["send_at"] = as_utc(stored["send_at"])
+    data = data.model_copy(update={"send_at": as_utc(data.send_at)})
+    data = merge_whole(data, stored)
+    send_at = data.send_at
     # Checked only when it moves: the automatic time may itself fall on
     # Shabbat (the job then waits for its end), and a new sentence in the text
     # must not be refused for that.
     if send_at != current:
         _check_send_at(send_at, day, at)
     values = {
-        "subject": subject,
-        "body": body,
+        "subject": data.subject,
+        "body": data.body,
         "send_at": send_at,
         "status": "approved",
         "approved_at": at,
         "approved_by": admin_id,
     }
+    _refuse_if_too_late(send_at, at)
     if row is None:
-        _refuse_if_too_late(send_at, at)
         db.add(HolidayCampaign(**{**automatic, **values}))
     else:
         _update_if_still(db, row, OPEN, values)
@@ -216,7 +242,8 @@ def change(  # noqa: PLR0913 — the three fields of the form, named
 
 
 def _refuse_if_too_late(send_at: datetime, now: datetime) -> None:
-    if send_at < now - STALE_AFTER:
+    """No run is left that would still send it: the job would cancel it."""
+    if expected_send(send_at, now) is None:
         raise _campaign_refusal(
             api_error_detail("campaign_send_at_past", "מועד השליחה כבר עבר")
         )
