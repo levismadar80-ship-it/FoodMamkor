@@ -72,11 +72,11 @@ jobs:
       - name: Back check (record + find flashes)
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ github.event_name == 'pull_request' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET || '' }}
-        run: python scripts/ios-sim/back_check.py --base "$BASE_URL" --udid "$UDID" --out ios-sim-out
+        run: python scripts/ios-sim/label_probe.py
       - name: Upload the video and findings
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-safari-check
+          name: label-probe
           path: ios-sim-out/
           retention-days: 14
