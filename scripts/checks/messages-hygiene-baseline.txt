@@ -414,7 +414,7 @@ duplicate	2	⁦2–3⁩ תמונות של העסק או המוצרים
 duplicate	2	✓ תקין
 duplicate	20	בשמירה…
 duplicate	21	בטעינה…
-duplicate	27	ביטול
+duplicate	26	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
