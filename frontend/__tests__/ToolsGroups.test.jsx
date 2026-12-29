@@ -11,7 +11,8 @@
  *   0             — a pending business has no «ביקורות מלקוחות» section
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { act, render, screen, within, fireEvent } from "@testing-library/react";
+import api from "@/lib/api";
 import ToolsPage from "@/app/[locale]/producer/dashboard/tools/page";
 import DashboardLayout from "@/app/[locale]/producer/dashboard/DashboardLayoutClient";
 
@@ -85,6 +86,23 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
   // MEH-3749: «שיתוף» became a tile. MEH-3787: it has its own group,
   // «להביא לקוחות», between reviews and content.
   // MEH-4031: «תוכן» is gone; recipes moved into «להביא לקוחות».
+  // MEH-4467: the share tile used to come in when the second read answered, and
+  // pushed «מתכונים» down under the finger.
+  it.each([["answers", true], ["fails", false]])("nothing is drawn before the profile %s, so no tile comes in later", async (_how, ok) => {
+    const usual = api.get.getMockImplementation();
+    let settle;
+    api.get.mockImplementation((url) => (url === "/producers/me" ? new Promise((resolve, reject) => {
+      settle = () => (ok ? resolve(usual(url)) : reject(new Error("500")));
+    }) : usual(url)));
+    render(<ToolsPage />);
+    await act(async () => { await Promise.resolve(); }); // the dashboard's own answer is in
+    expect(screen.queryByTestId("tools-grid")).toBeNull();
+    await act(async () => settle());
+    expect(screen.getByTestId("tools-grid")).toBeInTheDocument();
+    expect(Boolean(screen.queryByTestId("tools-share-tile"))).toBe(ok);
+    api.get.mockImplementation(usual);
+  });
+
   it("shows the groups in order: offer → reviews → reach", async () => {
     render(<ToolsPage />);
     await screen.findByTestId("tools-grid");
