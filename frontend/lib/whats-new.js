@@ -105,6 +105,12 @@ export const TOP_UPDATES = 3;
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.54 (29/12): the two joined PRs (8300, 8337) and the small ones after
+  // them. i0 punch_card, i1 product_discounts, i2 month_summary,
+  // i3 order_customers, i4 page_fill, i5 orders_from_ai: the lines of
+  // docs/release/whats-new-pending.md, moved here verbatim. The titles and the
+  // English lines are the release thread's.
+  { version: "1.5.54", key: "v1_5_54", date: "2026-12-29", items: 6, areas: ["orders", "products", "orders", "orders", "page", "dashboard"], tools: ["/producer/dashboard/punch-card"] },
   { version: "1.5.53", key: "v1_5_53", date: "2026-12-28", items: 2, areas: ["page", "orders"] },
   // 1.5.51 (26/12): i0 certificate_badges, i1 faq_answers, i2 primary_cta
   // (TikTok). Wording approved by Sapir word for word on 25/12; the English
