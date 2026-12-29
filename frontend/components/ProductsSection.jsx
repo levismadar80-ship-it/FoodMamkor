@@ -74,6 +74,7 @@ import { clearFieldError } from "@/lib/field-setter";
 import OptionalMark from "@/components/ui/OptionalMark";
 import RequiredNote from "@/components/ui/RequiredNote";
 import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -740,7 +741,7 @@ export default function ProductsSection({
                     id={`edit-product-${product.id}-name`}
                     label={tForm("name_label")}
                     required
-                    value={editForm.name || ""}
+                    value={editForm.name || ""} {...serverTextLimit(SHARED.product_name_max)}
                     onChange={(e) => {
                       setEditForm((f) => ({ ...f, name: e.target.value }));
                       clearFieldError(setEditFormErrors, "name");
@@ -752,7 +753,7 @@ export default function ProductsSection({
                   <Input
                     id={`edit-product-${product.id}-description`}
                     label={<>{tForm("description_label")} <OptionalMark /></>}
-                    value={editForm.description || ""}
+                    value={editForm.description || ""} {...serverTextLimit(SHARED.description_max)}
                     onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   />
                   <ProductDescriptionSuggest idPrefix={`edit-product-${product.id}`} input={editForm} onUse={(d) => setEditForm((f) => ({ ...f, description: d }))} />
@@ -974,7 +975,7 @@ export default function ProductsSection({
                 id="new-product-name"
                 label={tForm("name_label")}
                 required
-                value={form.name}
+                value={form.name} {...serverTextLimit(SHARED.product_name_max)}
                 onChange={(e) => {
                   setForm((f) => ({ ...f, name: e.target.value }));
                   clearFieldError(setFormErrors, "name");
@@ -987,7 +988,7 @@ export default function ProductsSection({
               <Input
                 id="new-product-description"
                 label={<>{tForm("description_label")} <OptionalMark /></>}
-                value={form.description}
+                value={form.description} {...serverTextLimit(SHARED.description_max)}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder={tForm("description_placeholder")}
               />

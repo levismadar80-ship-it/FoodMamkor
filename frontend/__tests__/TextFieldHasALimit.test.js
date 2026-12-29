@@ -7,9 +7,8 @@
  * The limit comes from the server: {...serverTextLimit(SHARED.…)}, see
  * scripts/shared_constants.py. A field with no limit fails here unless it is
  * in the baseline, which only shrinks: search boxes, one-time codes, a name
- * typed to confirm a delete, sign-in emails (checked by form, not by length),
- * fields whose component counts the letters itself, and the product list's
- * fields (ProductsSection.jsx, being changed in another branch on 29/12/2026).
+ * typed to confirm a delete, sign-in emails (checked by form, not by length)
+ * and fields whose component counts the letters itself.
  * Lowered a file's number? Lower it in the fixture too.
  */
 import { describe, it, expect } from "vitest";
