@@ -435,6 +435,11 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "29e492002dd9dde26cf9ac19894ef9bc56323a95268e647e26f5830fed720d2e"
+    },
+    "merge-train": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "56b94a7cf398114b37dd278d19efeced1c8481a67adcfcd033e8bb98fd0dd120"
     }
   }
 }

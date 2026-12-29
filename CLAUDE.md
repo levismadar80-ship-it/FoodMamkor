@@ -7,10 +7,10 @@ git branch --show-current   # on main or staging → cut a feature branch:
 git checkout -b feature/meh-XX-description origin/staging
 ```
 
-Claude Code may name `main` as the base branch (GitHub issue #24516); use `staging` instead. See [.claude/rules/workflow.md](./.claude/rules/workflow.md) § Branch-base verification.
+Claude Code may name `main` as the base (GitHub issue #24516); use `staging`. See [.claude/rules/workflow.md](./.claude/rules/workflow.md) § Branch-base verification.
 
 # מהמקור — CLAUDE.md
-> A thin layer for agents. Project context: [docs/CONTEXT.md](./docs/CONTEXT.md). Domain rules: `.claude/rules/`. Long-form: `docs/`. `AGENTS.md` is a symlink to this file, so edit only `CLAUDE.md`.
+> A thin layer for agents. Project context: [docs/CONTEXT.md](./docs/CONTEXT.md). Domain rules: `.claude/rules/`. Long-form: `docs/`. `AGENTS.md` is a symlink to it: edit only `CLAUDE.md`.
 
 ## Apex SoT
 [docs/CONTEXT.md](./docs/CONTEXT.md) is the source of truth; when this file disagrees with it, CONTEXT.md wins. Brand: [docs/BRAND.md](./docs/BRAND.md). Truth hierarchy (highest first): ADRs → `.claude/rules/` → CONTEXT.md → BRAND.md/DESIGN.md → other `docs/*` → HANDOFF.md.
@@ -36,7 +36,7 @@ Only this file, [core.md](./.claude/rules/core.md) and [security.md](./.claude/r
 | plan, edit or commit on any task, a one-line copy fix included (skills, copy approval, risk tier, docs, session start and end) | `workflow.md`; then `code-change.md` and `code-execution.md` for code |
 | do a recurring step by hand (CI read, PR, sync, release) | `scripts.md` |
 | write or run a test, start the rule-5a review, or see a test fail or pass on retry | `testing.md`, `testing-specs.md` |
-| open or close a PR, read CI, merge, or create a recurring check | `ci-and-merge.md` |
+| open or close a PR, read CI, merge, or create a recurring check | `ci-and-merge.md`; merging: skill `merge-train` |
 | work the queue, open or edit a Linear card; put a decision to Sapir | `linear.md`, `workflow.md` (rules 22, 27, 34); `decisions.md` |
 | start a subagent or change the model; write a prompt or a spec | `model-routing.md`; `prompting.md` |
 | correct a document; act on a claim from another chat; add a pattern | `file-preservation.md`; `meta-patterns.md` |
