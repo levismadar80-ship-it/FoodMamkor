@@ -1512,18 +1512,38 @@ jobs:
 
       # MEH-4467: no order was sent on Safari in any run: the WebKit jobs use
       # staging's backend, where no business takes orders. The three journeys
-      # only: the rest of the order specs look at screens Chromium covers. Last,
-      # after the forms' report is kept: the walk leaves the example customer
-      # with a proven phone and orders of its own, and the forms start without.
-      - name: Install Safari's engine
-        id: webkit
+      # only: the rest of the order specs look at screens Chromium covers.
+      # Last, after the forms' report is kept, on a database, a server and a
+      # site of its own: the forms leave the shop closed for a while and codes
+      # used up, and a walk before them left the example customer's phone proven.
+      - name: Start a fresh site for Safari
+        id: fresh
         if: ${{ !cancelled() && steps.forms.outcome != 'skipped' }}
-        working-directory: frontend
-        run: npx playwright install --with-deps webkit
+        run: |
+          (cd frontend && npx playwright install --with-deps webkit)
+          fuser -k 8080/tcp 3000/tcp || true
+          createdb -h localhost -U postgres mehamakor_safari
+          scripts/e2e/start-local-backend.sh > /tmp/backend-safari-setup.log 2>&1 || { tail -50 /tmp/backend-safari-setup.log; exit 1; }
+          cd frontend
+          rm -rf .next/cache/fetch-cache # the first site's answers
+          nohup npm run start > /tmp/next-safari.log 2>&1 &
+          curl -s -o /dev/null --retry 30 --retry-delay 3 --retry-all-errors --fail http://localhost:3000/
+        env:
+          PGPASSWORD: postgres
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_safari
+          TRUSTED_PROXY: "1"
+          BACKEND_LOG: /tmp/backend-safari.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
 
       - name: Walk three orders on Safari
         id: safari_orders
-        if: ${{ !cancelled() && steps.webkit.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.fresh.outcome == 'success' }}
         timeout-minutes: 10
         working-directory: frontend
         run: |
