@@ -478,7 +478,7 @@ export default function FavoritesClient() {
       {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears. */}
       <div className="mb-6 flex min-h-touch items-center justify-between gap-3">
         <PageTitle kind="tool">{t("title")}</PageTitle>
-        {!loading && <FavoritesShare count={visibleFavorites.length} />}
+        {!loading && !loadError && <FavoritesShare count={visibleFavorites.length} />}
       </div>
 
       {authLoading || loading || savedLoading ? (
