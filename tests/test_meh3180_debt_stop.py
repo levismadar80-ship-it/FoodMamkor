@@ -14,6 +14,7 @@ import pytest
 from app import pricing
 from app.models.billing import BusinessBilling
 from app.models.billing_accounts import BillingStatement
+from app.models.billing_payments import BillingPaymentRequest
 from app.models.models import Producer
 from app.services import (
     billing_account,
@@ -159,6 +160,29 @@ def test_a_part_that_leaves_less_than_the_smallest_charge_opens_too(db, owing, t
     assert stopped(db, owing) is True  # 20 ₪ still owed
     pay(db, owing, 1, "2")
     assert stopped(db, owing) is False
+
+
+@pytest.mark.parametrize("paid", ["before the last day", "after the reminder"])
+def test_a_part_payment_does_not_bring_a_second_reminder(db, owner, today, paid):  # noqa: F811
+    """It replaces the bill by one of what is left: two rows, one debt."""
+    close_march(db, owner, today)
+    send_bill(db, owner)
+    if paid == "after the reminder":
+        assert remind(db, today) == 1
+    pay(db, owner, 1000)
+    left = send_bill(db, owner)
+    assert (left.amount_agorot, left.due_on) == (4000, DUE_ON)
+    told = [remind(db, today, day) for day in (REMINDED, date(2027, 5, 3))]
+    assert told == ([1, 0] if paid == "before the last day" else [0, 0])
+
+
+def test_a_reminder_that_came_back_is_sent_again_after_a_part_payment(db, owing, today):
+    pay(db, owing, 1000)
+    send_bill(db, owing)
+    assert remind(db, today, date(2027, 5, 3)) == 0
+    # What services/billing_mail.py does when the reminder came back.
+    db.query(BillingPaymentRequest).update({"reminded_on": None})
+    assert remind(db, today, date(2027, 5, 4)) == 1
 
 
 def test_a_new_month_does_not_give_the_old_debt_more_days(db, owing, today):

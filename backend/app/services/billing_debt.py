@@ -21,7 +21,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import Date, String, cast, func, or_, select, tuple_
+from sqlalchemy import Date, String, cast, exists, func, or_, select, tuple_
 from sqlalchemy.orm import Session, aliased
 
 from app import pricing
@@ -130,11 +130,20 @@ def reminders_due(db: Session) -> list[Any]:
     """The bills whose last day passed with no reminder yet, the oldest of each
     business. services/billing_bills.py sends them, once Sapir
     approves the text."""
+    told = aliased(BillingPaymentRequest)
     late = (
         db.query(BillingPaymentRequest)
         .filter(
             BillingPaymentRequest.due_on < israel_today(),
             BillingPaymentRequest.reminded_on.is_(None),
+            # A part payment replaces the bill, not the debt. Whoever was
+            # reminded about the same charges is not reminded about them again.
+            ~exists().where(
+                told.producer_ref == BillingPaymentRequest.producer_ref,
+                told.charged_through_agorot
+                == BillingPaymentRequest.charged_through_agorot,
+                told.reminded_on.isnot(None),
+            ),
             # A deleted page has no address to write to.
             BillingPaymentRequest.producer_id.isnot(None),
             _unpaid_part() >= pricing.DEBT_STOPS_FROM_AGOROT,
