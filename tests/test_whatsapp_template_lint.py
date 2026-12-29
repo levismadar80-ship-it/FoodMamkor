@@ -12,8 +12,17 @@ import pytest
 
 from app.market import MARKETS
 from app.services import whatsapp_templates
-from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
-from app.services.whatsapp_template_lint import VAR, lint
+from app.services.whatsapp_template_bodies import (
+    META_BODIES_BY_LANGUAGE,
+    META_BUTTONS_BY_LANGUAGE,
+)
+from app.services.whatsapp_template_lint import (
+    VAR,
+    lint,
+    message_problems,
+    repeats,
+    template_problems,
+)
 
 _CLASSES = {
     cls.name: cls
@@ -77,7 +86,10 @@ def test_the_blocked_ones_fail_on_the_ratio_metas_message_named():
     [
         ("{{1}} מציעים שינוי בהזמנה שלכם, לצפייה ולאישור היכנסו לקישור באתר", "starts"),
         ("ההזמנה שלכם אושרה, לכל הפרטים והשינויים היכנסו לקישור הזה: {{1}}.", "ends"),
-        ("שלום, ההזמנה שלכם {{1}}, {{2}} אושרה והיא מחכה לכם בבית העסק עכשיו", "no word"),
+        (
+            "שלום, ההזמנה שלכם {{1}}, {{2}} אושרה והיא מחכה לכם בבית העסק עכשיו",
+            "no word",
+        ),
         ("שלום, ההזמנה {{2}} מבית העסק {{1}} אושרה ומחכה לכם לאיסוף היום", "in order"),
         ("שלום {{1}}, הזמנה {{2}} מוכנה {{3}}", "length"),
     ],
@@ -121,7 +133,9 @@ def test_every_market_language_has_every_template():
 
 @pytest.mark.parametrize(
     ("language", "name"),
-    sorted((lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies),
+    sorted(
+        (lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies
+    ),
 )
 def test_every_body_matches_its_template_class(language, name):
     assert name in _CLASSES, f"no template class named {name}"
@@ -158,3 +172,68 @@ def test_only_the_otp_template_skips_the_copy_rules():
     # The skip above is keyed on meta_category; this pins who it covers.
     skipped = {n for n, c in _CLASSES.items() if c.meta_category == "AUTHENTICATION"}
     assert skipped == {"producer_otp_v1"}
+
+
+# Approved before 30/12/2026, with the button's words in the text above it.
+# The list only gets shorter: a new template says a thing once.
+_SAID_TWICE = {
+    "product_order_tomorrow_v4",
+    "product_order_today_v1",
+}
+
+
+@pytest.mark.parametrize(
+    ("language", "name"),
+    sorted((lang, n) for lang, b in META_BUTTONS_BY_LANGUAGE.items() for n in b),
+)
+def test_a_button_does_not_repeat_the_text_above_it(language, name):
+    buttons = META_BUTTONS_BY_LANGUAGE[language][name]
+    text = META_BODIES_BY_LANGUAGE[language][name]
+    again = repeats([("text", text), *(("button", b) for b in buttons)])
+    assert bool(again) is (name in _SAID_TWICE), again
+
+
+GOOD = {
+    "text": "האם תגיעו? ענו בכפתור למטה. אם המועד לא מתאים, בית העסק יחזור אליכם.",
+    "header": "תזכורת: האיסוף מחר",
+    "footer": "צוות מהמקור",
+    "buttons": ("אני מגיע/ה לאסוף", "לא מסתדר לי"),
+}
+
+
+def test_a_message_that_says_each_thing_once_passes():
+    assert message_problems(**GOOD) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        (
+            {"text": "מגיעים? אשרו בכפתור «אני מגיע/ה לאסוף»."},
+            "text and again in the button",
+        ),
+        ({"text": "האיסוף מחר, ואנחנו מחכים לכם."}, "header and again in the text"),
+        ({"header": "לא מסתדר לי"}, "header and again in the button"),
+        ({"text": "לכל הפרטים: mehamakor.co.il/producer"}, "an address in the text"),
+        ({"buttons": ("לתשלום ולכל שאר פרטי ההזמנה",)}, "button is"),
+        ({"header": "א" * 61}, "header is"),
+        ({"footer": "א" * 61}, "footer is"),
+        ({"text": "א" * 1025}, "text is"),
+    ],
+)
+def test_each_message_rule_names_what_it_caught(change, problem):
+    found = message_problems(**{**GOOD, **change})
+    assert any(problem in p for p in found), found
+
+
+def test_the_shape_meta_takes_is_read_whole():
+    template = {
+        "name": "x_v1",
+        "components": [
+            {"type": "HEADER", "format": "TEXT", "text": GOOD["header"]},
+            {"type": "BODY", "text": "אני מגיע/ה לאסוף? ענו למטה."},
+            {"type": "FOOTER", "text": GOOD["footer"]},
+            {"type": "BUTTONS", "buttons": [{"text": b} for b in GOOD["buttons"]]},
+        ],
+    }
+    assert any("again in the button" in p for p in template_problems(template))

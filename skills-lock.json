@@ -445,6 +445,11 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "03d032871f55c6c7c1064d49fd4f3c1ad87d7010b3c65b1755e0656676caaeb8"
+    },
+    "mehamakor-whatsapp-messages": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "400788aecb9b646c7095791fe73387dddef7079597cc2ecfab64d3b399d2891d"
     }
   }
 }
