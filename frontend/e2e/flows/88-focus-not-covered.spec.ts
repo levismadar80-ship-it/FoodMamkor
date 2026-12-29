@@ -220,7 +220,7 @@ for (const route of ["/", "/producers", "/about"]) {
       await down();
       const stuck = Array.from(document.querySelectorAll<HTMLElement>("a[href],button,input")).filter((el) => {
         const box = el.getBoundingClientRect();
-        if (!box.width || box.top < 0 || box.bottom > 200 || box.left < 0 || box.right > window.innerWidth) return false;
+        if (!box.width || box.top < 0 || box.bottom > 200 || box.left < 0 || box.right > document.documentElement.clientWidth) return false;
         for (let node: Element | null = el; node; node = node.parentElement) {
           const style = getComputedStyle(node);
           if (style.position === "sticky" && style.bottom === "auto") return true;

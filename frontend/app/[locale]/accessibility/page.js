@@ -78,7 +78,7 @@ const SECTIONS = [
         <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
         <ExternalLink
           href={`mailto:${CONTACT_EMAIL}`}
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
           dir="ltr"
         >
           <EmailAddress email={CONTACT_EMAIL} />
@@ -91,7 +91,7 @@ const SECTIONS = [
         <strong>{t("sections.contact.phone_label")}</strong>{" "}
         <ExternalLink
           href="tel:+972552553744"
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
           dir="ltr"
         >
           055-255-3744

@@ -859,7 +859,7 @@ export default function ProductsSection({
                 <Pressable
                   onClick={() => startEdit(product)}
                   aria-label={t("card.edit_aria_template", { name: product.name })}
-                  className="block max-w-full text-start font-medium text-sm text-text truncate own-direction focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+                  className="block max-w-full text-start font-medium text-sm text-text break-words own-direction focus:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
                 >
                   {product.name}
                 </Pressable>

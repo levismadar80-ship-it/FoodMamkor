@@ -1,19 +1,20 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { pagesOf, type ScanEntry } from "../axe-routes";
+import { pagesOf, type ScanEntry, type SweepRole } from "../axe-routes";
 import {
   GUEST_PAGES,
   SIGNED_IN_ROLES,
-  expectLoaded,
+  crashHeading,
+  expectAsked,
   keepRefreshedSession,
   notProvisioned,
-  openReads,
+  openWhole,
   resolvePath,
   sessionOf,
 } from "./_every-page";
 import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
-import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 import { readList } from "./_list-read";
+import { expectLooks } from "./_page-looks";
 
 /**
  * Spec:  94-every-page-big-text (MEH-4467)
@@ -23,6 +24,11 @@ import { readList } from "./_list-read";
  * control sits past either side of the screen. A new page is opened unasked,
  * because AxeRouteCoverage.test.js refuses a page that is not in that list.
  *
+ * In the same visit, before the text grows, `_page-looks.ts` measures the page
+ * at its normal size: finger size, whole words, room above a heading, a tablet's
+ * width and dark mode. Until 29/12/2026 each of these opened pages of its own
+ * (specs 78, 80 and 89), 13 to 48 of the public ones, and left out the rest.
+ *
  * 24/12/2026: the six pages of spec 44 were the only ones measured, and 20
  * others had a control or a line past the edge: every owner dashboard page
  * («עוזרת»), the row tools of events and workshops, the owner's «ביטול» on a
@@ -31,8 +37,8 @@ import { readList } from "./_list-read";
  * Limits: each page as it opens, so a dialog, a closed row or a second tab is
  * not measured here (96 presses what opens them, and `_state-checks.ts`
  * measures every window any flow opens). Words cut by an edge with no «…» are
- * found; a label shortened with «…» is not (78-cut-labels-phone.spec.ts reads
- * that, at the normal size). At 320px with 200% nothing is held. CSS reflow
+ * found; a label shortened with «…» is not (`_page-looks.ts` reads that, at the
+ * normal size). At 320px with 200% nothing is held. CSS reflow
  * only: the size is set after load, as in spec 44.
  */
 
@@ -42,40 +48,16 @@ const SETTLE_MS = 8_000;
 const MOST_BUSINESSES = 5;
 /** TABS of app/[locale]/admin/producers/[id]/edit/page.js; a control below compares it with the page. */
 const FORM_SECTIONS = ["details", "products", "delivery", "events", "owner", "badges", "orders", "tools"] as const;
-/** The heading of app/[locale]/error.js. */
-const CRASH_HEADING = he.errors.boundary.heading;
-
-/**
- * The page that was asked for: a 200 with a heading is also what a redirect to
- * another page and the site's own crash screen give, and their controls fit.
- */
-async function expectAsked(page: Page, target: string, lands?: string): Promise<void> {
-  const [, businessId] = /^\/producer\/([0-9a-f-]{36})$/.exec(target) ?? [];
-  // A business page moves to the business's own short address: that one, no other.
-  const business = businessId ? await (await page.request.get(`/api/producers/${businessId}`)).json() : null;
-  const asked = lands ?? (business?.slug ? `/${business.slug}` : new URL(target, page.url()).pathname);
-  await expect.poll(() => decodeURI(new URL(page.url()).pathname), { message: `${target} stays on its own address` }).toBe(decodeURI(asked));
-  await expect(page.getByRole("heading", { name: CRASH_HEADING }), `${target} did not crash`).toHaveCount(0);
-  expect(rawKeys(await page.locator("body").innerText()), `${target} shows words, not the name of a missing message`).toEqual([]);
-}
-
-/** Two PRs can each be right and leave a page asking for a message the other one moved (/join/compare, 25/12). */
-function rawKeys(text: string): string[] {
-  return (text.match(/(?<![\w./@-])[a-z]\w*(?:\.\w+)+/g) ?? []).filter((word) => Object.hasOwn(he, word.split(".")[0]));
-}
 
 async function open(page: Page, entry: ScanEntry): Promise<void> {
   const target = await resolvePath(page, entry);
-  const reads = openReads(page);
-  const res = await page.goto(target);
-  expect(res?.status(), `${target} answers 200`).toBe(200);
-  await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible();
-  await expectLoaded(page, reads, target);
-  await expectAsked(page, target, entry.lands);
+  await openWhole(page, target, entry.lands);
 }
 
-async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
+async function expectFits(page: Page, entry: ScanEntry, role?: SweepRole): Promise<void> {
   await open(page, entry);
+  // The page is open: the rest of how it looks is measured here, at the normal size.
+  if (role) await expectLooks(page, role, entry);
   let last: TextScaleReading | null = null;
   await expect(async () => {
     // Written again on every attempt: a re-render of <html> can drop it (spec 44, MEH-3436).
@@ -189,7 +171,7 @@ test("control: a 200 that shows another page is refused", async ({ page }) => {
   await shell("<h1>יצירת קשר</h1>");
   await page.goto("/contact");
   await expectAsked(page, "/contact");
-  await shell(`<h1>${CRASH_HEADING}</h1>`);
+  await shell(`<h1>${crashHeading("he")}</h1>`);
   await page.goto("/contact");
   await expect(expectAsked(page, "/contact")).rejects.toThrow("did not crash");
   await shell('<h1>כניסה</h1><script>history.replaceState(null, "", "/login")</script>');
@@ -200,7 +182,7 @@ test("control: a 200 that shows another page is refused", async ({ page }) => {
 test.describe("200% text on every public page", () => {
   for (const entry of GUEST_PAGES) {
     test(entry.route, entry.details ?? {}, async ({ page }) => {
-      await expectFits(page, entry);
+      await expectFits(page, entry, "guest");
     });
   }
 });
@@ -214,7 +196,7 @@ for (const role of SIGNED_IN_ROLES) {
 
     for (const entry of pagesOf(role)) {
       test(entry.route, entry.details ?? {}, async ({ page }) => {
-        await expectFits(page, entry);
+        await expectFits(page, entry, role);
         // A lost session lands on /login, whose controls would all fit.
         expect(new URL(page.url()).pathname, "still signed in").not.toMatch(/\/login$/);
         await keepRefreshedSession(page, role);
