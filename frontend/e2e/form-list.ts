@@ -262,6 +262,7 @@ export const NOT_FORMS: Record<string, string> = {
   "components/dashboard/orders/ProductsBulkBar.jsx": BY_ITSELF,
   "app/[locale]/admin/copy/CopyScreenClient.jsx": SEARCH,
   "app/[locale]/admin/emails/page.jsx": SEARCH,
+  "app/[locale]/admin/emails/HolidayEmails.jsx": "its send time must fall in the month before the holiday, so which date is right moves with the calendar; __tests__/AdminHolidayEmails.test.jsx saves one and has one refused",
   "app/[locale]/admin/help/page.jsx": SEARCH,
   "app/[locale]/admin/producers/AdminProducersToolbar.jsx": SEARCH,
   "app/[locale]/admin/reviews/page.jsx": SEARCH,
