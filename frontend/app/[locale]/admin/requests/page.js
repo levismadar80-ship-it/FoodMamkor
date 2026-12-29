@@ -50,7 +50,8 @@ const NOT_TEXT = /^\[\w+\]$/;
 /** @param {Item} item */
 function replyHref(item) {
   if (item.phone) return getWhatsAppChatHref(item.phone);
-  return item.email ? `mailto:${item.email}` : null;
+  // "?" and "&" are legal in an address, and in a mailto they would add a bcc.
+  return item.email ? `mailto:${encodeURIComponent(item.email).replace("%40", "@")}` : null;
 }
 
 /** @param {{ item: Item, busy: boolean, onMark: () => void }} props */
