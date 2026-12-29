@@ -65,3 +65,7 @@ form» of `e2e.yml` publishes the page on GitHub Pages. To read it as a list, op
 
 The pages are public, so the spec refuses any address but localhost, and the job
 has a backend of its own. Never point a local site at another API and publish.
+
+## A heading pressed under the block above it
+`screenChecks` warns about it on every captured screen; `flows/80-small-targets-phone.spec.ts`
+fails on it on the public pages.
