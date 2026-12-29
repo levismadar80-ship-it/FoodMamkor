@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, emptyStripChecks, loneButtonChecks, navRowChecks, headingSpaceChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -689,5 +689,29 @@ test.describe("headingSpaceChecks self-test", () => {
   test("screenChecks lists it", async ({ page }) => {
     await load(page, doc(`${CLEAN}${BAND}${head(4, 32)}${CARDS}`));
     expect((await screenChecks(page, "heading")).problems.join("\n")).toContain("Heading pressed under the block above it");
+  });
+});
+
+/** Sapir 29/12: «למה יש את הרווח הזה». */
+test.describe("emptyStripChecks self-test", () => {
+  const band = (colour = "#2e6853") => `<div style="background:${colour};color:#fff;height:120px">פס</div>`;
+  const space = (px: number, inside = "") => `<div style="height:${px}px">${inside}</div>`;
+  for (const [what, body, found] of [
+    ["48px of the page's colour between two green bands", `${band()}${space(48)}${band()}`, 1],
+    ["the same strip with a 1px marker in it", `${band()}<div aria-hidden="true" style="height:1px"></div>${space(47)}${band()}`, 1],
+    ["the bands touch", `${band()}${band()}`, 0],
+    ["a heading stands between them", `${band()}${space(80, "<h2>מפה</h2>")}${band()}`, 0],
+    ["two bands of different colours", `${band()}${space(48)}${band("#1c1a17")}`, 0],
+    ["one band and the page's end", `${band()}${space(48)}`, 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      expect((await emptyStripChecks(page)).out).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${band()}${space(48)}${band()}`));
+    expect((await screenChecks(page, "strip")).problems.join("\n")).toContain("Empty strip between two bands of one colour");
   });
 });

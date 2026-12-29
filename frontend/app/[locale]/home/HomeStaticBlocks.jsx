@@ -201,10 +201,10 @@ export function HomeFeaturedProducer({ featured }) {
     : null;
   const place = [cityLabel(featured.city), categoryName].filter(Boolean).join(" · ");
   return (
-    // The space after the band is its own: the sections below only carry space
-    // under them, so their heading sat 5px under the green (Sapir 27/12). Same
-    // step as the mini-map leaves above the band (HomepageMiniMap.jsx).
-    <section className="mb-12 md:mb-16 bg-primary text-background" data-testid="home-featured">
+    // The band brings its own space on both sides: the shelves above it carry
+    // almost none, and a heading right under it looked stuck to it (Sapir
+    // 27/12). Same step as the mini-map leaves under itself (HomepageMiniMap.jsx).
+    <section className="my-12 md:my-16 bg-primary text-background" data-testid="home-featured">
       <div className="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-20">
         {/* 27/12/2026 (Sapir): no short accent rule over the heading and no
             side bar on the quote. Both are stock decoration that reads as a

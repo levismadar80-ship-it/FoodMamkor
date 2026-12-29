@@ -8,7 +8,8 @@
  *           exceptions live there, each with its reason). Fix a finding with
  *           `min-h-touch md:min-h-0` or `.tap-area`, not with an exception.
  *           On the public pages also headingSpaceChecks: a heading nearer to
- *           the block above it than to its own content fails.
+ *           the block above it than to its own content fails, and so does an
+ *           empty strip between two bands of one colour (emptyStripChecks).
  * Touches:  nothing, reads only (the lead on /admin/outreach is a stubbed answer).
  * Does NOT: open menus and dialogs, look at /en, or see whether two hit areas
  *           overlap (65-tap-steal-sweep does, on the pages with cards).
@@ -17,7 +18,7 @@
  * History:  MEH-4482 (creation, after 615 → 0).
  */
 import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
-import { headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
+import { emptyStripChecks, headingSpaceChecks, runLayoutChecks } from "../_screen-checks.mjs";
 import { answerOrderSeen, barePath, FLAGGED, OWNER_FRAME, PAGES, settled, staysOpen, watchFailedReads } from "./_owner-sweep";
 import { sweepPages } from "../sweep-pages";
 import { signInAs } from "./_real-session";
@@ -74,6 +75,9 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       // Same visit, second measure (Sapir 27/12: «עכשיו בעונה» 5px under the green band).
       const { out } = await headingSpaceChecks(page);
       expect(out.map((f) => f.detail), `headings pressed under the block above on ${path}`).toEqual([]);
+      // And a third (Sapir 29/12: cream between the home page's green bands).
+      const strips = await emptyStripChecks(page);
+      expect(strips.out.map((f) => f.detail), `empty strips between bands of one colour on ${path}`).toEqual([]);
     });
   }
 
