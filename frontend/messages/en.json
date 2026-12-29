@@ -14661,6 +14661,9 @@
         "item_chatgpt": "Create a new connector and paste it.",
         "item_antigravity": "Open <ui>Plugins</ui>, then <ui>Installed</ui> and <ui>MCP Servers</ui>. Choose <ui>Add MCP Server</ui>, then <ui>Custom</ui>, and paste.",
         "item_antigravity_auth": "Choose <ui>Authenticate</ui> next to the server.",
+        "item_claude": "On the page that opens, select <ui>Add</ui>, choose <ui>Add custom connector</ui> and paste the address. From there, follow the steps on the screen. The page didn't open? Go to <ui>Customize</ui>, then <ui>Connectors</ui>.",
+        "item_chatgpt_settings": "Connect on the ChatGPT website, not in the mobile app. The option isn't available on every account. Ordering and managing a shop work only on a ChatGPT business or organization account.",
+        "item_chatgpt": "On the <ui>Plugins</ui> page, select the plus button, choose <ui>Add custom MCP server</ui> and paste the address. Follow the steps on the screen up to <ui>Create as a plugin</ui>, then install the plugin you created.",
         "item_custom": "In Settings, add a <ui>custom connector</ui> and paste it.",
         "item_other": "In any other app, add a <code>streamable-http</code> server with this address.",
         "sign_in": "Sign in with your Mehamakor account and approve."

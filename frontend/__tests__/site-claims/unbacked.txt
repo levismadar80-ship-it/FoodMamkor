@@ -953,9 +953,6 @@ mcp_docs.sections.business.item_vacation e83b9d23a08e
 mcp_docs.sections.business.safety 1b147edbb580
 mcp_docs.sections.business.title c881aaa5d4c4
 mcp_docs.sections.connect.copy 21ff9efeb37d
-mcp_docs.sections.connect.item_chatgpt 4c9795fdf71a
-mcp_docs.sections.connect.item_chatgpt_settings 914640b8b33a
-mcp_docs.sections.connect.item_claude 9e2170b2dd35
 mcp_docs.sections.connect.item_custom 4edd946dcbb3
 mcp_docs.sections.connect.item_other a230a209e9f0
 mcp_docs.sections.connect.sign_in c013dfbb0069

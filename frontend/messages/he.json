@@ -14646,9 +14646,9 @@
       "connect": {
         "title": "איך מחברים",
         "copy": "מעתיקים את הכתובת:",
-        "item_claude": "בחלון שנפתח לוחצים <ui>Add custom connector</ui> ומדביקים. לא נפתח? מוצאים אותו בהגדרות, תחת <ui>Connectors</ui>.",
-        "item_chatgpt_settings": "בהגדרות פותחים <ui>Apps & Connectors</ui> ומפעילים <ui>Developer mode</ui>.",
-        "item_chatgpt": "יוצרים חיבור חדש ומדביקים.",
+        "item_claude": "בעמוד שנפתח לוחצים <ui>Add</ui>, בוחרים <ui>Add custom connector</ui> ומדביקים את הכתובת. משם ממשיכים לפי ההוראות שעל המסך. לא נפתח? נכנסים ל-<ui>Customize</ui> ואז ל-<ui>Connectors</ui>.",
+        "item_chatgpt_settings": "מחברים באתר של ChatGPT, לא באפליקציה בטלפון. האפשרות לא קיימת בכל חשבון. גם כדי להזמין וגם כדי לנהל חנות צריך חשבון עסקי או ארגוני של ChatGPT.",
+        "item_chatgpt": "בעמוד <ui>Plugins</ui> לוחצים על הפלוס, בוחרים <ui>Add custom MCP server</ui> ומדביקים את הכתובת. ממשיכים לפי ההוראות שעל המסך עד <ui>Create as a plugin</ui>, ובסוף מתקינים את התוסף שנוצר.",
         "item_antigravity": "פותחים <ui>Plugins</ui>, ואז <ui>Installed</ui> ו-<ui>MCP Servers</ui>. לוחצים <ui>Add MCP Server</ui>, בוחרים <ui>Custom</ui> ומדביקים.",
         "item_antigravity_auth": "לוחצים <ui>Authenticate</ui> ליד השרת.",
         "item_custom": "בהגדרות מוסיפים חיבור מותאם אישית (<ui>custom connector</ui>) ומדביקים.",
