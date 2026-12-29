@@ -61,7 +61,7 @@ export async function seenState(target: Locator): Promise<SeenResult> {
     };
     const sample = (): SeenResult => {
       const r = el.getBoundingClientRect();
-      const W = window.innerWidth;
+      const W = document.documentElement.clientWidth; // innerWidth grows with a page that is too wide
       const H = window.innerHeight;
       const left = Math.max(r.left, 0);
       const right = Math.min(r.right, W);
@@ -88,7 +88,7 @@ export async function seenState(target: Locator): Promise<SeenResult> {
     if (!first.startsWith("(c)") || pinned(el)) return first;
     const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(
-      (Math.max(r.left, 0) + Math.min(r.right, window.innerWidth)) / 2,
+      (Math.max(r.left, 0) + Math.min(r.right, document.documentElement.clientWidth)) / 2,
       (Math.max(r.top, 0) + Math.min(r.bottom, window.innerHeight)) / 2,
     );
     if (!pinned(hit)) return first;
