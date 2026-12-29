@@ -7,9 +7,12 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import { HeartStraight } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
-import { BUSINESS_ACTION_BUTTON } from "@/components/ui/overlay-icon-button";
+import {
+  BUSINESS_ACTION_BUTTON, OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE, overlayIconInk,
+} from "@/components/ui/overlay-icon-button";
 import { playSaveBloom } from "@/lib/save-bloom";
 import { useGuestHeart } from "@/lib/use-guest-heart";
 import { labelWithItem } from "@/lib/label-in-name";
@@ -29,8 +32,12 @@ const LoginPromptModal = dynamic(windowChunk(() => import("@/components/LoginPro
  *     the sign-in prompt opens only when the browser could not keep it.
  *   - Hidden when the viewer owns this producer.
  * MEH-643: green ink (NEVER red, MEH-636) — outline default, green fill saved.
+ * `variant="row"` (27/12/2026): on the small photo of a list row, the round
+ * face the hearts of the events list have (SaveButton); the caller places it.
+ *
+ * @param {{ producer: any, onCountChange?: (delta: number) => void, variant?: "card" | "row" }} props
  */
-export default function CardHeart({ producer, onCountChange = undefined }) {
+export default function CardHeart({ producer, onCountChange = undefined, variant = "card" }) {
   const t = useTranslations();
   const { user } = useAuth();
   const [favorited, setFavorited] = useState(false);
@@ -73,6 +80,7 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
   };
 
   const label = labelWithItem(t("producer.card.favorites.aria"), producer.name);
+  const inRow = variant === "row";
   // The same green glyph and 44px button as the business page.
   return (
     <>
@@ -86,9 +94,15 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
       title={label}
       data-testid="card-heart"
       data-card-heart=""
-      className={`absolute top-2 end-2 sm:top-3 sm:end-3 z-10 ${BUSINESS_ACTION_BUTTON}`}
+      className={inRow ? OVERLAY_ICON_BUTTON : `absolute top-2 end-2 sm:top-3 sm:end-3 z-10 ${BUSINESS_ACTION_BUTTON}`}
     >
-      <BusinessHeartGlyph filled={filled} testId="card-heart-glyph" />
+      {inRow ? (
+        <span className={OVERLAY_ICON_FACE}>
+          <HeartStraight size={OVERLAY_ICON_SIZE} weight={filled ? "fill" : "regular"} className={overlayIconInk(filled)} aria-hidden="true" />
+        </span>
+      ) : (
+        <BusinessHeartGlyph filled={filled} testId="card-heart-glyph" />
+      )}
     </Pressable>
     {showLogin && <LoginPromptModal open reason="favorite"
       nextPath={window.location.pathname + window.location.search}

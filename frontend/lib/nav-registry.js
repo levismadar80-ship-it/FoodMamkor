@@ -51,12 +51,14 @@
  * these gaps is a separate decision, not this module's business.
  */
 
-/** The four nav surfaces, and which component owns each. */
+/** The nav surfaces, and which component owns each. */
 export const NAV_SURFACES = Object.freeze({
   /** Desktop header. Since MEH-3080 (11/12) it carries no page links: logo, search, account. */
   header: "components/Header.jsx",
   /** Desktop avatar dropdown — Header.jsx:569-586 (mounts only when signed in). */
   headerMenu: "components/Header.jsx",
+  /** Phone only: the round map button beside the search (MEH-4467). */
+  headerPhone: "components/HeaderMapLink.jsx",
   /** Mobile bottom pill's destination tabs — BottomNav.jsx:142-146. */
   bottomNav: "components/BottomNav.jsx",
   /** Mobile account sheet rows — AccountSheet.jsx:129-225. */
@@ -66,14 +68,15 @@ export const NAV_SURFACES = Object.freeze({
 /**
  * Which platform each surface belongs to. MEH-1703 chunk 4.
  *
- * This is the axis the ticket is actually about. `NAV_SURFACES` has four
- * entries, but they pair up: two shells render on desktop and two on mobile,
+ * This is the axis the ticket is actually about. `NAV_SURFACES`
+ * pairs up: two shells render on desktop and the rest on mobile,
  * and the three incidents that motivated this registry were all a nav item
  * present on ONE platform and absent from the other.
  */
 export const NAV_PLATFORMS = Object.freeze({
   header: "desktop",
   headerMenu: "desktop",
+  headerPhone: "mobile",
   bottomNav: "mobile",
   accountSheet: "mobile",
 });
@@ -144,10 +147,12 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/map",
     surfaces: {
-      bottomNav: { labelKey: "nav.map", audience: "all" },
+      headerPhone: { labelKey: "nav.map", audience: "all" },
     },
     only: "mobile",
     note:
+      "MEH-4467 (Sapir 27/12): on a phone the map is a round button beside the search " +
+      "(HeaderMapLink.jsx), on every page that has the bottom bar; until then it was a tab of the bar. " +
       "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
   },
   // About has one public entry point in Footer, not a primary app tab.
@@ -225,8 +230,7 @@ export const NAV_ITEMS = Object.freeze([
       "MEH-4821 (25/12): on a phone the cart is a button of its own at the end " +
       "of the bottom bar (BottomNavCart.jsx), apart from the tabs. The header " +
       "has it on desktop, and on a phone only where there is no bottom bar " +
-      "(a business page). With the cart the bar holds five places at most: " +
-      "events and opportunities share one tab when both have supply.",
+      "(a business page). With the cart the bar holds five places at most.",
   },
   {
     id: "search",

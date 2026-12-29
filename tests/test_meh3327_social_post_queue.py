@@ -457,6 +457,7 @@ def test_record_published(client, db):
         json={
             "status": "published",
             "via": "metricool",
+            # MEH-4856: retired input. The publisher writes this column itself.
             "external_post_id": "1789",
             "post_url": "https://www.instagram.com/p/AbC/",
         },
@@ -470,6 +471,7 @@ def test_record_published(client, db):
         "metricool",
         "https://www.instagram.com/p/AbC/",
     )
+    assert got.external_post_id is None
     assert got.published_at is not None
 
 
@@ -637,7 +639,6 @@ def test_blank_fields_are_stored_as_null(client, db):
         json={
             "status": "published",
             "via": "metricool",
-            "external_post_id": "  ",
             "post_url": "",
         },
         headers=auth_header(_admin(db)),
@@ -645,7 +646,7 @@ def test_blank_fields_are_stored_as_null(client, db):
     assert r.status_code == 200, r.text
     db.expire_all()
     got = db.get(SocialPost, row.id)
-    assert (got.external_post_id, got.post_url) == (None, None)
+    assert got.post_url is None
 
 
 def test_draft_published_with_consent_queues(client, db):

@@ -736,7 +736,7 @@ test.describe("dashboard shell — tools tab", () => {
   // שלכם בגוגל» to the content group; MEH-3723 moved it to «עריכה», after «קשר».
   // MEH-3749: the «שיתוף» tile (its own page) joins the content group.
   // MEH-3785: the «הטבה» tile (its own page) joins «להציע ללקוחות».
-  test("closed, the grid links five tools; opening «אירועים» adds events and experiences, and the two removed cards stay gone", async ({
+  test("closed, the grid links six tools; opening «אירועים» adds events and experiences, and the two removed cards stay gone", async ({
     page,
   }) => {
     await stubSession(page);
@@ -747,11 +747,13 @@ test.describe("dashboard shell — tools tab", () => {
     // leaves it out and asserts it on its own.
     const tools = grid.locator('a:not([data-testid="request-review-guide-link"])');
     await expect(grid.getByTestId("request-review-guide-link")).toHaveCount(1);
-    await expect(tools).toHaveCount(5);
+    await expect(tools).toHaveCount(6);
     await grid.getByTestId("tool-group-events").getByRole("button").click();
-    await expect(tools).toHaveCount(7);
+    await expect(tools).toHaveCount(8);
 
     for (const href of [
+      // MEH-4467: «כרטיסייה ללקוחות».
+      "/producer/dashboard/punch-card",
       "/producer/dashboard/events",
       "/producer/dashboard/experiences",
       "/producer/dashboard/group-buys",

@@ -7,11 +7,12 @@ import { showToast } from "@/lib/toast";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName, renderQrSvg } from "@/lib/qr";
-import Card from "@/components/ui/Card";
-import Heading from "@/components/ui/Heading";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { buttonLook } from "@/components/ui/button-look";
+import DisclosureRow from "@/components/ui/DisclosureRow";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 /**
  * Module:   BusinessQrCard
@@ -26,7 +27,7 @@ import { buttonLook } from "@/components/ui/button-look";
  *           app/[locale]/producer/dashboard/share/page.js (where it is
  *           rendered since MEH-2882 PR 1; it was on the dashboard home);
  *           app/[locale]/producer/dashboard/qr-card/page.js (the print card).
- * History:  MEH-2785 (creation)
+ * History:  MEH-2785 (creation); MEH-4821 (print first, the files folded)
  *
  * THE GATE LIVES HERE, not in the page's JSX, and that is a deliberate
  * departure from the ticket's wording ("same gate as VanityLinkCard" — i.e.
@@ -118,33 +119,23 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
           dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
         />
 
-        <ActionRow className="flex-1">
-          <Button
-            type="button"
-            onClick={downloadSvg}
-            disabled={!svg}
-            data-testid="business-qr-download-svg"
-            variant="outlined" size="sm"
-          >
-            {t("download_svg")}
-          </Button>
-          <Button
-            type="button"
-            onClick={downloadPng}
-            disabled={!svg}
-            data-testid="business-qr-download-png"
-            variant="outlined" size="sm"
-          >
-            {t("download_png")}
-          </Button>
-          <LocaleLink
-            href="/producer/dashboard/qr-card"
-            data-testid="business-qr-print-card"
-            className={buttonLook("outlined", "sm")}
-          >
+        <div className="flex flex-col gap-2 flex-1">
+          {/* One main action; the two files wait behind «הורדת הקוד כקובץ»
+              (Sapir 26/12/2026: three equal buttons read as clutter). */}
+          <LocaleLink href="/producer/dashboard/qr-card" data-testid="business-qr-print-card" className={buttonLook("primary", "sm")}>
             {t("print_card")}
           </LocaleLink>
-        </ActionRow>
+          <DisclosureRow look="inline" label={t("more_formats")} testId="business-qr-formats">
+            <ActionRow className="pt-1">
+              <Button variant="outlined" size="sm" onClick={downloadSvg} disabled={!svg} data-testid="business-qr-download-svg">
+                {t("download_svg")}
+              </Button>
+              <Button variant="outlined" size="sm" onClick={downloadPng} disabled={!svg} data-testid="business-qr-download-png">
+                {t("download_png")}
+              </Button>
+            </ActionRow>
+          </DisclosureRow>
+        </div>
       </div>
 
       <p className="text-xs text-fg-muted mt-4">{t("hint")}</p>

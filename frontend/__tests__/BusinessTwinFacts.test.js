@@ -118,7 +118,7 @@ describe("delivery and pickup", () => {
       { kind: "pickup", label: "נקודת איסוף ברשפון", city: "רשפון", pickup_days: ["שלישי"], order_cutoff_day: "שני", order_cutoff_time: "12:00", pickup_note: "ליד המכולת" },
     ];
     const body = md({ pickup_points: true, locations });
-    expect(body).toContain("- איסוף עצמי: נקודת איסוף ברשפון, רשפון · איסוף ביום שלישי · מקבלים הזמנות עד יום שני 12:00 · ליד המכולת\n");
+    expect(body).toContain("- איסוף עצמי: נקודת איסוף ברשפון · איסוף ביום שלישי · מקבלים הזמנות עד יום שני 12:00 · ליד המכולת\n");
     expect(body.match(/איסוף עצמי/g)).toHaveLength(1);
   });
 });

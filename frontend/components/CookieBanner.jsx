@@ -128,7 +128,7 @@ export default function CookieBanner() {
       data-parse-whole=""
       aria-label={t("aria_label")}
     >
-      <div data-testid="cookie-row" className="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div data-testid="cookie-row" className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <p data-testid="cookie-text" className="flex-1 min-w-[8.5rem] text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (

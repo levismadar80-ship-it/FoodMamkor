@@ -29,6 +29,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
 import { loadOrdersBetween, orderSumText, withAnswers } from "@/lib/product-orders";
 import { VIEWS, dayGroups, rangeOf, shift, summary } from "@/lib/order-calendar";
+import { withChangedOrder } from "@/lib/punch-card";
 import useIsraelToday from "@/lib/use-israel-today";
 import OrdersCalendarDay from "./OrdersCalendarDay";
 import PeriodStepper from "./PeriodStepper";
@@ -113,7 +114,7 @@ function useRangeOrders(view, anchor) {
     };
   }, [from, to, key]);
   const replace = useCallback((/** @type {any} */ changed) => {
-    setState((s) => ({ ...s, orders: (s.orders ?? []).map((o) => (o.id === changed.id ? changed : o)) }));
+    setState((s) => ({ ...s, orders: withChangedOrder(s.orders ?? [], changed) }));
   }, []);
   const current = state.key === key;
   return {
@@ -157,7 +158,7 @@ export default function OrdersCalendar({ board = [], payLink = null, onChanged }
           <Button variant="text" size="sm" onClick={retry}>{t("retry")}</Button>
         </InlineMessage>
       )}
-      {!failed && orders === null && <SkeletonBlock className="h-40 w-full" />}
+      {!failed && orders === null && <SkeletonBlock watch className="h-40 w-full" />}
       {orders !== null && (
         <>
           <Stats orders={orders} />

@@ -75,8 +75,8 @@
 * `tests/test_meh3735_group_buy_no_show.py` — קוד האיסוף, רשימת הקודים בלי שמות, IDOR, סימון רק אחרי האיסוף ופעם אחת, מיילים, חסימה אחרי שתיים, שחרור באדמין (MEH-3735).
 * `tests/test_meh4461_staff_hand_over.py` — צוות ההזמנות (MEH-3526) מוסר גם קודים של קבוצות רכישה («נמסר») וקורא את הקודים של היום, בלי פרטי הקונה; «לא הגיע», תשלום וביטול נשארים של הבעלים (MEH-4461). במסך: `GroupBuyPickupList` עם `allowNoShow={false}` ו-`defaultOpen` ב«היום» של מסך ההזמנות של הצוות (`frontend/components/dashboard/orders/ToolItemCard.jsx`); טסט `frontend/__tests__/StaffOrdersPageCodes.test.jsx`.
 * `frontend/__tests__/HubFaq.test.jsx` — «שאלות נפוצות» בתחתית הרשימה (`frontend/components/HubFaq.jsx`): שורה סגורה לכל שאלה, ואותן שאלות ב-JSON-LD של FAQPage (MEH-3737).
-* `frontend/__tests__/HubFaqLink.test.jsx` — קישור ל«שאלות נפוצות» מעל הרשימה ובדף הקבוצה (`frontend/components/HubFaqLink.jsx`), כי הרשימה בלי עמודים ומי שלא גוללת עד הסוף לא מגיעה לשאלות (MEH-3949).
+* `frontend/__tests__/HubFaqLink.test.jsx` — הקישור «איך זה עובד?» לשאלות הנפוצות בשורת העזרה מעל הרשימה, וקישור לשאלות בדף הקבוצה (`frontend/components/HubFaqLink.jsx`), כי הרשימה בלי עמודים ומי שלא גוללת עד הסוף לא מגיעה לשאלות (MEH-3949).
 
 **מזהי רישום שזה מכסה.** `group_buys`.
 
-- תצוגה בנייד: כרטיס אחד לרוחב עם מסגרת תמונה קומפקטית (`OfferListMedia`), כדי שהמחיר וההתקדמות יופיעו מיד מתחתיה. גודל התמונה לא משנה את פרטי ההצטרפות.
+- תצוגת הרשימה: שורה כמו בשאר לשוניות «מה קורה» (`frontend/components/group-buy/GroupBuyListRow.jsx` על `frontend/components/ui/OfferRow.jsx`): יום הסגירה בצד, הפרטים, תמונת בית העסק, והלב ששומר את בית העסק. בלי תמונה מופיע אייקון.

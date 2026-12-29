@@ -166,12 +166,15 @@ function pickupSummary(producer, t, cityLabel) {
 const todaysRangesText = (ranges) =>
   ranges.map((r) => `${humanTime(r.open)}–${humanTime(r.close)}`).join(", ");
 
+/** @param {any} producer */
+const visitsByArrangement = (producer) => Boolean(producer.by_arrangement) && producer.has_physical_location !== false;
+
 /**
  * Today's visiting hours, out of the store's own hours text.
  * @param {any} producer @param {{ storeText: string, today: number, special: boolean }} now @param {Translate} t
  */
 function visitToday(producer, { storeText, today, special }, t) {
-  if (producer.by_arrangement && producer.has_physical_location !== false) return t("group_buys.delivery.arranged_group");
+  if (visitsByArrangement(producer)) return t("group_buys.delivery.arranged_group");
   const parsed = /** @type {Record<number, any> | null} */ (parseHours(storeText));
   if (!parsed || special) return null;
   // A day whose ranges cannot be read (an overnight one) is not «closed».
@@ -233,5 +236,7 @@ export function infoRowSummary(key, producer, { t, now, cityLabel = (city) => ci
 export function infoRowOpenSummary(key, producer, context) {
   if (key === "delivery") return !producer.delivery_nationwide && townsOf(producer).length > 1 ? infoRowSummary(key, producer, context) : null;
   if (key === "pickup") return context.t("group_buys.delivery.free");
+  // MEH-4467: «ביקור בתיאום מראש» titles the hours right below.
+  if (key === "hours" && resolveStoreHours(producer) && visitsByArrangement(producer)) return null;
   return infoRowSummary(key, producer, context);
 }

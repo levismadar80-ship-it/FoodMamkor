@@ -51,6 +51,8 @@ def test_a_pickup_quote_prices_from_the_db_and_writes_nothing(client, db, flag_o
         "total_agorot": 2 * 2800 + 13000,
         "has_estimate": True,
         "free_above_agorot": None,  # MEH-4857: nothing to waive on a pickup
+        "takes_expected_total": True,
+        "deal_saving_agorot": 0,  # no «3 ב-100» deal on these products
     }
     assert db.query(ProductOrder).count() == 0
 

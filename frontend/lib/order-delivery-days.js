@@ -16,7 +16,7 @@
 
 import { CITY_ALIASES } from "@/data/cities";
 import { DELIVERY_DAYS } from "./delivery-days";
-import { cutoffOfRow, cutoffPassed } from "./next-delivery";
+import { cutoffMoment, cutoffOfRow, cutoffPassed } from "./next-delivery";
 import { israelWeekday } from "./product-weekdays";
 
 /** backend/app/data/cities.py city_key: geresh/gershayim, dashes and «קריית»
@@ -87,4 +87,23 @@ export function deliverySlotsForCity(slots, areas, city, now = new Date()) {
     if (zone && zonesWithHours.has(zone)) return false; // the zone's own hours win
     return days.size === 0 || days.has(israelWeekday(s.start));
   });
+}
+
+/**
+ * When «מקבלים הזמנות עד» of the slot's own place closes it: the pickup
+ * point's, or the delivery city's. Empty for a place that states none.
+ * MEH-4467: the order-by line counted only the business's notice.
+ * @param {{ start: string, fulfilment: string, location_id?: string | null } | undefined} slot
+ * @param {{ locations?: any[] | null, delivery_areas?: any[] | null }} producer
+ * @param {string | null | undefined} city
+ * @param {boolean} [byOwner] an order the owner adds herself has no deadline
+ * @returns {string[]}
+ */
+export function slotCutoffs(slot, producer, city, byOwner = false) {
+  if (byOwner || !slot || slot.fulfilment === "shipping") return [];
+  const cutoff = slot.fulfilment === "delivery"
+    ? cityDays(producer.delivery_areas, city).cutoff
+    : cutoffOfRow((producer.locations || []).find((l) => l && l.id === slot.location_id));
+  const at = cutoffMoment(slot.start, cutoff);
+  return at ? [at] : [];
 }

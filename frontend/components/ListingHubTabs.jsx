@@ -25,7 +25,6 @@
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useTranslations } from "next-intl";
-import { ShoppingBagOpen, UsersThree } from "@phosphor-icons/react";
 
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import { HUB_GROUPS, hubGroupOf } from "@/lib/hub-landing";
@@ -63,13 +62,14 @@ export const HUB_TABS = Object.freeze([
  *   number decides that tab before the first paint (null / absent = unknown,
  *   the client gate decides after paint as before).
  * @param {React.ReactNode} [props.toolbar] Optional responsive local toolbar; it stays outside the tablist.
+ * @param {React.ReactNode} [props.help] the hub's help line (HubShell), drawn under the tabs and above the toolbar, as on the tabs whose toolbar is outside this row
  * @param {React.ReactNode} [props.action] the page's own trailing affordance
  *   (no page passes one since the design pass of 09/12 moved «הוסיפו
  *   אירוע» to the end of the /events list). One element: it sits beside the tabs from md and
  *   wraps below them when the row runs out of width, rather than being a
  *   second copy per breakpoint (frontend.md § One control, one element).
  */
-export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
+export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, help = null, serverSupply = null }) {
   const t = useTranslations("events.list");
   const intent = useIntentPrefetch();
   // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
@@ -151,7 +151,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
     // never leaves its parent's box, which here would end above the list. The
     // toolbar always stands under the tabs, so a tab that lands after paint
     // moves nothing (MEH-4821).
-    <div className={toolbar ? "contents" : "max-w-5xl mx-auto px-4 pt-4"} data-testid="listing-hub-tabs">
+    <div className={toolbar ? "contents" : "max-w-7xl mx-auto px-4 pt-4"} data-testid="listing-hub-tabs">
       {/* MEH-916: the trailing link is NOT a tab — a tablist may only own
           role="tab" children (axe aria-required-children), so it stays a
           sibling of the tablist rather than a child.
@@ -177,12 +177,11 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           // row that cannot wrap widened the whole page by 40px, pushing
           // every control on /group-buys off-screen. At 100% the row still
           // fits on one line in both locales, so nothing moves there.
-          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[62rem]" : "w-full md:w-auto md:border-0"}`}
+          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[78rem]" : "w-full md:w-auto md:border-0"}`}
           onKeyDown={onKeyDown}
         >
           {tabs.map((tab) => {
             const selected = tab.value === active;
-            const OpportunityIcon = tab.value === "groupBuys" ? UsersThree : tab.value === "rescue" ? ShoppingBagOpen : null;
             return (
               // A real anchor, not a button: every tab IS a destination, so it
               // middle-clicks, ⌘-clicks and copies like a link, and the hub
@@ -218,12 +217,13 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
                     : "border-transparent text-fg-muted hover:text-primary"
                 }`}
               >
-                {OpportunityIcon && <OpportunityIcon size={16} aria-hidden="true" className="shrink-0" />}
+                {/* MEH-4467 (Sapir 27/12): no tab has an icon, so the four read as one row. */}
                 {t(tab.labelKey)}
               </Link>
             );
           })}
         </div>
+        {help}
         {toolbar}
         {action ? <div className="ms-auto self-center md:self-end md:pb-2">{action}</div> : null}
       </div>

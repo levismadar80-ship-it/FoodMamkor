@@ -18,7 +18,7 @@ const PHRASES = [
   "Ruth's Bakery", "Ruach HaSadeh Bakery", "Lehem VeZman Bakery", "Gindi Farm", "Hanamal Market",
   "the North", "the South", "Carmel Coast", "Hefer Valley", "Tel Aviv", "Fresh-Picked vs Supermarket Produce",
   // Buttons and tabs quoted as they read on the screen.
-  "Tap Share, then Add to Home Screen", "In Edit profile", "in Insights", "Go to Insights", "About and Behind the business",
+  "Tap Share, then Add to Home Screen", "In Edit profile", "Choose Authenticate", "in Insights", "Go to Insights", "About and Behind the business",
   "The Take orders on the site",
   // Kashrut supervisors, called by their name.
   "Badatz Eda Haredit", "Badatz Beit Yosef", "Rabbi Landa", "Rabbi Rubin", "Yoreh Deah", "Rabbi Mahpud",

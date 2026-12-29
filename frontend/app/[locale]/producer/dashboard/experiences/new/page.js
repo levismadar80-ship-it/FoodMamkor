@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import ExperienceForm from "@/components/ExperienceForm";
 import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
+import { publishedToastKey } from "@/lib/experience-toast";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 // MEH-2249: experience creation moved here from the public /experiences/new.
@@ -50,7 +51,7 @@ export default function NewExperiencePage() {
   const handleSuccess = (data) => {
     // MEH-4150: an experience the AI approved is published at once; the
     // detail page reads its status and shows the matching banner.
-    const toast = data?.status === "approved" ? t("toast_published") : t("toast_submitted");
+    const toast = data?.status === "approved" ? t(publishedToastKey(data)) : t("toast_submitted");
     showToast.success(toast, { icon: <Seed size={12} /> });
     router.push(`/experiences/${data.id}?pending=1`);
   };

@@ -4,6 +4,8 @@
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
 import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
+import { useSlowLoading } from "@/lib/slow-loading"; // MEH-4316
+import SlowLoadingWatch from "@/components/ui/SlowLoadingWatch";
 
 /**
  * Loading placeholders: the shape of what is coming, in its own size, so
@@ -35,13 +37,16 @@ const SKELETON_TONES = {
  *   tone="neutral" (default) — every text / card bar
  *   tone="brand"   bg-green-50 — map placeholders and image slots on green UI
  *   tone="page"    bg-background — the /map pane placeholder
+ * `watch` — on one block of a screen that waits: after 6 seconds in view the
+ * site says it is still loading (MEH-4316; guard: LoadingGuard).
  *
- * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page", className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
+ * @param {{ as?: import("react").ElementType, tone?: "neutral"|"brand"|"page", watch?: boolean, className?: string, children?: import("react").ReactNode, [key: string]: unknown }} props
  */
-export function SkeletonBlock({ as: Tag = "span", tone = "neutral", className = "", children, ...rest }) {
+export function SkeletonBlock({ as: Tag = "span", tone = "neutral", watch = false, className = "", children, ...rest }) {
   return (
     <Tag className={`${SKELETON_TONES[tone]} ${className}`} {...rest}>
       {children}
+      {watch && <SlowLoadingWatch />}
     </Tag>
   );
 }
@@ -87,9 +92,11 @@ export function SkeletonProducerCard() {
  */
 export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) {
   const t = useTranslations("common.skeleton");
+  const ref = useSlowLoading();
   const cards = Array.from({ length: count }).map((_, i) => <SkeletonProducerCard key={i} />);
   return (
     <div
+      ref={ref}
       className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4"
       role="status"
       aria-label={t("loading_businesses")}
@@ -117,8 +124,9 @@ export function SkeletonProducerGrid({ count = 8, slot = null, slotAfter = 4 }) 
 
 /** @param {{ label?: string, className?: string, testId?: string, children?: import("react").ReactNode }} props */
 function SkeletonStatus({ label, className = "", testId, children }) {
+  const ref = useSlowLoading();
   return (
-    <div className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
+    <div ref={ref} className={`skeleton-reveal ${className}`} role="status" aria-busy="true" data-testid={testId}>
       {label ? <span className="sr-only">{label}</span> : null}
       {children}
     </div>
@@ -352,8 +360,8 @@ export function SkeletonTiles({ count = 4, label, className = "", testId }) {
  * MEH-2606 — a detail page (group buy, experience): optional hero band, then
  * tag + title + meta row + content block, the geometry EventDetailClient's
  * MEH-858 skeleton draws, so the page does not jump on hydrate. `width` is the
- * loaded page's own container class (group buy max-w-6xl, experience
- * max-w-[1100px]) so the placeholder column matches the content column.
+ * loaded page's own container class (group buy max-w-7xl, experience
+ * max-w-7xl) so the placeholder column matches the content column.
  *
  * @param {{ hero?: boolean, width?: string, label?: string, className?: string, testId?: string }} props
  */
@@ -385,7 +393,7 @@ export function SkeletonDetail({ hero = true, width = "max-w-3xl", label, classN
  * MEH-858 F7 → MEH-3983: the event page's wait state, moved here from
  * EventDetailClient so the client fallback and the route's loading.js draw the
  * same frame (a second copy would drift). Full-width 360px cover, then the
- * max-w-3xl column: category pill, title, three meta lines, body block.
+ * max-w-7xl column: category pill, title, three meta lines, body block.
  *
  * @param {{ label?: string, testId?: string }} props
  */
@@ -393,16 +401,16 @@ export function SkeletonEventDetail({ label, testId }) {
   return (
     // MEH-1957: aria-label needs a role to be permitted (axe aria-prohibited-attr).
     <div role="status" aria-busy="true" aria-label={label} data-testid={testId}>
-      <SkeletonBlock as="div" className="h-[360px]" />
-      <div className="max-w-3xl mx-auto px-4 py-12">
+      <SkeletonBlock as="div" watch className="h-[360px]" />
+      <div className="max-w-7xl mx-auto px-4 py-12">
         <SkeletonBlock className="block w-24 h-6 rounded-full mb-3" />
-        <SkeletonBlock className="block w-3/4 h-10 rounded mb-4" />
+        <SkeletonBlock className="block w-3/4 max-w-xl h-10 rounded mb-4" />
         <div className="flex flex-wrap gap-4 mb-6">
           <SkeletonBlock className="w-40 h-4 rounded" />
           <SkeletonBlock className="w-28 h-4 rounded" />
           <SkeletonBlock className="w-20 h-4 rounded" />
         </div>
-        <SkeletonBlock className="block w-full h-32 rounded-lg" />
+        <SkeletonBlock className="block w-full max-w-2xl h-32 rounded-lg" />
       </div>
     </div>
   );

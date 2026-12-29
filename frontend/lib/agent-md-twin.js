@@ -24,6 +24,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { buildBusinessMd, buildListedPageMd, buildMcpMd, findBusiness } from "@/lib/agent-twins";
 import { LISTED_PAGES } from "@/lib/md-twins";
 import { cachedCatalog } from "@/lib/llms-text";
+import { localePrefix } from "@/i18n/languages";
 
 // This repo's own doc names. They are never a business, so they answer 404
 // even while the catalog is down (e2e flow 23 asserts it on the live site).
@@ -71,7 +72,7 @@ export async function twin(locale, path) {
     const bags = rescueBagsEnabled();
     const md = buildPricingMd(t, bags, await pricingCopyValuesToday(), await comingPricesToday(bags));
     // buildPricingMd links the Hebrew page; the English twin links its own.
-    return locale === "he" ? md : md.replaceAll(`${SITE_URL}/join/pricing`, `${SITE_URL}/${locale}/join/pricing`);
+    return md.replaceAll(`${SITE_URL}/join/pricing`, `${SITE_URL}${localePrefix(locale)}/join/pricing`);
   }
   if (path === "mcp") {
     const t = await getTranslations({ locale });

@@ -268,7 +268,7 @@ async function compareInPage({ head, base, scale, noise }) {
   return { height: to - from, top: top - from, bottom: bottom - from, removed, jpeg: cut.toDataURL("image/jpeg", 0.8).split(",")[1] };
 }
 
-async function steady(page) {
+export async function steady(page) {
   await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   await page.evaluate(async () => {
     for (let y = 0, n = 0; y < document.documentElement.scrollHeight && n < 60; y += innerHeight * 0.8, n++) {

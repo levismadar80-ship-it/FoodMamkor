@@ -15,7 +15,6 @@ from app.routers import (
     admin_emails,  # MEH-3404
     admin_holiday_campaigns,
     admin_outreach,
-    admin_order_destinations,  # MEH-4424
     admin_producer_locations,
     admin_product_import,
     admin_product_stamps,  # MEH-4254
@@ -95,11 +94,14 @@ from app.routers import (
     form_fill,
     product_order_business,
     product_order_owner_add,
+    product_order_edit,
+    product_order_practice,
     product_order_notes,
     product_order_month_report,
     product_order_feed,
     order_handover,  # MEH-4232
     product_order_payments,
+    product_order_punch,
     producer_staff,
     product_order_buyer,
     product_order_offer,
@@ -108,6 +110,7 @@ from app.routers import (
     product_order_slot_alerts,  # MEH-3216 follow-up: «לעדכן אותי אם יתפנה»
     product_options,  # MEH-4572
     product_variants,
+    product_sale,  # sale price «במקום X» (26/12)
     product_orders,
     rescue,
     rescue_pilot,
@@ -263,14 +266,20 @@ def _register_flagged_features(app: FastAPI) -> None:
     # the ordering flag: the business page shows them either way.
     app.include_router(product_options.router)  # MEH-4572
     app.include_router(product_variants.router)
+    app.include_router(product_sale.router)
     app.include_router(product_restock.router)
     app.include_router(saved_carts.router)
     app.include_router(product_order_slot_alerts.router)
     # MEH-3263: stage 2b — the order itself: the buyer sends and follows it,
     # the business acts on it. Same flag, same 404 while off.
     app.include_router(product_order_buyer.router)
+    app.include_router(product_order_punch.me_router)
+    app.include_router(product_order_punch.orders_router)
     app.include_router(product_order_business.router)
     app.include_router(product_order_owner_add.router)  # MEH-4200
+    # 26/12/2026: the business changes the lines of an open order, or its hour (MEH-4035).
+    app.include_router(product_order_edit.router)
+    app.include_router(product_order_practice.router)  # MEH-4882
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
     # MEH-4650: the owner's «new order» Web Push switch. Same flag.
@@ -314,8 +323,6 @@ def _register_admin_on_behalf(app: FastAPI) -> None:
     register_routers sits at ruff's 50-statement cap (PLR0915)."""
     # MEH-3333: admin CRUD for a business's locations (pickup points).
     app.include_router(admin_producer_locations.router)
-    # MEH-4424: admin adds where else a business's new orders go (ADR-045).
-    app.include_router(admin_order_destinations.router)
     # MEH-3873: admin writes a business's events + experiences, with consent.
     app.include_router(admin_business_content.router)
 

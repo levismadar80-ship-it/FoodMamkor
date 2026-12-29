@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSlowLoading } from "@/lib/slow-loading";
 import { addDragSample, flickDirection, releaseVelocity } from "@/lib/drag-release";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "@phosphor-icons/react";
@@ -62,11 +63,12 @@ function closest(value) {
 // fetch is in flight. Row height ≈ MobileSheetCard so the
 // swap to real cards doesn't jump the sheet content.
 function SheetListSkeleton({ label }) {
+  const ref = useSlowLoading(); // MEH-4316
   return (
     // role="status" + existing common.skeleton.loading_businesses label —
     // mirrors SkeletonProducerGrid so AT hears "loading", not silence
     // (bars themselves stay aria-hidden).
-    <div data-testid="sheet-list-skeleton" role="status" aria-label={label}>
+    <div ref={ref} data-testid="sheet-list-skeleton" role="status" aria-label={label}>
       {[0, 1, 2, 3].map((i) => (
         <SkeletonBlock as="div" key={i} className="rounded-lg h-20 mb-3" aria-hidden="true" />
       ))}

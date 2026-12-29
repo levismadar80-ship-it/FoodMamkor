@@ -340,3 +340,32 @@ def test_a_group_back_to_open_closes_payment(client, db):
     gb.status = "open"
     db.commit()
     assert client.get(f"/group-buys/{gb.id}").json()["payment_open"] is False
+
+
+# --- a cap below the goal (MEH-4467) --------------------------------------------
+
+
+@pytest.mark.parametrize("cap", ["max_participants", "max_units"])
+def test_a_cap_below_the_goal_is_refused(client, db, cap):
+    """The group could never reach its goal, and the deadline job would cancel
+    it for everyone who joined."""
+    _, user = _owner(db)
+    res = client.post(
+        "/group-buys",
+        json=_payload(min_participants=10, **{cap: 9}),
+        headers=auth_header(user),
+    )
+    assert res.status_code == 422, res.text
+    assert "לא יכול להיות קטן מהיעד (10 משתתפים)" in res.text
+    assert db.query(GroupBuy).count() == 0
+
+
+@pytest.mark.parametrize("cap", ["max_participants", "max_units"])
+def test_a_cap_equal_to_the_goal_opens(client, db, cap):
+    _, user = _owner(db)
+    res = client.post(
+        "/group-buys",
+        json=_payload(min_participants=10, **{cap: 10}),
+        headers=auth_header(user),
+    )
+    assert res.status_code == 201, res.text

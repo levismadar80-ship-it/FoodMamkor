@@ -10,7 +10,6 @@
  * History:  MEH-4467 (moved out of flows/80 when the dashboard reused it).
  */
 import type { Page } from "@playwright/test";
-// @ts-expect-error -- a JS module; the e2e type check does not read JS files
 import { foldPlace } from "../../lib/city-label.js";
 import placeNames from "../../data/place-names-en.json";
 import serverConstants from "../../lib/server-constants.json";

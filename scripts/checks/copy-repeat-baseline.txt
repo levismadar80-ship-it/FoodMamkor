@@ -21,7 +21,6 @@ pair	dashboard.producer.dietaryScope.conflict_gluten
 pair	dashboard.producer.pricing.scope_helper
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2
-pair	events.list.subtitle
 pair	group_buys_guide.setup_2_body
 pair	guides.customer_messages.body.s8
 pair	guides.delivery_days.body.s1.i0
@@ -163,7 +162,6 @@ sibling	google_profile.link_title	google_profile.lead
 sibling	google_profile.search_label	google_profile.lead
 sibling	google_profile.title	google_profile.lead
 sibling	group_buys.dashboard.form.heading	group_buys.dashboard.form.concept_intro
-sibling	group_buys.dashboard.form.tier_units_label	group_buys.dashboard.form.tiers_help
 sibling	guides.asking_for_reviews.title	guides.asking_for_reviews.subtitle
 sibling	guides.index.heading	guides.index.meta_description
 sibling	guides.index.heading	guides.index.og_description

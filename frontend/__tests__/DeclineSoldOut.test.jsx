@@ -74,6 +74,17 @@ describe("DeclineDialog — «אזל המלאי»", () => {
     expect(api.post.mock.calls[0][1]).toEqual({ note: a.reason_stock });
   });
 
+  // MEH-3976: ready reasons, so a busy business does not have to type one.
+  it.each(["reason_busy", "reason_closing"])("%s is sent in its own words, with nothing to type", async (key) => {
+    wrap(ORDER);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: key } });
+    expect(screen.queryByTestId("decline-sold-out")).toBeNull();
+    expect(screen.queryByLabelText(a.reason_text)).toBeNull();
+    submit();
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0][1]).toEqual({ note: a[key] });
+  });
+
   it("another reason hides the list and drops anything ticked", async () => {
     wrap(ORDER);
     fireEvent.click(screen.getByLabelText("סלט"));

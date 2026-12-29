@@ -4,8 +4,7 @@
 /**
  * Module:   OrderQuickReplies
  * Purpose:  «תשובות מוכנות» on the order card: a closed list of fixed WhatsApp
- *           replies (ready for pickup, something ran out, running late, thank
- *           you). Each opens WhatsApp to this customer with the text written,
+ *           replies (ready for pickup, something ran out, thank you). Each opens WhatsApp to this customer with the text written,
  *           her first name in it; she can still edit it there before sending.
  * Touches:  nothing on the server: a wa.me link (lib/utils.js getWhatsAppHref).
  * Does NOT: send anything, or let the business save her own texts (that would
@@ -15,7 +14,8 @@
  * History:  MEH-4035 (creation; Shopify Inbox quick replies) · MEH-4233 (a
  *           delivery order's «ההזמנה מוכנה» says it is on its way, not «לאיסוף»)
  *           · MEH-4518 (the toggle moved to the card's footer bar: this renders
- *           the panel only)
+ *           the panel only) · 27/12/2026: «מתעכבים קצת» became OrderLate.jsx,
+ *           which also changes the hour
  */
 
 import { useTranslations } from "next-intl";
@@ -26,7 +26,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 import { replyName } from "@/lib/order-reminder";
 
 /** The replies, in the order a day meets them; each is a key in he.json. */
-export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "late", "thanks"]);
+export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "thanks"]);
 
 // MEH-4202: replyName lives in lib/order-reminder.js; re-exported for callers here.
 export { replyName };

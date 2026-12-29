@@ -28,7 +28,12 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Producer, Product
 from app.models.product_orders import WEIGHED_PRICE_UNITS
-from app.services import product_options, product_variants
+from app.services import (
+    product_multi_buy,
+    product_options,
+    product_sale,
+    product_variants,
+)
 from app.services.natural_search import (
     TAG_KINDS,
     Group,
@@ -38,6 +43,7 @@ from app.services.natural_search import (
 )
 from app.services.producer_listing import is_business
 from app.services.product_order_menu import attach_takes_site_orders_list
+from app.utils.clock import utc_now
 from app.utils.hebrew_search import token_patterns
 from app.utils.sql import LIKE_ESCAPE
 
@@ -104,11 +110,16 @@ def matching_products(
     )
     query = (
         db.query(Product)
-        .options(joinedload(Product.producer))
+        .options(
+            joinedload(Product.producer),
+            # Read by is_in_stock / can_add_as_is: two queries, not two per hit.
+            selectinload(Product.variants),
+            selectinload(Product.option_links),
+        )
         .join(Producer, Producer.id == Product.producer_id)
         .filter(is_business())  # MEH-2459
-        .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
-        .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
+        # Not a draft (MEH-2312), not hidden (MEH-3926), season not over.
+        .filter(Product.on_public_page())
         .filter(
             *token_conditions(
                 list(parsed.text_words), [Product.name, Product.description]
@@ -147,6 +158,12 @@ def spread_over_businesses(rows: list[Product], limit: int) -> list[Product]:
     return out
 
 
+def is_in_stock(product: Product) -> bool:
+    """False = «אזל»: the rule of the business page's order menu
+    (services/product_order_menu_view.py)."""
+    return product_variants.has_stock(product) and product_options.orderable(product)
+
+
 def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
     """Can one tap put this product in its business's cart?
 
@@ -178,22 +195,13 @@ def product_cards(
     rows = spread_over_businesses(rows, limit)
     if not rows:
         return []
-    ids = [r.id for r in rows]
-    # The variants and option groups of the few cards, in two queries.
-    loaded = {
-        p.id: p
-        for p in db.query(Product)
-        .options(selectinload(Product.variants), selectinload(Product.option_links))
-        .filter(Product.id.in_(ids))
-        .all()
-    }
     producers = list({r.producer_id: r.producer for r in rows if r.producer}.values())
     attach_takes_site_orders_list(producers, db)
     takes = {p.id for p in producers if getattr(p, "takes_site_orders", False)}
     cards = []
-    for row in rows:
-        product = loaded.get(row.id, row)
-        producer = row.producer
+    now = utc_now()  # one moment for the sale and the deal
+    for product in rows:
+        producer = product.producer
         cards.append(
             {
                 "id": product.id,
@@ -203,11 +211,19 @@ def product_cards(
                 "price_max": product.price_max,
                 "price_unit": product.price_unit,
                 "variants": product.variants,
+                "min_order_qty": product.min_order_qty,
+                "order_qty_step": product.order_qty_step,
                 "producer_id": product.producer_id,
                 "producer_name": producer.name if producer else "",
                 "producer_slug": producer.slug if producer else None,
                 "producer_city": producer.city if producer else None,
                 "can_add": can_add_as_is(product, product.producer_id in takes),
+                # A one-tap add is charged the sale price: the card shows it.
+                "sale": product_sale.public_sale(product, now),
+                # «3 ב-100»: the cart and the order apply it, so the card says it.
+                "multi_buy": product_multi_buy.public_deal(product, now),
+                "qty_discounts": product_multi_buy.public_steps(product, now),
+                "in_stock": is_in_stock(product),
             }
         )
     return cards

@@ -49,6 +49,11 @@ export type RepeatedFactResult = {
   metrics: { blocks: number };
 };
 export function repeatedFactChecks(page: Page): Promise<RepeatedFactResult>;
+export type HeadingSpaceResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { headings: number };
+};
+export function headingSpaceChecks(page: Page): Promise<HeadingSpaceResult>;
 export function screenChecks(
   page: Page,
   label?: string,
@@ -65,4 +70,5 @@ export function screenChecks(
   buttonGroups: ButtonGroupResult;
   navRows: NavRowResult;
   repeatedFacts: RepeatedFactResult;
+  headingSpace: HeadingSpaceResult;
 }>;

@@ -18,6 +18,7 @@ from app.schemas.producer_out import (
     ProducerOwnerOut,
 )
 from app.services import chat_business_context
+from app.services.dismissed_hints import is_allowed_hint
 from app.services.kashrut_claim_words import (
     faq_claims,
     public_text,
@@ -221,3 +222,20 @@ def test_the_organizer_page_uses_the_same_gate(client, db):
     p.kashrut_expires_at = None
     db.commit()
     assert client.get("/organizers/shuk-test").json()["description"] == TEXT
+
+
+@pytest.mark.parametrize(
+    "days, text, hidden",
+    [(-1, TEXT, True), (3, TEXT, False), (-1, "לחם טרי, לא כשר.", False)],
+)
+def test_the_owner_is_told_that_a_sentence_is_hidden(db, days, text, hidden):
+    p = _business(db, days=days, description=text, short_description=None)
+    p.owner_bio = None
+    out = ProducerOwnerOut.model_validate(p)
+    assert out.kashrut_text_hidden is hidden
+    assert out.description == text
+
+
+def test_an_offer_can_be_hidden_but_not_the_kashrut_one():
+    assert is_allowed_hint("about:delivery_days")
+    assert not is_allowed_hint("about:kashrut")

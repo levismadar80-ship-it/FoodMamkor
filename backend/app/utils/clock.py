@@ -17,7 +17,7 @@ History:  AUD-039/040 (creation) — UTC-vs-Israel drift in the vacation
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 from app.config import BUSINESS_HOURS_TIMEZONE
@@ -58,6 +58,11 @@ def israel_today() -> date:
     told their "today" return date is in the past.
     """
     return israel_now().date()
+
+
+def israel_day_start(day: date) -> datetime:
+    """00:00 of ``day`` on the Israel clock, as an aware UTC instant."""
+    return datetime.combine(day, time.min, tzinfo=ISRAEL_TZ).astimezone(timezone.utc)
 
 
 def utc_now() -> datetime:

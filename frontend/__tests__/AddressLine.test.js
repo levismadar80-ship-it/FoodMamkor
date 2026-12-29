@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import CITIES from "../../backend/app/data/city_coordinates.json";
+import CASES from "../../tests/fixtures/label_names_city.json";
 import { addressLine } from "@/lib/address-line";
 import { labelNamesCity, TOWNS_HOLDING_A_TOWN } from "@/lib/label-names-city";
+import { placeOnce } from "@/lib/pickup-point-name";
 
 // MEH-3959: the same cases as tests/test_meh3959_address_line.py.
 describe("addressLine", () => {
@@ -53,5 +55,19 @@ describe("labelNamesCity", () => {
       return words.slice(1).some((_, i) => names.has(words.slice(0, i + 1).join(" ")) || names.has(words.slice(i + 1).join(" ")));
     }).filter((name) => !name.includes("(") && !name.includes(" - "));
     expect([...TOWNS_HOLDING_A_TOWN].sort()).toEqual(holds.sort());
+  });
+});
+
+// MEH-4467: the same table as tests/test_meh3959_address_line.py, so the screens
+// and the emails drop the same city.
+describe("the table shared with the emails", () => {
+  it.each(CASES.names)("%s / %s → %s", (label, city, expected) => {
+    expect(labelNamesCity(label, city)).toBe(expected);
+  });
+  it.each(CASES.addresses)("«%s» in %s is printed «%s»", (street, city, line) => {
+    expect(addressLine(street, city)).toBe(line);
+  });
+  it.each(CASES.lines)("«%s» is shown as «%s»", (text, shown) => {
+    expect(placeOnce(text)).toBe(shown);
   });
 });

@@ -1,10 +1,55 @@
 // @ts-check
 "use client";
 
-import { forwardRef, useId } from "react";
+import { forwardRef, useCallback, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
 import { useScopedAutoComplete } from "./autofill-scope";
+import { handTo, listenForCommas } from "@/lib/number-comma";
+
+/**
+ * The caller's ref; on a number field, one that also reads commas.
+ * @param {string} type
+ * @param {import("react").ForwardedRef<HTMLInputElement>} ref
+ */
+function useFieldRef(type, ref) {
+  const numberRef = useCallback(
+    (/** @type {HTMLInputElement} */ node) => {
+      const stop = listenForCommas(node);
+      const letGo = handTo(ref, node);
+      return () => {
+        stop();
+        letGo();
+      };
+    },
+    [ref],
+  );
+  return type === "number" ? numberRef : ref;
+}
+
+/** The full-size field beside an adornment. @param {boolean} isLtr @param {boolean} pill */
+function adornedPad(isLtr, pill) {
+  if (isLtr) return "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3";
+  if (pill) return "w-full min-h-12 rounded-full border bg-surface ps-12 pe-4 text-text";
+  return "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text";
+}
+
+/** @param {boolean} hasError @param {boolean} showSuccess */
+function stateBorder(hasError, showSuccess) {
+  if (hasError) return "border-error";
+  return showSuccess ? "border-primary" : "border-control focus:border-primary";
+}
+
+/** The line under a full-size field. @param {{ id: string, good: boolean, bad: boolean, children: import("react").ReactNode }} props */
+function FieldMessage({ id, good, bad, children }) {
+  if (!good) return <span id={id} className={bad ? "text-xs text-error" : "text-xs text-fg-muted"}>{children}</span>;
+  return (
+    <span id={id} className="text-xs text-primary inline-flex items-center gap-1">
+      <Check size={12} weight="bold" aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
 
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
@@ -42,6 +87,9 @@ const compactPad = (isLtr) => (isLtr ? "text-end pe-7 [html[dir=ltr]_&]:text-sta
  *          inside a row; the caller sets the width in className and gives it
  *          an aria-label (or a <label htmlFor> of its own).
  *
+ * pill   : the round 48px shape of the site search in the header, for a page's
+ *          main search field (/help). Needs a startAdornment, md size.
+ *
  * invalid: mark the field red (+ aria-invalid) with no message of its own, for
  *          a caller that renders the error text itself; `error` does both.
  *
@@ -77,6 +125,9 @@ const compactPad = (isLtr) => (isLtr ? "text-end pe-7 [html[dir=ltr]_&]:text-sta
  *
  * `ref` reaches the native <input> (MEH-3146), for a caller that focuses it.
  *
+ * type="number": a typed or pasted comma is read, not dropped
+ * (lib/number-comma.js): «12,50» is 12.50 and «1,250» is 1250.
+ *
  * @type {import("react").ForwardRefExoticComponent<{
  *   label?: import("react").ReactNode,
  *   helperText?: import("react").ReactNode,
@@ -84,6 +135,7 @@ const compactPad = (isLtr) => (isLtr ? "text-end pe-7 [html[dir=ltr]_&]:text-sta
  *   success?: boolean,
  *   successText?: import("react").ReactNode,
  *   startAdornment?: import("react").ReactNode,
+ *   pill?: boolean,
  *   size?: "md" | "sm" | "xs",
  *   inline?: boolean,
  *   invalid?: boolean,
@@ -118,8 +170,10 @@ const Input = forwardRef(function Input({
   size = "md",
   inline = false,
   invalid = false,
+  pill = false,
   ...rest
 }, ref) {
+  const fieldRef = useFieldRef(type, ref);
   // Vercel Web Interface Guidelines (15/12/2026 audit): an email field turns
   // off spellcheck and autocapitalise. No autofill token by default: many
   // email/tel fields hold someone else's details (an admin typing a
@@ -154,7 +208,7 @@ const Input = forwardRef(function Input({
     const compactMessage = error || helperText;
     const compactEl = (
       <input
-        ref={ref}
+        ref={fieldRef}
         id={inputId}
         type={type}
         disabled={disabled}
@@ -186,7 +240,7 @@ const Input = forwardRef(function Input({
 
   const inputEl = (
     <input
-      ref={ref}
+      ref={fieldRef}
       id={inputId}
       type={type}
       disabled={disabled}
@@ -197,17 +251,9 @@ const Input = forwardRef(function Input({
         // DO NOT reorder/reword the default branches — the no-adornment,
         // no-success class string must stay byte-identical (D1 snapshot lock).
         // Clearing pad follows the input's own dir (see header: MEH-992 parity).
-        startAdornment
-          ? isLtr
-            ? "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3"
-            : "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text"
-          : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
+        startAdornment ? adornedPad(isLtr, pill) : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
         "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
-        hasError
-          ? "border-error"
-          : showSuccess
-            ? "border-primary"
-            : "border-control focus:border-primary",
+        stateBorder(hasError, showSuccess),
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
         // An LTR amount stands beside its unit, not across the field from it.
         unitId && isLtr ? `text-end [html[dir=ltr]_&]:text-start ${className}` : className,
@@ -239,7 +285,7 @@ const Input = forwardRef(function Input({
           <span
             id={unitId ?? undefined}
             aria-hidden="true"
-            className="absolute inset-y-0 start-3 flex items-center text-fg-muted pointer-events-none"
+            className={`absolute inset-y-0 flex items-center pointer-events-none ${pill ? "start-4 text-primary" : "start-3 text-fg-muted"}`}
           >
             {startAdornment}
           </span>
@@ -249,23 +295,7 @@ const Input = forwardRef(function Input({
         inputEl
       )}
 
-      {message &&
-        (successMessage ? (
-          <span
-            id={describedById}
-            className="text-xs text-primary inline-flex items-center gap-1"
-          >
-            <Check size={12} weight="bold" aria-hidden="true" />
-            {successText}
-          </span>
-        ) : (
-          <span
-            id={describedById}
-            className={hasError ? "text-xs text-error" : "text-xs text-fg-muted"}
-          >
-            {message}
-          </span>
-        ))}
+      {message && <FieldMessage id={describedById} good={!!successMessage} bad={hasError}>{successMessage || message}</FieldMessage>}
     </div>
   );
 });

@@ -196,6 +196,7 @@ describe("MEH-2159 — producer view beacon fires exactly once per producer", ()
     );
     expect(src).toContain("const reportedViewFor = useRef(null)");
     expect(src).toContain("if (reportedViewFor.current === producer.id) return");
+    expect(src).toContain("reportedViewFor.current = producer.id;");
     expect(src).toContain("trackProducerView(producer.id, referrer)");
     // and the failure mode this ticket exists to prevent, spelled out:
     expect(src).not.toContain("useRef(false)");

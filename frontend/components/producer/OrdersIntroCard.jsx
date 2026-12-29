@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
 import { loadSettings } from "@/lib/product-orders";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import Pressable from "@/components/ui/Pressable";
@@ -99,9 +100,7 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
           {t("cta")}
         </Link>
         {/* MEH-3981: the explainer page, for a business that wants to read first. */}
-        <Link href={ORDERS_GUIDE_PATH} data-testid="orders-intro-guide" className="min-h-touch inline-flex items-center px-2 rounded text-sm font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring">
-          {tGuide("guide_link")}
-        </Link>
+        <ToolGuideLink href={ORDERS_GUIDE_PATH} label={tGuide("guide_link")} testId="orders-intro-guide" className="px-2" />
         <Pressable type="button" onClick={dismiss} data-testid="orders-intro-later" className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring">
           {t("later")}
         </Pressable>

@@ -21,9 +21,9 @@ History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
 Why an allowlist and not any client: Square's remote MCP server accepts only
 clients on its allowlist (developer.squareup.com/docs/mcp), and the OWASP MCP
 cheat sheet lists a rogue client that phishes a consent as a top risk. A
-person connects from Claude, ChatGPT, Perplexity or Gemini; anything else is
-one line in REDIRECT_URIS, added on purpose (a refused one is logged and put
-in the admin's morning digest, see note_refused).
+person connects from Claude, ChatGPT, Perplexity, Gemini or Antigravity;
+anything else is one line in REDIRECT_URIS, added on purpose (a refused one is
+logged and put in the admin's morning digest, see note_refused).
 """
 
 from __future__ import annotations
@@ -59,6 +59,8 @@ REDIRECT_ORIGINS = frozenset(
         "https://oauth-redirect.googleusercontent.com",
         "https://oauth-redirect-sandbox.googleusercontent.com",
         "https://oauth-redirect-test.googleusercontent.com",
+        "https://antigravity.google",
+        "https://antigravity.google.com",
     }
 )
 # The exact callbacks each app publishes, so an open redirect or a user page
@@ -68,12 +70,17 @@ REDIRECT_ORIGINS = frozenset(
 # per Zuora's list); ChatGPT: developers.openai.com/apps-sdk/build/auth;
 # Perplexity: perplexity.ai/help-center «Adding Custom Remote Connectors».
 # Sapir 08/12/2026: «רק את הגדולים» — Claude, ChatGPT, Perplexity, Gemini.
+# Antigravity (Google; Sapir 26/12/2026): antigravity.google/docs/build-mcp-servers
+# publishes one callback for the app, the IDE and the CLI (antigravity.google)
+# and another for Remote Agents (antigravity.google.com). Neither is localhost.
 REDIRECT_URIS: dict[str, str] = {
     "https://claude.ai/api/mcp/auth_callback": "Claude",
     "https://claude.com/api/mcp/auth_callback": "Claude",
     "https://chatgpt.com/connector_platform_oauth_redirect": "ChatGPT",
     "https://www.perplexity.ai/rest/connections/oauth_callback": "Perplexity",
     "https://enterprise.perplexity.ai/rest/connections/oauth_callback": "Perplexity",
+    "https://antigravity.google/oauth-callback": "Antigravity",
+    "https://antigravity.google.com/oauth/callback": "Antigravity",
 }
 _CHATGPT_CALLBACK_RE = re.compile(
     r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]{1,128}"
@@ -93,6 +100,10 @@ _GEMINI_CALLBACK_RE = re.compile(
     rf"/(r/user_bound_custom-mcp-{_GEMINI_ID}|a/{_GEMINI_ID})"
 )
 CIMD_HOSTS = frozenset({"claude.ai", "claude.com", "chatgpt.com", "openai.com"})
+# One exact document, not its whole host. Our metadata advertises CIMD, so
+# Antigravity's app, IDE and CLI send this URL as their client_id and never
+# register; Remote Agents do not use it and register (same docs page).
+CIMD_URLS = frozenset({"https://antigravity.google/oauth/client-metadata.json"})
 
 DCR_PREFIX = "mhk."
 _ZIP = "z"  # payload marker: zlib-compressed JSON (08/12/2026)
@@ -268,6 +279,8 @@ _cimd_cache: dict[str, tuple[float, Client]] = {}
 
 
 def _cimd_url_allowed(url: str) -> bool:
+    if url in CIMD_URLS:
+        return True
     parts = urlsplit(url)
     if parts.scheme != "https" or parts.port is not None or "@" in parts.netloc:
         return False

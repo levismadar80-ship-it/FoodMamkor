@@ -23,7 +23,11 @@ from pydantic import (
 from app.services.open_saturday import opens_on_saturday
 from app.utils.clock import israel_today
 from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
-from app.services.kashrut_claim_words import hide_kashrut_claims  # MEH-2572
+from app.services.kashrut_claim_words import (  # MEH-2572
+    hide_kashrut_claims,
+    kashrut_gated,
+    strip_kashrut_claims,
+)
 from app.services.testimonials import approved_urls  # MEH-4271: one public gate
 from app.schemas.catalog import (
     AdminProductOut,
@@ -997,6 +1001,21 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
     # (services/dismissed_hints.py). Owner-only.
     dismissed_hints: list[str] = []
+    # MEH-2572: true when a sentence she typed is held back from customers,
+    # because no current kashrut certificate stands behind it. The same reader
+    # as the public gate, so the owner is told exactly what customers miss.
+    kashrut_text_hidden: bool = False
+
+    @model_validator(mode="after")
+    def _derive_kashrut_text_hidden(self) -> Self:
+        # Read from the columns, not has_current_kashrut: no order of validators
+        # to rely on.
+        self.kashrut_text_hidden = kashrut_gated(self) and any(
+            strip_kashrut_claims(text) != text
+            for text in (self.description, self.short_description, self.owner_bio)
+        )
+        return self
+
     # MEH-3506: what the site chat could not answer for her customers in the
     # last three months, topic and count only (services/unanswered_topics.py).
     # Owner-only; filled with `faqs` by attach_faqs.

@@ -44,7 +44,8 @@ async function open() {
   await tick();
 }
 function remove(name) {
-  fireEvent.click(screen.getByRole("button", { name: P.card.delete_aria_template.replace("{name}", name) }));
+  fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.questions.menu_aria.replace("{item}", name) }));
+  fireEvent.click(screen.getByRole("menuitem", { name: P.delete_confirm.confirm }));
   fireEvent.click(screen.getByRole("button", { name: P.delete_confirm.confirm }));
 }
 

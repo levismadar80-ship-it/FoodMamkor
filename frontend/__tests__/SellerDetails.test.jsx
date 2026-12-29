@@ -122,7 +122,7 @@ describe("SellerDetails that load on opening", () => {
   it("asks for nothing until it is opened, once, and then shows the seller and the law", async () => {
     get.mockResolvedValue({ data: { name: "מאפיית שקד", number: NUMBER, city: "רחובות" } });
     bag();
-    expect(visibleText(screen.getByTestId("line"))).toBe(`את העסקה עושים ישירות מול מאפיית שקד. ${NOT_A_PARTY}פרטי המוכר`);
+    expect(visibleText(screen.getByTestId("line"))).toBe("העסקה היא מול מאפיית שקד, לא מול מהמקור.פרטי המוכר");
     expect(get).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("line-toggle"));
     await waitFor(() => expect(details().textContent).toContain(`המוכר: מאפיית שקדמס׳ עוסק ${NUMBER}רחובות${LAW}`));

@@ -20,12 +20,20 @@ export const isOwnerDashboardRoute = (p) =>
   p === "/producer/dashboard" || (p || "").startsWith("/producer/dashboard/");
 
 /**
+ * The private preview of a business page, on either of its links. It draws the
+ * same StickyContactBar as the public page, which the bar would cover.
+ * @param {string | null | undefined} p
+ */
+export const isDraftPreview = (p) => /^\/(v|draft-preview)\/[^/]+$/.test(p || "");
+
+/**
  * True where the phone shows the bottom bar.
  * @param {string | null | undefined} pathname locale-stripped pathname
  */
 export function hasBottomNav(pathname) {
   return !(
     isProducerDetail(pathname || "") ||
+    isDraftPreview(pathname) ||
     isAdminRoute(pathname) ||
     isOwnerDashboardRoute(pathname) ||
     isRegisterRoute(pathname)

@@ -12,6 +12,7 @@
  */
 
 import { R2_IMAGE_HOST } from "./cloudinary";
+import { languageOf } from "../i18n/languages.js";
 
 const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 // Bump with the folder scripts/map-tiles/pack.mjs writes: a tile is cached for
@@ -27,7 +28,7 @@ const DEEPEST = { he: 16, en: 15 };
  * @param {string} locale
  */
 export function ownBasemap(locale) {
-  const lang = locale === "en" ? "en" : "he";
+  const lang = languageOf(locale).closest;
   return {
     url: `${R2_IMAGE_HOST}/tiles/${VERSION}/${lang}/{z}/{x}/{y}.webp`,
     options: {

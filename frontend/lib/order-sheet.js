@@ -19,12 +19,16 @@
 import { z } from "zod";
 
 import api from "@/lib/api";
+import { buyerLocaleOptions } from "@/lib/buyer-locale"; // MEH-4467
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
+import { fullAddress } from "@/lib/address-line"; // MEH-4467
 import { splitKey } from "@/lib/product-variants";
+import { giftBody } from "@/lib/order-gift"; // MEH-4876
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
 import { nationalFor } from "@/lib/phone";  // MEH-4465
+import { pickupPointName } from "@/lib/pickup-point-name";
 import { humanCheck } from "@/lib/human-check"; // MEH-4467
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -105,18 +109,24 @@ const ORDER_BY_WINDOW_HOURS = 24;
 
 /**
  * The last moment to send a request for a slot: the slot start minus the
- * business's lead time, which is when the slot leaves the menu
- * (backend/app/services/product_order_slots.py). Null when the business needs
- * no lead time, or the moment is past or more than a day away — then there is
+ * business's lead time, or its place's «מקבלים הזמנות עד» when that comes
+ * first (MEH-4467). Then the slot leaves the menu
+ * (backend/app/services/product_order_slots.py, order_cutoffs.py). Null when the
+ * business states neither, or the moment is past or more than a day away — then there is
  * nothing to hurry for. MEH-4004.
  * @param {string} slotStart
- * @param {{ leadHours: number, now?: number }} opts `now` in epoch ms
+ * @param {{ leadHours: number, now?: number, closesAt?: (string | null)[] }} opts
+ *   `now` in epoch ms; `closesAt`: the cutoffs that hold for this slot
  * @returns {string | null}
  */
-export function orderByDeadline(slotStart, { leadHours, now = Date.now() }) {
+export function orderByDeadline(slotStart, { leadHours, now = Date.now(), closesAt = [] }) {
   const start = Date.parse(slotStart);
-  if (!leadHours || Number.isNaN(start)) return null;
-  const by = start - leadHours * HOUR_MS;
+  if (Number.isNaN(start)) return null;
+  // A cutoff later than the slot itself (Friday 12:00 for a Friday 10:00) closes nothing.
+  const ends = closesAt.map((at) => Date.parse(at ?? "")).filter((at) => at < start);
+  if (leadHours) ends.push(start - leadHours * HOUR_MS);
+  if (ends.length === 0) return null;
+  const by = Math.min(...ends);
   if (by <= now || by - now > ORDER_BY_WINDOW_HOURS * HOUR_MS) return null;
   return new Date(by).toISOString();
 }
@@ -155,13 +165,14 @@ export function quoteBody({ producerId, picks, fulfilment, city, free }) {
 }
 
 /**
- * «{label}, {city}» for a pickup point, the city left off when the label is it.
+ * «{label}, {city}» for a pickup point, the city left off when the label says it.
  * @param {{ label?: string | null, address?: string | null, city?: string | null }} point
  * @param {(city: string) => string} [cityLabel] MEH-4467: the town as the page shows it
  */
 function pointText(point, cityLabel = String) {
   const city = (point.city ?? "").trim();
-  const name = (point.label || point.address || "").trim();
+  if (point.label?.trim()) return pickupPointName(point, cityLabel);
+  const name = (point.address || "").trim();
   if (!city || city === name) return cityLabel(name);
   return name ? `${name}, ${cityLabel(city)}` : cityLabel(city);
 }
@@ -234,15 +245,23 @@ export function pickupPlaces(slots, points, cityLabel) {
     }));
 }
 
+/** How many different products: two sizes of one are one. @param {Record<string, number>} picks */
+export function productCount(picks) {
+  return new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size;
+}
+
 /**
  * The order request, without its idempotency key: lib/send-once.js adds one
  * that belongs to this content, so a retry after a lost answer is one order.
  * @param {{
  *   producerId: string, picks: Record<string, number>, fulfilment: Fulfilment,
  *   slotStart: string, name: string, phone: string, code: string,
- *   city: string, address: string, note: string, ageDeclared: boolean,
+ *   city: string, address: string, details?: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
+ *   quote?: { total_agorot: number, takes_expected_total?: boolean | null } | null,
+ *   gift?: import("@/lib/order-gift").GiftForm | null, runsOut?: import("@/components/public/OrderSheetRunsOut").RunsOut,
+ *   handoverFrom?: string,
  * }} f
  */
 export function orderBody(f) {
@@ -253,11 +272,12 @@ export function orderBody(f) {
     ...freeItemsBody(f.free), // MEH-4518
     fulfilment: f.fulfilment,
     slot_start: f.slotStart,
+    ...(f.handoverFrom ? { handover_from: f.handoverFrom } : {}), // the owner's own order only
     customer_name: f.name.trim(),
     phone: f.phone.trim(),
     // MEH-3680: no code for a buyer ordering to her own verified phone.
     ...(f.code.trim() ? { code: f.code.trim() } : {}),
-    ...(delivery ? { delivery_city: f.city.trim(), delivery_address: f.address.trim() } : {}),
+    ...(delivery ? { delivery_city: f.city.trim(), delivery_address: fullAddress(f.address, f.details) } : {}),
     // MEH-4191: the point she picked, so two points open at one hour are not
     // one ambiguous slot on the server.
     ...(!delivery && f.pickupLocationId ? { pickup_location_id: f.pickupLocationId } : {}),
@@ -267,6 +287,12 @@ export function orderBody(f) {
     ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
     // MEH-4575: how she reached the business, when known (lib/order-channel.js).
     ...(f.channel ? { channel: f.channel } : {}),
+    // MEH-3216: the sum she saw, so a price that changed since is refused. Only
+    // to a server that said it takes it: an older one refuses unknown fields.
+    ...(f.quote?.takes_expected_total ? { expected_total_agorot: f.quote.total_agorot } : {}),
+    ...giftBody(f.gift), // MEH-4876
+    // MEH-4875: sent only when it is not the default.
+    ...(f.runsOut && f.runsOut !== "remove" && productCount(f.picks) > 1 ? { runs_out: f.runsOut } : {}),
   };
 }
 
@@ -292,11 +318,13 @@ export async function askPhoneCode({ producerId, phone }, host = null) {
 }
 
 /** @param {ReturnType<typeof quoteBody>} body */
-export async function quoteOrder(body, manual = false) {
+export async function quoteOrder(body, manual = false, practice = false) {
   // MEH-4200: the business adding an order prices it on its own route,
   // which does not hold it to its own minimum.
   const { data } = manual
     ? await api.post("/producers/me/product-orders/manual/quote", body)
+    // MEH-4882: a buyer's price, also while ordering is off.
+    : practice ? await api.post("/producers/me/product-orders/practice/quote", body)
     : await api.post("/product-orders/quote", body);
   return QuoteOrderRouteProductOrdersQuotePostResponse.parse(data);
 }
@@ -321,9 +349,10 @@ export async function addOwnerOrder(body) {
  * Sends the order and returns where its status page is: `/order/{id}#t=…`.
  * The token rides in the hash, so it never reaches a server log.
  * @param {ReturnType<typeof orderBody>} body
+ * @param {string} [locale] the page's language, for her emails (MEH-4467)
  */
-export async function sendOrder(body) {
-  const { data } = await api.post("/product-orders", body);
+export async function sendOrder(body, locale) {
+  const { data } = await api.post("/product-orders", body, buyerLocaleOptions(locale));
   const sent = SentOrder.parse(data);
   clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;

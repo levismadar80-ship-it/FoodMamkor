@@ -217,7 +217,7 @@ function renderBlock(block, i, Sub = "h3") {
         </GuideDetails>
       );
     // A ready-to-copy text is not a quote, so it gets a box of its own
-    // (MEH-4467). The bar below stays for words someone really said.
+    // (MEH-4467). The tint below is for words someone really said.
     case "message":
       return (
         <Card key={key} className="my-5 text-base leading-[1.8] text-text">
@@ -228,7 +228,7 @@ function renderBlock(block, i, Sub = "h3") {
       return (
         <blockquote
           key={key}
-          className="border-s-4 border-primary ps-4 py-2.5 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
+          className="rounded-lg px-4 py-3 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
         >
           <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </blockquote>

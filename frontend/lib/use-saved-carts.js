@@ -8,7 +8,8 @@
  *           re-reads when a cart is written in this tab (notifyClientStore)
  *           or in another one (the `storage` event).
  * Does NOT: read a menu or a business (each card on /cart does), or decide
- *           what is still orderable (lib/order-cart.js keepOrderable).
+ *           what is still orderable (lib/order-cart.js keepOrderable): the
+ *           count leaves out what the last menu read noted.
  *           The server and the hydration draw no carts.
  * Related:  lib/order-cart-saved.js listSavedCarts, lib/use-client-store.js
  *           useStoredValue
@@ -32,8 +33,11 @@ export function useSavedCarts() {
   return useMemo(() => JSON.parse(raw), [raw]);
 }
 
-/** Items in every saved cart together; 0 on the server and while hydrating. */
+/**
+ * Items in every saved cart together; 0 on the server and while hydrating.
+ * Lines the last menu read found gone (`off`) are not counted.
+ */
 export function useSavedItemCount() {
   const carts = useSavedCarts();
-  return carts.reduce((sum, cart) => sum + pickedCount(cart.picks), 0);
+  return carts.reduce((sum, { picks, off }) => sum + pickedCount(Object.fromEntries(Object.entries(picks).filter(([key]) => !off.includes(key)))), 0);
 }

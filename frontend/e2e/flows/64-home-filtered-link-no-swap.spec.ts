@@ -27,13 +27,14 @@ const CITY = "חיפה";
 /** Summed over the whole load, stricter than CLS's session window. */
 const LIMIT = 0.02;
 const FILTERED_FEED = /\/api\/producers\?[^#]*delivery_city=/;
+const NEAR_FEED = /\/api\/producers\?[^#]*\blat=/;
 
 /** Holds the first filtered feed request until `release()` is called. */
-async function holdFilteredFeed(page: Page) {
+async function holdFilteredFeed(page: Page, feed = FILTERED_FEED) {
   let release: () => void = () => {};
   const gate = new Promise<void>((r) => (release = r));
   let held = false;
-  await page.route(FILTERED_FEED, async (route: Route) => {
+  await page.route(feed, async (route: Route) => {
     held = true;
     await gate;
     await route.continue();
@@ -133,7 +134,30 @@ test.describe("MEH-3887 a filtered home link does not swap its list", () => {
     expect(s.sum, `layout shift over the load: ${s.sum.toFixed(3)}\n${s.shifts.join("\n")}`).toBeLessThanOrEqual(LIMIT);
   });
 
-  // Control: the gate is for a filtered URL only. A plain home load paints its
+  // The place she left home with is in storage, not in the URL: the default
+  // cards painted, then the chip and counter rows pushed them down (CLS 0.107
+  // and 0.119 in spec 49 on CI, 27/12).
+  test("/ with a remembered «קרוב אליי»: a skeleton, then the near list, nothing moves", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("mehamakor_home_near_me", String(Date.now()));
+      window.localStorage.setItem("user_location", JSON.stringify({ lat: 32.8, lng: 35 }));
+    });
+    await watchShifts(page);
+    const feed = await holdFilteredFeed(page, NEAR_FEED);
+    await page.goto("/");
+    await expect.poll(feed.wasHeld).toBe(true);
+    await expect(main(page).getByTestId("home-filter-pending")).toBeVisible();
+    await expect(main(page).getByTestId("home-producers-results")).toBeHidden();
+
+    feed.release();
+    await expectSeen(main(page).getByTestId("home-producers-grid").locator(":scope > *").first(), "first card of the near list");
+    await expect(page.locator("html")).not.toHaveAttribute("data-home-filtered", /.*/);
+    const s = await shiftSum(page);
+    expect(s.observed, "the layout-shift observer must have run").toBe(true);
+    expect(s.sum, `layout shift over the load: ${s.sum.toFixed(3)}\n${s.shifts.join("\n")}`).toBeLessThanOrEqual(LIMIT);
+  });
+
+  // Control: the gate is for a filtered feed only. A plain home load paints its
   // list from the server HTML and never shows the skeleton slot.
   test("control: plain / shows the server's list at once, no skeleton slot", async ({ page }) => {
     await page.goto("/");
