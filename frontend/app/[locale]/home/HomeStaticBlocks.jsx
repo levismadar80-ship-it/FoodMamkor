@@ -10,6 +10,7 @@ import { categoryLabel } from "@/lib/category-label";
 import FadeInSection from "@/components/FadeInSection";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import BusinessLink from "@/components/BusinessLink";
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/Button";
 import ProducerStrip from "@/components/ProducerStrip";
@@ -276,13 +277,13 @@ export function HomeFeaturedProducer({ featured }) {
               {featured.href && (
                 // 22/12/2026: a filled pill, the band's one clear action (was a
                 // gold-underlined text link); full width on a phone.
-                <Link
+                <BusinessLink
                   href={featured.href}
                   className={`${buttonLook("onDark", "lg")} w-full md:w-auto font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark`}
                   data-testid="home-featured-cta"
                 >
                   {t("cta_meet", { name: featured.name })}
-                </Link>
+                </BusinessLink>
               )}
               {featured.writeHref && (
                 <ExternalLink

@@ -16,7 +16,8 @@ import { OWN_TILE, TILE_PNG } from "./_map-shared";
  * A first-visit user is exactly the case with the banner up, so both states
  * are pinned:
  *   banner up   - zoom buttons are hit-testable and the column clears them,
- *                 stays inside the map canvas, and stays above the banner.
+ *                 stays inside the map canvas, and stays above the banner. So does
+ *                 the near-me button, which stood partly behind it until 29/12.
  *   banner gone - the ride is unchanged: the key sits 68px above the sheet's
  *                 edge (it took the pickup-layer toggle's slot when that toggle
  *                 was removed, 13/11).
@@ -54,6 +55,7 @@ async function openMap(page: Page, consented: boolean) {
   const zoomIn = shell.locator(".leaflet-control-zoom-in");
   const zoomOut = shell.locator(".leaflet-control-zoom-out");
   const key = shell.getByTestId("map-key-toggle-mobile");
+  const nearMe = shell.getByTestId("map-near-me-pill");
   const canvas = shell.locator(".leaflet-container");
   for (const l of [zoomIn, zoomOut, key]) await expect(l).toBeVisible({ timeout: 45_000 });
   if (consented) await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
@@ -69,7 +71,7 @@ async function openMap(page: Page, consented: boolean) {
       return same;
     }, { intervals: [150, 150, 250, 400] })
     .toBe(true);
-  return { zoomIn, zoomOut, key, canvas };
+  return { zoomIn, zoomOut, key, nearMe, canvas };
 }
 
 /**
@@ -97,26 +99,29 @@ test.describe("manual › /map control column with the cookie banner up (MEH-251
   for (const vp of VIEWPORTS) {
     test(`${vp.width}x${vp.height} banner up: the column clears the zoom buttons and stays on the canvas`, async ({ page }) => {
       await page.setViewportSize(vp);
-      const { zoomIn, zoomOut, key, canvas } = await openMap(page, false);
+      const { zoomIn, zoomOut, key, nearMe, canvas } = await openMap(page, false);
       expect(await hitTestable(zoomIn), "zoom-in is covered").toBe(true);
       expect(await hitTestable(zoomOut), "zoom-out is covered").toBe(true);
       const zoomBar = await box(zoomIn.locator(".."));
       const c = await box(canvas);
       const banner = await box(page.getByTestId("cookie-banner"));
-      for (const [name, l] of [["key", key]] as const) {
+      for (const [name, l] of [["key", key], ["near-me", nearMe]] as const) {
         const b = await box(l);
         expect(overlaps(b, zoomBar), `${name} toggle overlaps the zoom bar`).toBe(false);
         expect(b.y, `${name} toggle climbed above the map canvas`).toBeGreaterThanOrEqual(c.y);
         expect(b.y + b.height, `${name} toggle sits under the cookie banner`).toBeLessThanOrEqual(banner.y);
         expect(await hitTestable(l), `${name} toggle is covered`).toBe(true);
       }
+      expect(overlaps(await box(key), await box(nearMe)), "the two buttons overlap").toBe(false);
     });
 
     test(`${vp.width}x${vp.height} banner gone: the column still rides the sheet edge`, async ({ page }) => {
       await page.setViewportSize(vp);
-      const { key } = await openMap(page, true);
+      const { key, nearMe } = await openMap(page, true);
       const sheet = await box(page.getByTestId("map-bottom-sheet"));
       const k = await box(key);
+      const n = await box(nearMe);
+      expect(Math.abs(sheet.y - (n.y + n.height) - 12), "near-me is not 12px above the sheet edge").toBeLessThanOrEqual(1);
       expect(Math.abs(sheet.y - (k.y + k.height) - 68), "key is not 68px above the sheet edge").toBeLessThanOrEqual(1);
     });
   }
