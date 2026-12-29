@@ -234,7 +234,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       address: "",
       details: "",
       name: me?.name ?? "",
-      phone: me?.phone_verified ? (me.phone ?? "") : "",
+      phone: me?.phone ?? "", // MEH-4467: an unproved one too; the code step stays
       code: "",
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
@@ -266,7 +266,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     setForm((old) => ({
       ...old,
       name: old.name || (me.name ?? ""),
-      phone: old.phone || (me.phone_verified ? (me.phone ?? "") : ""),
+      phone: old.phone || (me.phone ?? ""),
     }));
   }, [me]);
   // The quote together with the request it answers: a total is shown, and

@@ -66,7 +66,7 @@ function blankForm(me, ways, draft = null) {
     // Her saved city starts the field, as on the order sheet (MEH-4231).
     city: readUserCity() ?? "", address: "", details: "",
     name: me?.name ?? "",
-    phone: me?.phone_verified ? (me.phone ?? "") : "",
+    phone: me?.phone ?? "", // MEH-4467: an unproved one too; the code step stays
     code: "",
     ...kept,
     // Only an account has a photo of its own (CustomRequestPhoto).
@@ -107,7 +107,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   // Auth can resolve after the sheet opened (as in OrderSheet): fill what is still empty.
   useEffect(() => {
     if (!me) return;
-    setForm((old) => ({ ...old, name: old.name || (me.name ?? ""), phone: old.phone || (me.phone_verified ? (me.phone ?? "") : "") }));
+    setForm((old) => ({ ...old, name: old.name || (me.name ?? ""), phone: old.phone || (me.phone ?? "") }));
   }, [me, setForm]);
   const now = useNow();
   const [bounds] = useState(() => customDayBounds(leadDays, now));

@@ -107,6 +107,13 @@ describe("the custom request form", () => {
     expect(vi.mocked(api.post).mock.calls.some(([url]) => url === "/product-orders/phone-code")).toBe(false);
   });
 
+  it("MEH-4467: an unverified phone on the account is filled in too, with the code step", () => {
+    auth.value = { user: { name: "דנה לוי", phone: "972501234567", phone_verified: false } };
+    open();
+    expect(screen.getByTestId("order-sheet-phone").value).toContain("501234567");
+    expect(screen.getByTestId("order-sheet-send-code")).toBeTruthy();
+  });
+
   it("MEH-4467: a sign-in that resolves after the form opened still fills her name and phone, and keeps what she typed", () => {
     const { rerender } = render(wrap(<CustomRequestSheet producer={producer()} leadDays={LEAD} ways={["pickup"]} onClose={() => {}} />));
     fireEvent.change(screen.getByTestId("custom-request-name"), { target: { value: "דנה" } });

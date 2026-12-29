@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import LoginClient from "@/app/[locale]/login/LoginClient";
+import { takeCarriedEmail } from "@/lib/carried-email";
 
 /**
  * MEH-1428 chunk 2 (MEH-2330) — a first-time customer who opens the owner's
@@ -76,5 +77,17 @@ describe("/login → register keeps the post-auth redirect", () => {
     paramsRef.current = new URLSearchParams({ redirect: "//evil.example" });
     render(<LoginClient />);
     expect(registerHref()).toBe("/register");
+  });
+});
+
+describe("/login → «שכחתי סיסמה» takes along the address she typed (MEH-4467)", () => {
+  it("leaves it for the next page, outside the URL, and only once", () => {
+    render(<LoginClient />);
+    fireEvent.change(screen.getByTestId("login-email"), { target: { value: "dana@example.com" } });
+    const link = screen.getByTestId("login-forgot-link");
+    fireEvent.click(link);
+    expect(link.getAttribute("href")).toBe("/forgot-password");
+    expect(takeCarriedEmail()).toBe("dana@example.com");
+    expect(takeCarriedEmail()).toBe("");
   });
 });

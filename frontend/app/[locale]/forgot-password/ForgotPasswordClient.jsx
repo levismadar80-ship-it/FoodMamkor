@@ -1,13 +1,14 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "@/i18n/navigation";
 import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentMailScreen from "@/components/auth/SentMailScreen";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { takeCarriedEmail } from "@/lib/carried-email";
 import { formErrorMessage } from "@/lib/errors";
 import { humanCheck } from "@/lib/human-check";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
@@ -34,6 +35,13 @@ export default function ForgotPasswordClient() {
     setSubmitted(false);
     setEmail("");
   });
+
+  // MEH-4467: what she typed on the sign-in page. In an effect, since the page is
+  // kept alive and she may come back to it with another address.
+  useEffect(() => {
+    const typed = takeCarriedEmail();
+    if (typed) setEmail(typed);
+  }, []);
 
   const missing = useMissingFields([
     { id: "forgot-email", problem: !validateEmail(email) && t(`forms.missing.${email.trim() ? "email_invalid" : "email"}`) },

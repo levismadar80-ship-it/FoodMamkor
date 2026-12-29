@@ -142,11 +142,11 @@ describe("OrderSheet for a signed-in buyer", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
   });
 
-  it("fills only the name, and keeps the code step, when her phone is not verified", () => {
+  it("fills the name and the phone, and keeps the code step, when her phone is not verified (MEH-4467)", () => {
     auth.value = user({ phone_verified: false });
     renderSheet();
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
-    expect(screen.getByTestId("order-sheet-phone").value).toBe("");
+    expect(screen.getByTestId("order-sheet-phone").value).toBe("+972501234567");
     expect(screen.getByTestId("order-sheet-send-code")).toBeTruthy();
   });
 
