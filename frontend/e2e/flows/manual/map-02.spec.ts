@@ -69,6 +69,7 @@ import {
   attributionRide,
   seedGps,
   seedCity,
+  seedStorage,
   SHELL_ONLY,
   shellInventory,
 } from "./_map-shared";

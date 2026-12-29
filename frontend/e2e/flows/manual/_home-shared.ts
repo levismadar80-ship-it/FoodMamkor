@@ -219,7 +219,7 @@ export const LOC_MODAL = he.modals.location;
 export const FRIDAY_HE = he.group_buys.friday_delivery;
 export const FRIDAY_EN = en.group_buys.friday_delivery;
 
-export type Axis = { key: string; parent?: string; label: string; subtext?: string | null; group?: string; scope?: string };
+export type Axis = { key: string; parent?: string; gate?: string; label: string; subtext?: string | null; group?: string; scope?: string };
 // MEH-2748: the taxonomy holds keys only; the Hebrew label/subtext are read from
 // the same he.json the app renders (`filter_axes.<key>`).
 export const AXES = Object.fromEntries(
@@ -486,6 +486,8 @@ export async function mockApi(
     statsDelayMs?: number;
     trending?: string[];
     search?: Record<string, unknown>;
+    /** The numbers beside the choices in «סינון» (lib/use-facet-counts.js), by API param. */
+    facets?: Record<string, number>;
   } = {},
 ): Promise<Seen> {
   const seen: Seen = { producers: [], search: [], stats: 0 };
@@ -495,7 +497,10 @@ export async function mockApi(
     const url = new URL(route.request().url());
     seen.producers.push(url);
     const body = typeof list === "function" ? list(url) : list;
-    return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
+    return route.fulfill({ json: body, headers: {
+      "x-total-count": String(body.length),
+      ...(opts.facets && url.searchParams.has("facets") && { "x-facet-counts": JSON.stringify(opts.facets) }),
+    } });
   });
   await page.route(/\/api\/producers\/[0-9a-f-]{36}$/, (route: Route) => {
     const id = new URL(route.request().url()).pathname.split("/").pop();

@@ -96,10 +96,20 @@ test("a finger on the large card brings in a product with its name and price", a
 });
 
 test("a map with nothing to show still leads to the list", async ({ page }) => {
+  // The empty answer is given here: the real search also asks Google what the
+  // words mean, so letters like these can find something on some days (as in 16).
+  const answered: (string | null)[] = [];
+  await page.route(/\/producers\?/, (route) => {
+    const asked = new URL(route.request().url()).searchParams;
+    if (route.request().resourceType() === "document" || asked.has("_rsc") || !asked.has("q")) return route.fallback();
+    answered.push(asked.get("q"));
+    return route.fulfill({ json: [], headers: { "x-total-count": "0", "access-control-expose-headers": "x-total-count" } });
+  });
   await page.goto("/map?q=zzzxxxqqq");
   await expect(page.getByTestId("sheet-filtered-zero")).toBeVisible();
   // The wide screen has the same link in its side panel, not drawn here.
   const link = page.getByTestId("map-matching-list").filter({ visible: true });
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute("href", /^\/producers\?q=zzzxxxqqq/);
+  expect(answered, "the empty answer came from this test").toContain("zzzxxxqqq");
 });

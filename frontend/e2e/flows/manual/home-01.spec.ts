@@ -7,7 +7,7 @@ import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse,
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
 import { R2_IMAGE_HOST } from "../../../lib/cloudinary.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
-import { CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES } from "../../../lib/filter-taxonomy.js";
+import { axisApiParam, CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES } from "../../../lib/filter-taxonomy.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
 import {
@@ -488,7 +488,15 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // `open_for_orders_now` is clock-gated (see the fixture's order_window): freeze
     // the clock inside the window, or the suite reds for one minute a day.
     await page.clock.setFixedTime(new Date("2026-07-15T09:00:00Z")); // Wed 12:00 IDT
-    await gotoFixtureFeed(page, "/", PRODUCERS);
+    // `gate: "facet"` choices (allergens, prices) wait for a number of their own.
+    const facets = Object.fromEntries(HOME_CHIPS.filter((c) => AXES[c.key]?.gate === "facet").map((c) => {
+      const [name, value] = axisApiParam(c.key);
+      return [value === true ? name : `${name}:${value}`, PRODUCERS.length];
+    }));
+    // Two gated choices no other row here needs: stars, and an entrance without a step.
+    const place = { id: "00000000-0000-4000-8000-000000000901", city: CITY, precision: "exact", is_primary: true, place_features: ["accessible_entrance"] };
+    const feed = PRODUCERS.map((p, i) => (i < 5 ? { ...p, avg_rating: 4.8, reviews_count: 9, locations: [place] } : p));
+    await gotoFixtureFeed(page, "/", feed, { facets });
     await filtersButton(page).click();
     const panel = sheetPanel(page);
     await expect(panel).toBeVisible(FIRST_PAINT);
@@ -695,13 +703,17 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   // MT:T12:20 — "load more" still works after a filtered result. DRIFT: the
   //   row calls it «הצגי עוד»; the live label is `home.producers.load_more`
   //   («הצגת עוד 4 בתי עסק» since MEH-3080), read from the JSON so a copy edit moves it.
-  test("load-more expands a filtered grid", async ({ page }) => {
+  test("load-more expands a filtered grid", async ({ page }, testInfo) => {
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     await setPickupOnly(page, true);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
+    // A phone keeps the short words (components/ui/ListCount): read what is seen.
     await expect(counter(page)).toHaveText(
-      he.producers.discovery.showing_count.replace("{loaded}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
+      isDesktop(testInfo)
+        ? he.producers.discovery.showing_count.replace("{loaded}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length))
+        : icu(he.producers.discovery.result_count, PRODUCERS.length),
+      { useInnerText: true },
     );
     // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
     await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();

@@ -103,6 +103,20 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4547",
   },
   {
+    page: /^\/group-buys\/\[id\]$/,
+    side: "phone",
+    key: /^button אני רוצה להצטרף$/,
+    reason: "The phone's bar repeats the form's button while the form is below the screen; a computer shows the form beside the text from the start (GroupBuyDetailClient.jsx barLabel).",
+    card: "MEH-4467",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "phone",
+    key: /^button עברו לתמונה \d+$/,
+    reason: "The small photos over the phone's one photo (Sapir 28/12). A computer has «כל התמונות», which opens all of them (ImageGallery.jsx).",
+    card: "MEH-4467",
+  },
+  {
     page: /^\/\[slug\]$/,
     side: "desktop",
     key: /^button (הגדילו תמונה \d+|כל התמונות \(\d+\))$/,
@@ -321,7 +335,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
       await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
     }
     expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
-    const rendered = await page.evaluate(() => {
+    const read = () => page.evaluate(() => {
       const fullName = (s: string | null) => (s || "").replace(/\s+/g, " ").trim();
       const norm = (s: string | null) => fullName(s).slice(0, 60);
       const keys = new Set<string>();
@@ -400,6 +414,21 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
       }
       return { keys: [...keys].sort(), pairs };
     });
+    // Read at the end of the page and again at its top: scrolled down, the
+    // phone's control bar steps out of the way (opacity 0), and at the top a
+    // buy bar has not come in yet. What shows at either place is on the page.
+    const rendered = await read();
+    // The bar hears the scroll a few frames later; then its fade must end. An
+    // animation tied to the scroll (home's search row) never ends: not waited for.
+    await page.evaluate(async () => {
+      scrollTo({ top: 0, behavior: "instant" });
+      for (let f = 0; f < 8; f++) await new Promise((r) => requestAnimationFrame(() => r(null)));
+    });
+    await page.waitForFunction(() => scrollY === 0 && !document.getAnimations().some((a) => {
+      const el = a.playState === "running" && a.timeline === document.timeline && (a.effect as KeyframeEffect | null)?.target;
+      return el && getComputedStyle(el).position === "sticky";
+    }));
+    rendered.keys = [...new Set([...rendered.keys, ...(await read()).keys])].sort();
     // A second eligible response makes this sample ambiguous; never wait for
     // its body and never suppress a parity difference on an ambiguous sample.
     if (path === "/producers") return { ...rendered, catalog: catalogFromCards(rendered.pairs) };
