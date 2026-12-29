@@ -55,10 +55,11 @@ const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
  * Holds every write for good and lists it; answers a repeated read from the
  * first good answer (the 120-a-minute limit). Only the session's own refresh
  * goes through: a page whose token ran out would be pressed signed out.
+ * `given` answers a read (by its path) without asking the server.
  */
-async function holdEveryWrite(page: Page): Promise<string[]> {
+async function holdEveryWrite(page: Page, given: Record<string, string>): Promise<string[]> {
   const sent: string[] = [];
-  const reads = new Map<string, Answer>();
+  const reads = new Map<string, Answer>(Object.entries(given).map(([path, json]) => [path, { status: 200, contentType: "application/json", body: Buffer.from(json) }]));
   // A delete that waits for «ביטול» leaves when the page does (use-undo-delete.js),
   // and page.route does not see what a closing page sends: it deleted the recipe
   // that the next pages open. So the page itself sends nothing once it is leaving.
@@ -323,8 +324,8 @@ class Presser {
   }
 }
 
-export async function pressEveryButtonTwice(page: Page, path: string, { chrome = false } = {}): Promise<PressReport> {
-  const sent = await holdEveryWrite(page);
+export async function pressEveryButtonTwice(page: Page, path: string, { chrome = false, given = {} as Record<string, string> } = {}): Promise<PressReport> {
+  const sent = await holdEveryWrite(page, given);
   await page.addInitScript(() => {
     localStorage.setItem("cookieConsent", "essential");
     window.open = () => null;
