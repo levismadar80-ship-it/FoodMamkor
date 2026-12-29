@@ -10585,7 +10585,7 @@
             "whatsapp": "WhatsApp",
             "email": "Email"
           },
-          "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
+          "footnote": "Email goes only to customers with an account on the site. They get “order sent” by email, and others get it on WhatsApp. The other WhatsApp messages go to everyone.",
           "failed": "We couldn't load the messages."
         },
         "late": {

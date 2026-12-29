@@ -97,6 +97,16 @@ describe("OrderCustomerMessagesCard", () => {
     expect(shown("טקסט confirmed")).toBe(false);
   });
 
+  it("«נשלחה» by email and by WhatsApp: both texts, and React keeps them apart (MEH-4467)", async () => {
+    const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
+    await openWith([{ ...msg("received", "email"), text: "במייל" }, { ...msg("received"), text: "בוואטסאפ" }]);
+    openStep("received");
+    expect(shown("במייל")).toBe(true);
+    expect(shown("בוואטסאפ")).toBe(true);
+    expect(complaints).not.toHaveBeenCalled();
+    complaints.mockRestore();
+  });
+
   it("one step opened shows its text only, and closes again", async () => {
     await openWith(ALL);
     openStep("day_before");
